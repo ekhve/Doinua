@@ -1591,3 +1591,12 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When SAVE is held on EDIT, K1 picks MY KIT 2 and SAVE is held again
     Then PRESETS reaches MY KIT 1, MY KIT 2 and SAMPLE after the built-in kits, MY KIT 2 with the changed snare
     And after power-off MY KIT 2 still has it
+
+Feature: Companion startup (D-125)
+
+  @D-125 @UC-07 @approved:owner @auto
+  Scenario: Startup shows the Doinua artwork and proceeds to the first page
+    Given Companion is starting
+    Then the Doinua artwork and firmware build revision are visible
+    When startup finishes
+    Then the normal first page is visible
