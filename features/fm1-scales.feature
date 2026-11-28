@@ -1566,3 +1566,13 @@ Feature: Companion startup (D-125)
     Then the Doinua artwork and firmware build revision are visible
     When startup finishes
     Then the normal first page is visible
+
+Feature: INIT sound presets (D-150)
+
+  @D-150 @UC-07 @approved:owner @auto
+  Scenario: The Sound Browser opens each engine's INIT sound in Sound Edit
+    Given the INIT group in the Sound Browser
+    When I choose Init Mini and open EDIT
+    Then the FMini oscillator controls are available
+    When I choose Init Juno and open EDIT FILTER
+    Then the Juno filter controls are available
