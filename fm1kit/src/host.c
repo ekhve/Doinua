@@ -28,6 +28,18 @@ static uint8_t in_vel[KIT_NKEYS];
 static FILE *logf, *midif;
 static uint8_t flash[KIT_STORE_SECTORS + KIT_BANK_SECTORS][4096];  /* the store's sectors, then the bank's (--store FILE keeps them) */
 static const char *store_path;
+static uint8_t smpf[65 * 4096];                 /* the sample slots (API 49), kept after the store and bank in --store FILE */
+static int16_t *in_pcm;                         /* --input FILE: raw s16le mono 44.1 kHz, the input (as USB audio in) */
+static long in_len, in_at = -1;
+const uint8_t *kit__smp_base(void) { return smpf; }
+int kit__smp_erase(int sector) { if (sector < 0 || sector >= 65) return -1; memset(smpf + sector * 4096, 0xFF, 4096); return 0; }
+int kit__smp_write(int off, const void *src, int n)
+{
+    int i;
+    if (off < 0 || n < 0 || off + n > (int)sizeof smpf) return -1;
+    for (i = 0; i < n; i++) smpf[off + i] &= ((const uint8_t *)src)[i];
+    return 0;
+}
 
 static int kit__flash_read_any(int sector, int off, uint8_t *dst, int n)
 {
@@ -242,6 +254,17 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--keys") && i + 1 < argc) parse_script(argv[++i]);
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--store") && i + 1 < argc) store_path = argv[++i];
+        else if (!strcmp(argv[i], "--input") && i + 1 < argc) {   /* FILE[@MS]: the input from MS ms */
+            char *f = argv[++i], *at = strchr(f, '@');
+            FILE *fi;
+            if (at) { *at = 0; in_at = (long)atoi(at + 1) * (KIT_FS / 1000); } else in_at = 0;
+            fi = fopen(f, "rb");
+            if (!fi) { perror(f); return 1; }
+            fseek(fi, 0, SEEK_END); in_len = ftell(fi) / 2; fseek(fi, 0, SEEK_SET);
+            in_pcm = malloc((size_t)in_len * 2);
+            if (!in_pcm || fread(in_pcm, 2, (size_t)in_len, fi) != (size_t)in_len) { fprintf(stderr, "%s: cannot read\n", f); return 1; }
+            fclose(fi);
+        }
         else if (!strcmp(argv[i], "--list-sounds")) {   /* every engine's presets, in order: engine preset name */
             int e, p;
             for (e = 0; e < kit_engine_count(); e++)
@@ -274,11 +297,13 @@ int main(int argc, char **argv)
     fwrite("data\0\0\0\0", 1, 8, wav);
 
     memset(flash, 0xFF, sizeof flash);
+    memset(smpf, 0xFF, sizeof smpf);
     if (store_path) {                           /* the store as the last run left it */
         FILE *f = fopen(store_path, "rb");
         if (f) {
             size_t got = fread(flash, 1, sizeof flash, f);   /* a file from before the bank: the store alone */
             if (got != sizeof flash && got != (size_t)KIT_STORE_SECTORS * 4096u) memset(flash, 0xFF, sizeof flash);
+            if (got == sizeof flash && fread(smpf, 1, sizeof smpf, f) != sizeof smpf) memset(smpf, 0xFF, sizeof smpf);   /* before the samples */
             fclose(f);
         }
     }
@@ -290,6 +315,7 @@ int main(int argc, char **argv)
         kit__seq_poll(now_ms_);
         kit__store_poll(now_ms_);
         kit__bank_poll(now_ms_);
+        kit__smp_poll();
         if (now_ms_ >= next_frame) {             /* the main loop: ~100 passes a second */
             kit__core_poll(in_notes, in_buttons, in_enc, in_vel);
             memset(in_enc, 0, sizeof in_enc);
@@ -306,6 +332,16 @@ int main(int argc, char **argv)
             }
         while ((uint64_t)samples * 1000u < (uint64_t)(now_ms_ + 1) * KIT_FS) {
             kit__synth_render(blk, KIT_BLOCK);
+            {   /* the input (--input): to the take and the meter, and heard at its level, as the FM-1 does with USB */
+                int16_t inb[KIT_BLOCK];
+                uint32_t g = kit__usb_in_gain();
+                for (i = 0; i < KIT_BLOCK; i++) {
+                    long k = (long)samples + i - in_at;
+                    inb[i] = in_pcm && in_at >= 0 && k >= 0 && k < in_len ? in_pcm[k] : 0;
+                    if (g) { int32_t v = blk[i] + (int32_t)((inb[i] * 2 * (int32_t)g) >> 12); blk[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
+                }
+                kit__audio_input(inb, KIT_BLOCK);
+            }
             for (i = 0; i < KIT_BLOCK; i++)     /* the device's -6 dBFS ceiling (device.c OUT_SHIFT 7 of 8) */
                 blk[i] = (int16_t)(blk[i] / 2);
             fwrite(blk, 2, KIT_BLOCK, wav);
@@ -321,7 +357,7 @@ int main(int argc, char **argv)
     if (midif) fclose(midif);
     if (store_path) {
         FILE *f = fopen(store_path, "wb");
-        if (!f || fwrite(flash, 1, sizeof flash, f) != sizeof flash) { perror(store_path); return 1; }
+        if (!f || fwrite(flash, 1, sizeof flash, f) != sizeof flash || fwrite(smpf, 1, sizeof smpf, f) != sizeof smpf) { perror(store_path); return 1; }
         fclose(f);
     }
     return 0;

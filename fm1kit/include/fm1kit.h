@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 48
+#define FM1KIT_API 49
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -574,6 +574,33 @@ enum { KIT_USB_MON_OFF = 0, KIT_USB_MON_SAMPLING, KIT_USB_MON_ON };
 void kit_usb_audio(int monitor, int in_db);
 void kit_usb_audio_sampling(int on);
 int kit_usb_audio_connected(void);
+
+/* --------------------------------------------------------------------------- samples --- */
+/* API 49 (D-132, ST-99): samples in flash, 4-bit IMA ADPCM at 22050 Hz, two samples a byte (low nibble first), in
+ * three slots: MY KIT 1 and MY KIT 2 (7.06 s each) and SAMPLE (10.03 s), from 0x9F000 to 0xE0000. kit_smp_erase stops
+ * the sound a moment (a flash erase stops everything); kit_smp_write adds bytes to an erased part. A take records the
+ * input (USB audio in on the FM-1; app-host --input on the PC) into SAMPLE: kit_take_arm erases it and waits for the
+ * input to pass threshold (0..32767; 0: at once), kit_take_stop ends it, and it ends by itself when SAMPLE is full.
+ * A drums key plays a part of a slot with kit_drum_pad_sample (start and length in samples; the decoder's state at
+ * start from kit_smp_state_at; length 0: the kit's own sound again). */
+enum { KIT_SMP_KIT1 = 0, KIT_SMP_KIT2, KIT_SMP_SAMPLE, KIT_SMP_SLOTS };
+#define KIT_SMP_RATE 22050
+typedef struct { int16_t pred; uint8_t idx; } kit_ima_t;
+int kit_smp_bytes(int slot);
+const uint8_t *kit_smp_data(int slot);
+int kit_smp_erase(int slot);
+int kit_smp_write(int slot, int off, const void *src, int n);
+void kit_smp_state_at(int slot, int pos, kit_ima_t *st);
+void kit_smp_states(int slot, const int *pos, int n, kit_ima_t *out);   /* at n rising positions, in one pass */
+void kit_smp_peaks(int slot, int from, int to, uint8_t *peaks, int cols);   /* the loudest of each column, 0..255 */
+int kit_smp_hits(int slot, int len, int *at, int max);   /* where the hits start (the first at 0); how many */
+enum { KIT_TAKE_IDLE = 0, KIT_TAKE_ARMED, KIT_TAKE_RECORDING, KIT_TAKE_ENDING, KIT_TAKE_DONE };
+int kit_take_arm(int threshold);
+void kit_take_stop(void);
+int kit_take_state(void);
+int kit_take_samples(void);
+int kit_input_level(int *peak);
+void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const kit_ima_t *st);
 
 /* -------------------------------------------------------------------------- misc --- */
 uint32_t kit_ms(void);

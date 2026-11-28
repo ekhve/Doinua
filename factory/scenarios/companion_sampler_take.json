@@ -1,0 +1,52 @@
+{
+  "scenario": "The take goes into SAMPLE, and CHOP cuts it as you choose",
+  "name": "companion, the sampler (ST-99, R-405..R-411, R-448..R-451): DRUMS, LFO: TAKE; REC (on sound) waits; the input plays a 2-bar break at 90 BPM from 2.5 s: it records; REC stops it at 6.5 s; once the input has ended, F3 plays the whole take; after power-off it still does",
+  "app": "companion",
+  "ms": 10000,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2500
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,6500:REC,6550:REC^,8300:F3@100,9800:F3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1400
+    },
+    {
+      "type": "screen",
+      "at": 2300
+    },
+    {
+      "type": "screen",
+      "at": 4000
+    },
+    {
+      "type": "screen",
+      "at": 8100
+    },
+    {
+      "type": "silence",
+      "from": 7900,
+      "to": 8250
+    },
+    {
+      "type": "sound",
+      "from": 8305,
+      "to": 8600
+    }
+  ],
+  "reboot": {
+    "ms": 3000,
+    "keys": "900:e1:+3,1500:F3@100,2800:F3^",
+    "checks": [
+      {
+        "type": "sound",
+        "from": 1505,
+        "to": 1800
+      }
+    ]
+  }
+}

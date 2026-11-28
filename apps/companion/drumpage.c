@@ -12,7 +12,7 @@ static const uint8_t DR_REPEAT_TICKS[DR_NREPEATS] = { 0, 24, 12, 8, 6, 4, 3 };
 static const uint8_t DR_DECAYS[DR_NDECAYS] = { 16, 24, 32, 48, 64, 90, 128, 180, 255 };   /* x/64 of the sound's */
 static const char *const DR_DECAY_NAMES[DR_NDECAYS] = { "25 %", "38 %", "50 %", "75 %", "100 %", "140 %", "200 %", "280 %", "400 %" };
 
-typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; } dr_pad_t;   /* pp, pc, dly: sends (ST-97) */   /* kit -1: the track's own kit */
+typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
 /* a pad's shape (ST-96, API 45): EDIT SOUND's ATTACK, HOLD and DECAY in ms; HOLD ends with full (the whole sound) and key */
 #define DR_NATTS 8
 static const uint16_t DR_ATTS[DR_NATTS] = { 0, 1, 2, 5, 10, 20, 50, 100 };
@@ -25,7 +25,8 @@ enum { DE_KIT = 0, DE_SOUND, DE_TRIM, DE_PADFX, DE_N };
 static const char *const DR_ED[DE_N] = { "KIT", "SOUND", "TRIM", "PAD FX" };
 static int dr_ed = -1;                          /* EDIT on a drums track: its tab, or -1 (ST-96) */
 /* MY KIT 1-3 (R-388..R-391): a kit's keys as saved, each its own kit's sound (never -1), kept with the song (songsave.c) */
-#define DR_NMY 3
+#define DR_NMY 2                                /* MY KIT 1 and 2; dr_my 3 is the SAMPLE kit (D-132) */
+#define DR_SAMPLE 3
 static struct { uint8_t used, base; dr_pad_t pads[KIT_DRUM_PADS]; } dr_mykit[DR_NMY];
 static uint8_t dr_my[KIT_NTRACKS];              /* the track plays MY KIT n (1..3), or 0 */
 static int dr_save_to;                          /* the save panel is open on MY KIT n (1..3), or 0 */
@@ -54,6 +55,7 @@ static void dr_reset(dr_pad_t *d, int p)        /* a key's settings to their def
 {
     d->tune = 0; d->decay = 4; d->repeat = 0; d->level = 8; d->vel = 10; d->att = 0; d->hold = DR_HOLD_FULL; d->dec = 4;
     d->grp = (uint8_t)(dr_hat_key(p) ? 1 : 0); d->rvb = 0; d->pp = 10; d->pc = 10; d->dly = 0;   /* the lab's sends (R-396) */
+    d->sslot = -1; d->slen = 0;
 }
 static void dr_kfx_init(void);
 static void dr_init(void)
@@ -73,6 +75,11 @@ static void dr_apply(int t, int p)              /* the pad's sound to fm1kit */
     kit_drum_pad_set(t, p, d->kit, d->src, d->tune, DR_DECAYS[d->decay]);
     kit_drum_pad_shape(t, p, d->level, d->vel, DR_ATTS[d->att], DR_HOLDS[d->hold], DR_DECS[d->dec], d->grp, d->rvb * 12);
     kit_drum_pad_sends(t, p, d->pp, d->pc, d->dly);
+    {   /* a slice on the key (ST-99), or the kit's own sound */
+        kit_ima_t st;
+        st.pred = d->spred; st.idx = d->sidx;
+        kit_drum_pad_sample(t, p, d->sslot, (int)d->sstart, d->sslot >= 0 ? (int)d->slen : 0, &st);
+    }
 }
 static int dr_custom(int t)                     /* a key plays another sound than the kit's: My kit */
 {
@@ -87,12 +94,15 @@ static const char *const DR_ROLE[12] = { "KICK", "HAT", "SNARE", "OPEN HAT", "CL
 static const char *dr_title(int t, int p) { return p >= 0 && p < 12 ? DR_ROLE[p] : dr_name(t, p); }
 static const char *dr_kit_title(int t)
 {
-    static const char *const MY[DR_NMY] = { "MY KIT 1", "MY KIT 2", "MY KIT 3" };
+    static const char *const MY[DR_NMY] = { "MY KIT 1", "MY KIT 2" };
+    if (dr_my[t] == DR_SAMPLE) return "SAMPLE";
     if (dr_my[t]) return MY[dr_my[t] - 1];
     return dr_custom(t) ? "My kit" : kit_drum_kit_name(dr_kit(t));
 }
-static void dr_load_kit(int t, int my)          /* a built-in kit's own sounds (my 0), or MY KIT my as saved (an unsaved one: Dusty's) */
+static void sm_kit_pads(int t);
+static void dr_load_kit(int t, int my)          /* a built-in kit's own sounds (my 0), MY KIT my as saved (an unsaved one: Dusty's), or SAMPLE (3) */
 {
+    if (my == DR_SAMPLE) { kit_track_notes_off(t); dr_my[t] = DR_SAMPLE; snd[t] = sound_index(KIT_ENGINE_DRUMS, 0); pick_sound(t); sm_kit_pads(t); return; }
     int p, base = my && dr_mykit[my - 1].used ? dr_mykit[my - 1].base : my ? 0 : dr_kit(t);
     kit_track_notes_off(t);
     dr_my[t] = (uint8_t)my;
@@ -109,7 +119,7 @@ static void toast(const char *m);
 static void dr_save_held(void)                  /* SAVE held on EDIT: the panel opens; held again on it: the kit is kept (R-388, R-389) */
 {
     int p;
-    if (!dr_save_to) { dr_save_to = dr_my[track] ? dr_my[track] : 1; dirty = 1; return; }
+    if (!dr_save_to) { dr_save_to = dr_my[track] && dr_my[track] <= DR_NMY ? dr_my[track] : 1; dirty = 1; return; }
     dr_mykit[dr_save_to - 1].used = 1;
     dr_mykit[dr_save_to - 1].base = (uint8_t)dr_kit(track);
     for (p = 0; p < KIT_DRUM_PADS; p++) {
@@ -347,7 +357,7 @@ static int dr_event(const kit_event_t *e)
             dr_hit(held, 100);                  /* hear it */
         } else {                                /* the kit: the built-in kits, then MY KIT 1-3 (R-391) */
             int n = kit_preset_count(KIT_ENGINE_DRUMS), i = dr_my[track] ? n + dr_my[track] - 1 : dr_kit(track);
-            wrap(&i, e->delta > 0 ? 1 : -1, n + DR_NMY);
+            wrap(&i, e->delta > 0 ? 1 : -1, n + DR_NMY + 1);   /* the built-in kits, MY KIT 1, MY KIT 2, SAMPLE (R-454) */
             if (i >= n) dr_load_kit(track, i - n + 1);
             else if (dr_my[track]) { snd[track] = sound_index(KIT_ENGINE_DRUMS, i); dr_load_kit(track, 0); }
             else { snd[track] = sound_index(KIT_ENGINE_DRUMS, i); pick_sound(track); }
@@ -550,14 +560,14 @@ static void draw_drums_save(void)               /* the save panel (R-388): MY KI
     kit_rect_outline(4, 34, 232, 120, 1, DE_GRID);
     for (i = 0; i < DR_NMY; i++) {
         int y = 40 + i * 34, on = dr_save_to == i + 1;
-        static const char *const MY[DR_NMY] = { "MY KIT 1", "MY KIT 2", "MY KIT 3" };
+        static const char *const MY[DR_NMY] = { "MY KIT 1", "MY KIT 2" };
         kit_round_rect(10, y, 220, 30, 5, on ? KIT_RGB(74, 42, 68) : DE_GRID);
         kit_text(18, y + 8, MY[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? DE_INK : DE_DIM);
         kit_text(222, y + 10, dr_mykit[i].used ? "saved" : "empty", KIT_FONT_TINY, KIT_ALIGN_RIGHT, on ? DE_INK : DE_DIM);
     }
     kit_text(120, 142, "SAVE: keep it here   HOME: cancel", KIT_FONT_TINY, KIT_ALIGN_CENTER, DE_DIM);
     v[0] = (char)('0' + dr_save_to); v[1] = 0;
-    fx_dial(30, "MY KIT", v, (dr_save_to - 1) * 50, DE_KNOB_COL[0]);
+    fx_dial(30, "MY KIT", v, (dr_save_to - 1) * 100, DE_KNOB_COL[0]);
 }
 static void draw_drums_edit(void)
 {
