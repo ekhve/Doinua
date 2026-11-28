@@ -63,3 +63,13 @@ sending to them (R-392..R-398; D-129).
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-136 | While a drums track's FX is Punch, MPC, Lofi or Tape, the companion app shall process that track's sound through that effect. | D-055, UC-10, ST-34 | A | Retired (D-121) | The drums go through Punch, MPC, Lofi or Tape |
+
+## MY KIT 1, 2 and 3 (D-121), retired by ST-99
+
+Retired on 2026-11-28 by the owner (D-132, #35): two MY KITs and a SAMPLE kit for takes (R-452..R-454).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-388 | When SAVE is held on an EDIT page of a drums track, the companion app shall show MY KIT 1, 2 and 3 to save the kit to. | D-121, ST-96 | A | Retired (D-132) | A kit is saved as MY KIT 1, 2 or 3 and kept |
+| R-390 | The companion app shall keep MY KIT 1, 2 and 3 over power-off. | D-121, ST-96 | A | Retired (D-132) | A kit is saved as MY KIT 1, 2 or 3 and kept |
+| R-391 | When PRESETS turns on a drums track's PLAY page, the companion app shall step through the built-in kits and then MY KIT 1, 2 and 3. | D-121, replaces R-126, ST-96 | A | Retired (D-132) | A kit is saved as MY KIT 1, 2 or 3 and kept |
