@@ -44,10 +44,15 @@ static int ima_encode(kit_ima_t *s, int x)      /* one sample: its nibble (the s
     return nib;
 }
 
+/* a backend without sample flash (the unit tests): none; device.c and host.c give the real ones */
+__attribute__((weak)) const uint8_t *kit__smp_base(void) { return 0; }
+__attribute__((weak)) int kit__smp_erase(int sector) { (void)sector; return -1; }
+__attribute__((weak)) int kit__smp_write(int off, const void *src, int n) { (void)off; (void)src; (void)n; return -1; }
+
 static const uint16_t SLOT_SECT[KIT_SMP_SLOTS] = { 19, 19, 27 };
 static int slot_sector(int slot) { int i, s = 0; for (i = 0; i < slot; i++) s += SLOT_SECT[i]; return s; }
 int kit_smp_bytes(int slot) { return slot >= 0 && slot < KIT_SMP_SLOTS ? SLOT_SECT[slot] * 4096 : 0; }
-const uint8_t *kit_smp_data(int slot) { return slot >= 0 && slot < KIT_SMP_SLOTS ? kit__smp_base() + slot_sector(slot) * 4096 : 0; }
+const uint8_t *kit_smp_data(int slot) { const uint8_t *b = kit__smp_base(); return b && slot >= 0 && slot < KIT_SMP_SLOTS ? b + slot_sector(slot) * 4096 : 0; }
 int kit_smp_erase(int slot)
 {
     int i;
