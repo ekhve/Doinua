@@ -106,7 +106,7 @@ void kit_drum_user_kit(const kit_sample_t *s, int n)
     for (i = 0; i < KIT_DRUM_PADS; i++) user_pad[i] = 0;
     user_n = 0;
     for (i = 0; i < n; i++)
-        if (s[i].pad < KIT_DRUM_PADS && s[i].pcm && s[i].len) { user_pad[s[i].pad] = &s[i]; user_n++; }
+        if (s[i].pad < KIT_DRUM_PADS && s[i].adp && s[i].len) { user_pad[s[i].pad] = &s[i]; user_n++; }
 }
 static int nkits(void) { return KIT_DRUM_KITS + (user_n > 0); }
 
@@ -233,8 +233,7 @@ typedef struct {
     int32_t lpa, hpa, mhpa;                     /* one-pole coefficients, Q15 (0: off) */
     int32_t lps, hps, mlps;                     /* their states */
     uint32_t mph[6], minc;
-    const int16_t *pcm;                         /* a user sound: its samples (22 050 Hz), where (Q16), how fast */
-    uint32_t plen, ppos, pinc;
+    uint32_t pinc;                              /* how fast a sample plays (Q16) */
     int32_t penv;
     uint16_t pdec;
     /* the pad's shape (API 45): its level (Q15), the outer envelope in samples, its group, its reverb send (Q15) */
@@ -243,6 +242,9 @@ typedef struct {
     const uint8_t *adp;                         /* API 49: a slice of a sample slot: its data, where, its end, the decoder */
     uint32_t apos, aend, afrac;
     kit_ima_t ast;
+    uint32_t lpos, lend;                        /* API 50: a user sound's HOLD loop (55 % to 92 %; lend 0: none), */
+    kit_ima_t lst;                              /* the decoder and the two samples at its start */
+    int16_t la0, la1;
     int16_t a0, a1;
     uint32_t oatt, ohold, odec, opos, orel;     /* orel: where the release started (0: not yet) */
     uint8_t group, okey, ofull;
@@ -274,8 +276,8 @@ static void drum_start_adpcm(int i, const uint8_t *data, uint32_t start, uint32_
     dvoice_t *d = &dv[i];
     if (tune < -12) tune = -12;
     if (tune > 12) tune = 12;
-    d->pcm = 0;
     d->adp = data;
+    d->lend = 0;
     d->ast = *st;
     d->apos = start;
     d->aend = start + len;
@@ -299,19 +301,14 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
     uint32_t take = (vs[i].age & 1u) ? 65536u : 63570u;   /* two takes, a little different (round robin) */
     if (tune < -12) tune = -12;
     if (tune > 12) tune = 12;
-    d->pcm = 0;
-    if (kit == KIT_DRUM_USER && user_pad[pad]) {   /* a user sound: played as it is, tuned, faded by DECAY below 100 % */
+    if (kit == KIT_DRUM_USER && user_pad[pad]) {   /* a user sound (4-bit IMA, D-134): played as it is, tuned, faded by DECAY below 100 % */
         const kit_sample_t *u = user_pad[pad];
-        d->pcm = u->pcm;
-        d->plen = u->len;
-        d->ppos = 0;
-        d->pinc = SEMI[tune + 12] >> 1;         /* 22 050 Hz at 44 100: half a sample a sample */
-        d->penv = 32767;
-        d->pdec = decay < 64 ? decay_mul(u->len * 1000u / 22050u * (uint32_t)decay / 64u) : 65535;
-        d->tenv = d->nenv = d->menv = 0;
-        d->bursts = 0;
+        static const kit_ima_t z = { 0, 0 };
+        drum_start_adpcm(i, u->adp, 0, u->len, &z, tune, decay);
+        d->lpos = u->len * 55u / 100u;          /* HOLD key: 55 % to 92 % loops, as before */
+        d->lend = u->len * 92u / 100u;
+        if (d->lpos == 0) { d->lst = d->ast; d->la0 = d->a0; d->la1 = d->a1; }
         d->slot = p.slot;
-        d->choke = 0;
         return;
     }
     tf = hz_q16(tf, SEMI[tune + 12]);           /* (a Q16 x Q16 product, as Q16) */
@@ -444,10 +441,15 @@ static int drum_render(int i, int32_t *mix, int32_t amp)
             while (d->afrac >= 65536u) {        /* on to the next sample */
                 d->afrac -= 65536u;
                 d->apos++;
+                if (d->lend && d->okey && vs[i].gate && d->apos + 1 >= d->lend) {   /* HOLD key on a user sound: its loop */
+                    d->apos = d->lpos; d->ast = d->lst; d->a0 = d->la0; d->a1 = d->la1;
+                    continue;
+                }
                 if (d->okey && vs[i].gate && d->apos + 2 >= d->aend) break;   /* HOLD key: hold the end */
                 if (d->apos + 1 >= d->aend) { d->adp = 0; break; }
                 d->a0 = d->a1;
                 d->a1 = (int16_t)kit__ima_decode(&d->ast, adp_nib(d, d->apos + 1));
+                if (d->lend && d->apos == d->lpos) { d->lst = d->ast; d->la0 = d->a0; d->la1 = d->a1; }
             }
             if (!d->adp) break;
             s = d->a0 + (((d->a1 - d->a0) * (int32_t)(d->afrac >> 1)) >> 15);
@@ -459,24 +461,6 @@ static int drum_render(int i, int32_t *mix, int32_t amp)
         d->penv = e1;
         if (e1 < 8) d->adp = 0;
         return d->adp != 0;
-    }
-    if (d->pcm) {                               /* a user sound */
-        int32_t e0 = d->penv, e1 = d->pdec == 65535 ? e0 : (int32_t)(((uint32_t)e0 * d->pdec) >> 16), de = (e1 - e0) / KIT_BLOCK;
-        for (j = 0; j < KIT_BLOCK; j++) {
-            uint32_t at = d->ppos >> 16, f = d->ppos & 0xFFFFu;
-            int32_t a, b, s;
-            if (d->okey && vs[i].gate && at + 1 >= d->plen * 92u / 100u) { d->ppos = (d->plen * 55u / 100u) << 16; continue; }   /* HOLD key: its end loops */
-            if (at + 1 >= d->plen) { d->pcm = 0; break; }
-            a = d->pcm[at]; b = d->pcm[at + 1];
-            s = a + (((b - a) * (int32_t)(f >> 1)) >> 15);
-            s = (s * (e0 >> 3)) >> 12;
-            mix[j] += (s * amp) >> 15;
-            d->ppos += d->pinc;
-            e0 += de;
-        }
-        d->penv = e1;
-        if (e1 < 8) d->pcm = 0;
-        return d->pcm != 0;
     }
     int32_t t0 = d->tenv, n0 = d->nenv, m0 = d->menv, t1, n1, m1, dt, dn, dm;
     /* the envelopes for the block's end; bursts: the noise starts again every 11 ms */

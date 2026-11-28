@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 49
+#define FM1KIT_API 50
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -149,7 +149,8 @@ int kit_track_fx_of(int track);
 /* the user kit (API 23, D-056): sounds an app brings (tools/gen_images.py makes USER_KIT from kits/user/NN-name.wav,
  * mono, 22 050 Hz): kit_drum_user_kit makes them the fifth kit, "USER" (KIT_DRUM_USER), each on its pad; a pad
  * without one plays Dusty's. */
-typedef struct { uint8_t pad; const char *name; const int16_t *pcm; uint32_t len; } kit_sample_t;
+typedef struct { uint8_t pad; const char *name; const uint8_t *adp; uint32_t len; } kit_sample_t;   /* API 50 (D-134): adp is
+                                                 * len samples of 4-bit IMA ADPCM (low nibble first) from the state {0, 0} */
 #define KIT_DRUM_USER 4
 void kit_drum_user_kit(const kit_sample_t *sounds, int n);
 const char *kit_drum_kit_name(int kit);
