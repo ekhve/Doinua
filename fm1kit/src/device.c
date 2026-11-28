@@ -33,6 +33,8 @@
  * compatibility with Felucca needed); below the update records (0xE0000), above the app window the updater erases */
 #define KIT_SMP_LO 0x0009F000u
 #define KIT_SMP_HI 0x000E0000u
+#define FM1_FLASH_PLAIN_LO KIT_SMP_LO           /* read as written through XIP: the sample slots alone (the store and bank use fl_read) */
+#define FM1_FLASH_PLAIN_HI KIT_SMP_HI
 #define FM1_FLASH_WRITE_REGIONS(X) X(0x000E0000u, 0x000E5000u) X(KIT_STORE_LO, KIT_STORE_HI) X(KIT_BANK_LO, KIT_BANK_HI) X(KIT_SMP_LO, KIT_SMP_HI)
 #include "fm1_time.h"
 #include "fm1_sys.h"
@@ -296,7 +298,12 @@ int kit__flash_write(int sector, int off, const uint8_t *src, int n)
 
 /* ---- samples: 65 sectors from KIT_SMP_LO (API 49) ---- */
 typedef char kit_smp_fits[(KIT_SMP_HI - KIT_SMP_LO == 65u * 0x1000u) ? 1 : -1];
-const uint8_t *kit__smp_base(void) { return fm1_xip_ptr(KIT_SMP_LO); }
+const uint8_t *kit__smp_base(void)               /* the main loop: on first use, the slots read as written through XIP (as Felucca) */
+{
+    static int plain;
+    if (!plain) { plain = 1; fl_plain_window_init(); }
+    return fm1_xip_ptr(KIT_SMP_LO);
+}
 int kit__smp_erase(int sector)
 {
     uint32_t took;
@@ -424,10 +431,8 @@ static void app_main(void)
     {
         uint32_t id = fl_jedec();
         flash_ok = id == 0x856014u || id == 0xB36014u;   /* the two 1 MiB parts FM-1s ship with */
-        if (flash_ok) {
+        if (flash_ok)
             ota_boot_cleanup();                 /* what an interrupted update left behind */
-            fl_plain_window_init();             /* the data area read as written through XIP (the samples, API 49), as Felucca */
-        }
     }
     fm1_lcd_init();
     kit_clear(KIT_BLACK);
