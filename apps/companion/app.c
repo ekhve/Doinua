@@ -2487,7 +2487,7 @@ static void keyboard_lights(void)
 
 void app_frame(uint32_t now_ms)
 {
-    companion_preset_poll(sizeof set, SETTINGS_VERSION);
+    preset_workflow_poll();
     if (startup_visible && now_ms - startup_at >= STARTUP_MS) {
         startup_visible = 0;
         dirty = 1;
