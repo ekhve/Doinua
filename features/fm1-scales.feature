@@ -1527,12 +1527,6 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When SAVE is tapped twice within 400 ms
     Then the hats are gone again, and a single tap shows HOLD: UNDO
 
-  @ST-96 @UC-14 @D-127 @approved:owner @auto
-  Scenario: A kit is saved as MY KIT 1, 2 or 3 and kept
-    Given Dusty with the snare's sound changed
-    When SAVE is held on EDIT, K1 picks MY KIT 3 and SAVE is held again
-    Then PRESETS reaches MY KIT 3 after Latin, with the changed snare
-    And after power-off MY KIT 3 still has it
 
   @ST-97 @UC-21 @D-129 @approved:owner @auto
   Scenario: The kit's effects run once, and each pad sends to them
@@ -1557,6 +1551,46 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K3 turns past the top and past the bottom, and K2 sets MONITOR on
     Then IN LEVEL shows +24 dB, then -12 dB, and MONITOR shows on
     And a computer recording the FM-1 over USB hears what it plays, in stereo at 44.1 kHz
+
+  @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
+  Scenario: The take goes into SAMPLE, and CHOP cuts it as you choose
+    Given the drums track, LFO tapped (TAKE), the input silent
+    When REC is tapped and the input plays a kick 1 s later
+    Then the recording starts on the kick, and REC tapped stops it
+    And a take that reaches 9.6 s stops by itself
+    And the SAMPLE kit has the whole take on F3, and CHOP's SLICES is 1
+    When the SAMPLE kit has been played and REC is tapped on TAKE again
+    Then the FM-1 asks before replacing the take
+    And after power-off the SAMPLE kit still plays the take
+
+  @ST-99 @UC-21 @D-133 @approved:owner @auto
+  Scenario: CHOP cuts the take, splits and joins slices, and the keys play them
+    Given a take of a two-bar break on CHOP
+    When K4 is set to hits
+    Then the slices start at the hits, and F3 plays slice 1, F#3 slice 2
+    When slice 3 plays and OCT+ is pressed
+    Then slice 3 is split at the play line
+    When OCT- is pressed
+    Then it is joined to the slice before it
+    And SELECT chooses the next slice and plays it
+
+  @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
+  Scenario: A slice goes on a key of MY KIT 1 or 2 with two presses
+    Given CHOP with one slice, K1 on MY KIT 2
+    When REC is tapped and F3 is pressed
+    Then nothing sounds and the screen says F3 · KICK: press again to store
+    When F3 is pressed again
+    Then F3 of MY KIT 2 plays the slice and the screen says Stored on F3; the SAMPLE kit is unchanged
+    When K4 PUT is on each and F4 is pressed twice
+    Then each slice is on MY KIT 2's keys from F4 up
+    And a kit past 7 s stays as it was and says it is full
+
+  @ST-99 @UC-14 @D-132 @D-133 @approved:owner @auto
+  Scenario: A kit is saved as MY KIT 1 or 2, and SAMPLE follows them
+    Given Dusty with the snare's sound changed
+    When SAVE is held on EDIT, K1 picks MY KIT 2 and SAVE is held again
+    Then PRESETS reaches MY KIT 1, MY KIT 2 and SAMPLE after the built-in kits, MY KIT 2 with the changed snare
+    And after power-off MY KIT 2 still has it
 
 Feature: Companion startup (D-125)
 

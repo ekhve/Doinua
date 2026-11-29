@@ -30,7 +30,10 @@ A scenario (JSON):
                                            the approved reference only. The full host and device frames still match.
     ],
     "reboot": { "ms": ..., "keys": "...", "checks": [...] }   optional: a second run that starts with the store
-                                           (host --store, emulator --flash) the first one left }
+                                           (host --store, emulator --flash) the first one left
+    "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
+                                           from at ms: "break" (kick, snare, hats) or "tone" ("note", "ms"); the emulator
+                                           does not model USB audio in (D-130), so such a scenario runs on the host alone }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
 import json
@@ -72,6 +75,33 @@ def key_of(name):              # piano key 0..26 (0 = F3)
 
 # ---- running ----
 
+def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw s16le mono 44.1 kHz)
+    fs, rng = FS, np.random.default_rng(7)
+    if spec["kind"] == "tone":
+        n = int(fs * spec.get("ms", 2000) / 1000)
+        t = np.arange(n) / fs
+        x = 0.5 * np.sin(2 * np.pi * 440.0 * 2 ** ((midi_of(spec.get("note", "A4")) - 69) / 12) * t)
+    else:
+        beat = 60.0 / spec.get("bpm", 90)
+        n = int(fs * beat * 4 * spec.get("bars", 2))
+        x = np.zeros(n)
+
+        def put(at, sig):
+            i = int(at * fs)
+            m = max(0, min(len(sig), n - i))
+            x[i:i + m] += sig[:m]
+        tk = np.arange(int(0.35 * fs)) / fs
+        kick = 0.8 * np.sin(2 * np.pi * np.cumsum(50 + 80 * np.exp(-tk * 30)) / fs) * np.exp(-tk * 9)
+        ts = np.arange(int(0.18 * fs)) / fs
+        snare = (0.5 * rng.standard_normal(len(ts)) + 0.3 * np.sin(2 * np.pi * 185 * ts)) * np.exp(-ts * 22)
+        th = np.arange(int(0.05 * fs)) / fs
+        hat = 0.25 * np.diff(rng.standard_normal(len(th) + 1)) * np.exp(-th * 80)
+        for b in range(int(4 * spec.get("bars", 2))):
+            put(b * beat + beat / 2, hat)
+            put(b * beat, kick if b % 4 in (0, 2) else snare)
+    path.write_bytes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+
+
 def run_host(sc, out, store=None):
     out.mkdir(parents=True, exist_ok=True)
     snaps = sorted({c["at"] for c in sc["checks"] if c["type"] == "screen"})
@@ -79,6 +109,9 @@ def run_host(sc, out, store=None):
     for c in lights:            # host lights are exact: one sample in the window is enough
         snaps.append((c["from"] + c["to"]) // 2)
     cmd = [ROOT / "build" / sc["app"] / "app-host", "--ms", str(sc["ms"]), "--keys", sc["keys"], "--out", out]
+    if sc.get("input"):
+        make_input(sc["input"], out / "input.raw")
+        cmd += ["--input", f"{out / 'input.raw'}@{sc['input'].get('at', 0)}"]
     if snaps:
         cmd += ["--snap", ",".join(str(s) for s in sorted(set(snaps)))]
     if store:
@@ -285,7 +318,10 @@ def main():
         phases = [sc]
         if "reboot" in sc:      # a second run that starts with the store (the flash chip) the first left
             phases.append(dict(sc["reboot"], app=sc["app"], file=sc["file"], name=sc["name"], suffix="_reboot"))
-        stores = {t: (out / f"store_{t}.bin" if len(phases) > 1 else None) for t in targets}
+        sc_targets = ["host"] if sc.get("input") else targets   # USB audio in: not in the emulator (D-130)
+        if sc.get("input") and "emu" in targets:
+            print("  note: the input (USB audio in) is not modelled by the emulator: host only")
+        stores = {t: (out / f"store_{t}.bin" if len(phases) > 1 else None) for t in sc_targets}
         for f in stores.values():
             if f is not None and f.exists():
                 f.unlink()
@@ -295,9 +331,9 @@ def main():
             if k:
                 print("  -- after a reboot")
             results = {}
-            for t in targets:
-                results[t] = (run_host if t == "host" else run_emu)(ph, pout / t, stores[t])
-            for t in targets:
+            for t in sc_targets:
+                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input")), pout / t, stores[t])
+            for t in sc_targets:
                 for c in ph["checks"]:
                     ok, msg = check(c, results[t], t, ph, pout)
                     if ok is None:

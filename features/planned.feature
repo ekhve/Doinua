@@ -53,36 +53,8 @@ Feature: The DRUMS track as a mini MPC (ST-95 to ST-101, approved by the owner 2
 
 
 
-  @ST-99 @UC-21 @planned @approved:owner
-  Scenario: TAKE records from the input on sound and stops on REC
-    Given MY KIT 2, LFO tapped, the input silent
-    When REC is tapped and the input plays a kick 1 s later
-    Then the recording starts on the kick, and REC tapped stops it
-    And a take that reaches 11 s stops by itself
-    When REC is tapped again before the take was put on a key
-    Then the FM-1 asks before replacing it
 
-  @ST-99 @UC-21 @planned @approved:owner
-  Scenario: CHOP cuts the take, splits and joins slices, and the keys play them
-    Given a take of a two-bar break on CHOP
-    When K4 is set to hits
-    Then the slices start at the hits, and F3 plays slice 1, F#3 slice 2
-    When slice 3 plays and OCT+ is pressed
-    Then slice 3 is split at the play line
-    When OCT- is pressed
-    Then it is joined to the slice before it
-    And SELECT chooses the next slice and plays it
 
-  @ST-99 @UC-21 @planned @approved:owner
-  Scenario: A slice goes on a key with two presses, or every slice from a key up
-    Given CHOP on MY KIT 2 with one slice
-    When REC is tapped and F3 is pressed
-    Then nothing sounds and the screen says F3 · KICK: press again to store
-    When F3 is pressed again
-    Then F3 plays the slice and the screen says Stored on F3
-    When K4 PUT is on each and F4 is pressed twice
-    Then each slice is on the keys from F4 up
-    And on a built-in kit the FM-1 asks which MY KIT, and a kit past 7 s stays as it was and says it is full
 
   @ST-99 @UC-21 @planned @approved:owner
   Scenario: TRIM shortens a sample and makes it as loud as it goes
@@ -126,3 +98,4 @@ Feature: The DRUMS track as a mini MPC (ST-95 to ST-101, approved by the owner 2
     Then it plays at the song's 90 BPM, lower
     When FIT is slices and each slice is put on keys
     Then the FM-1 offers to write the first bar as notes at 90 BPM
+

@@ -1,0 +1,45 @@
+{
+  "scenario": "CHOP cuts the take, splits and joins slices, and the keys play them",
+  "name": "companion, CHOP (ST-99, R-412..R-417): a take of a 2-bar break; LFO twice: CHOP (SLICES 1); K4 to 4: F3, F#3, G3, G#3 play the four bars' halves; SELECT the next slice; OCT+ splits it (5 slices); OCT- joins it back (4); K4 hits: a slice at each hit",
+  "app": "companion",
+  "ms": 12000,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:F3@100,8100:F3^,8400:F#3@100,8500:F#3^,8800:e0:+1,9200:OCTUP,9250:OCTUP^,9600:OCTDOWN,9650:OCTDOWN^,10000:e5:+3",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 7700
+    },
+    {
+      "type": "screen",
+      "at": 8300
+    },
+    {
+      "type": "sound",
+      "from": 8005,
+      "to": 8200
+    },
+    {
+      "type": "sound",
+      "from": 8405,
+      "to": 8600
+    },
+    {
+      "type": "screen",
+      "at": 9400
+    },
+    {
+      "type": "screen",
+      "at": 9800
+    },
+    {
+      "type": "screen",
+      "at": 10300
+    }
+  ]
+}

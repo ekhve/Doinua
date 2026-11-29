@@ -309,7 +309,7 @@ static int rl_event(const kit_event_t *e)
 
 static void rl_frame(uint32_t now)
 {
-    if (kit_btn_held(KIT_BTN_REC) && !rl_long && now - rl_at >= HOLD_MS) {
+    if (kit_btn_held(KIT_BTN_REC) && !rl_long && now - rl_at >= HOLD_MS && sm_page < 0) {   /* the sampler has REC of its own (ST-99) */
         rl_long = 1;                            /* REC held: the layer opens, or closes */
         rl_open = !rl_open;
         rl_ask = 0;

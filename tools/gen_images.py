@@ -4,7 +4,7 @@
   tools/gen_images.py ASSETS_DIR OUT.h
 And the user kit (ST-35, D-056): kits/user/NN-name.wav (or the folder FM1_USER_KIT names) becomes USER_KIT, each
 sound on the key its number names (01 is F3, 27 G5), named the rest of its file name ("01-kick1.wav" is kick1),
-mono, 22 050 Hz, 16 bits, a second at most each. Sound files without a LICENSE file (LICENSE, LICENSE.txt or
+mono, 22 050 Hz, a second at most each, stored as 4-bit IMA ADPCM (D-134). Sound files without a LICENSE file (LICENSE, LICENSE.txt or
 LICENSE.md: whose sounds they are and on what terms) stop the build.
 Palette-indexed (at most 255 colours: pixel art, or quantise first) and LZ coded (D-089, fm1kit.h KIT_IMAGE_LZ):
 literal runs and copies of the last 4096 indices, row after row, about half the size of run-length pairs. Pixels with alpha below 128 use index 0, the transparent one; an image without such pixels
@@ -114,6 +114,45 @@ def read_wav(path):
     return out
 
 
+IMA_STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97,
+            107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796,
+            876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871,
+            5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623,
+            27086, 29794, 32767]
+IMA_IDX = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8]
+
+
+def ima_encode(pcm):
+    """the user kit's sounds as 4-bit IMA ADPCM (D-134), low nibble first, from the state {0, 0}: fm1kit's own coder
+    (smp.c ima_encode and kit__ima_decode), so the FM-1 decodes exactly what was meant"""
+    pred, idx, nibs = 0, 0, []
+    for x in pcm:
+        step, diff, nib = IMA_STEP[idx], x - pred, 0
+        if diff < 0:
+            nib, diff = 8, -diff
+        if diff >= step:
+            nib |= 4
+            diff -= step
+        step >>= 1
+        if diff >= step:
+            nib |= 2
+            diff -= step
+        step >>= 1
+        if diff >= step:
+            nib |= 1
+        step = IMA_STEP[idx]
+        d = step >> 3
+        if nib & 4: d += step
+        if nib & 2: d += step >> 1
+        if nib & 1: d += step >> 2
+        pred = max(-32768, min(32767, pred - d if nib & 8 else pred + d))
+        idx = max(0, min(88, idx + IMA_IDX[nib]))
+        nibs.append(nib)
+    if len(nibs) & 1:
+        nibs.append(0)
+    return [nibs[i] | (nibs[i + 1] << 4) for i in range(0, len(nibs), 2)]
+
+
 def user_kit(lines):
     kdir = Path(os.environ.get("FM1_USER_KIT", Path(__file__).resolve().parent.parent / "kits" / "user"))
     if not kdir.is_dir():
@@ -138,7 +177,8 @@ def user_kit(lines):
             raise SystemExit(f"gen_images: kits/user: over {USER_TOTAL // 1024} KB of sound in all (shorten some)")
         pads.append((pad, name, pcm))
     for pad, name, pcm in pads:
-        lines.append(f"static const int16_t USER_KIT_{pad}[{len(pcm)}] = {{ {', '.join(map(str, pcm))} }};")
+        adp = ima_encode(pcm)
+        lines.append(f"static const uint8_t USER_KIT_{pad}[{len(adp)}] = {{ {', '.join(map(str, adp))} }};")
     lines.append("static const kit_sample_t USER_KIT[] = {")
     for pad, name, pcm in pads:
         lines.append(f'    {{ {pad}, "{name}", USER_KIT_{pad}, {len(pcm)} }},')

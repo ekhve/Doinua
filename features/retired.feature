@@ -123,3 +123,12 @@ Feature: The drums' four FX in turn (D-055), retired by ST-97 (D-121)
   Scenario: The drums go through Punch, MPC, Lofi or Tape
     When the drums' FX turns to MPC
     Then the drums are compressed and soft-clipped, louder at the same peak
+
+Feature: MY KIT 1, 2 and 3 (D-121), retired by ST-99 (D-132)
+
+  @ST-96 @UC-14 @D-127 @retired
+  Scenario: A kit is saved as MY KIT 1, 2 or 3 and kept
+    Given Dusty with the snare's sound changed
+    When SAVE is held on EDIT, K1 picks MY KIT 3 and SAVE is held again
+    Then PRESETS reaches MY KIT 3 after Latin, with the changed snare
+    And after power-off MY KIT 3 still has it

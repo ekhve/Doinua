@@ -102,6 +102,13 @@ int kit__eng_nreleasing(int part);                 /* engines.c: voices releasin
 uint32_t kit__lock(void);
 void kit__unlock(uint32_t k);
 int kit__pot(void);
+/* samples (API 49, smp.c): the backend's flash for the three slots, 65 sectors from 0x9F000; the input */
+const uint8_t *kit__smp_base(void);
+int kit__smp_erase(int sector);
+int kit__smp_write(int off, const void *src, int n);
+void kit__audio_input(const int16_t *in, int n);   /* the input, mono, 44.1 kHz, from the audio interrupt */
+void kit__smp_poll(void);                        /* the main loop */
+int kit__ima_decode(kit_ima_t *s, int nib);
 uint32_t kit__usb_in_gain(void);                /* API 48: the computer's audio's gain now, Q12 (0: not heard) */
 
 /* the effects bus (fxbus.c, D-093) */

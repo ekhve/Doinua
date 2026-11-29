@@ -29,7 +29,13 @@
  * Decision #115; the bank, as the store, writes only sectors that are blank or its own */
 #define KIT_BANK_LO 0x00097000u
 #define KIT_BANK_HI 0x0009F000u           /* KIT_BANK_SECTORS (8) sectors: checked below */
-#define FM1_FLASH_WRITE_REGIONS(X) X(0x000E0000u, 0x000E5000u) X(KIT_STORE_LO, KIT_STORE_HI) X(KIT_BANK_LO, KIT_BANK_HI)
+/* and the samples (API 49, D-132): MY KIT 1, MY KIT 2, SAMPLE, Felucca's sample area 0x9F000..0xDFFFF (the owner: no
+ * compatibility with Felucca needed); below the update records (0xE0000), above the app window the updater erases */
+#define KIT_SMP_LO 0x0009F000u
+#define KIT_SMP_HI 0x000E0000u
+#define FM1_FLASH_PLAIN_LO KIT_SMP_LO           /* read as written through XIP: the sample slots alone (the store and bank use fl_read) */
+#define FM1_FLASH_PLAIN_HI KIT_SMP_HI
+#define FM1_FLASH_WRITE_REGIONS(X) X(0x000E0000u, 0x000E5000u) X(KIT_STORE_LO, KIT_STORE_HI) X(KIT_BANK_LO, KIT_BANK_HI) X(KIT_SMP_LO, KIT_SMP_HI)
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_irq.h"
@@ -140,7 +146,18 @@ void fm1_alnk0_irq(void)
         for (i = 0; i < HALF_FRAMES; i++)
             o[2u * i] = o[2u * i + 1u] = (int32_t)mono[i] * (1 << OUT_SHIFT);
         uac_tap(o, HALF_FRAMES);                /* the FM-1's output to the computer, before the input joins it */
-        uac_play(o, HALF_FRAMES, kit__usb_in_gain());   /* the computer's audio, heard at the input's level (0: not) */
+        {   /* the computer's audio: as the input (API 49: a take, the meter), and heard at its level (0: not) */
+            static int32_t inb[2u * HALF_FRAMES];
+            static int16_t in16[HALF_FRAMES];
+            uint32_t g = kit__usb_in_gain();
+            for (i = 0; i < 2u * HALF_FRAMES; i++) inb[i] = 0;
+            uac_play(inb, HALF_FRAMES, 4096u);  /* as sent: 16-bit x 256 */
+            for (i = 0; i < HALF_FRAMES; i++) {
+                in16[i] = (int16_t)((inb[2u * i] + inb[2u * i + 1u]) >> 9);
+                if (g) { o[2u * i] += (int32_t)(((inb[2u * i] >> 4) * (int32_t)g) >> 8); o[2u * i + 1u] += (int32_t)(((inb[2u * i + 1u] >> 4) * (int32_t)g) >> 8); }
+            }
+            kit__audio_input(in16, (int)HALF_FRAMES);
+        }
         fm1_audio_ack_half();
     }
 }
@@ -277,6 +294,27 @@ int kit__flash_write(int sector, int off, const uint8_t *src, int n)
 {
     audio_silence();
     return fl_write(KIT_STORE_LO + (uint32_t)sector * 0x1000u + (uint32_t)off, src, (uint32_t)n) ? -1 : 0;
+}
+
+/* ---- samples: 65 sectors from KIT_SMP_LO (API 49) ---- */
+typedef char kit_smp_fits[(KIT_SMP_HI - KIT_SMP_LO == 65u * 0x1000u) ? 1 : -1];
+const uint8_t *kit__smp_base(void)               /* the main loop: on first use, the slots read as written through XIP (as Felucca) */
+{
+    static int plain;
+    if (!plain) { plain = 1; fl_plain_window_init(); }
+    return fm1_xip_ptr(KIT_SMP_LO);
+}
+int kit__smp_erase(int sector)
+{
+    uint32_t took;
+    if (sector < 0 || sector >= 65) return -1;
+    audio_silence();
+    return fl_erase4k(KIT_SMP_LO + (uint32_t)sector * 0x1000u, &took) ? -1 : 0;
+}
+int kit__smp_write(int off, const void *src, int n)   /* while a take records: no silence (a page is well under a half buffer) */
+{
+    if (off < 0 || n < 0 || (uint32_t)off + (uint32_t)n > KIT_SMP_HI - KIT_SMP_LO) return -1;
+    return fl_write(KIT_SMP_LO + (uint32_t)off, src, (uint32_t)n) ? -1 : 0;
 }
 
 /* ---- bank: KIT_BANK_SECTORS sectors from KIT_BANK_LO (API 31) ---- */
@@ -502,6 +540,7 @@ static void app_main(void)
         kit__seq_poll(kit_ms());                /* the song player (seq.c) */
         kit__store_poll(now);                   /* a queued record, written when it is due (store.c) */
         kit__bank_poll(now);                    /* and the song (bank.c) */
+        kit__smp_poll();                        /* a take's ADPCM to the flash (smp.c) */
 #ifdef FM1KIT_TEST_FAULT_MS
         /* factory/safety.py only (tools/build.py --test-fault MS, never a release package): a write to the NULL page
          * MS after boot, so the boot guard can be seen catching a firmware that crashes at boot (R-036, #9) */

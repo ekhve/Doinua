@@ -834,6 +834,9 @@ static int game_event(const kit_event_t *e);
 static int dr_event(const kit_event_t *e);
 static int dr_ed;                               /* the drums' EDIT page (drumpage.c), -1: closed */
 static int dr_fxp;                              /* the drums' FX page (drumpage.c), -1: closed */
+static int sm_page;                             /* the sampler's page (sampler.c), -1: closed */
+static int sm_event(const kit_event_t *e);
+static void sm_close(void);
 static int is_drums(void);
 static void dr_init(void);
 static void song_restore(void);
@@ -946,6 +949,7 @@ static void home_tap(void)
     sound_edit_close();
     dr_ed = -1;                                 /* the drums' EDIT pages close too (ST-96) */
     dr_fxp = -1;                                /* and its FX pages (ST-97) */
+    if (sm_page >= 0) sm_close();               /* and the sampler (ST-99) */
     if (confirm) {                              /* confirmed: switch, the song kept */
         chord_release();
         marp_off();
@@ -1110,6 +1114,8 @@ void app_event(const kit_event_t *e)
     if (sound_edit_event(e))
         return;
     if (sq_event(e))                            /* the sequencer's pages (ST-85) */
+        return;
+    if (sm_event(e))                            /* the sampler on DRUMS: LFO, TAKE, CHOP (ST-99) */
         return;
     if (rl_event(e))                            /* the REC layer, EDIT + key, SAVE (ST-40, ST-41) */
         return;
@@ -2448,6 +2454,7 @@ static void keyboard_lights(void)
 }
 
 #include "drumpage.c"
+#include "sampler.c"
 #include "reclayer.c"
 #include "unicorn.c"
 #include "damatxo.c"
@@ -2530,6 +2537,7 @@ void app_frame(uint32_t now_ms)
     ar_frame(now_ms);
     rl_frame(now_ms);
     dr_frame(now_ms);
+    sm_frame();                                 /* the sampler: arming, a take done (ST-99) */
     dr_poll();
     exp_frame(now_ms);
     chord_poll(now_ms);
@@ -2608,9 +2616,10 @@ void app_frame(uint32_t now_ms)
         else if (is_melody()) draw_melody();
         else if (is_drums() && dr_ed >= 0) draw_drums_edit();
         else if (is_drums() && dr_fxp >= 0) draw_drums_fx();
+        else if (is_drums() && sm_page >= 0) draw_sampler();
         else if (is_drums()) { if (drt[track].page == DR_IDEAS) draw_drums_ideas(); else if (drt[track].page == DR_AUTO) draw_drums_auto(); else draw_drums(); }
         else draw_keyboard();
-        if (!asleep && !help && !song_page && !ar_page() && !sound_fx_open() && !sound_edit_open()) draw_rec_layer();
+        if (!asleep && !help && !song_page && !ar_page() && !sound_fx_open() && !sound_edit_open() && !(is_drums() && sm_page >= 0)) draw_rec_layer();
         if (!asleep && !help) draw_count();
         if (!asleep && !help && !sound_fx_open() && !sound_edit_open()) exp_draw(now_ms);
         if (sb_open && !asleep && !help && !song_page) sb_draw();   /* the Sound Browser over the page (ST-68) */

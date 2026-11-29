@@ -589,10 +589,7 @@ implement all sounds".)
 | R-375 | If EDIT and a key are held while REC is off, then the companion app shall show that erasing needs REC on. | D-121, ST-96 | A | Approved (owner) | Erasing needs REC on, and SAVE undoes and redoes |
 | R-376 | When SAVE is tapped once on a page where holding it undoes, the companion app shall show HOLD: UNDO. | D-121, ST-96 | A | Approved (owner) | Erasing needs REC on, and SAVE undoes and redoes |
 | R-377 | When SAVE is tapped twice within 400 ms after an undo, the companion app shall redo the change undone. | D-121, ST-96 | A | Approved (owner) | Erasing needs REC on, and SAVE undoes and redoes |
-| R-388 | When SAVE is held on an EDIT page of a drums track, the companion app shall show MY KIT 1, 2 and 3 to save the kit to. | D-121, ST-96 | A | Approved (owner) | A kit is saved as MY KIT 1, 2 or 3 and kept |
-| R-389 | When SAVE is held on the save panel, the companion app shall store the kit's keys in the MY KIT K1 chose. | D-121, ST-96 | A | Approved (owner) | A kit is saved as MY KIT 1, 2 or 3 and kept |
-| R-390 | The companion app shall keep MY KIT 1, 2 and 3 over power-off. | D-121, ST-96 | A | Approved (owner) | A kit is saved as MY KIT 1, 2 or 3 and kept |
-| R-391 | When PRESETS turns on a drums track's PLAY page, the companion app shall step through the built-in kits and then MY KIT 1, 2 and 3. | D-121, replaces R-126, ST-96 | A | Approved (owner) | A kit is saved as MY KIT 1, 2 or 3 and kept |
+| R-389 | When SAVE is held on the save panel, the companion app shall store the kit's keys in the MY KIT K1 chose. | D-121, ST-96 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
 | R-392 | When FX is tapped on a drums track, the companion app shall show the PUNCH, COLOR and SPACE pages in turn. | D-121, ST-97 | A | Approved (owner) | The kit's effects run once, and each pad sends to them |
 | R-393 | While FX PUNCH shows, the companion app shall set the compressor amount, its speed, the clipper amount and its shape with K1, K2, K3 and K4. | D-121, replaces R-136, ST-97 | A | Approved (owner) | The kit's effects run once, and each pad sends to them |
 | R-394 | While FX COLOR shows, the companion app shall set the tape, lofi, drive and crush amounts with K1, K2, K3 and K4. | D-121, ST-97 | A | Approved (owner) | The kit's effects run once, and each pad sends to them |
@@ -606,6 +603,32 @@ implement all sounds".)
 | R-402 | While GLO USB AUDIO's MONITOR is when sampling, the firmware shall play the input through the FM-1 only while TAKE or CHOP shows. | D-121, ST-98 | H | Approved (owner) | The FM-1 is a USB audio device both ways |
 | R-403 | While GLO USB AUDIO's MONITOR is on, the firmware shall play the input through the FM-1. | D-121, ST-98 | H | Approved (owner) | The FM-1 is a USB audio device both ways |
 | R-404 | While GLO USB AUDIO shows, when K3 turns, the companion app shall set the input level from -12 dB to +24 dB. | D-121, ST-98 | A | Approved (owner) | GLO USB AUDIO shows the input's monitor and level, and the FM-1 is recorded over USB |
+| R-405 | When LFO is tapped on a drums track, the companion app shall show the TAKE and CHOP pages in turn. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-406 | While TAKE shows, the companion app shall draw the input's level with its peak and two marks, at -6 dBFS and -1 dBFS. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-407 | While TAKE shows with START on sound, when REC is tapped, the companion app shall start recording when the input passes -34 dBFS. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-408 | While a take records, when REC is tapped, the companion app shall stop recording. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-409 | When a take reaches 9.6 s, the companion app shall stop recording. | D-121, D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-410 | If REC is tapped on TAKE while the SAMPLE kit has been played or chopped, then the companion app shall ask before replacing its take. | D-121, D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-411 | The firmware shall record a take into the SAMPLE kit's flash as 4-bit IMA ADPCM at 22050 Hz. | D-121, D-132, ST-99 | I | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-448 | When a take ends, the companion app shall put the whole take on F3 of the SAMPLE kit as one slice. | D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-449 | When a take ends, the companion app shall set CHOP's SLICES to 1. | D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-450 | While the SAMPLE kit is the drums track's kit, the companion app shall play the take's slices on the keys from F3 up, in order. | D-132, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
+| R-451 | The companion app shall keep the SAMPLE kit's take and its slices over power-off. | D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-412 | While CHOP shows, when K4 turns, the companion app shall cut the take into 1, 2, 4, 8 or 16 equal slices or at its hits. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
+| R-413 | While CHOP shows, when a key is played, the companion app shall play the slice whose number the key's position gives. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
+| R-414 | While CHOP shows, when SELECT turns, the companion app shall choose the next slice and play it. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
+| R-415 | While CHOP shows, when OCT+ is pressed, the companion app shall split the slice chosen at the play line, or in its middle while it is silent. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
+| R-416 | While CHOP shows, when OCT- is pressed, the companion app shall join the slice chosen to the slice before it. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
+| R-417 | The companion app shall cut a take into 27 slices at most. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
+| R-418 | While CHOP shows, when REC is tapped, the companion app shall switch the put mode on or off. | D-121, ST-99 | A | Approved (owner) | A slice goes on a key of MY KIT 1 or 2 with two presses |
+| R-419 | While CHOP's put mode is on, when a key is pressed twice, the companion app shall copy the slice chosen onto that key of the MY KIT that K1 chose. | D-121, D-132, ST-99 | A | Approved (owner) | A slice goes on a key of MY KIT 1 or 2 with two presses |
+| R-420 | While CHOP's put mode is on, when a key is pressed, the companion app shall show the key and its role without playing it. | D-121, ST-99 | A | Approved (owner) | A slice goes on a key of MY KIT 1 or 2 with two presses |
+| R-421 | While CHOP's put mode is on with K4 PUT on each, when a key is pressed twice, the companion app shall copy each slice onto the keys from that key up of the MY KIT that K1 chose. | D-121, D-132, ST-99 | A | Approved (owner) | A slice goes on a key of MY KIT 1 or 2 with two presses |
+| R-423 | If a slice would take a MY KIT past 7 s of sound, then the companion app shall keep the kit as it was and show that it is full. | D-121, ST-99 | A | Approved (owner) | A slice goes on a key of MY KIT 1 or 2 with two presses |
+| R-424 | The firmware shall keep MY KIT 1 (7 s), MY KIT 2 (7 s) and the SAMPLE kit (9.6 s) in the flash from 0x9F000 to 0xE0000. | D-121, D-132, ST-99 | I | Approved (owner) | A slice goes on a key of MY KIT 1 or 2 with two presses |
+| R-452 | When SAVE is held on an EDIT page of a drums track, the companion app shall show MY KIT 1 and 2 to save the kit to. | D-132, replaces R-388, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
+| R-453 | The companion app shall keep MY KIT 1 and 2 over power-off. | D-132, replaces R-390, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
+| R-454 | When PRESETS turns on a drums track's PLAY page, the companion app shall step through the built-in kits, then MY KIT 1, MY KIT 2 and SAMPLE. | D-132, replaces R-391, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
 
 ## Glossary
 

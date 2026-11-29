@@ -39,26 +39,6 @@ owner on 2026-11-26 ("Approve all, implement").
 
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
-| R-405 | When LFO is tapped on a drums track, the companion app shall show the TAKE and CHOP pages in turn. | D-121, ST-99 | A | Approved (owner) | TAKE records from the input on sound and stops on REC |
-| R-406 | While TAKE shows, the companion app shall draw the input's level with its peak and two marks, at -6 dBFS and -1 dBFS. | D-121, ST-99 | A | Approved (owner) | TAKE records from the input on sound and stops on REC |
-| R-407 | While TAKE shows with START on sound, when REC is tapped, the companion app shall start recording when the input passes -34 dBFS. | D-121, ST-99 | A | Approved (owner) | TAKE records from the input on sound and stops on REC |
-| R-408 | While a take records, when REC is tapped, the companion app shall stop recording. | D-121, ST-99 | A | Approved (owner) | TAKE records from the input on sound and stops on REC |
-| R-409 | When a take reaches 11 s, the companion app shall stop recording. | D-121, ST-99 | A | Approved (owner) | TAKE records from the input on sound and stops on REC |
-| R-410 | If REC is tapped on TAKE while the take was not put on a key, then the companion app shall ask before replacing it. | D-121, ST-99 | A | Approved (owner) | TAKE records from the input on sound and stops on REC |
-| R-411 | The firmware shall keep one take of up to 11 s in RAM as 4-bit IMA ADPCM at 22050 Hz. | D-121, ST-99 | I | Approved (owner) | TAKE records from the input on sound and stops on REC |
-| R-412 | While CHOP shows, when K4 turns, the companion app shall cut the take into 1, 2, 4, 8 or 16 equal slices or at its hits. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
-| R-413 | While CHOP shows, when a key is played, the companion app shall play the slice whose number the key's position gives. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
-| R-414 | While CHOP shows, when SELECT turns, the companion app shall choose the next slice and play it. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
-| R-415 | While CHOP shows, when OCT+ is pressed, the companion app shall split the slice chosen at the play line, or in its middle while it is silent. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
-| R-416 | While CHOP shows, when OCT- is pressed, the companion app shall join the slice chosen to the slice before it. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
-| R-417 | The companion app shall cut a take into 27 slices at most. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
-| R-418 | While CHOP shows, when REC is tapped, the companion app shall switch the put mode on or off. | D-121, ST-99 | A | Approved (owner) | A slice goes on a key with two presses, or every slice from a key up |
-| R-419 | While CHOP's put mode is on, when a key is pressed twice, the companion app shall put the slice chosen on that key of the kit shown. | D-121, ST-99 | A | Approved (owner) | A slice goes on a key with two presses, or every slice from a key up |
-| R-420 | While CHOP's put mode is on, when a key is pressed, the companion app shall show the key and its role without playing it. | D-121, ST-99 | A | Approved (owner) | A slice goes on a key with two presses, or every slice from a key up |
-| R-421 | While CHOP's put mode is on with K4 PUT on each, when a key is pressed twice, the companion app shall put each slice on the keys from that key up. | D-121, ST-99 | A | Approved (owner) | A slice goes on a key with two presses, or every slice from a key up |
-| R-422 | If a slice is put on a key of a built-in kit, then the companion app shall ask which MY KIT to put it on. | D-121, ST-99 | A | Approved (owner) | A slice goes on a key with two presses, or every slice from a key up |
-| R-423 | If a slice would take a MY KIT past 7 s of sound, then the companion app shall keep the kit as it was and show that it is full. | D-121, ST-99 | A | Approved (owner) | A slice goes on a key with two presses, or every slice from a key up |
-| R-424 | The firmware shall store MY KIT 1, 2 and 3 in the flash from 0xA0000 to 0xDC000, Felucca's three 80 KB sample slots. | D-121, ST-99 | I | Approved (owner) | A slice goes on a key with two presses, or every slice from a key up |
 | R-425 | While EDIT TRIM shows a sample, the companion app shall set its start, end, reverse and gain with K1, K2, K3 and K4. | D-121, ST-99 | A | Approved (owner) | TRIM shortens a sample and makes it as loud as it goes |
 | R-426 | While EDIT TRIM shows a sample, the companion app shall limit its GAIN to the gain that brings its peak to 0 dBFS. | D-121, ST-99 | A | Approved (owner) | TRIM shortens a sample and makes it as loud as it goes |
 | R-427 | While a sample's take is gone, the companion app shall limit its START and END to the part kept. | D-121, ST-99 | A | Approved (owner) | TRIM shortens a sample and makes it as loud as it goes |

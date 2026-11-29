@@ -391,7 +391,7 @@ snares and claps, teal hats and shakers, purple toms and percussion). OCT− and
 
 | Control | Does |
 |---|---|
-| **PRESETS** | The kit: **Dusty**, **808**, **Live**, **Latin**, then **MY KIT 1**, **2** and **3** (your own; an empty one starts as Dusty). Its name is on the top line |
+| **PRESETS** | The kit: **Dusty**, **808**, **Live**, **Latin**, then **MY KIT 1** and **2** (your own; an empty one starts as Dusty) and **SAMPLE** (your take, below). Its name is on the top line |
 | **A key held + PRESETS** | Puts the next sound of any kit on that key: build your own kit, as on an MPC. The top line says **My kit** |
 | **K1 LEVEL** | Of the key played last: 0 to 10 (8 is the kit as it plays) |
 | **K2 REVERB** | Of the key played last: how much of it goes to the reverb (0 to 10) |
@@ -403,9 +403,23 @@ Once a beat is recorded, PLAY draws its bar: a row for each key you recorded, in
 sharing the height; each hit where it plays, taller the harder you hit, with a line back to where you recorded it, so
 you see the feel (GRID and FEEL, section 2.2).
 
-**Keep your kit**: on any EDIT page, hold **SAVE**: **MY KIT 1, 2, 3** show; K1 picks one, hold **SAVE** again and the
+**Keep your kit**: on any EDIT page, hold **SAVE**: **MY KIT 1** and **2** show; K1 picks one, hold **SAVE** again and the
 kit (every key's sound and settings) is kept there, also when the FM-1 is off. HOME: cancel. PRESETS then finds it after
 the built-in kits.
+
+### The sampler (LFO on DRUMS)
+
+Sample from your phone or computer over USB (GLO, USB AUDIO). Everything you sample goes into the **SAMPLE kit**, never
+into a kit you made; you copy what you want to keep into **MY KIT 1** or **MY KIT 2**. All three are kept when the FM-1
+is off.
+
+| Page | Does |
+|---|---|
+| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: with **K3 START on sound** it starts on the first sound (else at once); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K2** the input's level. After a take the **SAMPLE kit** has the whole take on **F3**. A new take over one you have played or chopped asks first (REC: yes) |
+| **CHOP** (LFO again) | **K4 SLICES**: 1 (the whole take), 2, 4, 8 or 16 equal slices, or **hits** (a slice at each hit). The keys from F3 up play the slices. **SELECT** the next slice; **K1** and **K2** its start and end; **K3** zoom. **OCT+** splits the slice you played where it is playing; **OCT-** joins it to the one before |
+| **Put** (REC on CHOP) | **K1** MY KIT 1 or 2, **K4 PUT** one or each. Press a key: it shows which (nothing plays); press it again: the slice is copied onto that key of that MY KIT (with PUT each: every slice, from that key up). A MY KIT holds 7 s of sound; past that it says it is full |
+
+PRESETS reaches **MY KIT 1**, **MY KIT 2** and **SAMPLE** after the built-in kits. HOME closes the sampler.
 
 ### IDEAS: learn a style's beat
 
