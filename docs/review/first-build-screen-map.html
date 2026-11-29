@@ -112,6 +112,15 @@ const screens = {
   dirt: ["DIRT", "companion_sound_dirt_2000.png",
     "Shape the selected track’s drive, crush and tone.",
     ["DRIVE", "CRUSH", "TONE", "MIX"]],
+  arpMelody: ["MELODY ARP", "companion_arp_4150.png",
+    "Hold keys to play an arpeggio. Tap ARP twice quickly to latch the notes after you release them.",
+    ["MODE", "RATE", "OCTAVES", "GATE"]],
+  arpRhythm: ["ARP RHYTHM", "companion_arp_6500.png",
+    "Turn SELECT to choose a pattern. The picker shows its rests and accents, then closes after a short pause. The knobs still control the underlying ARP.",
+    ["MODE", "RATE", "OCTAVES", "GATE"]],
+  arpDrums: ["DRUMS ARP", "companion_arp_drums_2000.png",
+    "Hold a drum key to repeat the sound at RATE. RAMP shapes the level and PITCH bends the repeats.",
+    ["RAMP", "RATE", "PITCH", "GATE"]],
   song: ["SONG", "companion_seq_song_4350.png",
     "This is the sequencer’s SONG view. Blocks play in the order shown.",
     ["CURSOR", "REPEATS", "MOVE", "SEQUENCE"]],
@@ -143,6 +152,11 @@ const routes = [
     [["play", "FX", "perform"], ["perform", "FX", "delay"], ["delay", "FX", "reverb"], ["reverb", "FX", "dirt"]],
     [["dirt", "FX", "perform"], ["perform", "HOME", "play"]],
     [["osc", "FX", "perform"], ["perform", "EDIT", "osc"]]
+  ]],
+  ["Arpeggiator and note repeat", [
+    [["melody", "ARP", "arpMelody"], ["arpMelody", "SELECT turn", "arpRhythm"], ["arpRhythm", "Wait", "arpMelody"]],
+    [["arpMelody", "ARP tap", "melody"]],
+    [["drums", "ARP", "arpDrums"], ["arpDrums", "ARP tap", "drums"]]
   ]],
   ["Sequencer", [
     [["play", "SEQ", "song"], ["song", "SEQ", "sequence"], ["sequence", "SEQ", "steps"], ["steps", "HOME", "play"]]
