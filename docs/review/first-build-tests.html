@@ -85,6 +85,27 @@ const tests = [
     hear: "Both starting patches play a plain saw sound."
   },
   {
+    id: "preset-save-init", group: "Sound design", title: "Save and recall an edited INIT preset", scenario: "companion_init_preset_save",
+    image: "companion_init_preset_save_reboot_3550.png",
+    steps: ["On a pitched Producer track, use PRESETS and K1 to select Init Juno in the INIT group. Press HOME to close the browser.",
+            "Press EDIT, turn SELECT to FILTER and set K1 CUTOFF to 81%. Play C4 to hear the edited sound.",
+            "Press SAVE, choose Save As with SELECT and press SAVE. Use SELECT to move through the name and K1 to name the test preset. Press SAVE again.",
+            "Stop playback if storage is waiting. When Preset saved appears, power off and back on.",
+            "Find the named preset in the USER group. Play C4, close the browser with HOME and reopen EDIT → FILTER."],
+    see: "The named preset is listed in USER after power-off. Its FILTER page shows 81% cutoff, as in the reference.",
+    hear: "C4 plays with the saved tone when you recall the user preset."
+  },
+  {
+    id: "preset-overwrite-cancel", group: "Sound design", title: "Cancel or overwrite a user preset", scenario: "companion_preset_save",
+    image: "companion_preset_save_8750.png",
+    steps: ["Select a disposable test preset from USER. Open EDIT → FILTER and note its saved cutoff.",
+            "Change CUTOFF by a clearly audible amount. Press SAVE, leave Cancel selected and press SAVE. Select another sound, then return to the test preset to check the saved value.",
+            "Edit CUTOFF again, press SAVE, choose Overwrite with SELECT and press SAVE. Stop playback if needed and wait for Preset saved.",
+            "Select another sound and return to the test preset. Check the revised cutoff, then power off and back on and repeat the check."],
+    see: "Cancel is selected when the options open. Cancel leaves the saved value intact. Overwrite keeps the same user preset and name with the new cutoff after reboot.",
+    hear: "After cancellation and reload, the old tone returns. After overwrite and reload, the changed tone returns."
+  },
+  {
     id: "juno-adsr", group: "Sound design", title: "Edit the Juno envelope", scenario: "companion_juno_sound_envelope",
     image: "companion_juno_sound_envelope_6100.png",
     steps: ["On CHORDS PLAY, choose Combo Organ from ORGAN in PRESETS. Press HOME to close the browser.",
