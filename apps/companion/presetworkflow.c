@@ -64,4 +64,3 @@ static inline int preset_workflow_recall(int t, unsigned slot)
     preset_track_slot[t] = item.slot;
     return PRESET_VALID;
 }
-

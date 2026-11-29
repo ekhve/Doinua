@@ -31,6 +31,7 @@ static const track_t factory_patch = {
 
 int kit_engine_count(void) { return KIT_ENGINE_CF_VA + 1; }
 int kit_preset_count(int e) { (void)e; return 4; }
+int kit_init_preset(int e) { return e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO ? 255 : -1; }
 int kit_track_engine(int t) { return tracks[t].engine; }
 int kit_track_preset(int t) { return tracks[t].base; }
 void kit_track_sound_local(int t, int e, int p) { tracks[t] = factory_patch; tracks[t].engine = e; tracks[t].base = p; ++selections; }
@@ -133,6 +134,13 @@ int main(void)
     kit_track_sound_local(0, KIT_ENGINE_JUNO, 1);
     sound_mod_reset(0);
     assert(preset_patch_capture(0, &preset) && preset_patch_recall(1, &preset));
+    kit_track_sound_local(0, KIT_ENGINE_JUNO, kit_init_preset(KIT_ENGINE_JUNO));
+    tracks[0].filter.cutoff = 58;
+    assert(preset_patch_capture(0, &preset) && preset_patch_recall(1, &preset));
+    assert(tracks[1].base == kit_init_preset(KIT_ENGINE_JUNO) && tracks[1].filter.cutoff == 58);
+    malformed = preset;
+    malformed.base--;
+    assert(!preset_patch_recall(1, &malformed));
     kit_track_sound_local(0, KIT_ENGINE_CF_VA, 0);
     assert(preset_patch_capture(0, &preset) && preset.data_len == 8 && preset_patch_recall(1, &preset));
     kit_track_sound_local(0, KIT_ENGINE_DRUMS, 0);

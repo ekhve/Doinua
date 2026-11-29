@@ -46,7 +46,8 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
     int engine = item->engine;
     if (!item->data_len || item->data_len > PRESET_DATA_MAX ||
         engine >= kit_engine_count() || engine == KIT_ENGINE_DRUMS ||
-        item->base >= kit_preset_count(engine) || *p++ != PRESET_PATCH_VERSION) return 0;
+        (item->base >= kit_preset_count(engine) && item->base != kit_init_preset(engine)) ||
+        *p++ != PRESET_PATCH_VERSION) return 0;
     end = item->data + item->data_len;
     *view = (preset_patch_view_t){0};
     view->fx = preset_patch_take(&p, end, PRESET_TRACK_FX_BYTES);

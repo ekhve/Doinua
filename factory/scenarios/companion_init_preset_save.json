@@ -1,0 +1,21 @@
+{
+  "scenario": "An edited INIT patch can be saved as a user preset",
+  "name": "Doinua: save an edited Init Juno in USER and recall it after power-off",
+  "app": "companion",
+  "ms": 8400,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1700:e6:+1,1950:HOME,2020:HOME^,2250:EDIT,2320:EDIT^,2520:e0:+1,2750:e2:-6,3250:SAVE,3320:SAVE^,3550:e0:+1,3800:SAVE,3870:SAVE^,4400:SAVE,4470:SAVE^",
+  "checks": [
+    {"type": "screen", "at": 2950},
+    {"type": "screen", "at": 4130},
+    {"type": "screen", "at": 7500}
+  ],
+  "reboot": {
+    "ms": 4600,
+    "keys": "900:e1:+2,1100:e6:+1,2000:C4@100,2440:C4^,2650:HOME,2720:HOME^,3000:EDIT,3070:EDIT^,3270:e0:+1",
+    "checks": [
+      {"type": "screen", "at": 1400},
+      {"type": "sound", "from": 2080, "to": 2340},
+      {"type": "screen", "at": 3550}
+    ]
+  }
+}

@@ -1628,3 +1628,11 @@ Feature: User preset saving (D-119)
     Then the preset save options appear with Cancel selected
     When I choose Save As and confirm a name
     Then the saved preset is offered an explicit overwrite action
+
+  @D-119 @D-150 @auto
+  Scenario: An edited INIT patch can be saved as a user preset
+    Given Init Juno is selected and its filter cutoff has been edited
+    When I use Save As and confirm a user preset name
+    Then the preset is saved to USER
+    When I restart and select the saved user preset
+    Then it sounds and its edited cutoff is restored
