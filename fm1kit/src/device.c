@@ -493,6 +493,11 @@ static void app_main(void)
         kit_log("fm1kit: audio did not start");
     app_init();
     lcd_flush();
+    {   /* D-140: what the scan latched while starting (its first frames) is not a tap */
+        uint32_t rel;
+        (void)fm1_input_edges(&rel);
+        (void)fm1_input_note_edges();
+    }
     for (;;) {
         uint32_t now = ms;
         fm1_wdt_feed();
