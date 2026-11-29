@@ -1592,6 +1592,14 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then PRESETS reaches MY KIT 1, MY KIT 2 and SAMPLE after the built-in kits, MY KIT 2 with the changed snare
     And after power-off MY KIT 2 still has it
 
+  @ST-99 @UC-21 @D-135 @approved:owner @auto
+  Scenario: TRIM shortens a sample and makes it as loud as it goes
+    Given a quiet hat sample on EDIT TRIM
+    When K4 GAIN turns up
+    Then it stops at MAX with the hat's peak at 0 dBFS
+    When K2 END turns down
+    Then the hat is shorter, and once its take is gone END cannot go past what was kept
+
 Feature: Companion startup (D-125)
 
   @D-125 @UC-07 @approved:owner @auto

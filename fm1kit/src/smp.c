@@ -75,6 +75,32 @@ void kit_smp_state_at(int slot, int pos, kit_ima_t *st)   /* the decoder's state
     for (i = 0; i < pos; i++) kit__ima_decode(st, (d[i >> 1] >> ((i & 1) * 4)) & 15);
 }
 
+void kit_smp_advance(int slot, int from, int to, kit_ima_t *st)   /* API 51 */
+{
+    const uint8_t *d = kit_smp_data(slot);
+    int i;
+    if (!d || !st) return;
+    for (i = from; i < to; i++) kit__ima_decode(st, (d[i >> 1] >> ((i & 1) * 4)) & 15);
+}
+int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st0, uint8_t *peaks, int cols)   /* API 51; 32-bit only */
+{
+    const uint8_t *d = kit_smp_data(slot);
+    kit_ima_t st;
+    int i = from, c, top = 0, span = to - from;
+    if (!d || !st0 || span <= 0) { for (c = 0; c < cols; c++) if (peaks) peaks[c] = 0; return 0; }
+    st = *st0;
+    for (c = 0; c < (cols > 0 ? cols : 1); c++) {
+        int end = cols > 0 ? from + span / cols * (c + 1) + span % cols * (c + 1) / cols : to, m = 0;
+        for (; i < end; i++) {
+            int v = kit__ima_decode(&st, (d[i >> 1] >> ((i & 1) * 4)) & 15);
+            if (v < 0) v = -v;
+            if (v > m) m = v;
+        }
+        if (m > top) top = m;
+        if (peaks && cols > 0) peaks[c] = (uint8_t)(m > 32767 ? 255 : m >> 7);   /* as kit_smp_peaks */
+    }
+    return top > 32767 ? 32767 : top;
+}
 void kit_smp_states(int slot, const int *pos, int n, kit_ima_t *out)
 {
     const uint8_t *d = kit_smp_data(slot);

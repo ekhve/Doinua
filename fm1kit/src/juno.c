@@ -300,7 +300,7 @@ static void jn_render(int t, int32_t *mix, int n)
 }
 
 /* adds n samples of track t's Juno into mix, in FM-106's blocks of at most 256 */
-void kit__juno_render(int t, int32_t *mix, int n)
+KIT_HOT void kit__juno_render(int t, int32_t *mix, int n)
 {
     if (!kit__juno_on(t)) return;
     for (; n > 0; n -= 256, mix += 256) jn_render(t, mix, n < 256 ? n : 256);

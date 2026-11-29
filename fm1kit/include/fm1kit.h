@@ -603,6 +603,13 @@ int kit_take_state(void);
 int kit_take_samples(void);
 int kit_input_level(int *peak);
 void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const kit_ima_t *st);
+/* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
+ * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */
+void kit_drum_pad_trim(int track, int pad, int rev, int gain);
+/* a part of a slot read from a known state (a MY KIT copy starts in the middle of a take's stream): the state at to,
+ * from st at from; and the loudest of each of cols columns (0..255) and of the whole part (0..32767) */
+void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
+int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);
 
 /* -------------------------------------------------------------------------- misc --- */
 uint32_t kit_ms(void);

@@ -46,9 +46,9 @@ static const char *undo_msg;
 
 /* undo: the track's notes before each change, the last four */
 #define RL_NUNDO 4
-static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } undo[RL_NUNDO];
+static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } undo[RL_NUNDO] KIT_BIG;   /* in the RAM pool */
 static int nundo, rec_snap = -1;                /* the track whose recording snapshot is on top, or -1 */
-static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } redo[RL_NUNDO];   /* what undo took (R-377) */
+static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } redo[RL_NUNDO] KIT_BIG;   /* what undo took (R-377) */
 static int nredo;
 static uint32_t sv_tap;                         /* the last SAVE tap, for two taps: redo */
 static const char *toast_msg;                   /* a short note in a pill above the foot, as the lab shows it (D-084) */

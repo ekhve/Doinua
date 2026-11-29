@@ -3,6 +3,9 @@
  * (device.c on the FM-1, host.c on a PC) share. Not for apps. */
 #ifndef KIT_INTERNAL_H
 #define KIT_INTERNAL_H
+/* the audio path every block runs, kept together in the flash so its lines do not push each other out of the
+ * instruction cache (D-136): app.ld puts .text.hot first */
+#define KIT_HOT __attribute__((section(".text.hot")))
 #include "fm1kit.h"
 
 /* An INIT base ID lives outside the factory bank enumeration. */

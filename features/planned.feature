@@ -56,14 +56,6 @@ Feature: The DRUMS track as a mini MPC (ST-95 to ST-101, approved by the owner 2
 
 
 
-  @ST-99 @UC-21 @planned @approved:owner
-  Scenario: TRIM shortens a sample and makes it as loud as it goes
-    Given a quiet hat sample on EDIT TRIM
-    When K4 GAIN turns up
-    Then it stops at MAX with the hat's peak at 0 dBFS
-    When K2 END turns down
-    Then the hat is shorter, and once its take is gone END cannot go past what was kept
-
   @ST-100 @UC-22 @planned @approved:owner
   Scenario: ENV plays a pad on 16 levels, or as notes in the song's scale
     Given a sung A3 on F4, the song in C minor, ENV pressed on the FX page

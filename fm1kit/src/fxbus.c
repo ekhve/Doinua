@@ -283,7 +283,7 @@ static void fx_wobble_block(int32_t *x)
 
 /* track t's block x (Q15, KIT_BLOCK samples): its DRIVE (fmini-1's DIST: a soft clip, its tone darker as it drives
  * harder), into the mix, and its sends into the buses */
-void kit__fx_track(int t, int32_t *x, int32_t *mix)
+KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
 {
     int i;
     int32_t d = snd[t][0], c = snd[t][1] * 258, l = snd[t][2], r = snd[t][3];
