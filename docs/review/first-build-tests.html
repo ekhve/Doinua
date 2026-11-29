@@ -184,6 +184,26 @@ const tests = [
     hear: "The FM-1 plays the chord and stops holding the notes when you release them."
   },
   {
+    id: "midi-routing", group: "Connections", title: "Route MIDI to the current track or follow the channel", scenario: "companion_settings_midi_in",
+    image: "companion_settings_midi_in_3100.png",
+    steps: ["Use the default CHORDS and BASS tracks and verify in GLO → MIDI that BASS is on channel 2. Return to CHORDS PLAY.",
+            "Tap GLO, then SCL three times to reach MIDI. Set K3 IN to This track, close GLO, and send C4 on channel 7. Release the note.",
+            "Reopen MIDI and set K3 IN to Follow. Close GLO and send C4 on channel 2. Release it, then play A3 on the FM-1.",
+            "Restore your previous MIDI IN setting when finished."],
+    see: "This track keeps CHORDS PLAY selected. Follow switches to BASS when channel 2 receives the note.",
+    hear: "Channel 7 plays the CHORDS track in This track mode. In Follow mode the channel 2 note plays BASS, and the FM-1 keys then play the bass sound."
+  },
+  {
+    id: "system-sleep-tune", group: "Connections", title: "Check tuning and screen wake", scenario: "companion_settings_system",
+    image: "companion_settings_system_2400.png",
+    steps: ["On CHORDS PLAY, tap GLO and then SCL four times to reach SYSTEM. Note the previous SCREEN OFF and TUNE values.",
+            "Set K1 SCREEN OFF to 1 min and K2 TUNE to +50 cents. Close GLO and hold C4 briefly. Check the pitch with a tuner if available.",
+            "Release C4 and leave the FM-1 untouched for a minute. When the display goes dark, press and release D4, then play E4.",
+            "Restore the previous SCREEN OFF and TUNE values."],
+    see: "SYSTEM shows 1 min and +50 cents. After idle time the screen turns off and the first panel key wakes it.",
+    hear: "C4 sounds about 50 cents sharp. D4 wakes the display silently, then E4 plays normally at the adjusted tuning."
+  },
+  {
     id: "usb-audio", group: "Connections", title: "Record the FM-1 over USB", scenario: "companion_usb_audio_page",
     image: "companion_usb_audio_page_1600.png",
     steps: ["Connect the FM-1 over USB and choose it as the audio input on your computer or recorder.",
