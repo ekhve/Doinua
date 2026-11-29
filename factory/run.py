@@ -23,6 +23,9 @@ A scenario (JSON):
                                            the note (a tuning), within the same tolerance
       {"type": "lights", "from": 1100, "to": 1700, "keys": {"C4": "on", "D4": "dim", "C#4": "off", "C5": "breath"}},
                                            levels: off, dim, half (API 28), on, breath
+      {"type": "grid", "from": 4000, "to": 9000, "step_ms": 166.7, "origin": 1400, "tol_ms": 15, "min": 4}
+                                           every sound that starts in the window starts within tol_ms of the
+                                           grid origin + k step_ms (journeys: the song played back in time)
       {"type": "screen", "at": 1500}       the device frame equals the host frame, and the host frame
                                            equals the approved one in factory/approved/ (if any); with
                                            "dark": true, also that the screen is black (under 1% of pixels lit).
@@ -209,8 +212,31 @@ def f0(x):
     return FS / lag
 
 
+def onsets(x, thr=150.0):
+    """where sounds start: the 2 ms energy jumps (x2.5 over the last, above thr), at least 60 ms apart, in ms"""
+    h = int(FS * 0.002)
+    n = len(x) // h
+    if n < 2:
+        return []
+    e = np.sqrt((x[:n * h].reshape(n, h) ** 2).mean(1))
+    out, last = [], -1e9
+    for i in range(1, n):
+        if e[i] > thr and e[i] > 2.5 * e[i - 1] + 30 and (i - last) * 2 >= 60:
+            out.append(i * 2.0)
+            last = i
+    return out
+
+
 def check(c, res, target, sc, out):
     t = c["type"]
+    if t == "grid":                     # every sound that starts in the window starts on the grid (D-140, journeys)
+        x = window(res["audio"], c["from"], c["to"])
+        on = [c["from"] + o for o in onsets(x)]
+        step, org, tol = c["step_ms"], c["origin"], c.get("tol_ms", 15)
+        dev = [((o - org + step / 2) % step) - step / 2 for o in on]
+        worst = max((abs(d) for d in dev), default=0.0)
+        n_ok = len(on) >= c.get("min", 4)
+        return n_ok and worst <= tol, f"{len(on)} starts, the furthest {worst:.0f} ms off the {step:.0f} ms grid (at most {tol})"
     if t == "silence":
         x = window(res["audio"], c["from"], c["to"])
         rms = float(np.sqrt((x ** 2).mean())) if len(x) else 0.0
