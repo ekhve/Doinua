@@ -1449,15 +1449,6 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
             inv_inc  = static_inv_inc;
         }
 
-        /* Continuous per-sample VCF LFO modulation */
-        uint16_t vcfLfoSignal = 0;
-        uint8_t lfoPol = 0;
-        if (lfoToVcf > 0) {
-            uint16_t lfoVal = (uint16_t)(((lfo_s < 0 ? -lfo_s : lfo_s) * 0x1FFFu) >> 15);
-            vcfLfoSignal = (uint16_t)(((uint32_t)lfoToVcf * lfoVal) >> 9);
-            lfoPol = (lfo_s < 0) ? 1u : 0u;
-        }
-
         /* ADSR envelope */
         int32_t env_q15 = fm106_adsr_process(&v->adsr);
 
@@ -1483,6 +1474,14 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
          * moving, instead of recomputing (incl. a float divide) on every sample of every
          * voice during envelope/LFO sweeps. n is a multiple of 4, so i == 0 always updates. */
         if ((i & 3u) == 0u) {
+            /* Use the LFO sample at the DAC update. The other three samples reuse the held CV. */
+            uint16_t vcfLfoSignal = 0;
+            uint8_t lfoPol = 0;
+            if (lfoToVcf > 0) {
+                uint16_t lfoVal = (uint16_t)(((lfo_s < 0 ? -lfo_s : lfo_s) * 0x1FFFu) >> 15);
+                vcfLfoSignal = (uint16_t)(((uint32_t)lfoToVcf * lfoVal) >> 9);
+                lfoPol = (lfo_s < 0) ? 1u : 0u;
+            }
             uint16_t env14_interp = (uint16_t)(env_q15 >> 1);
             uint16_t dac = fm106_calc_vcf_freq(
                 vcfCutoff, vcfLfoSignal, vcfBendAmt, vcfEnvMod, vcfKeyTrack,
