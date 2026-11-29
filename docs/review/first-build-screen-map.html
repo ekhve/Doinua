@@ -51,6 +51,21 @@ const screens = {
   play: ["CHORDS PLAY", "companion_chord_play_name_1500.png",
     "The playing page names the notes or chord you hold. The knob labels depend on HELP.",
     ["HELP", "TRANSPOSE or PROGRESSION", "COLOUR or VOICING", "VOICING or FEEL"]],
+  chordFree: ["CHORDS PLAY · Free", "companion_chords_help_steps_1300.png",
+    "Play any key. Set TRANSPOSE to whites to play the song’s key from the white keys.",
+    ["HELP", "TRANSPOSE", "—", "—"]],
+  chordKey: ["CHORDS PLAY · Key", "companion_chords_help_steps_2400.png",
+    "Key lights guide you to notes in the song key. COLOUR adds a chord tone.",
+    ["HELP", "TRANSPOSE", "COLOUR", "—"]],
+  chordShapes: ["CHORDS PLAY · Shapes", "companion_chords_help_steps_3600.png",
+    "The screen suggests chord shapes and shows which chord comes next in the selected progression.",
+    ["HELP", "PROGRESSION", "COLOUR", "VOICING"]],
+  chordPads: ["CHORDS PLAY · Pads", "companion_chords_help_steps_4800.png",
+    "Play a chord with a white key. Hold a black key to add colour, or use NEXT and AGAIN to play through a progression.",
+    ["HELP", "PROGRESSION", "VOICING", "FEEL"]],
+  chordProgression: ["PROGRESSION · Pads", "companion_chords_prog_menu_1700.png",
+    "Turn K2 to choose a progression, including Mine, Follow bass or Follow melody. The list closes after a pause.",
+    ["HELP", "PROGRESSION", "VOICING", "FEEL"]],
   bass: ["BASS PLAY", "companion_bass_play_1300.png",
     "Play bass an octave below the indicated keys. PLUS adds an octave or fifth.",
     ["HELP", "SCALE", "OUTSIDE", "PLUS"]],
@@ -136,6 +151,10 @@ const routes = [
     ["play", "ALGORITHM +1", "bass"], ["bass", "ALGORITHM +1", "melody"],
     ["melody", "ALGORITHM +1", "drums"], ["drums", "ALGORITHM +1", "play"]
   ]]],
+  ["Chord help and progressions", [
+    [["play", "K1 to Free", "chordFree"], ["chordFree", "K1 to Key", "chordKey"], ["chordKey", "K1 to Shapes", "chordShapes"], ["chordShapes", "K1 to Pads", "chordPads"]],
+    [["chordPads", "K2 turn", "chordProgression"], ["chordProgression", "Wait", "chordPads"]]
+  ]],
   ["GLO settings", [
     [["play", "GLO tap", "gloSong"], ["gloSong", "SCL", "gloTracks"], ["gloTracks", "SCL", "gloClick"], ["gloClick", "SCL", "gloMidi"]],
     [["gloMidi", "SCL", "gloSystem"], ["gloSystem", "SCL", "gloUsb"], ["gloUsb", "SCL", "gloSong"]],
