@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doinua · Producer screen map</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #141a21; color: #eaf1f7; }
+  body { max-width: 78rem; margin: 2rem auto; padding: 0 1rem 2rem; }
+  h1, h2, h3 { line-height: 1.2; }
+  a { color: #aedcfa; }
+  a:focus-visible { outline: 2px solid #a9dba9; outline-offset: 3px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 1.5rem; align-items: start; }
+  .path { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .7rem 0 1.2rem; }
+  .screen, article { background: #1c2530; border: 1px solid #617b95; border-radius: .35rem; }
+  .screen { display: inline-block; padding: .4rem .6rem; font-weight: 650; }
+  .screen[aria-current] { border-color: #a9dba9; color: #a9dba9; }
+  .edge { padding: .25rem; font-size: .85rem; }
+  .edge::after { content: " →"; }
+  article { position: sticky; top: 1rem; padding: .8rem 1rem; }
+  article h2 { margin-top: .25rem; }
+  img { display: block; width: 240px; max-width: 100%; height: auto; background: #101820; }
+  figure { margin: 0 0 1rem; }
+  figcaption { font-size: .85rem; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem .75rem; }
+  dt { font-weight: 650; }
+  dd { margin: 0; }
+  @media (max-width: 840px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    article { position: static; }
+  }
+  @media (max-width: 420px) {
+    .path { flex-direction: column; align-items: flex-start; padding-left: .65rem; border-left: 1px solid #405369; }
+    .edge::after { content: " ↓"; }
+  }
+</style>
+<h1>Doinua Producer screen map</h1>
+<p>Select a screen or a control between screens to see the approved emulator reference and what the knobs do.</p>
+<div class="layout">
+  <nav id="map" aria-label="Producer screen transitions"></nav>
+  <article aria-labelledby="screen-title">
+    <h2 id="screen-title" tabindex="-1"></h2>
+    <figure><img id="screen-image" width="240" height="240" alt=""><figcaption>Approved emulator reference</figcaption></figure>
+    <p id="screen-summary"></p>
+    <dl id="controls"></dl>
+    <p><a href="../MANUAL.md">Manual</a></p>
+  </article>
+</div>
+<script>
+const envelopeKnobs = ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"];
+const screens = {
+  play: ["CHORDS PLAY", "companion_chord_play_name_1500.png",
+    "The playing page names the notes or chord you hold. The knob labels depend on HELP.",
+    ["HELP", "TRANSPOSE or PROGRESSION", "COLOUR or VOICING", "VOICING or FEEL"]],
+  presets: ["PRESETS", "companion_sound_browser_2500.png",
+    "Turn PRESETS to audition sounds. HOME or a pause after you release the keys returns to playing.",
+    ["GROUP", "—", "—", "—"]],
+  osc: ["OSC", "companion_sound_edit_3830.png",
+    "These oscillator controls are available on FMini.",
+    ["WAVE 1", "WAVE 2", "DETUNE oscillator 2", "MIX the two waves"]],
+  filter: ["FILTER", "companion_sound_edit_4550.png",
+    "FMini and Juno show the active track’s spectrum before shared effects.",
+    ["CUTOFF", "RESO", "ENV AMT", "KEY TRK"]],
+  fenv: ["F.ENV", "companion_sound_envelope_3850.png",
+    "Shape the filter envelope. On Juno the filter and amp pages share one ADSR.", envelopeKnobs],
+  aenv: ["A.ENV", "companion_sound_envelope_4630.png",
+    "Shape the amp envelope. On FMini the release follows decay until you change RELEASE.", envelopeKnobs],
+  voice: ["VOICE", "companion_sound_voice_2430.png",
+    "Choose how supported engines allocate notes and glide between pitches.",
+    ["MODE", "GLIDE", "SLIDE", "BEND RANGE"]],
+  lfo: ["LFO", "companion_sound_motion_7110.png",
+    "Set a live FMini LFO route to pitch, cutoff or volume.",
+    ["RATE", "DEPTH", "TARGET", "WAVE"]],
+  mod: ["MOD", "companion_sound_mod_4030.png",
+    "Map the FMini mod wheel and PERFORM MOD to two destinations.",
+    ["MOD > 1", "AMOUNT 1", "MOD > 2", "AMOUNT 2"]],
+  perform: ["PERFORM", "companion_sound_fx_1100.png",
+    "SELECT changes which X/Y controls are active.",
+    ["BEND", "MOD", "X", "Y"]],
+  delay: ["DELAY", "companion_sound_fx_2450.png",
+    "SEND is per track. TIME, FEEDBACK and TONE shape the shared delay.",
+    ["TIME", "FEEDBACK", "SEND", "TONE"]],
+  reverb: ["REVERB", "companion_sound_reverb_1740.png",
+    "SEND is per track. SIZE, DAMP and PRE-DELAY shape the shared reverb.",
+    ["SIZE", "SEND", "DAMP", "PRE-DELAY"]],
+  dirt: ["DIRT", "companion_sound_dirt_2000.png",
+    "Shape the selected track’s drive, crush and tone.",
+    ["DRIVE", "CRUSH", "TONE", "MIX"]],
+  song: ["SONG", "companion_seq_song_4350.png",
+    "This is the sequencer’s SONG view. Blocks play in the order shown.",
+    ["CURSOR", "REPEATS", "MOVE", "SEQUENCE"]],
+  sequence: ["SEQUENCE", "companion_seq_sequence_3500.png",
+    "View the current sequence’s four tracks and adjust where their notes play.",
+    ["QUANTIZE", "SWING", "STRENGTH", "LENGTH"]],
+  steps: ["STEPS", "companion_seq_steps_2800.png",
+    "With REC on, a key writes a note at the cursor. The reference shows a DRUMS track.",
+    ["GRID", "STEP", "LENGTH", "VELOCITY"]]
+};
+const routes = [
+  ["Sound Browser", [[["play", "PRESETS turn", "presets"], ["presets", "HOME", "play"]]]],
+  ["Sound Edit", [
+    [["play", "EDIT", "osc"], ["osc", "EDIT", "filter"], ["filter", "EDIT", "fenv"], ["fenv", "EDIT", "aenv"]],
+    [["aenv", "EDIT", "voice"], ["voice", "EDIT", "lfo"], ["lfo", "EDIT", "mod"], ["mod", "EDIT", "osc"]],
+    [["play", "ENV", "fenv"], ["fenv", "ENV", "aenv"]],
+    [["play", "LFO", "lfo"], ["lfo", "HOME", "play"]]
+  ]],
+  ["Sound FX", [
+    [["play", "FX", "perform"], ["perform", "FX", "delay"], ["delay", "FX", "reverb"], ["reverb", "FX", "dirt"]],
+    [["dirt", "FX", "perform"], ["perform", "HOME", "play"]],
+    [["osc", "FX", "perform"], ["perform", "EDIT", "osc"]]
+  ]],
+  ["Sequencer", [
+    [["play", "SEQ", "song"], ["song", "SEQ", "sequence"], ["sequence", "SEQ", "steps"], ["steps", "HOME", "play"]]
+  ]]
+];
+
+function append(parent, tag, label) {
+  const element = document.createElement(tag);
+  if (label) element.textContent = label;
+  parent.append(element);
+  return element;
+}
+function link(parent, screen, label, edge) {
+  const item = append(parent, "a", label);
+  item.href = "#" + screen;
+  item.className = edge ? "edge" : "screen";
+  if (edge) item.setAttribute("aria-label", label + " opens " + screens[screen][0]);
+}
+const map = document.getElementById("map");
+for (const [title, paths] of routes) {
+  const section = append(map, "section");
+  append(section, "h2", title);
+  for (const path of paths) {
+    const row = append(section, "div");
+    row.className = "path";
+    const first = path[0][0];
+    link(row, first, screens[first][0], false);
+    for (const [, button, target] of path) {
+      link(row, target, button, true);
+      link(row, target, screens[target][0], false);
+    }
+  }
+}
+const heading = document.getElementById("screen-title");
+const screenshot = document.getElementById("screen-image");
+const controls = document.getElementById("controls");
+function showScreen(focus) {
+  const hash = location.hash.slice(1);
+  const screen = Object.hasOwn(screens, hash) ? hash : "play";
+  const [title, asset, summary, knobs] = screens[screen];
+  heading.textContent = title;
+  screenshot.src = "../../factory/approved/" + asset;
+  screenshot.alt = title + " on the emulated FM-1";
+  document.getElementById("screen-summary").textContent = summary;
+  controls.replaceChildren();
+  knobs.forEach((knob, index) => {
+    append(controls, "dt", "K" + (index + 1));
+    append(controls, "dd", knob);
+  });
+  for (const node of map.querySelectorAll(".screen")) {
+    if (node.hash === "#" + screen) node.setAttribute("aria-current", "location");
+    else node.removeAttribute("aria-current");
+  }
+  if (focus) heading.focus();
+}
+window.addEventListener("hashchange", () => showScreen(true));
+showScreen(false);
+</script>
+</html>
