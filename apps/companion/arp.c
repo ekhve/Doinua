@@ -52,7 +52,10 @@ static int ar_non;
 static uint8_t ar_shown[8];                     /* the notes of the step sounding (for the page) */
 static int ar_nshown, ar_cur;
 
-static int ar_page(void) { return mode == MODE_PRODUCER && arps[track].on && sq_view < 0 && !song_page && !help; }
+/* the ARP page shows when ARP is pressed; a sound's own arpeggio (R-323) plays without opening it, ARP lit (the owner's
+ * first test on an FM-1, 2026-11-29: "in presets with arp, the arp screen opens automatically") */
+static uint8_t ar_open[KIT_NTRACKS];
+static int ar_page(void) { return mode == MODE_PRODUCER && arps[track].on && ar_open[track] && sq_view < 0 && !song_page && !help; }
 
 static int ar_triad(int n, int *out)            /* the key's chord: its triad in the song's key (a major one off the key) */
 {
@@ -277,11 +280,15 @@ static int ar_event(const kit_event_t *e)
             ar_off_at = 0;
             a->latch = !a->latch;
             a->on = 1;
+            ar_open[track] = 1;
             ar_flash = a->latch ? "LATCH" : "latch off";
             ar_flash_until = now + 900u;
             if (!a->latch && !ar_nheld) ar_clear();
+        } else if (a->on && !ar_open[track]) {   /* on by the sound, the page not shown: ARP shows it */
+            ar_open[track] = 1;
         } else {                                /* once: on or off (R-302) */
             a->on = !a->on;
+            ar_open[track] = (uint8_t)a->on;
             if (!a->on) { ar_stop(); ar_off_at = now + 350u; }   /* off: what it holds goes 350 ms later, unless a second tap */
             else { ar_off_at = 0; chord_release(); kit_track_notes_off(track); }
         }

@@ -2659,6 +2659,7 @@ void app_frame(uint32_t now_ms)
     else if (is_bass() && !help && !song_page) { bass_lights(); kit_btn_light(KIT_BTN_ARP, KIT_LIGHT_OFF); kit_btn_light(KIT_BTN_EDIT, KIT_LIGHT_OFF); }
     else if (is_drums() && !help && !song_page) { drums_lights(); kit_btn_light(KIT_BTN_ARP, KIT_LIGHT_OFF); kit_btn_light(KIT_BTN_EDIT, KIT_LIGHT_OFF); }
     else { keyboard_lights(); kit_btn_light(KIT_BTN_ARP, KIT_LIGHT_OFF); kit_btn_light(KIT_BTN_EDIT, KIT_LIGHT_OFF); }
+    if (arps[track].on && !ar_page() && mode == MODE_PRODUCER) kit_btn_light(KIT_BTN_ARP, KIT_LIGHT_ON);   /* a sound's own arpeggio plays */
     kit_btn_light(KIT_BTN_SCL, pd || is_ideas() || is_auto() || (is_bass() && basses[track].page != BASS_PLAY) || (is_melody() && mels[track].page != MEL_PLAY) || (is_drums() && drt[track].page != DR_PLAY) ? KIT_LIGHT_ON : KIT_LIGHT_OFF);
     kit_btn_light(KIT_BTN_SEQ, sq_view >= 0 ? KIT_LIGHT_ON : KIT_LIGHT_OFF);   /* in the sequencer's pages */
     kit_btn_light(KIT_BTN_FX, sound_fx_open() ? KIT_LIGHT_ON : KIT_LIGHT_OFF);
