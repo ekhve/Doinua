@@ -546,6 +546,8 @@ bypass the sweep. The sweep is temporary and applies to the selected track.
 DELAY and REVERB sends apply to the selected track. Their other controls shape the shared effects. DIRT shapes
 the selected track, with zero MIX bypassing the crush and tone blend. Turn **SELECT** on PERFORM to choose
 FILTER, WAH, DUB, SPACE, DIRT or WOBBLE. On the other FX pages, SELECT moves between pages.
+On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
+That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
 
 On FMini and Juno-106 sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
 its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
