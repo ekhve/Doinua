@@ -1,8 +1,10 @@
 # Agent coordination
 
-Use the GitHub issue and pull request as the shared record. Before starting, check the open PRs, branch heads,
-and current work noted on the issue. Record one implementer per story and one story branch per PR. If a change
-touches a shared interface or another story's files, coordinate the order on the PR before editing.
+Use the [factory board](https://github.com/ekhve/Doinua/issues/1) and the story PR as the shared record.
+Before starting, check open PRs, branch heads, and the work already claimed on the board. Each agent updates
+only its own row. Use the story and decision number blocks on the board and the current release order in
+[D-126](https://github.com/ekhve/Doinua/issues/29). Record one implementer per story and one story branch per PR.
+If a change touches a shared interface or another story's files, coordinate the order on the PR before editing.
 
 | Role | Responsibility |
 | --- | --- |
@@ -17,4 +19,3 @@ checklist. Mark that review as self-review. The normal tests, documentation, and
 
 At handoff, record the branch and exact commit, completed and pending checks, relevant approvals, and the next
 action or blocker on the PR. A reviewer checks the new head again when a fix changes the reviewed behavior.
-
