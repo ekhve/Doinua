@@ -45,7 +45,9 @@ static int8_t ar_keys[16];                      /* the keys held, as pressed; th
 static uint8_t ar_vels[16];
 static int ar_nkeys, ar_nheld;                  /* keys in ar_keys; of those, held now (0 with latch: latched) */
 static int ar_idx, ar_step, ar_last_tick = -1, ar_running, ar_track = -1;
-static uint32_t ar_next_ms, ar_hold_ms, ar_tap_ms, ar_menu_until, ar_flash_until, ar_off_at;
+static uint32_t ar_next_ms, ar_hold_ms, ar_tap_ms, ar_menu_until, ar_flash_until, ar_off_at, ar_btn_at;
+static int ar_btn_held;                         /* ARP held 500 ms: its settings (D-141) */
+static uint32_t ar_close_at;                    /* a tap on the settings closes them then */
 static const char *ar_flash;
 static struct { uint8_t note, track; uint32_t off; } ar_on[16];
 static int ar_non;
@@ -75,8 +77,8 @@ static int ar_source(int *notes)                /* what is held (or latched), as
 {
     int i, n = 0, j, k, t[3];
     for (i = 0; i < ar_nkeys && n < AR_MAXN - 3; i++) {
-        int base = is_drums() ? KIT_DRUM_LO + ar_keys[i] : key_note(ar_keys[i]);
-        if (is_chords() && !is_drums()) {
+        int base = is_drums() ? KIT_DRUM_LO + ar_keys[i] : ar_keys[i];   /* melodic: the notes the page played (D-141) */
+        if (0) {
             ar_triad(base, t);
             for (k = 0; k < 3; k++) { for (j = 0; j < n && notes[j] != t[k]; j++) ; if (j == n) notes[n++] = t[k]; }
         } else {
@@ -93,7 +95,7 @@ static int ar_order(int *seq)                   /* the notes in MODE's order ove
     const arp_t *a = &arps[track];
     if (!n) return 0;
     if (a->mode == AR_MODE_REPEAT && !is_drums()) {
-        seq[0] = key_note(ar_keys[ar_nkeys - 1]);
+        seq[0] = ar_keys[ar_nkeys - 1];
         return 1;
     }
     for (o = 0; o < oc; o++) for (i = 0; i < n && nu < AR_MAXN; i++) up[nu++] = src[i] + 12 * o;   /* as played, over the octaves */
@@ -149,6 +151,28 @@ static void ar_stop(void)                       /* nothing to play: what sounds 
 }
 
 static void ar_clear(void) { ar_stop(); ar_nkeys = ar_nheld = 0; }
+
+/* a melodic track's notes with ARP on (D-141): what the page plays, as notes; latch keeps them after the keys let go */
+static int ar_takes(void) { return mode == MODE_PRODUCER && arps[track].on && !is_drums(); }
+static void ar_note_down(int note, int vel)
+{
+    int i;
+    if (note < 0 || note > 127) return;
+    if (!ar_nheld) { ar_nkeys = 0; ar_hold_ms = kit_ms(); ar_idx = 0; }   /* a new hold replaces what was latched */
+    for (i = 0; i < ar_nkeys && ar_keys[i] != note; i++) ;
+    if (i == ar_nkeys && ar_nkeys < 16) { ar_keys[ar_nkeys] = (int8_t)note; ar_vels[ar_nkeys] = (uint8_t)(vel ? vel : 100); ar_nkeys++; }
+    ar_nheld++;
+    dirty = 1;
+}
+static void ar_note_up(int note)
+{
+    int i, j;
+    if (ar_nheld > 0) ar_nheld--;
+    if (!arps[track].latch)
+        for (i = 0; i < ar_nkeys; i++) if (ar_keys[i] == note) { for (j = i; j < ar_nkeys - 1; j++) { ar_keys[j] = ar_keys[j + 1]; ar_vels[j] = ar_vels[j + 1]; } ar_nkeys--; break; }
+    if (!ar_nkeys) ar_stop();
+    dirty = 1;
+}
 
 static void ar_load_preset(int t, int engine, int preset)
 {
@@ -247,6 +271,13 @@ static void ar_frame(uint32_t now)
     if (ar_menu_until && (int32_t)(now - ar_menu_until) >= 0) { ar_menu_until = 0; dirty = 1; }
     if (ar_flash_until && (int32_t)(now - ar_flash_until) >= 0) { ar_flash_until = 0; dirty = 1; }
     if (ar_off_at && (int32_t)(now - ar_off_at) >= 0) { ar_off_at = 0; if (!arps[track].on) ar_clear(); }
+    if (ar_btn_at && !ar_btn_held && now - ar_btn_at >= 500u && mode == MODE_PRODUCER) {   /* ARP held: its settings, ARP on */
+        ar_btn_held = 1;
+        if (!arps[track].on) { arps[track].on = 1; ar_off_at = 0; chord_release(); kit_track_notes_off(track); }
+        ar_open[track] = 1;
+        dirty = 1;
+    }
+    if (ar_close_at && (int32_t)(now - ar_close_at) >= 0) { ar_close_at = 0; ar_open[track] = 0; dirty = 1; }
     if (ar_track != track) { ar_clear(); ar_track = track; }
     if (mode != MODE_PRODUCER || !arps[track].on || !ar_nkeys) { if (ar_running) ar_stop(); return; }
     if (kit_seq_playing()) {                    /* in time with the song: a step each RATE of its ticks */
@@ -274,28 +305,36 @@ static int ar_event(const kit_event_t *e)
     arp_t *a = &arps[track];
     if (mode != MODE_PRODUCER || picker || song_page || help || sq_view >= 0)
         return 0;
-    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_ARP) {
+    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_ARP) { ar_btn_at = kit_ms(); ar_btn_held = 0; return 1; }
+    if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_ARP) {
         uint32_t now = kit_ms();
-        if (now - ar_tap_ms < 350u) {           /* twice: latch (R-303), and ARP on (the first tap undone: the keys stay) */
+        if (!ar_btn_at) return 1;
+        ar_btn_at = 0;
+        if (ar_btn_held) return 1;              /* held: its settings are open (ar_frame) */
+        if (ar_open[track] && now - ar_tap_ms >= 350u) {   /* tapped on the settings: back to the page 350 ms later, ARP plays on */
+            ar_close_at = now + 350u;           /* (unless a second tap: latch, the settings stay) */
+            ar_tap_ms = now;
+            return 1;
+        }
+        if (now - ar_tap_ms < 350u) {           /* twice: latch (R-303), and ARP on (the first tap undone: the notes stay) */
             ar_off_at = 0;
+            ar_close_at = 0;
             a->latch = !a->latch;
             a->on = 1;
-            ar_open[track] = 1;
             ar_flash = a->latch ? "LATCH" : "latch off";
             ar_flash_until = now + 900u;
             if (!a->latch && !ar_nheld) ar_clear();
-        } else if (a->on && !ar_open[track]) {   /* on by the sound, the page not shown: ARP shows it */
-            ar_open[track] = 1;
-        } else {                                /* once: on or off (R-302) */
+        } else {                                /* once: on or off (R-302); the page stays (D-141) */
             a->on = !a->on;
-            ar_open[track] = (uint8_t)a->on;
-            if (!a->on) { ar_stop(); ar_off_at = now + 350u; }   /* off: what it holds goes 350 ms later, unless a second tap */
+            if (!a->on) { ar_open[track] = 0; ar_stop(); ar_off_at = now + 350u; }   /* off: what it holds goes 350 ms later, unless a second tap */
             else { ar_off_at = 0; chord_release(); kit_track_notes_off(track); }
         }
         ar_tap_ms = now;
         dirty = 1;
         return 1;
     }
+    if (ar_page() && e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_HOME) { ar_open[track] = 0; dirty = 1; return 1; }   /* HOME: back, ARP plays on */
+    if (!is_drums() && (e->type == KIT_EV_KEY_DOWN || e->type == KIT_EV_KEY_UP)) return 0;   /* the page plays; live_on gives the ARP its notes (D-141) */
     if (!a->on && !(ar_off_at && (e->type == KIT_EV_KEY_UP)))
         return 0;
     if (!a->on && e->type == KIT_EV_KEY_UP) { if (ar_nheld > 0) ar_nheld--; return 0; }   /* (between a double tap's taps) */
@@ -428,7 +467,7 @@ static void ar_lights(void)                     /* the keys held (or latched) li
     int k, i;
     for (k = 0; k < KIT_NKEYS; k++) {
         int on = 0;
-        for (i = 0; i < ar_nkeys; i++) if (ar_keys[i] == k) on = 1;
+        for (i = 0; i < ar_nkeys; i++) if (is_drums() ? ar_keys[i] == k : ar_keys[i] == key_note(k)) on = 1;
         kit_key_light(k, on ? KIT_LIGHT_ON : KIT_LIGHT_OFF);
     }
     kit_btn_light(KIT_BTN_ARP, KIT_LIGHT_ON);

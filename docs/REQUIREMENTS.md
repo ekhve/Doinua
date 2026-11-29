@@ -551,6 +551,8 @@ implement all sounds".)
 | R-304 | While ARP is on, the companion app shall play the notes held in the order K1 MODE sets, at K2 RATE, over K3 OCTAVES, with K4 GATE, in the rhythm SELECT chooses. | D-088, ST-77 | A | Approved (owner) | ARP plays the notes held up in 16ths, and latch keeps it going |
 | R-305 | While ARP is on the DRUMS track, the companion app shall repeat the sound held at K2 RATE with the velocity K1 RAMP sets and the pitch K3 PITCH sets. | D-088, ST-78 | A | Approved (owner) | ARP on the drums repeats a hat at the rate |
 | R-306 | While the ARP page shows, when SELECT turns, the companion app shall show the numbered list of rhythms, each drawn as its 16 steps with their accents, notes, ghosts and rests. | D-088, ST-77 | A | Approved (owner) | ARP plays the notes held up in 16ths, and latch keeps it going |
+| R-456 | When ARP is held for 500 ms, the companion app shall show the arpeggiator's settings. | D-141, ST-77 | A | Draft | ARP plays the notes held up in 16ths, and latch keeps it going |
+| R-457 | While ARP is on a melodic track, the companion app shall sound the notes its page plays only through the arpeggiator. | D-141, ST-77 | A | Draft | With ARP on, the page plays the notes and only the ARP sounds them |
 
 **The song kept over power-off (ST-89)** (D-085; approved by the owner on 2026-11-19, where it lives on 2026-11-20 in Decision #115.)
 

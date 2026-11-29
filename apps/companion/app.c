@@ -272,20 +272,35 @@ static int held_colour(void)        /* the colour of the black key pressed last 
     return best;
 }
 
-static void note_on(int note, int vel)
+/* every note a page plays live goes through these (D-141): with ARP on (a melodic track) the ARP takes the note
+ * instead, so what the page plays (a pad's chord, keys, a line) becomes the ARP's notes and only the ARP sounds and
+ * records (the owner's first FM-1 test, 2026-11-29: "chord + arp ... veeery messy") */
+static int ar_takes(void);
+static void ar_note_down(int note, int vel);
+static void ar_note_up(int note);
+static void live_on(int note, int vel)
 {
+    if (ar_takes()) { ar_note_down(note, vel); return; }
     kit_seq_note_on(track, note, vel);
     kit_midi_note_on(channel_of(track), note, vel);
+}
+static void live_off(int note)
+{
+    if (ar_takes()) { ar_note_up(note); return; }
+    kit_seq_note_off(track, note);
+    kit_midi_note_off(channel_of(track), note);
+}
+
+static void note_on(int note, int vel)
+{
+    live_on(note, vel);
     on_notes[n_on++] = (uint8_t)note;
 }
 
 static void notes_off(void)
 {
     int i;
-    for (i = 0; i < n_on; i++) {
-        kit_seq_note_off(track, on_notes[i]);
-        kit_midi_note_off(channel_of(track), on_notes[i]);
-    }
+    for (i = 0; i < n_on; i++) live_off(on_notes[i]);
     n_on = 0;
 }
 
@@ -442,8 +457,8 @@ static void bass_release_all(void)
     }
     bass_noffs = 0;
     for (i = 0; i < KIT_NKEYS; i++)
-        if (bass_key_note[i] >= 0) { kit_seq_note_off(track, bass_key_note[i]); bass_key_note[i] = -1; }
-        if (bass_key_plus[i] >= 0) { kit_seq_note_off(track, bass_key_plus[i]); bass_key_plus[i] = -1; }
+        if (bass_key_note[i] >= 0) { live_off(bass_key_note[i]); bass_key_note[i] = -1; }
+        if (bass_key_plus[i] >= 0) { live_off(bass_key_plus[i]); bass_key_plus[i] = -1; }
     bass_root_pad = -1;
 }
 
@@ -471,11 +486,10 @@ static void bass_key_down(int key, int vel)
     last_note = note;
     last_channel = 0;
     bass_key_note[key] = (int8_t)note;
-    kit_seq_note_on(track, note, vel);
-    kit_midi_note_on(channel_of(track), note, vel);
+    live_on(note, vel);
     if (basses[track].page == BASS_PLAY && basses[track].plus != BPLUS_OFF) {   /* PLUS: the octave or the fifth with it (R-272) */
         int p = note + (basses[track].plus == BPLUS_OCT ? 12 : 7);
-        if (p < 128) { bass_key_plus[key] = (int8_t)p; kit_seq_note_on(track, p, vel * 3 / 4 + 1); kit_midi_note_on(channel_of(track), p, vel * 3 / 4 + 1); }
+        if (p < 128) { bass_key_plus[key] = (int8_t)p; live_on(p, vel * 3 / 4 + 1); }
     }
 }
 
@@ -492,10 +506,9 @@ static void bass_key_up(int key)
         dirty = 1;
         return;
     }
-    if (bass_key_plus[key] >= 0) { kit_seq_note_off(track, bass_key_plus[key]); kit_midi_note_off(channel_of(track), bass_key_plus[key]); bass_key_plus[key] = -1; }
+    if (bass_key_plus[key] >= 0) { live_off(bass_key_plus[key]); bass_key_plus[key] = -1; }
     if (bass_key_note[key] < 0) return;
-    kit_seq_note_off(track, bass_key_note[key]);
-    kit_midi_note_off(channel_of(track), bass_key_note[key]);
+    live_off(bass_key_note[key]);
     bass_key_note[key] = -1;
 }
 
@@ -639,8 +652,8 @@ static void mel_release_all(void)
 {
     int k;
     for (k = 0; k < KIT_NKEYS; k++) {
-        if (mel_key_note[k] >= 0) { kit_seq_note_off(track, mel_key_note[k]); kit_midi_note_off(channel_of(track), mel_key_note[k]); }
-        if (mel_key_plus[k] >= 0) kit_seq_note_off(track, mel_key_plus[k]);
+        if (mel_key_note[k] >= 0) live_off(mel_key_note[k]);
+        if (mel_key_plus[k] >= 0) live_off(mel_key_plus[k]);
         mel_key_note[k] = mel_key_plus[k] = -1;
     }
     for (k = 0; k < 8; k++) { if (mel_echo[k].sounding) kit_track_note_off(track, mel_echo[k].note); mel_echo[k].on = mel_echo[k].off = 0; mel_echo[k].sounding = 0; }
@@ -681,13 +694,12 @@ static void mel_key_down(int key, int vel)
                && !(scale_mask(mel_scale(m, pads[track].minor), pads[track].tonic) >> pc12(note) & 1u)) {
         return;                                 /* OUTSIDE mute */
     }
-    kit_seq_note_on(track, note, vel);
-    kit_midi_note_on(channel_of(track), note, vel);
+    live_on(note, vel);
     mel_key_note[key] = (int8_t)note;
     last_note = note;
     last_channel = 0;
     plus = m->page == MEL_PLAY ? mel_plus_note(m, pads[track].tonic, pads[track].minor, note) : -1;
-    if (plus >= 0 && plus < 128) { kit_seq_note_on(track, plus, vel * 3 / 4 + 1); mel_key_plus[key] = (int8_t)plus; }
+    if (plus >= 0 && plus < 128) { live_on(plus, vel * 3 / 4 + 1); mel_key_plus[key] = (int8_t)plus; }
     if (m->page == MEL_PLAY && m->plus == MPLUS_ECHO) {   /* two softer repeats, a dotted eighth apart */
         uint32_t de = kit_beat_ms(song.bpm) * 3 / 4, now = kit_ms();
         mel_echo_add(note, vel * 55 / 100 + 1, now + de, de * 2 / 3);
@@ -706,8 +718,8 @@ static void mel_key_up(int key)
         }
         return;
     }
-    if (mel_key_note[key] >= 0) { kit_seq_note_off(track, mel_key_note[key]); kit_midi_note_off(channel_of(track), mel_key_note[key]); }
-    if (mel_key_plus[key] >= 0) kit_seq_note_off(track, mel_key_plus[key]);
+    if (mel_key_note[key] >= 0) live_off(mel_key_note[key]);
+    if (mel_key_plus[key] >= 0) live_off(mel_key_plus[key]);
     mel_key_note[key] = mel_key_plus[key] = -1;
 }
 static void mel_knob(int id, int d)
@@ -1160,8 +1172,7 @@ void app_event(const kit_event_t *e)
             last_note = key_note(e->id) + play_shift();   /* TRANSPOSE whites on PLAY (R-251) */
             last_channel = 0;
             if (!(man_arps[track] && is_manual())) {        /* with ARP on, the arpeggiator plays the held notes */
-                kit_seq_note_on(track, last_note, e->vel);
-                kit_midi_note_on(channel_of(track), last_note, e->vel);
+                live_on(last_note, e->vel);
             }
         }
         dirty = 1;
@@ -1178,8 +1189,7 @@ void app_event(const kit_event_t *e)
         } else if (is_melody()) {
             mel_key_up(e->id);
         } else if (!(man_arps[track] && is_manual())) {
-            kit_seq_note_off(track, key_note(e->id) + play_shift());
-            kit_midi_note_off(channel_of(track), key_note(e->id) + play_shift());
+            live_off(key_note(e->id) + play_shift());
         }
         dirty = 1;
         break;
