@@ -197,6 +197,16 @@ const tests = [
     hear: "The recorded note plays again from the sequence after reboot."
   },
   {
+    id: "sequence-quantize-undo", group: "Song and sequencer", title: "Quantize playback and undo a take", scenario: "companion_seq_sequence",
+    image: "companion_seq_sequence_6000.png",
+    steps: ["Use a test song with an empty MELODY track. Select MELODY with ALGORITHM and tap SEQ until SEQUENCE opens.",
+            "Set K4 LENGTH to 1 bar and K1 QUANTIZE to off. Turn REC on, press PLAY, wait for any count-in, then play and release C5 slightly off the beat. Turn REC off and leave playback running.",
+            "Listen for the note on the next loop. Set K1 QUANTIZE to 1/16 for a loop, then return it to off.",
+            "Hold SAVE until the take is undone. Let one whole loop pass, then stop playback."],
+    see: "The MELODY lane shows the recorded note. QUANTIZE shows 1/16 and then off. Holding SAVE shows take undone and clears the note from the lane.",
+    hear: "C5 repeats once per loop. Quantizing moves playback toward the grid and turning it off restores the original timing. The loop is silent after undo."
+  },
+  {
     id: "drum-steps", group: "Song and sequencer", title: "Enter and remove a drum step", scenario: "companion_seq_steps",
     image: "companion_seq_steps_2800.png",
     steps: ["Use a test song with an empty drum step. Select DRUMS with ALGORITHM and tap SEQ until STEPS opens.",
