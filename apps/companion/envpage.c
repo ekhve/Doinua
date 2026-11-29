@@ -290,12 +290,23 @@ static void ev_lights(void)
     for (k = 0; k < KIT_NKEYS; k++) kit_key_light(k, ev_level(k));
 }
 
+static void ev_chord_label(int d, char *out)    /* degree d's chord, short: "Fm", "Ab", "Ddim", "C5" (CHORD K1) */
+{
+    int pcs[8], t3, t5;
+    char *q;
+    ph_deg_notes(d, CC_NONE, pcs);
+    t3 = pmod(pcs[1] - pcs[0], 12); t5 = pmod(pcs[2] - pcs[0], 12);
+    q = cat(out, kit_note_name_in_key(pmod(pcs[0], 12) + 60, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+    if (ev_base == 2) cat(q, "5");
+    else if (t3 == 3 && t5 == 6) cat(q, "dim");
+    else if (t3 == 3) cat(q, "m");
+}
 static void draw_env(void)
 {
     static const char *const LB[2][4] = { { "MODE", "KEY", "SCALE", "SOUNDS" }, { "CHORD", "PROGRESS.", "VOICING", "SCALE" } };
     kit_color_t col = KIT_RGB(255, 158, 203);
     char val[4][16], s[48], *q;
-    int i, k, pct[4] = { 0, 0, 0, 0 }, on[4] = { 1, 1, 1, 1 }, ww = 14, x0 = 8, ky = 58, kh = 70;
+    int i, k, pct[4] = { 0, 0, 0, 0 }, on[4] = { 1, 1, 1, 1 }, ww = 14, x0 = 8, ky = ev_page ? 82 : 58, kh = ev_page ? 50 : 70;
     int note = KIT_DRUM_LO + ev_pad;
     kit_clear(DE_BG);
     q = cat_int(cat(s, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
@@ -311,6 +322,18 @@ static void draw_env(void)
         if (ev_page) cat(cat(q, "  "), EV_PROGS[ev_prog].name);
     }
     kit_text(10, 40, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
+    if (ev_page == 1) {                         /* the key's seven chords by name, the next one lit (the owner, 2026-11-29) */
+        int d, nx = EV_PROGS[ev_prog].d[ev_step % EV_PROGS[ev_prog].n];
+        for (d = 0; d < 7; d++) {
+            char cn[8];
+            int cx = 8 + d * 32;
+            cn[0] = 0;
+            ev_chord_label(d, cn);
+            kit_round_rect(cx, 51, 30, 28, 3, d == nx ? col : KIT_RGB(42, 49, 61));
+            kit_text(cx + 15, 53, cn, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, d == nx ? DE_BG : DE_INK);
+            kit_text(cx + 15, 68, EV_ROMAN[d], KIT_FONT_TINY, KIT_ALIGN_CENTER, d == nx ? DE_BG : KIT_RGB(170, 176, 192));
+        }
+    }
     for (k = 0; k < KIT_NKEYS; k++) {           /* the keyboard as it plays: white keys, then the black ones over them */
         int w = ev_white(k), lv = ev_level(k), x;
         char lab[8];
@@ -327,6 +350,7 @@ static void draw_env(void)
         else if (k == PK_NEXT) cat(lab, ">");
         else if (k == PK_AGAIN) cat(lab, "=");
         kit_text(x + ww / 2, ky + kh - 12, lab, KIT_FONT_TINY, KIT_ALIGN_CENTER, lv >= KIT_LIGHT_ON && lv != KIT_LIGHT_BREATH ? DE_BG : DE_INK);
+
         if (k == ev_lastkey) kit_rect_outline(x, ky, ww - 1, kh, 1, DE_INK);
     }
     for (k = 0; k < KIT_NKEYS; k++) {
@@ -335,6 +359,7 @@ static void draw_env(void)
         w = ev_white(k - 1);
         x = x0 + (w + 1) * ww - 4;
         kit_rect(x, ky, 8, kh / 2, lv == KIT_LIGHT_ON ? col : lv == KIT_LIGHT_HALF ? KIT_RGB(94, 54, 86) : lv == KIT_LIGHT_DIM ? KIT_RGB(58, 47, 85) : KIT_RGB(5, 7, 11));
+
     }
     kit_text(120, 138, ev_last[0] ? ev_last : ev_page ? "C is I: hold a black key for a colour" : "", ev_last[0] ? KIT_FONT_SMALL : KIT_FONT_TINY, KIT_ALIGN_CENTER, ev_last[0] ? DE_INK : DE_DIM);
     for (i = 0; i < 4; i++) val[i][0] = 0;
