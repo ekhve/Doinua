@@ -32,7 +32,7 @@ A scenario (JSON):
     "reboot": { "ms": ..., "keys": "...", "checks": [...] }   optional: a second run that starts with the store
                                            (host --store, emulator --flash) the first one left
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
-                                           from at ms: "break" (kick, snare, hats) or "tone" ("note", "ms"); the emulator
+                                           from at ms: "break" (kick, snare, hats) or "tone" ("note", "ms"); "gain" scales it; the emulator
                                            does not model USB audio in (D-130), so such a scenario runs on the host alone }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
@@ -99,6 +99,7 @@ def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw 
         for b in range(int(4 * spec.get("bars", 2))):
             put(b * beat + beat / 2, hat)
             put(b * beat, kick if b % 4 in (0, 2) else snare)
+    x = x * spec.get("gain", 1.0)               # "gain": a quieter (or louder) input
     path.write_bytes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
 
 

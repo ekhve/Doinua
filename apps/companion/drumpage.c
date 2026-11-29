@@ -12,7 +12,7 @@ static const uint8_t DR_REPEAT_TICKS[DR_NREPEATS] = { 0, 24, 12, 8, 6, 4, 3 };
 static const uint8_t DR_DECAYS[DR_NDECAYS] = { 16, 24, 32, 48, 64, 90, 128, 180, 255 };   /* x/64 of the sound's */
 static const char *const DR_DECAY_NAMES[DR_NDECAYS] = { "25 %", "38 %", "50 %", "75 %", "100 %", "140 %", "200 %", "280 %", "400 %" };
 
-typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
+typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; int32_t lo, hi; int16_t lpred; uint8_t lidx, rev; uint16_t gq; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
 /* a pad's shape (ST-96, API 45): EDIT SOUND's ATTACK, HOLD and DECAY in ms; HOLD ends with full (the whole sound) and key */
 #define DR_NATTS 8
 static const uint16_t DR_ATTS[DR_NATTS] = { 0, 1, 2, 5, 10, 20, 50, 100 };
@@ -56,6 +56,7 @@ static void dr_reset(dr_pad_t *d, int p)        /* a key's settings to their def
     d->tune = 0; d->decay = 4; d->repeat = 0; d->level = 8; d->vel = 10; d->att = 0; d->hold = DR_HOLD_FULL; d->dec = 4;
     d->grp = (uint8_t)(dr_hat_key(p) ? 1 : 0); d->rvb = 0; d->pp = 10; d->pc = 10; d->dly = 0;   /* the lab's sends (R-396) */
     d->sslot = -1; d->slen = 0;
+    d->lo = d->hi = 0; d->lpred = 0; d->lidx = 0; d->rev = 0; d->gq = 256;
 }
 static void dr_kfx_init(void);
 static void dr_init(void)
@@ -79,6 +80,48 @@ static void dr_apply(int t, int p)              /* the pad's sound to fm1kit */
         kit_ima_t st;
         st.pred = d->spred; st.idx = d->sidx;
         kit_drum_pad_sample(t, p, d->sslot, (int)d->sstart, d->sslot >= 0 ? (int)d->slen : 0, &st);
+        kit_drum_pad_trim(t, p, d->sslot >= 0 && d->slen > 0 && d->rev, d->gq ? d->gq : 256);
+    }
+}
+/* TRIM (ST-99, R-425..R-427, D-135): START and END within the part the key may reach (lo..hi: the take while it is
+ * there, else what was kept), REVERSE, and GAIN in dB steps up to the gain that brings the peak to 0 dBFS (24 dB at most) */
+#define DR_NGAIN 25
+static const uint16_t DR_GAIN[DR_NGAIN] = { 256, 287, 322, 362, 406, 455, 511, 573, 643, 722, 810, 908, 1019, 1144, 1283,
+                                            1440, 1615, 1812, 2033, 2282, 2560, 2872, 3223, 3616, 4057 };   /* 10^(dB/20), Q8 */
+static int dr_is_sample(const dr_pad_t *d) { return d->sslot >= 0 && d->slen > 0 && d->hi > d->lo; }
+static int dr_trim_max(const dr_pad_t *d)       /* GAIN's MAX, Q8 (R-426) */
+{
+    kit_ima_t st;
+    int top;
+    st.pred = d->spred; st.idx = d->sidx;
+    top = kit_smp_scan(d->sslot, (int)d->sstart, (int)(d->sstart + d->slen), &st, 0, 0);
+    if (top <= 0) return 256;
+    top = 32767 * 256 / top;
+    return top < 256 ? 256 : top > DR_GAIN[DR_NGAIN - 1] ? DR_GAIN[DR_NGAIN - 1] : top;
+}
+static int dr_gain_db(int gq) { int i = 0; while (i + 1 < DR_NGAIN && DR_GAIN[i + 1] <= gq) i++; return i; }
+static void dr_trim_knob(dr_pad_t *d, int k, int delta)
+{
+    int32_t a0 = d->sstart, a1 = d->sstart + d->slen, step = (d->hi - d->lo) / 200;
+    if (step < 16) step = 16;
+    if (k == 0 || k == 1) {
+        if (k == 0) { a0 += delta * step; if (a0 < d->lo) a0 = d->lo; if (a0 > a1 - 256) a0 = a1 - 256; }
+        else { a1 += delta * step; if (a1 > d->hi) a1 = d->hi; if (a1 < a0 + 256) a1 = a0 + 256; }
+        if (a0 < d->lo) a0 = d->lo;             /* a part shorter than 256 samples stays as it is */
+        if (a1 > d->hi) a1 = d->hi;
+        if (a0 != d->sstart) {                  /* the decoder's state at the new START, read from lo */
+            kit_ima_t st;
+            st.pred = d->lpred; st.idx = d->lidx;
+            kit_smp_advance(d->sslot, (int)d->lo, (int)a0, &st);
+            d->spred = st.pred; d->sidx = st.idx;
+        }
+        d->sstart = a0; d->slen = a1 - a0;
+        { int mx = dr_trim_max(d); if (d->gq > mx) d->gq = (uint16_t)mx; }
+    } else if (k == 2) d->rev = (uint8_t)(delta > 0);
+    else {
+        int mx = dr_trim_max(d), i = dr_gain_db(d->gq);
+        if (delta > 0) d->gq = (uint16_t)(i + 1 < DR_NGAIN && DR_GAIN[i + 1] < mx ? DR_GAIN[i + 1] : mx);
+        else d->gq = (uint16_t)(d->gq > DR_GAIN[i] ? DR_GAIN[i] : i > 0 ? DR_GAIN[i - 1] : 256);
     }
 }
 static int dr_custom(int t)                     /* a key plays another sound than the kit's: My kit */
@@ -263,6 +306,10 @@ static int dr_edit_event(const kit_event_t *e)
         dr_apply(track, p);
     } else if (dr_ed == DE_SOUND && e->id == KIT_ENC_SELECT) {   /* the mute group: off, A, B, C, D (R-385) */
         v = d->grp; wrap(&v, e->delta > 0 ? 1 : -1, 5); d->grp = (uint8_t)v;
+        dr_apply(track, p);
+    } else if (dr_ed == DE_TRIM && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4 && dr_is_sample(d)) {   /* R-425..R-427 */
+        if (e->id == KIT_ENC_KNOB4) { int n = e->delta < 0 ? -e->delta : e->delta; while (n--) dr_trim_knob(d, 3, e->delta); }   /* a dB a detent */
+        else dr_trim_knob(d, e->id - KIT_ENC_KNOB1, e->delta);
         dr_apply(track, p);
     } else if (dr_ed == DE_PADFX && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* the key's sends (R-396) */
         uint8_t *a[4] = { &d->pp, &d->pc, &d->dly, &d->rvb };
@@ -518,6 +565,14 @@ static int de_nat(int t, int len)               /* the sound's own fall: 80 dB o
     return v - (v / 2) * (e % 100) / 100;
 }
 /* the sound over win ms: a bar a column, as tall as it sounds (its fall, times the pad's shape when shape) */
+static void de_sec(char *v, int32_t n)          /* samples at 22050 Hz as "1.25 s" */
+{
+    int32_t c = n * 100 / KIT_SMP_RATE;
+    char *q = cat_int(v, (int)(c / 100));
+    q = cat(q, ".");
+    if (c % 100 < 10) q = cat(q, "0");
+    cat(cat_int(q, (int)(c % 100)), " s");
+}
 static void de_wave(int y, int h, int win, int len, const dr_pad_t *d, int shape, kit_color_t col)
 {
     int x, mid = y + h / 2;
@@ -631,6 +686,34 @@ static void draw_drums_edit(void)
         pct[2] = d->hold * 100 / (DR_NHOLDS - 1);
         if (h == KIT_DRUM_HOLD_FULL) { cat(val[3], "-"); on[3] = 0; } else cat(cat_int(val[3], DR_DECS[d->dec]), " ms");
         pct[3] = d->dec * 100 / (DR_NDECS - 1);
+    } else if (dr_ed == DE_TRIM && dr_is_sample(d)) {   /* R-425..R-427: the part it may reach, the part it plays */
+        static struct { int t, p; int32_t lo, hi; uint8_t pk[220]; } wc = { -1, -1, 0, 0, {0} };
+        int32_t span = d->hi - d->lo, a0 = d->sstart, a1 = d->sstart + d->slen;
+        int x0 = 8 + (int)((a0 - d->lo) * 22 / (span / 10 > 0 ? span / 10 : 1)), x1 = 8 + (int)((a1 - d->lo) * 22 / (span / 10 > 0 ? span / 10 : 1));
+        int x, mx = dr_trim_max(d), gdb = dr_gain_db(d->gq);
+        if (wc.t != track || wc.p != p || wc.lo != d->lo || wc.hi != d->hi) {   /* the waveform, read once */
+            kit_ima_t st;
+            st.pred = d->lpred; st.idx = d->lidx;
+            kit_smp_scan(d->sslot, (int)d->lo, (int)d->hi, &st, wc.pk, 220);
+            wc.t = track; wc.p = p; wc.lo = d->lo; wc.hi = d->hi;
+        }
+        if (x1 > 228) x1 = 228;
+        kit_rect(x0, 38, x1 - x0 > 1 ? x1 - x0 : 1, 112, KIT_RGB(52, 34, 50));
+        for (x = 0; x < 220; x++) {
+            int in = 8 + x >= x0 && 8 + x < x1, v = wc.pk[x] * (in ? d->gq : 256) / 256;
+            v = v * 50 / 255;
+            if (v > 52) v = 52;
+            if (v < 1) v = 1;
+            kit_rect(8 + x, 94 - v, 1, v * 2, in ? col : KIT_RGB(91, 74, 99));
+        }
+        kit_rect(x0, 38, 1, 112, DE_INK);
+        kit_rect(x1 - 1, 38, 1, 112, DE_INK);
+        de_sec(val[0], a0 - d->lo); pct[0] = span ? (int)((a0 - d->lo) * 100 / span) : 0;
+        de_sec(val[1], a1 - d->lo); pct[1] = span ? (int)((a1 - d->lo) * 100 / span) : 100;
+        cat(val[2], d->rev ? "on" : "off"); pct[2] = d->rev ? 100 : 0;
+        if (d->gq >= mx && mx > 256) cat(val[3], "MAX");
+        else { q = val[3]; if (gdb > 0) q = cat(q, "+"); cat(cat_int(q, gdb), " dB"); }
+        pct[3] = gdb * 100 / 24;
     } else if (dr_ed == DE_TRIM) {              /* samples: ST-99 */
         kit_text(120, 88, "SYNTH SOUND: NOTHING TO TRIM", KIT_FONT_TINY, KIT_ALIGN_CENTER, DE_DIM);
         for (i = 0; i < 4; i++) { cat(val[i], "--"); on[i] = 0; }

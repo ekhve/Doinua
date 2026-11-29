@@ -50,7 +50,7 @@ static struct { int8_t kit, src, tune; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_
 static struct { uint8_t level, vel, group, reverb, ps, cs, ds; uint16_t att, hold, dec; } tr_shape[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 45, 47 */
 /* the kit's effects (API 47, D-129): each drums track's PUNCH and COLOR, their inputs, their state */
 static kit_drum_fx_t dfx[KIT_NTRACKS];
-static struct { const uint8_t *data; uint32_t start, len; kit_ima_t st; } tr_smp[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 49 */
+static struct { const uint8_t *data; uint32_t start, len; kit_ima_t st; uint16_t gain, roff, rn; uint8_t rev; } tr_smp[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 49; gain, rev: API 51 */
 static int32_t dfx_pin[KIT_NTRACKS][KIT_BLOCK], dfx_cin[KIT_NTRACKS][KIT_BLOCK];
 static struct { int32_t env, gain, tlp, llp; } dfs[KIT_NTRACKS];
 
@@ -130,6 +130,7 @@ void kit_drum_fx(int t, const kit_drum_fx_t *f)
     dfx[t].tape = c10(f->tape); dfx[t].lofi = c10(f->lofi); dfx[t].drive = c10(f->drive); dfx[t].crush = c10(f->crush);
 }
 void kit_drum_fx_of(int t, kit_drum_fx_t *f) { if (okt(t) && f) *f = dfx[t]; }
+static void rv_rebuild(void);
 void kit_drum_pad_sample(int t, int pad, int slot, int start, int len, const kit_ima_t *st)
 {
     const uint8_t *d = kit_smp_data(slot);
@@ -139,6 +140,37 @@ void kit_drum_pad_sample(int t, int pad, int slot, int start, int len, const kit
     tr_smp[t][pad].start = (uint32_t)start;
     tr_smp[t][pad].len = (uint32_t)len;
     tr_smp[t][pad].st = *st;
+    if (tr_smp[t][pad].rev) rv_rebuild();
+}
+static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the decoder's state every RV_BLK samples */
+{
+    int t, p;
+    uint32_t at = 0, i, n;
+    rv_gen++;
+    for (t = 0; t < KIT_NTRACKS; t++)
+        for (p = 0; p < KIT_DRUM_PADS; p++) {
+            kit_ima_t st;
+            tr_smp[t][p].rn = 0;
+            if (!tr_smp[t][p].rev || !tr_smp[t][p].len) continue;
+            n = (tr_smp[t][p].len + RV_BLK - 1u) / RV_BLK;
+            if (at + n > RV_POOL) continue;     /* no room: it plays forwards */
+            st = tr_smp[t][p].st;
+            for (i = 0; i < tr_smp[t][p].len; i++) {
+                uint32_t a = tr_smp[t][p].start + i;
+                if (i % RV_BLK == 0) rv_pool[at + i / RV_BLK] = st;
+                kit__ima_decode(&st, (tr_smp[t][p].data[a >> 1] >> ((a & 1u) * 4u)) & 15);
+            }
+            tr_smp[t][p].roff = (uint16_t)at;
+            tr_smp[t][p].rn = (uint16_t)n;
+            at += n;
+        }
+    rv_gen++;                                   /* a voice started while the tables were made stops too */
+}
+void kit_drum_pad_trim(int t, int pad, int rev, int gain)
+{
+    if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
+    tr_smp[t][pad].gain = (uint16_t)(gain < 1 ? 1 : gain > 65535 ? 65535 : gain);
+    if ((rev != 0) != tr_smp[t][pad].rev || rev) { tr_smp[t][pad].rev = (uint8_t)(rev != 0); rv_rebuild(); }
 }
 void kit_drum_pad_set(int t, int pad, int kit, int src, int tune, int decay)
 {
@@ -897,8 +929,10 @@ void kit_track_note_on(int t, int note, int vel)
         if (!tr_pads_init) pads_init();
         kit = tr_pad[t][pad].kit < 0 ? tr_preset[t] : tr_pad[t][pad].kit;
         drum_start(vi, kit, tr_pad[t][pad].src, tr_pad[t][pad].tune, tr_pad[t][pad].decay);
-        if (tr_smp[t][pad].len)                 /* a slice on this key (API 49) */
-            drum_start_adpcm(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, &tr_smp[t][pad].st, tr_pad[t][pad].tune, tr_pad[t][pad].decay);
+        if (tr_smp[t][pad].len && tr_smp[t][pad].rev && tr_smp[t][pad].rn)   /* a slice on this key, backwards (API 51) */
+            drum_start_rev(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, tr_smp[t][pad].roff, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
+        else if (tr_smp[t][pad].len)            /* a slice on this key (API 49) */
+            drum_start_adpcm(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, &tr_smp[t][pad].st, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
         {   /* the pad's shape (API 45): its level and velocity, its envelope, its group, its reverb send */
             int g = tr_shape[t][pad].group;
             drum_shape(vi, tr_shape[t][pad].level, tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,

@@ -43,6 +43,7 @@ static void sm_kit_pads(int t)                  /* the SAMPLE kit: slice k on th
         if (sm.len && p < sm.n) {
             d->sslot = KIT_SMP_SAMPLE; d->sstart = sm.st[p]; d->slen = sm_end(p) - sm.st[p];
             d->spred = st[p].pred; d->sidx = st[p].idx;
+            d->lo = 0; d->hi = sm.len; d->lpred = 0; d->lidx = 0;   /* TRIM may reach the whole take (R-427) */
             d->hold = DR_HOLD_FULL;
         } else { d->sslot = KIT_SMP_SAMPLE; d->sstart = 0; d->slen = 0; d->level = 0; }   /* no slice: a silent key */
         dr_apply(t, p);
@@ -131,6 +132,8 @@ static int sm_copy(int k, int n, int key)
     }
     d = &dr_mykit[n - 1].pads[key];
     d->sslot = (int8_t)slot; d->sstart = at * 2 + (a & 1); d->slen = b - a; d->spred = st.pred; d->sidx = st.idx;
+    d->lo = d->sstart; d->hi = d->sstart + d->slen; d->lpred = st.pred; d->lidx = st.idx;   /* the take may go: TRIM keeps to the copy (R-427) */
+    d->rev = 0; d->gq = 256;
     d->level = 8; d->hold = DR_HOLD_FULL;
     {
         int t;
