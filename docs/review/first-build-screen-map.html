@@ -36,13 +36,13 @@
 <h1>Doinua Producer screen map</h1>
 <p>Select a screen or a control between screens to see the approved emulator reference and what the knobs do.</p>
 <div class="layout">
-  <nav id="map" aria-label="Producer screen transitions"></nav>
+  <nav id="map" tabindex="-1" aria-label="Producer screen transitions"></nav>
   <article aria-labelledby="screen-title">
     <h2 id="screen-title" tabindex="-1"></h2>
     <figure><img id="screen-image" width="240" height="240" alt=""><figcaption>Approved emulator reference</figcaption></figure>
     <p id="screen-summary"></p>
     <dl id="controls"></dl>
-    <p><a href="../MANUAL.md">Manual</a></p>
+    <p><a href="#map">Back to map</a> · <a href="../MANUAL.md">Manual</a></p>
   </article>
 </div>
 <script>
@@ -51,6 +51,33 @@ const screens = {
   play: ["CHORDS PLAY", "companion_chord_play_name_1500.png",
     "The playing page names the notes or chord you hold. The knob labels depend on HELP.",
     ["HELP", "TRANSPOSE or PROGRESSION", "COLOUR or VOICING", "VOICING or FEEL"]],
+  bass: ["BASS PLAY", "companion_bass_play_1300.png",
+    "Play bass an octave below the indicated keys. PLUS adds an octave or fifth.",
+    ["HELP", "SCALE", "OUTSIDE", "PLUS"]],
+  melody: ["MELODY PLAY", "companion_melody_play_1200.png",
+    "Play at the indicated pitch. The scale and the help mode affect the key lights.",
+    ["HELP", "SCALE", "OUTSIDE", "PLUS"]],
+  drums: ["DRUMS PLAY", "companion_drums_play_shape_3600.png",
+    "K1 and K2 address the last pad you played. K3 and K4 affect recording on the track.",
+    ["LEVEL", "REVERB", "GRID", "FEEL"]],
+  gloSong: ["GLO SONG", "companion_song_page_2800.png",
+    "Set the song key and tempo and the current sequence’s length. This is the settings page opened by GLO.",
+    ["KEY", "TEMPO", "LENGTH", "TIME (4/4)"]],
+  gloTracks: ["TRACKS", "companion_voices_dot_4600.png",
+    "Set one template per track and check voice and CPU use.",
+    ["TRACK 1", "TRACK 2", "TRACK 3", "TRACK 4"]],
+  gloClick: ["CLICK", "companion_settings_click_1200.png",
+    "Choose when the metronome sounds and how long it counts in before recording.",
+    ["CLICK", "LEVEL", "COUNT-IN", "—"]],
+  gloMidi: ["MIDI", "companion_settings_midi_1300.png",
+    "Choose the track’s MIDI channel, incoming note routing, and whether MIDI wakes the display.",
+    ["TRACK", "CHANNEL", "IN", "WAKE"]],
+  gloSystem: ["SYSTEM", "companion_settings_system_2400.png",
+    "Set screen sleep, fine tuning and the explanations that appear after a knob turn.",
+    ["SCREEN OFF", "TUNE", "EXPLAIN", "—"]],
+  gloUsb: ["USB AUDIO", "companion_usb_audio_page_1600.png",
+    "Check the USB audio connection. Set when incoming audio is audible and its input level.",
+    ["OUT (mix)", "MONITOR", "IN LEVEL", "—"]],
   presets: ["PRESETS", "companion_sound_browser_2500.png",
     "Turn PRESETS to audition sounds. HOME or a pause after you release the keys returns to playing.",
     ["GROUP", "—", "—", "—"]],
@@ -96,6 +123,15 @@ const screens = {
     ["GRID", "STEP", "LENGTH", "VELOCITY"]]
 };
 const routes = [
+  ["Default track order", [[
+    ["play", "ALGORITHM +1", "bass"], ["bass", "ALGORITHM +1", "melody"],
+    ["melody", "ALGORITHM +1", "drums"], ["drums", "ALGORITHM +1", "play"]
+  ]]],
+  ["GLO settings", [
+    [["play", "GLO tap", "gloSong"], ["gloSong", "SCL", "gloTracks"], ["gloTracks", "SCL", "gloClick"], ["gloClick", "SCL", "gloMidi"]],
+    [["gloMidi", "SCL", "gloSystem"], ["gloSystem", "SCL", "gloUsb"], ["gloUsb", "SCL", "gloSong"]],
+    [["gloSong", "GLO tap", "play"]]
+  ]],
   ["Sound Browser", [[["play", "PRESETS turn", "presets"], ["presets", "HOME", "play"]]]],
   ["Sound Edit", [
     [["play", "EDIT", "osc"], ["osc", "EDIT", "filter"], ["filter", "EDIT", "fenv"], ["fenv", "EDIT", "aenv"]],
@@ -162,7 +198,9 @@ function showScreen(focus) {
   }
   if (focus) heading.focus();
 }
-window.addEventListener("hashchange", () => showScreen(true));
+window.addEventListener("hashchange", () => {
+  if (location.hash !== "#map") showScreen(true);
+});
 showScreen(false);
 </script>
 </html>
