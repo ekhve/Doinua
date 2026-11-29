@@ -352,7 +352,7 @@ static void draw_rec_layer(void)                /* over the page: the layer's ca
         ctext(120, 205, toast_msg, KIT_FONT_TINY, FG);
     }
     if (!rl_open && !rl_ask) return;
-    kit_rect(0, 28, KIT_W, 112, BG);
+    kit_rect(0, 28, KIT_W, 134, BG);             /* down to the keyboard pages draw at the bottom: no row of the page shows through (the owner, 2026-11-29) */
     while (*fn && *fn != ' ' && d < f1 + 11) *d++ = *fn++;   /* the feel's first word fits the card */
     *d = 0;
     card(0, "GRID", RL_GRIDS[rl_grid[track]], rl_grid[track] > 0);
