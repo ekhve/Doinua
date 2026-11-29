@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doinua · FM-1 test runs</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #141a21; color: #eaf1f7; }
+  body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem 2rem; }
+  h1 { line-height: 1.15; }
+  button, input, select, textarea { font: inherit; color: inherit; background: #202b37; border: 1px solid #7c8fa3; border-radius: .3rem; padding: .45rem .6rem; }
+  button, summary { cursor: pointer; }
+  label { display: block; }
+  .row { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; margin: .8rem 0; }
+  details { background: #1c2530; border: 1px solid #405369; border-radius: .4rem; padding: .7rem .9rem; margin: .65rem 0; }
+  summary { font-weight: 650; }
+  summary span { float: right; font-weight: 400; color: #aedcfa; }
+  a { color: #aedcfa; }
+  figure { margin: 1rem 0; }
+  img { display: block; width: 240px; max-width: 100%; height: auto; background: #101820; }
+  textarea { display: block; width: min(100%, 46rem); box-sizing: border-box; }
+  #status { min-height: 1.5em; color: #aedcfa; }
+</style>
+<h1>Doinua FM-1 test runs</h1>
+<p>Draft coverage for the first flashed build. Results record checks you perform on your FM-1.</p>
+<form id="new-run" class="row">
+  <label>Firmware version <br><input id="version" required maxlength="60" placeholder="Version from the startup screen"></label>
+  <button>Start test run</button>
+</form>
+<div class="row">
+  <label>Test run <br><select id="run"></select></label>
+  <button type="button" id="export" disabled>Download results</button>
+</div>
+<p id="status" role="status"></p>
+<main id="tests"></main>
+<script>
+const tests = [
+  {
+    id: "startup", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
+    image: "companion_startup_520.png",
+    steps: ["Switch on the FM-1. Read the version under the Doinua artwork.",
+            "Wait for CHORDS PLAY, then play and release a note."],
+    see: "Startup artwork and a readable version, followed by the CHORDS PLAY screen.",
+    hear: "The note sounds and releases when you lift the key."
+  },
+  {
+    id: "chords", title: "Play and name a chord", scenario: "companion_chord_play_name",
+    image: "companion_chord_play_name_1500.png",
+    steps: ["With the song key set to C major, open CHORDS PLAY.",
+            "Hold A3, C4 and E4. Keep them down and add G4 and B4."],
+    see: "The chord name changes from Am to Am9. The notes and the chord's place in the key are shown.",
+    hear: "A minor chord, then a fuller voicing when you add the two notes."
+  },
+  {
+    id: "browser", title: "Browse and audition a sound", scenario: "companion_sound_browser",
+    image: "companion_sound_browser_2500.png",
+    steps: ["On CHORDS PLAY, turn PRESETS to open the browser.",
+            "Turn K1 to ORGAN, then use PRESETS to select Combo Organ. Hold a note for more than two seconds.",
+            "Release the note and wait about two seconds."],
+    see: "The browser shows ORGAN and Combo Organ. It stays open while the note is held, then returns to CHORDS PLAY.",
+    hear: "The organ sounds as you hold the note."
+  },
+  {
+    id: "init", title: "Start from Init Mini and Init Juno", scenario: "companion_init_patches",
+    image: "companion_init_patches_4600.png",
+    steps: ["On a pitched track, turn PRESETS, use K1 to reach INIT, and choose Init Mini.",
+            "Play a note, press HOME, then EDIT. Return to PRESETS, choose Init Juno, and play another note.",
+            "Press HOME, then EDIT. Turn SELECT to FILTER if needed."],
+    see: "The browser lists both INIT sounds. Init Mini opens the FMini oscillator controls. Init Juno opens its Juno filter controls.",
+    hear: "Both starting patches play a plain saw sound."
+  },
+  {
+    id: "song-recall", title: "Record and recall a sequence", scenario: "companion_song_kept",
+    image: "companion_song_kept_reboot_3000.png",
+    steps: ["Use an empty test song or one set aside for the test. On CHORDS PLAY, press REC, then PLAY.",
+            "Wait for recording to begin, then play a short C4. Turn REC off and stop playback.",
+            "Tap SEQ to open SONG. Hold F3 and tap G3 to copy sequence 1 to sequence 2. Hold F3 and tap A3 to copy it to sequence 3.",
+            "Tap G3 to add sequence 2. Turn K1 one click left, then tap A3 to insert sequence 3.",
+            "Wait at least three seconds with the song stopped. Power off and back on. Tap SEQ, check the order, then tap PLAY."],
+    see: "SONG retains the blocks in order 1, 3, 2 after reboot.",
+    hear: "The recorded note plays again from the sequence after reboot."
+  }
+];
+
+const storageKey = "doinua.first-build-test-runs.v1";
+const form = document.getElementById("new-run");
+const version = document.getElementById("version");
+const picker = document.getElementById("run");
+const exportButton = document.getElementById("export");
+const status = document.getElementById("status");
+const testList = document.getElementById("tests");
+const dispositions = ["Untested", "Pass", "Fail"];
+let runs = [];
+let selected = "";
+let saved = true;
+try {
+  const previous = JSON.parse(localStorage.getItem(storageKey) || "{}");
+  runs = previous.runs || [];
+  selected = previous.selected || runs[0]?.id || "";
+} catch {
+  saved = false;
+}
+
+function currentRun() {
+  return runs.find(run => run.id === selected);
+}
+
+function persist() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({runs, selected}));
+    saved = true;
+  } catch {
+    saved = false;
+  }
+}
+
+function updateStatus() {
+  const run = currentRun();
+  const tested = run ? tests.filter(test => {
+    const result = run.results[test.id]?.result;
+    return result === "Pass" || result === "Fail";
+  }).length : 0;
+  status.textContent = saved ? (run ? `${tested} of ${tests.length} checked` : "Start a run to log results.")
+    : "This browser could not save locally. Download your results before closing the page.";
+}
+
+function add(parent, tag, value) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  parent.append(node);
+  return node;
+}
+
+function render() {
+  picker.replaceChildren(new Option("Choose a test run", ""));
+  for (const run of runs) {
+    picker.add(new Option(`${run.version} · ${new Date(run.started).toLocaleString()}`, run.id));
+  }
+  picker.value = selected;
+  const run = currentRun();
+  exportButton.disabled = !run;
+  testList.replaceChildren();
+  tests.forEach(test => {
+    const card = add(testList, "details");
+    const header = add(card, "summary", test.title);
+    const record = run?.results[test.id] || {result: "Untested", notes: ""};
+    const badge = add(header, "span", record.result);
+    const list = add(card, "ol");
+    test.steps.forEach(step => add(list, "li", step));
+    add(card, "p", `See. ${test.see}`);
+    add(card, "p", `Hear. ${test.hear}`);
+    if (test.image) {
+      const figure = add(card, "figure");
+      const screenshot = add(figure, "img");
+      screenshot.src = "../../factory/approved/" + test.image;
+      screenshot.alt = "Approved FM-1 screen for " + test.title;
+      add(figure, "figcaption", "Approved emulator reference");
+    }
+    const source = add(add(card, "p"), "a", "Factory scenario");
+    source.href = "../../factory/scenarios/" + test.scenario + ".json";
+    const result = add(add(card, "label", "Result "), "select");
+    dispositions.forEach(value => result.add(new Option(value, value)));
+    result.value = record.result;
+    result.disabled = !run;
+    const notes = add(add(card, "label", "Notes"), "textarea");
+    notes.value = record.notes;
+    notes.disabled = !run;
+    notes.rows = 2;
+    function change() {
+      run.results[test.id] = {result: result.value, notes: notes.value};
+      badge.textContent = result.value;
+      persist();
+      updateStatus();
+    }
+    result.addEventListener("change", change);
+    notes.addEventListener("input", change);
+  });
+  updateStatus();
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const firmware = version.value.trim();
+  if (!firmware) { version.focus(); return; }
+  const run = {id: crypto.randomUUID(), version: firmware, started: new Date().toISOString(), results: {}};
+  runs.unshift(run);
+  selected = run.id;
+  version.value = "";
+  persist();
+  render();
+});
+picker.addEventListener("change", () => {
+  selected = picker.value;
+  persist();
+  render();
+});
+exportButton.addEventListener("click", () => {
+  const run = currentRun();
+  if (!run) return;
+  const results = tests.map(test => ({id: test.id, title: test.title,
+    ...(run.results[test.id] || {result: "Untested", notes: ""})}));
+  const data = JSON.stringify({version: run.version, started: run.started, results}, null, 2);
+  const url = URL.createObjectURL(new Blob([data], {type: "application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `doinua-test-${run.started.slice(0, 10)}-${run.id.slice(0, 8)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+render();
+</script>
+</html>
