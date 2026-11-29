@@ -107,6 +107,7 @@ requirements (`REQUIREMENTS.md`). On the board, a story is raised as a Story iss
 | ST-99 | As a producer, I want to record a take from USB, chop it and put the slices on keys of MY KIT 1 to 3 (7 s each, in flash), so that my kits have my own sounds. | LFO: TAKE and CHOP, D-121 | UC-21 | approved, to build (REQUIREMENTS-PLANNED.md) |
 | ST-100 | As a producer, I want ENV to play a pad across the keys (16 levels, notes with the song's scale, the CHORDS track's pads), so that a sample becomes a bass, a lead or chords. | ENV, D-121 | UC-22 | approved, to build (REQUIREMENTS-PLANNED.md) |
 | ST-101 | As a producer, I want the FM-1 to find a take's note, key and tempo and to tune or fit it to my song, so that samples play in tune and in time. | analysis, TUNE in notes, FIT, D-121 | UC-21, UC-22 | approved, to build (REQUIREMENTS-PLANNED.md) |
+| ST-111 | As a producer, I want to save an edited pitched sound as a user preset, confirm any overwrite, and recall it from PRESETS after restart. | Preset Save, issue #9, D-119 and D-120 | UC-07 | implemented, screens approved; final factory checks pending |
 
 **Cross-track hints (ST-12, the owner, 2026-11-08).** What one track has recorded helps the next: recorded chords light
 their root on the bass keys at their moment, and later the chord's notes on the melody keys and the bass's notes on the

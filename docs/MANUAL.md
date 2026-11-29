@@ -526,6 +526,15 @@ Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESE
 single saw oscillator and an open filter. The available controls follow the engine. Reselect the INIT sound
 after switching to another sound to get its initial settings back.
 
+### Saving an edited preset
+
+1. Open **EDIT** on a pitched Producer track and adjust the sound. Press **SAVE** to open the preset options.
+2. Use **SELECT** to choose **Save As**, then press **SAVE**. Turn **SELECT** to move through the name and **K1** to change the current character. Names can use up to 12 characters. Press **SAVE** to keep it or **HOME** to cancel.
+3. Wait for **Preset saved** before switching off. Press **PLAY** to stop playback if storage is waiting for the sound to go quiet.
+4. Turn **PRESETS** to open the Sound Browser. Use **K1** to reach **USER** and **PRESETS** to select your sound. Press **SAVE** from Sound Edit on a user preset to choose **Overwrite**, **Save As**, or **Cancel**. **Cancel** is selected when the options open.
+
+The preset keeps the edited sound, its track sends and DIRT settings. Shared chorus, delay and room settings belong to the song. Live performance effects stay temporary.
+
 ### Effects
 
 Every sound brings its own effects, as it was made: its chorus, its echo and its reverb (and some a little drive), so
