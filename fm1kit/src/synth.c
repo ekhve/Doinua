@@ -1221,7 +1221,7 @@ static void dfx_color(int t, int32_t *x, int32_t *dst)
 static int dfx_punch_on(int t) { return dfx[t].comp || dfx[t].clip; }
 static int dfx_color_on(int t) { return dfx[t].tape || dfx[t].lofi || dfx[t].drive || dfx[t].crush; }
 
-void kit__synth_render(int16_t *out, int n)
+KIT_HOT void kit__synth_render(int16_t *out, int n)
 {
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK];
     static uint8_t routed[KIT_NTRACKS];

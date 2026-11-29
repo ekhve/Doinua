@@ -483,7 +483,7 @@ static int drum_play(int i, int32_t *dst, int32_t *rev, int32_t *pin, int32_t *c
 }
 
 /* one block of voice i into mix; returns 0 when it has gone silent */
-static int drum_render(int i, int32_t *mix, int32_t amp)
+KIT_HOT static int drum_render(int i, int32_t *mix, int32_t amp)
 {
     dvoice_t *d = &dv[i];
     voice_t *v = &vs[i];

@@ -791,7 +791,7 @@ static void render_part(int pt, int32_t *mix, int n)
     }
 }
 
-void kit__eng_render_part(int pt, int32_t *buf, int n)
+KIT_HOT void kit__eng_render_part(int pt, int32_t *buf, int n)
 {
     if (!okp(pt)) return;
     if (kit__obv_on(pt)) kit__obv_render(pt, buf, n);
