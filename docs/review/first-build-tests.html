@@ -22,7 +22,16 @@
   #status { min-height: 1.5em; color: #aedcfa; }
 </style>
 <h1>Doinua FM-1 test runs</h1>
-<p>Draft coverage for the first flashed build. Results record checks you perform on your FM-1.</p>
+<p>Use this draft for the first-build handoff. Record the checks you perform on your FM-1.</p>
+<details>
+  <summary>Before the first test run</summary>
+  <ol>
+    <li>Use the build linked in the release handoff. Extract <code>build/companion/Doinua.fwsc</code> from its ZIP.</li>
+    <li>Back up your FM-1 and have the official M-VAVE firmware ready for recovery. Follow the <a href="../../README.md#installing-on-a-real-fm-1-not-done-yet-read-this-first">Doinua installation and recovery instructions</a>.</li>
+    <li>After installing, use the version on the startup screen to start a run. Check each case on the FM-1, record its result and notes, then download the results to send back with the handoff.</li>
+  </ol>
+  <p>Use a song and user presets set aside for testing. Some cases edit, save or erase those test items.</p>
+</details>
 <form id="new-run" class="row">
   <label>Firmware version <br><input id="version" required maxlength="60" placeholder="Version from the startup screen"></label>
   <button>Start test run</button>
