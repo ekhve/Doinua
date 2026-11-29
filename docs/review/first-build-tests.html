@@ -130,12 +130,30 @@ const tests = [
     hear: "The notes repeat in ascending order. They keep playing after release until you turn ARP off."
   },
   {
+    id: "drum-note-repeat", group: "Playing", title: "Repeat a drum hit with ARP", scenario: "companion_arp_drums",
+    image: "companion_arp_drums_2000.png",
+    steps: ["Select DRUMS with ALGORITHM and use the factory kit. Tap ARP.",
+            "Set K1 RAMP to crescendo, K2 RATE to 1/32 and K3 PITCH to flat.",
+            "Hold F4 for about two seconds, release it, then tap ARP to turn it off."],
+    see: "DRUMS ARP shows RAMP, RATE, PITCH and GATE. The held pad appears under NOTE REPEAT.",
+    hear: "The hi-hat repeats and grows louder while held. It stops repeating after release."
+  },
+  {
     id: "song-settings", group: "Song and sequencer", title: "Change the key, tempo and length", scenario: "companion_song_page",
     image: "companion_song_page_2800.png",
     steps: ["Use a song set aside for testing that already loops a C4. Tap GLO to open SONG.",
             "Set K1 to D major, K2 to 100 BPM and K3 to two bars. Tap GLO to return to CHORDS PLAY."],
     see: "SONG shows D major, 100 BPM and two bars. On CHORDS PLAY, the scale lights follow D major.",
     hear: "The recorded C4 still sounds when the sequence loops."
+  },
+  {
+    id: "count-in", group: "Song and sequencer", title: "Count in before recording", scenario: "companion_settings_count_in",
+    image: "companion_settings_count_in_2000.png",
+    steps: ["Use an empty test song on CHORDS PLAY. Tap GLO and set K3 LENGTH to one bar.",
+            "Tap SCL twice to open CLICK. Set K1 CLICK to Off and K3 COUNT-IN to one bar. Tap GLO to return.",
+            "With playback stopped, tap REC. Play C4 just after the fourth click. Turn REC off and listen through the next loop."],
+    see: "The remaining beats appear in red and PLAY pulses during the count-in. Recording starts when the count ends.",
+    hear: "Four clicks sound before recording. The recorded C4 plays on the next loop without a metronome click."
   },
   {
     id: "song-recall", group: "Song and sequencer", title: "Record and recall a sequence", scenario: "companion_song_kept",
