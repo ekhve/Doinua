@@ -11,6 +11,7 @@
   button, summary { cursor: pointer; }
   label { display: block; }
   .row { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; margin: .8rem 0; }
+  .row label, .row select, .row input { min-width: 0; max-width: 100%; box-sizing: border-box; }
   details { background: #1c2530; border: 1px solid #405369; border-radius: .4rem; padding: .7rem .9rem; margin: .65rem 0; }
   summary { font-weight: 650; }
   summary span { float: right; font-weight: 400; color: #aedcfa; }
@@ -69,6 +70,33 @@ const tests = [
     hear: "Both starting patches play a plain saw sound."
   },
   {
+    id: "juno-adsr", title: "Edit the Juno envelope", scenario: "companion_juno_sound_envelope",
+    image: "companion_juno_sound_envelope_6100.png",
+    steps: ["On CHORDS PLAY, choose Combo Organ from ORGAN in PRESETS. Press HOME to close the browser.",
+            "Tap ENV to open F.ENV. Play and release a short C5, then turn K4 RELEASE clockwise.",
+            "Tap ENV again to open A.ENV. Compare RELEASE, then play and release C5 again."],
+    see: "A.ENV shows the same release setting you set in F.ENV.",
+    hear: "The note still plays on the edit page and fades over a longer time after release."
+  },
+  {
+    id: "sound-fx", title: "Adjust the delay from Sound FX", scenario: "companion_sound_fx",
+    image: "companion_sound_fx_2450.png",
+    steps: ["On a pitched track's PLAY page, tap FX to open PERFORM. Tap FX again to reach DELAY.",
+            "Increase K3 SEND and set K2 FEEDBACK above zero. Play and release a short note.",
+            "Hold FX to return to PERFORM. Press HOME to return to playing."],
+    see: "DELAY shows TIME, FEEDBACK, SEND and TONE. Holding FX returns to PERFORM.",
+    hear: "The selected track remains playable while FX is open, and a short note leaves audible repeats."
+  },
+  {
+    id: "arp", title: "Play and latch an arpeggio", scenario: "companion_arp",
+    image: "companion_arp_6000.png",
+    steps: ["Choose MELODY with ALGORITHM and select Juno-106 Xylophone from PRESETS. Press HOME to close the browser.",
+            "Tap ARP to turn it on. Set K1 MODE to Up, then hold C4, E4 and G4.",
+            "While holding the notes, tap ARP twice quickly. Release the keys, then tap ARP to stop the pattern."],
+    see: "While latched, the three keys remain lit after release.",
+    hear: "The notes repeat in ascending order. They keep playing after release until you turn ARP off."
+  },
+  {
     id: "song-recall", title: "Record and recall a sequence", scenario: "companion_song_kept",
     image: "companion_song_kept_reboot_3000.png",
     steps: ["Use an empty test song or one set aside for the test. On CHORDS PLAY, press REC, then PLAY.",
@@ -78,6 +106,24 @@ const tests = [
             "Wait at least three seconds with the song stopped. Power off and back on. Tap SEQ, check the order, then tap PLAY."],
     see: "SONG retains the blocks in order 1, 3, 2 after reboot.",
     hear: "The recorded note plays again from the sequence after reboot."
+  },
+  {
+    id: "drum-steps", title: "Enter and remove a drum step", scenario: "companion_seq_steps",
+    image: "companion_seq_steps_2800.png",
+    steps: ["Use a test song with an empty drum step. Select DRUMS with ALGORITHM and tap SEQ until STEPS opens.",
+            "With REC off, tap F3 to audition the kick. Turn REC on, then tap F3 to enter the kick at the cursor.",
+            "Hold EDIT and tap F3 to remove the step."],
+    see: "Audition leaves the step empty. With REC on, the kick lights at that step and clears after removal.",
+    hear: "F3 plays the kick in both audition and entry."
+  },
+  {
+    id: "usb-audio", title: "Record the FM-1 over USB", scenario: "companion_usb_audio_page",
+    image: "companion_usb_audio_page_1600.png",
+    steps: ["Connect the FM-1 over USB and choose it as the audio input on your computer or recorder.",
+            "Press GLO, then tap SCL until USB AUDIO appears. Check the connection indicator while recording.",
+            "Play and release a few notes on the FM-1. Stop recording and listen back on the recorder."],
+    see: "The USB AUDIO page indicates the computer has opened the stream. The recorder captures a signal as you play.",
+    hear: "The recorded notes and releases are audible on playback."
   }
 ];
 
@@ -94,7 +140,7 @@ let selected = "";
 let saved = true;
 try {
   const previous = JSON.parse(localStorage.getItem(storageKey) || "{}");
-  runs = previous.runs || [];
+  runs = Array.isArray(previous.runs) ? previous.runs : [];
   selected = previous.selected || runs[0]?.id || "";
 } catch {
   saved = false;
