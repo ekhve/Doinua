@@ -1620,6 +1620,14 @@ Feature: ARP over the page (D-141, the owner's first test on an FM-1, 2026-11-29
     When C4 is held, with Sound Edit open or not
     Then the ARP plays C major's notes one at a time, and not the chord as well
 
+Feature: Playing while the screen is busy (D-140, the owner's first test on an FM-1, 2026-11-29)
+
+  @D-140 @auto
+  Scenario: Quick taps record on time while the screen is busy
+    Given the drums track, a 1-bar loop at 90 BPM, GRID 1/16, and the panel taking its real time
+    When REC and PLAY are tapped and a hi-hat is tapped on every 8th, with a kick and a snare
+    Then the next loop plays every hi-hat on its 8th
+
 Feature: Companion startup (D-125)
 
   @D-125 @UC-07 @approved:owner @auto

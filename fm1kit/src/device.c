@@ -166,15 +166,47 @@ extern void isr_alnk0(void);
 /* ---- screen: ST7789 240x240, RGB565 sent high byte first ---- */
 static uint16_t fb[KIT_W * KIT_H] __attribute__((section(".pool")));
 uint16_t *kit__fb = fb;
-static void lcd_flush(void)                     /* the dirty rows, full width */
+/* The screen goes to the panel over SPI: ~77 ms for all of it, and nothing else of the main loop runs meanwhile.
+ * Pages draw the whole screen when anything moves (a playhead), so with a song playing the loop was almost always
+ * sending, and the keys, the knobs and the song player waited for it (the owner's first tests on an FM-1, 2026-11-29:
+ * "laggy ... recording is impossible", the guided mode's song "not properly in time"). D-140: only the rows that
+ * changed since they were last sent go (a checksum a row), in strips of at most LCD_STRIP rows, and between strips
+ * the song player, the note player and MIDI run. */
+#define LCD_STRIP 16
+static uint32_t lcd_row_sum[KIT_H] __attribute__((section(".pool")));
+static uint8_t lcd_row_known[KIT_H] __attribute__((section(".pool")));
+static void midi_poll(void);
+static uint32_t lcd_sum(int y)
 {
-    int y0 = kit__dirty_y0, y1 = kit__dirty_y1;
+    const uint32_t *w = (const uint32_t *)(fb + y * KIT_W);
+    uint32_t h = 2166136261u;
+    int i;
+    for (i = 0; i < KIT_W / 2; i++) h = (h ^ w[i]) * 16777619u;
+    return h;
+}
+static void lcd_flush(void)
+{
+    int y0 = kit__dirty_y0, y1 = kit__dirty_y1, y = 0;
     if (y1 < y0)
         return;
     kit__dirty_y0 = KIT_H;
     kit__dirty_y1 = -1;
-    fm1_lcd_blit(0, (uint32_t)y0, KIT_W, (uint32_t)(y1 - y0 + 1), fb + y0 * KIT_W,
-                 (uint32_t)((KIT_H - y0) * KIT_W));
+    for (y = y0; y <= y1; ) {
+        int a, n;
+        uint32_t h = lcd_sum(y);
+        if (lcd_row_known[y] && lcd_row_sum[y] == h) { y++; continue; }   /* as the panel shows it already */
+        a = y;
+        for (n = 0; y <= y1 && n < LCD_STRIP; y++, n++) {   /* a run of changed rows, a strip at most */
+            h = lcd_sum(y);
+            if (lcd_row_known[y] && lcd_row_sum[y] == h) break;
+            lcd_row_sum[y] = h;
+            lcd_row_known[y] = 1;
+        }
+        fm1_lcd_blit(0, (uint32_t)a, KIT_W, (uint32_t)(y - a), fb + a * KIT_W, (uint32_t)((KIT_H - a) * KIT_W));
+        midi_poll();                            /* between strips: what must not wait for the screen */
+        kit__player_poll(kit_ms());
+        kit__seq_poll(kit_ms());
+    }
     fm1_wdt_feed();
 }
 
@@ -529,6 +561,18 @@ static void app_main(void)
             for (i = 0; i < KIT_NENCS; i++) {
                 steps[i] = (int8_t)fm1_enc_take(i);
                 moved |= steps[i];
+            }
+            {   /* D-140: a press and its release both between two passes (a quick tap while the screen was being
+                 * sent) were lost; the scan keeps the edges (fm1_input_edges, fm1_input_note_edges): such a tap is
+                 * now a press, then the release in the poll below */
+                uint32_t rel, prs = fm1_input_edges(&rel), tapped = fm1_input_note_edges() & ~notes & ~shown & 0x7FFFFFFu;
+                uint32_t missed = prs & ~fm1_in.buttons & ~kit__core_buttons();
+                (void)rel;
+                if (missed || tapped) {
+                    int8_t none[KIT_NENCS] = { 0 };
+                    for (i = 0; i < 27u; i++) if (tapped >> i & 1u) vel[i] = (uint8_t)key_velocity(i);
+                    kit__core_poll(shown | tapped, kit__core_buttons() | missed, none, vel);
+                }
             }
             if (ready != shown || moved || fm1_in.buttons != kit__core_buttons()) {
                 kit__core_poll(ready, fm1_in.buttons, steps, vel);

@@ -31,6 +31,9 @@ A scenario (JSON):
     ],
     "reboot": { "ms": ..., "keys": "...", "checks": [...] }   optional: a second run that starts with the store
                                            (host --store, emulator --flash) the first one left
+    "lcd_timed": true                       optional (D-140): the emulator sends the screen at the panel's real SPI speed
+                                           (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
+                                           alone (the host draws at once)
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
                                            from at ms: "break" (kick, snare, hats) or "tone" ("note", "ms"); "gain" scales it; the emulator
                                            does not model USB audio in (D-130), so such a scenario runs on the host alone }
@@ -137,6 +140,8 @@ def run_emu(sc, out, store=None):
         f.unlink()
     env = dict(os.environ, FM1_FACTORY="1", FM1_BENCH_KEYS=sc["keys"], FM1_BENCH_WAV=str(out / "bench.raw"),
                FM1_BENCH_FRAMES=f"{out},{FRAME_MS}")
+    if sc.get("lcd_timed"):     # the panel takes its real time over SPI, as on an FM-1 (D-140)
+        env["FM1_LCD_TIMED"] = "1"
     cmd = [str(EMU), "--fwsc", str(ROOT / "build" / sc["app"] / f"{sc['app']}.fwsc"), "--bench", str(sc["ms"])]
     if store:                   # the flash chip from this file and back to it: what was saved survives the reboot
         cmd += ["--flash", str(store)]
@@ -322,6 +327,10 @@ def main():
         sc_targets = ["host"] if sc.get("input") else targets   # USB audio in: not in the emulator (D-130)
         if sc.get("input") and "emu" in targets:
             print("  note: the input (USB audio in) is not modelled by the emulator: host only")
+        if sc.get("lcd_timed"):   # the panel's SPI time is the emulator's (D-140): the host draws at once
+            sc_targets = [t for t in targets if t == "emu"]
+            if "host" in targets:
+                print("  note: the panel's real SPI time is modelled by the emulator only: emu only")
         stores = {t: (out / f"store_{t}.bin" if len(phases) > 1 else None) for t in sc_targets}
         for f in stores.values():
             if f is not None and f.exists():
