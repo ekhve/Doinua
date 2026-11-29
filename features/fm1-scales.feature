@@ -1600,6 +1600,16 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K2 END turns down
     Then the hat is shorter, and once its take is gone END cannot go past what was kept
 
+Feature: MASTER (the owner's first test on an FM-1, 2026-11-29: "Lowest volume is not 0, so it always sound")
+
+  @D-139 @HAZ-01 @auto
+  Scenario: MASTER turned fully down is silent
+    Given eight loud notes held
+    When MASTER is turned to the bottom of its travel, where an FM-1 still reads a little above 0
+    Then nothing sounds
+    When MASTER is turned up a little
+    Then the notes sound
+
 Feature: Companion startup (D-125)
 
   @D-125 @UC-07 @approved:owner @auto

@@ -115,6 +115,7 @@ by the owner. A requirement stays **Draft** until then.
 | R-035 | The firmware shall keep its audio output at or below −6 dBFS. | HAZ-01, D-008 | A | Approved (agent) | The output stays at or below −6 dBFS |
 | R-036 | If two boots in a row end before the firmware has run for 2 s, then the firmware shall enter update mode. | HAZ-04, D-006 | A | Approved (agent) | A firmware that crashes at boot drops into update mode |
 | R-037 | While the flash is busy, the firmware shall output silence. | HAZ-07, D-019 | I | Approved (agent) | *(audio_silence before every erase and write, fm1kit/src/device.c)* |
+| R-455 | While MASTER is turned fully down, the firmware shall output silence. | HAZ-01, D-139 | A | Draft | MASTER turned fully down is silent |
 | R-038 | Each app shall flash the whole screen fewer than 3 times in a 1 s interval. | HAZ-03 | I | Approved (agent) | *(review of each app; WCAG 2.3.1 three flashes)* |
 | R-034 | The firmware's RAM sections shall fit their memory regions. | D-001 | A | Approved (agent) | The firmware fits the flash and the RAM |
 | R-019 | The firmware shall write flash only in the update staging area and in the store's region. | D-012, D-022, HAZ-04, HAZ-05 | I | Approved (agent) | *(FM1_FLASH_WRITE_REGIONS in fm1kit/src/device.c; the BSP's flash driver refuses the rest)* |

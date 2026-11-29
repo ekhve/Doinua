@@ -1225,13 +1225,17 @@ static void dfx_color(int t, int32_t *x, int32_t *dst)
 static int dfx_punch_on(int t) { return dfx[t].comp || dfx[t].clip; }
 static int dfx_color_on(int t) { return dfx[t].tape || dfx[t].lofi || dfx[t].drive || dfx[t].crush; }
 
+/* MASTER's bottom 3 % is silence (D-139): on an FM-1 the knob turned fully down does not read 0, and the sound went on */
+#define KIT_POT_SILENT 31
 KIT_HOT void kit__synth_render(int16_t *out, int n)
 {
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK];
     static uint8_t routed[KIT_NTRACKS];
     int pot = kit__pot();
     int vol = volume < vol_limit ? volume : vol_limit;
-    int32_t gain = (int32_t)vol * (pot < 0 ? 1023 : pot) / 100;   /* 0..1023 */
+    int32_t gain;
+    if (pot >= 0) pot = pot <= KIT_POT_SILENT ? 0 : (pot - KIT_POT_SILENT) * 1023 / (1023 - KIT_POT_SILENT);   /* the bottom is silence (D-139) */
+    gain = (int32_t)vol * (pot < 0 ? 1023 : pot) / 100;   /* 0..1023 */
     int b, i, j;
     for (b = 0; b < n; b += KIT_BLOCK) {
         synth_now += KIT_BLOCK;
