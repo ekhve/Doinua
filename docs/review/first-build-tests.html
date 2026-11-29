@@ -29,6 +29,13 @@
 </form>
 <div class="row">
   <label>Test run <br><select id="run"></select></label>
+  <label>Show tests <br><select id="group">
+    <option value="">All features</option>
+    <option>Playing</option>
+    <option>Sound design</option>
+    <option>Song and sequencer</option>
+    <option>Connections</option>
+  </select></label>
   <button type="button" id="export" disabled>Download results</button>
 </div>
 <p id="status" role="status"></p>
@@ -36,7 +43,7 @@
 <script>
 const tests = [
   {
-    id: "startup", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
+    id: "startup", group: "Playing", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
     image: "companion_startup_520.png",
     steps: ["Switch on the FM-1. Read the version under the Doinua artwork.",
             "Wait for CHORDS PLAY, then play and release a note."],
@@ -44,7 +51,7 @@ const tests = [
     hear: "The note sounds and releases when you lift the key."
   },
   {
-    id: "chords", title: "Play and name a chord", scenario: "companion_chord_play_name",
+    id: "chords", group: "Playing", title: "Play and name a chord", scenario: "companion_chord_play_name",
     image: "companion_chord_play_name_1500.png",
     steps: ["With the song key set to C major, open CHORDS PLAY.",
             "Hold A3, C4 and E4. Keep them down and add G4 and B4."],
@@ -52,7 +59,7 @@ const tests = [
     hear: "A minor chord, then a fuller voicing when you add the two notes."
   },
   {
-    id: "browser", title: "Browse and audition a sound", scenario: "companion_sound_browser",
+    id: "browser", group: "Playing", title: "Browse and audition a sound", scenario: "companion_sound_browser",
     image: "companion_sound_browser_2500.png",
     steps: ["On CHORDS PLAY, turn PRESETS to open the browser.",
             "Turn K1 to ORGAN, then use PRESETS to select Combo Organ. Hold a note for more than two seconds.",
@@ -61,7 +68,15 @@ const tests = [
     hear: "The organ sounds as you hold the note."
   },
   {
-    id: "init", title: "Start from Init Mini and Init Juno", scenario: "companion_init_patches",
+    id: "bass-octave", group: "Playing", title: "Add a bass octave", scenario: "companion_tracks_pattern",
+    image: "companion_tracks_pattern_2300.png",
+    steps: ["Use ALGORITHM to reach BASS PLAY. Play A3 with K4 PLUS off.",
+            "Turn K4 PLUS to octave. Play and release A3 again."],
+    see: "BASS PLAY shows octave under PLUS.",
+    hear: "With octave on, the bass note sounds with its octave above."
+  },
+  {
+    id: "init", group: "Sound design", title: "Start from Init Mini and Init Juno", scenario: "companion_init_patches",
     image: "companion_init_patches_4600.png",
     steps: ["On a pitched track, turn PRESETS, use K1 to reach INIT, and choose Init Mini.",
             "Play a note, press HOME, then EDIT. Return to PRESETS, choose Init Juno, and play another note.",
@@ -70,7 +85,7 @@ const tests = [
     hear: "Both starting patches play a plain saw sound."
   },
   {
-    id: "juno-adsr", title: "Edit the Juno envelope", scenario: "companion_juno_sound_envelope",
+    id: "juno-adsr", group: "Sound design", title: "Edit the Juno envelope", scenario: "companion_juno_sound_envelope",
     image: "companion_juno_sound_envelope_6100.png",
     steps: ["On CHORDS PLAY, choose Combo Organ from ORGAN in PRESETS. Press HOME to close the browser.",
             "Tap ENV to open F.ENV. Play and release a short C5, then turn K4 RELEASE clockwise.",
@@ -79,7 +94,7 @@ const tests = [
     hear: "The note still plays on the edit page and fades over a longer time after release."
   },
   {
-    id: "sound-fx", title: "Adjust the delay from Sound FX", scenario: "companion_sound_fx",
+    id: "sound-fx", group: "Sound design", title: "Adjust the delay from Sound FX", scenario: "companion_sound_fx",
     image: "companion_sound_fx_2450.png",
     steps: ["On a pitched track's PLAY page, tap FX to open PERFORM. Tap FX again to reach DELAY.",
             "Increase K3 SEND and set K2 FEEDBACK above zero. Play and release a short note.",
@@ -88,7 +103,25 @@ const tests = [
     hear: "The selected track remains playable while FX is open, and a short note leaves audible repeats."
   },
   {
-    id: "arp", title: "Play and latch an arpeggio", scenario: "companion_arp",
+    id: "wobble", group: "Sound design", title: "Set the PERFORM cutoff sweep", scenario: "companion_perform_wobble",
+    image: "companion_perform_wobble_2350.png",
+    steps: ["On a pitched track with a sustained sound, tap FX to open PERFORM. Turn SELECT to WOBBLE.",
+            "Increase K3 SPEED and K4 DEPTH. Hold C4 for a few beats, release it and turn K4 back to zero.",
+            "Hold C4 again at zero depth."],
+    see: "The WOBBLE pair shows SPEED and DEPTH. DEPTH returns to zero.",
+    hear: "The sustained sound has a moving cutoff with depth up. It stops sweeping when depth returns to zero."
+  },
+  {
+    id: "voice-mode", group: "Sound design", title: "Set voice mode and glide", scenario: "companion_sound_voice",
+    image: "companion_sound_voice_2430.png",
+    steps: ["Use a Basic sound on a pitched track. Tap EDIT and turn SELECT to VOICE.",
+            "Choose MONO with K1, increase K2 GLIDE, and choose Always with K3.",
+            "Hold C4, then press G4 before releasing C4. Press HOME to return to PLAY."],
+    see: "VOICE shows MONO, a raised glide time, and Always glide.",
+    hear: "One note sounds at a time, with an audible slide between pitches."
+  },
+  {
+    id: "arp", group: "Playing", title: "Play and latch an arpeggio", scenario: "companion_arp",
     image: "companion_arp_6000.png",
     steps: ["Choose MELODY with ALGORITHM and select Juno-106 Xylophone from PRESETS. Press HOME to close the browser.",
             "Tap ARP to turn it on. Set K1 MODE to Up, then hold C4, E4 and G4.",
@@ -97,7 +130,15 @@ const tests = [
     hear: "The notes repeat in ascending order. They keep playing after release until you turn ARP off."
   },
   {
-    id: "song-recall", title: "Record and recall a sequence", scenario: "companion_song_kept",
+    id: "song-settings", group: "Song and sequencer", title: "Change the key, tempo and length", scenario: "companion_song_page",
+    image: "companion_song_page_2800.png",
+    steps: ["Use a song set aside for testing that already loops a C4. Tap GLO to open SONG.",
+            "Set K1 to D major, K2 to 100 BPM and K3 to two bars. Tap GLO to return to CHORDS PLAY."],
+    see: "SONG shows D major, 100 BPM and two bars. On CHORDS PLAY, the scale lights follow D major.",
+    hear: "The recorded C4 still sounds when the sequence loops."
+  },
+  {
+    id: "song-recall", group: "Song and sequencer", title: "Record and recall a sequence", scenario: "companion_song_kept",
     image: "companion_song_kept_reboot_3000.png",
     steps: ["Use an empty test song or one set aside for the test. On CHORDS PLAY, press REC, then PLAY.",
             "Wait for recording to begin, then play a short C4. Turn REC off and stop playback.",
@@ -108,7 +149,7 @@ const tests = [
     hear: "The recorded note plays again from the sequence after reboot."
   },
   {
-    id: "drum-steps", title: "Enter and remove a drum step", scenario: "companion_seq_steps",
+    id: "drum-steps", group: "Song and sequencer", title: "Enter and remove a drum step", scenario: "companion_seq_steps",
     image: "companion_seq_steps_2800.png",
     steps: ["Use a test song with an empty drum step. Select DRUMS with ALGORITHM and tap SEQ until STEPS opens.",
             "With REC off, tap F3 to audition the kick. Turn REC on, then tap F3 to enter the kick at the cursor.",
@@ -117,7 +158,15 @@ const tests = [
     hear: "F3 plays the kick in both audition and entry."
   },
   {
-    id: "usb-audio", title: "Record the FM-1 over USB", scenario: "companion_usb_audio_page",
+    id: "midi-in", group: "Connections", title: "Play CHORDS through MIDI", scenario: "companion_chord_play_midi",
+    image: "companion_chord_play_midi_1800.png",
+    steps: ["Connect a MIDI source and use the CHORDS track's channel. Channel 1 is the default.",
+            "On CHORDS PLAY, send A3, C4 and E4 together. Release all three at the MIDI source."],
+    see: "CHORDS PLAY names Am and lights the matching keys, then clears the held notes on release.",
+    hear: "The FM-1 plays the chord and stops holding the notes when you release them."
+  },
+  {
+    id: "usb-audio", group: "Connections", title: "Record the FM-1 over USB", scenario: "companion_usb_audio_page",
     image: "companion_usb_audio_page_1600.png",
     steps: ["Connect the FM-1 over USB and choose it as the audio input on your computer or recorder.",
             "Press GLO, then tap SCL until USB AUDIO appears. Check the connection indicator while recording.",
@@ -131,6 +180,7 @@ const storageKey = "doinua.first-build-test-runs.v1";
 const form = document.getElementById("new-run");
 const version = document.getElementById("version");
 const picker = document.getElementById("run");
+const group = document.getElementById("group");
 const exportButton = document.getElementById("export");
 const status = document.getElementById("status");
 const testList = document.getElementById("tests");
@@ -185,7 +235,7 @@ function render() {
   const run = currentRun();
   exportButton.disabled = !run;
   testList.replaceChildren();
-  tests.forEach(test => {
+  tests.filter(test => !group.value || test.group === group.value).forEach(test => {
     const card = add(testList, "details");
     const header = add(card, "summary", test.title);
     const record = run?.results[test.id] || {result: "Untested", notes: ""};
@@ -239,6 +289,7 @@ picker.addEventListener("change", () => {
   persist();
   render();
 });
+group.addEventListener("change", render);
 exportButton.addEventListener("click", () => {
   const run = currentRun();
   if (!run) return;
