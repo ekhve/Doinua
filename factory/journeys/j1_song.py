@@ -3,7 +3,7 @@
 """Journey J-1 (the owner, 2026-11-29): a song made the way a person makes it, on the emulated FM-1 with the panel's
 real SPI time. SEQ 1, a 2-bar loop at 90 BPM: CHORDS a few chords (Pads), BASS a funky line, MELODY a couple of notes,
 DRUMS a beat, each recorded live over the loop; then SEQ 2 a copy of SEQ 1, some drums taken out, an arpeggiated
-melody added. Writes factory/scenarios/journey_j1_song.json (python3 factory/journeys/j1_song.py)."""
+melody added. Writes factory/journeys/journey_j1_song.json (WIP: to factory/scenarios/ once finished) (python3 factory/journeys/j1_song.py)."""
 import json
 from pathlib import Path
 
@@ -90,6 +90,6 @@ sc = {"scenario": "J-1: a song in two sequences, made as a person makes it",
               "SEQ 2: a copy of SEQ 1, the hats taken out, an arpeggiated melody added; the panel at its real SPI time",
       "app": "companion", "ms": int(t + 500), "lcd_timed": True, "keys": keys,
       "checks": [{k: v for k, v in c.items() if k != "what"} for c in checks]}
-Path(__file__).resolve().parent.parent.joinpath("scenarios", "journey_j1_song.json").write_text(json.dumps(sc, indent=2) + "\n")
+Path(__file__).resolve().parent.joinpath("journey_j1_song.json")   # (factory/scenarios/ once J-1 is finished).write_text(json.dumps(sc, indent=2) + "\n")
 for c in checks:
     print(c.get("at", c.get("from")), c["what"])
