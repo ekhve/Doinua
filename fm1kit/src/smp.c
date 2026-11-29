@@ -101,6 +101,81 @@ int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st0, uint8_t *peak
     }
     return top > 32767 ? 32767 : top;
 }
+/* ENV (API 52, D-137): the note a slice sounds, as the lab finds it (YIN): 60 ms from 20 ms after its loudest point in
+ * its first second; its period by the cumulative mean normalised difference (under 0.15), refined between samples;
+ * in cents (6900: A4), or -1 (no clear pitch: a drum). 32-bit only (rule 8): the samples scaled to +-512 first. */
+#define YN 1100
+#define YT 600
+static int16_t yin_buf[YN + YT] KIT_BIG;
+static uint32_t yin_df[YT] KIT_BIG;
+static uint32_t q12_div(uint32_t a, uint32_t b)  /* a / b in Q12, saturating */
+{
+    if (!b) return 0xFFFFFFFFu;
+    if (a < (1u << 19)) return (a << 12) / b;
+    if (b >= 4096u) return a / (b >> 12);
+    return 0xFFFFFFFFu;
+}
+static int32_t log2_q16(uint32_t x)              /* log2(x), Q16, x > 0 */
+{
+    int32_t r = 0;
+    int i;
+    while (x >= (1u << 16)) { x >>= 1; r += 65536; }
+    while (x < (1u << 15)) { x <<= 1; r -= 65536; }
+    for (i = 15; i >= 0; i--) {                 /* the mantissa (x in [2^15, 2^16): 1..2, Q15): squared, bit by bit */
+        x = (x * x) >> 15;
+        if (x >= (1u << 16)) { x >>= 1; r += 1 << i; }
+    }
+    return r + 15 * 65536;
+}
+int kit_smp_root(int slot, int start, int len, const kit_ima_t *st0)
+{
+    const uint8_t *d = kit_smp_data(slot);
+    kit_ima_t st;
+    int i, at = 0, pk = 0, s0, L, tau = -1, n = len < KIT_SMP_RATE ? len : KIT_SMP_RATE;
+    uint32_t run = 0;
+    if (!d || !st0 || len < YN + YT + 600) return -1;
+    st = *st0;
+    for (i = 0; i < n; i++) {                   /* the loudest point of the first second */
+        int v = kit__ima_decode(&st, (d[(start + i) >> 1] >> (((start + i) & 1) * 4)) & 15);
+        if (v < 0) v = -v;
+        if (v > pk) { pk = v; at = i; }
+    }
+    if (pk < 64) return -1;
+    s0 = at + KIT_SMP_RATE / 50;
+    if (s0 > len - YN - YT - 1) s0 = len - YN - YT - 1;
+    if (s0 < 0) return -1;
+    st = *st0;
+    kit_smp_advance(slot, start, start + s0, &st);
+    pk = 1;
+    for (i = 0; i < YN + YT; i++) {
+        int a = start + s0 + i, v = kit__ima_decode(&st, (d[a >> 1] >> ((a & 1) * 4)) & 15);
+        yin_buf[i] = (int16_t)v;
+        if ((v < 0 ? -v : v) > pk) pk = v < 0 ? -v : v;
+    }
+    for (i = 0; i < YN + YT; i++) yin_buf[i] = (int16_t)(yin_buf[i] * 511 / pk);   /* +-511: e*e*YN fits 32 bits */
+    yin_df[0] = 4096;
+    for (L = 1; L < YT; L++) {
+        uint32_t q = 0;
+        for (i = 0; i < YN; i++) { int32_t e = yin_buf[i] - yin_buf[i + L]; q += (uint32_t)(e * e); }
+        run += q >> 4;                          /* the running sum, scaled down so it does not overflow */
+        yin_df[L] = run ? q12_div((q >> 4), run / (uint32_t)L) : 4096u;
+    }
+    for (L = 18; L < YT - 1; L++)
+        if (yin_df[L] < 614u) {                 /* 0.15 in Q12 */
+            while (L + 1 < YT && yin_df[L + 1] < yin_df[L]) L++;
+            tau = L;
+            break;
+        }
+    if (tau < 0 || tau >= YT - 1) return -1;
+    {
+        int32_t a = (int32_t)yin_df[tau - 1], b = (int32_t)yin_df[tau], c = (int32_t)yin_df[tau + 1], den = a - 2 * b + c;
+        int32_t sh = den > 0 ? (a - c) * 2048 / den : 0;   /* (a - c) / (2 den), Q12 */
+        uint32_t p = (uint32_t)(tau * 4096 + sh);    /* the period in samples, Q12 */
+        /* cents = 6900 + 1200 log2(22050 / 440 / p) = 6900 + 6776.6 - 1200 (log2(p_q12) - 12) */
+        int32_t lg = log2_q16(p) - 12 * 65536;
+        return (int)(13677 - (lg * 75) / 4096);      /* 1200 / 65536 = 75 / 4096 */
+    }
+}
 void kit_smp_states(int slot, const int *pos, int n, kit_ima_t *out)
 {
     const uint8_t *d = kit_smp_data(slot);

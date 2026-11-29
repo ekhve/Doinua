@@ -38,7 +38,10 @@ int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel
     v[i].start = (uint16_t)start;
     v[i].len = (uint16_t)len;
     v[i].note = (uint8_t)note;
-    v[i].vel = (uint8_t)(vel < 1 ? 1 : vel > 127 ? 127 : vel);
+    {   /* 1..127, and ENV's mark kept (API 52): the note plays the track's ENV key at its pitch */
+        int e = vel >= 0 && (vel & KIT_VEL_ENV) && vel < 256 ? KIT_VEL_ENV : 0, v7 = e ? vel & 127 : vel;
+        v[i].vel = (uint8_t)(e | (v7 < 1 ? 1 : v7 > 127 ? 127 : v7));
+    }
     s->count[track] = (uint8_t)(n + 1);
     return 0;
 }

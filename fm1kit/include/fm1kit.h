@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 51
+#define FM1KIT_API 52
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -606,6 +606,13 @@ void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const
 /* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
  * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
+/* ENV (API 52, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
+ * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
+ * through kit_track_note_on and kit_seq_note_on alike, so REC keeps it and the song plays it back; a chord's notes do
+ * not stop each other (no mute group). The velocity's other 7 bits are the velocity. */
+#define KIT_VEL_ENV 0x80
+void kit_drum_env(int track, int pad, int root_cents);
+int kit_smp_root(int slot, int start, int len, const kit_ima_t *st);   /* the note a part sounds, cents (6900: A4); -1: none */
 /* a part of a slot read from a known state (a MY KIT copy starts in the middle of a take's stream): the state at to,
  * from st at from; and the loudest of each of cols columns (0..255) and of the whole part (0..32767) */
 void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);

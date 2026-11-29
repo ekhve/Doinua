@@ -816,6 +816,7 @@ static void dr_ideas_lights(void);
 static void drums_lights(void)
 {
     int k;
+    if (ev_page >= 0) { ev_lights(); return; }   /* ENV (ST-100) */
     if (drt[track].page == DR_IDEAS) { dr_ideas_lights(); return; }
     if (drt[track].page == DR_AUTO) {           /* the five pads, the one held lit */
         for (k = 0; k < KIT_NKEYS; k++) kit_key_light(k, KIT_LIGHT_OFF);

@@ -56,6 +56,8 @@ static struct { int32_t env, gain, tlp, llp; } dfs[KIT_NTRACKS];
 
 /* a track's FX (API 23, D-055): its Basic and drum voices go through it (the drum lab's Punch, MPC, Lofi, Tape) */
 static volatile uint8_t tr_fx[KIT_NTRACKS];
+static uint8_t tr_env_pad[KIT_NTRACKS];        /* API 52: each drums track's ENV pad, and the note it sounds (cents) */
+static int16_t tr_env_root[KIT_NTRACKS] = { 6000, 6000, 6000, 6000 };
 static int32_t fxbuf[KIT_NTRACKS][KIT_BLOCK];
 static struct { int32_t env, gain, lp, hp; uint32_t crackle; uint16_t tail; } fxs[KIT_NTRACKS];
 static int16_t SOFT[257];                       /* tanh-like soft clip over -2..2 (Q15 in, Q15 out), made at init */
@@ -167,6 +169,12 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
             at += n;
         }
     rv_gen++;                                   /* a voice started while the tables were made stops too */
+}
+void kit_drum_env(int t, int pad, int root_cents)
+{
+    if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
+    tr_env_pad[t] = (uint8_t)pad;
+    tr_env_root[t] = (int16_t)(root_cents < 0 ? 0 : root_cents > 12700 ? 12700 : root_cents);
 }
 void kit_drum_pad_trim(int t, int pad, int rev, int gain)
 {
@@ -862,6 +870,8 @@ void kit_track_note_on(int t, int note, int vel)
     voice_t *v = 0;
     uint32_t k;
     int i;
+    int env = (vel & KIT_VEL_ENV) != 0;             /* API 52: an ENV note: the track's ENV pad at this pitch */
+    vel &= 127;
     if (!okt(t) || note < 0 || note > 127)
         return;
     if (!tr_level[t]) return;                        /* API 26: the fader down, nothing starts */
@@ -927,17 +937,19 @@ void kit_track_note_on(int t, int note, int vel)
     v->age = ++ages;
     v->noise = 0x9E3779B9u ^ ages;
     if (tr_engine[t] == KIT_ENGINE_DRUMS) {      /* the pad's sound: the track's kit, or the one put on it */
-        int pad = kit_drum_pad_of(note), kit, vi = (int)(v - vs);
+        int pad = env ? tr_env_pad[t] : kit_drum_pad_of(note), kit, vi = (int)(v - vs);
         if (!tr_pads_init) pads_init();
+        dr_pitch = env ? cents_q16(note * 100 - tr_env_root[t]) : 65536u;
         kit = tr_pad[t][pad].kit < 0 ? tr_preset[t] : tr_pad[t][pad].kit;
         drum_start(vi, kit, tr_pad[t][pad].src, tr_pad[t][pad].tune, tr_pad[t][pad].decay);
         if (tr_smp[t][pad].len && tr_smp[t][pad].rev && tr_smp[t][pad].rn)   /* a slice on this key, backwards (API 51) */
             drum_start_rev(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, tr_smp[t][pad].roff, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
         else if (tr_smp[t][pad].len)            /* a slice on this key (API 49) */
             drum_start_adpcm(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, &tr_smp[t][pad].st, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
+        dr_pitch = 65536u;
         {   /* the pad's shape (API 45): its level and velocity, its envelope, its group, its reverb send */
-            int g = tr_shape[t][pad].group;
-            drum_shape(vi, tr_shape[t][pad].level, tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
+            int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */
+            drum_shape(vi, tr_shape[t][pad].level, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
                        tr_shape[t][pad].ps, tr_shape[t][pad].cs, tr_shape[t][pad].ds);
             if (g)                                  /* a mute group: the others of it stop, in 5 ms */
                 for (i = 0; i < KIT_NVOICES; i++)
