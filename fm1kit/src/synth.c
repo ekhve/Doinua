@@ -136,6 +136,8 @@ void kit_drum_pad_sample(int t, int pad, int slot, int start, int len, const kit
     const uint8_t *d = kit_smp_data(slot);
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
     if (!d || len <= 1 || start < 0 || start + len > kit_smp_bytes(slot) * 2 || !st) { tr_smp[t][pad].len = 0; return; }
+    if (tr_smp[t][pad].data == d && tr_smp[t][pad].start == (uint32_t)start && tr_smp[t][pad].len == (uint32_t)len
+        && tr_smp[t][pad].st.pred == st->pred && tr_smp[t][pad].st.idx == st->idx) return;   /* as it was: playing voices go on */
     tr_smp[t][pad].data = d;
     tr_smp[t][pad].start = (uint32_t)start;
     tr_smp[t][pad].len = (uint32_t)len;
@@ -170,7 +172,7 @@ void kit_drum_pad_trim(int t, int pad, int rev, int gain)
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
     tr_smp[t][pad].gain = (uint16_t)(gain < 1 ? 1 : gain > 65535 ? 65535 : gain);
-    if ((rev != 0) != tr_smp[t][pad].rev || rev) { tr_smp[t][pad].rev = (uint8_t)(rev != 0); rv_rebuild(); }
+    if ((rev != 0) != tr_smp[t][pad].rev) { tr_smp[t][pad].rev = (uint8_t)(rev != 0); rv_rebuild(); }
 }
 void kit_drum_pad_set(int t, int pad, int kit, int src, int tune, int decay)
 {
