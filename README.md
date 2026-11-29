@@ -93,7 +93,9 @@ Nobody has run this on hardware. Before the first install:
 
 1. Back up your FM-1, and have a way back to stock firmware: [Felucca's web installer](https://hugelton.github.io/Felucca/)
    has "Return to official V15", and there are rescue tools if an install fails.
-2. Install with felucca-bsp's installer: `python3 third_party/felucca-bsp/tools/fm1_install.py build/companion/Doinua.fwsc`
+2. Install from the browser: **[ekhve.github.io/Doinua](https://ekhve.github.io/Doinua/)** (Chrome or Edge, on a
+   computer or an Android phone; the latest Doinua from main, and a way back to the official V15/V16). Or with
+   felucca-bsp's installer: `python3 third_party/felucca-bsp/tools/fm1_install.py build/companion/Doinua.fwsc`
    (needs `pip install mido python-rtmidi`).
 3. If it doesn't start, it drops into update mode after two failed boots. Holding **OCT- and OCT+ for 5 s**
    also enters update mode at any time.
