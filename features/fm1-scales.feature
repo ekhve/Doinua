@@ -1618,3 +1618,13 @@ Feature: INIT sound presets (D-150)
     Then the FMini oscillator controls are available
     When I choose Init Juno and open EDIT FILTER
     Then the Juno filter controls are available
+
+Feature: User preset saving (D-119)
+
+  @D-119 @auto
+  Scenario: Sound Edit opens the preset save panel
+    Given a pitched sound on the selected Producer track and Sound Edit open
+    When I press SAVE
+    Then the preset save options appear with Cancel selected
+    When I choose Save As and confirm a name
+    Then the saved preset is offered an explicit overwrite action
