@@ -459,6 +459,7 @@ static void app_main(void)
 {
     uint32_t last_frame = 0, oct_held_since = 0, oct_held = 0, i;
     uint32_t shown = 0, pressing = 0, press_at[27];   /* keys reported to the app; presses waiting; since when */
+    uint32_t pending_notes = 0;                 /* scan presses that have not reached the app yet */
     uint8_t vel[27];
     int8_t steps[KIT_NENCS];
     {
@@ -543,7 +544,18 @@ static void app_main(void)
             }
         }
         {                                       /* input, every pass: a press goes to the app with its velocity */
-            uint32_t notes = fm1_in.notes, ready = shown & notes;
+            uint32_t notes, buttons, pressed, ready, tapped, missed;
+            uint32_t irq = irq_save();
+            notes = fm1_in.notes;
+            buttons = fm1_in.buttons;
+            /* Read state and take the scan's edge latches in one critical section. The BSP's
+             * separate take helpers re-enable interrupts, so they cannot be nested here. */
+            pending_notes |= fm1_in.notes_pressed & ~shown;
+            fm1_in.notes_pressed = 0;
+            pressed = fm1_in.pressed;
+            fm1_in.pressed = fm1_in.released = 0;
+            irq_restore(irq);
+            ready = shown & notes;
             int moved = 0;
             for (i = 0; i < 27u; i++) {
                 uint32_t b = 1u << i;
@@ -568,20 +580,18 @@ static void app_main(void)
                 steps[i] = (int8_t)fm1_enc_take(i);
                 moved |= steps[i];
             }
-            {   /* D-140: a press and its release both between two passes (a quick tap while the screen was being
-                 * sent) were lost; the scan keeps the edges (fm1_input_edges, fm1_input_note_edges): such a tap is
-                 * now a press, then the release in the poll below */
-                uint32_t rel, prs = fm1_input_edges(&rel), tapped = fm1_input_note_edges() & ~notes & ~shown & 0x7FFFFFFu;
-                uint32_t missed = prs & ~fm1_in.buttons & ~kit__core_buttons();
-                (void)rel;
-                if (missed || tapped) {
-                    int8_t none[KIT_NENCS] = { 0 };
-                    for (i = 0; i < 27u; i++) if (tapped >> i & 1u) vel[i] = (uint8_t)key_velocity(i);
-                    kit__core_poll(shown | tapped, kit__core_buttons() | missed, none, vel);
-                }
+            /* Keep a press latched while waiting for velocity. If its key is already up, emit both edges
+             * now. The release must be sent even when the final input state equals the previous poll. */
+            tapped = pending_notes & ~notes;
+            pending_notes &= ~(ready | tapped);
+            missed = pressed & ~buttons & ~kit__core_buttons();
+            if (missed || tapped) {
+                int8_t none[KIT_NENCS] = { 0 };
+                for (i = 0; i < 27u; i++) if (tapped >> i & 1u) vel[i] = (uint8_t)key_velocity(i);
+                kit__core_poll(shown | tapped, kit__core_buttons() | missed, none, vel);
             }
-            if (ready != shown || moved || fm1_in.buttons != kit__core_buttons()) {
-                kit__core_poll(ready, fm1_in.buttons, steps, vel);
+            if (tapped || ready != shown || moved || buttons != kit__core_buttons()) {
+                kit__core_poll(ready, buttons, steps, vel);
                 shown = ready;
             }
         }
