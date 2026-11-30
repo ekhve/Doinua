@@ -14,10 +14,9 @@ and the screens below that wait for the owner's approval. Done on the branch (se
 - REC layer over Pads covers down to the keyboard.
 
 **Next, in order** (the owner is short of budget: keep messages short, batch questions):
-1. **D-142, option B (owner-approved)**: change `factory/cpu.py` to check interrupt instructions per second (fm1-live
-   prints "= N M ISR instructions per second") against a fixed budget equal to today's 80 % line (derive it from the
-   numbers on `main`: e.g. 80 % of the total instruction rate main measures; write how it was derived in D-142),
-   same for the USB 82 % line. Then the full check on `fix-hw-1`. Gate change: say exactly what changed in the PR.
+1. **D-142, option B (owner-approved), built on `fix-hw-1`**: `factory/cpu.py` checks exact interrupt instructions
+   per second against fixed regular and USB budgets calibrated from main's old 80 % and 82 % lines. The complete
+   derivation and calibration run are recorded in D-142. Run and keep the full check green before merge.
 2. **The owner, 2026-11-30, on the REC layer**: "The REC layer could cover all screen ... now it says still chords play
    when u open it and can be confusing. Oct+ to delete a track is strange, i think it should be holding oct+."
    So: the layer covers the whole screen (its own top line, not the page's "CHORDS PLAY"), and clearing the track is

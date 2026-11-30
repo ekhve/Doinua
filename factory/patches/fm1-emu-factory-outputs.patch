@@ -25,6 +25,14 @@ index 0a9ec7e..314ddd1 100644
                  nframes += 1;
                  next_frame += step;
              }
+@@ -685,6 +696,7 @@ fn bench(o: &Opts, ms: u64) {
+         in_isr as f64 / 0.04 / 1e6,
+         m.soc.periph.hz / 1_000_000
+     );
++    println!("FM1_ISR_WINDOW {in_isr} {total}");
+     let leds = m.soc.periph.led_take();
+     if let (Some(path), Some(h)) = (std::env::var_os("FM1_ISA_HIST"), m.cpu.isa_hist.as_ref()) {
+         // executed instructions by ISA form, as JSON {syntax: count} (FM1_NO_BLOCKS: every step)
 diff --git a/crates/fm1-soc/src/lib.rs b/crates/fm1-soc/src/lib.rs
 index 9c4cc00..ec6bdf4 100644
 --- a/crates/fm1-soc/src/lib.rs
