@@ -1230,13 +1230,22 @@ static int dfx_color_on(int t) { return dfx[t].tape || dfx[t].lofi || dfx[t].dri
 KIT_HOT void kit__synth_render(int16_t *out, int n)
 {
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK];
-    static uint8_t routed[KIT_NTRACKS];
+    uint8_t routed[KIT_NTRACKS], sends[KIT_NTRACKS], punch[KIT_NTRACKS], color[KIT_NTRACKS];
+    int32_t *rev_in = kit__fx_rev_in(), *dly_in = kit__fx_dly_in();
     int pot = kit__pot();
     int vol = volume < vol_limit ? volume : vol_limit;
     int32_t gain;
-    if (pot >= 0) pot = pot <= KIT_POT_SILENT ? 0 : (pot - KIT_POT_SILENT) * 1023 / (1023 - KIT_POT_SILENT);   /* the bottom is silence (D-139) */
+    /* Above the mute region, 1023 / (1023 - 31) is exactly 33 / 32. */
+    if (pot >= 0) pot = pot <= KIT_POT_SILENT ? 0 : (pot - KIT_POT_SILENT) * 33 >> 5;
     gain = (int32_t)vol * (pot < 0 ? 1023 : pot) / 100;   /* 0..1023 */
     int b, i, j;
+    /* Track controls are set outside the audio render. Reuse their routing for every block and voice. */
+    for (i = 0; i < KIT_NTRACKS; i++) {
+        sends[i] = (uint8_t)kit__fx_sends(i);
+        routed[i] = (uint8_t)(tr_fx[i] || sends[i]);
+        punch[i] = (uint8_t)dfx_punch_on(i);
+        color[i] = (uint8_t)dfx_color_on(i);
+    }
     for (b = 0; b < n; b += KIT_BLOCK) {
         synth_now += KIT_BLOCK;
         for (j = 0; j < KIT_NTRACKS; j++)
@@ -1245,11 +1254,10 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
             mix[j] = 0;
         kit__fx_begin();
         for (i = 0; i < KIT_NTRACKS; i++) {
-            routed[i] = (uint8_t)(tr_fx[i] || kit__fx_sends(i));   /* through its own buffer: its FX, its sends (D-093) */
             if (routed[i])
                 for (j = 0; j < KIT_BLOCK; j++) fxbuf[i][j] = 0;
-            if (dfx_punch_on(i)) for (j = 0; j < KIT_BLOCK; j++) dfx_pin[i][j] = 0;   /* the kit's effects' inputs (API 47) */
-            if (dfx_color_on(i)) for (j = 0; j < KIT_BLOCK; j++) dfx_cin[i][j] = 0;
+            if (punch[i]) for (j = 0; j < KIT_BLOCK; j++) dfx_pin[i][j] = 0;   /* the kit's effects' inputs (API 47) */
+            if (color[i]) for (j = 0; j < KIT_BLOCK; j++) dfx_cin[i][j] = 0;
         }
         for (i = 0; i < KIT_NVOICES; i++) {
             voice_t *v = &vs[i];
@@ -1263,8 +1271,8 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
             inc = v->inc;
             if (v->drum) {                                 /* the drum kits (drums.c) */
                 int t = v->track;
-                if (!drum_play(i, routed[t] ? fxbuf[t] : mix, kit__fx_rev_in(), dfx_punch_on(t) ? dfx_pin[t] : 0,
-                               dfx_color_on(t) ? dfx_cin[t] : 0, kit__fx_dly_in())) v->active = 0;
+                if (!drum_play(i, routed[t] ? fxbuf[t] : mix, rev_in, punch[t] ? dfx_pin[t] : 0,
+                               color[t] ? dfx_cin[t] : 0, dly_in)) v->active = 0;
                 continue;
             }
             {
@@ -1295,12 +1303,12 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
             v->ph = ph;
         }
         for (i = 0; i < KIT_NTRACKS; i++) {          /* the kit's effects, once each, beside the keys' dry sound (API 47) */
-            if (dfx_punch_on(i)) dfx_punch(i, dfx_pin[i], routed[i] ? fxbuf[i] : mix);
-            if (dfx_color_on(i)) dfx_color(i, dfx_cin[i], routed[i] ? fxbuf[i] : mix);
+            if (punch[i]) dfx_punch(i, dfx_pin[i], routed[i] ? fxbuf[i] : mix);
+            if (color[i]) dfx_color(i, dfx_cin[i], routed[i] ? fxbuf[i] : mix);
         }
         for (i = 0; i < KIT_NTRACKS; i++) {          /* the tracks' FX, then into the mix (and the bus: D-093) */
             if (!routed[i]) continue;
-            if (!kit__fx_sends(i)) { fx_block(i, mix); continue; }
+            if (!sends[i]) { fx_block(i, mix); continue; }
             kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
             if (tr_fx[i]) {
                 for (j = 0; j < KIT_BLOCK; j++) tb[j] = 0;
@@ -1321,7 +1329,7 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
         kit__fx_buses(mix);
         if (sfx_id != 0xFF) sfx_block(mix);
         {
-            const int32_t *rs = kit__fx_rev_in();
+            const int32_t *rs = rev_in;
             int sent = 0;
             for (j = 0; j < KIT_BLOCK && !sent; j++) sent = rs[j] != 0;
             if (sent && !rv_sent && !rv_level) rv_clear();     /* from silence, not an old tail */
