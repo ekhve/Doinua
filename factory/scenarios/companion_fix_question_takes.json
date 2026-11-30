@@ -1,19 +1,19 @@
 {
   "scenario": "A question takes the knobs and new keys until it is answered",
-  "name": "companion: REC held opens the layer, OCT+ asks to clear; a key pressed then makes no sound; PLAY answers no and the key plays again",
+  "name": "companion: changing a recorded track's template asks first; a new key stays silent until PLAY cancels the question",
   "app": "companion",
-  "ms": 3800,
-  "keys": "900:REC,1500:REC^,1700:OCTUP,1750:OCTUP^,2000:C4@100,2600:C4^,2800:PLAY,2850:PLAY^,2900:PLAY,2950:PLAY^,3100:C4@100,3700:C4^",
+  "ms": 5100,
+  "keys": "900:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:GLO,1150:GLO^,1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:C4@100,2000:C4^,2500:REC,2550:REC^,2600:PLAY,2650:PLAY^,3000:GLO,3050:GLO^,3100:SCL,3150:SCL^,3200:e2:+1,3500:C4@100,3900:C4^,4000:PLAY,4050:PLAY^,4300:GLO,4350:GLO^,4500:C4@100,5000:C4^",
   "checks": [
     {
       "type": "silence",
-      "from": 2100,
-      "to": 2550
+      "from": 3550,
+      "to": 3850
     },
     {
       "type": "pitch",
-      "from": 3250,
-      "to": 3450,
+      "from": 4600,
+      "to": 4800,
       "note": "C4",
       "cents": 25
     }

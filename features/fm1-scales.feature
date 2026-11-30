@@ -339,10 +339,10 @@ Feature: The song page and the modes
 
   @D-071 @HAZ-02 @approved:owner @auto
   Scenario: A question takes the knobs and new keys until it is answered
-    Given the REC layer asks to clear the track
+    Given playback is stopped and changing the template of a track with notes asks for confirmation
     When a key is pressed
     Then it makes no sound
-    When another button answers no
+    When PLAY cancels the question and the song page is closed
     Then the key plays again
 
   @D-071 @approved:owner @auto
