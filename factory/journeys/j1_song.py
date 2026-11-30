@@ -51,8 +51,8 @@ for i, (key, beat) in enumerate([("C4", 0), ("A3", 2), ("F3", 4), ("G3", 6)]):
     on = L0 + beat * BEAT + 30
     at(on, f"{key}@100"); at(on + 2 * BEAT - 80, f"{key}^")
 shot(L0 + BEAT, "chords: C played, recording")
-t = L0 + LOOP - 250
-tap(t, "REC")                             # the take ends; the song plays on
+t = L0 + LOOP - 25
+tap(t - 45, "REC", ms=45)                  # let the last chord release before disarming
 shot(t + 200, "chords recorded")
 
 
