@@ -3,7 +3,7 @@
 """Journey J-1: build a four-track song through the panel, then profile the same loop with and without sends.
 
 SEQ 1 is a two-bar loop at 90 BPM: CHORDS on Pads, BASS, MELODY and a beat with 16th-note hi-hats.
-SEQ 2 (copy, edit and add ARP) is still pending. Run this script to regenerate the JSON input for profile_j1.py.
+SEQ 2 copies the loop, removes the hats and overdubs an arpeggio. Run this script to regenerate the JSON input for profile_j1.py.
 """
 import json
 from pathlib import Path
@@ -11,7 +11,6 @@ from pathlib import Path
 BPM = 90
 BEAT = 60000 / BPM            # 666.7 ms
 BAR = 4 * BEAT
-S16 = BEAT / 4
 ev, checks = [], []
 
 
@@ -106,10 +105,45 @@ t = wet_loop + LOOP
 tap(t + 100, "GLO")
 tap(t + 270, "SCL")
 shot(t + 700, "TRACKS note counts and voice meter")
+t += 1000
+tap(t, "HOME")
+tap(t + 140, "PLAY")                        # stop playback before copying the sequence
+tap(t + 330, "SEQ")                         # SONG
+at(t + 550, "F3@100")                      # hold sequence 1
+tap(t + 670, "G3")                         # copy to sequence 2
+at(t + 800, "F3^")
+shot(t + 910, "SONG: sequence 1 copied to sequence 2")
+tap(t + 1040, "G3")                        # append and select sequence 2
+tap(t + 1240, "HOME")
+tap(t + 1420, "REC")
+tap(t + 1590, "PLAY")                      # loop sequence 2 on the track page
+at(t + 1730, "EDIT")
+at(t + 1860, "F#3@100")                    # erase only the hats as the playhead passes
+at(t + 1860 + LOOP + 260, "F#3^")
+at(t + 1860 + LOOP + 390, "EDIT^")
+tap(t + 1860 + LOOP + 540, "REC")
+tap(t + 1860 + LOOP + 740, "GLO")
+tap(t + 1860 + LOOP + 895, "SCL")
+shot(t + 1860 + LOOP + 1240, "SEQ 2: nine kick and snare notes remain")
+t += 1860 + LOOP + 1450
+tap(t, "HOME")
+at(t + 140, "e1:-1")                       # MELODY
+tap(t + 330, "ARP")
+tap(t + 560, "REC")
+at(t + 810, "C4@100", "E4@100", "G4@100")
+at(t + 1940, "C4^", "E4^", "G4^")
+tap(t + 2210, "ARP")
+tap(t + 2420, "REC")
+checks.append({"type": "sound", "from": int(t + 2650), "to": int(t + 2650 + LOOP),
+               "what": "SEQ 2 plays after the ARP overdub"})
+tap(t + 2700, "GLO")
+tap(t + 2870, "SCL")
+shot(t + 3150, "SEQ 2: TRACKS after the ARP overdub")
+t += 2650 + LOOP
 
 sc = {
     "scenario": "J-1: record a four-track song and compare playback with FX",
-    "name": "J-1: two bars at 90 BPM, live CHORDS, BASS, MELODY and 16th-note DRUMS",
+    "name": "J-1: record four tracks, compare FX, copy a sequence, erase hats and overdub ARP",
     "app": "companion",
     "ms": int(t + 900),
     "lcd_timed": True,
