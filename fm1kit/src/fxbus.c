@@ -354,30 +354,32 @@ void kit__fx_buses(int32_t *mix)
         uint32_t cinc = 1460u + rate * rate * 9u;        /* ~0.03 .. 3.3 Hz */
         int32_t sw = (int32_t)clamp32((int32_t)(6400000u / (cinc / 32u + 1u)), 2, 137) * 3 * bus.cho_depth / 60;
         int32_t d = ty == 0u ? (sw * 3) >> 2 : ty == 1u ? sw >> 1 : (sw * 5) >> 3, kc = ty == 0u ? 14500 : ty == 1u ? 21500 : 26000;
-        int loud = 0;
-        for (i = 0; i < KIT_BLOCK; i++) {
-            uint32_t wp = fx.cho_w;
+        int loud = cho;
+        uint32_t wp = fx.cho_w, phase = fx.cho_ph;
+        int32_t low = fx.cho_lp;
+        for (i = 0; i < KIT_BLOCK; i++, wp++) {
             int32_t y;
             cho_buf[wp & (CHO_LEN - 1u)] = (int16_t)clamp32(cho_in[i] >> 1, -32768, 32767);
-            fx.cho_ph += cinc;
+            phase += cinc;
             if (ty == 0u)                       /* STEREO (Boss CE-2): one line ~6.8 ms, the right a quarter later */
-                y = (cho_tap(wp, (300 << 8) + (((tri(fx.cho_ph) + 32768) * d) >> 8))
-                     + cho_tap(wp, (300 << 8) + (((tri(fx.cho_ph + 0x40000000u) + 32768) * d) >> 8))) >> 1;
+                y = (cho_tap(wp, (300 << 8) + (((tri(phase) + 32768) * d) >> 8))
+                     + cho_tap(wp, (300 << 8) + (((tri(phase + 0x40000000u) + 32768) * d) >> 8))) >> 1;
             else if (ty == 1u) {                /* JUNO: two sides in opposite phase about 3.4 ms */
-                int32_t a = tri(fx.cho_ph) + 32768;
+                int32_t a = tri(phase) + 32768;
                 y = (cho_tap(wp, (150 << 8) + ((a * d) >> 8)) + cho_tap(wp, (150 << 8) + (((65535 - a) * d) >> 8))) >> 1;
             } else                              /* MULTI: four voices 9.5 .. 17 ms in quadrature */
-                y = (cho_tap(wp, (500 << 8) + (((tri(fx.cho_ph) + 32768) * d) >> 8))
-                     + cho_tap(wp, (640 << 8) + (((tri(fx.cho_ph + 0x40000000u) + 32768) * d) >> 8))
-                     + cho_tap(wp, (420 << 8) + (((tri(fx.cho_ph + 0x80000000u) + 32768) * d) >> 8))
-                     + cho_tap(wp, (760 << 8) + (((tri(fx.cho_ph + 0xC0000000u) + 32768) * d) >> 8))) >> 2;
-            fx.cho_lp += mulq15(y - fx.cho_lp, kc);
-            mix[i] += fx.cho_lp;
-            loud |= fx.cho_lp > 8 || fx.cho_lp < -8 || cho_in[i];
-            fx.cho_w++;
+                y = (cho_tap(wp, (500 << 8) + (((tri(phase) + 32768) * d) >> 8))
+                     + cho_tap(wp, (640 << 8) + (((tri(phase + 0x40000000u) + 32768) * d) >> 8))
+                     + cho_tap(wp, (420 << 8) + (((tri(phase + 0x80000000u) + 32768) * d) >> 8))
+                     + cho_tap(wp, (760 << 8) + (((tri(phase + 0xC0000000u) + 32768) * d) >> 8))) >> 2;
+            low += mulq15(y - low, kc);
+            mix[i] += low;
+            loud |= (uint32_t)low + 8u > 16u;  /* outside [-8, 8] */
         }
         fx.cho_left = loud ? CHO_LEN : fx.cho_left > KIT_BLOCK ? fx.cho_left - KIT_BLOCK : 0;
-        if (!fx.cho_left) fx.cho_lp = 0;
+        fx.cho_w = wp;
+        fx.cho_ph = phase;
+        fx.cho_lp = fx.cho_left ? low : 0;
     }
     if (dly || fx.dly_left) {                     /* DELAY: ANALOG, DIGITAL, TAPE, SLAP (fmini-1's, mono) */
         uint32_t ty = bus.dly_type;
