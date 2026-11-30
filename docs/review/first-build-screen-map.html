@@ -151,6 +151,12 @@ const screens = {
   arpDrums: ["DRUMS ARP", "companion_arp_drums_2000.png",
     "Hold a drum key to repeat the sound at RATE. RAMP shapes the level and PITCH bends the repeats.",
     ["RAMP", "RATE", "PITCH", "GATE"]],
+  recording: ["REC layer · MELODY", "companion_rec_layer_2200.png",
+    "Hold REC on a track to open its recording controls. GRID affects new notes as you record them; FEEL affects playback. Tap REC or HOME to close the layer.",
+    ["GRID", "FEEL", "CLICK", "COUNT-IN"]],
+  clearTrack: ["Clear this track?", "companion_rec_clear_5350.png",
+    "OCT+ confirms and clears the current track. SEQ cancels and returns to the REC layer. HOME closes the question and the layer.",
+    ["—", "—", "—", "—"]],
   song: ["SONG", "companion_seq_song_4350.png",
     "This is the sequencer’s SONG view. Blocks play in the order shown.",
     ["CURSOR", "REPEATS", "MOVE", "SEQUENCE"]],
@@ -200,6 +206,12 @@ const routes = [
     [["melody", "ARP", "arpMelody"], ["arpMelody", "SELECT turn", "arpRhythm"], ["arpRhythm", "Wait", "arpMelody"]],
     [["arpMelody", "ARP tap", "melody"]],
     [["drums", "ARP", "arpDrums"], ["arpDrums", "ARP tap", "drums"]]
+  ]],
+  ["Recording controls", [
+    [["melody", "Hold REC", "recording"], ["recording", "OCT+", "clearTrack"], ["clearTrack", "SEQ cancels", "recording"]],
+    [["clearTrack", "OCT+ confirms", "recording"]],
+    [["recording", "REC tap", "melody"], ["melody", "Hold REC", "recording"], ["recording", "HOME", "melody"]],
+    [["clearTrack", "HOME", "melody"]]
   ]],
   ["Sequencer", [
     [["play", "SEQ", "song"], ["song", "SEQ", "sequence"], ["sequence", "SEQ", "steps"], ["steps", "HOME", "play"]]
