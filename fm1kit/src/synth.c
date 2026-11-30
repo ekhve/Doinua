@@ -491,6 +491,7 @@ static void rv_block(int32_t *mix, const int32_t *send)
     int32_t damp = (100 - rv_shape.damp) * 32768 / 100;
     uint32_t pre = (uint32_t)rv_shape.pre_ms * 2205u / 100u;
     int whole_mix_level = rv_level;
+    int32_t previous = rv_prev;
     int j, i;
     if (damp < 1638) damp = 1638;               /* a dark room still lets the combs decay */
     for (j = 0; j < KIT_BLOCK; j += 2) {
@@ -510,24 +511,29 @@ static void rv_block(int32_t *mix, const int32_t *send)
         }
         for (i = 0; i < RV_NC; i++) {
             int16_t *b = RV_C[i];
-            y = b[rv_ci[i]];
-            rv_lp[i] += q15z((y - rv_lp[i]) * damp);
-            b[rv_ci[i]] = sat16(in + q15z(rv_lp[i] * fb));
-            if (++rv_ci[i] >= RV_CLEN[i]) rv_ci[i] = 0;
+            unsigned index = rv_ci[i];
+            int32_t low = rv_lp[i];
+            y = b[index];
+            low += q15z((y - low) * damp);
+            rv_lp[i] = low;
+            b[index] = sat16(in + q15z(low * fb));
+            rv_ci[i] = index + 1 < RV_CLEN[i] ? index + 1 : 0;
             out += y;
         }
         for (i = 0; i < RV_NA; i++) {
             int16_t *b = RV_A[i];
-            y = b[rv_ai[i]];
-            b[rv_ai[i]] = sat16(out + (y >> 1));
-            if (++rv_ai[i] >= RV_ALEN[i]) rv_ai[i] = 0;
+            unsigned index = rv_ai[i];
+            y = b[index];
+            b[index] = sat16(out + (y >> 1));
+            rv_ai[i] = index + 1 < RV_ALEN[i] ? index + 1 : 0;
             out = y - out;
         }
         out = (out * wet) >> 8;
-        mix[j] += (rv_prev + out) >> 1;         /* back to 44 100 Hz: halfway, then the new one */
+        mix[j] += (previous + out) >> 1;        /* back to 44 100 Hz: halfway, then the new one */
         mix[j + 1] += out;
-        rv_prev = out;
+        previous = out;
     }
+    rv_prev = previous;
 }
 
 /* ---- sound effects (API 24, D-060, D-062): one voice of its own, never on a track, as the click. PFFT: a low buzz
