@@ -146,6 +146,8 @@ CP-R10 and CP-R11; how to use it: `MANUAL.md`).
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-081 | When GLO is held, the firmware shall show help for the current screen. | D-034 | A | Approved (owner) | Holding GLO shows help for the screen |
+| R-461 | When GLO is held on a Producer screen, the companion app shall show that screen's own help. | D-034 | A | Approved (owner) | Every screen has its own help: the ARP, the REC layer, the sequencer, the kit |
+| R-460 | The companion app shall show each screen's help in at most 10 lines, each within the screen's width. | D-034 | A | Approved (owner) | Every help fits the screen |
 
 **Manual chords** (concept v0.4, `concepts/v0.4/CHORD_PAD.md` §2, approved by the owner on 2026-11-07 as MC-R1 to MC-R10;
 how to use it: `MANUAL.md`).
@@ -212,6 +214,7 @@ track", per the way of working; the rule that always holds is here).
 | R-145 | When OCT+ is pressed again while the companion app asks to clear the track, the companion app shall remove the track's notes. | D-051, UC-13, ST-40 | A | Approved (owner) | OCT+ in the REC layer clears the track after asking |
 | R-147 | When SAVE is held, the companion app shall undo the last recording, erase or clear. | D-051, UC-13, ST-41 | A | Approved (owner) | SAVE held undoes the last change |
 | R-148 | When REC is pressed while the song is stopped and COUNT-IN is on, the companion app shall play the count-in's bars of clicks before it records. | D-051, UC-13, ST-40 | A | Approved (owner) | Holding REC opens the track's REC layer |
+| R-459 | When PLAY is pressed while the song is stopped, the companion app shall start the song without a count-in. | D-051, UC-13, ST-40 | A | Approved (owner) | PLAY starts the song at once, even with REC armed and a count-in |
 | R-149 | While a track is on IDEAS with SPEED below 100 %, the companion app shall play the song at that share of its tempo. | D-051, UC-12, ST-42 | A | Approved (owner) | SPEED slows the whole song while practising |
 | R-150 | The companion app shall record notes played at a practice speed at their place in the song's tempo. | D-051, UC-12, ST-42 | A | Approved (owner) | SPEED slows the whole song while practising |
 

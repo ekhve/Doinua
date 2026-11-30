@@ -287,6 +287,20 @@ Feature: The chord pad
     When SCL goes back to the keyboard page and GLO is held
     Then that page's help is shown
 
+  @D-034 @approved:owner @auto
+  Scenario: Every screen has its own help: the ARP, the REC layer, the sequencer, the kit
+    (The owner, 2026-11-29: "the help screen is not in arp for instance, every screen should have a help screen
+    holding global".)
+    Given the ARP's settings, the REC layer, the sequencer's STEPS page, or the drums' kit edit
+    When GLO is held
+    Then that screen's help shows what its knobs and buttons do
+
+  @D-034 @approved:owner @gate:unit @auto
+  Scenario: Every help fits the screen
+    (The owner, 2026-11-29: "the explanation should fit in the screen".)
+    Given every screen's help
+    Then it has at most 10 lines, and each line fits the screen's width
+
 Feature: The song page and the modes
   GLO tapped: the song's settings (concept v0.5 §2.4). HOME held: Producer, Guided, Game (§2.5); Guided and Game are
   placeholders for now.
@@ -476,6 +490,13 @@ Feature: The settings behind the song page
     Then four clicks count in, the beats left shown on screen, and then the song starts
     When C4 is played on the song's first beat
     Then it is recorded there and comes round a bar later
+
+  @D-051 @UC-13 @approved:owner @auto
+  Scenario: PLAY starts the song at once, even with REC armed and a count-in
+    (The owner, 2026-11-29, testing on an FM-1: "play alone should not start with a countdown".)
+    Given a 1-bar song with C4 on its first beat, COUNT-IN 1 bar, REC armed and the song stopped
+    When PLAY is pressed
+    Then C4 sounds at once, with no count-in first
 
   @D-045 @UC-09 @approved:agent @auto
   Scenario: A track's MIDI channel is set on the MIDI page and kept over power-off

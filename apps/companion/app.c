@@ -1263,10 +1263,7 @@ void app_event(const kit_event_t *e)
             kit_seq_follow(0);                  /* PLAY on the FM-1: it leads */
             if (kit_seq_counting()) {           /* PLAY during the count-in: stop */
                 kit_seq_stop();
-            } else if (!kit_seq_playing() && armed && set.count_in) {   /* REC armed: count in first (D-045) */
-                sq_play_song();
-                kit_seq_count_in(&song, set.count_in, set.click_lvl);
-            } else if (kit_seq_playing()) {
+            } else if (kit_seq_playing()) {     /* PLAY never counts in, REC armed or not (R-459): REC does (R-148) */
                 kit_seq_stop();
                 bar = -1;
                 update_key();
@@ -1736,7 +1733,7 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         card(2, "COUNT-IN", v, set.count_in != 0);
         kit_text(8, 80, set.click == 2 ? "Click on every beat" : set.click == 1 ? "Click while recording" : "No click",
                  KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, FG);
-        kit_text(8, 112, set.count_in ? "REC, PLAY: a count-in, then it records" : "REC, PLAY: it records at once",
+        kit_text(8, 112, set.count_in ? "REC: a count-in, then it records" : "REC: it records at once",
                  KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         kit_text(8, 130, "The click is never recorded", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
     } else if (song_sub == SUB_MIDI) {
@@ -2350,91 +2347,6 @@ static void draw_melody(void)
     }
 }
 
-static const char *const HELP_MEL[MEL_NPAGES][7] = {
-    { "The keys: the melody", "K1 HELP: free, key, the chord now,", "  white keys = the scale",
-      "K2 SCALE: the pentatonic first", "K3 OUTSIDE: play, mute", "K4 PLUS: 3rd, 6th, octave, echo", "SCL: IDEAS, AUTO" },
-    { "An idea falls onto its keys:", "  play each note as it lands", "K1 style   K2 idea   SELECT version",
-      "K3 SPEED: the whole song slower", "K4 HEAR: listen/play, on, off", "PLAY to start   SCL: AUTO", 0 },
-    { "Hold a pad: a phrase on its chord", "  a call, then an answer", "K1 style   K2 phrase",
-      "K3 feel: straight or swing", "K4 FOLLOW: plays on the chords", "Notes stay in the scale", "SCL: PLAY" },
-};
-
-static const char *const HELP_BASS[BASS_NPAGES][7] = {
-    { "The keys: the bass, an octave down", "K1 HELP: free, key, key + root,", "  white keys = the scale",
-      "K2 SCALE: on the song's key", "K3 OUTSIDE: play, soft, mute", "K4 PLUS: octave, fifth   SCL: IDEAS", 0 },
-    { "A style's line falls onto its keys:", "  play each note as it lands", "K1 style   K2 line (or SELECT)",
-      "K3 SPEED: the whole song slower", "K4 HEAR: listen/play, on, off", "PLAY to start   SCL: AUTO", 0 },
-    { "Hold a pad: a pattern on its root", "  (the song starts; let go: it stops)", "K1 style   K2 pattern",
-      "K3 feel: straight or swing", "K4 FOLLOW: plays on the chords", "Notes stay in the scale", "SCL: PLAY" },
-};
-
-static const char *const HELP_PLAY[] = {
-    "Play notes: the FM-1 names the chord", "  on the keys or MIDI channel 1", "Am, add a note: Am9",
-    "K1 HELP: Free, Key, Shapes, Pads", "K2 TRANSPOSE: whites play the key", "Key: hold a note, its chord lights",
-    "  K3 COLOUR   SELECT: another chord", "Shapes: full play, half next", "Pads: C = I, D = ii ... B = vii",
-    "  black held: a colour; F5 NEXT", "  F#5 LOCK, G5 AGAIN   K4 FEEL", "SCL: IDEAS, AUTO",
-};
-static const char *const HELP_AUTO[] = {   /* ST-83 */
-    "White keys: the song's parts", "  intro verse pre chorus bridge", "  break outro: low calm, high energy",
-    "Another part: on the next bar", "Hold black: fill build half 8va stop", "K1 STYLE   K2 DENSITY", "K3 SWING   K4 FOLLOW",
-    "REC records what it plays   SCL: PLAY",
-};
-static const char *const HELP_IDEAS[] = {   /* ST-82 */
-    "An idea: a progression with a rhythm", "PLAY: it plays over the song", "Full: play now   Half: next",
-    "SELECT: walk its chords", "K1 STYLE   K2 IDEA", "K3 SPEED: the song slower", "K4 HEAR: once, on, off", "SCL: AUTO",
-};
-static const char *const HELP_MANUAL[] = {
-    "K1 root: the key's chords first", "K2 type   K3 colour   K4 voicing", "The keys and the piano show it",
-    "SELECT: the ideas, from the pad", "  (or I-V-vi-IV)", "EDIT: lights off / on", "ARP: arpeggiate held notes",
-    "REC, PLAY: record as played", "SCL: AUTO",
-};
-static const char *const HELP_PAD[] = {
-    "White keys: the key's chords, twice", "F5 NEXT chord     G5 AGAIN", "Hold a black key: a colour",
-    "  sus2 sus4 7 maj7 9 11 13 add9 6", "  D#5: the 3rd in the bass", "F#5 AUTO: style colours on / off",
-    "  hold a colour + AUTO: lock it", "K1 style   K2 progression", "K3 voicing   K4 how it plays",
-    "REC, PLAY: record as played   SCL: PLAY",
-};
-static const char *const HELP_SONG[] = {
-    "K1 key: AUTO hears it, or lock one", "K2 tempo   K3 length (1-8 bars)", "K4 time: 4/4",
-    "Nothing you played changes", "The tracks as you played them", "SCL: TRACKS, CLICK, MIDI, SYSTEM",
-    "GLO: back to the track",
-};
-static const char *const HELP_KEYS[] = {
-    "The keys play notes on the track", "ALGORITHM: the track", "SCL on CHORDS: play, ideas, auto",
-    "PRESETS: the track's sound", "OCT- OCT+: an octave", "REC, PLAY: record as played",
-};
-
-static void draw_help(void)
-{
-    const char *const *lines = HELP_KEYS;
-    const char *title = "Help";
-    int i, n = (int)(sizeof HELP_KEYS / sizeof HELP_KEYS[0]);
-    if (is_melody() && !song_page) {
-        for (n = 0; n < 7 && HELP_MEL[mels[track].page][n]; n++) ;
-        lines = HELP_MEL[mels[track].page]; title = "Melody";
-    } else if (is_bass() && !song_page) {
-        for (n = 0; n < 7 && HELP_BASS[basses[track].page][n]; n++) ;
-        lines = HELP_BASS[basses[track].page]; title = "Bass";
-    } else if (song_page) {
-        lines = HELP_SONG; n = (int)(sizeof HELP_SONG / sizeof HELP_SONG[0]); title = "Song";
-    } else if (is_pad()) {
-        lines = HELP_PAD; n = (int)(sizeof HELP_PAD / sizeof HELP_PAD[0]); title = "Chord auto";
-    } else if (is_auto()) {
-        lines = HELP_AUTO; n = (int)(sizeof HELP_AUTO / sizeof HELP_AUTO[0]); title = "Chord auto";
-    } else if (is_ideas()) {
-        lines = HELP_IDEAS; n = (int)(sizeof HELP_IDEAS / sizeof HELP_IDEAS[0]); title = "Chord ideas";
-    } else if (is_play()) {
-        lines = HELP_PLAY; n = (int)(sizeof HELP_PLAY / sizeof HELP_PLAY[0]); title = "Chord play";
-    }
-    kit_clear(BG);
-    kit_rect(0, 0, KIT_W, 2, MODE_COL);
-    kit_text(8, 10, title, KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, FG);
-    kit_text(232, 18, "GLO", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, ACC);
-    kit_rect(8, 42, 224, 1, LINE);
-    for (i = 0; i < n; i++)
-        kit_text(8, 52 + i * 18, lines[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, i % 1 ? MUTED : FG);
-}
-
 /* ------------------------------------------------------------------------------------------------- lights --- */
 static void pad_lights(void)
 {
@@ -2498,6 +2410,45 @@ static void keyboard_lights(void)
 #include "sbrowse.c"
 #include "soundfx.c"
 #include "soundedit.c"
+
+#include "help.h"
+
+static int help_id(void)                        /* the screen on show, as app_frame draws it */
+{
+    if (song_page)
+        return song_sub == SUB_TRACKS ? HP_TRACKS : song_sub == SUB_CLICK ? HP_CLICK : song_sub == SUB_MIDI ? HP_MIDI
+             : song_sub == SUB_SYSTEM ? HP_SYSTEM : song_sub == SUB_USB ? HP_USB : HP_SONG;
+    if (rl_open || rl_ask) return HP_REC;       /* the REC layer, over any page */
+    if (sq_view == SQV_SONG) return HP_SQ_SONG;
+    if (sq_view == SQV_SEQ) return HP_SQ_SEQ;
+    if (sq_view == SQV_STEPS) return HP_SQ_STEPS;
+    if (sound_fx_open()) return HP_FX;
+    if (sound_edit_open()) return HP_EDIT;
+    if (arps[track].on && ar_open[track]) return is_drums() ? HP_ARP_DRUMS : HP_ARP;   /* ar_page(), which is 0 under the help */
+    if (is_ideas()) return HP_CH_IDEAS;
+    if (is_auto()) return HP_CH_AUTO;
+    if (is_play()) return HP_CH_PLAY;
+    if (is_bass()) return HP_BASS_PLAY + basses[track].page;
+    if (is_melody()) return HP_MEL_PLAY + mels[track].page;
+    if (is_drums() && dr_ed >= 0) return HP_DR_EDIT;
+    if (is_drums() && dr_fxp >= 0) return HP_DR_FX;
+    if (is_drums() && sm_page >= 0) return sm_page == SMP_CHOP ? HP_DR_CHOP : HP_DR_TAKE;
+    if (is_drums()) return HP_DR_PLAY + drt[track].page;
+    return HP_KEYS;
+}
+
+static void draw_help(void)                     /* GLO held: the help of the screen on show (R-461), as it fits (R-460) */
+{
+    const help_t *h = &HELPS[help_id()];
+    int i;
+    kit_clear(BG);
+    kit_rect(0, 0, KIT_W, 2, MODE_COL);
+    kit_text(8, 10, h->title, KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, FG);
+    kit_text(232, 18, "GLO", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, ACC);
+    kit_rect(8, 42, 224, 1, LINE);
+    for (i = 0; i < HELP_LINES && h->lines[i]; i++)
+        kit_text(8, 52 + i * 18, h->lines[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
+}
 
 void app_frame(uint32_t now_ms)
 {
