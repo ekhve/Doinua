@@ -310,11 +310,21 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
         int32_t g = 256 + d * 8;                /* Q8: 1x .. 5x into the clip */
         for (i = 0; i < KIT_BLOCK; i++) x[i] = fx_drive(x[i], g);
     }
-    for (i = 0; i < KIT_BLOCK; i++) {
-        mix[i] += x[i];
-        if (c) cho_in[i] += mulq15(x[i], c);
-        if (l) dly_in[i] += mulq15(x[i], l);
-        if (r) rev_in[i] += mulq15(x[i], r);
+    if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
+        for (i = 0; i < KIT_BLOCK; i++) {
+            int32_t sample = x[i];
+            mix[i] += sample;
+            cho_in[i] += mulq15(sample, c);
+            rev_in[i] += mulq15(sample, r);
+        }
+    } else {
+        for (i = 0; i < KIT_BLOCK; i++) {
+            int32_t sample = x[i];
+            mix[i] += sample;
+            if (c) cho_in[i] += mulq15(sample, c);
+            if (l) dly_in[i] += mulq15(sample, l);
+            if (r) rev_in[i] += mulq15(sample, r);
+        }
     }
 }
 
