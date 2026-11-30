@@ -151,22 +151,40 @@ const tests = [
     hear: "One note sounds at a time, with an audible slide between pitches."
   },
   {
-    id: "arp", group: "Playing", title: "Play and latch an arpeggio", scenario: "companion_arp",
-    image: "companion_arp_6000.png",
-    steps: ["Choose MELODY with ALGORITHM and select Juno-106 Xylophone from PRESETS. Press HOME to close the browser.",
-            "Tap ARP to turn it on. Set K1 MODE to Up, then hold C4, E4 and G4.",
-            "While holding the notes, tap ARP twice quickly. Release the keys, then tap ARP to stop the pattern."],
-    see: "While latched, the three keys remain lit after release.",
-    hear: "The notes repeat in ascending order. They keep playing after release until you turn ARP off."
+    id: "arp", group: "Playing", title: "Record the arpeggiator output", scenario: "companion_arp_overdub_timed", candidate: true,
+    steps: ["On MELODY, select a sustained sound. Hold ARP for half a second to open its settings and pick a fast rate. Press HOME to return to the track page.",
+            "With ARP on, arm REC and hold C4, E4 and G4 for part of a loop. Release the keys and disarm REC.",
+            "Tap ARP to turn it off. Play the loop, then overdub a few unarpeggiated notes."],
+    see: "The track page stays visible while you play. The sequencer contains the generated notes.",
+    hear: "The arpeggio plays back with ARP off and the overdub adds ordinary notes. Track FX still apply."
   },
   {
-    id: "drum-note-repeat", group: "Playing", title: "Repeat a drum hit with ARP", scenario: "companion_arp_drums",
-    image: "companion_arp_drums_2000.png",
-    steps: ["Select DRUMS with ALGORITHM and use the factory kit. Tap ARP.",
-            "Set K1 RAMP to crescendo, K2 RATE to 1/32 and K3 PITCH to flat.",
-            "Hold F4 for about two seconds, release it, then tap ARP to turn it off."],
-    see: "DRUMS ARP shows RAMP, RATE, PITCH and GATE. The held pad appears under NOTE REPEAT.",
-    hear: "The hi-hat repeats and grows louder while held. It stops repeating after release."
+    id: "drum-note-repeat", group: "Playing", title: "Record fast hi-hats", scenario: "companion_rec_16ths_timed", candidate: true,
+    steps: ["Select DRUMS and pick a closed hi-hat. Use a one- or two-bar loop at about 90 BPM.",
+            "Arm REC and tap sixteenth notes while the display updates. Disarm REC and listen to the loop.",
+            "Repeat with a fast drum ARP rate, then turn ARP off and replay the take."],
+    see: "The DRUMS lane shows the recorded hits.",
+    hear: "Hits are responsive as you play. Playback has no lost or doubled hits, and the recorded repeats survive with ARP off."
+  },
+  {
+    id: "master-silent", group: "Playing", title: "Check silence at minimum master volume", scenario: "kit_master_silent", candidate: true,
+    steps: ["Play a note or loop. Turn MASTER fully down, then bring it back up."],
+    see: "The song and controls remain responsive.",
+    hear: "The output is silent at minimum and returns when raised."
+  },
+  {
+    id: "four-track-load", group: "Playing", title: "Play a four-track loop with and without FX",
+    steps: ["Record a short loop with chords, bass, melody and drums. Note the voice and CPU readings under GLO, then SCL to TRACKS.",
+            "Play the same loop dry and again with delay and reverb. Move knobs and change pages during both passes."],
+    see: "The display and controls continue responding in both passes. Write down the highest meter readings you see.",
+    hear: "The tempo stays steady and the mix has no dropouts or glitches. Note which FX and sounds were in use if anything breaks."
+  },
+  {
+    id: "basic-bass", group: "Playing", title: "Audition Basic Bass when included in your build",
+    steps: ["Use this case when the handoff lists Basic Bass. Select BASS, open PRESETS, then choose Basic Bass in the Bass group.",
+            "Play a few low notes at different velocities. Compare with Meow Bass at the same output level."],
+    see: "Basic Bass is available as a separate preset alongside Meow Bass.",
+    hear: "Basic Bass has a clean, punchy low end. Note any unexpected clicks, distortion or level jumps."
   },
   {
     id: "song-settings", group: "Song and sequencer", title: "Change the key, tempo and length", scenario: "companion_song_page",
@@ -207,14 +225,12 @@ const tests = [
     hear: "C5 repeats once per loop. Quantizing moves playback toward the grid and turning it off restores the original timing. The loop is silent after undo."
   },
   {
-    id: "clear-melody-track", group: "Song and sequencer", title: "Cancel, confirm and undo a track clear", scenario: "companion_rec_clear",
-    image: "companion_rec_clear_5350.png",
+    id: "clear-melody-track", group: "Song and sequencer", title: "Cancel, confirm and undo a track clear", scenario: "companion_rec_clear", candidate: true,
     steps: ["Use a separate test song. Set a one-bar loop and select MELODY with ALGORITHM. Record a short C4, turn REC off and leave playback running.",
-            "Hold REC for half a second to open the REC layer. Tap OCT+ once and check the question, then tap SEQ to cancel. Listen through a loop.",
-            "Tap OCT+ again to reopen the question. Tap OCT+ once more to confirm. Listen through a loop.",
-            "Tap REC to close the REC layer. Hold SAVE to undo the clear, listen through a loop, then stop playback."],
-    see: "The confirmation reads Clear this track? and identifies OCT+ as the confirmation. SEQ dismisses it and returns to the REC layer.",
-    hear: "The recorded C4 still repeats after cancel. It disappears after confirming the clear and returns after holding SAVE."
+            "Hold REC for half a second. Tap OCT+ once and listen through a loop.",
+            "Hold OCT+ for half a second and listen through a loop. Tap REC to close the layer, then hold SAVE to undo and listen again."],
+    see: "The layer fills the screen with a REC heading. Holding OCT+ shows that the track was cleared.",
+    hear: "The recorded C4 survives a tap, disappears after the hold and returns after holding SAVE."
   },
   {
     id: "drum-steps", group: "Song and sequencer", title: "Enter and remove a drum step", scenario: "companion_seq_steps",
@@ -349,8 +365,10 @@ function render() {
       screenshot.alt = "Approved FM-1 screen for " + test.title;
       add(figure, "figcaption", "Approved emulator reference");
     }
-    const source = add(add(card, "p"), "a", "Factory scenario");
-    source.href = "../../factory/scenarios/" + test.scenario + ".json";
+    if (test.scenario) {
+      const source = add(add(card, "p"), "a", "Factory scenario");
+      source.href = (test.candidate ? "https://github.com/ekhve/Doinua/blob/34310896a0d02606157e536a1f4ba0269bf3f193/factory/scenarios/" : "../../factory/scenarios/") + test.scenario + ".json";
+    }
     const result = add(add(card, "label", "Result "), "select");
     dispositions.forEach(value => result.add(new Option(value, value)));
     result.value = record.result;
