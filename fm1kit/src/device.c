@@ -170,12 +170,14 @@ uint16_t *kit__fb = fb;
  * Pages draw the whole screen when anything moves (a playhead), so with a song playing the loop was almost always
  * sending, and the keys, the knobs and the song player waited for it (the owner's first tests on an FM-1, 2026-11-29:
  * "laggy ... recording is impossible", the guided mode's song "not properly in time"). D-140: only the rows that
- * changed since they were last sent go (a checksum a row), in strips of at most LCD_STRIP rows, and between strips
- * the song player, the note player and MIDI run. */
+ * changed since they were last sent go (a checksum a row), in strips of at most LCD_STRIP rows. Between strips the
+ * song player, the note player and MIDI run. On normal app frames the input scan is serviced there too. */
 #define LCD_STRIP 16
 static uint32_t lcd_row_sum[KIT_H] __attribute__((section(".pool")));
 static uint8_t lcd_row_known[KIT_H] __attribute__((section(".pool")));
 static void midi_poll(void);
+static void input_poll(uint32_t now);
+static int lcd_poll_input;                     /* enabled only for a normal app frame */
 static uint32_t lcd_sum(int y)
 {
     const uint32_t *w = (const uint32_t *)(fb + y * KIT_W);
@@ -204,6 +206,7 @@ static void lcd_flush(void)
             lcd_row_known[y] = 1;
         }
         fm1_lcd_blit(0, (uint32_t)a, KIT_W, (uint32_t)(y - a), fb + a * KIT_W, (uint32_t)((KIT_H - a) * KIT_W));
+        if (lcd_poll_input) input_poll(kit_ms());
         midi_poll();                            /* between strips: what must not wait for the screen */
         kit__player_poll(kit_ms());
         kit__seq_poll(kit_ms());
@@ -455,13 +458,68 @@ static int key_velocity(uint32_t k)
     return 127;
 }
 
+static void input_poll(uint32_t now)
+{
+    static uint32_t shown, pressing, press_at[27];
+    static uint32_t pending_notes;              /* scan presses that have not reached the app yet */
+    static uint8_t vel[27];
+    int8_t steps[KIT_NENCS];
+    uint32_t i;
+    uint32_t notes, buttons, pressed, ready, tapped, missed;
+    int moved = 0;
+    uint32_t irq = irq_save();
+    notes = fm1_in.notes;
+    buttons = fm1_in.buttons;
+    /* Read state and take the scan's edge latches in one critical section. The BSP's
+     * separate take helpers re-enable interrupts, so they cannot be nested here. */
+    pending_notes |= fm1_in.notes_pressed & ~shown;
+    fm1_in.notes_pressed = 0;
+    pressed = fm1_in.pressed;
+    fm1_in.pressed = fm1_in.released = 0;
+    irq_restore(irq);
+    ready = shown & notes;
+    for (i = 0; i < 27u; i++) {
+        uint32_t b = 1u << i;
+        if ((notes & b) && !(shown & b)) {
+            if (!(pressing & b)) {      /* a new press: its readings start now */
+                uint32_t f = irq_save();
+                touch_n[i] = 0;
+                irq_restore(f);
+                press_at[i] = now;
+                pressing |= b;
+            }
+            if (touch_n[i] >= 2u || now - press_at[i] >= VEL_WAIT_MS) {
+                vel[i] = (uint8_t)key_velocity(i);
+                ready |= b;
+                pressing &= ~b;
+            }
+        } else if (!(notes & b)) {
+            pressing &= ~b;
+        }
+    }
+    for (i = 0; i < KIT_NENCS; i++) {
+        steps[i] = (int8_t)fm1_enc_take(i);
+        moved |= steps[i];
+    }
+    /* Keep a press latched while waiting for velocity. If its key is already up, emit both edges
+     * now. The release must be sent even when the final input state equals the previous poll. */
+    tapped = pending_notes & ~notes;
+    pending_notes &= ~(ready | tapped);
+    missed = pressed & ~buttons & ~kit__core_buttons();
+    if (missed || tapped) {
+        int8_t none[KIT_NENCS] = { 0 };
+        for (i = 0; i < 27u; i++) if (tapped >> i & 1u) vel[i] = (uint8_t)key_velocity(i);
+        kit__core_poll(shown | tapped, kit__core_buttons() | missed, none, vel);
+    }
+    if (tapped || ready != shown || moved || buttons != kit__core_buttons()) {
+        kit__core_poll(ready, buttons, steps, vel);
+        shown = ready;
+    }
+}
+
 static void app_main(void)
 {
     uint32_t last_frame = 0, oct_held_since = 0, oct_held = 0, i;
-    uint32_t shown = 0, pressing = 0, press_at[27];   /* keys reported to the app; presses waiting; since when */
-    uint32_t pending_notes = 0;                 /* scan presses that have not reached the app yet */
-    uint8_t vel[27];
-    int8_t steps[KIT_NENCS];
     {
         uint32_t id = fl_jedec();
         flash_ok = id == 0x856014u || id == 0xB36014u;   /* the two 1 MiB parts FM-1s ship with */
@@ -543,58 +601,7 @@ static void app_main(void)
                 fm1_reboot();
             }
         }
-        {                                       /* input, every pass: a press goes to the app with its velocity */
-            uint32_t notes, buttons, pressed, ready, tapped, missed;
-            uint32_t irq = irq_save();
-            notes = fm1_in.notes;
-            buttons = fm1_in.buttons;
-            /* Read state and take the scan's edge latches in one critical section. The BSP's
-             * separate take helpers re-enable interrupts, so they cannot be nested here. */
-            pending_notes |= fm1_in.notes_pressed & ~shown;
-            fm1_in.notes_pressed = 0;
-            pressed = fm1_in.pressed;
-            fm1_in.pressed = fm1_in.released = 0;
-            irq_restore(irq);
-            ready = shown & notes;
-            int moved = 0;
-            for (i = 0; i < 27u; i++) {
-                uint32_t b = 1u << i;
-                if ((notes & b) && !(shown & b)) {
-                    if (!(pressing & b)) {      /* a new press: its readings start now */
-                        uint32_t f = irq_save();
-                        touch_n[i] = 0;
-                        irq_restore(f);
-                        press_at[i] = now;
-                        pressing |= b;
-                    }
-                    if (touch_n[i] >= 2u || now - press_at[i] >= VEL_WAIT_MS) {
-                        vel[i] = (uint8_t)key_velocity(i);
-                        ready |= b;
-                        pressing &= ~b;
-                    }
-                } else if (!(notes & b)) {
-                    pressing &= ~b;
-                }
-            }
-            for (i = 0; i < KIT_NENCS; i++) {
-                steps[i] = (int8_t)fm1_enc_take(i);
-                moved |= steps[i];
-            }
-            /* Keep a press latched while waiting for velocity. If its key is already up, emit both edges
-             * now. The release must be sent even when the final input state equals the previous poll. */
-            tapped = pending_notes & ~notes;
-            pending_notes &= ~(ready | tapped);
-            missed = pressed & ~buttons & ~kit__core_buttons();
-            if (missed || tapped) {
-                int8_t none[KIT_NENCS] = { 0 };
-                for (i = 0; i < 27u; i++) if (tapped >> i & 1u) vel[i] = (uint8_t)key_velocity(i);
-                kit__core_poll(shown | tapped, kit__core_buttons() | missed, none, vel);
-            }
-            if (tapped || ready != shown || moved || buttons != kit__core_buttons()) {
-                kit__core_poll(ready, buttons, steps, vel);
-                shown = ready;
-            }
-        }
+        input_poll(kit_ms());
         midi_poll();
         kit__player_poll(kit_ms());             /* the player's next note (player.c) */
         kit__seq_poll(kit_ms());                /* the song player (seq.c) */
@@ -610,7 +617,9 @@ static void app_main(void)
         if (now - last_frame >= 10u) {          /* ~100 frames a second at most */
             last_frame = now;
             app_frame(now);
+            lcd_poll_input = 1;
             lcd_flush();
+            lcd_poll_input = 0;
         }
     }
 }
