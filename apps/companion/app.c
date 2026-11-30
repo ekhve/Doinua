@@ -878,6 +878,7 @@ static int sb_open;
 static int ar_event(const kit_event_t *e);
 static void ar_frame(uint32_t now);
 static int ar_page(void);
+static void ar_close_page(void);
 static void ar_draw(void);
 static void ar_lights(void);
 static int sound_fx_event(const kit_event_t *e);
@@ -976,6 +977,7 @@ static void guided_home_tap(void);
 static int guided_event(const kit_event_t *e);
 static void home_tap(void)
 {
+    ar_close_page();
     sound_fx_close();
     sound_edit_close();
     dr_ed = -1;                                 /* the drums' EDIT pages close too (ST-96) */

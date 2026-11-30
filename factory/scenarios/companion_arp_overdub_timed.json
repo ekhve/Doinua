@@ -8,7 +8,7 @@
   "checks": [
     {
       "type": "screen",
-      "at": 2160
+      "at": 2250
     },
     {
       "type": "pitch",
@@ -34,6 +34,13 @@
     {
       "type": "pitch",
       "from": 6210,
+      "to": 6260,
+      "note": "D4",
+      "cents": 35
+    },
+    {
+      "type": "pitch",
+      "from": 6280,
       "to": 6320,
       "note": "D4",
       "cents": 35

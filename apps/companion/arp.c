@@ -58,6 +58,7 @@ static int ar_nshown, ar_cur;
  * first test on an FM-1, 2026-11-29: "in presets with arp, the arp screen opens automatically") */
 static uint8_t ar_open[KIT_NTRACKS];
 static int ar_page(void) { return mode == MODE_PRODUCER && arps[track].on && ar_open[track] && sq_view < 0 && !song_page && !help; }
+static void ar_close_page(void) { ar_open[track] = 0; }
 
 static int ar_triad(int n, int *out)            /* the key's chord: its triad in the song's key (a major one off the key) */
 {
@@ -333,7 +334,6 @@ static int ar_event(const kit_event_t *e)
         dirty = 1;
         return 1;
     }
-    if (ar_page() && e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_HOME) { ar_open[track] = 0; dirty = 1; return 1; }   /* HOME: back, ARP plays on */
     if (!is_drums() && (e->type == KIT_EV_KEY_DOWN || e->type == KIT_EV_KEY_UP)) return 0;   /* the page plays; live_on gives the ARP its notes (D-141) */
     if (!a->on && !(ar_off_at && (e->type == KIT_EV_KEY_UP)))
         return 0;
