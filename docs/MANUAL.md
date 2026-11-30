@@ -66,7 +66,7 @@ The FM-1 starts on **CHORDS · PLAY** (section 3): play some notes and it names 
 
 GRID decides where what you play lands as you record it; FEEL decides how it plays back. Track by track.
 
-**Hold REC** (half a second): the REC layer opens over the page. **REC** again closes it.
+**Hold REC** (half a second): the REC layer covers the screen with its own **REC** top line. **REC** again closes it.
 
 | On the layer | Does |
 |---|---|
@@ -74,7 +74,7 @@ GRID decides where what you play lands as you record it; FEEL decides how it pla
 | **K2 FEEL** | How the track plays back, from where each note was recorded: **Straight**, **Swing 55**, **Swing 62**, **MPC 66** (the off-sixteenths late), **Dilla** (kick swung hard, snare late, hats loose), **Laid back**, **Pushed**, **Dembow**, **Shatta**, **Drunk**. On a drums track each drum keeps its own part of the feel (C kick, D and E snare, F to B hats) |
 | **K3 CLICK** | Off, **rec** (while recording), **on** (always) |
 | **K4 COUNT-IN** | Off, 1 or 2 bars |
-| **OCT+** | Clear this track: it asks first. **OCT+** again clears it; any other button keeps it |
+| **OCT+ (hold)** | Clear this track. A tap does nothing; hold for half a second. Hold **SAVE** afterwards if you need to undo it |
 
 **Erase**: with **REC on** and the song playing, hold **EDIT** and the key whose notes you want gone: each of that
 note's notes on this track (in any octave) is erased just before it would sound. Let go when they are gone. With REC

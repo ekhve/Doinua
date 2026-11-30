@@ -636,11 +636,11 @@ Feature: Recording, the same on every track
 
 
   @D-051 @ST-40 @UC-13 @approved:owner @auto
-  Scenario: OCT+ in the REC layer clears the track after asking
-    When OCT+ is pressed in the REC layer
-    Then the screen asks to clear the track
-    When OCT+ is pressed again
-    Then the track is empty; any other button keeps it
+  Scenario: Holding OCT+ in the REC layer clears the track
+    When OCT+ is tapped in the REC layer
+    Then the track keeps its notes
+    When OCT+ is held for half a second
+    Then the track is empty
 
 
   @D-051 @ST-41 @UC-13 @approved:owner @auto

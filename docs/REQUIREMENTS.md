@@ -210,8 +210,8 @@ track", per the way of working; the rule that always holds is here).
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-139 | When REC is held, the companion app shall open the track's REC layer with GRID, FEEL, CLICK and COUNT-IN on the knobs. | D-051, UC-13, ST-40 | A | Approved (owner) | Holding REC opens the track's REC layer |
-| R-144 | When OCT+ is pressed in the REC layer, the companion app shall ask before it clears the track. | D-051, UC-13, ST-40 | A | Approved (owner) | OCT+ in the REC layer clears the track after asking |
-| R-145 | When OCT+ is pressed again while the companion app asks to clear the track, the companion app shall remove the track's notes. | D-051, UC-13, ST-40 | A | Approved (owner) | OCT+ in the REC layer clears the track after asking |
+| R-144 | When OCT+ is pressed for less than half a second in the REC layer, the companion app shall keep the track's notes. | D-051, D-152, UC-13, ST-40 | A | Approved (owner) | Holding OCT+ in the REC layer clears the track |
+| R-145 | When OCT+ is held for half a second in the REC layer, the companion app shall remove the track's notes. | D-051, D-152, UC-13, ST-40 | A | Approved (owner) | Holding OCT+ in the REC layer clears the track |
 | R-147 | When SAVE is held, the companion app shall undo the last recording, erase or clear. | D-051, UC-13, ST-41 | A | Approved (owner) | SAVE held undoes the last change |
 | R-148 | When REC is pressed while the song is stopped and COUNT-IN is on, the companion app shall play the count-in's bars of clicks before it records. | D-051, UC-13, ST-40 | A | Approved (owner) | Holding REC opens the track's REC layer |
 | R-459 | When PLAY is pressed while the song is stopped, the companion app shall start the song without a count-in. | D-051, UC-13, ST-40 | A | Approved (owner) | PLAY starts the song at once, even with REC armed and a count-in |

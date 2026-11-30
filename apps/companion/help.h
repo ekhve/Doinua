@@ -46,7 +46,7 @@ static const help_t HELPS[HP_N] = {
         "K1 GRID: the step's size", "K2 STEP (or SELECT): the cursor", "K3 LENGTH   K4 VELOCITY",
         "EDIT + key: remove that note", "SEQ: SONG   HOME: the track" } },
     [HP_REC] = { "REC layer", { "K1 GRID: where your notes land", "K2 FEEL: how the track plays back",
-        "K3 CLICK   K4 COUNT-IN", "OCT+: clear the track (it asks)", "REC on, playing: EDIT + key", "  erases that key's notes",
+        "K3 CLICK   K4 COUNT-IN", "Hold OCT+: clear the track", "REC on, playing: EDIT + key", "  erases that key's notes",
         "SAVE held: undo   tap twice: redo", "REC or HOME: close" } },
     [HP_FX] = { "Effects", { "FX tap: PERFORM, DELAY,", "  REVERB, DIRT   FX held: PERFORM", "PERFORM: SELECT the pair,",
         "  K3 and K4 move it", "  WOBBLE: K3 speed, K4 depth", "The other pages: as their cards say", "HOME: back to playing" } },
