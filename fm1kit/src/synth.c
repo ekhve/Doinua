@@ -490,11 +490,16 @@ static void rv_block(int32_t *mix, const int32_t *send)
     int32_t fb = (int32_t)rv_room * 32768 / 100, wet = send ? 768 : (int32_t)rv_level * 3 * 256 / 100;   /* wet: Q8, up to x 3 */
     int32_t damp = (100 - rv_shape.damp) * 32768 / 100;
     uint32_t pre = (uint32_t)rv_shape.pre_ms * 2205u / 100u;
+    int whole_mix_level = rv_level;
     int j, i;
     if (damp < 1638) damp = 1638;               /* a dark room still lets the combs decay */
     for (j = 0; j < KIT_BLOCK; j += 2) {
-        int32_t in = send ? ((mix[j] + mix[j + 1]) / 100 * rv_level + send[j] + send[j + 1]) >> 4
-                          : (mix[j] + mix[j + 1]) >> 4, out = 0, y;   /* the pair, at an eighth (the combs add up) */
+        int32_t in, out = 0, y;
+        if (!send) in = mix[j] + mix[j + 1];
+        else if (whole_mix_level)
+            in = (mix[j] + mix[j + 1]) / 100 * whole_mix_level + send[j] + send[j + 1];
+        else in = send[j] + send[j + 1];
+        in >>= 4;                             /* the combs add up */
         if (pre) {
             uint32_t w = rv_pre_write;
             y = pre <= rv_pre_count ? rv_pre[(w - pre) & (RV_PRE_LEN - 1u)] : 0;
@@ -1325,7 +1330,8 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
             click_amp = (int32_t)(((uint32_t)click_amp * CLICK_DECAY) >> 16);
             if (click_amp < 40) click_amp = 0;
         }
-        kit__eng_render(mix, KIT_BLOCK);
+        for (i = 0; i < KIT_NTRACKS; i++)
+            if (!sends[i]) kit__eng_render_part(i, mix, KIT_BLOCK);
         kit__fx_buses(mix);
         if (sfx_id != 0xFF) sfx_block(mix);
         {
