@@ -94,9 +94,9 @@ screen, lights and keys (checked on 2026-11-07 with fm1-emu's own `web/smoke.mjs
 plays). The browser keeps the file for next time. A page of our own, with Doinua already loaded, needs the
 emulator pin moved to fm1-emu's current version (an owner's decision).
 
-## Installing on a real FM-1 (not done yet: read this first)
+## Installing on a real FM-1
 
-Nobody has run this on hardware. Before the first install:
+Use the verified firmware from your test handoff. Before installing:
 
 1. Back up your FM-1, and have a way back to stock firmware: [Felucca's web installer](https://hugelton.github.io/Felucca/)
    has "Return to official V15", and there are rescue tools if an install fails.

@@ -27,13 +27,13 @@
   <summary>Before the first test run</summary>
   <ol>
     <li>Use the build linked in the release handoff. Extract <code>build/companion/Doinua.fwsc</code> from its ZIP.</li>
-    <li>Back up your FM-1 and have the official M-VAVE firmware ready for recovery. Follow the <a href="../../README.md#installing-on-a-real-fm-1-not-done-yet-read-this-first">Doinua installation and recovery instructions</a>.</li>
+    <li>Back up your FM-1 and have the official M-VAVE firmware ready for recovery. Follow the <a href="https://github.com/ekhve/Doinua/blob/codex-first-build-tests/README.md#installing-on-a-real-fm-1">Doinua installation and recovery instructions</a>.</li>
     <li>After installing, use the version on the startup screen to start a run. Check each case on the FM-1, record its result and notes, then download the results to send back with the handoff.</li>
   </ol>
   <p>Use a song and user presets set aside for testing. Some cases edit, save or erase those test items.</p>
 </details>
 <form id="new-run" class="row">
-  <label>Firmware version <br><input id="version" required maxlength="60" placeholder="Version from the startup screen"></label>
+  <label>Firmware version <br><input id="version" required maxlength="60" placeholder="Version or commit from the handoff"></label>
   <button>Start test run</button>
 </form>
 <div class="row">
@@ -225,7 +225,7 @@ const tests = [
     hear: "C5 repeats once per loop. Quantizing moves playback toward the grid and turning it off restores the original timing. The loop is silent after undo."
   },
   {
-    id: "clear-melody-track", group: "Song and sequencer", title: "Cancel, confirm and undo a track clear", scenario: "companion_rec_clear", candidate: true,
+    id: "clear-melody-track", group: "Song and sequencer", title: "Hold to clear a track and undo", scenario: "companion_rec_clear", candidate: true,
     steps: ["Use a separate test song. Set a one-bar loop and select MELODY with ALGORITHM. Record a short C4, turn REC off and leave playback running.",
             "Hold REC for half a second. Tap OCT+ once and listen through a loop.",
             "Hold OCT+ for half a second and listen through a loop. Tap REC to close the layer, then hold SAVE to undo and listen again."],
@@ -361,13 +361,13 @@ function render() {
     if (test.image) {
       const figure = add(card, "figure");
       const screenshot = add(figure, "img");
-      screenshot.src = "../../factory/approved/" + test.image;
+      screenshot.src = "https://raw.githubusercontent.com/ekhve/Doinua/61bd70213dec78bb3d8e90c2aac522eb1ea718ee/factory/approved/" + test.image;
       screenshot.alt = "Approved FM-1 screen for " + test.title;
       add(figure, "figcaption", "Approved emulator reference");
     }
     if (test.scenario) {
       const source = add(add(card, "p"), "a", "Factory scenario");
-      source.href = (test.candidate ? "https://github.com/ekhve/Doinua/blob/34310896a0d02606157e536a1f4ba0269bf3f193/factory/scenarios/" : "../../factory/scenarios/") + test.scenario + ".json";
+      source.href = (test.candidate ? "https://github.com/ekhve/Doinua/blob/34310896a0d02606157e536a1f4ba0269bf3f193/factory/scenarios/" : "https://github.com/ekhve/Doinua/blob/61bd70213dec78bb3d8e90c2aac522eb1ea718ee/factory/scenarios/") + test.scenario + ".json";
     }
     const result = add(add(card, "label", "Result "), "select");
     dispositions.forEach(value => result.add(new Option(value, value)));
