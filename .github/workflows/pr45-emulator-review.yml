@@ -1,0 +1,52 @@
+name: PR 45 emulator review
+
+on:
+  push:
+    branches: [fix-hw-1]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: System packages for the emulator
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cache the JieLi toolchain and SDK files
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/fw-AC79_AIoT_SDK
+          key: jieli-${{ hashFiles('tools/setup.sh') }}
+      - name: Cache the emulator build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            third_party/fm1-emu/target
+          key: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-${{ github.sha }}
+          restore-keys: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-
+      - name: Setup
+        run: tools/setup.sh
+      - name: Build Companion
+        run: python3 tools/build.py companion
+      - name: Timed recording regressions
+        run: python3 factory/run.py --target emu --no-build factory/scenarios/companion_{rec_taps_timed,rec_16ths_timed,arp_overdub_timed}.json
+      - name: Capture changed screens for owner review
+        if: always()
+        run: |
+          python3 factory/run.py --no-build factory/scenarios/companion_{rec_clear,rec_layer,rec_layer_pads,help_every_screen,fmini_factory_arp,obervave_arp,settings_click,arp_pads,arp_sound_edit,arp,arp_drums}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr45-emulator-review
+          path: work/factory/
+          if-no-files-found: error

@@ -117,6 +117,7 @@ by the owner. A requirement stays **Draft** until then.
 | R-037 | While the flash is busy, the firmware shall output silence. | HAZ-07, D-019 | I | Approved (agent) | *(audio_silence before every erase and write, fm1kit/src/device.c)* |
 | R-455 | While MASTER is turned fully down, the firmware shall output silence. | HAZ-01, D-139 | A | Draft | MASTER turned fully down is silent |
 | R-458 | When a key or a button is tapped, the firmware shall act on the tap, however short it was. | D-140 | A | Approved (agent) | Quick taps record on time while the screen is busy |
+| R-522 | When the player records 16 sixteenth-note hi-hat hits at 90 BPM, the companion app shall play back 16 hits on the following bar. | D-140 | A | Approved (owner) | Sixteenth-note hi-hats record and play back on time |
 | R-038 | Each app shall flash the whole screen fewer than 3 times in a 1 s interval. | HAZ-03 | I | Approved (agent) | *(review of each app; WCAG 2.3.1 three flashes)* |
 | R-034 | The firmware's RAM sections shall fit their memory regions. | D-001 | A | Approved (agent) | The firmware fits the flash and the RAM |
 | R-019 | The firmware shall write flash only in the update staging area and in the store's region. | D-012, D-022, HAZ-04, HAZ-05 | I | Approved (agent) | *(FM1_FLASH_WRITE_REGIONS in fm1kit/src/device.c; the BSP's flash driver refuses the rest)* |
@@ -557,6 +558,7 @@ implement all sounds".)
 | R-306 | While the ARP page shows, when SELECT turns, the companion app shall show the numbered list of rhythms, each drawn as its 16 steps with their accents, notes, ghosts and rests. | D-088, ST-77 | A | Approved (owner) | ARP plays the notes held up in 16ths, and latch keeps it going |
 | R-456 | When ARP is held for 500 ms, the companion app shall show the arpeggiator's settings. | D-141, ST-77 | A | Draft | ARP plays the notes held up in 16ths, and latch keeps it going |
 | R-457 | While ARP is on a melodic track, the companion app shall sound the notes its page plays only through the arpeggiator. | D-141, ST-77 | A | Draft | With ARP on, the page plays the notes and only the ARP sounds them |
+| R-523 | When a player records with ARP on, the companion app shall store the generated notes in the armed track. | D-141, ST-77 | A | Approved (owner) | ARP notes stay in the loop when ARP is turned off |
 
 **The song kept over power-off (ST-89)** (D-085; approved by the owner on 2026-11-19, where it lives on 2026-11-20 in Decision #115.)
 

@@ -1641,6 +1641,13 @@ Feature: ARP over the page (D-141, the owner's first test on an FM-1, 2026-11-29
     When C4 is held, with Sound Edit open or not
     Then the ARP plays C major's notes one at a time, and not the chord as well
 
+  @D-141 @ST-77 @auto
+  Scenario: ARP notes stay in the loop when ARP is turned off
+    Given a one-bar loop and ARP settings open on CHORDS
+    When HOME returns to the track page, and the player records a 16th-note arpeggio
+    And the player turns ARP off and overdubs a note on the same track
+    Then the following bar plays the recorded arpeggio and the overdub
+
 Feature: Playing while the screen is busy (D-140, the owner's first test on an FM-1, 2026-11-29)
 
   @D-140 @auto
@@ -1648,6 +1655,12 @@ Feature: Playing while the screen is busy (D-140, the owner's first test on an F
     Given the drums track, a 1-bar loop at 90 BPM, GRID 1/16, and the panel taking its real time
     When REC and PLAY are tapped and a hi-hat is tapped on every 8th, with a kick and a snare
     Then the next loop plays every hi-hat on its 8th
+
+  @D-140 @auto
+  Scenario: Sixteenth-note hi-hats record and play back on time
+    Given the drums track, a one-bar loop at 90 BPM, GRID 1/16, and the panel taking its real time
+    When the player records 16 hi-hat taps, each held for 50 ms
+    Then the next bar plays a hi-hat on every sixteenth note
 
 Feature: Companion startup (D-125)
 
