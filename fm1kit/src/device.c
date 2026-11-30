@@ -179,9 +179,10 @@ static void midi_poll(void);
 static uint32_t lcd_sum(int y)
 {
     const uint32_t *w = (const uint32_t *)(fb + y * KIT_W);
-    uint32_t h = 2166136261u;
+    uint32_t h = 5381u;
     int i;
-    for (i = 0; i < KIT_W / 2; i++) h = (h ^ w[i]) * 16777619u;
+    for (i = 0; i < KIT_W / 2; i++) h = ((h << 5) + h) ^ w[i];    /* djb2: shifts and adds, no multiply (the CPU's
+                                                                     multiplies are slow, and this runs every pass) */
     return h;
 }
 static void lcd_flush(void)
