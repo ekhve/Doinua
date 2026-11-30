@@ -33,6 +33,29 @@ static int sed_voice_supported(void)
     return kit_track_engine(track) <= KIT_ENGINE_FMINI && kit_track_engine(track) != KIT_ENGINE_DRUMS;
 }
 
+static unsigned sed_pages(void)
+{
+    switch (kit_track_engine(track)) {
+    case KIT_ENGINE_FMINI: return (1u << SED_NPAGES) - 1u;
+    case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV);
+    default: return sed_voice_supported() ? 1u << SED_VOICE : 0;
+    }
+}
+
+static int sed_step(unsigned pages, int page, int delta)
+{
+    int available[SED_NPAGES], count = 0, selected = 0;
+    for (int i = 0; i < SED_NPAGES; i++) {
+        if (pages & (1u << i)) {
+            if (i == page) selected = count;
+            available[count++] = i;
+        }
+    }
+    if (!count) return -1;
+    wrap(&selected, delta % count, count);
+    return available[selected];
+}
+
 static int sed_glide_step(int ms)
 {
     int i, last = (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1;
@@ -120,6 +143,13 @@ static void sound_edit_frame(uint32_t now)
 {
     int i, input, visible, engine;
     if (!sound_fx_available()) sound_edit_close();
+    if (sound_edit_open()) {
+        unsigned pages = sed_pages();
+        if (!(pages & (1u << sed_page))) {
+            sed_page = sed_step(pages, -1, 0);
+            dirty = 1;
+        }
+    }
     visible = !asleep && !sb_open;
     engine = kit_track_engine(track);
     sed_update_motion(now, visible && (engine == KIT_ENGINE_FMINI ||
@@ -156,8 +186,12 @@ static void sound_edit_release(void)
     sed_press_track = -1;
     sound_fx_close();
     sb_open = 0;
-    if (kit_ms() - sed_press_at >= HOLD_MS || !sound_edit_open()) sed_page = SED_OSC;
-    else wrap(&sed_page, 1, SED_NPAGES);
+    unsigned pages = sed_pages();
+    if (kit_ms() - sed_press_at >= HOLD_MS || !sound_edit_open())
+        sed_page = sed_step(pages, -1, 0);
+    else
+        sed_page = sed_step(pages, sed_page, 1);
+    if (sed_page < 0) toast("No Sound Edit. Use FX.");
     dirty = 1;
 }
 
@@ -264,10 +298,11 @@ static int sound_edit_event(const kit_event_t *e)
 {
     int knob;
     if (e->type == KIT_EV_BTN_DOWN && (e->id == KIT_BTN_ENV || e->id == KIT_BTN_LFO) && sound_fx_available()) {
+        int target = e->id == KIT_BTN_LFO ? SED_LFO : sed_page == SED_FENV ? SED_AENV : SED_FENV;
+        if (!(sed_pages() & (1u << target))) return 0;
         sound_fx_close();
         sb_open = 0;
-        if (e->id == KIT_BTN_LFO) sed_page = SED_LFO;
-        else sed_page = sed_page == SED_FENV ? SED_AENV : SED_FENV;
+        sed_page = target;
         dirty = 1;
         return 1;
     }
@@ -276,7 +311,7 @@ static int sound_edit_event(const kit_event_t *e)
         sound_edit_close();
         return 0;
     }
-    if (e->id == KIT_ENC_SELECT) wrap(&sed_page, e->delta, SED_NPAGES);
+    if (e->id == KIT_ENC_SELECT) sed_page = sed_step(sed_pages(), sed_page, e->delta);
     else if (e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
         knob = e->id - KIT_ENC_KNOB1;
         if (sed_page == SED_FILTER) sed_adjust_filter(knob, e->delta);
