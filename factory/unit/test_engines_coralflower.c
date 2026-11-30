@@ -19,7 +19,7 @@ int main(void)
         {0, 55, 25, 75}, {0, 70, 15, 65}, {0, 25, 20, 40},
     };
     _Static_assert(KIT_ENGINE_CF_VA == 12, "saved CoralFlower VA engine ID");
-    assert(!strcmp(kit__eng_name(engine), "CoralFlower VA"));
+    assert(!strcmp(kit__eng_name(engine), "VA"));
     assert(kit__eng_npresets(engine) == sizeof sends / sizeof sends[0]);
     assert(kit__eng_preset_mono(engine, 0));
     unsigned displayed = 0;
