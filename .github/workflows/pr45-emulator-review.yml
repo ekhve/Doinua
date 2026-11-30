@@ -50,3 +50,14 @@ jobs:
           name: pr45-emulator-review
           path: work/factory/
           if-no-files-found: error
+      - name: Profile the four-track recording journey
+        if: always()
+        run: python3 factory/journeys/profile_j1.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: j1-four-track-profile
+          path: |
+            work/journey-j1/cpu.csv
+            work/journey-j1/screen-*.png
+          if-no-files-found: error

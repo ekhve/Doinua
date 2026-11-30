@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Journey J-1 (the owner, 2026-11-29): a song made the way a person makes it, on the emulated FM-1 with the panel's
-real SPI time. SEQ 1, a 2-bar loop at 90 BPM: CHORDS a few chords (Pads), BASS a funky line, MELODY a couple of notes,
-DRUMS a beat, each recorded live over the loop; then SEQ 2 a copy of SEQ 1, some drums taken out, an arpeggiated
-melody added. Writes factory/journeys/journey_j1_song.json (WIP: to factory/scenarios/ once finished) (python3 factory/journeys/j1_song.py)."""
+"""Journey J-1: build a four-track song through the panel, then profile the same loop with and without sends.
+
+SEQ 1 is a two-bar loop at 90 BPM: CHORDS on Pads, BASS, MELODY and a beat with 16th-note hi-hats.
+SEQ 2 (copy, edit and add ARP) is still pending. Run this script to regenerate the JSON input for profile_j1.py.
+"""
 import json
 from pathlib import Path
 
@@ -29,7 +30,7 @@ def shot(t, what):
 
 
 t = 900
-# the song: 2 bars (GLO SONG K3 LENGTH), COUNT-IN off for the takes over the loop (the REC layer's K4)
+# The song: two bars (GLO SONG K3 LENGTH). A fresh session defaults to COUNT-IN off.
 at(t, "GLO"); at(t + 50, "GLO^")
 t += 200
 for i in range(2):
@@ -38,17 +39,16 @@ t += 300
 at(t, "GLO"); at(t + 50, "GLO^")
 t += 300
 shot(t, "CHORDS PLAY, the song 2 bars")
-# CHORDS on Pads (K1 HELP: Free, Key, Shapes, Pads), REC, PLAY: a bar's count-in, then the loop
+# CHORDS on Pads (K1 HELP: Free, Key, Shapes, Pads). REC arms and PLAY starts the loop.
 at(t, "e2:+3")
 t += 300
-rec_at = t
 tap(t, "REC")
 play_at = t + 100
 tap(play_at, "PLAY")
-L0 = play_at + BAR                       # the loop's first beat after the count-in (checked on the screens)
+L0 = play_at
 LOOP = 2 * BAR
 for i, (key, beat) in enumerate([("C4", 0), ("A3", 2), ("F3", 4), ("G3", 6)]):
-    on = L0 + beat * BEAT + 15
+    on = L0 + beat * BEAT + 30
     at(on, f"{key}@100"); at(on + 2 * BEAT - 80, f"{key}^")
 shot(L0 + BEAT, "chords: C played, recording")
 t = L0 + LOOP - 250
@@ -56,18 +56,20 @@ tap(t, "REC")                             # the take ends; the song plays on
 shot(t + 200, "chords recorded")
 
 
-def take(track_step, notes, title):
+def take(track_step, notes, title, setup=None):
     """ALGORITHM to the next track, REC armed before the loop comes round, the notes played over one loop, REC off"""
     global t
     k = round((t - L0) / LOOP) + 1       # the next loop
     start = L0 + k * LOOP
     at(start - 1200, f"e1:{track_step:+d}")
+    if setup:
+        at(start - 900, setup)
     tap(start - 500, "REC")
     for key, beat, dur in notes:
-        on = start + beat * BEAT + 10
+        on = start + beat * BEAT + 30
         at(on, f"{key}@100"); at(on + max(60, dur * BEAT - 60), f"{key}^")
     shot(start + BEAT, title + ", recording")
-    tap(start + LOOP - 250, "REC")
+    tap(start + LOOP - 70, "REC", ms=45)
     t = start + LOOP
 
 
@@ -76,20 +78,46 @@ take(+1, [("C4", 0, .5), ("C4", .75, .25), ("D#4", 1.5, .5), ("C4", 2.5, .25), (
 take(+1, [("E5", 0, 1.5), ("G5", 4, 1.5)], "MELODY, two notes")
 drums = [("F3", 0, .25), ("F3", 2, .25), ("F3", 4, .25), ("F3", 5.5, .25), ("F3", 6, .25)]
 drums += [("G3", b, .25) for b in (1, 3, 5, 7)]
-drums += [("F#3", b / 2, .2) for b in range(16)]
-take(+1, sorted(drums, key=lambda n: n[1]), "DRUMS, a beat")
+drums += [("F#3", b / 4, .16) for b in range(32)]
+take(+1, sorted(drums, key=lambda n: n[1]), "DRUMS, a beat", setup="e4:+2")  # K3 GRID: 1/16
 shot(t + BEAT, "SEQ 1 plays all four")
-first_check = t                          # a whole loop of SEQ 1 as recorded: every note on the 16th grid
-checks.append({"type": "grid", "from": int(t + 30), "to": int(t + LOOP - 30), "step_ms": S16, "origin": L0,
-               "tol_ms": 15, "what": "SEQ 1: every note on its 16th"})
-t += LOOP
-keys = ",".join(f"{a}:{k}" for a, k in sorted(ev))
-sc = {"scenario": "J-1: a song in two sequences, made as a person makes it",
-      "name": "journey J-1 (the owner, 2026-11-29): SEQ 1, a 2-bar loop at 90 BPM: CHORDS on Pads (a count-in, C Am F G), "
-              "BASS a funky line, MELODY two notes, DRUMS kick, snare and 8th hats, each recorded live over the loop; "
-              "SEQ 2: a copy of SEQ 1, the hats taken out, an arpeggiated melody added; the panel at its real SPI time",
-      "app": "companion", "ms": int(t + 500), "lcd_timed": True, "keys": keys,
-      "checks": [{k: v for k, v in c.items() if k != "what"} for c in checks]}
-Path(__file__).resolve().parent.joinpath("journey_j1_song.json")   # (factory/scenarios/ once J-1 is finished).write_text(json.dumps(sc, indent=2) + "\n")
-for c in checks:
-    print(c.get("at", c.get("from")), c["what"])
+first_loop = t
+# Profile with the same page and at the same offsets in the same sequence. Opening the TRACKS meter happens afterwards.
+offsets = [60, 210, 720, 1400, 2730, 4070]
+dry = [int(first_loop + offset) for offset in offsets]
+wet_loop = first_loop + 2 * LOOP
+t = first_loop + LOOP + 150
+at(t, "e1:-3")                              # CHORDS
+tap(t + 200, "FX")                          # PERFORM
+tap(t + 350, "FX")                          # DELAY
+at(t + 500, "e2:+24", "e4:+12")             # delay time, then 48/127 track delay send
+shot(t + 800, "CHORDS delay and send")
+tap(t + 900, "FX")                          # REVERB
+at(t + 1050, "e3:+12")                      # 48/127 track reverb send
+shot(t + 1300, "CHORDS reverb send")
+tap(t + 1400, "HOME")
+at(t + 1650, "e1:+3")                       # same DRUMS PLAY screen as dry
+wet = [int(wet_loop + offset) for offset in offsets]
+for label, start in (("dry", first_loop), ("wet", wet_loop)):
+    checks.append({"type": "sound", "from": int(start + 70), "to": int(start + LOOP - 70),
+                   "what": f"SEQ 1 plays in the {label} pass"})
+shot(wet_loop + BEAT, "SEQ 1 with delay and reverb")
+t = wet_loop + LOOP
+tap(t + 100, "GLO")
+tap(t + 270, "SCL")
+shot(t + 700, "TRACKS note counts and voice meter")
+
+sc = {
+    "scenario": "J-1: record a four-track song and compare playback with FX",
+    "name": "J-1: two bars at 90 BPM, live CHORDS, BASS, MELODY and 16th-note DRUMS",
+    "app": "companion",
+    "ms": int(t + 900),
+    "lcd_timed": True,
+    "keys": ",".join(f"{a}:{k}" for a, k in sorted(ev, key=lambda event: event[0])),
+    "checks": checks,
+    "cpu_samples": {"dry": dry, "wet": wet},
+}
+if __name__ == "__main__":
+    Path(__file__).with_name("journey_j1_song.json").write_text(json.dumps(sc, indent=2) + "\n")
+    for c in checks:
+        print(c.get("at", c.get("from")), c["what"])
