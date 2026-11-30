@@ -57,7 +57,7 @@ static void kit_va_render(track_t *track, voice_t *voice, int32_t *out, uint32_t
 }
 
 static const engine_t ENG_CF_VA = {
-    .name = "CoralFlower VA", .presets = VA_PRESETS, .npresets = CF_VA_PRESET_COUNT,
+    .name = "VA", .presets = VA_PRESETS, .npresets = CF_VA_PRESET_COUNT,
     .note_on = kit_va_note_on, .block = kit_va_block, .render = kit_va_render,
     .ownenv = 1, .done = kit_va_done,
 };
