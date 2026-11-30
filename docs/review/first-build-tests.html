@@ -207,6 +207,16 @@ const tests = [
     hear: "C5 repeats once per loop. Quantizing moves playback toward the grid and turning it off restores the original timing. The loop is silent after undo."
   },
   {
+    id: "clear-melody-track", group: "Song and sequencer", title: "Cancel, confirm and undo a track clear", scenario: "companion_rec_clear",
+    image: "companion_rec_clear_5350.png",
+    steps: ["Use a separate test song. Set a one-bar loop and select MELODY with ALGORITHM. Record a short C4, turn REC off and leave playback running.",
+            "Hold REC for half a second to open the REC layer. Tap OCT+ once and check the question, then tap SEQ to cancel. Listen through a loop.",
+            "Tap OCT+ again to reopen the question. Tap OCT+ once more to confirm. Listen through a loop.",
+            "Tap REC to close the REC layer. Hold SAVE to undo the clear, listen through a loop, then stop playback."],
+    see: "The confirmation reads Clear this track? and identifies OCT+ as the confirmation. SEQ dismisses it and returns to the REC layer.",
+    hear: "The recorded C4 still repeats after cancel. It disappears after confirming the clear and returns after holding SAVE."
+  },
+  {
     id: "drum-steps", group: "Song and sequencer", title: "Enter and remove a drum step", scenario: "companion_seq_steps",
     image: "companion_seq_steps_2800.png",
     steps: ["Use a test song with an empty drum step. Select DRUMS with ALGORITHM and tap SEQ until STEPS opens.",
