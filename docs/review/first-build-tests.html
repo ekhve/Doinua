@@ -254,6 +254,16 @@ const tests = [
     hear: "C4 sounds about 50 cents sharp. D4 wakes the display silently, then E4 plays normally at the adjusted tuning."
   },
   {
+    id: "usb-audio-monitor", group: "Connections", title: "Monitor USB audio from a computer", scenario: "companion_usb_audio_page",
+    image: "companion_usb_audio_page_2800.png",
+    steps: ["Connect the FM-1 by USB. Select it as the computer's audio output and cue a short audio clip at a low playback level. Leave any computer audio-input monitoring off.",
+            "On the FM-1, tap GLO and then SCL five times to reach USB AUDIO. Note the current K2 MONITOR and K3 IN LEVEL settings.",
+            "Set K3 IN LEVEL to −12 dB and K2 MONITOR to on. Start the clip, then set MONITOR to off while the clip continues.",
+            "Stop the clip and restore the previous MONITOR and IN LEVEL settings."],
+    see: "USB AUDIO shows IN LEVEL −12 dB. MONITOR displays on and then off as you turn K2. The emulator reference has no USB audio host; check the connection indication with the computer streaming.",
+    hear: "The computer clip comes through the FM-1 with MONITOR on. It stops coming through with MONITOR off."
+  },
+  {
     id: "usb-audio", group: "Connections", title: "Record the FM-1 over USB", scenario: "companion_usb_audio_page",
     image: "companion_usb_audio_page_1600.png",
     steps: ["Connect the FM-1 over USB and choose it as the audio input on your computer or recorder.",
