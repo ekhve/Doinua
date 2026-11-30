@@ -1,0 +1,99 @@
+# Temporary measurement of the previous CPU gate on the frozen pre-D-142 main.
+name: D-142 CPU calibration
+
+on:
+  push:
+    branches: [fix-hw-1]
+    paths: [.github/workflows/d142-calibration.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 62c2bd953516b52ec33ef585b06ace86253dae59
+          submodules: true
+      - name: System packages for the emulator
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cache the JieLi toolchain and SDK files
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/fw-AC79_AIoT_SDK
+          key: jieli-${{ hashFiles('tools/setup.sh') }}
+      - name: Cache the emulator build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            third_party/fm1-emu/target
+          key: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-d142-baseline
+          restore-keys: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-
+      - name: Setup
+        run: tools/setup.sh
+      - name: Collect exact 40 ms benchmark counts on main
+        shell: bash
+        run: |
+          emu=third_party/fm1-emu
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("third_party/fm1-emu/crates/fm1-live/src/main.rs")
+          text = source.read_text()
+          marker = '    println!(\n        "last 40 ms:'
+          assert text.count(marker) == 1
+          source.write_text(text.replace(marker, '    println!("D142-COUNTS {in_isr} {total}");\n' + marker))
+          PY
+          git -C "$emu" apply ../../factory/patches/fm1-emu-factory-outputs.patch
+          (cd "$emu" && cargo build --release -p fm1-live)
+          export JIELI_TOOLCHAIN="$HOME/.jieli/toolchain"
+          export AC79_SDK="$HOME/fw-AC79_AIoT_SDK"
+          python3 factory/userkit.py
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("factory/cpu.py")
+          text = source.read_text()
+          load = '    m = re.search(r"'
+          assert text.count(load) == 2
+          text = text.replace(load, '    log_measurement(r, "usb" if usb else "regular", i, len(held))\n' + load, 1)
+          special = '    m = re.search(r"' + text.split('    m = re.search(r"', 2)[-1]
+          text = text[:-len(special)] + '    log_measurement(rr, "regular", "drum-fx", len(ev))\n' + special
+          hook = '''def log_measurement(result, group, preset, workload):
+              if result.returncode:
+                  raise RuntimeError(result.stderr)
+              counts = re.search(r"^D142-COUNTS (\\d+) (\\d+)$", result.stdout, re.M)
+              if not counts:
+                  raise RuntimeError("missing exact emulator counts")
+              print("D142", app, group, preset, workload, *counts.groups(), flush=True)
+
+
+          '''
+          source.write_text(text.replace('def load(i, held=CHORD, usb=False):', hook + 'def load(i, held=CHORD, usb=False):'))
+          PY
+          for app in companion hello; do
+            python3 tools/build.py "$app"
+            python3 factory/cpu.py "$app" | tee "$app-cpu.txt"
+          done
+          python3 - <<'PY'
+          from fractions import Fraction
+          from pathlib import Path
+          rows = [line.split() for app in ("companion", "hello")
+                  for line in Path(f"{app}-cpu.txt").read_text().splitlines() if line.startswith("D142 ")]
+          for group, old_limit in (("regular", 80), ("usb", 82)):
+              subset = [row for row in rows if row[2] == group]
+              assert subset
+              row = max(subset, key=lambda row: (Fraction(int(row[-2]), int(row[-1])), -int(row[-1])))
+              interrupt_count, total_count = map(int, row[-2:])
+              # 40 ms window: exactly 25 windows per second.
+              budget = Fraction(total_count * 25 * old_limit, 100)
+              print(f"D142 BASELINE {group}: {len(subset)} measures; anchor {row[1:]}; "
+                    f"ISR/s={interrupt_count * 25}, total/s={total_count * 25}, "
+                    f"share={float(Fraction(interrupt_count, total_count)):.8%}, exact budget={budget}")
+          PY
