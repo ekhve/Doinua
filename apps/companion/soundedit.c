@@ -37,7 +37,7 @@ static unsigned sed_pages(void)
 {
     switch (kit_track_engine(track)) {
     case KIT_ENGINE_FMINI: return (1u << SED_NPAGES) - 1u;
-    case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV);
+    case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_AENV);
     default: return sed_voice_supported() ? 1u << SED_VOICE : 0;
     }
 }
@@ -153,7 +153,7 @@ static void sound_edit_frame(uint32_t now)
     visible = !asleep && !sb_open;
     engine = kit_track_engine(track);
     sed_update_motion(now, visible && (engine == KIT_ENGINE_FMINI ||
-                      (engine == KIT_ENGINE_JUNO && (sed_page == SED_FENV || sed_page == SED_AENV))));
+                      (engine == KIT_ENGINE_JUNO && sed_page == SED_AENV)));
     input = visible && sed_page == SED_FILTER &&
             (engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO) ? track : -1;
     if (input != sed_spectrum_track) {
@@ -298,7 +298,9 @@ static int sound_edit_event(const kit_event_t *e)
 {
     int knob;
     if (e->type == KIT_EV_BTN_DOWN && (e->id == KIT_BTN_ENV || e->id == KIT_BTN_LFO) && sound_fx_available()) {
-        int target = e->id == KIT_BTN_LFO ? SED_LFO : sed_page == SED_FENV ? SED_AENV : SED_FENV;
+        int target = SED_LFO;
+        if (e->id == KIT_BTN_ENV)
+            target = kit_track_engine(track) == KIT_ENGINE_JUNO || sed_page == SED_FENV ? SED_AENV : SED_FENV;
         if (!(sed_pages() & (1u << target))) return 0;
         sound_fx_close();
         sb_open = 0;
@@ -502,7 +504,7 @@ static void sound_edit_draw(void)
     char title[32], value[16];
     static const char *const *const page_labels[] = { osc_labels, filter_labels, env_labels, env_labels, voice_labels, lfo_labels, mod_labels };
     const char *const *labels = page_labels[sed_page];
-    const char *page = names[sed_page];
+    const char *page = sed_page == SED_AENV && kit_track_engine(track) == KIT_ENGINE_JUNO ? "ENV" : names[sed_page];
     kit_color_t color = page_colors[sed_page];
     char user_name[PRESET_NAME_MAX + 1];
     const char *preset = preset_track_name(track, user_name);

@@ -1476,10 +1476,11 @@ Feature: FMini factory arpeggios (ST-77)
     Then the bands show the held note's energy
 
   @D-118 @ST-46 @auto
-  Scenario: Juno envelope edits appear on both pages
+  Scenario: Juno edits its shared ADSR on one ENV page
     Given a Juno-106 sound on the selected track
-    When I edit release on F.ENV
-    Then A.ENV shows the same release
+    When I edit release on ENV
+    And I leave the page with SELECT and return with ENV
+    Then ENV shows the edited release on the shared ADSR
 
   @D-118 @ST-46 @auto @gate:unit
   Scenario: Juno reports its shared native envelope
