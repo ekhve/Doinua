@@ -200,6 +200,11 @@ int kit_track_filter_of(int pt, kit_sound_filter_t *filter)
 {
     const int16_t *p;
     if (kit__juno_on(pt)) return kit__juno_filter_of(pt, filter);
+    if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
+        const int8_t *patch = kit_va[pt].patch;
+        *filter = (kit_sound_filter_t){patch[VA_CUT], patch[VA_RES], patch[VA_FENV] + 64, patch[VA_FKTRK]};
+        return 1;
+    }
     if (!okp(pt) || !fmx[pt] || !filter) return 0;
     p = trk[pt].p;
     *filter = (kit_sound_filter_t){p[P_E0], p[P_E1], p[P_E2], fmini_patch[pt][FG_KBD]};
@@ -211,6 +216,16 @@ int kit_track_filter(int pt, const kit_sound_filter_t *filter)
     uint32_t k;
     int16_t *p;
     if (kit__juno_on(pt)) return kit__juno_filter(pt, filter);
+    if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
+        int8_t *patch = kit_va[pt].patch;
+        k = kit__lock();
+        patch[VA_CUT] = cf_va_clamp_value(VA_CUT, filter->cutoff);
+        patch[VA_RES] = cf_va_clamp_value(VA_RES, filter->resonance);
+        patch[VA_FENV] = cf_va_clamp_value(VA_FENV, (int)filter->amount - 64);
+        patch[VA_FKTRK] = cf_va_clamp_value(VA_FKTRK, filter->keytrack);
+        kit__unlock(k);
+        return 1;
+    }
     if (!okp(pt) || !fmx[pt] || !filter) return 0;
     k = kit__lock();
     p = trk[pt].p;
@@ -804,6 +819,7 @@ static void render_part(int pt, int32_t *mix, int n)
                 mix[b + i] += o;
             }
         } else if (cur == &ENG_CF_VA) {
+            if (kit__spectrum_wants(pt)) kit__spectrum_capture(out, CTL);
             for (i = 0; i < CTL; i++) {
                 int32_t value = out[i];
                 if (value > FM_KNEE) value = FM_KNEE + ((value - FM_KNEE) >> 2);

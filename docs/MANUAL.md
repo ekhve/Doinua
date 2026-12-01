@@ -548,15 +548,16 @@ PERFORM and press **HOME** to return to playing. On PERFORM, **SELECT** changes 
 its two controls. For WOBBLE, **K3** sets the cutoff sweep speed and **K4** sets its depth. Turn depth to zero to
 bypass the sweep. The sweep is temporary and applies to the selected track.
 
-On FMini and Juno-106 sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
+On FMini, Juno-106 and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
 its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
 
 Tap **EDIT** to open the first page available for the selected sound. Tap **EDIT** again or turn **SELECT** to
 move through its available pages. Hold **EDIT** and release to return to the first one. Basic Piano opens VOICE,
-Juno-106 opens FILTER, and FMini opens OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
+Juno-106 and VA open FILTER, and FMini opens OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
 balance. On FILTER they change cutoff, resonance, envelope amount and key tracking. The cutoff and resonance
 also appear on PERFORM FILTER. **HOME** returns to playing.
-FILTER draws the selected FMini or Juno-106 track's live spectrum before the shared delay and reverb.
+FILTER draws the selected FMini, Juno-106 or VA track's live spectrum before the shared delay and reverb. VA's
+envelope amount is bipolar. Zero leaves the cutoff unaffected by the filter envelope, and negative values invert its direction.
 
 Press **ENV** for F.ENV and again for A.ENV. The four knobs change attack, decay, sustain and release. An FMini
 preset's release follows its decay until you turn RELEASE. On that envelope, release then has its own time.

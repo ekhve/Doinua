@@ -79,6 +79,39 @@ int main(void)
     assert(audible);
     kit__eng_select(0, engine, KIT__INIT_PRESET);
     assert(!kit__eng_nactive(0));
+    kit_sound_filter_t filter, readback;
+    assert(kit_track_filter_of(0, &filter));
+    assert(filter.cutoff == 127 && filter.resonance == 0 && filter.amount == 64);
+    filter.cutoff = 3;
+    filter.resonance = 25;
+    filter.amount = 0;
+    filter.keytrack = 127;
+    assert(kit_track_filter(0, &filter));
+    assert(kit_track_filter_of(0, &readback) && !memcmp(&filter, &readback, sizeof filter));
+    assert(kit_track_spectrum_position(0, 100) > kit_track_spectrum_position(0, 0));
+    kit__eng_note_on(0, 60, 100);
+    uint32_t closed_peak = 0, open_peak = 0;
+    for (unsigned i = 0; i < 16; ++i) {
+        int32_t mix[256] = {0};
+        kit__eng_render_part(0, mix, 256);
+        for (unsigned j = 0; j < 256; ++j) {
+            uint32_t sample = mix[j] < 0 ? -mix[j] : mix[j];
+            if (sample > closed_peak) closed_peak = sample;
+        }
+    }
+    filter.cutoff = 127;
+    assert(kit_track_filter(0, &filter));
+    for (unsigned i = 0; i < 16; ++i) {
+        int32_t mix[256] = {0};
+        kit__eng_render_part(0, mix, 256);
+        for (unsigned j = 0; j < 256; ++j) {
+            uint32_t sample = mix[j] < 0 ? -mix[j] : mix[j];
+            if (sample > open_peak) open_peak = sample;
+        }
+    }
+    assert(open_peak > 2 * closed_peak && open_peak > 100);
+    kit__eng_select(0, engine, KIT__INIT_PRESET);
+    assert(kit_track_filter_of(0, &readback) && readback.cutoff == 127 && readback.amount == 64);
 
     kit__eng_select(0, engine, 1);
     kit__eng_select(1, engine, 2);

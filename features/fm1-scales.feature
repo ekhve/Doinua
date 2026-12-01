@@ -1696,6 +1696,14 @@ Feature: INIT sound presets (D-150)
     When I choose Init VA and play C4
     Then the VA starting patch is audible and in tune
 
+  @D-150 @ST-46 @UC-07 @auto
+  Scenario: Init VA opens the native filter
+    Given Init VA selected on MELODY
+    When I open Sound Edit
+    Then FILTER shows the VA cutoff, resonance, envelope amount and key tracking
+    When I lower cutoff while holding C4
+    Then the held note becomes quieter
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

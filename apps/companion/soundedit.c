@@ -38,6 +38,7 @@ static unsigned sed_pages(void)
     switch (kit_track_engine(track)) {
     case KIT_ENGINE_FMINI: return (1u << SED_NPAGES) - 1u;
     case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_AENV);
+    case KIT_ENGINE_CF_VA: return 1u << SED_FILTER;
     default: return sed_voice_supported() ? 1u << SED_VOICE : 0;
     }
 }
@@ -155,7 +156,7 @@ static void sound_edit_frame(uint32_t now)
     sed_update_motion(now, visible && (engine == KIT_ENGINE_FMINI ||
                       (engine == KIT_ENGINE_JUNO && sed_page == SED_AENV)));
     input = visible && sed_page == SED_FILTER &&
-            (engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO) ? track : -1;
+            (engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO || engine == KIT_ENGINE_CF_VA) ? track : -1;
     if (input != sed_spectrum_track) {
         sed_spectrum_track = input;
         kit_track_spectrum(input);
@@ -593,6 +594,12 @@ static void sound_edit_draw(void)
         else if (sed_page == SED_OSC && i < 2) cat(value, sed_waves[i ? osc.wave2 : osc.wave1]);
         else if (sed_page == SED_OSC && i == 2) cat(cat_int(value, osc.detune), " ct");
         else if (envelope && i != KIT_ENV_SUSTAIN) sed_time_text(value, times[i]);
+        else if (sed_page == SED_FILTER && i == 2 && kit_track_engine(track) == KIT_ENGINE_CF_VA) {
+            int amount = (int)filter.amount - 64;
+            int percent = amount * 100 / (amount < 0 ? 64 : 63);
+            char *out = percent > 0 ? cat(value, "+") : value;
+            cat(cat_int(out, percent), "%");
+        }
         else if (sed_page == SED_LFO && i == 0) {
             int hz = kit_track_lfo_centihz(track, lfo.rate);
             char *out = cat(cat_int(value, hz / 100), ".");

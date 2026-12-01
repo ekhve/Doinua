@@ -12,7 +12,7 @@ static int preset_voice_supported(int engine)
     return engine >= 0 && engine <= KIT_ENGINE_FMINI && engine != KIT_ENGINE_DRUMS;
 }
 
-static int preset_native_filter(int engine)
+static int preset_has_filter_and_envelope(int engine)
 {
     return engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO;
 }
@@ -52,7 +52,8 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
     *view = (preset_patch_view_t){0};
     view->fx = preset_patch_take(&p, end, PRESET_TRACK_FX_BYTES);
     if (!preset_patch_range(view->fx, PRESET_TRACK_FX_BYTES, 127)) return 0;
-    if (preset_native_filter(engine)) {
+    /* Earlier VA records ended after track FX. They recall the original filter. */
+    if (preset_has_filter_and_envelope(engine) || (engine == KIT_ENGINE_CF_VA && p != end)) {
         view->filter = preset_patch_take(&p, end, 4);
         if (!preset_patch_range(view->filter, 4, 127)) return 0;
     }
@@ -73,7 +74,7 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         view->osc = preset_patch_take(&p, end, view->osc_len);
         if (!view->osc || !preset_osc_walk(-1, view->osc, view->osc_len)) return 0;
     }
-    if (preset_native_filter(engine)) {
+    if (preset_has_filter_and_envelope(engine)) {
         if (p == end) return 0;
         view->env_len = 1 + preset_mask_bytes(*p);
         view->env = preset_patch_take(&p, end, view->env_len);
@@ -96,7 +97,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
     for (i = 0; i < 4; ++i) *p++ = kit_track_send_of(t, i);
     kit_track_dirt_of(t, &dirt);
     *p++ = dirt.crush; *p++ = dirt.tone; *p++ = dirt.mix;
-    if (preset_native_filter(engine)) {
+    if (preset_has_filter_and_envelope(engine) || engine == KIT_ENGINE_CF_VA) {
         kit_sound_filter_t filter;
         if (!kit_track_filter_of(t, &filter)) return 0;
         *p++ = filter.cutoff; *p++ = filter.resonance; *p++ = filter.amount; *p++ = filter.keytrack;
@@ -117,7 +118,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         if (!n) return 0;
         p += n;
     }
-    if (preset_native_filter(engine)) {
+    if (preset_has_filter_and_envelope(engine)) {
         n = preset_env_capture(t, sed_env_edits[t], p);
         if (!n) return 0;
         p += n;
