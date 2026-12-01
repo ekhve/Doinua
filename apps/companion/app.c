@@ -922,7 +922,7 @@ static void role_set(int t, int r)              /* a track takes a template: its
     settings_save();
 }
 
-#define STARTUP_MS 650u
+#define STARTUP_MS 1500u
 static int startup_visible;
 static uint32_t startup_at;
 

@@ -1,12 +1,34 @@
 {
   "scenario": "Startup shows the Doinua artwork and proceeds to the first page",
-  "name": "companion, issue #5: firmware startup artwork and version followed by the playing page",
+  "name": "companion: Doinua artwork and version stay visible for 1.5 seconds before the playing page",
   "app": "companion",
-  "ms": 1300,
+  "ms": 2600,
   "keys": "",
-  "note": "The approved reference covers the artwork and wordmark. The changing Git revision is compared across the complete host and firmware frames.",
+  "note": "The approved reference covers the artwork and wordmark. The changing Git revision is compared across the complete host and firmware frames. The final frame allows for device boot time before the splash timer starts.",
   "checks": [
-    {"type": "screen", "at": 520, "volatile_rect": [45, 184, 150, 18]},
-    {"type": "screen", "at": 1160}
+    {
+      "type": "screen",
+      "at": 520,
+      "volatile_rect": [
+        45,
+        184,
+        150,
+        18
+      ]
+    },
+    {
+      "type": "screen",
+      "at": 1450,
+      "volatile_rect": [
+        45,
+        184,
+        150,
+        18
+      ]
+    },
+    {
+      "type": "screen",
+      "at": 2350
+    }
   ]
 }
