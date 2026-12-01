@@ -2,11 +2,25 @@
 
 This repository is built as a software factory. You write code; the gates decide whether it works.
 
-## Before you call anything done
+## Prototype checks and final gates
 
-Run `factory/check.sh` and report the result as it is. It runs the build, the music oracle, the
-safety gate and every scenario on the host simulator and the emulated firmware. If the toolchain or
-emulator is missing, run `tools/setup.sh` first.
+- **Small GUI or app-logic changes:** Start with a build and the focused host scenario or unit check
+  for the change. For screen changes, capture the affected frames in fm1-emu early and compare them
+  with the lab and existing references. Batch related frames for owner review. Keep iterating with
+  these focused checks and record what passed on the PR.
+- **REC example:** For a change to the REC/PLAY controls, replay REC arming without starting
+  transport, PLAY starting or cancelling count-in, and stopped grid edits. Include affected
+  neighboring behavior such as playback without REC. Use a focused emulator replay when needed to
+  check button timing and the record transition.
+- **Performance and journeys:** Measure performance when the change affects the audio render path,
+  voices, FX, input scanning, transport timing or other real-time work. Use longer journeys for
+  cross-feature recording and playback, stability work, and release validation. A change to button
+  routing alone can use the focused checks above during iteration.
+- **Merge and flashable handoff:** Run the applicable final checks on the candidate once the focused
+  results are ready. The current merge gate is `factory/check.sh` locally and green CI on the PR
+  head, plus any required owner approval. Full Factory includes the build, oracle, safety, CPU
+  and scenario checks. Complete the release checklist in `DONE.md` before release. If the local
+  toolchain or emulator is missing, use `tools/setup.sh`.
 
 ## Rules
 

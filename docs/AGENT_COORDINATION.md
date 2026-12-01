@@ -19,3 +19,5 @@ checklist. Mark that review as self-review. The normal tests, documentation, and
 
 At handoff, record the branch and exact commit, completed and pending checks, relevant approvals, and the next
 action or blocker on the PR. A reviewer checks the new head again when a fix changes the reviewed behavior.
+Use the [prototype check guidance](../CLAUDE.md#prototype-checks-and-final-gates) to choose focused
+checks during development and identify the final gates for the candidate.
