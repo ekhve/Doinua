@@ -756,7 +756,6 @@ static void render_part(int pt, int32_t *mix, int n)
             voice_t *v = &t->v[k];
             vmod_t m;
             int32_t a;
-            uint32_t base;
             if (!v->active)
                 continue;
             if (cur->ownenv && cur->done && cur->done(t, v)) {
@@ -777,14 +776,12 @@ static void render_part(int pt, int32_t *mix, int n)
                 int32_t d = (v->pitch16 << GQ) - v->pitch_cur, s = v->gstep ? v->gstep : 2047 << GQ;
                 v->pitch_cur = d > s ? v->pitch_cur + s : d < -s ? v->pitch_cur - s : v->pitch16 << GQ;
             }
-            base = pitch_inc((uint32_t)clamp((v->pitch_cur >> GQ) + pb, 0, 2047));
             memset(&m, 0, sizeof m);
             m.pitch16 = (v->pitch_cur >> GQ) + pb;
             if (x && (lfo_pitch || x->mod[0] || x->mod[2])) {    /* LFO -> pitch, contour -> pitch */
                 m.pitch16 = clamp(m.pitch16 + lfo_pitch + ((lfo * x->mod[0] * 3) >> 15) + ((a * x->mod[2] * 3) >> 15), 0, 2047);
-                base = pitch_inc((uint32_t)m.pitch16);
             }
-            m.inc = base;
+            m.inc = pitch_inc((uint32_t)clamp(m.pitch16, 0, 2047));
             m.amp0 = P->last_amp[k];
             m.amp1 = a;
             m.envq15 = cur->ownenv ? 0 : a;
