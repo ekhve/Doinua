@@ -1351,7 +1351,13 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
         {
             const int32_t *rs = rev_in;
             int sent = 0;
-            for (j = 0; j < KIT_BLOCK && !sent; j++) sent = rs[j] != 0;
+            /* Check groups of four in the 32-sample block to keep the empty-send scan cheap. */
+            for (j = 0; j < KIT_BLOCK; j += 4) {
+                if (rs[j] | rs[j + 1] | rs[j + 2] | rs[j + 3]) {
+                    sent = 1;
+                    break;
+                }
+            }
             if (sent && !rv_sent && !rv_level) rv_clear();     /* from silence, not an old tail */
             if (sent || (rv_sent && rv_tail)) {
                 rv_block(mix, rs);
