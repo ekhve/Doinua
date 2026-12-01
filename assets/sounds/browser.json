@@ -1465,6 +1465,13 @@
    "preset": "Init Juno"
   },
   {
+   "group": "Init",
+   "name": "Init Basic",
+   "from": "Doinua",
+   "engine": "Basic",
+   "preset": "Init Basic"
+  },
+  {
    "group": "Drums",
    "name": "USER",
    "from": "Ours",

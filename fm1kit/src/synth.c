@@ -208,10 +208,11 @@ int kit_preset_count(int e)
 }
 int kit_init_preset(int e)
 {
-    return e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO ? KIT__INIT_PRESET : -1;
+    return e == KIT_ENGINE_BASIC || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO ? KIT__INIT_PRESET : -1;
 }
 const char *kit_preset_name(int e, int p)
 {
+    if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) return "Init Basic";
     return e == KIT_ENGINE_BASIC ? kit_instrument_name(p) : e == KIT_ENGINE_DRUMS ? kit_drum_kit_name(p)
          : kit__eng_preset_name(eng_of(e), p);
 }
@@ -282,6 +283,10 @@ static void track_sound(int t, int e, int p, int shared_fx)
     tr_engine[t] = e;
     tr_preset[t] = p;
     kit__unlock(k);
+    if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) {
+        kit_track_voice(t, KIT_VMODE_POLY, 0, KIT_SLIDE_ALWAYS);
+        kit_track_bend_range(t, 2);
+    }
     sound_fx(t, shared_fx);
 }
 void kit_track_sound(int t, int e, int p) { track_sound(t, e, p, 1); }
@@ -961,7 +966,7 @@ void kit_track_note_on(int t, int note, int vel)
         v->stage = 2;
     } else {
         v->drum = 0;
-        v->inst = (uint8_t)tr_preset[t];
+        v->inst = tr_preset[t] == KIT__INIT_PRESET ? KIT_INST_SINE : (uint8_t)tr_preset[t];
         v->inc = KIT_NOTE_INC[note];
         v->curq = (from >= 0 ? from : note) << 12;     /* API 27: it glides from there */
         v->gstep = from >= 0 ? gstep_of((note << 12) - v->curq, tr_glide[t]) : 0;
