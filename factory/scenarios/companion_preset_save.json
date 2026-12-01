@@ -3,7 +3,7 @@
   "name": "companion: name, save and recall a preset from the Sound Browser",
   "app": "companion",
   "ms": 12700,
-  "keys": "900:e1:+2,1000:e6:+1,1230:e6:+21,3600:EDIT,3670:EDIT^,3800:e4:+2,4000:SAVE,4070:SAVE^,4300:e0:+1,4600:SAVE,4670:SAVE^,4900:e2:+1,5200:SAVE,5270:SAVE^,8500:SAVE,8570:SAVE^,8950:HOME,9020:HOME^,9500:e6:+1,9800:e2:-1",
+  "keys": "900:e1:+2,1000:e6:+1,1230:e6:+21,3600:EDIT,3670:EDIT^,3800:e4:+2,4000:SAVE,4070:SAVE^,4300:e0:+1,4600:SAVE,4670:SAVE^,4900:e2:+1,5200:SAVE,5270:SAVE^,8500:SAVE,8570:SAVE^,8950:HOME,9020:HOME^,9500:e6:+1,9800:e2:-1,12100:EDIT,12170:EDIT^",
   "checks": [
     {
       "type": "screen",
