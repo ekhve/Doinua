@@ -1384,6 +1384,14 @@ Feature: FM-106's Juno-106 engine (ST-71b)
     Then it sounds below the mix's clip and ends after its release, and six notes on Synth Pad sound five voices
 
 Feature: The Sound Browser (ST-68)
+  @ST-46 @UC-07 @auto
+  Scenario: Factory preset labels use title case
+    Given the MELODY track on PLAY
+    When I choose a factory FMini sound in PRESETS
+    Then the Sound Browser shows its preset label in title case beneath the uppercase group
+    When I open Sound Edit
+    Then the header uses the same capitalization convention
+
   @D-087 @ST-68 @auto
   Scenario: PRESETS opens the sound list on the track's group, K1 jumps a group while it shows, and it closes 2 s after
     Given the CHORDS track on PLAY

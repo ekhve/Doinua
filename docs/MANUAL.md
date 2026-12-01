@@ -519,6 +519,9 @@ sound: the list stays open while a key is held, and closes by itself 2 seconds a
 press HOME). The list holds the sounds you picked in the audition, as their engines arrive: now FMini's 66, the Juno-106's 28
 (FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine VA sounds and five of ours. The DRUMS track's PRESETS still chooses its kit.
 
+The browser shows group names in uppercase and factory preset names in title case. Acronyms such as VA, FM and ARP
+stay uppercase. USER names appear as saved.
+
 ### Starting a sound from scratch
 
 Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini**,
