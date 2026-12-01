@@ -791,17 +791,18 @@ static void render_part(int pt, int32_t *mix, int n)
                 int32_t d = (v->pitch16 << GQ) - v->pitch_cur, s = v->gstep ? v->gstep : 2047 << GQ;
                 v->pitch_cur = d > s ? v->pitch_cur + s : d < -s ? v->pitch_cur - s : v->pitch16 << GQ;
             }
-            memset(&m, 0, sizeof m);
             m.pitch16 = (v->pitch_cur >> GQ) + pb;
             if (x && (lfo_pitch || x->mod[0] || x->mod[2])) {    /* LFO -> pitch, contour -> pitch */
                 m.pitch16 = clamp(m.pitch16 + lfo_pitch + ((lfo * x->mod[0] * 3) >> 15) + ((a * x->mod[2] * 3) >> 15), 0, 2047);
             }
-            m.inc = pitch_inc((uint32_t)clamp(m.pitch16, 0, 2047));
+            /* FMini derives each oscillator's increment from pitch16 and its own tuning. */
+            m.inc = x ? 0 : pitch_inc((uint32_t)clamp(m.pitch16, 0, 2047));
             m.amp0 = P->last_amp[k];
             m.amp1 = a;
             m.envq15 = cur->ownenv ? 0 : a;
             m.cutoff = lfo_cutoff;
             m.shape = 64 << 8;
+            m.fine = 0;
             P->last_amp[k] = a;
             cur->render(t, v, out, CTL, &m);
         }
