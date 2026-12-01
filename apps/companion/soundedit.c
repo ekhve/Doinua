@@ -510,8 +510,14 @@ static void sound_edit_draw(void)
     sb_fit(title, preset, 220 - kit_text_width(page, KIT_FONT_XSMALL), KIT_FONT_SMALL);
     kit_text(6, 4, title, KIT_FONT_SMALL, KIT_ALIGN_LEFT, FX_INK);
     kit_text(234, 7, page, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, color);
-    for (i = 0; i < 7; i++) {
-        int start = 6 + (228 * i) / 7, end = 6 + (228 * (i + 1)) / 7;
+    unsigned pages = sed_pages();
+    int count = 0, index = 0;
+    for (i = 0; i < SED_NPAGES; i++)
+        if (pages & (1u << i)) count++;
+    for (i = 0; i < SED_NPAGES; i++) {
+        if (!(pages & (1u << i))) continue;
+        int start = 6 + (228 * index) / count;
+        int end = 6 + (228 * ++index) / count;
         kit_rect(start, 25, end - start - 4, 3, i == sed_page ? color : FX_GRID);
     }
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
