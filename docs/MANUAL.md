@@ -521,9 +521,9 @@ press HOME). The list holds the sounds you picked in the audition, as their engi
 
 ### Starting a sound from scratch
 
-Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini** or
-**Init Juno**, then press **HOME** to close the browser and **EDIT** to shape the sound. Each starts with a
-single saw oscillator and an open filter. The available controls follow the engine. Reselect the INIT sound
+Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini**,
+**Init Juno**, **Init Basic**, or **Init VA**, then press **HOME** to close the browser and **EDIT** to shape the sound.
+Mini, Juno, and VA start with a single saw and an open filter. Basic starts with a sine. The available controls follow the engine. Reselect the INIT sound
 after switching to another sound to get its initial settings back.
 
 ### Saving an edited preset

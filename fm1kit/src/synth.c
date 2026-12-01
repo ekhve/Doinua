@@ -209,7 +209,8 @@ int kit_preset_count(int e)
 }
 int kit_init_preset(int e)
 {
-    return e == KIT_ENGINE_BASIC || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO ? KIT__INIT_PRESET : -1;
+    return e == KIT_ENGINE_BASIC || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA
+        ? KIT__INIT_PRESET : -1;
 }
 const char *kit_preset_name(int e, int p)
 {

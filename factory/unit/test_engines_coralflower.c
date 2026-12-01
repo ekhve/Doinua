@@ -23,13 +23,20 @@ int main(void)
     assert(kit__eng_npresets(engine) == sizeof sends / sizeof sends[0]);
     assert(kit__eng_preset_mono(engine, 0));
     unsigned displayed = 0;
+    unsigned init_displayed = 0;
     for (unsigned i = 0; i < SB_NALL; ++i) {
         const sb_entry_t *entry = &SB_ALL[i];
         if (strcmp(SB_ENGINE[entry->engine], kit__eng_name(engine))) continue;
+        if (entry->group == SB_INIT) {
+            assert(!strcmp(entry->preset, kit__eng_preset_name(engine, KIT__INIT_PRESET)));
+            ++init_displayed;
+            continue;
+        }
         assert(!strcmp(entry->preset, kit__eng_preset_name(engine, displayed)));
         ++displayed;
     }
     assert(displayed == sizeof sends / sizeof sends[0]);
+    assert(init_displayed == 1);
 
     for (unsigned preset = 0; preset < displayed; ++preset) {
         assert(!!kit__eng_preset_mono(engine, preset) == (preset == 0));
@@ -57,6 +64,21 @@ int main(void)
         }
         assert(!kit__eng_nactive(0));
     }
+
+    kit__eng_select(0, engine, KIT__INIT_PRESET);
+    uint8_t init_sends[4], bus[12];
+    kit__eng_fx(0, init_sends, bus);
+    assert(!memcmp(init_sends, (uint8_t[4]){0}, sizeof init_sends));
+    kit__eng_note_on(0, 60, 100);
+    kit__eng_note_on(0, 67, 100);
+    int32_t init_mix[256] = {0};
+    kit__eng_render_part(0, init_mix, 256);
+    assert(kit__eng_has(0, 60) && kit__eng_has(0, 67));
+    int audible = 0;
+    for (unsigned i = 0; i < 256; ++i) audible |= init_mix[i] != 0;
+    assert(audible);
+    kit__eng_select(0, engine, KIT__INIT_PRESET);
+    assert(!kit__eng_nactive(0));
 
     kit__eng_select(0, engine, 1);
     kit__eng_select(1, engine, 2);

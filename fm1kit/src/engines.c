@@ -374,6 +374,7 @@ static const engine_t *engine_of(int i)
 static const preset_t *engine_preset(int i, int p)
 {
     if (i == ENG_I_FMINI && p == KIT__INIT_PRESET) return &fmini_init_preset;
+    if (i == ENG_I_CF_VA && p == KIT__INIT_PRESET) return &va_init_preset;
     const engine_t *engine = engine_of(i);
     return engine && p >= 0 && p < engine->npresets ? &engine->presets[p] : 0;
 }

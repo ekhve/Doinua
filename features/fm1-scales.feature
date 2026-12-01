@@ -1682,6 +1682,12 @@ Feature: INIT sound presets (D-150)
     When I choose Init Juno and open EDIT FILTER
     Then the Juno filter controls are available
 
+  @D-150 @UC-07 @auto
+  Scenario: Init VA sounds from the INIT group
+    Given the INIT group in the Sound Browser
+    When I choose Init VA and play C4
+    Then the VA starting patch is audible and in tune
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

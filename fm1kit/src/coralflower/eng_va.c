@@ -10,12 +10,16 @@ typedef struct {
 } kit_va_part_t;
 
 static kit_va_part_t kit_va[NPART] __attribute__((section(".pool")));
+static const preset_t va_init_preset = {
+    "Init VA", {127, 0, 0, 0, 64, 0, 0, 40}, {0, 64, 127, 40}, 0, 0, FX(0, 0, 0, 0), PAT(5)
+};
 
 static void kit_va_select(unsigned part_index, unsigned preset)
 {
     kit_va_part_t *state = &kit_va[part_index];
     memset(state, 0, sizeof *state);
     cf_va_preset_patch(preset, state->patch);
+    if (preset == KIT__INIT_PRESET) state->patch[VA_CUT] = 127;
 }
 
 static void kit_va_note_on(track_t *track, voice_t *voice)
