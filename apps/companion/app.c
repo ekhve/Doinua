@@ -188,7 +188,7 @@ static char *cat_int(char *d, int v)
 }
 
 /* App indices for INIT follow the entire factory catalogue, which keeps its ordering. */
-static const uint8_t INIT_ENGINES[] = {KIT_ENGINE_FMINI, KIT_ENGINE_JUNO, KIT_ENGINE_BASIC};
+static const uint8_t INIT_ENGINES[] = {KIT_ENGINE_FMINI, KIT_ENGINE_JUNO, KIT_ENGINE_BASIC, KIT_ENGINE_CF_VA};
 #define INIT_ENGINE_COUNT ((int)sizeof INIT_ENGINES)
 
 static int factory_sound_count(void)
