@@ -198,7 +198,7 @@ static int sb_name_word(char c)
     return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
 }
 
-static void sb_fit_factory(char *d, const char *s, int w, int font)
+static void sb_factory_name(char *d, const char *s)
 {
     static const char *const acronyms[] = {
         "8BIT", "ARP", "CZ", "EP", "FM", "FX", "II", "III", "LD", "LFO", "MIDI", "NES", "PD", "PWM", "SEQ", "VA"
@@ -228,6 +228,11 @@ static void sb_fit_factory(char *d, const char *s, int w, int font)
                 if (d[i] >= 'A' && d[i] <= 'Z') d[i] += 'a' - 'A';
         start = end;
     }
+}
+
+static void sb_fit_factory(char *d, const char *s, int w, int font)
+{
+    sb_factory_name(d, s);
     sb_fit(d, d, w, font);
 }
 

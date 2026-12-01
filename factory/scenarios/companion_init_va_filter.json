@@ -8,7 +8,8 @@
     {"type": "screen", "at": 2520},
     {"type": "sound", "from": 2900, "to": 3200},
     {"type": "level_ratio", "a": [2900, 3200], "b": [4000, 4300], "ratio": 0.16, "tol": 0.25},
-    {"type": "screen", "at": 4050}
+    {"type": "screen", "at": 4050},
+    {"type": "screen", "at": 5520}
   ],
   "reboot": {
     "ms": 5100,

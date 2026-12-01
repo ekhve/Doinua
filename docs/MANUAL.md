@@ -521,6 +521,7 @@ press HOME). The list holds the sounds you picked in the audition, as their engi
 
 The browser shows group names in uppercase and factory preset names in title case. Acronyms such as VA, FM and ARP
 stay uppercase. USER names appear as saved.
+Save As starts with the displayed name, including its capitalization. The name editor supports uppercase and lowercase letters.
 
 ### Starting a sound from scratch
 
