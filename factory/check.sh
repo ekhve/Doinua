@@ -34,6 +34,8 @@ echo "== usb midi (out and in, emulated USB cable)"
 for a in $APPS; do python3 "$ROOT/factory/usb_midi.py" "$a"; done
 echo "== usb audio (the FM-1 recorded over USB, emulated)"
 for a in $APPS; do python3 "$ROOT/factory/usb_audio.py" "$a"; done
+echo "== web installer (Felucca's WebMIDI installer on Doinua's package, D-138)"
+node "$ROOT/tools/webinstaller/test_installer.mjs"
 echo "== cpu (every sound, 8 voices, cycle-modelled)"
 for a in $APPS; do python3 "$ROOT/factory/cpu.py" "$a"; done
 echo "== scenarios (host simulator and emulated firmware)"

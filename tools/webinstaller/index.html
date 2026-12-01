@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua installer</title>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Doinua's web installer (D-138): Felucca's WebMIDI installer modules (web/fm1pkg.js, web/fm1ota.js, Felucca
+     a099e11, GPL-3.0-only, Leo Kuroshita / Hügelton Instruments; tools/webinstaller/VENDOR.md), this page around them.
+     tools/webinstaller/make_site.py inlines the modules and pins the package (size, SHA-256, identity). -->
+<style>
+:root { --bg: #0e1017; --fg: #e9ecf2; --mute: #8a90a2; --card: #171b25; --line: #262c3a; --acc: #ff9ecb; --ok: #3ccf7a; --bad: #ef5b5b; }
+@media (prefers-color-scheme: light) { :root { --bg: #f6f5f2; --fg: #1a1c22; --mute: #5d6270; --card: #fff; --line: #dfe1e6; --acc: #c2408a; --ok: #1f8a4c; --bad: #c0392b; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 18px; }
+h1 { margin: 0; font-size: 28px; } h2 { margin: 0 0 8px; font-size: 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.small { color: var(--mute); font-size: 14px; }
+button { font: inherit; padding: 10px 18px; border-radius: 10px; border: 0; background: var(--acc); color: #111; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+progress { width: 100%; height: 12px; }
+#status { font-weight: 600; min-height: 1.5em; }
+#status.bad { color: var(--bad); } #status.ok { color: var(--ok); }
+ol { margin: 0; padding-left: 20px; } details summary { cursor: pointer; font-weight: 600; }
+pre { white-space: pre-wrap; font-size: 12px; color: var(--mute); max-height: 200px; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Doinua installer</h1>
+    <p class="small" id="version"></p>
+  </header>
+
+  <section class="card">
+    <h2>Before you start</h2>
+    <ol>
+      <li>Use <b>Chrome</b> or <b>Edge</b> on a computer or an Android phone (Safari and Firefox have no WebMIDI).</li>
+      <li>Connect the FM-1 with a USB cable, switch it on, and close other music apps.</li>
+      <li>Keep the battery charged and the cable in until it says <b>Done</b>.</li>
+      <li>Songs and kits made on the FM-1 are not kept when you change firmware.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Install Doinua</h2>
+    <p><button id="go" disabled>Install Doinua</button></p>
+    <progress id="bar" max="100" value="0"></progress>
+    <p id="status"></p>
+    <p class="small">If it stops half way, plug the cable in again and press Install again: the FM-1 waits in update mode until it is done. Holding OCT− and OCT+ for 5 s while switching on also opens update mode.</p>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Return to the official firmware (V15 or V16)</summary>
+      <p class="small">Download it from <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">M-VAVE</a> and pick the unmodified <b>FM-1.fwsc</b>. It is checked here, in this browser; nothing is uploaded.</p>
+      <p><input id="stock-file" type="file" accept=".fwsc"></p>
+      <p><button id="stock-go" disabled>Install the official firmware</button></p>
+    </details>
+  </section>
+
+  <details class="card"><summary>What it did</summary><pre id="log"></pre></details>
+
+  <p class="small">The update protocol is Felucca's web installer (GPL-3.0, Leo Kuroshita / Hügelton Instruments), after felucca-bsp's <code>fm1_install.py</code>. Doinua is GPL-3.0. M-VAVE and FM-1 are trademarks of their owners.</p>
+</main>
+
+<script type="module">
+/* %%MODULES%% */
+
+const META = /* %%META%% */ null;
+const $ = (id) => document.getElementById(id);
+const log = (t) => { $("log").textContent += t + "\n"; };
+const say = (t, kind = "") => { $("status").textContent = t; $("status").className = kind; };
+const MSG = {
+  notfound: "No FM-1 found. Is it on, connected by USB, and no other app using it?",
+  model: "This is not an FM-1 that this package is for.",
+  stopped: "The FM-1 stopped answering. Plug it in again and press Install again.",
+  lost: "The connection was lost. Plug the cable in again and press Install again.",
+  noloader: "The update mode did not start. Plug the cable in again and press Install again.",
+  noreturn: "Installed, but the FM-1 did not restart by itself: switch it off and on.",
+  mismatch: "The FM-1 restarted with another firmware: ",
+  badreq: "The FM-1 asked for something outside the package. Nothing more was sent.",
+};
+const STEP = { start: "Starting…", verify: "The FM-1 checks the package…", loader: "Update mode…", write: "Writing… keep the cable in", reboot: "Restarting…", done: "Done" };
+
+let pkgImage = null, stock = null, busy = false;
+const lock = (on) => { busy = on; $("go").disabled = on || !pkgImage; $("stock-go").disabled = on || !stock; $("stock-file").disabled = on; };
+window.addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+
+/* the package served with this page, as make_site pinned it: size, SHA-256 and identity, checked before any write */
+async function loadPackage() {
+  const r = await fetch(META.pkg);
+  if (!r.ok) throw new Error(`${META.pkg}: HTTP ${r.status}`);
+  const b = new Uint8Array(await r.arrayBuffer());
+  if (b.length !== META.size || await sha256hex(b) !== META.sha256 || productOf(b) !== META.product)
+    throw new Error("the package is not the one this page was made for");
+  return logicalImage(b);
+}
+
+async function run(image, product) {
+  let midi;
+  try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (e) { say("MIDI was not allowed. Allow MIDI for this site (the address bar) and try again.", "bad"); return; }
+  const up = new Updater(midi, log);
+  let writes = 1;
+  const step = (k, n) => {
+    log(`${k} ${n ?? ""}`);
+    if (STEP[k]) say(STEP[k], k === "done" ? "ok" : "");
+    if (k === "verify") $("bar").value = Math.min(n, 74) / 4;
+    if (k === "write") { writes = Math.max(writes, n); $("bar").value = 20 + 79 * n / Math.max(n, Math.ceil(image.length / 512) * 2); }
+    if (k === "done") $("bar").value = 100;
+  };
+  try {
+    const ota = await up.find((id) => /^ota-/i.test(id.model));
+    if (ota) { ota.link.close(); say((await up.resume(image, step, product)) ? "Done" : MSG.stopped, "ok"); }
+    else await up.install(image, product, step);
+  } catch (e) {
+    say(e && e.code && MSG[e.code] ? MSG[e.code] + (e.detail || "") : "Error: " + (e && e.message), "bad");
+    log(String(e && e.stack || e));
+  }
+}
+
+(async () => {
+  if (!navigator.requestMIDIAccess) { say("This browser has no WebMIDI: use Chrome or Edge.", "bad"); return; }
+  try {
+    pkgImage = await loadPackage();
+    $("version").textContent = `Doinua ${META.version} · ${META.product}`;
+    lock(false);
+  } catch (e) { say("Could not load the firmware: " + e.message, "bad"); }
+})();
+
+$("go").addEventListener("click", async () => {
+  if (busy || !pkgImage) return;
+  lock(true);
+  await run(pkgImage, META.product);
+  lock(false);
+});
+
+$("stock-file").addEventListener("change", async () => {
+  stock = null; lock(false);
+  const f = $("stock-file").files[0];
+  if (!f) return;
+  try {
+    if (!STOCK_SIZES.includes(f.size)) throw new Error("Pick the unmodified official FM-1.fwsc (V15 or V16).");
+    stock = await validateStockPackage(new Uint8Array(await f.arrayBuffer()));
+    say(`Official ${stock.version}: ready`, "ok");
+  } catch (e) { say(e.message, "bad"); }
+  lock(false);
+});
+
+$("stock-go").addEventListener("click", async () => {
+  if (busy || !stock) return;
+  if (!confirm("Install the official firmware? Doinua and what you made on it will be gone.")) return;
+  lock(true);
+  await run(stock.image, stock.product);
+  lock(false);
+});
+</script>
+</body>
+</html>
