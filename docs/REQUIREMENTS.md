@@ -541,6 +541,7 @@ implement all sounds".)
 | R-524 | When Init VA is selected from the INIT group, the companion app shall load the VA starting patch. | D-150, UC-07 | A | Draft | Init VA sounds from the INIT group |
 | R-525 | While a factory preset label is visible in the Sound Browser or Sound Edit, the companion app shall display it in title case with established acronyms capitalized. | ST-46, UC-07 | A | Draft | Factory preset labels use title case |
 | R-526 | While FILTER is open for a VA preset, when a filter knob is turned, the companion app shall edit that knob's native VA parameter. | ST-46, UC-07 | A | Draft | Init VA opens the native filter |
+| R-527 | While A.ENV or F.ENV is open for a VA preset, when a knob is turned, the companion app shall adjust the corresponding native envelope stage. | ST-46, UC-07 | A | Draft | Init VA has independent amplifier and filter envelopes |
 
 **The Sound Browser (ST-68)** (D-087; drafts for the owner, from the Sound Browser Lab approved on 2026-11-21.)
 

@@ -74,7 +74,8 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         view->osc = preset_patch_take(&p, end, view->osc_len);
         if (!view->osc || !preset_osc_walk(-1, view->osc, view->osc_len)) return 0;
     }
-    if (preset_has_filter_and_envelope(engine)) {
+    /* Earlier VA records may end after FX or filter. */
+    if (preset_has_filter_and_envelope(engine) || (engine == KIT_ENGINE_CF_VA && p != end)) {
         if (p == end) return 0;
         view->env_len = 1 + preset_mask_bytes(*p);
         view->env = preset_patch_take(&p, end, view->env_len);
@@ -118,7 +119,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         if (!n) return 0;
         p += n;
     }
-    if (preset_has_filter_and_envelope(engine)) {
+    if (preset_has_filter_and_envelope(engine) || engine == KIT_ENGINE_CF_VA) {
         n = preset_env_capture(t, sed_env_edits[t], p);
         if (!n) return 0;
         p += n;

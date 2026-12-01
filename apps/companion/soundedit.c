@@ -38,7 +38,7 @@ static unsigned sed_pages(void)
     switch (kit_track_engine(track)) {
     case KIT_ENGINE_FMINI: return (1u << SED_NPAGES) - 1u;
     case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_AENV);
-    case KIT_ENGINE_CF_VA: return 1u << SED_FILTER;
+    case KIT_ENGINE_CF_VA: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV);
     default: return sed_voice_supported() ? 1u << SED_VOICE : 0;
     }
 }

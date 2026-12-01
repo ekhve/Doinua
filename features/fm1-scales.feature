@@ -1704,6 +1704,14 @@ Feature: INIT sound presets (D-150)
     When I lower cutoff while holding C4
     Then the held note becomes quieter
 
+  @D-150 @ST-46 @UC-07 @auto
+  Scenario: Init VA has independent amplifier and filter envelopes
+    Given Init VA selected on MELODY
+    When I open F.ENV and adjust its attack
+    Then its attack changes on the filter envelope page
+    When I open A.ENV and reduce its sustain while holding C4
+    Then the held note becomes quieter
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

@@ -563,6 +563,8 @@ Press **ENV** for F.ENV and again for A.ENV. The four knobs change attack, decay
 preset's release follows its decay until you turn RELEASE. On that envelope, release then has its own time.
 On a Juno-106 sound, **ENV** opens one **SHARED ADSR** page for the filter and amplifier. The preset's VCA
 mode determines whether the amp follows this envelope or the key gate.
+VA has separate **F.ENV** and **A.ENV** pages for its filter and amplifier contours. The four knobs edit ADSR
+without changing the original preset's hold stage.
 
 On VOICE, choose POLY, MONO or LEGATO, then set the glide time, when it slides, and the pitch-bend range. Bend defaults
 to two semitones. Changing the mode releases the track's currently sounding notes. VOICE is available for Basic, the

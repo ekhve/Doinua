@@ -112,6 +112,22 @@ int main(void)
     assert(open_peak > 2 * closed_peak && open_peak > 100);
     kit__eng_select(0, engine, KIT__INIT_PRESET);
     assert(kit_track_filter_of(0, &readback) && readback.cutoff == 127 && readback.amount == 64);
+    uint8_t amp[4], contour[4];
+    assert(kit_track_envelope_of(0, KIT_ENV_AMP, amp) && amp[KIT_ENV_SUSTAIN] == 127);
+    assert(kit_track_envelope_of(0, KIT_ENV_FILTER, contour) && contour[KIT_ENV_SUSTAIN] == 0);
+    for (int control = 0; control <= KIT_ENV_RELEASE; ++control) {
+        assert(kit_track_envelope(0, KIT_ENV_FILTER, control, 33 + control));
+        assert(kit_track_envelope(0, KIT_ENV_AMP, control, 63 + control));
+    }
+    assert(kit_track_envelope_of(0, KIT_ENV_AMP, amp));
+    assert(kit_track_envelope_of(0, KIT_ENV_FILTER, contour));
+    for (int control = 0; control <= KIT_ENV_RELEASE; ++control) {
+        assert(amp[control] == 63 + control);
+        assert(contour[control] == 33 + control);
+    }
+    assert(kit_track_envelope_stage_ms(0, KIT_ENV_ATTACK, 127) > kit_track_envelope_stage_ms(0, KIT_ENV_ATTACK, 0));
+    kit__eng_select(0, engine, KIT__INIT_PRESET);
+    assert(kit_track_envelope_of(0, KIT_ENV_AMP, amp) && amp[KIT_ENV_SUSTAIN] == 127);
 
     kit__eng_select(0, engine, 1);
     kit__eng_select(1, engine, 2);
