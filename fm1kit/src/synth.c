@@ -44,6 +44,7 @@ static uint32_t ages;
 static int32_t attack_step[KIT_NINSTS];
 static volatile int tr_engine[KIT_NTRACKS] = { KIT_ENGINE_BASIC, KIT_ENGINE_BASIC, KIT_ENGINE_BASIC, KIT_ENGINE_DRUMS };
 static volatile int tr_preset[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST_PIANO, 0 };
+static uint8_t tr_inst[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST_PIANO, 0 };
 
 /* the drum kits: drums.c (API 23, D-053); each drums track's pads: which kit's sound, tuned, its decay (x/64) */
 static struct { int8_t kit, src, tune; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_DRUM_PADS];
@@ -282,6 +283,8 @@ static void track_sound(int t, int e, int p, int shared_fx)
         tr_vmode[t] = (uint8_t)(kit__eng_preset_mono(eng_of(e), p) ? KIT_VMODE_MONO : KIT_VMODE_POLY);
     tr_engine[t] = e;
     tr_preset[t] = p;
+    if (e == KIT_ENGINE_BASIC)
+        tr_inst[t] = p == KIT__INIT_PRESET ? KIT_INST_SINE : (uint8_t)p;
     kit__unlock(k);
     if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) {
         kit_track_voice(t, KIT_VMODE_POLY, 0, KIT_SLIDE_ALWAYS);
@@ -966,7 +969,7 @@ void kit_track_note_on(int t, int note, int vel)
         v->stage = 2;
     } else {
         v->drum = 0;
-        v->inst = tr_preset[t] == KIT__INIT_PRESET ? KIT_INST_SINE : (uint8_t)tr_preset[t];
+        v->inst = tr_inst[t];
         v->inc = KIT_NOTE_INC[note];
         v->curq = (from >= 0 ? from : note) << 12;     /* API 27: it glides from there */
         v->gstep = from >= 0 ? gstep_of((note << 12) - v->curq, tr_glide[t]) : 0;
