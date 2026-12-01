@@ -274,14 +274,18 @@ static void jn_render(int t, int32_t *mix, int n)
     } else
         jn_quiet[t] = 0;
     any = 0;
-    for (i = 0; i < (uint32_t)n; i++) g_mix0[i] = 0;
     for (vi = 0; vi < FM106_NUM_VOICES; vi++) {  /* each voice at its velocity */
         fm106_voice_t *v = &e->voice[vi];
         int32_t vel;
         if (!jn_sounding(v)) { v->vca_slew = 0; continue; }
         fm106_render_voice_ex(e, vi, jn_tmp, (uint32_t)n, 0);
         vel = v->vel ? v->vel : 100;
-        for (i = 0; i < (uint32_t)n; i++) g_mix0[i] += (jn_tmp[i] >> 7) * vel;
+        if (any) {
+            for (i = 0; i < (uint32_t)n; i++) g_mix0[i] += (jn_tmp[i] >> 7) * vel;
+        } else {
+            /* The first voice initializes the mix. The post stage uses zero when no voice sounds. */
+            for (i = 0; i < (uint32_t)n; i++) g_mix0[i] = (jn_tmp[i] >> 7) * vel;
+        }
         any = 1;
     }
     vca_scale = (float)FM106_VCA_LAW[e->vca_level > 127u ? 127u : e->vca_level] * (1.0f / 4096.0f);
