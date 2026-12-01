@@ -53,6 +53,8 @@ This repository is built as a software factory. You write code; the gates decide
 
 ## How work is organised
 
+Claude and Codex record a [retrospective](docs/AGENT_COORDINATION.md#retrospectives) on completed work.
+
 The way of working (agreed with the owner, 2026-11-08) is in `docs/WAY_OF_WORKING.md`: concepts and mock-ups explore;
 stories (`docs/STORIES.md`), use cases (`docs/USE_CASES.md`), approved Gherkin scenarios and EARS rules are what is
 agreed; `DONE.md` holds the increment and release checklists.

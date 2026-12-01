@@ -21,3 +21,22 @@ At handoff, record the branch and exact commit, completed and pending checks, re
 action or blocker on the PR. A reviewer checks the new head again when a fix changes the reviewed behavior.
 Use the [prototype check guidance](../CLAUDE.md#prototype-checks-and-final-gates) to choose focused
 checks during development and identify the final gates for the candidate.
+
+## Retrospectives
+
+The implementer (Claude or Codex) posts a short retrospective on each merged PR. The reviewer
+can add their perspective. For a story spanning several PRs, summarize story cycle time once on
+the story issue after the last required PR merges. Apply this to open PRs as they finish.
+
+- **Cycle time:** First commit to merge for the PR. First recorded claim to last required merge
+  for the story. Use linked GitHub timestamps where available and mark missing times as unknown.
+- **Bottlenecks:** Record material time in CI queue and execution, review or owner approval,
+  and dependency waits. Count full Factory reruns and note why. Include time to first useful
+  failure when it explains a delay. Waits can overlap, so avoid adding them as if they were
+  distinct. Track the artifact handoff and physical FM-1 validation separately from merge time.
+- **Lessons:** Name one thing to repeat, the main bottleneck, and one concrete improvement to
+  try or keep. Link the evidence where available.
+
+After the next five completed PRs, review the notes together. Propose shared factory rules for
+recurring findings and check whether experiments improved the next comparable change. Follow the
+existing owner decision process for changes to gates and approvals.
