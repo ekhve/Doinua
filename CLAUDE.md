@@ -12,6 +12,12 @@ This repository is built as a software factory. You write code; the gates decide
   transport, PLAY starting or cancelling count-in, and stopped grid edits. Include affected
   neighboring behavior such as playback without REC. Use a focused emulator replay when needed to
   check button timing and the record transition.
+- **A preset on an existing engine:** For sounds such as Basic Bass or Clean Punch, regenerate and
+  validate the affected catalog, build and check flash size, then audition the preset and check
+  selection, stable IDs, and recall where applicable. Use the affected browser captures for review
+  when the catalog display changes. If the preset could raise the engine's worst-case load, measure
+  that preset under the relevant workloads. Batch full CPU sweeps and journeys at integration or
+  release checkpoints rather than running them for each preset edit.
 - **Performance and journeys:** Measure performance when the change affects the audio render path,
   voices, FX, input scanning, transport timing or other real-time work. Use longer journeys for
   cross-feature recording and playback, stability work, and release validation. A change to button
