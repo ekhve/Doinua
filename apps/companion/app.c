@@ -375,6 +375,7 @@ static void ci_knob(int id, int d);
 static void sq_new_song(void);
 static int sq_play_song(void);
 static int sq_event(const kit_event_t *e);
+enum { SQV_SONG = 0, SQV_SEQ, SQV_STEPS, SQV_N };   /* SONG (ST-85), SEQUENCE (ST-86), STEPS (ST-87); MOTION follows */
 static int sq_view;
 static int rl_open, rl_ask;                     /* reclayer.c's: the REC layer open, asking (SEQ is theirs then) */
 static void au_knob(int id, int d);
@@ -1265,13 +1266,16 @@ void app_event(const kit_event_t *e)
             kit_seq_follow(0);                  /* PLAY on the FM-1: it leads */
             if (kit_seq_counting()) {           /* PLAY during the count-in: stop */
                 kit_seq_stop();
-            } else if (kit_seq_playing()) {     /* PLAY never counts in, REC armed or not (R-459): REC does (R-148) */
+            } else if (kit_seq_playing()) {     /* stop an active loop */
                 kit_seq_stop();
                 bar = -1;
                 update_key();
             } else {
                 sq_play_song();                 /* on SONG: the song's order from the cursor's block */
-                kit_seq_play(&song);
+                if (sq_view != SQV_SONG && armed && set.count_in)
+                    kit_seq_count_in(&song, set.count_in, set.click_lvl);
+                else
+                    kit_seq_play(&song);
             }
             break;
         case KIT_BTN_SCL:
@@ -1735,7 +1739,7 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         card(2, "COUNT-IN", v, set.count_in != 0);
         kit_text(8, 80, set.click == 2 ? "Click on every beat" : set.click == 1 ? "Click while recording" : "No click",
                  KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, FG);
-        kit_text(8, 112, set.count_in ? "REC: a count-in, then it records" : "REC: it records at once",
+        kit_text(8, 112, set.count_in ? "REC arms. PLAY counts in." : "REC arms. PLAY starts.",
                  KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         kit_text(8, 130, "The click is never recorded", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
     } else if (song_sub == SUB_MIDI) {

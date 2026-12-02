@@ -28,7 +28,7 @@ static const help_t HELPS[HP_N] = {
         "A track with notes asks first:", "  SAVE changes it, others keep it", "Below: the voices in use, the CPU",
         "SCL: the next page   GLO: back" } },
     [HP_CLICK] = { "Click", { "K1 CLICK: off, while REC, always", "K2 LEVEL: 1 to 10", "K3 COUNT-IN: off, 1 or 2 bars",
-        "  REC while stopped counts in", "  PLAY never counts in", "PLAY in the count-in: stop",
+        "REC arms recording", "PLAY with REC on counts in", "PLAY in the count-in: stop",
         "The click is never recorded", "SCL: the next page   GLO: back" } },
     [HP_MIDI] = { "MIDI", { "K1 TRACK   K2 its CHANNEL", "K3 IN: channels, this track,", "  or follow the track played",
         "K4 WAKE: the panel, or +MIDI", "What you play goes out", "  on these channels", "SCL: the next page   GLO: back" } },

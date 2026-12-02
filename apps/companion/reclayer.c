@@ -188,16 +188,12 @@ static void rl_knob(int id, int d)
     if (id == KIT_ENC_KNOB4) { v = set.count_in; clampi(&v, d, 0, 2); set.count_in = (uint8_t)v; settings_save(); }
 }
 
-static void rec_tap(void)                       /* REC: arm or disarm; while stopped with a COUNT-IN, count in and record */
+static void rec_tap(void)                       /* REC: arm or disarm without starting transport */
 {
     armed = !armed;
     kit_seq_record(armed ? track : -1);
     if (armed) {
         rec_snap_begin();
-        if (!kit_seq_playing() && !kit_seq_counting() && set.count_in) {
-            kit_seq_follow(0);
-            kit_seq_count_in(&song, set.count_in, set.click_lvl);
-        }
     } else {
         rec_snap_end();
         if (!kit_seq_playing()) update_key();

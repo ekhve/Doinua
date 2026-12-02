@@ -17,7 +17,6 @@
 static struct { uint8_t seq, reps; } sq_blocks[SQ_MAXB];
 static int sq_nb, sq_cur;                       /* the blocks; the cursor */
 static int sq_view = -1;                        /* -1: the track pages; 0: SONG (ST-86..ST-88 add the others) */
-enum { SQV_SONG = 0, SQV_SEQ, SQV_STEPS, SQV_N };   /* SONG (ST-85), SEQUENCE (ST-86), STEPS (ST-87); MOTION follows */
 static int sq_songplay, sq_pblock, sq_prep;     /* playing the song's order: the block playing, its repeat */
 static int sq_queued = -1;                      /* a sequence pressed while playing (R-276) */
 static int sq_del = -1;                         /* the sequence the delete question is about */

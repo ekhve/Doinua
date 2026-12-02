@@ -192,6 +192,8 @@ factory can require the device's screen to equal the host's pixel for pixel.
 | D-151 | The image generator chooses a minimum-size encoding in the existing KIT_IMAGE_LZ format. The private font tables fit their code points and bitmap offsets into 8 and 16 bits, checked at generation. The glyph data, image pixels, and decoder API are unchanged. | Factory lead, issue #9. Recover app flash for Preset Save in the first Doinua build. |
 | D-152 | **The REC layer owns the whole display and OCT+ held clears.** The owner, 2026-11-30: "The REC layer could cover all screen ... now it says still chords play when u open it and can be confusing. Oct+ to delete a track is strange, i think it should be holding oct+." The layer clears the underlying page and draws its own REC top line. A short OCT+ tap keeps the notes; holding it for 500 ms clears the track, which remains undoable with SAVE held. | The owner |
 
+| D-160 | REC arms or disarms without starting transport. On track and step pages, PLAY uses COUNT-IN when REC is armed. PLAY without REC starts immediately, and PLAY during the count-in cancels it. R-530 through R-532 supersede R-148 and R-459. R-533 covers cancellation. | [Owner decision #55](https://github.com/ekhve/Doinua/issues/55), 2026-12-01. |
+
 ## Known gaps (next)
 
 - **Velocity on the top row** (C#5..G5): fixed at 100 until measured on a real FM-1 (D-017).
