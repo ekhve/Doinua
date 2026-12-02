@@ -195,13 +195,30 @@ const tests = [
     hear: "The recorded C4 still sounds when the sequence loops."
   },
   {
-    id: "count-in", group: "Song and sequencer", title: "Count in before recording", scenario: "companion_settings_count_in",
+    id: "count-in", group: "Song and sequencer", title: "Count in before recording", scenario: "companion_settings_count_in", sourceRef: "af79a465548cb84b005dd8aa6ad9297d84e8e9db",
     image: "companion_settings_count_in_2000.png",
     steps: ["Use an empty test song on CHORDS PLAY. Tap GLO and set K3 LENGTH to one bar.",
             "Tap SCL twice to open CLICK. Set K1 CLICK to Off and K3 COUNT-IN to one bar. Tap GLO to return.",
-            "With playback stopped, tap REC. Play C4 just after the fourth click. Turn REC off and listen through the next loop."],
+            "With playback stopped, tap REC. On a build with REC/PLAY #61, verify REC stays silent, then press PLAY. On the earlier recording build, REC itself starts the count-in.",
+            "Play C4 just after the fourth click. Turn REC off and listen through the next loop."],
     see: "The remaining beats appear in red and PLAY pulses during the count-in. Recording starts when the count ends.",
     hear: "Four clicks sound before recording. The recorded C4 plays on the next loop without a metronome click."
+  },
+  {
+    id: "click-default", group: "Song and sequencer", title: "Check default click and keep CLICK Off", scenario: "companion_click_default", sourceRef: "af79a465548cb84b005dd8aa6ad9297d84e8e9db",
+    steps: ["Use a fresh install with no saved settings, if available. Keep your existing settings and mark the fresh-default step untested if needed.",
+            "With an empty song, tap PLAY and listen, then stop. Hold REC and turn K3 CLICK to Off. Close the layer.",
+            "Leave the song stopped for at least three seconds. Restart and play the empty song again."],
+    see: "The REC layer shows Off after you change it and after restart.",
+    hear: "Fresh playback clicks on each beat. The empty song stays silent after the saved Off setting is loaded."
+  },
+  {
+    id: "steps-live", group: "Song and sequencer", title: "Record in time from STEPS", scenario: "companion_seq_steps_live", sourceRef: "af79a465548cb84b005dd8aa6ad9297d84e8e9db",
+    steps: ["Use an empty one-bar song on CHORDS. Set COUNT-IN Off, then tap SEQ until STEPS opens.",
+            "Tap PLAY with REC off. While playback continues, tap REC and play C4 after the first beat. Release it and disarm REC.",
+            "Listen through the next loop. Repeat with REC armed before PLAY and COUNT-IN Off."],
+    see: "The playhead continues when REC is armed. With COUNT-IN Off, PLAY starts immediately.",
+    hear: "C4 returns at the same point in the next loop. There is no C4 at the cursor unless you play at that point."
   },
   {
     id: "song-recall", group: "Song and sequencer", title: "Record and recall a sequence", scenario: "companion_song_kept",
@@ -367,7 +384,7 @@ function render() {
     }
     if (test.scenario) {
       const source = add(add(card, "p"), "a", "Factory scenario");
-      source.href = (test.candidate ? "https://github.com/ekhve/Doinua/blob/34310896a0d02606157e536a1f4ba0269bf3f193/factory/scenarios/" : "https://github.com/ekhve/Doinua/blob/61bd70213dec78bb3d8e90c2aac522eb1ea718ee/factory/scenarios/") + test.scenario + ".json";
+      source.href = test.sourceRef ? "https://github.com/ekhve/Doinua/blob/" + test.sourceRef + "/factory/scenarios/" + test.scenario + ".json" : (test.candidate ? "https://github.com/ekhve/Doinua/blob/34310896a0d02606157e536a1f4ba0269bf3f193/factory/scenarios/" : "https://github.com/ekhve/Doinua/blob/61bd70213dec78bb3d8e90c2aac522eb1ea718ee/factory/scenarios/") + test.scenario + ".json";
     }
     const result = add(add(card, "label", "Result "), "select");
     dispositions.forEach(value => result.add(new Option(value, value)));
