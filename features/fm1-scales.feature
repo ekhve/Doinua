@@ -287,6 +287,20 @@ Feature: The chord pad
     When SCL goes back to the keyboard page and GLO is held
     Then that page's help is shown
 
+  @D-034 @approved:owner @auto
+  Scenario: Every screen has its own help: the ARP, the REC layer, the sequencer, the kit
+    (The owner, 2026-11-29: "the help screen is not in arp for instance, every screen should have a help screen
+    holding global".)
+    Given the ARP's settings, the REC layer, the sequencer's STEPS page, or the drums' kit edit
+    When GLO is held
+    Then that screen's help shows what its knobs and buttons do
+
+  @D-034 @approved:owner @gate:unit @auto
+  Scenario: Every help fits the screen
+    (The owner, 2026-11-29: "the explanation should fit in the screen".)
+    Given every screen's help
+    Then it has at most 10 lines, and each line fits the screen's width
+
 Feature: The song page and the modes
   GLO tapped: the song's settings (concept v0.5 §2.4). HOME held: Producer, Guided, Game (§2.5); Guided and Game are
   placeholders for now.
@@ -325,10 +339,10 @@ Feature: The song page and the modes
 
   @D-071 @HAZ-02 @approved:owner @auto
   Scenario: A question takes the knobs and new keys until it is answered
-    Given the REC layer asks to clear the track
+    Given playback is stopped and changing the template of a track with notes asks for confirmation
     When a key is pressed
     Then it makes no sound
-    When another button answers no
+    When PLAY cancels the question and the song page is closed
     Then the key plays again
 
   @D-071 @approved:owner @auto
@@ -469,13 +483,37 @@ Feature: The settings behind the song page
     When PLAY is pressed
     Then a click sounds on each beat, and nothing between
 
-  @D-045 @D-051 @UC-01 @approved:agent @auto
-  Scenario: With a count-in, REC counts a bar of clicks before recording
+  @D-160 @UC-13 @approved:owner @auto
+  Scenario: CLICK defaults to On and keeps a saved choice
+    Given the app starts without kept settings
+    When PLAY is pressed
+    Then a click sounds on every beat
+    When CLICK is turned Off in the REC layer and the app restarts
+    Then playback stays silent in an empty song
+
+  @D-045 @D-051 @UC-01 @approved:owner @auto
+  Scenario: With REC armed, PLAY counts in before recording
     Given a 1-bar song, COUNT-IN 1 bar and the click Off, the song stopped
-    When REC is pressed
+    When REC is tapped
+    Then the transport stays stopped and silent
+    When PLAY is pressed
     Then four clicks count in, the beats left shown on screen, and then the song starts
     When C4 is played on the song's first beat
     Then it is recorded there and comes round a bar later
+
+  @D-051 @UC-13 @approved:owner @auto
+  Scenario: PLAY starts immediately with REC off
+    Given a 1-bar song with C4 on its first beat, COUNT-IN 1 bar, REC off and the song stopped
+    When PLAY is pressed
+    Then C4 sounds at once, with no count-in first
+
+  @D-160 @UC-13 @approved:owner @auto
+  Scenario: PLAY cancels a two-bar count-in
+    Given a stopped track with REC armed and COUNT-IN set to 2 bars
+    When PLAY is pressed
+    Then the count-in reaches its second bar
+    When PLAY is pressed before the count-in completes
+    Then the count-in stops and transport stays stopped
 
   @D-045 @UC-09 @approved:agent @auto
   Scenario: A track's MIDI channel is set on the MIDI page and kept over power-off
@@ -610,16 +648,16 @@ Feature: Recording, the same on every track
   Scenario: Holding REC opens the track's REC layer
     When REC is held
     Then GRID, FEEL, CLICK and COUNT-IN are on the knobs, and OCT+, EDIT and SAVE say what they do
-    When REC is pressed while stopped with COUNT-IN 1 bar
+    When REC is tapped while stopped with COUNT-IN 1 bar and PLAY is pressed
     Then four clicks count in, 4 3 2 1, and recording starts on the next beat
 
 
   @D-051 @ST-40 @UC-13 @approved:owner @auto
-  Scenario: OCT+ in the REC layer clears the track after asking
-    When OCT+ is pressed in the REC layer
-    Then the screen asks to clear the track
-    When OCT+ is pressed again
-    Then the track is empty; any other button keeps it
+  Scenario: Holding OCT+ in the REC layer clears the track
+    When OCT+ is tapped in the REC layer
+    Then the track keeps its notes
+    When OCT+ is held for half a second
+    Then the track is empty
 
 
   @D-051 @ST-41 @UC-13 @approved:owner @auto
@@ -1143,6 +1181,13 @@ Feature: The sequencer: STEPS (ST-87)
     When EDIT and the kick key are pressed
     Then the kick is removed
 
+  @D-160 @ST-87 @approved:owner @auto
+  Scenario: STEPS records in time when REC is armed during playback
+    Given a stopped one-bar sequence in STEPS and COUNT-IN Off
+    When PLAY is pressed and REC is armed after playback starts
+    And C4 is played after the first beat
+    Then C4 plays in the same position in the following loop
+
 Feature: The song kept over power-off (ST-89)
   @D-085 @ST-89 @approved:owner @auto
   Scenario: The song is there after a power-off
@@ -1621,6 +1666,47 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When F5, G5 and F#5 are played
     Then F5 plays the next chord, G5 the last one again, and F#5 keeps the colour
     And with REC on, each note of the chords is recorded on the drums track with its pitch
+
+Feature: MASTER (the owner's first test on an FM-1, 2026-11-29: "Lowest volume is not 0, so it always sound")
+
+  @D-139 @HAZ-01 @auto
+  Scenario: MASTER turned fully down is silent
+    Given eight loud notes held
+    When MASTER is turned to the bottom of its travel, where an FM-1 still reads a little above 0
+    Then nothing sounds
+    When MASTER is turned up a little
+    Then the notes sound
+
+Feature: ARP over the page (D-141, the owner's first test on an FM-1, 2026-11-29)
+
+  @D-141 @ST-77 @auto
+  Scenario: With ARP on, the page plays the notes and only the ARP sounds them
+    Given the CHORDS track on its Pads page
+    When ARP is tapped
+    Then the Pads page stays and ARP is lit
+    When C4 is held, with Sound Edit open or not
+    Then the ARP plays C major's notes one at a time, and not the chord as well
+
+  @D-141 @ST-77 @auto
+  Scenario: ARP notes stay in the loop when ARP is turned off
+    Given a one-bar loop and ARP settings open on CHORDS
+    When HOME returns to the track page, and the player records a 16th-note arpeggio
+    And the player turns ARP off and overdubs a note on the same track
+    Then the following bar plays the recorded arpeggio and the overdub
+
+Feature: Playing while the screen is busy (D-140, the owner's first test on an FM-1, 2026-11-29)
+
+  @D-140 @auto
+  Scenario: Quick taps record on time while the screen is busy
+    Given the drums track, a 1-bar loop at 90 BPM, GRID 1/16, and the panel taking its real time
+    When REC and PLAY are tapped and a hi-hat is tapped on every 8th, with a kick and a snare
+    Then the next loop plays every hi-hat on its 8th
+
+  @D-140 @auto
+  Scenario: Sixteenth-note hi-hats record and play back on time
+    Given the drums track, a one-bar loop at 90 BPM, GRID 1/16, and the panel taking its real time
+    When the player records 16 hi-hat taps, each held for 50 ms
+    Then the next bar plays a hi-hat on every sixteenth note
 
 Feature: Companion startup (D-125)
 

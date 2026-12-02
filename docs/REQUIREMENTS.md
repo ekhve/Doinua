@@ -115,6 +115,9 @@ by the owner. A requirement stays **Draft** until then.
 | R-035 | The firmware shall keep its audio output at or below −6 dBFS. | HAZ-01, D-008 | A | Approved (agent) | The output stays at or below −6 dBFS |
 | R-036 | If two boots in a row end before the firmware has run for 2 s, then the firmware shall enter update mode. | HAZ-04, D-006 | A | Approved (agent) | A firmware that crashes at boot drops into update mode |
 | R-037 | While the flash is busy, the firmware shall output silence. | HAZ-07, D-019 | I | Approved (agent) | *(audio_silence before every erase and write, fm1kit/src/device.c)* |
+| R-455 | While MASTER is turned fully down, the firmware shall output silence. | HAZ-01, D-139 | A | Draft | MASTER turned fully down is silent |
+| R-458 | When a key or a button is tapped, the firmware shall act on the tap, however short it was. | D-140 | A | Approved (agent) | Quick taps record on time while the screen is busy |
+| R-522 | When the player records 16 sixteenth-note hi-hat hits at 90 BPM, the companion app shall play back 16 hits on the following bar. | D-140 | A | Approved (owner) | Sixteenth-note hi-hats record and play back on time |
 | R-038 | Each app shall flash the whole screen fewer than 3 times in a 1 s interval. | HAZ-03 | I | Approved (agent) | *(review of each app; WCAG 2.3.1 three flashes)* |
 | R-034 | The firmware's RAM sections shall fit their memory regions. | D-001 | A | Approved (agent) | The firmware fits the flash and the RAM |
 | R-019 | The firmware shall write flash only in the update staging area and in the store's region. | D-012, D-022, HAZ-04, HAZ-05 | I | Approved (agent) | *(FM1_FLASH_WRITE_REGIONS in fm1kit/src/device.c; the BSP's flash driver refuses the rest)* |
@@ -144,6 +147,8 @@ CP-R10 and CP-R11; how to use it: `MANUAL.md`).
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-081 | When GLO is held, the firmware shall show help for the current screen. | D-034 | A | Approved (owner) | Holding GLO shows help for the screen |
+| R-461 | When GLO is held on a Producer screen, the companion app shall show that screen's own help. | D-034 | A | Approved (owner) | Every screen has its own help: the ARP, the REC layer, the sequencer, the kit |
+| R-460 | The companion app shall show each screen's help in at most 10 lines, each within the screen's width. | D-034 | A | Approved (owner) | Every help fits the screen |
 
 **Manual chords** (concept v0.4, `concepts/v0.4/CHORD_PAD.md` §2, approved by the owner on 2026-11-07 as MC-R1 to MC-R10;
 how to use it: `MANUAL.md`).
@@ -206,12 +211,19 @@ track", per the way of working; the rule that always holds is here).
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-139 | When REC is held, the companion app shall open the track's REC layer with GRID, FEEL, CLICK and COUNT-IN on the knobs. | D-051, UC-13, ST-40 | A | Approved (owner) | Holding REC opens the track's REC layer |
-| R-144 | When OCT+ is pressed in the REC layer, the companion app shall ask before it clears the track. | D-051, UC-13, ST-40 | A | Approved (owner) | OCT+ in the REC layer clears the track after asking |
-| R-145 | When OCT+ is pressed again while the companion app asks to clear the track, the companion app shall remove the track's notes. | D-051, UC-13, ST-40 | A | Approved (owner) | OCT+ in the REC layer clears the track after asking |
+| R-144 | When OCT+ is pressed for less than half a second in the REC layer, the companion app shall keep the track's notes. | D-051, D-152, UC-13, ST-40 | A | Approved (owner) | Holding OCT+ in the REC layer clears the track |
+| R-145 | When OCT+ is held for half a second in the REC layer, the companion app shall remove the track's notes. | D-051, D-152, UC-13, ST-40 | A | Approved (owner) | Holding OCT+ in the REC layer clears the track |
 | R-147 | When SAVE is held, the companion app shall undo the last recording, erase or clear. | D-051, UC-13, ST-41 | A | Approved (owner) | SAVE held undoes the last change |
-| R-148 | When REC is pressed while the song is stopped and COUNT-IN is on, the companion app shall play the count-in's bars of clicks before it records. | D-051, UC-13, ST-40 | A | Approved (owner) | Holding REC opens the track's REC layer |
+| R-536 | When the player starts the companion app without kept settings, the companion app shall set CLICK to On. | D-160, ST-40 | A | Approved (owner) | CLICK defaults to On and keeps a saved choice |
+| R-537 | When the player changes CLICK in the REC layer, the companion app shall retain that choice over power-off. | D-160, ST-40 | A | Approved (owner) | CLICK defaults to On and keeps a saved choice |
+| R-530 | When REC is tapped on a stopped track or STEPS page, the companion app shall keep the transport stopped. | #55, UC-13, ST-40 | A | Approved (owner) | With REC armed, PLAY counts in before recording |
+| R-531 | When PLAY is pressed on a stopped track or STEPS page with REC armed and COUNT-IN on, the companion app shall play the count-in before starting transport. | #55, UC-13, ST-40 | A | Approved (owner) | With REC armed, PLAY counts in before recording |
+| R-532 | When PLAY is pressed on a stopped track or STEPS page with REC off, the companion app shall start transport immediately. | #55, UC-13, ST-40 | A | Approved (owner) | PLAY starts immediately with REC off |
+| R-533 | When PLAY is pressed during the count-in, the companion app shall stop the count-in. | D-160, UC-13, ST-40 | A | Approved (owner) | PLAY cancels a two-bar count-in |
 | R-149 | While a track is on IDEAS with SPEED below 100 %, the companion app shall play the song at that share of its tempo. | D-051, UC-12, ST-42 | A | Approved (owner) | SPEED slows the whole song while practising |
 | R-150 | The companion app shall record notes played at a practice speed at their place in the song's tempo. | D-051, UC-12, ST-42 | A | Approved (owner) | SPEED slows the whole song while practising |
+
+Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148 and R-459 with R-530 through R-532.
 
 **Explanations** (story ST-43; D-052. Moved here from `REQUIREMENTS-PLANNED.md` when built.)
 
@@ -440,7 +452,8 @@ firmware"; R-192 amended to reach it, Decision #90.)
 |---|---|---|---|---|---|
 | R-289 | While STEPS shows, the companion app shall show one bar with its four beats numbered and the cursor's beat divided by K1 GRID. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 | R-290 | While STEPS shows and REC is off, the companion app shall play the keys without writing notes. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
-| R-291 | While STEPS shows and REC is on, when keys are pressed, the companion app shall write their notes at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
+| R-534 | While STEPS is stopped with REC armed, when keys are pressed, the companion app shall write their notes at the cursor. | D-160, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
+| R-535 | While STEPS is playing with REC armed, when keys are pressed, the companion app shall record their notes at the playhead. | D-160, ST-87 | A | Approved (owner) | STEPS records in time when REC is armed during playback |
 | R-292 | While STEPS shows, when EDIT and a key are pressed, the companion app shall remove that key's note at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 | R-293 | While STEPS shows, the companion app shall light the keys of the notes at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 
@@ -550,6 +563,9 @@ implement all sounds".)
 | R-304 | While ARP is on, the companion app shall play the notes held in the order K1 MODE sets, at K2 RATE, over K3 OCTAVES, with K4 GATE, in the rhythm SELECT chooses. | D-088, ST-77 | A | Approved (owner) | ARP plays the notes held up in 16ths, and latch keeps it going |
 | R-305 | While ARP is on the DRUMS track, the companion app shall repeat the sound held at K2 RATE with the velocity K1 RAMP sets and the pitch K3 PITCH sets. | D-088, ST-78 | A | Approved (owner) | ARP on the drums repeats a hat at the rate |
 | R-306 | While the ARP page shows, when SELECT turns, the companion app shall show the numbered list of rhythms, each drawn as its 16 steps with their accents, notes, ghosts and rests. | D-088, ST-77 | A | Approved (owner) | ARP plays the notes held up in 16ths, and latch keeps it going |
+| R-456 | When ARP is held for 500 ms, the companion app shall show the arpeggiator's settings. | D-141, ST-77 | A | Draft | ARP plays the notes held up in 16ths, and latch keeps it going |
+| R-457 | While ARP is on a melodic track, the companion app shall sound the notes its page plays only through the arpeggiator. | D-141, ST-77 | A | Draft | With ARP on, the page plays the notes and only the ARP sounds them |
+| R-523 | When a player records with ARP on, the companion app shall store the generated notes in the armed track. | D-141, ST-77 | A | Approved (owner) | ARP notes stay in the loop when ARP is turned off |
 
 **The song kept over power-off (ST-89)** (D-085; approved by the owner on 2026-11-19, where it lives on 2026-11-20 in Decision #115.)
 

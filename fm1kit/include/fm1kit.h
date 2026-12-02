@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 52
+#define FM1KIT_API 53
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -612,7 +612,7 @@ void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const
 /* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
  * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
-/* ENV (API 52, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
+/* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
  * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
  * through kit_track_note_on and kit_seq_note_on alike, so REC keeps it and the song plays it back; a chord's notes do
  * not stop each other (no mute group). The velocity's other 7 bits are the velocity. */
