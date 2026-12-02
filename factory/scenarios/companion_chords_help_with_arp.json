@@ -1,0 +1,16 @@
+{
+  "scenario": "Every screen has its own help: the ARP, the REC layer, the sequencer, the kit",
+  "name": "companion: held GLO explains each Chords Play mode while ARP stays enabled",
+  "app": "companion",
+  "ms": 8800,
+  "keys": "900:ARP,960:ARP^,1060:e2:-1,1250:GLO,1950:GLO^,2100:e2:+1,2270:GLO,2970:GLO^,3110:e2:+1,3290:GLO,3990:GLO^,4140:e2:+1,4330:GLO,5030:GLO^,5180:ARP,5780:ARP^,5910:e2:+2,6100:HOME,6160:HOME^,6300:e2:-3,6600:C4@100,6600:E4@100,6600:G4@100,8050:C4^,8050:E4^,8050:G4^",
+  "checks": [
+    {"type": "screen", "at": 1850},
+    {"type": "screen", "at": 2870},
+    {"type": "screen", "at": 3890},
+    {"type": "screen", "at": 4930},
+    {"type": "screen", "at": 6030},
+    {"type": "screen", "at": 6460},
+    {"type": "sound", "from": 6750, "to": 7960, "rms": 100}
+  ]
+}
