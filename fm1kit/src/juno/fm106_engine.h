@@ -1418,7 +1418,10 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
     }
     uint32_t static_blep_inc = (static_inc < 2u) ? 0u : static_inc;
     float static_inv_inc = static_blep_inc ? (1.0f / (float)static_blep_inc) : 0.0f;
-    uint16_t dac_slewed = (uint16_t)v->vcf_slew;   /* held VCF CV, refreshed every 4th sample */
+    /* Keep the two slew accumulators local while rendering this voice. */
+    int32_t vca_slew = v->vca_slew;
+    int32_t vcf_slew = v->vcf_slew;
+    uint16_t dac_slewed = (uint16_t)vcf_slew;   /* held VCF CV, refreshed every 4th sample */
 
     for (uint32_t i = 0; i < n; i++) {
         int32_t lfo_s = (int32_t)g_lfo_buf[i];
@@ -1458,8 +1461,7 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
         if (vca_idx > 255u) vca_idx = 255u;
         int32_t vca_hw = FM106_VCA_HW[vca_idx];
         int32_t vca_target = (vca_mode == 1) ? ((v->gate || (hold_pedal && v->adsr.stage != FM106_ENV_IDLE)) ? 32767 : 0) : vca_hw;
-        v->vca_slew += ((vca_target - v->vca_slew) * 1064) >> 15;
-        int32_t vca_gain = v->vca_slew;
+        vca_slew += ((vca_target - vca_slew) * 1064) >> 15;
 
         /* DCO audio sample with FPU reciprocal PolyBLEP */
         int32_t dco_s = fm106_dco_process_fast(&v->dco, eff_inc, blep_inc, inv_inc, pw_depth, pw_mode, lfo_s, env_q15);
@@ -1489,12 +1491,12 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
 
             /* VCF Cutoff CV analog RC slew filter: tau = 522 us. Per-sample Q15 coefficient
              * 1393 compounded over the 4-sample step: 1 - (1 - 1393/32768)^4 = 0.15951 -> 5227 */
-            if (v->vcf_slew == 0) {
-                v->vcf_slew = (int32_t)dac;
+            if (vcf_slew == 0) {
+                vcf_slew = (int32_t)dac;
             } else {
-                v->vcf_slew += (int32_t)(((int32_t)dac - v->vcf_slew) * 5227) >> 15;
+                vcf_slew += (((int32_t)dac - vcf_slew) * 5227) >> 15;
             }
-            dac_slewed = (uint16_t)v->vcf_slew;
+            dac_slewed = (uint16_t)vcf_slew;
         }
 
         /* 4-pole TPT ladder filter process (hardware single-precision FPU) */
@@ -1504,11 +1506,13 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
         vcf_s = fm106_dc_block(vcf_s, &v->dc_post_vcf);
 
         /* VCA scaling via FPU (prevents 32-bit overflow on resonant VCF peaks without int64 math) */
-        int32_t out_s = (int32_t)((float)vcf_s * ((float)vca_gain * vca_norm));
+        int32_t out_s = (int32_t)((float)vcf_s * ((float)vca_slew * vca_norm));
         if (accumulate) sum[i] += out_s;
         else            sum[i]  = out_s;
     }
 
+    v->vca_slew = vca_slew;
+    v->vcf_slew = vcf_slew;
     if (gliding) {
         float diff = target_inc - glide_inc;
         if (diff < 0.0f) diff = -diff;
