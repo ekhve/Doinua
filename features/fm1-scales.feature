@@ -483,20 +483,37 @@ Feature: The settings behind the song page
     When PLAY is pressed
     Then a click sounds on each beat, and nothing between
 
-  @D-045 @D-051 @UC-01 @approved:agent @auto
-  Scenario: With a count-in, REC counts a bar of clicks before recording
+  @D-160 @UC-13 @approved:owner @auto
+  Scenario: CLICK defaults to On and keeps a saved choice
+    Given the app starts without kept settings
+    When PLAY is pressed
+    Then a click sounds on every beat
+    When CLICK is turned Off in the REC layer and the app restarts
+    Then playback stays silent in an empty song
+
+  @D-045 @D-051 @UC-01 @approved:owner @auto
+  Scenario: With REC armed, PLAY counts in before recording
     Given a 1-bar song, COUNT-IN 1 bar and the click Off, the song stopped
-    When REC is pressed
+    When REC is tapped
+    Then the transport stays stopped and silent
+    When PLAY is pressed
     Then four clicks count in, the beats left shown on screen, and then the song starts
     When C4 is played on the song's first beat
     Then it is recorded there and comes round a bar later
 
   @D-051 @UC-13 @approved:owner @auto
-  Scenario: PLAY starts the song at once, even with REC armed and a count-in
-    (The owner, 2026-11-29, testing on an FM-1: "play alone should not start with a countdown".)
-    Given a 1-bar song with C4 on its first beat, COUNT-IN 1 bar, REC armed and the song stopped
+  Scenario: PLAY starts immediately with REC off
+    Given a 1-bar song with C4 on its first beat, COUNT-IN 1 bar, REC off and the song stopped
     When PLAY is pressed
     Then C4 sounds at once, with no count-in first
+
+  @D-160 @UC-13 @approved:owner @auto
+  Scenario: PLAY cancels a two-bar count-in
+    Given a stopped track with REC armed and COUNT-IN set to 2 bars
+    When PLAY is pressed
+    Then the count-in reaches its second bar
+    When PLAY is pressed before the count-in completes
+    Then the count-in stops and transport stays stopped
 
   @D-045 @UC-09 @approved:agent @auto
   Scenario: A track's MIDI channel is set on the MIDI page and kept over power-off
@@ -631,7 +648,7 @@ Feature: Recording, the same on every track
   Scenario: Holding REC opens the track's REC layer
     When REC is held
     Then GRID, FEEL, CLICK and COUNT-IN are on the knobs, and OCT+, EDIT and SAVE say what they do
-    When REC is pressed while stopped with COUNT-IN 1 bar
+    When REC is tapped while stopped with COUNT-IN 1 bar and PLAY is pressed
     Then four clicks count in, 4 3 2 1, and recording starts on the next beat
 
 
@@ -1163,6 +1180,13 @@ Feature: The sequencer: STEPS (ST-87)
     Then a kick is on beat 1 and its key lights
     When EDIT and the kick key are pressed
     Then the kick is removed
+
+  @D-160 @ST-87 @approved:owner @auto
+  Scenario: STEPS records in time when REC is armed during playback
+    Given a stopped one-bar sequence in STEPS and COUNT-IN Off
+    When PLAY is pressed and REC is armed after playback starts
+    And C4 is played after the first beat
+    Then C4 plays in the same position in the following loop
 
 Feature: The song kept over power-off (ST-89)
   @D-085 @ST-89 @approved:owner @auto

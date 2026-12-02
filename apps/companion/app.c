@@ -130,7 +130,7 @@ typedef struct {
     uint8_t train_stars;    /* the stars the train has won at Star Station (ST-55) */
     uint8_t g_lesson, g_step, g_stars;   /* the guided mode: the lesson and step it was on, a bit a lesson done (ST-57) */
 } settings_t;
-static settings_t set = { SETTINGS_VERSION, 0, 6, 0, { 1, 2, 3, 10 }, 0, 1, 0, 0, { ROLE_CHORDS, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS }, 0, { 0 }, { { 0 } }, 0, 0, 0, 0 };
+static settings_t set = { SETTINGS_VERSION, 2, 6, 0, { 1, 2, 3, 10 }, 0, 1, 0, 0, { ROLE_CHORDS, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS }, 0, { 0 }, { { 0 } }, 0, 0, 0, 0 };
 #define SETTINGS_V5 ((int)sizeof(settings_t) - 3)  /* a version 5 record: no guided place */
 #define SETTINGS_V4 (SETTINGS_V5 - 1)              /* a version 4 record: no stars */
 #define SETTINGS_V3 (SETTINGS_V4 - MY_SONGS - MY_SONGS * MY_SONG_MAX)   /* a version 3 record: no songs */
@@ -375,6 +375,9 @@ static void ci_knob(int id, int d);
 static void sq_new_song(void);
 static int sq_play_song(void);
 static int sq_event(const kit_event_t *e);
+static int st_key_up(int key);
+static void st_release_keys(void);
+enum { SQV_SONG = 0, SQV_SEQ, SQV_STEPS, SQV_N };   /* SONG (ST-85), SEQUENCE (ST-86), STEPS (ST-87); MOTION follows */
 static int sq_view;
 static int rl_open, rl_ask;                     /* reclayer.c's: the REC layer open, asking (SEQ is theirs then) */
 static void au_knob(int id, int d);
@@ -1136,6 +1139,7 @@ void app_event(const kit_event_t *e)
             if (panel) { eat = 1; return; }
         }
     }
+    if (e->type == KIT_EV_KEY_UP && st_key_up(e->id)) return;
     if (eat && panel) return;
     if (e->type == KIT_EV_ENC) exp_knob(e->id);  /* explain the card once the page shows its new value (ST-43) */
     if (preset_panel_event(e))
@@ -1199,6 +1203,7 @@ void app_event(const kit_event_t *e)
         int t = midi_track(e->delta);
         if (t < 0) break;                       /* a channel no track listens to */
         if (set.midi_in == 2 && t != track) {   /* the screen follows the track played */
+            st_release_keys();
             chord_release();
             kit_track_notes_off(track);
             if (is_bass()) bass_release_all();
@@ -1265,13 +1270,16 @@ void app_event(const kit_event_t *e)
             kit_seq_follow(0);                  /* PLAY on the FM-1: it leads */
             if (kit_seq_counting()) {           /* PLAY during the count-in: stop */
                 kit_seq_stop();
-            } else if (kit_seq_playing()) {     /* PLAY never counts in, REC armed or not (R-459): REC does (R-148) */
+            } else if (kit_seq_playing()) {     /* stop an active loop */
                 kit_seq_stop();
                 bar = -1;
                 update_key();
             } else {
                 sq_play_song();                 /* on SONG: the song's order from the cursor's block */
-                kit_seq_play(&song);
+                if (sq_view != SQV_SONG && armed && set.count_in)
+                    kit_seq_count_in(&song, set.count_in, set.click_lvl);
+                else
+                    kit_seq_play(&song);
             }
             break;
         case KIT_BTN_SCL:
@@ -1309,6 +1317,7 @@ void app_event(const kit_event_t *e)
         break;
     case KIT_EV_ENC:
         if (e->id == KIT_ENC_ALGORITHM) {
+            st_release_keys();
             if (is_ideas()) ci_leave();           /* the IDEAS page closes (R-264) */
             if (is_auto()) au_release();
             chord_release();
@@ -1735,7 +1744,7 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         card(2, "COUNT-IN", v, set.count_in != 0);
         kit_text(8, 80, set.click == 2 ? "Click on every beat" : set.click == 1 ? "Click while recording" : "No click",
                  KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, FG);
-        kit_text(8, 112, set.count_in ? "REC: a count-in, then it records" : "REC: it records at once",
+        kit_text(8, 112, set.count_in ? "REC arms. PLAY counts in." : "REC arms. PLAY starts.",
                  KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         kit_text(8, 130, "The click is never recorded", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
     } else if (song_sub == SUB_MIDI) {
@@ -2474,6 +2483,11 @@ void app_frame(uint32_t now_ms)
         help = 1;
         dirty = 1;
     }
+    {                                           /* the Producer click (D-045) */
+        static int met = -1;
+        int want = mode == MODE_PRODUCER && (set.click == 2 || (set.click == 1 && armed)) ? set.click_lvl : 0;
+        if (want != met) { kit_seq_metronome(want); met = want; }
+    }
     if (game_on() && (mode != MODE_GAME || picker)) game_leave();   /* the game closes: the tracks' sounds back */
     sound_fx_frame(now_ms);
     sound_edit_frame(now_ms);
@@ -2492,10 +2506,8 @@ void app_frame(uint32_t now_ms)
     }
     int pd = is_pad();
     int rd = kit_seq_playing() && pd ? pad_recorded_degree(&song, kit_seq_tick(), pads[track].tonic, pads[track].minor) : -1;
-    {                                           /* the click: always, or while recording (D-045) */
-        static int met = -1, counting = -1;
-        int want = set.click == 2 || (set.click == 1 && armed) ? set.click_lvl : 0;
-        if (want != met) { kit_seq_metronome(want); met = want; }
+    {
+        static int counting = -1;
         if (kit_seq_counting() != counting) { counting = kit_seq_counting(); dirty = 1; }
     }
     if (eat && !panel_held()) eat = 0;
