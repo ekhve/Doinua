@@ -1,0 +1,66 @@
+{
+  "scenario": "Adjacent chord pad roots rise across the keyboard",
+  "name": "companion, F major on Pads: the first seven roots ascend and the next Bb is an octave higher",
+  "app": "companion",
+  "ms": 5900,
+  "keys": "900:GLO,960:GLO^,1050:e2:+11,1250:e3:-10,1450:GLO,1510:GLO^,1590:e2:+2,1650:e5:+3,1900:F3@110,2070:F3^,2400:G3@110,2570:G3^,2900:A3@110,3070:A3^,3400:B3@110,3570:B3^,3900:C4@110,4070:C4^,4400:D4@110,4570:D4^,4900:E4@110,5070:E4^,5400:F4@110,5570:F4^",
+  "note": "Rolled feel at 40 BPM isolates the root before the other two notes arrive.",
+  "checks": [
+    {
+      "type": "pitch",
+      "from": 1925,
+      "to": 1972,
+      "note": "Bb3",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 2425,
+      "to": 2472,
+      "note": "C4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 2925,
+      "to": 2972,
+      "note": "D4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 3425,
+      "to": 3472,
+      "note": "E4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 3925,
+      "to": 3972,
+      "note": "F4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 4425,
+      "to": 4472,
+      "note": "G4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 4925,
+      "to": 4972,
+      "note": "A4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 5425,
+      "to": 5472,
+      "note": "Bb4",
+      "cents": 30
+    }
+  ]
+}

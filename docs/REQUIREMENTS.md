@@ -389,6 +389,7 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-254 | While HELP is Pads, the companion app shall play on the white keys C to B the chords of the key's degrees I to vii, in each octave of the keyboard. | D-076, ST-80 | A | Approved (owner) | Pads: C plays I and D plays ii in every key |
+| R-538 | While HELP is Pads, the companion app shall voice the roots of the diatonic chord pads in ascending pitch from left to right, with each repeated degree one octave higher. | D-161, ST-80 | A | Approved (owner) | Adjacent chord pad roots rise across the keyboard |
 | R-255 | While HELP is Pads, when a black key is held with a pad, the companion app shall add the black key's colour to the chord. | D-076, ST-80 | A | Approved (owner) | Pads: C plays I and D plays ii in every key |
 | R-256 | While HELP is Pads, the companion app shall draw the FM-1's 27 keys with the chord or the colour each key plays. | D-076, ST-80 | A | Approved (owner) | Pads: C plays I and D plays ii in every key |
 | R-257 | When PROGRESSION turns, the companion app shall show the numbered list of progressions with each one's style and numerals. | D-076, ST-80 | A | Approved (owner) | PROGRESSION opens a numbered menu |
