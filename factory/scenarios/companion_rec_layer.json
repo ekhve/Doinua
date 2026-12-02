@@ -3,7 +3,7 @@
   "name": "companion: hold REC for controls; tap REC to arm; PLAY counts in",
   "app": "companion",
   "ms": 9000,
-  "keys": "900:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:GLO,1150:GLO^,1200:e1:+2,1300:REC,1900:REC^,2000:e5:+1,2300:REC,2350:REC^,2460:REC,2510:REC^,2650:PLAY,2690:PLAY^,5330:C4@100,5500:C4^,6000:REC,6050:REC^",
+  "keys": "900:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:GLO,1150:GLO^,1200:e1:+2,1300:REC,1900:REC^,2000:e5:+1,2250:e4:-2,2300:REC,2350:REC^,2460:REC,2510:REC^,2650:PLAY,2690:PLAY^,5330:C4@100,5500:C4^,6000:REC,6050:REC^",
   "checks": [
     {"type": "silence", "from": 2520, "to": 2630},
     {"type": "screen", "at": 1950},

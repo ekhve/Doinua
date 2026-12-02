@@ -130,7 +130,7 @@ typedef struct {
     uint8_t train_stars;    /* the stars the train has won at Star Station (ST-55) */
     uint8_t g_lesson, g_step, g_stars;   /* the guided mode: the lesson and step it was on, a bit a lesson done (ST-57) */
 } settings_t;
-static settings_t set = { SETTINGS_VERSION, 0, 6, 0, { 1, 2, 3, 10 }, 0, 1, 0, 0, { ROLE_CHORDS, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS }, 0, { 0 }, { { 0 } }, 0, 0, 0, 0 };
+static settings_t set = { SETTINGS_VERSION, 2, 6, 0, { 1, 2, 3, 10 }, 0, 1, 0, 0, { ROLE_CHORDS, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS }, 0, { 0 }, { { 0 } }, 0, 0, 0, 0 };
 #define SETTINGS_V5 ((int)sizeof(settings_t) - 3)  /* a version 5 record: no guided place */
 #define SETTINGS_V4 (SETTINGS_V5 - 1)              /* a version 4 record: no stars */
 #define SETTINGS_V3 (SETTINGS_V4 - MY_SONGS - MY_SONGS * MY_SONG_MAX)   /* a version 3 record: no songs */
@@ -2483,6 +2483,11 @@ void app_frame(uint32_t now_ms)
         help = 1;
         dirty = 1;
     }
+    {                                           /* the Producer click (D-045) */
+        static int met = -1;
+        int want = mode == MODE_PRODUCER && (set.click == 2 || (set.click == 1 && armed)) ? set.click_lvl : 0;
+        if (want != met) { kit_seq_metronome(want); met = want; }
+    }
     if (game_on() && (mode != MODE_GAME || picker)) game_leave();   /* the game closes: the tracks' sounds back */
     sound_fx_frame(now_ms);
     sound_edit_frame(now_ms);
@@ -2501,10 +2506,8 @@ void app_frame(uint32_t now_ms)
     }
     int pd = is_pad();
     int rd = kit_seq_playing() && pd ? pad_recorded_degree(&song, kit_seq_tick(), pads[track].tonic, pads[track].minor) : -1;
-    {                                           /* the click: always, or while recording (D-045) */
-        static int met = -1, counting = -1;
-        int want = set.click == 2 || (set.click == 1 && armed) ? set.click_lvl : 0;
-        if (want != met) { kit_seq_metronome(want); met = want; }
+    {
+        static int counting = -1;
         if (kit_seq_counting() != counting) { counting = kit_seq_counting(); dirty = 1; }
     }
     if (eat && !panel_held()) eat = 0;

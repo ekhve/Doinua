@@ -483,6 +483,14 @@ Feature: The settings behind the song page
     When PLAY is pressed
     Then a click sounds on each beat, and nothing between
 
+  @D-160 @UC-13 @approved:owner @auto
+  Scenario: CLICK defaults to On and keeps a saved choice
+    Given the app starts without kept settings
+    When PLAY is pressed
+    Then a click sounds on every beat
+    When CLICK is turned Off in the REC layer and the app restarts
+    Then playback stays silent in an empty song
+
   @D-045 @D-051 @UC-01 @approved:owner @auto
   Scenario: With REC armed, PLAY counts in before recording
     Given a 1-bar song, COUNT-IN 1 bar and the click Off, the song stopped
