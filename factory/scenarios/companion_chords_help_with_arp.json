@@ -3,7 +3,7 @@
   "name": "companion: held GLO explains each Chords Play mode while ARP stays enabled",
   "app": "companion",
   "ms": 8800,
-  "keys": "900:ARP,960:ARP^,1060:e2:-1,1250:GLO,1950:GLO^,2100:e2:+1,2270:GLO,2970:GLO^,3110:e2:+1,3290:GLO,3990:GLO^,4140:e2:+1,4330:GLO,5030:GLO^,5180:ARP,5780:ARP^,5910:e2:+2,6100:HOME,6160:HOME^,6300:e2:-3,6600:C4@100,6600:E4@100,6600:G4@100,8050:C4^,8050:E4^,8050:G4^",
+  "keys": "900:ARP,960:ARP^,1060:e2:-1,1250:GLO,1950:GLO^,2100:e2:+1,2270:GLO,2970:GLO^,3110:e2:+1,3290:GLO,3990:GLO^,4140:e2:+1,4330:GLO,5030:GLO^,5180:ARP,5780:ARP^,5910:e2:+2,5940:e5:+2,6100:HOME,6160:HOME^,6300:e2:-3,6600:C4@100,6600:E4@100,6600:G4@100,8050:C4^,8050:E4^,8050:G4^",
   "checks": [
     {"type": "screen", "at": 1850},
     {"type": "screen", "at": 2870},
@@ -11,6 +11,9 @@
     {"type": "screen", "at": 4930},
     {"type": "screen", "at": 6030},
     {"type": "screen", "at": 6460},
-    {"type": "sound", "from": 6750, "to": 7960, "rms": 100}
+    {"type": "pitch", "from": 6650, "to": 6720, "note": "C4", "cents": 35},
+    {"type": "pitch", "from": 6815, "to": 6885, "note": "E4", "cents": 35},
+    {"type": "pitch", "from": 6980, "to": 7050, "note": "G4", "cents": 35},
+    {"type": "pitch", "from": 7150, "to": 7220, "note": "E4", "cents": 35}
   ]
 }
