@@ -190,6 +190,7 @@ static void rl_knob(int id, int d)
 
 static void rec_tap(void)                       /* REC: arm or disarm without starting transport */
 {
+    if (armed) st_release_keys();
     armed = !armed;
     kit_seq_record(armed ? track : -1);
     if (armed) {

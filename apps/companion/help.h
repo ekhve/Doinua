@@ -42,7 +42,7 @@ static const help_t HELPS[HP_N] = {
     [HP_SQ_SEQ] = { "Sequence", { "The sequence's four tracks", "REC, then PLAY: record here", "K1 QUANTIZE   K2 SWING",
         "K3 STRENGTH: toward the grid", "K4 LENGTH: 1 to 8 bars", "SAVE held: undo the last take",
         "EDIT + REC: clear the track here", "SEQ: STEPS   HOME: the track" } },
-    [HP_SQ_STEPS] = { "Steps", { "A bar of the track, step by step", "The keys sound; with REC on,", "  they write at the cursor",
+    [HP_SQ_STEPS] = { "Steps", { "A bar of the track, step by step", "REC stopped: write at cursor", "REC playing: record in time",
         "K1 GRID: the step's size", "K2 STEP (or SELECT): the cursor", "K3 LENGTH   K4 VELOCITY",
         "EDIT + key: remove that note", "SEQ: SONG   HOME: the track" } },
     [HP_REC] = { "REC layer", { "K1 GRID: where your notes land", "K2 FEEL: how the track plays back",

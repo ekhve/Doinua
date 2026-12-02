@@ -397,7 +397,6 @@ static void sq_draw(void)                       /* the lab's SONG: blocks a bar 
 static void sq_seq_knob(int id, int d);
 static const char *dr_name(int t, int p);
 static void st_key_down(int key, int vel);
-static void st_key_up(int key);
 static void st_knob(int id, int d);
 
 /* the sequencer's pages own the keys, the knobs (not ALGORITHM or PRESETS), EDIT and SEQ; the rest goes on as usual */
@@ -415,7 +414,7 @@ static int sq_event(const kit_event_t *e)
     if (sq_view < 0) return 0;
     if (sq_view == SQV_STEPS) {                 /* STEPS: the keys write at the cursor; the knobs and EDIT are its own */
         if (e->type == KIT_EV_KEY_DOWN) { st_key_down(e->id, e->vel); return 1; }
-        if (e->type == KIT_EV_KEY_UP) { st_key_up(e->id); return 1; }
+        if (e->type == KIT_EV_KEY_UP) { dirty = 1; return 1; }  /* refresh LEDs after EDIT + key */
         if (e->type == KIT_EV_ENC && ((e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) || e->id == KIT_ENC_SELECT)) { st_knob(e->id, e->delta); return 1; }
         if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_EDIT) { sq_edit_used = 0; return 1; }
         if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_EDIT) return 1;
@@ -527,13 +526,13 @@ static void sq_seq_draw(void)                   /* the lab's SEQUENCE: QUANTIZE,
 
 /* ---- STEPS (ST-87, D-083, R-289..R-293): one bar, its four beats numbered, the cursor's beat divided by K1 GRID (R-289);
  * K2 STEP moves the cursor (SELECT too), K3 LENGTH and K4 VELOCITY of the notes at the cursor and of the next ones
- * written. REC off: the keys only sound (R-290); REC on: they write their notes at the cursor (R-291); EDIT + a key
+ * written. REC off: the keys only sound (R-290). REC on writes at the cursor when stopped or captures live while playing. EDIT + a key
  * removes that key's note at the cursor (R-292); the keys of the notes at the cursor are lit (R-293). The grids are
  * whole ticks (24 a beat), so STEPS stops at 1/32 (SEQUENCE's QUANTIZE goes to 1/64). */
 static const char *const ST_GN[6] = { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" };
 static const uint8_t ST_GT[6] = { 24, 12, 8, 6, 4, 3 };
 static int st_gi = 3, st_pos, st_len = 1, st_vel = 100;   /* the grid; the cursor (ticks); the next note's length (cells), velocity */
-static uint8_t st_sound[KIT_NKEYS];              /* the note each key sounds, + 1 (0: none) */
+static struct { uint8_t note, track, recording; } st_sound[KIT_NKEYS]; /* note + 1 (0: none) */
 
 static int st_note(int key) { return is_drums() ? KIT_DRUM_LO + key : key_note(key); }
 
@@ -560,10 +559,15 @@ static void st_key_down(int key, int vel)
         sq_say("removed");
         return;
     }
-    st_sound[key] = (uint8_t)(n + 1);
-    kit_track_note_on(track, n, vel);           /* it sounds, REC on or off (R-290) */
+    st_sound[key].note = (uint8_t)(n + 1);
+    st_sound[key].track = (uint8_t)track;
+    st_sound[key].recording = armed && kit_seq_playing();
+    if (st_sound[key].recording)
+        kit_seq_note_on(track, n, vel);
+    else
+        kit_track_note_on(track, n, vel);
     if (!armed) sq_say("REC to write");
-    if (armed) {                                /* REC on: written at the cursor (R-291) */
+    if (armed && !kit_seq_playing() && !kit_seq_counting()) { /* write at the cursor only when stopped */
         for (i = song.count[track] - 1; i >= 0; i--)   /* (the same key there again: replaced) */
             if (song.notes[track][i].note == n && st_at_cursor(track, i)) st_remove(track, i);
         kit_song_add(&song, track, st_pos, st_len * ST_GT[st_gi], n, st_vel);
@@ -572,10 +576,23 @@ static void st_key_down(int key, int vel)
     dirty = 1;
 }
 
-static void st_key_up(int key)
+static int st_key_up(int key)
 {
-    if (st_sound[key]) { kit_track_note_off(track, st_sound[key] - 1); st_sound[key] = 0; }
+    if (!st_sound[key].note) return 0;
+    int t = st_sound[key].track, note = st_sound[key].note - 1;
+    if (st_sound[key].recording)
+        kit_seq_note_off(t, note);
+    else
+        kit_track_note_off(t, note);
+    st_sound[key].note = 0;
     dirty = 1;
+    return 1;
+}
+
+static void st_release_keys(void)
+{
+    for (int key = 0; key < KIT_NKEYS; key++)
+        st_key_up(key);
 }
 
 static void st_knob(int id, int d)

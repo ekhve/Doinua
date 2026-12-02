@@ -1173,6 +1173,13 @@ Feature: The sequencer: STEPS (ST-87)
     When EDIT and the kick key are pressed
     Then the kick is removed
 
+  @D-160 @ST-87 @approved:owner @auto
+  Scenario: STEPS records in time when REC is armed during playback
+    Given a stopped one-bar sequence in STEPS and COUNT-IN Off
+    When PLAY is pressed and REC is armed after playback starts
+    And C4 is played after the first beat
+    Then C4 plays in the same position in the following loop
+
 Feature: The song kept over power-off (ST-89)
   @D-085 @ST-89 @approved:owner @auto
   Scenario: The song is there after a power-off

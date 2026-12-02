@@ -498,7 +498,8 @@ A note played just before the loop's end (under half a 16th) lands on the first 
 ## 9c. The sequencer: STEPS
 
 **SEQ** again from SEQUENCE: one bar of the track, its four beats numbered, the cursor's beat split by the GRID. The keys
-always sound; with **REC** on, each key writes its note at the cursor.
+always sound. With **REC** on, keys write at the cursor while stopped and record in time during playback. A count-in
+allows you to hear the keys before recording starts.
 
 | Control | Does |
 |---|---|

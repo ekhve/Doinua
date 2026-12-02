@@ -450,7 +450,8 @@ firmware"; R-192 amended to reach it, Decision #90.)
 |---|---|---|---|---|---|
 | R-289 | While STEPS shows, the companion app shall show one bar with its four beats numbered and the cursor's beat divided by K1 GRID. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 | R-290 | While STEPS shows and REC is off, the companion app shall play the keys without writing notes. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
-| R-291 | While STEPS shows and REC is on, when keys are pressed, the companion app shall write their notes at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
+| R-534 | While STEPS is stopped with REC armed, when keys are pressed, the companion app shall write their notes at the cursor. | D-160, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
+| R-535 | While STEPS is playing with REC armed, when keys are pressed, the companion app shall record their notes at the playhead. | D-160, ST-87 | A | Approved (owner) | STEPS records in time when REC is armed during playback |
 | R-292 | While STEPS shows, when EDIT and a key are pressed, the companion app shall remove that key's note at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 | R-293 | While STEPS shows, the companion app shall light the keys of the notes at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 

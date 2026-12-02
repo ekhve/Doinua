@@ -375,6 +375,8 @@ static void ci_knob(int id, int d);
 static void sq_new_song(void);
 static int sq_play_song(void);
 static int sq_event(const kit_event_t *e);
+static int st_key_up(int key);
+static void st_release_keys(void);
 enum { SQV_SONG = 0, SQV_SEQ, SQV_STEPS, SQV_N };   /* SONG (ST-85), SEQUENCE (ST-86), STEPS (ST-87); MOTION follows */
 static int sq_view;
 static int rl_open, rl_ask;                     /* reclayer.c's: the REC layer open, asking (SEQ is theirs then) */
@@ -1137,6 +1139,7 @@ void app_event(const kit_event_t *e)
             if (panel) { eat = 1; return; }
         }
     }
+    if (e->type == KIT_EV_KEY_UP && st_key_up(e->id)) return;
     if (eat && panel) return;
     if (e->type == KIT_EV_ENC) exp_knob(e->id);  /* explain the card once the page shows its new value (ST-43) */
     if (preset_panel_event(e))
@@ -1200,6 +1203,7 @@ void app_event(const kit_event_t *e)
         int t = midi_track(e->delta);
         if (t < 0) break;                       /* a channel no track listens to */
         if (set.midi_in == 2 && t != track) {   /* the screen follows the track played */
+            st_release_keys();
             chord_release();
             kit_track_notes_off(track);
             if (is_bass()) bass_release_all();
@@ -1313,6 +1317,7 @@ void app_event(const kit_event_t *e)
         break;
     case KIT_EV_ENC:
         if (e->id == KIT_ENC_ALGORITHM) {
+            st_release_keys();
             if (is_ideas()) ci_leave();           /* the IDEAS page closes (R-264) */
             if (is_auto()) au_release();
             chord_release();
