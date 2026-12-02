@@ -1,0 +1,106 @@
+{
+  "scenario": "Sixteenth-note hi-hats record and play back on time",
+  "name": "Companion: record 16 short hi-hat taps at 90 BPM and hear each hit on the next bar",
+  "app": "companion",
+  "ms": 6900,
+  "lcd_timed": true,
+  "keys": "900:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:GLO,1150:GLO^,1200:e1:+3,1250:e4:+2,1300:REC,1350:REC^,1400:PLAY,1450:PLAY^,1420:F#3@90,1470:F#3^,1586:F#3@90,1636:F#3^,1753:F#3@90,1803:F#3^,1920:F#3@90,1970:F#3^,2086:F#3@90,2136:F#3^,2253:F#3@90,2303:F#3^,2420:F#3@90,2470:F#3^,2586:F#3@90,2636:F#3^,2753:F#3@90,2803:F#3^,2920:F#3@90,2970:F#3^,3086:F#3@90,3136:F#3^,3253:F#3@90,3303:F#3^,3420:F#3@90,3470:F#3^,3586:F#3@90,3636:F#3^,3753:F#3@90,3803:F#3^,3920:F#3@90,3970:F#3^,3980:REC,4030:REC^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 4072,
+      "to": 4107,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 4238,
+      "to": 4273,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 4405,
+      "to": 4440,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 4572,
+      "to": 4607,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 4738,
+      "to": 4773,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 4905,
+      "to": 4940,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 5072,
+      "to": 5107,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 5238,
+      "to": 5273,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 5405,
+      "to": 5440,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 5572,
+      "to": 5607,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 5738,
+      "to": 5773,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 5905,
+      "to": 5940,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 6072,
+      "to": 6107,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 6238,
+      "to": 6273,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 6405,
+      "to": 6440,
+      "rms": 35
+    },
+    {
+      "type": "sound",
+      "from": 6572,
+      "to": 6607,
+      "rms": 35
+    }
+  ]
+}

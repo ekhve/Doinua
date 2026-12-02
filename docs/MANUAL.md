@@ -39,7 +39,7 @@ when it is switched off.
 | Page | Knobs |
 |---|---|
 | **TRACKS** | K1 to K4: each track's template, **CHORDS**, **BASS**, **MELODY** or **DRUMS**. Two tracks may share one (MELODY 1, MELODY 2). A track that has notes asks first: SAVE changes it, any other button keeps it; the notes stay. The help on every track listens to the other tracks' notes, whatever their template. At the bottom: the voices in use (up to 12) and the CPU they take |
-| **CLICK** | K1 **CLICK**: Off, **Rec** (only while REC is on), **On** (always while the song plays). K2 **LEVEL** 1–10 (turning it plays a click). K3 **COUNT-IN**: Off, 1 or 2 bars: REC while stopped first counts a bar of clicks (the beats left show big and red, PLAY breathes), then the song starts and records; with REC already on, PLAY does the same. PLAY during the count-in stops it. The click is never recorded |
+| **CLICK** | K1 **CLICK**: Off, **Rec** (only while REC is on), **On** (always while the song plays). K2 **LEVEL** 1–10 (turning it plays a click). K3 **COUNT-IN**: Off, 1 or 2 bars: REC while stopped first counts a bar of clicks (the beats left show big and red, PLAY breathes), then the song starts and records. PLAY never counts in: it starts the song at once, REC on or not (R-459). PLAY during the count-in stops it. The click is never recorded |
 | **MIDI** | K1 **TRACK**, K2 its **CHANNEL** (1–16; the list shows all four). K3 **IN**: **Channels** (each channel plays its track), **This track** (every channel plays the track on screen), **Follow** (each channel plays its track, and the screen goes to it). K4 **WAKE**: Panel (only a key or a knob wakes the screen) or +MIDI (a MIDI note too). What you play goes out on these channels |
 | **SYSTEM** | K1 **SCREEN OFF**: Never, 1, 5, 15, 30 or 60 minutes with nothing played, then the screen goes dark; the sound, the song, MIDI and the lights go on. The key, button or knob that wakes it does nothing else; a MIDI note that wakes it plays. K2 **TUNE**: −50 to +50 cents (A4 between 427 and 453 Hz); the drums do not change. K3 **EXPLAIN**: On (turning a knob shows, for under two seconds, what its new value does) or Off (as it starts) |
 | **USB** | **USB AUDIO**: the FM-1 is a sound card for a phone, an MPC or a computer, both ways, over its USB cable (16-bit stereo, 44.1 kHz; no driver needed). **OUT**: what you hear goes to the phone, to record it. **K2 MONITOR**: when you hear what the phone plays into the FM-1: **off**, **sampling** (only on the sampler's TAKE and CHOP pages), **on** (always: play along). **K3 IN LEVEL** −12 to +24 dB. The page says whether a phone or computer has the FM-1's audio open. |
@@ -66,7 +66,7 @@ The FM-1 starts on **CHORDS · PLAY** (section 3): play some notes and it names 
 
 GRID decides where what you play lands as you record it; FEEL decides how it plays back. Track by track.
 
-**Hold REC** (half a second): the REC layer opens over the page. **REC** again closes it.
+**Hold REC** (half a second): the REC layer covers the screen with its own **REC** top line. **REC** again closes it.
 
 | On the layer | Does |
 |---|---|
@@ -74,7 +74,7 @@ GRID decides where what you play lands as you record it; FEEL decides how it pla
 | **K2 FEEL** | How the track plays back, from where each note was recorded: **Straight**, **Swing 55**, **Swing 62**, **MPC 66** (the off-sixteenths late), **Dilla** (kick swung hard, snare late, hats loose), **Laid back**, **Pushed**, **Dembow**, **Shatta**, **Drunk**. On a drums track each drum keeps its own part of the feel (C kick, D and E snare, F to B hats) |
 | **K3 CLICK** | Off, **rec** (while recording), **on** (always) |
 | **K4 COUNT-IN** | Off, 1 or 2 bars |
-| **OCT+** | Clear this track: it asks first. **OCT+** again clears it; any other button keeps it |
+| **OCT+ (hold)** | Clear this track. A tap does nothing; hold for half a second. Hold **SAVE** afterwards if you need to undo it |
 
 **Erase**: with **REC on** and the song playing, hold **EDIT** and the key whose notes you want gone: each of that
 note's notes on this track (in any octave) is erased just before it would sound. Let go when they are gone. With REC
@@ -581,8 +581,9 @@ notes in use and how busy the processor is.
 
 ## 9c3. ARP on every track
 
-Tap **ARP** to turn the track's arpeggiator on (tap again: off). Tap it **twice** quickly for **latch**: the notes keep
-playing after you let go, until you hold new ones. While ARP is on, the keys feed it and the ARP page shows:
+Tap **ARP** to turn the track's arpeggiator on (tap again: off); the page you are on stays, and what it plays (keys,
+pads, chords) is sounded only by the ARP. **Hold ARP** to open its settings; there, tap **ARP twice** quickly for **latch**
+(the notes keep playing after you let go, until you hold new ones). **HOME** returns to the track page with ARP still on (D-141). The settings:
 
 | Control | What it does |
 |---|---|
@@ -593,7 +594,9 @@ playing after you let go, until you hold new ones. While ARP is on, the keys fee
 | **SELECT** | the rhythm: straight, or one of 21 with rests and accents (reggaeton, clave, trap roll …) |
 
 On **CHORDS** each key arpeggiates its chord. On **DRUMS** ARP is note repeat: hold a sound and it repeats at RATE; K1
-RAMP makes it grow or fade, K3 PITCH makes it rise or fall. REC records what ARP plays.
+RAMP makes it grow or fade, K3 PITCH makes it rise or fall. **REC** stores the individual notes or hits ARP generates.
+On playback, the track plays those notes through its current FX. Tap **ARP** on the track page to switch it off and
+record extra notes on the same track. The notes from the arpeggio stay in the loop.
 
 Selecting an FMini patch with a factory arpeggio turns on the track's ARP with its factory settings. It follows the
 song's tempo and keeps the preset's octave span, gate, swing and note order, including repeat and up + oct where used.

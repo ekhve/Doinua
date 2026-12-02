@@ -23,6 +23,9 @@ A scenario (JSON):
                                            the note (a tuning), within the same tolerance
       {"type": "lights", "from": 1100, "to": 1700, "keys": {"C4": "on", "D4": "dim", "C#4": "off", "C5": "breath"}},
                                            levels: off, dim, half (API 28), on, breath
+      {"type": "grid", "from": 4000, "to": 9000, "step_ms": 166.7, "origin": 1400, "tol_ms": 15, "min": 4}
+                                           every sound that starts in the window starts within tol_ms of the
+                                           grid origin + k step_ms (journeys: the song played back in time)
       {"type": "screen", "at": 1500}       the device frame equals the host frame, and the host frame
                                            equals the approved one in factory/approved/ (if any); with
                                            "dark": true, also that the screen is black (under 1% of pixels lit).
@@ -31,6 +34,9 @@ A scenario (JSON):
     ],
     "reboot": { "ms": ..., "keys": "...", "checks": [...] }   optional: a second run that starts with the store
                                            (host --store, emulator --flash) the first one left
+    "lcd_timed": true                       optional (D-140): the emulator sends the screen at the panel's real SPI speed
+                                           (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
+                                           alone (the host draws at once)
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
                                            from at ms: "break" (kick, snare, hats) or "tone" ("note", "ms"); "gain" scales it; the emulator
                                            does not model USB audio in (D-130), so such a scenario runs on the host alone }
@@ -137,6 +143,8 @@ def run_emu(sc, out, store=None):
         f.unlink()
     env = dict(os.environ, FM1_FACTORY="1", FM1_BENCH_KEYS=sc["keys"], FM1_BENCH_WAV=str(out / "bench.raw"),
                FM1_BENCH_FRAMES=f"{out},{FRAME_MS}")
+    if sc.get("lcd_timed"):     # the panel takes its real time over SPI, as on an FM-1 (D-140)
+        env["FM1_LCD_TIMED"] = "1"
     cmd = [str(EMU), "--fwsc", str(ROOT / "build" / sc["app"] / f"{sc['app']}.fwsc"), "--bench", str(sc["ms"])]
     if store:                   # the flash chip from this file and back to it: what was saved survives the reboot
         cmd += ["--flash", str(store)]
@@ -204,8 +212,31 @@ def f0(x):
     return FS / lag
 
 
+def onsets(x, thr=150.0):
+    """where sounds start: the 2 ms energy jumps (x2.5 over the last, above thr), at least 60 ms apart, in ms"""
+    h = int(FS * 0.002)
+    n = len(x) // h
+    if n < 2:
+        return []
+    e = np.sqrt((x[:n * h].reshape(n, h) ** 2).mean(1))
+    out, last = [], -1e9
+    for i in range(1, n):
+        if e[i] > thr and e[i] > 2.5 * e[i - 1] + 30 and (i - last) * 2 >= 60:
+            out.append(i * 2.0)
+            last = i
+    return out
+
+
 def check(c, res, target, sc, out):
     t = c["type"]
+    if t == "grid":                     # every sound that starts in the window starts on the grid (D-140, journeys)
+        x = window(res["audio"], c["from"], c["to"])
+        on = [c["from"] + o for o in onsets(x)]
+        step, org, tol = c["step_ms"], c["origin"], c.get("tol_ms", 15)
+        dev = [((o - org + step / 2) % step) - step / 2 for o in on]
+        worst = max((abs(d) for d in dev), default=0.0)
+        n_ok = len(on) >= c.get("min", 4)
+        return n_ok and worst <= tol, f"{len(on)} starts, the furthest {worst:.0f} ms off the {step:.0f} ms grid (at most {tol})"
     if t == "silence":
         x = window(res["audio"], c["from"], c["to"])
         rms = float(np.sqrt((x ** 2).mean())) if len(x) else 0.0
@@ -322,6 +353,10 @@ def main():
         sc_targets = ["host"] if sc.get("input") else targets   # USB audio in: not in the emulator (D-130)
         if sc.get("input") and "emu" in targets:
             print("  note: the input (USB audio in) is not modelled by the emulator: host only")
+        if sc.get("lcd_timed"):   # the panel's SPI time is the emulator's (D-140): the host draws at once
+            sc_targets = [t for t in targets if t == "emu"]
+            if "host" in targets:
+                print("  note: the panel's real SPI time is modelled by the emulator only: emu only")
         stores = {t: (out / f"store_{t}.bin" if len(phases) > 1 else None) for t in sc_targets}
         for f in stores.values():
             if f is not None and f.exists():
