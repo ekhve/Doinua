@@ -1,0 +1,46 @@
+{
+  "scenario": "DUB time sweeps continuously during a held tone",
+  "name": "companion: move DUB X and Y during a held note with panel timing",
+  "app": "companion",
+  "ms": 4500,
+  "lcd_timed": true,
+  "keys": "900:FX,960:FX^,1180:e4:+24,1480:e5:+5,1900:C4@100,2110:e5:+1,2150:e4:+1,2190:e5:+1,2230:e4:-1,2270:e5:+1,2310:e4:+1,2350:e5:+1,2390:e4:-1,2430:e5:+1,2470:e4:+1,2510:e5:+1,2550:e4:-1,2590:e5:+1,2630:e4:+1,2670:e5:+1,2710:e4:-1,2750:e5:+1,2790:e4:+1,2830:e5:+1,2870:e4:-1,2910:e5:+1,2950:e4:+1,2990:e5:+1,3030:e4:-1,3070:e5:+1,3320:C4^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 1920,
+      "to": 2060,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 2160,
+      "to": 2400,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 2510,
+      "to": 2720,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 2820,
+      "to": 3030,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 3130,
+      "to": 3280,
+      "rms": 100
+    },
+    {
+      "type": "peak",
+      "from": 1900,
+      "to": 3350,
+      "max_dbfs": -1
+    }
+  ]
+}
