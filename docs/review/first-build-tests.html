@@ -50,6 +50,7 @@
 <p id="status" role="status"></p>
 <main id="tests"></main>
 <script>
+const recordingRef = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
 const tests = [
   {
     id: "startup", group: "Playing", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
@@ -206,17 +207,19 @@ const tests = [
     hear: "The recorded C4 still sounds when the sequence loops."
   },
   {
-    id: "count-in", group: "Song and sequencer", title: "Count in before recording", scenario: "companion_settings_count_in", sourceRef: "af79a465548cb84b005dd8aa6ad9297d84e8e9db",
-    image: "companion_settings_count_in_2000.png",
+    id: "count-in", group: "Song and sequencer", title: "Count in before recording", scenario: "companion_settings_count_in", sourceRef: recordingRef,
+    image: "companion_settings_count_in_2000.png", imageRef: recordingRef,
     steps: ["Use an empty test song on CHORDS PLAY. Tap GLO and set K3 LENGTH to one bar.",
             "Tap SCL twice to open CLICK. Set K1 CLICK to Off and K3 COUNT-IN to one bar. Tap GLO to return.",
-            "With playback stopped, tap REC. On a build with REC/PLAY #61, verify REC stays silent, then press PLAY. On the earlier recording build, REC itself starts the count-in.",
+            "With playback stopped, tap REC to arm recording. Verify the transport stays stopped and silent. Press PLAY to begin the count-in.",
+            "Press PLAY again during the count-in and check that the countdown stops without starting the loop. With REC armed, press PLAY to restart the count-in.",
             "Play C4 just after the fourth click. Turn REC off and listen through the next loop."],
     see: "The remaining beats appear in red and PLAY pulses during the count-in. Recording starts when the count ends.",
     hear: "Four clicks sound before recording. The recorded C4 plays on the next loop without a metronome click."
   },
   {
-    id: "click-default", group: "Song and sequencer", title: "Check default click and keep CLICK Off", scenario: "companion_click_default", sourceRef: "af79a465548cb84b005dd8aa6ad9297d84e8e9db",
+    id: "click-default", group: "Song and sequencer", title: "Check default click and keep CLICK Off", scenario: "companion_click_default", sourceRef: recordingRef,
+    image: "companion_settings_click_1200.png", imageRef: recordingRef,
     steps: ["Use a fresh install with no saved settings, if available. Keep your existing settings and mark the fresh-default step untested if needed.",
             "With an empty song, tap PLAY and listen, then stop. Hold REC and turn K3 CLICK to Off. Close the layer.",
             "Leave the song stopped for at least three seconds. Restart and play the empty song again."],
@@ -224,7 +227,7 @@ const tests = [
     hear: "Fresh playback clicks on each beat. The empty song stays silent after the saved Off setting is loaded."
   },
   {
-    id: "steps-live", group: "Song and sequencer", title: "Record in time from STEPS", scenario: "companion_seq_steps_live", sourceRef: "af79a465548cb84b005dd8aa6ad9297d84e8e9db",
+    id: "steps-live", group: "Song and sequencer", title: "Record in time from STEPS", scenario: "companion_seq_steps_live", sourceRef: recordingRef,
     steps: ["Use an empty one-bar song on CHORDS. Set COUNT-IN Off, then tap SEQ until STEPS opens.",
             "Tap PLAY with REC off. While playback continues, tap REC and play C4 after the first beat. Release it and disarm REC.",
             "Listen through the next loop. Repeat with REC armed before PLAY and COUNT-IN Off."],
@@ -389,7 +392,8 @@ function render() {
     if (test.image) {
       const figure = add(card, "figure");
       const screenshot = add(figure, "img");
-      screenshot.src = "https://raw.githubusercontent.com/ekhve/Doinua/61bd70213dec78bb3d8e90c2aac522eb1ea718ee/factory/approved/" + test.image;
+      const imageRef = test.imageRef || "61bd70213dec78bb3d8e90c2aac522eb1ea718ee";
+      screenshot.src = "https://raw.githubusercontent.com/ekhve/Doinua/" + imageRef + "/factory/approved/" + test.image;
       screenshot.alt = "Approved FM-1 screen for " + test.title;
       add(figure, "figcaption", "Approved emulator reference");
     }
