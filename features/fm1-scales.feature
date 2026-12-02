@@ -1267,6 +1267,12 @@ Feature: The effects bus (ST-69)
     When DUB, SPACE, and DIRT are applied in turn
     Then their audible effects are added while the base settings stay available
 
+  @D-161 @ST-69 @auto @gate:unit
+  Scenario: DUB time sweeps continuously during a held tone
+    Given a sustained tone and DUB with echo on
+    When Y is advanced repeatedly
+    Then adjacent-sample changes stay below twice the peak of the held-Y signal in the test fixture
+
   @D-106 @ST-69 @auto @gate:unit
   Scenario: WAH emphasizes its sweep band
     Given WAH sweeps near 1 kHz

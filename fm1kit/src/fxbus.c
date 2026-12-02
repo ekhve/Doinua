@@ -393,11 +393,14 @@ void kit__fx_buses(int32_t *mix)
         if (ty == 3u) fb /= 3;                    /* SLAP: one short echo, a repeat or two */
         tgt = delay_samples(time) << 8;
         if (!fx.dly_left) { fx.dly_start = fx.dly_w; fx.dly_lp = fx.dly_hp = 0; fx.dl_q = tgt; }
-        fx.dl_q += clamp32(tgt - fx.dl_q, -2048, 2048);   /* a time change bends, as tape */
+        int32_t slew = clamp32(tgt - fx.dl_q, -2048, 2048);
+        /* Distribute the same block slew across individual samples to keep the tape bend continuous. */
+        int32_t delay_pos = fx.dl_q * KIT_BLOCK;
         kc = ty == 1u ? 26000 : ty == 2u ? 14000 : 11500;  /* the loop's low-pass: DIGITAL ~11 kHz, TAPE ~3.4, ANALOG ~2.6 */
         if (edited_tone) kc = tone_coefficient(delay_tone);
         for (i = 0; i < KIT_BLOCK; i++) {
-            uint32_t w = fx.dly_w, dq = (uint32_t)fx.dl_q, dd = dq >> 8;
+            delay_pos += slew;
+            uint32_t w = fx.dly_w, dq = (uint32_t)delay_pos / KIT_BLOCK, dd = dq >> 8;
             int32_t a = dly_at(w, dd), b = dly_at(w, dd + 1u), x, in;
             if (ty == 0u || ty == 2u) {         /* ANALOG drifts, TAPE wows */
                 fx.dly_ph += ty == 2u ? 6400u : 10700u;
@@ -415,6 +418,7 @@ void kit__fx_buses(int32_t *mix)
             mix[i] += mulq15((edited_tone ? fx.dly_lp : x) * 2, dmix);
             loud |= x > 8 || x < -8 || dly_in[i];
         }
+        fx.dl_q += slew;
         /* on while there is sound, and one line's length after it (an echo may still be on its way) */
         fx.dly_left = loud ? (uint32_t)(fx.dl_q >> 8) + 2u * KIT_BLOCK : fx.dly_left > KIT_BLOCK ? fx.dly_left - KIT_BLOCK : 0;
     }

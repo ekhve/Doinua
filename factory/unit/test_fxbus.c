@@ -32,6 +32,32 @@ static void run(int track, const int32_t *in, int n)   /* n samples of track's i
     }
 }
 
+static int dub_sweep_peak(int moving)
+{
+    enum { WARM_BLOCKS = FS / KIT_BLOCK, SWEEP_BLOCKS = 32 * 14 };
+    int32_t prev = 0;
+    int peak = 0;
+    run(0, NULL, N);                           /* discard the previous delay tail */
+    kit_perform_fx(0, KIT_PERFORM_DUB, 127, 45);
+    for (int b = 0; b < WARM_BLOCKS + SWEEP_BLOCKS; b++) {
+        int32_t x[KIT_BLOCK], mix[KIT_BLOCK] = {0};
+        if (moving && b >= WARM_BLOCKS && (b - WARM_BLOCKS) % 14 == 0)
+            kit_perform_fx(0, KIT_PERFORM_DUB, 127, 46 + (b - WARM_BLOCKS) / 14);
+        kit__fx_begin();
+        for (int i = 0; i < KIT_BLOCK; i++)
+            x[i] = (int32_t)(10000 * sin(6.283185307179586 * 440 * (b * KIT_BLOCK + i) / FS));
+        kit__fx_track(0, x, mix);
+        kit__fx_buses(mix);
+        for (int i = 0; i < KIT_BLOCK; i++) {
+            int jump = abs(mix[i] - prev);
+            if (b >= WARM_BLOCKS && jump > peak) peak = jump;
+            prev = mix[i];
+        }
+    }
+    run(0, NULL, N);
+    return peak;
+}
+
 int main(void)
 {
     static int32_t in[N];
@@ -137,6 +163,10 @@ int main(void)
         CHECK(out[541] > 0 && kit_delay_ms_of() == old_time, "DUB overlays a ten ms echo without changing TIME");
         kit_fx_bus_of(&base);
         CHECK(base.dly_time == 64 && base.dly_fb == 60 && !kit_track_send_of(0, KIT_SEND_DELAY), "DUB preserves base delay settings");
+        {
+            int fixed = dub_sweep_peak(0), moving = dub_sweep_peak(1);
+            CHECK(fixed > 0 && moving < fixed * 2, "DUB time sweep has no large sample jumps (held %d, moving %d)", fixed, moving);
+        }
         kit_perform_fx(0, KIT_PERFORM_SPACE, 127, 0);
         kit__fx_begin();
         in[0] = 8000;
