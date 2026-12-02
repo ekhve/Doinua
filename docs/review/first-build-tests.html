@@ -133,6 +133,17 @@ const tests = [
     hear: "The selected track remains playable while FX is open, and a short note leaves audible repeats."
   },
   {
+    id: "dub-sweep", group: "Sound design", title: "Sweep DUB while a note and loop play",
+    scenario: "companion_perform_dub_sweep_timed", sourceRef: "f0381910f613bd6957922eb2a0d6403e727fabcb",
+    image: "companion_perform_pairs_1770.png",
+    steps: ["Use a build whose handoff includes the DUB sweep fix. On CHORDS PLAY, select Piano and hold FX to open PERFORM.",
+            "Turn SELECT to DUB. Set K3 X (Echo) near 75% and K4 Y (Time) near 65%. Hold C4.",
+            "Turn K3 slowly in both directions. Turn K4 slowly, then quickly. Alternate the two knobs, then stop turning with C4 still held.",
+            "Repeat while a test loop plays. If you hear a glitch, note the preset, knob, direction, speed and whether the loop lost time."],
+    see: "The X/Y marker follows both knobs. The loop continues to advance while you turn them.",
+    hear: "Echo follows X. Delay time follows Y and may bend the pitch while moving. Listen for gaps, sharp clicks or a stall when turning or stopping."
+  },
+  {
     id: "wobble", group: "Sound design", title: "Set the PERFORM cutoff sweep", scenario: "companion_perform_wobble",
     image: "companion_perform_wobble_2350.png",
     steps: ["On a pitched track with a sustained sound, tap FX to open PERFORM. Turn SELECT to WOBBLE.",
