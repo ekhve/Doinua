@@ -47,6 +47,7 @@
 </div>
 <script>
 const envelopeKnobs = ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"];
+const recordingReference = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
 const screens = {
   play: ["CHORDS PLAY", "companion_chord_play_name_1500.png",
     "The playing page names the notes or chord you hold. The knob labels depend on HELP.",
@@ -82,8 +83,8 @@ const screens = {
     "Set one template per track and check voice and CPU use.",
     ["TRACK 1", "TRACK 2", "TRACK 3", "TRACK 4"]],
   gloClick: ["CLICK", "companion_settings_click_1200.png",
-    "Choose when the metronome sounds and how long it counts in before recording.",
-    ["CLICK", "LEVEL", "COUNT-IN", "—"]],
+    "Set when the metronome clicks and how many bars PLAY counts in with REC armed. Fresh settings default to CLICK On.",
+    ["CLICK", "LEVEL", "COUNT-IN", "—"], recordingReference],
   gloMidi: ["MIDI", "companion_settings_midi_1300.png",
     "Choose the track’s MIDI channel, incoming note routing, and whether MIDI wakes the display.",
     ["TRACK", "CHANNEL", "IN", "WAKE"]],
@@ -133,6 +134,9 @@ const screens = {
   perform: ["PERFORM", "companion_sound_fx_1100.png",
     "SELECT changes which X/Y controls are active.",
     ["BEND", "MOD", "X", "Y"]],
+  dub: ["PERFORM · DUB", "companion_perform_pairs_1770.png",
+    "K3 changes the echo amount. K4 changes delay time and can bend the pitch while you turn it.",
+    ["BEND", "MOD", "ECHO", "TIME"], recordingReference],
   delay: ["DELAY", "companion_sound_fx_2450.png",
     "SEND is per track. TIME, FEEDBACK and TONE shape the shared delay.",
     ["TIME", "FEEDBACK", "SEND", "TONE"]],
@@ -152,11 +156,14 @@ const screens = {
     "Hold a drum key to repeat the sound at RATE. RAMP shapes the level and PITCH bends the repeats.",
     ["RAMP", "RATE", "PITCH", "GATE"]],
   recording: ["REC layer · MELODY", "companion_rec_layer_2200.png",
-    "Hold REC on a track to open its recording controls. GRID affects new notes as you record them; FEEL affects playback. Tap REC or HOME to close the layer.",
-    ["GRID", "FEEL", "CLICK", "COUNT-IN"]],
-  clearTrack: ["Clear this track?", "companion_rec_clear_5350.png",
-    "OCT+ confirms and clears the current track. SEQ cancels and returns to the REC layer. HOME closes the question and the layer.",
-    ["—", "—", "—", "—"]],
+    "Hold REC to open recording controls. GRID affects newly recorded notes and FEEL affects playback. Tap REC or HOME to close.",
+    ["GRID", "FEEL", "CLICK", "COUNT-IN"], recordingReference],
+  clearTrack: ["REC layer · Track cleared", "companion_rec_clear_7850.png",
+    "Hold OCT+ for half a second to clear the current track. Hold SAVE to restore its notes.",
+    ["GRID", "FEEL", "CLICK", "COUNT-IN"], recordingReference],
+  countIn: ["CHORDS PLAY · Count-in", "companion_settings_count_in_2000.png",
+    "Tap REC to arm. With COUNT-IN enabled, press PLAY to start the countdown. Press PLAY again to cancel it.",
+    ["HELP", "TRANSPOSE", "COLOUR", "—"], recordingReference],
   song: ["SONG", "companion_seq_song_4350.png",
     "This is the sequencer’s SONG view. Blocks play in the order shown.",
     ["CURSOR", "REPEATS", "MOVE", "SEQUENCE"]],
@@ -164,7 +171,7 @@ const screens = {
     "View the current sequence’s four tracks and adjust where their notes play.",
     ["QUANTIZE", "SWING", "STRENGTH", "LENGTH"]],
   steps: ["STEPS", "companion_seq_steps_2800.png",
-    "With REC on, a key writes a note at the cursor. The reference shows a DRUMS track.",
+    "With REC armed, keys write at the cursor while stopped and record at the playhead during playback. The reference shows a DRUMS track.",
     ["GRID", "STEP", "LENGTH", "VELOCITY"]]
 };
 const routes = [
@@ -200,7 +207,8 @@ const routes = [
   ["Sound FX", [
     [["play", "FX", "perform"], ["perform", "FX", "delay"], ["delay", "FX", "reverb"], ["reverb", "FX", "dirt"]],
     [["dirt", "FX", "perform"], ["perform", "HOME", "play"]],
-    [["osc", "FX", "perform"], ["perform", "EDIT", "osc"]]
+    [["osc", "FX", "perform"], ["perform", "EDIT", "osc"]],
+    [["perform", "SELECT to DUB", "dub"], ["dub", "FX", "delay"]]
   ]],
   ["Arpeggiator and note repeat", [
     [["melody", "ARP", "arpMelody"], ["arpMelody", "SELECT turn", "arpRhythm"], ["arpRhythm", "Wait", "arpMelody"]],
@@ -208,10 +216,11 @@ const routes = [
     [["drums", "ARP", "arpDrums"], ["arpDrums", "ARP tap", "drums"]]
   ]],
   ["Recording controls", [
-    [["melody", "Hold REC", "recording"], ["recording", "OCT+", "clearTrack"], ["clearTrack", "SEQ cancels", "recording"]],
-    [["clearTrack", "OCT+ confirms", "recording"]],
+    [["melody", "Hold REC", "recording"], ["recording", "Hold OCT+", "clearTrack"]],
+    [["clearTrack", "Hold SAVE to undo, then wait", "recording"]],
     [["recording", "REC tap", "melody"], ["melody", "Hold REC", "recording"], ["recording", "HOME", "melody"]],
-    [["clearTrack", "HOME", "melody"]]
+    [["clearTrack", "HOME", "melody"]],
+    [["play", "REC, then PLAY with COUNT-IN on", "countIn"], ["countIn", "PLAY cancels", "play"]]
   ]],
   ["Sequencer", [
     [["play", "SEQ", "song"], ["song", "SEQ", "sequence"], ["sequence", "SEQ", "steps"], ["steps", "HOME", "play"]]
@@ -251,9 +260,11 @@ const controls = document.getElementById("controls");
 function showScreen(focus) {
   const hash = location.hash.slice(1);
   const screen = Object.hasOwn(screens, hash) ? hash : "play";
-  const [title, asset, summary, knobs] = screens[screen];
+  const [title, asset, summary, knobs, reference] = screens[screen];
   heading.textContent = title;
-  screenshot.src = "../../factory/approved/" + asset;
+  screenshot.src = reference
+    ? "https://raw.githubusercontent.com/ekhve/Doinua/" + reference + "/factory/approved/" + asset
+    : "../../factory/approved/" + asset;
   screenshot.alt = title + " on the emulated FM-1";
   document.getElementById("screen-summary").textContent = summary;
   controls.replaceChildren();
