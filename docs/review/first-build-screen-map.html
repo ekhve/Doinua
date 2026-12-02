@@ -48,6 +48,7 @@
 <script>
 const envelopeKnobs = ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"];
 const recordingReference = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
+const chordHelpReference = "78cf7104d9bb41c590b575af4a0c17a6b81e0ccd";
 const screens = {
   play: ["CHORDS PLAY", "companion_chord_play_name_1500.png",
     "The playing page names the notes or chord you hold. The knob labels depend on HELP.",
@@ -64,6 +65,24 @@ const screens = {
   chordPads: ["CHORDS PLAY · Pads", "companion_chords_help_steps_4800.png",
     "Play a chord with a white key. Hold a black key to add colour, or use NEXT and AGAIN to play through a progression.",
     ["HELP", "PROGRESSION", "VOICING", "FEEL"]],
+  chordHelpFree: ["GLO help · Free", "companion_chords_help_with_arp_1850.png",
+    "This overlay explains free playing and TRANSPOSE. Release GLO to use the Chords Play controls.",
+    ["—", "—", "—", "—"], chordHelpReference],
+  chordHelpKey: ["GLO help · Key", "companion_chords_help_with_arp_2870.png",
+    "This overlay explains the lit notes, chord suggestions and COLOUR. Release GLO to return.",
+    ["—", "—", "—", "—"], chordHelpReference],
+  chordHelpShapes: ["GLO help · Shapes", "companion_chords_help_with_arp_3890.png",
+    "Bright keys show the current chord and dim keys show the next chord. Release GLO to return.",
+    ["—", "—", "—", "—"], chordHelpReference],
+  chordHelpPads: ["GLO help · Pads", "companion_chords_help_with_arp_4930.png",
+    "This overlay explains chord pads, colour, NEXT, LOCK and AGAIN. Release GLO to return.",
+    ["—", "—", "—", "—"], chordHelpReference],
+  chordArpSettings: ["CHORDS ARP", "companion_chords_help_with_arp_6030.png",
+    "K1 changes the arpeggiator mode here. HOME returns to Chords Play with ARP still on.",
+    ["MODE", "RATE", "OCTAVES", "GATE"], chordHelpReference],
+  chordArpPlay: ["CHORDS PLAY · Free with ARP", "companion_chords_help_with_arp_6460.png",
+    "ARP still plays held notes. K1 changes HELP on this page.",
+    ["HELP", "TRANSPOSE", "—", "—"], chordHelpReference],
   chordProgression: ["PROGRESSION · Pads", "companion_chords_prog_menu_1700.png",
     "Turn K2 to choose a progression, including Mine, Follow bass or Follow melody. The list closes after a pause.",
     ["HELP", "PROGRESSION", "VOICING", "FEEL"]],
@@ -181,7 +200,11 @@ const routes = [
   ]]],
   ["Chord help and progressions", [
     [["play", "K1 to Free", "chordFree"], ["chordFree", "K1 to Key", "chordKey"], ["chordKey", "K1 to Shapes", "chordShapes"], ["chordShapes", "K1 to Pads", "chordPads"]],
-    [["chordPads", "K2 turn", "chordProgression"], ["chordProgression", "Wait", "chordPads"]]
+    [["chordPads", "K2 turn", "chordProgression"], ["chordProgression", "Wait", "chordPads"]],
+    [["chordFree", "Hold GLO", "chordHelpFree"], ["chordHelpFree", "Release GLO", "chordFree"]],
+    [["chordKey", "Hold GLO", "chordHelpKey"], ["chordHelpKey", "Release GLO", "chordKey"]],
+    [["chordShapes", "Hold GLO", "chordHelpShapes"], ["chordHelpShapes", "Release GLO", "chordShapes"]],
+    [["chordPads", "Hold GLO", "chordHelpPads"], ["chordHelpPads", "Release GLO", "chordPads"]]
   ]],
   ["GLO settings", [
     [["play", "GLO tap", "gloSong"], ["gloSong", "SCL", "gloTracks"], ["gloTracks", "SCL", "gloClick"], ["gloClick", "SCL", "gloMidi"]],
@@ -211,6 +234,7 @@ const routes = [
     [["perform", "SELECT to DUB", "dub"], ["dub", "FX", "delay"]]
   ]],
   ["Arpeggiator and note repeat", [
+    [["chordFree", "Hold ARP", "chordArpSettings"], ["chordArpSettings", "HOME", "chordArpPlay"]],
     [["melody", "ARP", "arpMelody"], ["arpMelody", "SELECT turn", "arpRhythm"], ["arpRhythm", "Wait", "arpMelody"]],
     [["arpMelody", "ARP tap", "melody"]],
     [["drums", "ARP", "arpDrums"], ["arpDrums", "ARP tap", "drums"]]
