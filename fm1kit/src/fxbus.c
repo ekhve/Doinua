@@ -339,9 +339,9 @@ static int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two 
     int32_t f = r & 255, c0 = cho_buf[(wp - ri) & (CHO_LEN - 1u)], c1 = cho_buf[(wp - ri - 1u) & (CHO_LEN - 1u)];
     return (c0 + (((c1 - c0) * f) >> 8)) << 1;
 }
-static int32_t dly_at(uint32_t w, uint32_t d)  /* d samples back, or silence from before the delay started */
+static int32_t dly_at(uint32_t w, uint32_t available, uint32_t d)
 {
-    return d <= w - fx.dly_start ? dly_buf[(w - d) & (DLY_LEN - 1u)] : 0;
+    return d <= available ? dly_buf[(w - d) & (DLY_LEN - 1u)] : 0;
 }
 
 /* the chorus and the delay into mix (the reverb is synth.c's, on kit__fx_rev_in) */
@@ -396,28 +396,32 @@ void kit__fx_buses(int32_t *mix)
         int32_t slew = clamp32(tgt - fx.dl_q, -2048, 2048);
         /* Distribute the same block slew across individual samples to keep the tape bend continuous. */
         int32_t delay_pos = fx.dl_q * KIT_BLOCK;
+        uint32_t w = fx.dly_w, start = fx.dly_start, phase = fx.dly_ph;
+        int32_t low = fx.dly_lp, high = fx.dly_hp;
         kc = ty == 1u ? 26000 : ty == 2u ? 14000 : 11500;  /* the loop's low-pass: DIGITAL ~11 kHz, TAPE ~3.4, ANALOG ~2.6 */
         if (edited_tone) kc = tone_coefficient(delay_tone);
-        for (i = 0; i < KIT_BLOCK; i++) {
+        for (i = 0; i < KIT_BLOCK; i++, w++) {
             delay_pos += slew;
-            uint32_t w = fx.dly_w, dq = (uint32_t)delay_pos / KIT_BLOCK, dd = dq >> 8;
-            int32_t a = dly_at(w, dd), b = dly_at(w, dd + 1u), x, in;
+            uint32_t dq = (uint32_t)delay_pos / KIT_BLOCK;
             if (ty == 0u || ty == 2u) {         /* ANALOG drifts, TAPE wows */
-                fx.dly_ph += ty == 2u ? 6400u : 10700u;
-                dq += (uint32_t)((tri(fx.dly_ph) * (ty == 2u ? 24 : 12)) >> 7);
-                dd = dq >> 8;
-                a = dly_at(w, dd); b = dly_at(w, dd + 1u);
+                phase += ty == 2u ? 6400u : 10700u;
+                dq += (uint32_t)((tri(phase) * (ty == 2u ? 24 : 12)) >> 7);
             }
-            x = a + (((b - a) * (int32_t)(dq & 255u)) >> 8);
-            fx.dly_lp += mulq15(x - fx.dly_lp, kc);
-            in = (dly_in[i] >> 1) + mulq15(fx.dly_lp, fb);
-            if (ty == 2u) { fx.dly_hp += (in - fx.dly_hp) >> 6; in -= fx.dly_hp; }   /* TAPE's low cut */
+            uint32_t dd = dq >> 8, available = w - start;
+            int32_t a = dly_at(w, available, dd), b = dly_at(w, available, dd + 1u);
+            int32_t x = a + (((b - a) * (int32_t)(dq & 255u)) >> 8), source = dly_in[i];
+            low += mulq15(x - low, kc);
+            int32_t in = (source >> 1) + mulq15(low, fb);
+            if (ty == 2u) { high += (in - high) >> 6; in -= high; }   /* TAPE's low cut */
             if (ty != 1u) in = in > 24000 ? 24000 + ((in - 24000) >> 2) : in < -24000 ? -24000 + ((in + 24000) >> 2) : in;
             dly_buf[w & (DLY_LEN - 1u)] = (int16_t)clamp32(in, -32768, 32767);
-            fx.dly_w++;
-            mix[i] += mulq15((edited_tone ? fx.dly_lp : x) * 2, dmix);
-            loud |= x > 8 || x < -8 || dly_in[i];
+            mix[i] += mulq15((edited_tone ? low : x) * 2, dmix);
+            loud |= ((uint32_t)x + 8u > 16u) | (source != 0);
         }
+        fx.dly_w = w;
+        fx.dly_ph = phase;
+        fx.dly_lp = low;
+        fx.dly_hp = high;
         fx.dl_q += slew;
         /* on while there is sound, and one line's length after it (an echo may still be on its way) */
         fx.dly_left = loud ? (uint32_t)(fx.dl_q >> 8) + 2u * KIT_BLOCK : fx.dly_left > KIT_BLOCK ? fx.dly_left - KIT_BLOCK : 0;
