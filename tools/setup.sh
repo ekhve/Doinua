@@ -50,12 +50,7 @@ if [ -n "$PREBUILT$PREBUILT_META" ]; then
         echo "setup: set both FM1_EMU_PREBUILT and FM1_EMU_PREBUILT_META"; exit 1; }
     "$ROOT/tools/install-fm1-live.sh" "$EMU" "$PATCH" "$PREBUILT" "$PREBUILT_META"
 else
-    # D-021: apply the factory patch for the build, then remove it so the submodule stays clean.
-    if git -C "$EMU" apply --check "$PATCH" 2>/dev/null; then
-        git -C "$EMU" apply "$PATCH"
-    fi
-    (cd "$EMU" && cargo build --release -p fm1-live)
-    git -C "$EMU" apply --reverse "$PATCH"
+    "$ROOT/tools/build-fm1-live.sh"
 fi
 echo "emulator: $EMU/target/release/fm1-live"
 echo "setup done. export JIELI_TOOLCHAIN=$JIELI_HOME/toolchain AC79_SDK=$AC79_SDK"
