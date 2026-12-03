@@ -167,8 +167,8 @@ static int sm_event(const kit_event_t *e)
             dirty = 1;
             return 1;
         }
-        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB2) { v = usb_set.lvl; clampi(&v, e->delta, -12, 24); usb_set.lvl = (int8_t)v; kit_usb_audio(usb_set.mon, usb_set.lvl); dirty = 1; return 1; }
-        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB3) { sm.onsound = (uint8_t)!sm.onsound; dirty = 1; return 1; }
+        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB1) { v = usb_set.lvl;   /* K1, K2: the first knobs (the owner, 2026-11-29, D-143) */ clampi(&v, e->delta, -12, 24); usb_set.lvl = (int8_t)v; kit_usb_audio(usb_set.mon, usb_set.lvl); dirty = 1; return 1; }
+        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB2) { sm.onsound = (uint8_t)!sm.onsound; dirty = 1; return 1; }
         if (e->type == KIT_EV_KEY_DOWN && sm.len) { if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE); return 0; }
         return e->type == KIT_EV_ENC;
     }
@@ -270,7 +270,7 @@ static void sm_wave(int32_t from, int32_t to, int y, int h, kit_color_t col)
 }
 static void draw_sampler(void)
 {
-    static const char *const LB[2][4] = { { "", "IN LEVEL", "START", "" }, { "START", "END", "ZOOM", "SLICES" } };
+    static const char *const LB[2][4] = { { "IN LEVEL", "START", "", "" }, { "START", "END", "ZOOM", "SLICES" } };
     static const char *const PUTLB[4] = { "MY KIT", "", "", "PUT" };
     kit_color_t col = sm_page == SMP_TAKE ? KIT_RGB(239, 91, 91) : KIT_RGB(255, 158, 203);
     char val[4][12], s[32];
@@ -317,13 +317,14 @@ static void draw_sampler(void)
             kit_rect(10, 84, w < 1 ? 1 : w, 64, KIT_RGB(90, 40, 44));
         } else if (sm.len) sm_wave(0, sm.len, 82, 66, DE_INK);
         {
-            char *q = val[1];
+            char *q = val[0];
             if (usb_set.lvl > 0) q = cat(q, "+");
             cat(cat_int(q, usb_set.lvl), " dB");
-            pct[1] = (usb_set.lvl + 12) * 100 / 36;
+            pct[0] = (usb_set.lvl + 12) * 100 / 36;
         }
-        cat(val[2], sm.onsound ? "on sound" : "at once");
-        pct[2] = sm.onsound ? 100 : 0;
+        cat(val[1], sm.onsound ? "on sound" : "at once");
+        pct[1] = sm.onsound ? 100 : 0;
+        on[0] = 1; on[1] = 1; on[2] = 0;
         if (sm_ask) {
             kit_round_rect(14, 80, 212, 60, 8, KIT_RGB(90, 30, 34));
             kit_text(120, 92, "Replace SAMPLE?", KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);

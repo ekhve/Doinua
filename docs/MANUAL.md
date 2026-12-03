@@ -416,7 +416,7 @@ is off.
 
 | Page | Does |
 |---|---|
-| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: with **K3 START on sound** it starts on the first sound (else at once); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K2** the input's level. After a take the **SAMPLE kit** has the whole take on **F3**. A new take over one you have played or chopped asks first (REC: yes) |
+| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: with **K2 START on sound** it starts on the first sound (else at once); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K1** the input's level. After a take the **SAMPLE kit** has the whole take on **F3**. A new take over one you have played or chopped asks first (REC: yes) |
 | **CHOP** (LFO again) | **K4 SLICES**: 1 (the whole take), 2, 4, 8 or 16 equal slices, or **hits** (a slice at each hit). The keys from F3 up play the slices. **SELECT** the next slice; **K1** and **K2** its start and end; **K3** zoom. **OCT+** splits the slice you played where it is playing; **OCT-** joins it to the one before |
 | **Put** (REC on CHOP) | **K1** MY KIT 1 or 2, **K4 PUT** one or each. Press a key: it shows which (nothing plays); press it again: the slice is copied onto that key of that MY KIT (with PUT each: every slice, from that key up). A MY KIT holds 7 s of sound; past that it says it is full |
 

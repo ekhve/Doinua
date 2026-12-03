@@ -1597,6 +1597,13 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then IN LEVEL shows +24 dB, then -12 dB, and MONITOR shows on
     And a computer recording the FM-1 over USB hears what it plays, in stereo at 44.1 kHz
 
+  @ST-99 @UC-21 @D-143 @approved:owner @auto
+  Scenario: TAKE's knobs are the first two: K1 the input's level, K2 START
+    (The owner, testing on an FM-1, 2026-11-29: "it is strange that the knobs we use are 2 and 3".)
+    Given the sampler's TAKE page
+    When K1 is turned up and K2 is turned
+    Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
+
   @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
   Scenario: The take goes into SAMPLE, and CHOP cuts it as you choose
     Given the drums track, LFO tapped (TAKE), the input silent
