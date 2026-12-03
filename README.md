@@ -46,9 +46,11 @@ the **Factory status** issue (#1).
 ## Changes to verify on the next test build
 
 - [Recording and input stability](https://github.com/ekhve/Doinua/pull/45) covers fast input while the screen updates, a full-screen REC layer, hold **OCT+** to clear and hold **SAVE** to undo. **PLAY** starts directly. With **ARP** enabled, its generated notes are recorded and can play back with ARP off. The master volume should be silent at minimum.
+- [PERFORM X/Y](https://github.com/ekhve/Doinua/pull/62) smooths DUB delay-time sweeps and the WAH and SPACE transitions. Use the DUB, WAH and SPACE checklist cases to listen while moving the knobs and while a loop plays.
+- [Native Sound Edit and INIT](https://github.com/ekhve/Doinua/pull/50) opens edit controls for the selected engine and adds Init Basic and Init VA alongside Init Mini and Init Juno. Try changing the Init VA cutoff and recalling the edited preset from USER after reboot.
 - [Basic Bass](https://github.com/ekhve/Doinua/pull/48) adds a Juno-106 preset derived from Meow Bass in the Sound Browser’s **Bass** category. Its availability depends on the build's commit. The separate fresh-song and Guided assignments are tracked in [#47](https://github.com/ekhve/Doinua/issues/47).
 
-Use the [physical FM-1 checklist](docs/review/first-build-tests.html) with the version or commit from the verified firmware handoff.
+Use the [physical FM-1 checklist](docs/review/first-build-tests.html) with the version or commit from the verified firmware handoff. For a branch build, run the cases for the features listed in its handoff.
 
 ## What's here
 
