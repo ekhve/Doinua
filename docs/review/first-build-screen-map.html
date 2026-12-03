@@ -156,6 +156,12 @@ const screens = {
   dub: ["PERFORM · DUB", "companion_perform_pairs_1770.png",
     "K3 changes the echo amount. K4 changes delay time and can bend the pitch while you turn it.",
     ["BEND", "MOD", "ECHO", "TIME"], recordingReference],
+  wah: ["PERFORM · WAH", "companion_perform_wah_2020.png",
+    "K3 sweeps the band-pass filter. K4 changes the sharpness of the sweep.",
+    ["BEND", "MOD", "SWEEP", "SHARPNESS"], "a10bffdf098b490a7e8080eb16a300785b8713f1"],
+  space: ["PERFORM · SPACE", "companion_perform_pairs_3650.png",
+    "K3 adds reverb. K4 darkens the effect on the selected track.",
+    ["BEND", "MOD", "REVERB", "DARK"], "a10bffdf098b490a7e8080eb16a300785b8713f1"],
   delay: ["DELAY", "companion_sound_fx_2450.png",
     "SEND is per track. TIME, FEEDBACK and TONE shape the shared delay.",
     ["TIME", "FEEDBACK", "SEND", "TONE"]],
@@ -231,7 +237,9 @@ const routes = [
     [["play", "FX", "perform"], ["perform", "FX", "delay"], ["delay", "FX", "reverb"], ["reverb", "FX", "dirt"]],
     [["dirt", "FX", "perform"], ["perform", "HOME", "play"]],
     [["osc", "FX", "perform"], ["perform", "EDIT", "osc"]],
-    [["perform", "SELECT to DUB", "dub"], ["dub", "FX", "delay"]]
+    [["perform", "SELECT to DUB", "dub"], ["dub", "FX", "delay"]],
+    [["dub", "SELECT one step back", "wah"], ["wah", "SELECT one step forward", "dub"]],
+    [["dub", "SELECT one step forward", "space"], ["space", "SELECT one step back", "dub"]]
   ]],
   ["Arpeggiator and note repeat", [
     [["chordFree", "Hold ARP", "chordArpSettings"], ["chordArpSettings", "HOME", "chordArpPlay"]],
