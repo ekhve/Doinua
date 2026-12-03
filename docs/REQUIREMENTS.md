@@ -624,6 +624,7 @@ implement all sounds".)
 | R-405 | When LFO is tapped on a drums track, the companion app shall show the TAKE and CHOP pages in turn. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-406 | While TAKE shows, the companion app shall draw the input's level with its peak and two marks, at -6 dBFS and -1 dBFS. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-407 | While TAKE shows with START on sound, when REC is tapped, the companion app shall start recording when the input passes -34 dBFS. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-462 | While TAKE shows, the companion app shall set the input's level with K1 and START with K2. | D-143, ST-99 | A | Approved (owner) | TAKE's knobs are the first two: K1 the input's level, K2 START |
 | R-408 | While a take records, when REC is tapped, the companion app shall stop recording. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-409 | When a take reaches 9.6 s, the companion app shall stop recording. | D-121, D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-410 | If REC is tapped on TAKE while the SAMPLE kit has been played or chopped, then the companion app shall ask before replacing its take. | D-121, D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |

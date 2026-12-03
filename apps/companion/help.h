@@ -101,7 +101,7 @@ static const help_t HELPS[HP_N] = {
         "COLOR: TAPE  LOFI  DRIVE  CRUSH", "SPACE: K1 DELAY  K2 FEEDBACK", "  K3 REVERB  K4 SIZE",
         "Each key's sends: EDIT, PAD FX", "HOME: back" } },
     [HP_DR_TAKE] = { "Sampler: take", { "Sound from the phone (GLO, USB)", "REC: record   REC again: stop",
-        "  it stops by itself at 10 s", "K2 the input's level", "K3 START: at once, or on a sound",
+        "  it stops by itself at 10 s", "K1 the input's level", "K2 START: at once, or on a sound",
         "The take plays on F3", "LFO: CHOP   HOME: close" } },
     [HP_DR_CHOP] = { "Sampler: chop", { "K4 SLICES: 1 to 16, or the hits", "The keys from F3: the slices",
         "SELECT: the next slice", "K1 START  K2 END  K3 zoom", "OCT+: split it where it plays", "OCT-: join it to the one before",
