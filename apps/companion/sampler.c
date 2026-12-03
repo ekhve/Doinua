@@ -237,6 +237,7 @@ static int sm_event(const kit_event_t *e)
     return 0;
 }
 
+static int sm_root = -2;                        /* the take's note in cents (6900: A4), -1: none, -2: not looked for (R-441) */
 static void sm_frame(void)
 {
     int s = kit_take_state();
@@ -248,6 +249,7 @@ static void sm_frame(void)
     }
     if (s == KIT_TAKE_DONE && last_s != KIT_TAKE_DONE) {   /* a take: the whole of it on F3, SLICES 1 (R-448, R-449) */
         sm.len = kit_take_samples();
+        sm_root = -2;                           /* its note: found when TAKE next shows it */
         sm.mode = 0; sm.cur = 0; sm.used = 0; sm.zoom = 0;
         sm_slices();
         if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE);
@@ -291,12 +293,25 @@ static void draw_sampler(void)
             char *q = cat_int(s, ds / 10); q = cat(q, "."); q = cat_int(q, ds % 10); cat(q, " s");
         }
         kit_text(10, 40, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, st == KIT_TAKE_ARMED || st == KIT_TAKE_RECORDING ? col : DE_DIM);
+        if (sm.len && sm_root == -2) {          /* the take's note, when it has one pitch (R-441): its first second, once */
+            kit_ima_t st0;
+            st0.pred = 0; st0.idx = 0;
+            sm_root = kit_smp_root(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
+        }
         kit_rect(10, 62, 220, 8, DE_GRID);       /* the input's meter: level, peak, marks at -6 and -1 dBFS (R-406) */
         x = lvl * 220 / 32767;
         kit_rect(10, 62, x < 2 ? 2 : x, 8, pk > 29204 ? col : KIT_RGB(60, 207, 122));
         kit_rect(10 + 110, 59, 1, 14, DE_INK);
         kit_rect(10 + 196, 59, 1, 14, DE_INK);
         kit_rect(10 + pk * 220 / 32767 - 1, 60, 2, 12, pk > 29204 ? col : DE_INK);
+        if (sm.len && sm_root >= 0 && st != KIT_TAKE_ARMED && st != KIT_TAKE_RECORDING && !sm_arming) {   /* R-441 */
+            int n = (sm_root + 50) / 100, c = sm_root - n * 100;
+            char *q = cat(cat(s, "NOTE "), kit_note_name(n, KIT_NAMES_LETTERS));
+            q = cat_int(q, kit_octave(n));
+            if (c) { q = cat(q, c > 0 ? " +" : " "); q = cat(cat_int(q, c), "c"); }
+            cat(q, " (found)");                     /* as the lab: NOTE A3 +1c (found) */
+            kit_text(10, 74, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, KIT_RGB(60, 207, 122));
+        }
         if (st == KIT_TAKE_RECORDING) {
             int w = kit_take_samples() * 220 / (kit_smp_bytes(KIT_SMP_SAMPLE) * 2);
             kit_rect(10, 84, w < 1 ? 1 : w, 64, KIT_RGB(90, 40, 44));
