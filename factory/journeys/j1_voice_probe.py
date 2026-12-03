@@ -5,6 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 from profile_j1 import HERE, factory, sample
@@ -14,6 +15,7 @@ SWEEP_I = [(950, "e6:+1"), (1070, "e2:+7"), (1190, "e6:+3"),
            (1450, "HOME"), (1510, "HOME^")]
 PRESET_SHOT = 1350
 WARN = (242, 163, 58)
+ISR_WINDOW_MS = 40
 
 
 def has_voice_warning(frame):
@@ -45,7 +47,17 @@ def replay(target, journey, out, sweep, cpu):
     report = {}
     for phase, times in windows.items():
         seen = [at for at in times if has_voice_warning(frames[at])]
-        stats = {"sample_times_ms": times, "warning_times_ms": seen}
+        audio_samples = []
+        for at in times:
+            start = at - ISR_WINDOW_MS
+            audio = factory.window(result["audio"], start, at)
+            if len(audio) < ISR_WINDOW_MS * factory.FS // 1000:
+                raise RuntimeError(f"{phase} at {at} ms: incomplete audio window")
+            audio_samples.append({"from_ms": start, "to_ms": at,
+                                  "rms_pcm16": round(float(np.sqrt(np.mean(audio ** 2))), 1),
+                                  "peak_pcm16": int(np.max(np.abs(audio)))})
+        stats = {"sample_times_ms": times, "warning_times_ms": seen,
+                 "mix_audio_samples": audio_samples}
         if cpu:
             stats["cpu_samples"] = [
                 sample(scenario["app"], scenario["keys"], phase, at, out / f"isr-{at}")
