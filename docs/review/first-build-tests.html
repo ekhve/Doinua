@@ -157,6 +157,26 @@ const tests = [
     hear: "Echo follows X. Delay time follows Y and may bend the pitch while moving. Listen for gaps, sharp clicks or a stall when turning or stopping."
   },
   {
+    id: "wah-sweep", group: "Sound design", title: "Sweep WAH through zero while playing",
+    scenario: "companion_perform_wah", sourceRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    image: "companion_perform_wah_2020.png", imageRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    steps: ["Use a build whose handoff includes WAH/SPACE smoothing. Choose a sustained pitched sound, hold FX to open PERFORM, and turn SELECT to WAH.",
+            "Hold a note. Slowly turn K3 X SWEEP from zero and back to zero, then repeat with quick turns. Set X above zero and turn K4 Y SHARPNESS while still holding the note.",
+            "Repeat with a loop playing. Record the preset and which turn produced any click, gap or stall."],
+    see: "The X/Y marker follows both knobs and the loop keeps advancing.",
+    hear: "The filter comes in and out smoothly near zero. While turning either knob, listen for a continuous note and steady loop timing."
+  },
+  {
+    id: "space-sweep", group: "Sound design", title: "Sweep SPACE while a note and loop play",
+    scenario: "companion_perform_pairs", sourceRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    image: "companion_perform_pairs_3650.png", imageRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    steps: ["Use a build whose handoff includes WAH/SPACE smoothing. On the same track, turn SELECT to SPACE and hold a note.",
+            "Turn K3 X REVERB from zero and back a few times. Then set X above zero and move K4 Y DARK slowly and quickly in both directions. Let go of the note to hear the tail.",
+            "Repeat over a loop. Record the preset and which turn produced any click, cut in the tail or stall."],
+    see: "The X/Y marker follows both knobs and the loop keeps advancing.",
+    hear: "Reverb comes in and out smoothly near zero. Turning DARK changes the colour of the reverb while the held note and loop keep sounding."
+  },
+  {
     id: "wobble", group: "Sound design", title: "Set the PERFORM cutoff sweep", scenario: "companion_perform_wobble",
     image: "companion_perform_wobble_2350.png",
     steps: ["On a pitched track with a sustained sound, tap FX to open PERFORM. Turn SELECT to WOBBLE.",
