@@ -194,6 +194,8 @@ factory can require the device's screen to equal the host's pixel for pixel.
 
 | D-160 | REC arms or disarms without starting transport. On track and step pages, PLAY uses COUNT-IN when REC is armed. PLAY without REC starts immediately, and PLAY during the count-in cancels it. R-530 through R-532 supersede R-148 and R-459. R-533 covers cancellation. R-534 and R-535 supersede R-291 to distinguish stopped cursor entry from live capture. Fresh settings default to CLICK On. An existing saved setting takes precedence. | [Owner decision #55](https://github.com/ekhve/Doinua/issues/55), 2026-12-01. |
 
+| D-161 | **Diatonic chord pads rise in pitch from left to right.** C at the middle octave group keeps the key’s current tonic register. Roots follow the scale from that tonic. Each repeated degree plays one octave higher. In F major, the first seven roots are Bb3, C4, D4, E4, F4, G4 and A4. | Owner’s hardware report and approval in chat, 2026-12-02. |
+
 ## Known gaps (next)
 
 - **Velocity on the top row** (C#5..G5): fixed at 100 until measured on a real FM-1 (D-017).
