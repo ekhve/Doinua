@@ -51,6 +51,7 @@
 <main id="tests"></main>
 <script>
 const recordingRef = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
+const chordHelpRef = "78cf7104d9bb41c590b575af4a0c17a6b81e0ccd";
 const tests = [
   {
     id: "startup", group: "Playing", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
@@ -67,6 +68,17 @@ const tests = [
             "Hold A3, C4 and E4. Keep them down and add G4 and B4."],
     see: "The chord name changes from Am to Am9. The notes and the chord's place in the key are shown.",
     hear: "A minor chord, then a fuller voicing when you add the two notes."
+  },
+  {
+    id: "chords-help-arp", group: "Playing", title: "Use Chords Help while ARP is running",
+    scenario: "companion_chords_help_with_arp", sourceRef: chordHelpRef,
+    image: "companion_chords_help_with_arp_3890.png", imageRef: chordHelpRef,
+    steps: ["Use a build whose handoff includes Chords Help #65. On CHORDS PLAY, tap ARP to turn it on.",
+            "Choose each of Free, Key, Shapes and Pads with K1. Hold GLO in each mode, then release it to return.",
+            "Hold ARP to open its settings. Set K1 MODE to up-down, K2 RATE to 1/16 and K3 OCTAVES to 1. Press HOME.",
+            "Use K1 to select Free. Hold C4, E4 and G4 together, listen for a full cycle, then release the keys."],
+    see: "Held GLO explains the chosen mode. K1 changes MODE inside ARP settings and HELP on Chords Play.",
+    hear: "After HOME, the arpeggiator still plays the held notes in the order C4, E4, G4, E4."
   },
   {
     id: "browser", group: "Playing", title: "Browse and audition a sound", scenario: "companion_sound_browser",
