@@ -118,6 +118,15 @@ const tests = [
     hear: "C4 plays with the saved tone when you recall the user preset."
   },
   {
+    id: "init-va-recall", group: "Sound design", title: "Edit Init VA and recall the saved filter after reboot",
+    scenario: "companion_init_va_filter", sourceRef: "f1151f69d958ab8872cf36d85194e2e4e32d2a30",
+    steps: ["Use a build whose handoff includes native VA Sound Edit. On a pitched track, open PRESETS, use K1 to reach INIT, and select Init VA. Press HOME, then EDIT, to open FILTER.",
+            "Hold C4 and turn K1 CUTOFF down until the note is clearly darker. Note the cutoff, then release the note and choose SAVE → Save As. Give the test preset a distinct name.",
+            "Wait for Preset saved before powering off. After reboot, recall the named preset from USER, play C4, and reopen EDIT → FILTER."],
+    see: "FILTER shows an editable cutoff for Init VA and the same changed value on the recalled USER preset.",
+    hear: "The held note changes as you move the cutoff. The recalled preset plays C4 with the darker tone."
+  },
+  {
     id: "preset-overwrite-cancel", group: "Sound design", title: "Cancel or overwrite a user preset", scenario: "companion_preset_save",
     image: "companion_preset_save_8750.png",
     steps: ["Select a disposable test preset from USER. Open EDIT → FILTER and note its saved cutoff.",
