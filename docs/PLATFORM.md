@@ -194,6 +194,7 @@ factory can require the device's screen to equal the host's pixel for pixel.
 
 | D-160 | REC arms or disarms without starting transport. On track and step pages, PLAY uses COUNT-IN when REC is armed. PLAY without REC starts immediately, and PLAY during the count-in cancels it. R-530 through R-532 supersede R-148 and R-459. R-533 covers cancellation. R-534 and R-535 supersede R-291 to distinguish stopped cursor entry from live capture. Fresh settings default to CLICK On. An existing saved setting takes precedence. | [Owner decision #55](https://github.com/ekhve/Doinua/issues/55), 2026-12-01. |
 | D-161 | Delay time changes interpolate the existing bounded slew across each audio block. DUB Y keeps its tape-like pitch bend, with smaller adjacent-sample jumps during a held tone. The block end position, stable read position and base settings are preserved. | Factory lead, [PERFORM glitch #52](https://github.com/ekhve/Doinua/issues/52). |
+| D-162 | WAH crossfades its dry and band-pass paths for 128 samples when it crosses bypass. SPACE uses the same 128-sample crossfade and slews its darkness two control steps per audio block. The effect state stays local to the selected track and base effect settings remain unchanged. | Factory lead, [PERFORM glitch #52](https://github.com/ekhve/Doinua/issues/52). Reversible DSP smoothing inside the approved PERFORM controls. |
 
 ## Known gaps (next)
 

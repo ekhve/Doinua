@@ -1273,6 +1273,12 @@ Feature: The effects bus (ST-69)
     When Y is advanced repeatedly
     Then adjacent-sample changes stay below twice the peak of the held-Y signal in the test fixture
 
+  @D-162 @ST-69 @auto @gate:unit
+  Scenario: PERFORM bypass transitions stay continuous
+    Given a sustained tone with WAH or SPACE bypassed
+    When the effect moves to its first active step
+    Then the dry and processed paths crossfade without a hard sample edge
+
   @D-106 @ST-69 @auto @gate:unit
   Scenario: WAH emphasizes its sweep band
     Given WAH sweeps near 1 kHz

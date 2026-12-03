@@ -58,6 +58,42 @@ static int dub_sweep_peak(int moving)
     return peak;
 }
 
+static int perform_bypass_edge_peak(int pair, int from_x, int to_x, int y, int *held_peak)
+{
+    int edge_peak = 0, before_peak = 0;
+    for (int phase = 0; phase < 64; phase++) {
+        int32_t previous = 0;
+        kit_perform_fx(-1, pair, 0, 0);
+        kit_perform_fx(0, pair, from_x, y);
+        for (int b = 0; b < 32; b++) {
+            int32_t x[KIT_BLOCK], mix[KIT_BLOCK] = {0};
+            kit__fx_begin();
+            for (int i = 0; i < KIT_BLOCK; i++)
+                x[i] = (int32_t)(10000 * sin(6.283185307179586 * 440 *
+                                             (b * KIT_BLOCK + i + phase) / FS));
+            kit__fx_track(0, x, mix);
+            for (int i = 0; i < KIT_BLOCK; i++) {
+                int jump = abs(mix[i] - previous);
+                if (b >= 22 && jump > before_peak) before_peak = jump;
+                previous = mix[i];
+            }
+        }
+        kit_perform_fx(0, pair, to_x, y);
+        {
+            int32_t x[KIT_BLOCK], mix[KIT_BLOCK] = {0};
+            kit__fx_begin();
+            for (int i = 0; i < KIT_BLOCK; i++)
+                x[i] = (int32_t)(10000 * sin(6.283185307179586 * 440 *
+                                             (32 * KIT_BLOCK + i + phase) / FS));
+            kit__fx_track(0, x, mix);
+            int jump = abs(mix[0] - previous);
+            if (jump > edge_peak) edge_peak = jump;
+        }
+    }
+    *held_peak = before_peak;
+    return edge_peak;
+}
+
 int main(void)
 {
     static int32_t in[N];
@@ -207,6 +243,18 @@ int main(void)
         for (i = N - FS / 2; i < N && !out[i]; i++) {}
         CHECK(i == N, "WAH stops ringing at maximum sweep and sharpness");
         kit_perform_fx(-1, KIT_PERFORM_WAH, 0, 0);
+    }
+
+    {
+        int held, edge = perform_bypass_edge_peak(KIT_PERFORM_WAH, 0, 4, 64, &held);
+        CHECK(edge < held * 2, "WAH activation crossfades without a hard edge (%d < 2 * %d)", edge, held);
+        edge = perform_bypass_edge_peak(KIT_PERFORM_WAH, 4, 0, 64, &held);
+        CHECK(edge < held * 2, "WAH bypass crossfades without a hard edge (%d < 2 * %d)", edge, held);
+        edge = perform_bypass_edge_peak(KIT_PERFORM_SPACE, 0, 4, 64, &held);
+        CHECK(edge < held * 2, "SPACE activation crossfades without a hard edge (%d < 2 * %d)", edge, held);
+        edge = perform_bypass_edge_peak(KIT_PERFORM_SPACE, 4, 0, 64, &held);
+        CHECK(edge < held * 2, "SPACE bypass crossfades without a hard edge (%d < 2 * %d)", edge, held);
+        kit_perform_fx(-1, KIT_PERFORM_SPACE, 0, 0);
     }
 
     {
