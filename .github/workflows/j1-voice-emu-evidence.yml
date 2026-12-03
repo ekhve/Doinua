@@ -1,0 +1,56 @@
+name: J-1 chord voice replay evidence
+
+on:
+  push:
+    branches: [codex-j1-voice-emu-evidence]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: System packages for the emulator
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore the Factory emulator build
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            third_party/fm1-emu/target
+          key: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-b85c2433b197088190bfb0e734d835dcf06c38f7
+          restore-keys: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-
+      - name: Prepare the pinned emulator
+        run: |
+          python3 -m pip install Pillow numpy lz4
+          git -C third_party/fm1-emu apply "$PWD/factory/patches/fm1-emu-factory-outputs.patch"
+          cargo build --release --manifest-path third_party/fm1-emu/Cargo.toml -p fm1-live
+      - name: Download the checked firmware
+        uses: actions/download-artifact@v4
+        with:
+          name: firmware-and-screens
+          path: .
+          github-token: ${{ github.token }}
+          run-id: 47016878535
+      - name: Run the panel-timed playback and ISR probes
+        run: |
+          test -s build/companion/companion.fwsc
+          python3 -u factory/journeys/j1_voice_probe.py --target emu --cpu
+      - name: Preserve the report and captured screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: j1-chord-voice-replay
+          path: |
+            work/j1-voice-emu/report.json
+            work/j1-voice-emu/*/screen-*.png
+          if-no-files-found: warn
