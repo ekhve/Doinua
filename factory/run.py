@@ -7,6 +7,7 @@ emulator, and check what came out.
   factory/run.py SCENARIO.json ...    just these
   --target host|emu|both              (default both)
   --no-build                          use what is in build/
+  --discard-passing-raw               keep review PNGs and results, reclaim passing raw captures
   --approve                           write the host screens as the approved references (a person's call)
 
 A scenario (JSON):
@@ -38,13 +39,14 @@ A scenario (JSON):
                                            (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
                                            alone (the host draws at once)
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
-                                           from at ms: "break" (kick, snare, hats) or "tone" ("note", "ms"); "gain" scales it; the emulator
+                                           from at ms: "break" (kick, snare, hats), "loop" (the Sampler Lab's chord loop: Am Dm E Am with the bass, a chord a beat; "chords", MIDI notes, for others) or "tone" ("note", "ms"); "gain" scales it; the emulator
                                            does not model USB audio in (D-130), so such a scenario runs on the host alone }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -87,6 +89,20 @@ def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw 
         n = int(fs * spec.get("ms", 2000) / 1000)
         t = np.arange(n) / fs
         x = 0.5 * np.sin(2 * np.pi * 440.0 * 2 ** ((midi_of(spec.get("note", "A4")) - 69) / 12) * t)
+    elif spec["kind"] == "loop":                # the Sampler Lab's chord loop (chordLoop): Am Dm E Am with the bass, a
+        beat = 60.0 / spec.get("bpm", 90)       # chord a beat, piano-ish (the lab's piano()), "bars" times over
+        n = int(fs * beat * 4 * spec.get("bars", 2))
+        x = np.zeros(n)
+        tp = np.arange(int((beat + 0.2) * fs)) / fs
+        for k in range(int(4 * spec.get("bars", 2))):
+            ch = spec.get("chords", [[57, 60, 64, 45], [57, 62, 65, 50], [56, 59, 64, 52], [57, 60, 64, 45]])
+            for m in ch[k % len(ch)]:
+                f0 = 440.0 * 2 ** ((m - 69) / 12)
+                sig = sum(np.sin(2 * np.pi * f0 * h * np.sqrt(1 + .0004 * h * h) * tp) * np.exp(-tp * (1.2 + h * .7)) / (h * 1.3)
+                          for h in range(1, 9)) * .45 * np.minimum(1, tp / .004) * .5
+                i0 = int(k * beat * fs)
+                m0 = max(0, min(len(sig), n - i0))
+                x[i0:i0 + m0] += sig[:m0]
     else:
         beat = 60.0 / spec.get("bpm", 90)
         n = int(fs * beat * 4 * spec.get("bars", 2))
@@ -328,6 +344,8 @@ def main():
     ap.add_argument("scenarios", nargs="*")
     ap.add_argument("--target", default="both", choices=["host", "emu", "both"])
     ap.add_argument("--no-build", action="store_true")
+    ap.add_argument("--discard-passing-raw", action="store_true",
+                    help="discard raw host and emulator captures after a scenario passes")
     ap.add_argument("--approve", action="store_true")
     a = ap.parse_args()
     files = [Path(s) for s in a.scenarios] or sorted((ROOT / "factory" / "scenarios").glob("*.json"))
@@ -346,6 +364,8 @@ def main():
     for sc in scenarios:
         out = ROOT / "work" / "factory" / Path(sc["file"]).stem
         out.mkdir(parents=True, exist_ok=True)
+        failures_before = failed
+        capture_dirs = []
         print(f"\n{sc['name']}  ({Path(sc['file']).name})")
         phases = [sc]
         if "reboot" in sc:      # a second run that starts with the store (the flash chip) the first left
@@ -368,7 +388,9 @@ def main():
                 print("  -- after a reboot")
             results = {}
             for t in sc_targets:
-                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input")), pout / t, stores[t])
+                capture = pout / t
+                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input")), capture, stores[t])
+                capture_dirs.append(capture)
             for t in sc_targets:
                 for c in ph["checks"]:
                     ok, msg = check(c, results[t], t, ph, pout)
@@ -381,6 +403,12 @@ def main():
             for status, msg in lines:
                 print(f"  {status:4} {msg}")
             failed += sum(1 for s_, _ in lines if s_ == "FAIL")
+        if a.discard_passing_raw and failed == failures_before:
+            # Defer cleanup until every phase has passed, including a reboot.
+            # Review PNGs and store snapshots live outside the capture directories.
+            for capture in capture_dirs:
+                if not any(path.is_symlink() for path in (out, capture.parent, capture)):
+                    shutil.rmtree(capture)
     (ROOT / "work" / "factory").mkdir(parents=True, exist_ok=True)
     (ROOT / "work" / "factory" / "summary.json").write_text(json.dumps(summary, indent=1))
     print(f"\n{'PASS' if not failed else 'FAIL'}: {len(summary)} checks, {failed} failed")

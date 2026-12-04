@@ -21,6 +21,17 @@ typedef struct {
 } sm_t;
 static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
 static int sm_page = -1, sm_ask, sm_put, sm_put_each, sm_put_to = 1, sm_put_key = -1, sm_arming;
+static char *sm_pc(char *q, int k)              /* a key as the lab names it: k 0..11 " major", 12..23
+                                                   " minor"; k = -1 - pc: the pitch class alone */
+{
+    int n = k < 0 ? -1 - k : k % 12;
+    *q++ = "CCDEEFFGAABB"[n];
+    if ((0x54Au >> n) & 1u) *q++ = "#b"[n == 3 || n == 8 || n == 10];
+    *q = 0;
+    return k < 0 ? q : cat(q, k >= 12 ? " minor" : " major");
+}
+static int sm_key = -1, sm_bpm = 0, sm_askkey;   /* sm_askkey: asking to make the take's key the song's (R-444) */            /* a loop's key (0..23: +12 minor, -1: none) and tempo (0: none), R-442, R-443 */
+static int sm_root = -2;                        /* the take's note in cents (6900: A4), -1: none, -2: not looked for (R-441) */
 static uint32_t sm_msg_until, sm_play_at;
 static const char *sm_msg;
 static uint8_t sm_peaks[220];
@@ -97,7 +108,7 @@ static void sm_open(int page)
 }
 static void sm_close(void)
 {
-    sm_page = -1; sm_ask = 0; sm_put = 0; sm_put_key = -1;
+    sm_page = -1; sm_ask = 0; sm_askkey = 0; sm_put = 0; sm_put_key = -1;
     kit_usb_audio_sampling(0);
     if (kit_take_state() == KIT_TAKE_ARMED || kit_take_state() == KIT_TAKE_RECORDING) kit_take_stop();
     dirty = 1;
@@ -156,6 +167,11 @@ static int sm_event(const kit_event_t *e)
         if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_REC) { sm_ask = 0; sm_arming = 1; dirty = 1; return 1; }
         if (e->type == KIT_EV_BTN_DOWN || e->type == KIT_EV_ENC) { sm_ask = 0; dirty = 1; return 1; }
     }
+    if (sm_askkey) {                            /* the take's key to the song? PLAY: yes; any other: no (R-444) */
+        if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY) { kit_song_lock_key(&song, sm_key % 12, sm_key >= 12); update_key(); }
+        if (e->type == KIT_EV_BTN_DOWN || e->type == KIT_EV_ENC) { sm_askkey = 0; dirty = 1; return 1; }
+        if (e->type == KIT_EV_KEY_DOWN) return 1;
+    }
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_HOME) { sm_close(); return 1; }
     if (e->type == KIT_EV_ENC && e->id == KIT_ENC_ALGORITHM) { sm_close(); return 0; }
     if (sm_page == SMP_TAKE) {
@@ -167,8 +183,10 @@ static int sm_event(const kit_event_t *e)
             dirty = 1;
             return 1;
         }
-        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB2) { v = usb_set.lvl; clampi(&v, e->delta, -12, 24); usb_set.lvl = (int8_t)v; kit_usb_audio(usb_set.mon, usb_set.lvl); dirty = 1; return 1; }
-        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB3) { sm.onsound = (uint8_t)!sm.onsound; dirty = 1; return 1; }
+        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB1) { v = usb_set.lvl;   /* K1, K2: the first knobs (the owner, 2026-11-29, D-143) */ clampi(&v, e->delta, -12, 24); usb_set.lvl = (int8_t)v; kit_usb_audio(usb_set.mon, usb_set.lvl); dirty = 1; return 1; }
+        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB2) { sm.onsound = (uint8_t)!sm.onsound; dirty = 1; return 1; }
+        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_SELECT && sm.len && sm_root == -1 && sm_key >= 0 && !sm_arming
+            && kit_take_state() != KIT_TAKE_ARMED && kit_take_state() != KIT_TAKE_RECORDING) { sm_askkey = 1; dirty = 1; return 1; }   /* R-444 */
         if (e->type == KIT_EV_KEY_DOWN && sm.len) { if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE); return 0; }
         return e->type == KIT_EV_ENC;
     }
@@ -248,6 +266,7 @@ static void sm_frame(void)
     }
     if (s == KIT_TAKE_DONE && last_s != KIT_TAKE_DONE) {   /* a take: the whole of it on F3, SLICES 1 (R-448, R-449) */
         sm.len = kit_take_samples();
+        sm_root = -2;                           /* its note: found when TAKE next shows it */
         sm.mode = 0; sm.cur = 0; sm.used = 0; sm.zoom = 0;
         sm_slices();
         if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE);
@@ -268,7 +287,7 @@ static void sm_wave(int32_t from, int32_t to, int y, int h, kit_color_t col)
 }
 static void draw_sampler(void)
 {
-    static const char *const LB[2][4] = { { "", "IN LEVEL", "START", "" }, { "START", "END", "ZOOM", "SLICES" } };
+    static const char *const LB[2][4] = { { "IN LEVEL", "START", "", "" }, { "START", "END", "ZOOM", "SLICES" } };
     static const char *const PUTLB[4] = { "MY KIT", "", "", "PUT" };
     kit_color_t col = sm_page == SMP_TAKE ? KIT_RGB(239, 91, 91) : KIT_RGB(255, 158, 203);
     char val[4][12], s[32];
@@ -291,24 +310,77 @@ static void draw_sampler(void)
             char *q = cat_int(s, ds / 10); q = cat(q, "."); q = cat_int(q, ds % 10); cat(q, " s");
         }
         kit_text(10, 40, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, st == KIT_TAKE_ARMED || st == KIT_TAKE_RECORDING ? col : DE_DIM);
+        if (sm.len && sm_root == -2) {          /* the take's note, when it has one pitch (R-441): its first second, once */
+            kit_ima_t st0;
+            st0.pred = 0; st0.idx = 0;
+            sm_root = kit_smp_root(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
+            sm_key = -1; sm_bpm = 0;
+            if (sm_root >= 0 && sm.len >= KIT_SMP_RATE * 3 / 2) {   /* D-147 (the owner: A): one note only if it holds,
+                                                                       the same at two of the take's 1/4, 1/2, 3/4 */
+                int q, same = 0;
+                for (q = 1; q < 4; q++) {
+                    int at = (int)sm.len * q / 4, r;
+                    kit_smp_state_at(KIT_SMP_SAMPLE, at, &st0);
+                    r = kit_smp_root(KIT_SMP_SAMPLE, at, (int)sm.len - at, &st0);
+                    same += r >= 0 && (r + 50) / 100 == (sm_root + 50) / 100;
+                }
+                if (same < 2) sm_root = -1;
+                st0.pred = 0; st0.idx = 0;
+            }
+            if (sm_root < 0 && sm.len >= KIT_SMP_RATE * 3 / 2) {   /* no one pitch, 1.5 s or more: its key and tempo */
+                sm_key = kit_smp_key(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
+                sm_bpm = kit_smp_bpm(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
+            }
+        }
         kit_rect(10, 62, 220, 8, DE_GRID);       /* the input's meter: level, peak, marks at -6 and -1 dBFS (R-406) */
         x = lvl * 220 / 32767;
         kit_rect(10, 62, x < 2 ? 2 : x, 8, pk > 29204 ? col : KIT_RGB(60, 207, 122));
         kit_rect(10 + 110, 59, 1, 14, DE_INK);
         kit_rect(10 + 196, 59, 1, 14, DE_INK);
         kit_rect(10 + pk * 220 / 32767 - 1, 60, 2, 12, pk > 29204 ? col : DE_INK);
+        if (sm.len && sm_root >= 0 && st != KIT_TAKE_ARMED && st != KIT_TAKE_RECORDING && !sm_arming) {   /* R-441 */
+            int n = (sm_root + 50) / 100, c = sm_root - n * 100;
+            char *q = sm_pc(cat(s, "NOTE "), -1 - ((n % 12) + 12) % 12);
+            q = cat_int(q, kit_octave(n));
+            if (c) { q = cat(q, c > 0 ? " +" : " "); q = cat(cat_int(q, c), "c"); }
+            cat(q, " (found)");                     /* as the lab: NOTE A3 +1c (found) */
+            kit_text(10, 74, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, KIT_RGB(60, 207, 122));
+        } else if (sm.len && sm_root == -1 && st != KIT_TAKE_ARMED && st != KIT_TAKE_RECORDING && !sm_arming) {
+            char *q = s;                        /* R-442, R-443: the key and tempo it found, as the lab */
+            if (sm_key >= 0) {
+                q = sm_pc(cat(q, "KEY "), sm_key);
+                if (sm_bpm) cat(cat_int(cat(q, ", "), sm_bpm), " BPM");
+                kit_text(230, 40, "SELECT: song key", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, DE_DIM);   /* R-444 */
+            } else if (sm_bpm) cat(cat_int(q, sm_bpm), " BPM (found)");
+            else cat(q, "no clear note or key");
+            kit_text(10, 74, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, sm_key >= 0 || sm_bpm ? KIT_RGB(60, 207, 122) : DE_DIM);
+        }
         if (st == KIT_TAKE_RECORDING) {
             int w = kit_take_samples() * 220 / (kit_smp_bytes(KIT_SMP_SAMPLE) * 2);
             kit_rect(10, 84, w < 1 ? 1 : w, 64, KIT_RGB(90, 40, 44));
         } else if (sm.len) sm_wave(0, sm.len, 82, 66, DE_INK);
         {
-            char *q = val[1];
+            char *q = val[0];
             if (usb_set.lvl > 0) q = cat(q, "+");
             cat(cat_int(q, usb_set.lvl), " dB");
-            pct[1] = (usb_set.lvl + 12) * 100 / 36;
+            pct[0] = (usb_set.lvl + 12) * 100 / 36;
         }
-        cat(val[2], sm.onsound ? "on sound" : "at once");
-        pct[2] = sm.onsound ? 100 : 0;
+        cat(val[1], sm.onsound ? "on sound" : "at once");
+        pct[1] = sm.onsound ? 100 : 0;
+        on[0] = 1; on[1] = 1; on[2] = 0;
+        if (sm_askkey) {                        /* R-444, as the lab: the song's key now, the take's, PLAY or HOME */
+            int t, m;
+            char *q;
+            kit_round_rect(15, 79, 210, 92, 9, col);
+            kit_round_rect(16, 80, 208, 90, 8, KIT_RGB(10, 13, 19));
+            t = pads[track].tonic; m = pads[track].minor;   /* the key the tracks use now */
+            sm_pc(cat(s, "The song is in "), ((t % 12) + 12) % 12 + 12 * m);
+            kit_text(120, 92, s, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
+            q = cat(sm_pc(cat(s, "Song key -> "), sm_key), "?");
+            kit_text(120, 114, s, KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
+            kit_text(120, 146, "PLAY: yes, HOME: no", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
+            (void)q;
+        }
         if (sm_ask) {
             kit_round_rect(14, 80, 212, 60, 8, KIT_RGB(90, 30, 34));
             kit_text(120, 92, "Replace SAMPLE?", KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);

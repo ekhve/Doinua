@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 52
+#define FM1KIT_API 55
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -587,7 +587,8 @@ int kit_usb_audio_connected(void);
 /* API 49 (D-132, ST-99): samples in flash, 4-bit IMA ADPCM at 22050 Hz, two samples a byte (low nibble first), in
  * three slots: MY KIT 1 and MY KIT 2 (7.06 s each) and SAMPLE (10.03 s), from 0x9F000 to 0xE0000. kit_smp_erase stops
  * the sound a moment (a flash erase stops everything); kit_smp_write adds bytes to an erased part. A take records the
- * input (USB audio in on the FM-1; app-host --input on the PC) into SAMPLE: kit_take_arm erases it and waits for the
+ * input (USB audio in on the FM-1; app-host --input on the PC) into SAMPLE: kit_take_arm has it erased (API 55, D-146:
+ * a sector a main loop pass, so the take is KIT_TAKE_ARMED until then, even at once) and waits for the
  * input to pass threshold (0..32767; 0: at once), kit_take_stop ends it, and it ends by itself when SAMPLE is full.
  * A drums key plays a part of a slot with kit_drum_pad_sample (start and length in samples; the decoder's state at
  * start from kit_smp_state_at; length 0: the kit's own sound again). */
@@ -612,6 +613,18 @@ void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const
 /* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
  * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
+/* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
+ * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
+ * through kit_track_note_on and kit_seq_note_on alike, so REC keeps it and the song plays it back; a chord's notes do
+ * not stop each other (no mute group). The velocity's other 7 bits are the velocity. */
+#define KIT_VEL_ENV 0x80
+void kit_drum_env(int track, int pad, int root_cents);
+int kit_smp_root(int slot, int start, int len, const kit_ima_t *st);   /* the note a part sounds, cents (6900: A4); -1: none */
+/* API 54 (D-144): a loop's key and tempo, as the Sampler Lab finds them; for a take of 1.5 s or more without one pitch
+ * (R-442, R-443). kit_smp_key: its first 8 s against the 24 keys, the tonic 0..11 (C..B) plus 12 for minor, or -1 (no key
+ * fits: r <= 0.6); kit_smp_bpm: the repeat of its hits, 70..180 BPM, or 0 (no clear tempo). Slow (up to ~0.2 s): once. */
+int kit_smp_key(int slot, int start, int len, const kit_ima_t *st);
+int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st);
 /* a part of a slot read from a known state (a MY KIT copy starts in the middle of a take's stream): the state at to,
  * from st at from; and the loudest of each of cols columns (0..255) and of the whole part (0..32767) */
 void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
