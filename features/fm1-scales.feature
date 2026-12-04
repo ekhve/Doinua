@@ -1606,6 +1606,13 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then IN LEVEL shows +24 dB, then -12 dB, and MONITOR shows on
     And a computer recording the FM-1 over USB hears what it plays, in stereo at 44.1 kHz
 
+  @ST-99 @UC-21 @D-143 @approved:owner @auto
+  Scenario: TAKE's knobs are the first two: K1 the input's level, K2 START
+    (The owner, testing on an FM-1, 2026-11-29: "it is strange that the knobs we use are 2 and 3".)
+    Given the sampler's TAKE page
+    When K1 is turned up and K2 is turned
+    Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
+
   @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
   Scenario: The take goes into SAMPLE, and CHOP cuts it as you choose
     Given the drums track, LFO tapped (TAKE), the input silent
@@ -1653,6 +1660,19 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then it stops at MAX with the hat's peak at 0 dBFS
     When K2 END turns down
     Then the hat is shorter, and once its take is gone END cannot go past what was kept
+
+  @ST-101 @UC-22 @approved:owner @auto
+  Scenario: A take shows its note, key and tempo, and fits the song
+    Given a piano C#3 8 cents sharp recorded on TAKE
+    Then TAKE shows NOTE C#3 and its cents
+    When it is on a key and K1 TUNE turns down on EDIT SOUND twice
+    Then it plays C#3, then C3
+    Given a chord loop in A minor at 95 BPM recorded on TAKE
+    Then TAKE shows KEY A minor and 95 BPM, and SELECT asks to make A minor the song's key
+    When FIT is speed and the take is put on a key
+    Then it plays at the song's 90 BPM, lower
+    When FIT is slices and each slice is put on keys
+    Then the FM-1 offers to write the first bar as notes at 90 BPM
 
   @ST-100 @UC-22 @D-137 @approved:owner @auto
   Scenario: ENV plays a pad on 16 levels, or as notes in the song's scale
