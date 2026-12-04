@@ -21,6 +21,27 @@ typedef struct {
 } sm_t;
 static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
 static int sm_page = -1, sm_ask, sm_put, sm_put_each, sm_put_to = 1, sm_put_key = -1, sm_arming;
+static void sm_analyse(int slot, int start, int len, kit_ima_t st, int *root, int *key, int *bpm)
+{   /* a take's or a slice's note in cents (-1: none, R-441), else its key and tempo (R-442, R-443); slow: once */
+    kit_ima_t s0 = st;
+    *root = kit_smp_root(slot, start, len, &s0);
+    *key = -1; *bpm = 0;
+    if (*root >= 0 && len >= KIT_SMP_RATE * 3 / 2) {   /* D-147 (the owner: A): one note only if it holds,
+                                                         the same at two of its 1/4, 1/2, 3/4 */
+        int q, same = 0;
+        for (q = 1; q < 4; q++) {
+            int at = len * q / 4, r;
+            kit_smp_state_at(slot, start + at, &s0);
+            r = kit_smp_root(slot, start + at, len - at, &s0);
+            same += r >= 0 && (r + 50) / 100 == (*root + 50) / 100;
+        }
+        if (same < 2) *root = -1;
+    }
+    if (*root < 0 && len >= KIT_SMP_RATE * 3 / 2) {   /* no one pitch, 1.5 s or more: its key and tempo */
+        s0 = st; *key = kit_smp_key(slot, start, len, &s0);
+        s0 = st; *bpm = kit_smp_bpm(slot, start, len, &s0);
+    }
+}
 static char *sm_pc(char *q, int k)              /* a key as the lab names it: k 0..11 " major", 12..23
                                                    " minor"; k = -1 - pc: the pitch class alone */
 {
@@ -144,7 +165,7 @@ static int sm_copy(int k, int n, int key)
     d = &dr_mykit[n - 1].pads[key];
     d->sslot = (int8_t)slot; d->sstart = at * 2 + (a & 1); d->slen = b - a; d->spred = st.pred; d->sidx = st.idx;
     d->lo = d->sstart; d->hi = d->sstart + d->slen; d->lpred = st.pred; d->lidx = st.idx;   /* the take may go: TRIM keeps to the copy (R-427) */
-    d->rev = 0; d->gq = 256;
+    d->rev = 0; d->gq = 256; d->fine = 0;
     d->level = 8; d->hold = DR_HOLD_FULL;
     {
         int t;
@@ -313,24 +334,8 @@ static void draw_sampler(void)
         if (sm.len && sm_root == -2) {          /* the take's note, when it has one pitch (R-441): its first second, once */
             kit_ima_t st0;
             st0.pred = 0; st0.idx = 0;
-            sm_root = kit_smp_root(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
-            sm_key = -1; sm_bpm = 0;
-            if (sm_root >= 0 && sm.len >= KIT_SMP_RATE * 3 / 2) {   /* D-147 (the owner: A): one note only if it holds,
-                                                                       the same at two of the take's 1/4, 1/2, 3/4 */
-                int q, same = 0;
-                for (q = 1; q < 4; q++) {
-                    int at = (int)sm.len * q / 4, r;
-                    kit_smp_state_at(KIT_SMP_SAMPLE, at, &st0);
-                    r = kit_smp_root(KIT_SMP_SAMPLE, at, (int)sm.len - at, &st0);
-                    same += r >= 0 && (r + 50) / 100 == (sm_root + 50) / 100;
-                }
-                if (same < 2) sm_root = -1;
-                st0.pred = 0; st0.idx = 0;
-            }
-            if (sm_root < 0 && sm.len >= KIT_SMP_RATE * 3 / 2) {   /* no one pitch, 1.5 s or more: its key and tempo */
-                sm_key = kit_smp_key(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
-                sm_bpm = kit_smp_bpm(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
-            }
+            sm_analyse(KIT_SMP_SAMPLE, 0, (int)sm.len, st0, &sm_root, &sm_key, &sm_bpm);
+            dr_an.slot = -1;                    /* EDIT SOUND looks again (R-445) */
         }
         kit_rect(10, 62, 220, 8, DE_GRID);       /* the input's meter: level, peak, marks at -6 and -1 dBFS (R-406) */
         x = lvl * 220 / 32767;
