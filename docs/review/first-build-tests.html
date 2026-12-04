@@ -52,6 +52,7 @@
 <script>
 const recordingRef = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
 const chordHelpRef = "78cf7104d9bb41c590b575af4a0c17a6b81e0ccd";
+const songTempoRef = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
 const tests = [
   {
     id: "startup", group: "Playing", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
@@ -247,6 +248,15 @@ const tests = [
             "Set K1 to D major, K2 to 100 BPM and K3 to two bars. Tap GLO to return to CHORDS PLAY."],
     see: "SONG shows D major, 100 BPM and two bars. On CHORDS PLAY, the scale lights follow D major.",
     hear: "The recorded C4 still sounds when the sequence loops."
+  },
+  {
+    id: "song-tempo-step", group: "Song and sequencer", title: "Set the tempo one BPM at a time",
+    scenario: "companion_song_tempo_step", sourceRef: songTempoRef,
+    image: "companion_song_tempo_step_2400.png", imageRef: songTempoRef,
+    steps: ["Open a test song and tap GLO to open SONG. Set K2 TEMPO to 90 BPM.",
+            "Turn K2 one click clockwise. Then turn it two separate clicks counterclockwise, checking the display at each click."],
+    see: "The displayed tempo goes from 90 to 91, then to 90 and 89 BPM.",
+    hear: "No audio check is needed for this control."
   },
   {
     id: "count-in", group: "Song and sequencer", title: "Count in before recording", scenario: "companion_settings_count_in", sourceRef: recordingRef,
