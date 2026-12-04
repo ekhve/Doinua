@@ -39,5 +39,3 @@ owner on 2026-11-26 ("Approve all, implement").
 
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
-| R-446 | While FIT is speed, when a slice is put on a key, the companion app shall tune that key so the take's tempo matches the song's. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
-| R-447 | While FIT is slices, when each slice is put on keys, the companion app shall offer to write the take's first bar as notes at the song's tempo. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
