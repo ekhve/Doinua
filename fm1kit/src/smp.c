@@ -179,7 +179,6 @@ int kit_smp_root(int slot, int start, int len, const kit_ima_t *st0)
 /* R-442, R-443 (API 54, D-144): a loop's key and tempo, as the Sampler Lab finds them (detectKey, detectBPM), in
  * 32-bit integers (rule 8; the FPU is the audio path's alone). */
 static const uint32_t KEY_C[44] = { 2146891610u, 2146819112u, 2146737736u, 2146646396u, 2146543872u, 2146428794u, 2146299627u, 2146154644u, 2145991910u, 2145809253u, 2145604233u, 2145374113u, 2145115823u, 2144825914u, 2144500518u, 2144135293u, 2143725366u, 2143265269u, 2142748868u, 2142169277u, 2141518769u, 2140788678u, 2139969276u, 2139049654u, 2138017569u, 2136859290u, 2135559415u, 2134100668u, 2132463673u, 2130626707u, 2128565407u, 2126252465u, 2123657269u, 2120745511u, 2117478749u, 2113813918u, 2109702785u, 2105091342u, 2099919139u, 2094118530u, 2087613856u, 2080320524u, 2072144004u, 2062978722u };    /* 2 cos(w), Q30, E2..B5 at 22050 Hz */
-static const uint32_t KEY_SI[44] = { 25211272u, 26710111u, 28298020u, 29980282u, 31762497u, 33650592u, 35650846u, 37769905u, 40014809u, 42393011u, 44912401u, 47581331u, 50408642u, 53403692u, 56576381u, 59937187u, 63497195u, 67268126u, 71262379u, 75493061u, 79974027u, 84719915u, 89746190u, 95069181u, 100706123u, 106675198u, 112995578u, 119687467u, 126772138u, 134271977u, 142210519u, 150612477u, 159503779u, 168911586u, 178864309u, 189391616u, 200524424u, 212294877u, 224736306u, 237883164u, 251770931u, 266435985u, 281915432u, 298246882u };  /* sin(w), Q30 */
 static const int16_t KEY_P[2][12] = {                /* the major and minor profiles (Krumhansl-Kessler) x 100, as the lab */
     { 635, 223, 348, 233, 438, 409, 252, 519, 239, 366, 229, 288 },
     { 633, 268, 352, 538, 260, 353, 254, 475, 398, 269, 334, 317 } };
@@ -220,7 +219,8 @@ int kit_smp_key(int slot, int start, int len, const kit_ima_t *st0)
             for (m = 0; m < 44; m++) { int32_t q = v + mulq30(a[m], KEY_C[m]) - b[m]; b[m] = a[m]; a[m] = q; }
         }
         for (m = 0; m < 44; m++) {              /* the note's energy: |a - b e^-iw|^2, scaled to fit */
-            int32_t re = (a[m] - mulq30(b[m], KEY_C[m] >> 1)) >> 8, im = mulq30(b[m], KEY_SI[m]) >> 8;
+            uint32_t co = KEY_C[m] >> 16, si = isqrt32((1u << 30) - co * co);   /* cos(w) Q15, so sin(w) Q15 */
+            int32_t re = (a[m] - mulq30(b[m], KEY_C[m] >> 1)) >> 8, im = mulq30(b[m], si << 15) >> 8;
             ch[(m + 40) % 12] += ((uint32_t)(re * re) + (uint32_t)(im * im)) >> 10;
         }
     }

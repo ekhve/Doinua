@@ -2451,6 +2451,7 @@ static int help_id(void)                        /* the screen on show, as app_fr
     if (is_melody()) return HP_MEL_PLAY + mels[track].page;
     if (is_drums() && dr_ed >= 0) return HP_DR_EDIT;
     if (is_drums() && dr_fxp >= 0) return HP_DR_FX;
+    if (is_drums() && ev_page >= 0) return ev_page ? HP_ENV_CHORDS : HP_ENV_NOTES;   /* ENV (ST-100) */
     if (is_drums() && sm_page >= 0) return sm_page == SMP_CHOP ? HP_DR_CHOP : HP_DR_TAKE;
     if (is_drums()) return HP_DR_PLAY + drt[track].page;
     return HP_KEYS;

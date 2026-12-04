@@ -15,6 +15,7 @@ enum {
     HP_CH_PLAY, HP_CH_IDEAS, HP_CH_AUTO,
     HP_BASS_PLAY, HP_BASS_IDEAS, HP_BASS_AUTO, HP_MEL_PLAY, HP_MEL_IDEAS, HP_MEL_AUTO,
     HP_DR_PLAY, HP_DR_IDEAS, HP_DR_AUTO, HP_DR_EDIT, HP_DR_FX, HP_DR_TAKE, HP_DR_CHOP,
+    HP_ENV_NOTES, HP_ENV_CHORDS,
     HP_N
 };
 
@@ -102,11 +103,20 @@ static const help_t HELPS[HP_N] = {
         "Each key's sends: EDIT, PAD FX", "HOME: back" } },
     [HP_DR_TAKE] = { "Sampler: take", { "Sound from the phone (GLO, USB)", "REC: record   REC again: stop",
         "  it stops by itself at 10 s", "K1 the input's level", "K2 START: at once, or on a sound",
-        "The take plays on F3", "SELECT: its key to the song",
-        "LFO: CHOP   HOME: close" } },
+        "The take plays on F3", "Green: its note, or key and tempo", "SELECT: that key to the song",
+        "  PLAY: yes   HOME: no", "LFO: CHOP   HOME: close" } },
     [HP_DR_CHOP] = { "Sampler: chop", { "K4 SLICES: 1 to 16, or the hits", "The keys from F3: the slices",
-        "SELECT: the next slice", "K1 START  K2 END  K3 zoom", "OCT+: split it where it plays", "OCT-: join it to the one before",
-        "REC: put slices on MY KIT", "HOME: close" } },
+        "SELECT: the next slice", "K1 START  K2 END  K3 zoom", "OCT+: split it where it plays",
+        "OCT-: join it to the one before", "REC: put slices on MY KIT", "  K1 which kit, K4 one or all",
+        "  a key, then again: put there", "LFO: TAKE   HOME: close" } },
+    [HP_ENV_NOTES] = { "ENV: notes", { "The last drum key you played,", "  across the keys, at their notes",
+        "K1 MODE: 16 LEVELS, FREE, KEY,", "  WHITES (the scale on the whites)", "16 LEVELS: K2 velocity or tune",
+        "K2 the song's key   K3 SCALE", "K4 SOUNDS: the note it plays", "OCT- OCT+: an octave",
+        "REC records them, pitch and all", "ENV: CHORDS   HOME: back" } },
+    [HP_ENV_CHORDS] = { "ENV: chords", { "White keys: the key's chords", "  on their letter (C is I)",
+        "Black keys held: a colour", "F5 NEXT   G5 AGAIN   F#5 LOCK", "K1 CHORD: triads, 7ths, power",
+        "K2 PROGRESSION   K3 VOICING", "K4 the key: major or minor", "SELECT: a step of the progression",
+        "OCT- OCT+: an octave", "ENV: NOTES   HOME: back" } },
 };
 
 #endif
