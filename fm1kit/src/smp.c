@@ -176,42 +176,20 @@ int kit_smp_root(int slot, int start, int len, const kit_ima_t *st0)
         return (int)(13677 - (lg * 75) / 4096);      /* 1200 / 65536 = 75 / 4096 */
     }
 }
-/* R-442, R-443 (API 54, D-144): a loop's key and tempo, as the Sampler Lab finds them (detectKey, detectBPM). */
-static const float KEY_C[44] = { 1.999448622f, 1.999381102f, 1.999305315f, 1.999220248f, 1.999124765f, 1.999017591f, 1.998897294f, 1.998762268f, 1.998610711f, 1.998440598f, 1.998249658f, 1.998035343f, 1.997794791f, 1.997524792f, 1.997221744f, 1.996881601f, 1.996499827f, 1.996071329f, 1.995590393f, 1.995050606f, 1.994444774f, 1.993764823f, 1.993001696f, 1.992145231f, 1.991184027f, 1.990105296f, 1.988894693f, 1.987536128f, 1.986011559f, 1.984300750f, 1.982381015f, 1.980226920f, 1.977809955f, 1.975098169f, 1.972055760f, 1.968642621f, 1.964813829f, 1.960519089f, 1.955702099f, 1.950299861f, 1.944241911f, 1.937449466f, 1.929834489f, 1.921298655f };   /* 2 cos(w), E2..B5 at 22050 Hz */
-static const float KEY_P[2][12] = {         /* the major and minor key profiles (Krumhansl-Kessler), as the lab */
-    { 6.35f, 2.23f, 3.48f, 2.33f, 4.38f, 4.09f, 2.52f, 5.19f, 2.39f, 3.66f, 2.29f, 2.88f },
-    { 6.33f, 2.68f, 3.52f, 5.38f, 2.60f, 3.53f, 2.54f, 4.75f, 3.98f, 2.69f, 3.34f, 3.17f } };
-int kit_smp_key(int slot, int start, int len, const kit_ima_t *st0)
+/* R-442, R-443 (API 54, D-144): a loop's key and tempo, as the Sampler Lab finds them (detectKey, detectBPM), in
+ * 32-bit integers (rule 8; the FPU is the audio path's alone). */
+static const uint32_t KEY_C[44] = { 2146891610u, 2146819112u, 2146737736u, 2146646396u, 2146543872u, 2146428794u, 2146299627u, 2146154644u, 2145991910u, 2145809253u, 2145604233u, 2145374113u, 2145115823u, 2144825914u, 2144500518u, 2144135293u, 2143725366u, 2143265269u, 2142748868u, 2142169277u, 2141518769u, 2140788678u, 2139969276u, 2139049654u, 2138017569u, 2136859290u, 2135559415u, 2134100668u, 2132463673u, 2130626707u, 2128565407u, 2126252465u, 2123657269u, 2120745511u, 2117478749u, 2113813918u, 2109702785u, 2105091342u, 2099919139u, 2094118530u, 2087613856u, 2080320524u, 2072144004u, 2062978722u };    /* 2 cos(w), Q30, E2..B5 at 22050 Hz */
+static const uint32_t KEY_CO[44] = { 1073445805u, 1073409556u, 1073368868u, 1073323198u, 1073271936u, 1073214397u, 1073149813u, 1073077322u, 1072995955u, 1072904626u, 1072802116u, 1072687057u, 1072557911u, 1072412957u, 1072250259u, 1072067646u, 1071862683u, 1071632635u, 1071374434u, 1071084638u, 1070759385u, 1070394339u, 1069984638u, 1069524827u, 1069008785u, 1068429645u, 1067779708u, 1067050334u, 1066231837u, 1065313353u, 1064282704u, 1063126233u, 1061828634u, 1060372755u, 1058739375u, 1056906959u, 1054851392u, 1052545671u, 1049959569u, 1047059265u, 1043806928u, 1040160262u, 1036072002u, 1031489361u };  /* cos(w), Q30 */
+static const uint32_t KEY_SI[44] = { 25211272u, 26710111u, 28298020u, 29980282u, 31762497u, 33650592u, 35650846u, 37769905u, 40014809u, 42393011u, 44912401u, 47581331u, 50408642u, 53403692u, 56576381u, 59937187u, 63497195u, 67268126u, 71262379u, 75493061u, 79974027u, 84719915u, 89746190u, 95069181u, 100706123u, 106675198u, 112995578u, 119687467u, 126772138u, 134271977u, 142210519u, 150612477u, 159503779u, 168911586u, 178864309u, 189391616u, 200524424u, 212294877u, 224736306u, 237883164u, 251770931u, 266435985u, 281915432u, 298246882u };  /* sin(w), Q30 */
+static const int16_t KEY_P[2][12] = {                /* the major and minor profiles (Krumhansl-Kessler) x 100, as the lab */
+    { 635, 223, 348, 233, 438, 409, 252, 519, 239, 366, 229, 288 },
+    { 633, 268, 352, 538, 260, 353, 254, 475, 398, 269, 334, 317 } };
+static const uint32_t KEY_K[2] = { 2396u, 2621u };   /* 2^20 / the spread of each profile (x 100) */
+static int32_t mulq30(int32_t a, uint32_t c)      /* a * c / 2^30 for |a| < 2^27, c < 2^31: 16-bit halves, no 64-bit */
 {
-    const uint8_t *d = kit_smp_data(slot);
-    float ch[12], a[44], b[44], best = -2.0f;
-    kit_ima_t st;
-    int i, m, t, mi, end = len < 8 * KIT_SMP_RATE ? len : 8 * KIT_SMP_RATE, frames = end / 2048, key = -1;
-    if (!d || !st0 || frames < 1) return -1;
-    st = *st0;
-    for (i = 0; i < 12; i++) ch[i] = 0.0f;
-    for (t = 0; t < frames; t++) {              /* Goertzel at each note, 2048 samples a frame, all notes in one pass */
-        for (m = 0; m < 44; m++) a[m] = b[m] = 0.0f;
-        for (i = 0; i < 2048; i++) {
-            int p = start + t * 2048 + i;
-            float x = (float)kit__ima_decode(&st, (d[p >> 1] >> ((p & 1) * 4)) & 15) * (1.0f / 32768.0f);
-            for (m = 0; m < 44; m++) { float q = x + KEY_C[m] * a[m] - b[m]; b[m] = a[m]; a[m] = q; }
-        }
-        for (m = 0; m < 44; m++) ch[(m + 40) % 12] += a[m] * a[m] + b[m] * b[m] - KEY_C[m] * a[m] * b[m];
-    }
-    for (mi = 0; mi < 2; mi++) {                /* the best of the 24 keys by correlation; r > 0.6, as the lab */
-        float my = 0.0f, dy = 0.0f, mx = 0.0f;
-        for (i = 0; i < 12; i++) { my += KEY_P[mi][i]; mx += ch[i]; }
-        my /= 12.0f; mx /= 12.0f;
-        for (i = 0; i < 12; i++) dy += (KEY_P[mi][i] - my) * (KEY_P[mi][i] - my);
-        for (t = 0; t < 12; t++) {
-            float n = 0.0f, dx = 0.0f, r2;
-            for (i = 0; i < 12; i++) { float x = ch[(i + t) % 12] - mx; n += x * (KEY_P[mi][i] - my); dx += x * x; }
-            r2 = n * (n < 0.0f ? -n : n) / (dx * dy + 1e-12f);   /* r * |r|: the same order as r, no square root */
-            if (r2 > best) { best = r2; key = t + 12 * mi; }
-        }
-    }
-    return best > 0.36f ? key : -1;
+    int32_t ah = a >> 15, ch = (int32_t)(c >> 15), cl = (int32_t)(c & 32767u);
+    uint32_t al = (uint32_t)a & 32767u;
+    return ah * ch + (int32_t)(((uint32_t)ch * al) >> 15) + ((ah * cl) >> 15);
 }
 static uint32_t isqrt32(uint32_t x)
 {
@@ -219,6 +197,48 @@ static uint32_t isqrt32(uint32_t x)
     while (bit > x) bit >>= 2;
     while (bit) { if (x >= r + bit) { x -= r + bit; r = (r >> 1) + bit; } else r >>= 1; bit >>= 2; }
     return r;
+}
+int kit_smp_key(int slot, int start, int len, const kit_ima_t *st0)
+{
+    const uint8_t *d = kit_smp_data(slot);
+    uint32_t ch[12], top = 1, sum = 0, dx = 0;
+    int32_t a[44], b[44], x[12], best = 0;
+    kit_ima_t st;
+    int i, m, t, mi, pk = 1, end = len < 8 * KIT_SMP_RATE ? len : 8 * KIT_SMP_RATE, frames = end / 2048, key = -1;
+    if (!d || !st0 || frames < 1) return -1;
+    st = *st0;
+    for (i = 0; i < frames * 2048; i++) {       /* the loudest sample: the input is scaled to +-1024 by it */
+        int p = start + i, v = kit__ima_decode(&st, (d[p >> 1] >> ((p & 1) * 4)) & 15);
+        if ((v < 0 ? -v : v) > pk) pk = v < 0 ? -v : v;
+    }
+    for (i = 0; i < 12; i++) ch[i] = 0;
+    st = *st0;
+    for (t = 0; t < frames; t++) {              /* Goertzel at each note, 2048 samples a frame, all notes in one pass */
+        for (m = 0; m < 44; m++) a[m] = b[m] = 0;
+        for (i = 0; i < 2048; i++) {
+            int p = start + t * 2048 + i;
+            int32_t v = kit__ima_decode(&st, (d[p >> 1] >> ((p & 1) * 4)) & 15) * 1024 / pk;
+            for (m = 0; m < 44; m++) { int32_t q = v + mulq30(a[m], KEY_C[m]) - b[m]; b[m] = a[m]; a[m] = q; }
+        }
+        for (m = 0; m < 44; m++) {              /* the note's energy: |a - b e^-iw|^2, scaled to fit */
+            int32_t re = (a[m] - mulq30(b[m], KEY_CO[m])) >> 8, im = mulq30(b[m], KEY_SI[m]) >> 8;
+            ch[(m + 40) % 12] += ((uint32_t)(re * re) + (uint32_t)(im * im)) >> 10;
+        }
+    }
+    for (i = 0; i < 12; i++) if (ch[i] > top) top = ch[i];
+    for (i = 0; i < 12; i++) { ch[i] = ch[i] / (top / 1000u + 1u); sum += ch[i]; }   /* 0..1000 */
+    for (i = 0; i < 12; i++) { x[i] = (int32_t)(ch[i] * 12u) - (int32_t)sum; dx += (uint32_t)(x[i] / 12 * (x[i] / 12)); }
+    for (mi = 0; mi < 2; mi++) {                /* the best of the 24 keys by correlation; the chroma's spread is the same */
+        int32_t py = 0;                         /* for every tonic, so r orders as the sum times the profile's 1 / spread */
+        for (i = 0; i < 12; i++) py += KEY_P[mi][i];
+        for (t = 0; t < 12; t++) {
+            int32_t n = 0, sc;
+            for (i = 0; i < 12; i++) n += (x[(i + t) % 12] / 12) * (KEY_P[mi][i] * 12 - py);
+            sc = (n / 192) * (int32_t)KEY_K[mi];   /* n / 12 / sqrt(dy) * 65536: r * sqrt(dx) * 65536 */
+            if (sc > best) { best = sc; key = t + 12 * mi; }
+        }
+    }
+    return key >= 0 && (uint32_t)best > 39322u * isqrt32(dx) ? key : -1;   /* r > 0.6, as the lab */
 }
 #define BPM_H 256
 #define BPM_N (10 * KIT_SMP_RATE / BPM_H + 8)
