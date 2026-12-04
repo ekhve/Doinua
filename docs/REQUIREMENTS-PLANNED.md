@@ -39,7 +39,6 @@ owner on 2026-11-26 ("Approve all, implement").
 
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
-| R-444 | While TAKE shows a key, when SELECT turns, the companion app shall ask to make it the song's key. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
 | R-445 | While EDIT SOUND shows a pitched sound, when K1 turns, the companion app shall tune it to the nearest note first and then a semitone a step. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
 | R-446 | While FIT is speed, when a slice is put on a key, the companion app shall tune that key so the take's tempo matches the song's. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
 | R-447 | While FIT is slices, when each slice is put on keys, the companion app shall offer to write the take's first bar as notes at the song's tempo. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
