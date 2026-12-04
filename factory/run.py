@@ -41,7 +41,7 @@ A scenario (JSON):
                                            (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
                                            alone (the host draws at once)
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
-                                           from at ms: "break" (kick, snare, hats), "loop" (the Sampler Lab's chord loop: Am Dm E Am with the bass, a chord a beat; "chords", MIDI notes, for others) or "tone" ("note", "ms"); "gain" scales it; the emulator
+                                           from at ms: "break" (kick, snare, hats), "loop" (the Sampler Lab's chord loop: Am Dm E Am with the bass, a chord a beat; "chords", MIDI notes, for others) or "tone" ("note", "ms", "cents" off it); "gain" scales it; the emulator
                                            does not model USB audio in (D-130), so such a scenario runs on the host alone }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
@@ -90,7 +90,7 @@ def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw 
     if spec["kind"] == "tone":
         n = int(fs * spec.get("ms", 2000) / 1000)
         t = np.arange(n) / fs
-        x = 0.5 * np.sin(2 * np.pi * 440.0 * 2 ** ((midi_of(spec.get("note", "A4")) - 69) / 12) * t)
+        x = 0.5 * np.sin(2 * np.pi * 440.0 * 2 ** ((midi_of(spec.get("note", "A4")) - 69 + spec.get("cents", 0) / 100) / 12) * t)
     elif spec["kind"] == "loop":                # the Sampler Lab's chord loop (chordLoop): Am Dm E Am with the bass, a
         beat = 60.0 / spec.get("bpm", 90)       # chord a beat, piano-ish (the lab's piano()), "bars" times over
         n = int(fs * beat * 4 * spec.get("bars", 2))

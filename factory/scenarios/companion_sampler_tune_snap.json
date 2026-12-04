@@ -1,0 +1,22 @@
+{
+  "scenario": "A take shows its note, key and tempo, and fits the song",
+  "name": "companion, ST-101: a C#3 8 cents sharp taken and put on F4 of MY KIT 1; EDIT SOUND shows TUNE C#3 +8c; K1 down once: C#3 (in tune), once more: C3; F4 plays each (R-445, D-149)",
+  "app": "companion",
+  "ms": 9400,
+  "input": {
+    "kind": "tone",
+    "note": "C#3",
+    "cents": 8,
+    "ms": 900,
+    "at": 1900
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,3000:REC,3050:REC^,3300:LFO,3350:LFO^,3600:REC,3650:REC^,3800:F4@100,3900:F4^,4200:F4@100,4300:F4^,4600:HOME,4650:HOME^,4900:e6:-1,5000:e6:-1,5300:F4@100,5800:F4^,6100:EDIT,6150:EDIT^,6300:EDIT,6350:EDIT^,6800:e2:-1,7100:F4@100,7600:F4^,7900:e2:-1,8200:F4@100,8700:F4^",
+  "checks": [
+    {"type": "pitch", "from": 5350, "to": 5700, "note": "C#3", "offset": 8, "cents": 4},
+    {"type": "screen", "at": 6600},
+    {"type": "screen", "at": 7000},
+    {"type": "pitch", "from": 7150, "to": 7500, "note": "C#3", "cents": 4},
+    {"type": "screen", "at": 8000},
+    {"type": "pitch", "from": 8250, "to": 8600, "note": "C3", "cents": 4}
+  ]
+}
