@@ -227,10 +227,11 @@ const tests = [
   },
   {
     id: "four-track-load", group: "Playing", title: "Play a four-track loop with and without FX",
-    steps: ["Record a short loop with chords, bass, melody and drums. Note the voice and CPU readings under GLO, then SCL to TRACKS.",
-            "Play the same loop dry and again with delay and reverb. Move knobs and change pages during both passes."],
-    see: "The display and controls continue responding in both passes. Write down the highest meter readings you see.",
-    hear: "The tempo stays steady and the mix has no dropouts or glitches. Note which FX and sounds were in use if anything breaks."
+    steps: ["Record a short loop with chords, bass, melody and drums. Include a sustained chord over busy bass, melody and drum hits.",
+            "Play the same loop dry, then with delay and reverb. Move knobs and change pages during both passes. Use GLO, then SCL to TRACKS, to check Voices and CPU while it plays.",
+            "If a chord note cuts out, replay the same bar. Check whether it cuts out on playback as well as when you play it live."],
+    see: "The display and controls stay responsive. For each pass, record the highest Voices and CPU readings. Note whether the top-bar voice-steal dot appeared or the TRACKS meter changed to its warning color.",
+    hear: "Tempo stays steady. If an individual chord note drops or the whole mix glitches, log the bar, chord preset, FX settings, and whether it happened live or on playback."
   },
   {
     id: "basic-bass", group: "Playing", title: "Audition Basic Bass when included in your build",
