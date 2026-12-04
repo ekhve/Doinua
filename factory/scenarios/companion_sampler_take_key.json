@@ -1,0 +1,19 @@
+{
+  "scenario": "A take shows its note, key and tempo, and fits the song",
+  "name": "companion, ST-101: a two-bar chord loop in A minor at 95 BPM into USB audio, recorded on TAKE: TAKE shows KEY A minor, 95 BPM (R-442, R-443; SELECT and FIT come with R-444, R-446, R-447)",
+  "app": "companion",
+  "ms": 8200,
+  "input": {
+    "kind": "loop",
+    "bpm": 95,
+    "bars": 2,
+    "at": 1600
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,6800:REC,6850:REC^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 8000
+    }
+  ]
+}

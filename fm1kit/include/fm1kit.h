@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 53
+#define FM1KIT_API 54
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -619,6 +619,11 @@ void kit_drum_pad_trim(int track, int pad, int rev, int gain);
 #define KIT_VEL_ENV 0x80
 void kit_drum_env(int track, int pad, int root_cents);
 int kit_smp_root(int slot, int start, int len, const kit_ima_t *st);   /* the note a part sounds, cents (6900: A4); -1: none */
+/* API 54 (D-144): a loop's key and tempo, as the Sampler Lab finds them; for a take of 1.5 s or more without one pitch
+ * (R-442, R-443). kit_smp_key: its first 8 s against the 24 keys, the tonic 0..11 (C..B) plus 12 for minor, or -1 (no key
+ * fits: r <= 0.6); kit_smp_bpm: the repeat of its hits, 70..180 BPM, or 0 (no clear tempo). Slow (up to ~0.2 s): once. */
+int kit_smp_key(int slot, int start, int len, const kit_ima_t *st);
+int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st);
 /* a part of a slot read from a known state (a MY KIT copy starts in the middle of a take's stream): the state at to,
  * from st at from; and the loudest of each of cols columns (0..255) and of the whole part (0..32767) */
 void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
