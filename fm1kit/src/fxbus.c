@@ -40,7 +40,7 @@ static int32_t clamp32(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo :
 static int32_t louder(int32_t a, int32_t b) { return a > b ? a : b; }
 /* a * b / 32768, rounded (b <= 32768: 32-bit, rule 8). Rounded, not floored: a loop's last -1 dies out instead of
  * going round for ever (a floor rounds every small negative down) */
-static int32_t mulq15(int32_t a, int32_t b) { return (a >> 15) * b + (((a & 32767) * b + 16384) >> 15); }
+KIT_HOT static int32_t mulq15(int32_t a, int32_t b) { return (a >> 15) * b + (((a & 32767) * b + 16384) >> 15); }
 static int32_t tri(uint32_t ph) { int32_t t = (int32_t)(ph >> 16) - 32768; return (t < 0 ? -t : t) * 2 - 32768; }   /* -32768..32767 */
 
 void kit_track_sends(int t, int drive, int chorus, int delay, int reverb)
@@ -345,7 +345,7 @@ static int32_t dly_at(uint32_t w, uint32_t available, uint32_t d)
 }
 
 /* the chorus and the delay into mix (the reverb is synth.c's, on kit__fx_rev_in) */
-void kit__fx_buses(int32_t *mix)
+KIT_HOT void kit__fx_buses(int32_t *mix)
 {
     int i;
     int cho = any(cho_in), dly = any(dly_in);
