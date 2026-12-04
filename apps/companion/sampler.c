@@ -237,6 +237,8 @@ static int sm_event(const kit_event_t *e)
     return 0;
 }
 
+static const char *const SM_PC[12] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };   /* as the lab names them */
+static int sm_key = -1, sm_bpm = 0;            /* a loop's key (0..23: +12 minor, -1: none) and tempo (0: none), R-442, R-443 */
 static int sm_root = -2;                        /* the take's note in cents (6900: A4), -1: none, -2: not looked for (R-441) */
 static void sm_frame(void)
 {
@@ -297,6 +299,11 @@ static void draw_sampler(void)
             kit_ima_t st0;
             st0.pred = 0; st0.idx = 0;
             sm_root = kit_smp_root(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
+            sm_key = -1; sm_bpm = 0;
+            if (sm_root < 0 && sm.len >= KIT_SMP_RATE * 3 / 2) {   /* no one pitch, 1.5 s or more: its key and tempo */
+                sm_key = kit_smp_key(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
+                sm_bpm = kit_smp_bpm(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
+            }
         }
         kit_rect(10, 62, 220, 8, DE_GRID);       /* the input's meter: level, peak, marks at -6 and -1 dBFS (R-406) */
         x = lvl * 220 / 32767;
@@ -306,11 +313,19 @@ static void draw_sampler(void)
         kit_rect(10 + pk * 220 / 32767 - 1, 60, 2, 12, pk > 29204 ? col : DE_INK);
         if (sm.len && sm_root >= 0 && st != KIT_TAKE_ARMED && st != KIT_TAKE_RECORDING && !sm_arming) {   /* R-441 */
             int n = (sm_root + 50) / 100, c = sm_root - n * 100;
-            char *q = cat(cat(s, "NOTE "), kit_note_name(n, KIT_NAMES_LETTERS));
+            char *q = cat(cat(s, "NOTE "), SM_PC[((n % 12) + 12) % 12]);
             q = cat_int(q, kit_octave(n));
             if (c) { q = cat(q, c > 0 ? " +" : " "); q = cat(cat_int(q, c), "c"); }
             cat(q, " (found)");                     /* as the lab: NOTE A3 +1c (found) */
             kit_text(10, 74, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, KIT_RGB(60, 207, 122));
+        } else if (sm.len && sm_root == -1 && st != KIT_TAKE_ARMED && st != KIT_TAKE_RECORDING && !sm_arming) {
+            char *q = s;                        /* R-442, R-443: the key and tempo it found, as the lab */
+            if (sm_key >= 0) {
+                q = cat(cat(cat(q, "KEY "), SM_PC[sm_key % 12]), sm_key >= 12 ? " minor" : " major");
+                if (sm_bpm) cat(cat_int(cat(q, ", "), sm_bpm), " BPM");
+            } else if (sm_bpm) cat(cat_int(q, sm_bpm), " BPM (found)");
+            else cat(q, "no clear note or key");
+            kit_text(10, 74, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, sm_key >= 0 || sm_bpm ? KIT_RGB(60, 207, 122) : DE_DIM);
         }
         if (st == KIT_TAKE_RECORDING) {
             int w = kit_take_samples() * 220 / (kit_smp_bytes(KIT_SMP_SAMPLE) * 2);

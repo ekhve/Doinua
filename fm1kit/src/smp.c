@@ -176,6 +176,88 @@ int kit_smp_root(int slot, int start, int len, const kit_ima_t *st0)
         return (int)(13677 - (lg * 75) / 4096);      /* 1200 / 65536 = 75 / 4096 */
     }
 }
+/* R-442, R-443 (API 54, D-144): a loop's key and tempo, as the Sampler Lab finds them (detectKey, detectBPM). */
+static const float KEY_C[44] = { 1.999448622f, 1.999381102f, 1.999305315f, 1.999220248f, 1.999124765f, 1.999017591f, 1.998897294f, 1.998762268f, 1.998610711f, 1.998440598f, 1.998249658f, 1.998035343f, 1.997794791f, 1.997524792f, 1.997221744f, 1.996881601f, 1.996499827f, 1.996071329f, 1.995590393f, 1.995050606f, 1.994444774f, 1.993764823f, 1.993001696f, 1.992145231f, 1.991184027f, 1.990105296f, 1.988894693f, 1.987536128f, 1.986011559f, 1.984300750f, 1.982381015f, 1.980226920f, 1.977809955f, 1.975098169f, 1.972055760f, 1.968642621f, 1.964813829f, 1.960519089f, 1.955702099f, 1.950299861f, 1.944241911f, 1.937449466f, 1.929834489f, 1.921298655f };   /* 2 cos(w), E2..B5 at 22050 Hz */
+static const float KEY_P[2][12] = {         /* the major and minor key profiles (Krumhansl-Kessler), as the lab */
+    { 6.35f, 2.23f, 3.48f, 2.33f, 4.38f, 4.09f, 2.52f, 5.19f, 2.39f, 3.66f, 2.29f, 2.88f },
+    { 6.33f, 2.68f, 3.52f, 5.38f, 2.60f, 3.53f, 2.54f, 4.75f, 3.98f, 2.69f, 3.34f, 3.17f } };
+int kit_smp_key(int slot, int start, int len, const kit_ima_t *st0)
+{
+    const uint8_t *d = kit_smp_data(slot);
+    float ch[12], a[44], b[44], best = -2.0f;
+    kit_ima_t st;
+    int i, m, t, mi, end = len < 8 * KIT_SMP_RATE ? len : 8 * KIT_SMP_RATE, frames = end / 2048, key = -1;
+    if (!d || !st0 || frames < 1) return -1;
+    st = *st0;
+    for (i = 0; i < 12; i++) ch[i] = 0.0f;
+    for (t = 0; t < frames; t++) {              /* Goertzel at each note, 2048 samples a frame, all notes in one pass */
+        for (m = 0; m < 44; m++) a[m] = b[m] = 0.0f;
+        for (i = 0; i < 2048; i++) {
+            int p = start + t * 2048 + i;
+            float x = (float)kit__ima_decode(&st, (d[p >> 1] >> ((p & 1) * 4)) & 15) * (1.0f / 32768.0f);
+            for (m = 0; m < 44; m++) { float q = x + KEY_C[m] * a[m] - b[m]; b[m] = a[m]; a[m] = q; }
+        }
+        for (m = 0; m < 44; m++) ch[(m + 40) % 12] += a[m] * a[m] + b[m] * b[m] - KEY_C[m] * a[m] * b[m];
+    }
+    for (mi = 0; mi < 2; mi++) {                /* the best of the 24 keys by correlation; r > 0.6, as the lab */
+        float my = 0.0f, dy = 0.0f, mx = 0.0f;
+        for (i = 0; i < 12; i++) { my += KEY_P[mi][i]; mx += ch[i]; }
+        my /= 12.0f; mx /= 12.0f;
+        for (i = 0; i < 12; i++) dy += (KEY_P[mi][i] - my) * (KEY_P[mi][i] - my);
+        for (t = 0; t < 12; t++) {
+            float n = 0.0f, dx = 0.0f, r2;
+            for (i = 0; i < 12; i++) { float x = ch[(i + t) % 12] - mx; n += x * (KEY_P[mi][i] - my); dx += x * x; }
+            r2 = n * (n < 0.0f ? -n : n) / (dx * dy + 1e-12f);   /* r * |r|: the same order as r, no square root */
+            if (r2 > best) { best = r2; key = t + 12 * mi; }
+        }
+    }
+    return best > 0.36f ? key : -1;
+}
+static uint32_t isqrt32(uint32_t x)
+{
+    uint32_t r = 0, bit = 1u << 30;
+    while (bit > x) bit >>= 2;
+    while (bit) { if (x >= r + bit) { x -= r + bit; r = (r >> 1) + bit; } else r >>= 1; bit >>= 2; }
+    return r;
+}
+#define BPM_H 256
+#define BPM_N (10 * KIT_SMP_RATE / BPM_H + 8)
+static uint16_t bpm_o[BPM_N] KIT_BIG;
+int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st0)
+{
+    const uint8_t *d = kit_smp_data(slot);
+    kit_ima_t st;
+    int f, i, n = len / BPM_H, h2, bb = 0, cnt = 0;
+    uint32_t e0 = 0, top = 1, best = 0, sum = 0;
+    if (!d || !st0 || n < 64) return 0;
+    if (n > BPM_N) n = BPM_N;
+    st = *st0;
+    for (f = 0; f < n; f++) {                   /* the loudness of each 256 samples, and its rises: the onset curve */
+        uint32_t q = 0, e;
+        for (i = 0; i < BPM_H; i++) {
+            int p = start + f * BPM_H + i, v = kit__ima_decode(&st, (d[p >> 1] >> ((p & 1) * 4)) & 15) >> 4;
+            q += (uint32_t)(v * v);             /* +-2048 squared, 256 of them: under 2^31 */
+        }
+        e = isqrt32(q / BPM_H);
+        bpm_o[f] = (uint16_t)(f && e > e0 ? e - e0 : 0);
+        if (bpm_o[f] > top) top = bpm_o[f];
+        e0 = e;
+    }
+    for (f = 0; f < n; f++) bpm_o[f] = (uint16_t)(bpm_o[f] * 255u / top);   /* 0..255: the sums fit 32 bits */
+    for (h2 = 140; h2 <= 360; h2++) {           /* 70 to 180 BPM in half steps; the beat's length in frames, Q8 */
+        uint32_t lq = 2646000u / (uint32_t)h2, c = 0, span;   /* 60 s / (h2 / 2) * 22050 / 256, Q8 */
+        if ((uint32_t)n * 256u < 2u * lq + 16u * 256u) continue;
+        for (f = 0; (uint32_t)f * 256u + 2u * lq < (uint32_t)n * 256u; f++) {
+            int f1 = (int)(((uint32_t)f * 256u + lq + 128u) >> 8), f2 = (int)(((uint32_t)f * 256u + 2u * lq + 128u) >> 8);
+            c += bpm_o[f] * (2u * bpm_o[f1] + (f2 < n ? bpm_o[f2] : 0u));   /* the beat, and half the next one, as 2:1 */
+        }
+        span = ((uint32_t)n * 256u - 2u * lq) >> 4;
+        c = c / (span ? span : 1u);
+        sum += c; cnt++;
+        if (c > best) { best = c; bb = h2; }
+    }
+    return cnt && best * 10u > 14u * (sum / (uint32_t)cnt) ? (bb + 1) / 2 : 0;   /* a clear peak, or no tempo */
+}
 void kit_smp_states(int slot, const int *pos, int n, kit_ima_t *out)
 {
     const uint8_t *d = kit_smp_data(slot);
