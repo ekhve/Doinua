@@ -335,23 +335,25 @@ static volatile uint8_t tk_state, tk_half, tk_nib;
 static volatile int32_t tk_thr, tk_peak, tk_level, tk_samples, tk_max, tk_acc, tk_lost;
 static kit_ima_t tk_enc;
 static uint32_t tk_flushed;                     /* bytes written to the flash */
+static volatile int tk_erase;                   /* D-146: the take's sectors still to erase, one a main loop pass */
+#define TK_ERASING 5                            /* D-146: armed, its sectors still being erased; the audio interrupt
+                                                   (unchanged, so its timing is too) ignores it */
 static uint8_t page[256];
 
 int kit_take_arm(int threshold)                 /* 0..32767 (0: at once) */
 {
-    int rc;
     tk_state = KIT_TAKE_IDLE;
-    rc = kit_smp_erase(KIT_SMP_SAMPLE);
     r_w = r_r = 0; tk_flushed = 0; tk_samples = 0; tk_half = 0; tk_nib = 0; tk_lost = 0;
     tk_enc.pred = 0; tk_enc.idx = 0;
     tk_max = kit_smp_bytes(KIT_SMP_SAMPLE) * 2;
     tk_thr = threshold;
-    if (rc) return -1;
-    tk_state = threshold > 0 ? KIT_TAKE_ARMED : KIT_TAKE_RECORDING;
+    tk_erase = SLOT_SECT[KIT_SMP_SAMPLE];     /* erased by kit__smp_poll, a sector a pass: USB and the watchdog are
+                                                 served between them (D-146: a phone's USB audio restarted the FM-1) */
+    tk_state = TK_ERASING;                      /* reads as KIT_TAKE_ARMED; recording starts once it is erased */
     return 0;
 }
-void kit_take_stop(void) { if (tk_state == KIT_TAKE_ARMED || tk_state == KIT_TAKE_RECORDING) tk_state = KIT_TAKE_ENDING; }
-int kit_take_state(void) { return tk_state; }
+void kit_take_stop(void) { if (tk_state == KIT_TAKE_ARMED || tk_state == KIT_TAKE_RECORDING || tk_state == TK_ERASING) tk_state = KIT_TAKE_ENDING; }
+int kit_take_state(void) { return tk_state == TK_ERASING ? KIT_TAKE_ARMED : tk_state; }
 int kit_take_samples(void) { return tk_samples; }
 int kit_input_level(int *peak)                  /* the input's level now and its peak (0..32767); the peak falls slowly */
 {
@@ -387,6 +389,12 @@ void kit__audio_input(const int16_t *in, int n)   /* the backend's audio interru
 }
 void kit__smp_poll(void)                        /* the main loop: the ring to the flash, a page at a time */
 {
+    if (tk_erase) {                             /* D-146: the take's next sector (the input waits for the last) */
+        if (kit__smp_erase(slot_sector(KIT_SMP_SAMPLE) + SLOT_SECT[KIT_SMP_SAMPLE] - tk_erase)) { tk_erase = 0; tk_state = KIT_TAKE_IDLE; return; }
+        tk_erase = tk_erase - 1;
+        if (!tk_erase && tk_state == TK_ERASING) tk_state = KIT_TAKE_ARMED;   /* erased: the input may start it */
+        return;
+    }
     while (r_w - r_r >= 256u || (tk_state == KIT_TAKE_ENDING && r_w != r_r)) {
         uint32_t n = r_w - r_r, i;
         if (n > 256u) n = 256u;
