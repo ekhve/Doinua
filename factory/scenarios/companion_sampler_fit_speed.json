@@ -1,0 +1,27 @@
+{
+  "scenario": "A take shows its note, key and tempo, and fits the song",
+  "name": "companion, ST-101: a chord loop in A minor at 95 BPM taken; K3 FIT speed; CHOP, SLICES 1, put on F4 of MY KIT 1: F4 plays it at the song's 90 BPM (a chord every 666.7 ms, not 631.6), lower (R-446, D-149)",
+  "app": "companion",
+  "ms": 13000,
+  "input": {
+    "kind": "loop",
+    "bpm": 95,
+    "bars": 2,
+    "at": 1600
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,6900:REC,6950:REC^,7100:e4:+1,7300:LFO,7350:LFO^,7500:e5:-5,7700:REC,7750:REC^,7900:F4@100,8000:F4^,8200:F4@100,8300:F4^,8500:HOME,8550:HOME^,8800:e6:-1,8900:e6:-1,9200:F4@100,9300:F4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 7200
+    },
+    {
+      "type": "pitch",
+      "from": 9300,
+      "to": 9800,
+      "note": "A1",
+      "offset": -94,
+      "cents": 25
+    }
+  ]
+}

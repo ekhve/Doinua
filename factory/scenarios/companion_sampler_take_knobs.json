@@ -1,6 +1,6 @@
 {
   "scenario": "TAKE's knobs are the first two: K1 the input's level, K2 START",
-  "name": "companion: DRUMS, LFO: TAKE; K1 +3: IN LEVEL +3 dB over K1; K2: START from on sound to at once over K2; K3 and K4 empty (D-143)",
+  "name": "companion: DRUMS, LFO: TAKE; K1 +3: IN LEVEL +3 dB over K1; K2: START from on sound to at once over K2; K3 FIT (off; D-180), K4 empty (D-143)",
   "app": "companion",
   "ms": 2400,
   "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:e2:+3,1800:e3:+1",
