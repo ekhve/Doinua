@@ -39,7 +39,7 @@ A scenario (JSON):
                                            (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
                                            alone (the host draws at once)
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
-                                           from at ms: "break" (kick, snare, hats) or "tone" ("note", "ms"); "gain" scales it; the emulator
+                                           from at ms: "break" (kick, snare, hats), "loop" (the Sampler Lab's chord loop: Am Dm E Am with the bass, a chord a beat) or "tone" ("note", "ms"); "gain" scales it; the emulator
                                            does not model USB audio in (D-130), so such a scenario runs on the host alone }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
@@ -89,6 +89,19 @@ def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw 
         n = int(fs * spec.get("ms", 2000) / 1000)
         t = np.arange(n) / fs
         x = 0.5 * np.sin(2 * np.pi * 440.0 * 2 ** ((midi_of(spec.get("note", "A4")) - 69) / 12) * t)
+    elif spec["kind"] == "loop":                # the Sampler Lab's chord loop (chordLoop): Am Dm E Am with the bass, a
+        beat = 60.0 / spec.get("bpm", 90)       # chord a beat, piano-ish (the lab's piano()), "bars" times over
+        n = int(fs * beat * 4 * spec.get("bars", 2))
+        x = np.zeros(n)
+        tp = np.arange(int((beat + 0.2) * fs)) / fs
+        for k in range(int(4 * spec.get("bars", 2))):
+            for m in [[57, 60, 64, 45], [57, 62, 65, 50], [56, 59, 64, 52], [57, 60, 64, 45]][k % 4]:
+                f0 = 440.0 * 2 ** ((m - 69) / 12)
+                sig = sum(np.sin(2 * np.pi * f0 * h * np.sqrt(1 + .0004 * h * h) * tp) * np.exp(-tp * (1.2 + h * .7)) / (h * 1.3)
+                          for h in range(1, 9)) * .45 * np.minimum(1, tp / .004) * .5
+                i0 = int(k * beat * fs)
+                m0 = max(0, min(len(sig), n - i0))
+                x[i0:i0 + m0] += sig[:m0]
     else:
         beat = 60.0 / spec.get("bpm", 90)
         n = int(fs * beat * 4 * spec.get("bars", 2))

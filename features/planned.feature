@@ -49,23 +49,3 @@ Feature: The sequencer (ST-85 to ST-91, drafts for the owner)
 Feature: The DRUMS track as a mini MPC (ST-95 to ST-101, approved by the owner 2026-11-26, from the Sampler Lab v11)
 
 
-
-
-
-
-
-
-
-  @ST-101 @UC-22 @planned @approved:owner
-  Scenario: A take shows its note, key and tempo, and fits the song
-    Given a piano C#3 8 cents sharp recorded on TAKE
-    Then TAKE shows NOTE C#3 and its cents
-    When it is on a key and K1 TUNE turns down on EDIT SOUND twice
-    Then it plays C#3, then C3
-    Given a chord loop in A minor at 95 BPM recorded on TAKE
-    Then TAKE shows KEY A minor and 95 BPM, and SELECT asks to make A minor the song's key
-    When FIT is speed and the take is put on a key
-    Then it plays at the song's 90 BPM, lower
-    When FIT is slices and each slice is put on keys
-    Then the FM-1 offers to write the first bar as notes at 90 BPM
-

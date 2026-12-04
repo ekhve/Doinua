@@ -1,0 +1,19 @@
+{
+  "scenario": "A take shows its note, key and tempo, and fits the song",
+  "name": "companion, ST-101: an A3 tone into USB audio, recorded on TAKE: TAKE shows NOTE A3 +1c (found) (R-441; the first two steps of the scenario, the rest comes with R-442..R-447)",
+  "app": "companion",
+  "ms": 5200,
+  "input": {
+    "kind": "tone",
+    "note": "A3",
+    "at": 1600,
+    "ms": 2500
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,3800:REC,3850:REC^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 5000
+    }
+  ]
+}
