@@ -175,7 +175,8 @@ static const char *const MODE_DESC[NMODES] = { "Your own song, in any order", "B
                                                "A unicorn, three dancers, a robin" };
 #define MODE_COL MODE_COLS[mode]
 
-static char *cat(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; return d; }
+/* Keep the shared caption formatter out of line to save flash across the UI. */
+static __attribute__((noinline)) char *cat(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; return d; }
 static char *cat_int(char *d, int v)
 {
     char t[8];
@@ -868,6 +869,10 @@ static int dr_event(const kit_event_t *e);
 static int dr_ed;                               /* the drums' EDIT page (drumpage.c), -1: closed */
 static int dr_fxp;                              /* the drums' FX page (drumpage.c), -1: closed */
 static int sm_page;                             /* the sampler's page (sampler.c), -1: closed */
+static int ev_page;                             /* ENV on DRUMS (envpage.c, ST-100): 0 NOTES, 1 CHORDS, -1: closed */
+static int ev_event(const kit_event_t *e);
+static void ev_close(void);
+static void ev_lights(void);
 static int sm_event(const kit_event_t *e);
 static void sm_close(void);
 static int is_drums(void);
@@ -986,6 +991,7 @@ static void home_tap(void)
     dr_ed = -1;                                 /* the drums' EDIT pages close too (ST-96) */
     dr_fxp = -1;                                /* and its FX pages (ST-97) */
     if (sm_page >= 0) sm_close();               /* and the sampler (ST-99) */
+    if (ev_page >= 0) ev_close();               /* and ENV (ST-100) */
     if (confirm) {                              /* confirmed: switch, the song kept */
         chord_release();
         marp_off();
@@ -1153,6 +1159,8 @@ void app_event(const kit_event_t *e)
     if (sound_edit_event(e))
         return;
     if (sq_event(e))                            /* the sequencer's pages (ST-85) */
+        return;
+    if (ev_event(e))                            /* ENV on DRUMS: NOTES, CHORDS (ST-100) */
         return;
     if (sm_event(e))                            /* the sampler on DRUMS: LFO, TAKE, CHOP (ST-99) */
         return;
@@ -2409,6 +2417,7 @@ static void keyboard_lights(void)
 
 #include "drumpage.c"
 #include "sampler.c"
+#include "envpage.c"
 #include "reclayer.c"
 #include "unicorn.c"
 #include "damatxo.c"
@@ -2614,6 +2623,7 @@ void app_frame(uint32_t now_ms)
         else if (is_melody()) draw_melody();
         else if (is_drums() && dr_ed >= 0) draw_drums_edit();
         else if (is_drums() && dr_fxp >= 0) draw_drums_fx();
+        else if (is_drums() && ev_page >= 0) draw_env();
         else if (is_drums() && sm_page >= 0) draw_sampler();
         else if (is_drums()) { if (drt[track].page == DR_IDEAS) draw_drums_ideas(); else if (drt[track].page == DR_AUTO) draw_drums_auto(); else draw_drums(); }
         else draw_keyboard();

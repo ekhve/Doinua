@@ -26,6 +26,7 @@ for t in "$ROOT"/factory/unit/test_*.c; do
     cc -Wall -Wextra -O1 -I"$ROOT/fm1kit/include" -I"$ROOT/fm1kit/src" -I"$ROOT/build/gen" -I"$ROOT/third_party/felucca-engines/src" "$t" "$ROOT/fm1kit/src/$m.c" $x -lm -o "$ROOT/work/unit/$n"
     "$ROOT/work/unit/$n"
 done
+for t in "$ROOT"/factory/unit/test_*.sh; do sh "$t"; done
 echo "== music oracle (C port vs Sketchpad)"
 python3 "$ROOT/factory/oracle/check.py"
 echo "== safety"

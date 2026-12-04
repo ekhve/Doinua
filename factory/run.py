@@ -7,6 +7,7 @@ emulator, and check what came out.
   factory/run.py SCENARIO.json ...    just these
   --target host|emu|both              (default both)
   --no-build                          use what is in build/
+  --discard-passing-raw               keep review PNGs and results, reclaim passing raw captures
   --approve                           write the host screens as the approved references (a person's call)
 
 A scenario (JSON):
@@ -47,6 +48,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -343,6 +345,8 @@ def main():
     ap.add_argument("scenarios", nargs="*")
     ap.add_argument("--target", default="both", choices=["host", "emu", "both"])
     ap.add_argument("--no-build", action="store_true")
+    ap.add_argument("--discard-passing-raw", action="store_true",
+                    help="discard raw host and emulator captures after a scenario passes")
     ap.add_argument("--approve", action="store_true")
     a = ap.parse_args()
     files = [Path(s) for s in a.scenarios] or sorted((ROOT / "factory" / "scenarios").glob("*.json"))
@@ -361,6 +365,8 @@ def main():
     for sc in scenarios:
         out = ROOT / "work" / "factory" / Path(sc["file"]).stem
         out.mkdir(parents=True, exist_ok=True)
+        failures_before = failed
+        capture_dirs = []
         print(f"\n{sc['name']}  ({Path(sc['file']).name})")
         phases = [sc]
         if "reboot" in sc:      # a second run that starts with the store (the flash chip) the first left
@@ -383,7 +389,9 @@ def main():
                 print("  -- after a reboot")
             results = {}
             for t in sc_targets:
-                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input")), pout / t, stores[t])
+                capture = pout / t
+                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input")), capture, stores[t])
+                capture_dirs.append(capture)
             for t in sc_targets:
                 for c in ph["checks"]:
                     ok, msg = check(c, results[t], t, ph, pout)
@@ -396,6 +404,12 @@ def main():
             for status, msg in lines:
                 print(f"  {status:4} {msg}")
             failed += sum(1 for s_, _ in lines if s_ == "FAIL")
+        if a.discard_passing_raw and failed == failures_before:
+            # Defer cleanup until every phase has passed, including a reboot.
+            # Review PNGs and store snapshots live outside the capture directories.
+            for capture in capture_dirs:
+                if not any(path.is_symlink() for path in (out, capture.parent, capture)):
+                    shutil.rmtree(capture)
     (ROOT / "work" / "factory").mkdir(parents=True, exist_ok=True)
     (ROOT / "work" / "factory" / "summary.json").write_text(json.dumps(summary, indent=1))
     print(f"\n{'PASS' if not failed else 'FAIL'}: {len(summary)} checks, {failed} failed")

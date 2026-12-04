@@ -1654,6 +1654,28 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K2 END turns down
     Then the hat is shorter, and once its take is gone END cannot go past what was kept
 
+  @ST-100 @UC-22 @D-137 @approved:owner @auto
+  Scenario: ENV plays a pad on 16 levels, or as notes in the song's scale
+    Given a sung A3 on F4, the song in C minor, ENV pressed on the FX page
+    Then NOTES shows 16 LEVELS, and the white keys play it from 6 % to 100 %
+    When K2 is tune
+    Then F3 plays it 7 semitones down and G5 8 up
+    When K1 is KEY
+    Then C4 plays C4 with the A3 sample, the keys of C minor are lit and the Cs in full
+    When K1 is WHITES
+    Then the white keys play C minor from C4
+
+  @ST-100 @UC-22 @D-137 @approved:owner @auto
+  Scenario: ENV CHORDS plays the key's chords with a pad, as the CHORDS track's pads
+    Given the sung note's ENV, ENV pressed again, the song in C minor, progression i VI III VII
+    When C4 is played
+    Then it plays C minor with the sample
+    When C#4 is held and D4 is played
+    Then it plays the D chord with its 7th
+    When F5, G5 and F#5 are played
+    Then F5 plays the next chord, G5 the last one again, and F#5 keeps the colour
+    And with REC on, each note of the chords is recorded on the drums track with its pitch
+
 Feature: MASTER (the owner's first test on an FM-1, 2026-11-29: "Lowest volume is not 0, so it always sound")
 
   @D-139 @HAZ-01 @auto
