@@ -46,7 +46,7 @@ static volatile int tr_engine[KIT_NTRACKS] = { KIT_ENGINE_BASIC, KIT_ENGINE_BASI
 static volatile int tr_preset[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST_PIANO, 0 };
 
 /* the drum kits: drums.c (API 23, D-053); each drums track's pads: which kit's sound, tuned, its decay (x/64) */
-static struct { int8_t kit, src, tune; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_DRUM_PADS];
+static struct { int8_t kit, src, tune, fine; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_DRUM_PADS];   /* fine: API 56 */
 static struct { uint8_t level, vel, group, reverb, ps, cs, ds; uint16_t att, hold, dec; } tr_shape[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 45, 47 */
 /* the kit's effects (API 47, D-129): each drums track's PUNCH and COLOR, their inputs, their state */
 static kit_drum_fx_t dfx[KIT_NTRACKS];
@@ -96,7 +96,7 @@ static void pads_init(void)
     int t, p;
     for (t = 0; t < KIT_NTRACKS; t++)
         for (p = 0; p < KIT_DRUM_PADS; p++) {
-            tr_pad[t][p].kit = -1; tr_pad[t][p].src = (int8_t)p; tr_pad[t][p].tune = 0; tr_pad[t][p].decay = 64;
+            tr_pad[t][p].kit = -1; tr_pad[t][p].src = (int8_t)p; tr_pad[t][p].tune = 0; tr_pad[t][p].fine = 0; tr_pad[t][p].decay = 64;
             tr_shape[t][p].level = 8; tr_shape[t][p].vel = 10; tr_shape[t][p].att = 0; tr_shape[t][p].hold = KIT_DRUM_HOLD_FULL;
             tr_shape[t][p].dec = 80; tr_shape[t][p].group = (uint8_t)(drum_is_hat(p) ? 1 : 0); tr_shape[t][p].reverb = 0;
             tr_shape[t][p].ps = 10; tr_shape[t][p].cs = 10; tr_shape[t][p].ds = 0;
@@ -190,6 +190,12 @@ void kit_drum_pad_set(int t, int pad, int kit, int src, int tune, int decay)
     tr_pad[t][pad].src = (int8_t)(src < 0 || src >= KIT_DRUM_PADS ? pad : src);
     tr_pad[t][pad].tune = (int8_t)(tune < -12 ? -12 : tune > 12 ? 12 : tune);
     tr_pad[t][pad].decay = (uint8_t)(decay < 16 ? 16 : decay > 255 ? 255 : decay);
+}
+void kit_drum_pad_fine(int t, int pad, int cents)   /* API 56 (D-149) */
+{
+    if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
+    if (!tr_pads_init) pads_init();
+    tr_pad[t][pad].fine = (int8_t)(cents < -50 ? -50 : cents > 50 ? 50 : cents);
 }
 int kit_drum_pad_of(int note)                   /* F3..G5 the 27 pads; General MIDI's drums; else by pitch class */
 {
@@ -952,7 +958,7 @@ void kit_track_note_on(int t, int note, int vel)
     if (tr_engine[t] == KIT_ENGINE_DRUMS) {      /* the pad's sound: the track's kit, or the one put on it */
         int pad = env ? tr_env_pad[t] : kit_drum_pad_of(note), kit, vi = (int)(v - vs);
         if (!tr_pads_init) pads_init();
-        dr_pitch = env ? cents_q16(note * 100 - tr_env_root[t]) : 65536u;
+        dr_pitch = env ? cents_q16(note * 100 - tr_env_root[t]) : tr_pad[t][pad].fine ? cents_q16(tr_pad[t][pad].fine) : 65536u;
         kit = tr_pad[t][pad].kit < 0 ? tr_preset[t] : tr_pad[t][pad].kit;
         drum_start(vi, kit, tr_pad[t][pad].src, tr_pad[t][pad].tune, tr_pad[t][pad].decay);
         if (tr_smp[t][pad].len && tr_smp[t][pad].rev && tr_smp[t][pad].rn)   /* a slice on this key, backwards (API 51) */

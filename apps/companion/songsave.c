@@ -153,11 +153,21 @@ static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from 
         else if (tag == SG_MANS) sg_copy(mans, (int)sizeof mans, d, len);
         else if (tag == SG_BASSES) sg_copy(basses, (int)sizeof basses, d, len);
         else if (tag == SG_MELS) sg_copy(mels, (int)sizeof mels, d, len);
-        else if (tag == SG_DRPADS) sg_copy(dr_pads, (int)sizeof dr_pads, d, len);
+        else if (tag == SG_DRPADS) {
+            int t, q;
+            sg_copy(dr_pads, (int)sizeof dr_pads, d, len);
+            for (t = 0; t < KIT_NTRACKS; t++)   /* fine (D-149) was padding in older songs */
+                for (q = 0; q < KIT_DRUM_PADS; q++) if (!dr_is_sample(&dr_pads[t][q]) || dr_pads[t][q].fine < -50 || dr_pads[t][q].fine > 50) dr_pads[t][q].fine = 0;
+        }
         else if (tag == SG_DRTRACKS) sg_copy(drt, (int)sizeof drt, d, len);
         else if (tag == SG_PAGES) sg_copy(pages, (int)sizeof pages, d, len);
         else if (tag == SG_ARPS) sg_copy(arps, (int)sizeof arps, d, len);
-        else if (tag == SG_MYKITS) sg_copy(dr_mykit, (int)sizeof dr_mykit, d, len);   /* MY KIT 1-3 (R-390) */
+        else if (tag == SG_MYKITS) {            /* MY KIT 1-3 (R-390) */
+            int m, q;
+            sg_copy(dr_mykit, (int)sizeof dr_mykit, d, len);
+            for (m = 0; m < DR_NMY; m++)
+                for (q = 0; q < KIT_DRUM_PADS; q++) if (!dr_is_sample(&dr_mykit[m].pads[q]) || dr_mykit[m].pads[q].fine < -50 || dr_mykit[m].pads[q].fine > 50) dr_mykit[m].pads[q].fine = 0;
+        }
         else if (tag == SG_DRMY) sg_copy(dr_my, (int)sizeof dr_my, d, len);
         else if (tag == SG_DRFX) sg_copy(dr_kfx, (int)sizeof dr_kfx, d, len);
         else if (tag == SG_USB) sg_copy(&usb_set, (int)sizeof usb_set, d, len);
