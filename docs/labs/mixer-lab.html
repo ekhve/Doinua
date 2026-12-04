@@ -1,0 +1,244 @@
+<title>Mixer Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: the FM-1 panel (screen, knobs, buttons, keys), then the concept in cards. Same frame as the other labs. */
+:root {
+  --bg: #eceef2; --panel: #ffffff; --fg: #14171c; --muted: #5d6573; --line: #d6dae1;
+  --dev: #23262c; --dev-edge: #31353d; --btn: #3a3f48; --btn-fg: #e9edf3; --acc: #4d8dff; --accd: #1d3a6e;
+  --wk: #d7dbe3; --bk: #1b1e24;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif; --body: "Inter", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e1116; --panel: #161a21; --fg: #e8ecf2; --muted: #9aa3b1; --line: #2a303a; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0e1116; --panel: #161a21; --fg: #e8ecf2; --muted: #9aa3b1; --line: #2a303a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--body); margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 22px 50px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
+.lead { color: var(--muted); margin: 4px 0 14px; max-width: 80ch; }
+.start { font: 600 .9rem var(--body); padding: 7px 14px; border-radius: 8px; border: 0; background: var(--acc); color: #fff; cursor: pointer; margin-bottom: 12px; }
+.dev { background: var(--dev); border: 1px solid var(--dev-edge); border-radius: 18px; padding: 16px; color: var(--btn-fg); overflow-x: auto; }
+.top { display: grid; grid-template-columns: auto 1fr; gap: 18px; min-width: 780px; }
+.screen { width: 360px; height: 360px; background: #0a0d13; border-radius: 6px; image-rendering: pixelated; }
+.controls { display: grid; gap: 12px; align-content: start; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.knob { width: 74px; text-align: center; font-size: .7rem; color: #aab2bf; user-select: none; }
+.knob .dial { width: 54px; height: 54px; margin: 0 auto 4px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5a606b, #2a2e35); border: 2px solid #4a4f58; position: relative; cursor: ns-resize; touch-action: none; }
+.knob .dial::after { content: ""; position: absolute; left: 50%; top: 6px; width: 3px; height: 14px; margin-left: -1.5px; background: #e9edf3; border-radius: 2px; transform-origin: 50% 21px; transform: rotate(var(--a, 0deg)); }
+.knob .b { display: flex; gap: 4px; justify-content: center; margin-top: 2px; }
+.knob button, .btn { font: 600 .72rem var(--body); background: var(--btn); color: var(--btn-fg); border: 1px solid #4a505a; border-radius: 6px; padding: 6px 9px; cursor: pointer; user-select: none; touch-action: none; }
+.knob button { padding: 2px 8px; }
+.btn.on { background: var(--accd); border-color: var(--acc); }
+.btn:focus-visible, .knob button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.keys { position: relative; height: 150px; margin-top: 16px; min-width: 780px; user-select: none; touch-action: none; }
+.k { position: absolute; top: 0; border-radius: 0 0 6px 6px; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; font: 600 .6rem var(--body); padding-bottom: 6px; box-sizing: border-box; }
+.k.w { background: var(--wk); color: #555c68; height: 150px; border: 1px solid #9aa1ad; z-index: 1; }
+.k.b { background: var(--bk); color: #8a909b; height: 92px; z-index: 2; border: 1px solid #000; }
+.k .lab { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: .56rem; }
+.k.on { box-shadow: inset 0 0 0 150px rgba(77,141,255,.92); color: #fff; }
+.k.off { box-shadow: inset 0 0 0 150px rgba(40,44,52,.55); color: #fff; }
+.hint { font-size: .78rem; color: #aab2bf; max-width: 440px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.card h3 { margin: 0 0 6px; font: 600 1rem var(--display); }
+.card li { margin: 4px 0; font-size: .87rem; }
+.card ul { padding-left: 18px; margin: 4px 0; }
+.q { border-left: 3px solid var(--acc); }
+@media (max-width: 820px) { .top { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap">
+  <h1>Mixer Lab</h1>
+  <p class="lead">Version 1 (2026-12-04), a first concept for <b>MIX</b> (issue #53): see, balance and mute the four tracks from one screen while the song plays, and jump to a track's FX and back. Press <b>Start sound</b>, then <b>PLAY</b>, then <b>SEQ</b> until MIX shows. Try it, then tell me what to change.</p>
+  <button class="start" id="start">Start sound</button>
+  <div class="dev">
+    <div class="top">
+      <canvas class="screen" id="scr" width="240" height="240" aria-label="The FM-1 screen"></canvas>
+      <div class="controls">
+        <div class="row" id="knobs"></div>
+        <div class="row">
+          <button class="btn" id="play">PLAY</button>
+          <button class="btn" id="seq">SEQ</button>
+          <button class="btn" id="selL">SELECT ◀</button>
+          <button class="btn" id="selR">SELECT ▶</button>
+          <button class="btn" id="fx">FX</button>
+          <button class="btn" id="home">HOME</button>
+        </div>
+        <div class="hint">SEQ steps SONG, SEQUENCE, STEPS, MIX (only MIX is drawn here). On MIX: K1–K4 each track's level; F3 G3 A3 B3 mute and unmute them (lit: playing); SELECT picks a track; FX opens its FX, HOME back to MIX. Keyboard: 1–4 mute, Space PLAY, Tab SEQ, ←/→ SELECT, F FX, Esc HOME.</div>
+      </div>
+    </div>
+    <div class="keys" id="keys"></div>
+  </div>
+  <div class="notes">
+    <div class="card"><h3>What MIX is</h3><ul>
+      <li>A page of the sequencer (SEQ): the four tracks side by side, each with its <b>level</b> (0–10), a <b>meter</b> that moves while it plays, and <b>MUTE</b>.</li>
+      <li><b>K1–K4</b> are the levels, in the tracks' order (CHORDS, BASS, MELODY, DRUMS). Turning is smooth, no clicks.</li>
+      <li>The first four white keys, <b>F3 G3 A3 B3</b>, under the four strips, mute and unmute: lit plays, dark is muted. A muted track keeps its level for when it comes back.</li>
+      <li>The song keeps playing through everything here, and REC still records onto the track it was on.</li>
+    </ul></div>
+    <div class="card"><h3>To a track's FX and back</h3><ul>
+      <li><b>SELECT</b> picks a strip (it is outlined). <b>FX</b> opens that track's FX pages (on DRUMS: the kit's PUNCH and COLOR, as now).</li>
+      <li><b>HOME</b> from there comes back to MIX, not to the track, so you can go round the tracks' FX and stay mixing.</li>
+      <li>MASTER (the pot) stays the whole FM-1's volume; the drum keys' own levels stay on EDIT. MIX is only the four tracks.</li>
+    </ul></div>
+    <div class="card q"><h3>Questions for you</h3><ul>
+      <li><b>Where</b>: MIX as SEQ's last page (here), or its own way in (for example GLO held, or EDIT on SEQ)?</li>
+      <li><b>Solo</b>: a key held to hear one track alone (SOLO), or mutes only?</li>
+      <li><b>Kept</b>: levels and mutes saved with the song (as now each sound's level is), or only while you play?</li>
+      <li><b>Swing</b> (your earlier question): one song-wide FEEL on MIX (ALGORITHM), which tracks follow unless they set their own? Or leave swing on each track's REC FEEL?</li>
+    </ul></div>
+  </div>
+</div>
+
+<script>
+const TR = ["CHORDS", "BASS", "MELODY", "DRUMS"], COL = ["#4d8dff", "#3ccf7a", "#f2b84b", "#ef6a6a"];
+const S = { lvl: [8, 8, 8, 8], mute: [false, false, false, false], sel: 0, page: "mix", playing: false, meter: [0, 0, 0, 0], peak: [0, 0, 0, 0] };
+let ac = null, gains = [], analys = [], bus = null, timer = null, step = 0, nextT = 0;
+const BPM = 90, SIX = 60 / BPM / 4;
+
+/* ---- sound: a two-bar loop in A minor, four tracks, each through its own gain and meter ---- */
+function startAudio() {
+  if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)();
+  bus = ac.createGain(); bus.gain.value = .5; bus.connect(ac.destination);
+  for (let t = 0; t < 4; t++) { const g = ac.createGain(), a = ac.createAnalyser(); a.fftSize = 512; g.connect(a); a.connect(bus); gains.push(g); analys.push(a); }
+  applyLevels(0);
+}
+function target(t) { return S.mute[t] ? 0 : Math.pow(S.lvl[t] / 10, 2); }
+function applyLevels(ramp = .03) { if (!ac) return; for (let t = 0; t < 4; t++) gains[t].gain.setTargetAtTime(target(t), ac.currentTime, ramp); }
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+function tone(t, n, at, dur, type, vol, cut) {
+  const o = ac.createOscillator(), e = ac.createGain(), f = ac.createBiquadFilter();
+  o.type = type; o.frequency.value = hz(n); f.type = "lowpass"; f.frequency.value = cut;
+  e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(vol, at + .01); e.gain.setTargetAtTime(0, at + dur * .7, dur * .25);
+  o.connect(f); f.connect(e); e.connect(gains[t]); o.start(at); o.stop(at + dur + .5);
+}
+let noiseBuf = null;
+function noise(t, at, dur, vol, hp) {
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain();
+  s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = hp;
+  e.gain.setValueAtTime(vol, at); e.gain.exponentialRampToValueAtTime(.001, at + dur);
+  s.connect(f); f.connect(e); e.connect(gains[t]); s.start(at); s.stop(at + dur + .05);
+}
+function kick(at) { const o = ac.createOscillator(), e = ac.createGain(); o.frequency.setValueAtTime(120, at); o.frequency.exponentialRampToValueAtTime(42, at + .12);
+  e.gain.setValueAtTime(.9, at); e.gain.exponentialRampToValueAtTime(.001, at + .35); o.connect(e); e.connect(gains[3]); o.start(at); o.stop(at + .4); }
+const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], BS = [33, 29, 36, 31];
+const MEL = [76, -1, 72, -1, 74, 76, -1, 72, 69, -1, -1, 72, 71, -1, 67, -1];
+function playStep(i, at) {
+  const bar = Math.floor(i / 16) % 2, half = Math.floor((i % 16) / 8), c = bar * 2 + half, s = i % 16;
+  if (s % 8 === 0) CH[c].forEach(n => tone(0, n, at, SIX * 7, "triangle", .18, 2400));
+  if (s % 4 === 0 || s % 8 === 6) tone(1, BS[c], at, SIX * 1.6, "sawtooth", .35, 500);
+  const m = MEL[(i % 32) >> 1]; if (i % 2 === 0 && m > 0) tone(2, m, at, SIX * 1.8, "square", .09, 3000);
+  if (s % 8 === 0 || s === 10) kick(at);
+  if (s % 8 === 4) noise(3, at, .18, .5, 1500);
+  if (s % 2 === 0) noise(3, at, .04, .22, 7000);
+}
+function sched() { while (nextT < ac.currentTime + .12) { playStep(step, nextT); step++; nextT += SIX; } }
+function play() {
+  startAudio(); S.playing = !S.playing; $("play").classList.toggle("on", S.playing);
+  if (S.playing) { step = 0; nextT = ac.currentTime + .05; timer = setInterval(sched, 25); } else clearInterval(timer);
+}
+
+/* ---- screen (240 x 240, as the FM-1 draws: dark ground, the track colours) ---- */
+const scr = document.getElementById("scr"), g = scr.getContext("2d");
+function T(s, x, y, size, col, w = 600, al = "left") { g.font = `${w} ${size}px Inter, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = al; g.textBaseline = "top"; g.fillText(s, x, y); }
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function draw() {
+  g.fillStyle = "#0a0d13"; g.fillRect(0, 0, 240, 240);
+  if (S.page === "fx") {
+    T("FX", 8, 8, 13, "#e8ecf2", 700); T(TR[S.sel], 232, 9, 11, COL[S.sel], 700, "right");
+    g.fillStyle = "#222936"; g.fillRect(8, 26, 224, 1);
+    T(S.sel === 3 ? "The kit's PUNCH and COLOR," : "The track's FX pages", 120, 92, 11, "#9aa3b1", 600, "center");
+    T(S.sel === 3 ? "as on DRUMS now" : "(as FX opens them now)", 120, 110, 11, "#9aa3b1", 600, "center");
+    T("HOME: back to MIX", 120, 200, 10, "#e8ecf2", 600, "center");
+    return;
+  }
+  T("MIX", 8, 8, 13, "#e8ecf2", 700); T(S.playing ? "PLAYING  90 BPM" : "STOPPED  90 BPM", 232, 10, 9, S.playing ? "#3ccf7a" : "#9aa3b1", 600, "right");
+  g.fillStyle = "#222936"; g.fillRect(8, 26, 224, 1);
+  for (let t = 0; t < 4; t++) {
+    const x = 8 + t * 57, w = 52, m = S.mute[t], c = m ? "#5b6270" : COL[t];
+    if (t === S.sel) { g.strokeStyle = "#e8ecf2"; g.lineWidth = 1.5; rr(x - 1, 32, w + 2, 176, 6); g.stroke(); }
+    T(TR[t], x + w / 2, 38, 9, c, 700, "center");
+    // the fader: a track of 10 steps, filled to the level
+    const fx = x + 10, fy = 56, fh = 118;
+    g.fillStyle = "#1a1f29"; g.fillRect(fx, fy, 12, fh);
+    const lh = fh * S.lvl[t] / 10; g.fillStyle = m ? "#2c313b" : c; g.globalAlpha = m ? 1 : .35; g.fillRect(fx, fy + fh - lh, 12, lh); g.globalAlpha = 1;
+    g.fillStyle = m ? "#5b6270" : "#e8ecf2"; g.fillRect(fx - 3, fy + fh - lh - 2, 18, 4);
+    // the meter: what it plays now, its peak
+    const mx = x + 30, mh = fh * Math.min(1, S.meter[t]);
+    g.fillStyle = "#1a1f29"; g.fillRect(mx, fy, 8, fh);
+    g.fillStyle = S.meter[t] > .92 ? "#ef6a6a" : "#3ccf7a"; g.fillRect(mx, fy + fh - mh, 8, mh);
+    const pk = fh * Math.min(1, S.peak[t]); g.fillStyle = "#e8ecf2"; g.fillRect(mx, fy + fh - pk - 1, 8, 2);
+    T(String(S.lvl[t]), x + w / 2, 180, 12, m ? "#5b6270" : "#e8ecf2", 700, "center");
+    if (m) { g.fillStyle = "#5a1e22"; rr(x + 4, 196, w - 8, 12, 3); g.fill(); T("MUTE", x + w / 2, 197, 8, "#ef6a6a", 700, "center"); }
+  }
+  T("K1-K4 level   F3-B3 mute   FX: its FX", 120, 222, 8.5, "#9aa3b1", 600, "center");
+}
+function meters() {
+  if (ac) for (let t = 0; t < 4; t++) {
+    const d = new Float32Array(analys[t].fftSize); analys[t].getFloatTimeDomainData(d);
+    let r = 0; for (const v of d) r += v * v; r = Math.sqrt(r / d.length) * 3.2;
+    S.meter[t] = Math.max(r, S.meter[t] * .86); S.peak[t] = Math.max(S.meter[t], S.peak[t] - .006);
+  }
+  draw(); keysLight(); requestAnimationFrame(meters);
+}
+
+/* ---- controls ---- */
+const $ = id => document.getElementById(id);
+function knobs() {
+  const box = $("knobs"); box.innerHTML = "";
+  for (let t = 0; t < 4; t++) {
+    const k = document.createElement("div"); k.className = "knob";
+    k.innerHTML = `<div class="dial" style="--a:${-135 + S.lvl[t] * 27}deg"></div>K${t + 1} ${TR[t]}<div class="b"><button aria-label="K${t + 1} down">−</button><button aria-label="K${t + 1} up">+</button></div>`;
+    const [dn, up] = k.querySelectorAll("button"); dn.onclick = () => turn(t, -1); up.onclick = () => turn(t, 1);
+    let y0 = null; const dial = k.querySelector(".dial");
+    dial.onpointerdown = e => { y0 = e.clientY; dial.setPointerCapture(e.pointerId); };
+    dial.onpointermove = e => { if (y0 === null) return; const d = Math.trunc((y0 - e.clientY) / 10); if (d) { turn(t, d); y0 = e.clientY; } };
+    dial.onpointerup = () => { y0 = null; };
+    dial.onwheel = e => { e.preventDefault(); turn(t, e.deltaY < 0 ? 1 : -1); };
+    box.appendChild(k);
+  }
+}
+function turn(t, d) { if (S.page !== "mix") return; S.lvl[t] = Math.max(0, Math.min(10, S.lvl[t] + d)); applyLevels(); knobs(); }
+function mute(t) { if (S.page !== "mix") return; S.mute[t] = !S.mute[t]; applyLevels(); }
+const WH = [0, 2, 4, 5, 7, 9, 11], NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const KEYS = []; for (let n = 53; n <= 79; n++) KEYS.push(n);   // F3..G5, as the FM-1
+function buildKeys() {
+  const box = $("keys"); box.innerHTML = ""; const whites = KEYS.filter(n => WH.includes(n % 12)), ww = 100 / whites.length;
+  let wi = 0;
+  KEYS.forEach(n => {
+    const el = document.createElement("div"), white = WH.includes(n % 12);
+    el.className = "k " + (white ? "w" : "b"); el.dataset.n = n;
+    if (white) { el.style.left = wi * ww + "%"; el.style.width = ww + "%"; wi++; }
+    else { el.style.left = (wi * ww - ww * .3) + "%"; el.style.width = ww * .6 + "%"; }
+    const mi = [53, 55, 57, 59].indexOf(n);
+    el.innerHTML = (mi >= 0 ? `<span class="lab">${TR[mi]}</span>` : "") + NAMES[n % 12] + (Math.floor(n / 12) - 1);
+    el.onpointerdown = () => { startAudio(); if (mi >= 0) mute(mi); };
+    box.appendChild(el);
+  });
+}
+function keysLight() {
+  document.querySelectorAll(".k").forEach(el => {
+    const mi = [53, 55, 57, 59].indexOf(+el.dataset.n);
+    el.classList.toggle("on", mi >= 0 && S.page === "mix" && !S.mute[mi]);
+    el.classList.toggle("off", mi >= 0 && S.page === "mix" && S.mute[mi]);
+  });
+}
+$("start").onclick = () => { startAudio(); ac.resume(); $("start").textContent = "Sound on"; };
+$("play").onclick = play;
+$("seq").onclick = () => { S.page = "mix"; };
+$("selL").onclick = () => { S.sel = (S.sel + 3) % 4; };
+$("selR").onclick = () => { S.sel = (S.sel + 1) % 4; };
+$("fx").onclick = () => { if (S.page === "mix") S.page = "fx"; };
+$("home").onclick = () => { S.page = "mix"; };
+addEventListener("keydown", e => {
+  if (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
+  if (e.key >= "1" && e.key <= "4") { startAudio(); mute(+e.key - 1); }
+  else if (e.key === " ") { e.preventDefault(); play(); }
+  else if (e.key === "Tab") { e.preventDefault(); S.page = "mix"; }
+  else if (e.key === "ArrowLeft") S.sel = (S.sel + 3) % 4;
+  else if (e.key === "ArrowRight") S.sel = (S.sel + 1) % 4;
+  else if (e.key === "f" || e.key === "F") { if (S.page === "mix") S.page = "fx"; }
+  else if (e.key === "Escape") S.page = "mix";
+});
+knobs(); buildKeys(); meters();
+</script>

@@ -1057,7 +1057,7 @@ static void song_knob(int id, int d)            /* the song page: K1 key, K2 tem
         else kit_song_lock_key(&song, (i - 1) / 2, (i - 1) % 2);
         update_key();
     }
-    if (id == KIT_ENC_KNOB2) kit_song_set_tempo(&song, kit_tempo_clamp(song.bpm + d * KIT_TEMPO_STEP));
+    if (id == KIT_ENC_KNOB2) kit_song_set_tempo(&song, kit_tempo_clamp(song.bpm + d));   /* 1 BPM a click (the owner, D-181) */
     if (id == KIT_ENC_KNOB3) {
         int b = song.bars + d;
         kit_song_set_bars(&song, b < 1 ? 1 : b > KIT_SONG_MAX_BARS ? KIT_SONG_MAX_BARS : b);
