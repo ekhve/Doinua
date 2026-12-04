@@ -4,7 +4,7 @@
 #   - the JieLi toolchain (clang 4.0.1 for pi32v2), checked by hash
 #   - the three JieLi AC79 SDK files the package carries (sparse clone, ~70 MB), checked by build.py
 #   - Python packages (Pillow, numpy, lz4)
-#   - the emulator (third_party/fm1-emu) with the factory patch, built
+#   - the emulator (third_party/fm1-emu) with the factory patch, built or verified from a Factory artifact
 #   JIELI_HOME (~/.jieli)  AC79_SDK (~/fw-AC79_AIoT_SDK)
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -43,12 +43,14 @@ python3 -m pip install -q Pillow numpy lz4 2>&1 | grep -v "^WARNING" || true
 
 EMU="$ROOT/third_party/fm1-emu"
 PATCH="$ROOT/factory/patches/fm1-emu-factory-outputs.patch"
-# the factory patch (D-021: kept as a patch file): applied for the build, then taken out again, so the submodule
-# stays as upstream has it and the built emulator carries the patch
-if git -C "$EMU" apply --check "$PATCH" 2>/dev/null; then
-    git -C "$EMU" apply "$PATCH"
+PREBUILT="${FM1_EMU_PREBUILT:-}"
+PREBUILT_META="${FM1_EMU_PREBUILT_META:-}"
+if [ -n "$PREBUILT$PREBUILT_META" ]; then
+    [ -n "$PREBUILT" ] && [ -n "$PREBUILT_META" ] || {
+        echo "setup: set both FM1_EMU_PREBUILT and FM1_EMU_PREBUILT_META"; exit 1; }
+    "$ROOT/tools/install-fm1-live.sh" "$EMU" "$PATCH" "$PREBUILT" "$PREBUILT_META"
+else
+    "$ROOT/tools/build-fm1-live.sh"
 fi
-(cd "$EMU" && cargo build --release -p fm1-live)
-git -C "$EMU" apply --reverse "$PATCH"
 echo "emulator: $EMU/target/release/fm1-live"
 echo "setup done. export JIELI_TOOLCHAIN=$JIELI_HOME/toolchain AC79_SDK=$AC79_SDK"
