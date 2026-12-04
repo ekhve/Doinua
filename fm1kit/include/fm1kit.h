@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 54
+#define FM1KIT_API 55
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -587,7 +587,8 @@ int kit_usb_audio_connected(void);
 /* API 49 (D-132, ST-99): samples in flash, 4-bit IMA ADPCM at 22050 Hz, two samples a byte (low nibble first), in
  * three slots: MY KIT 1 and MY KIT 2 (7.06 s each) and SAMPLE (10.03 s), from 0x9F000 to 0xE0000. kit_smp_erase stops
  * the sound a moment (a flash erase stops everything); kit_smp_write adds bytes to an erased part. A take records the
- * input (USB audio in on the FM-1; app-host --input on the PC) into SAMPLE: kit_take_arm erases it and waits for the
+ * input (USB audio in on the FM-1; app-host --input on the PC) into SAMPLE: kit_take_arm has it erased (API 55, D-146:
+ * a sector a main loop pass, so the take is KIT_TAKE_ARMED until then, even at once) and waits for the
  * input to pass threshold (0..32767; 0: at once), kit_take_stop ends it, and it ends by itself when SAMPLE is full.
  * A drums key plays a part of a slot with kit_drum_pad_sample (start and length in samples; the decoder's state at
  * start from kit_smp_state_at; length 0: the kit's own sound again). */

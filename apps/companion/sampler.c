@@ -21,7 +21,15 @@ typedef struct {
 } sm_t;
 static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
 static int sm_page = -1, sm_ask, sm_put, sm_put_each, sm_put_to = 1, sm_put_key = -1, sm_arming;
-static const char *const SM_PC[12] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };   /* as the lab names them */
+static char *sm_pc(char *q, int k)              /* a key as the lab names it: k 0..11 " major", 12..23
+                                                   " minor"; k = -1 - pc: the pitch class alone */
+{
+    int n = k < 0 ? -1 - k : k % 12;
+    *q++ = "CCDEEFFGAABB"[n];
+    if ((0x54Au >> n) & 1u) *q++ = "#b"[n == 3 || n == 8 || n == 10];
+    *q = 0;
+    return k < 0 ? q : cat(q, k >= 12 ? " minor" : " major");
+}
 static int sm_key = -1, sm_bpm = 0, sm_askkey;   /* sm_askkey: asking to make the take's key the song's (R-444) */            /* a loop's key (0..23: +12 minor, -1: none) and tempo (0: none), R-442, R-443 */
 static int sm_root = -2;                        /* the take's note in cents (6900: A4), -1: none, -2: not looked for (R-441) */
 static uint32_t sm_msg_until, sm_play_at;
@@ -307,6 +315,18 @@ static void draw_sampler(void)
             st0.pred = 0; st0.idx = 0;
             sm_root = kit_smp_root(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
             sm_key = -1; sm_bpm = 0;
+            if (sm_root >= 0 && sm.len >= KIT_SMP_RATE * 3 / 2) {   /* D-147 (the owner: A): one note only if it holds,
+                                                                       the same at two of the take's 1/4, 1/2, 3/4 */
+                int q, same = 0;
+                for (q = 1; q < 4; q++) {
+                    int at = (int)sm.len * q / 4, r;
+                    kit_smp_state_at(KIT_SMP_SAMPLE, at, &st0);
+                    r = kit_smp_root(KIT_SMP_SAMPLE, at, (int)sm.len - at, &st0);
+                    same += r >= 0 && (r + 50) / 100 == (sm_root + 50) / 100;
+                }
+                if (same < 2) sm_root = -1;
+                st0.pred = 0; st0.idx = 0;
+            }
             if (sm_root < 0 && sm.len >= KIT_SMP_RATE * 3 / 2) {   /* no one pitch, 1.5 s or more: its key and tempo */
                 sm_key = kit_smp_key(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
                 sm_bpm = kit_smp_bpm(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
@@ -320,7 +340,7 @@ static void draw_sampler(void)
         kit_rect(10 + pk * 220 / 32767 - 1, 60, 2, 12, pk > 29204 ? col : DE_INK);
         if (sm.len && sm_root >= 0 && st != KIT_TAKE_ARMED && st != KIT_TAKE_RECORDING && !sm_arming) {   /* R-441 */
             int n = (sm_root + 50) / 100, c = sm_root - n * 100;
-            char *q = cat(cat(s, "NOTE "), SM_PC[((n % 12) + 12) % 12]);
+            char *q = sm_pc(cat(s, "NOTE "), -1 - ((n % 12) + 12) % 12);
             q = cat_int(q, kit_octave(n));
             if (c) { q = cat(q, c > 0 ? " +" : " "); q = cat(cat_int(q, c), "c"); }
             cat(q, " (found)");                     /* as the lab: NOTE A3 +1c (found) */
@@ -328,7 +348,7 @@ static void draw_sampler(void)
         } else if (sm.len && sm_root == -1 && st != KIT_TAKE_ARMED && st != KIT_TAKE_RECORDING && !sm_arming) {
             char *q = s;                        /* R-442, R-443: the key and tempo it found, as the lab */
             if (sm_key >= 0) {
-                q = cat(cat(cat(q, "KEY "), SM_PC[sm_key % 12]), sm_key >= 12 ? " minor" : " major");
+                q = sm_pc(cat(q, "KEY "), sm_key);
                 if (sm_bpm) cat(cat_int(cat(q, ", "), sm_bpm), " BPM");
                 kit_text(230, 40, "SELECT: song key", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, DE_DIM);   /* R-444 */
             } else if (sm_bpm) cat(cat_int(q, sm_bpm), " BPM (found)");
@@ -354,9 +374,9 @@ static void draw_sampler(void)
             kit_round_rect(15, 79, 210, 92, 9, col);
             kit_round_rect(16, 80, 208, 90, 8, KIT_RGB(10, 13, 19));
             t = pads[track].tonic; m = pads[track].minor;   /* the key the tracks use now */
-            q = cat(cat(cat(s, "The song is in "), SM_PC[((t % 12) + 12) % 12]), m ? " minor" : " major");
+            sm_pc(cat(s, "The song is in "), ((t % 12) + 12) % 12 + 12 * m);
             kit_text(120, 92, s, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
-            q = cat(cat(cat(s, "Song key -> "), SM_PC[sm_key % 12]), sm_key >= 12 ? " minor?" : " major?");
+            q = cat(sm_pc(cat(s, "Song key -> "), sm_key), "?");
             kit_text(120, 114, s, KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
             kit_text(120, 146, "PLAY: yes, HOME: no", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
             (void)q;
