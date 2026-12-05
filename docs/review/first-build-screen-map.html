@@ -49,6 +49,7 @@
 const envelopeKnobs = ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"];
 const recordingReference = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
 const chordHelpReference = "78cf7104d9bb41c590b575af4a0c17a6b81e0ccd";
+const songTempoReference = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
 const screens = {
   play: ["CHORDS PLAY", "companion_chord_play_name_1500.png",
     "The playing page names the notes or chord you hold. The knob labels depend on HELP.",
@@ -95,9 +96,9 @@ const screens = {
   drums: ["DRUMS PLAY", "companion_drums_play_shape_3600.png",
     "K1 and K2 address the last pad you played. K3 and K4 affect recording on the track.",
     ["LEVEL", "REVERB", "GRID", "FEEL"]],
-  gloSong: ["GLO SONG", "companion_song_page_2800.png",
-    "Set the song key and tempo and the current sequence’s length. This is the settings page opened by GLO.",
-    ["KEY", "TEMPO", "LENGTH", "TIME (4/4)"]],
+  gloSong: ["GLO SONG", "companion_song_tempo_step_2400.png",
+    "Tap GLO to set the song key, tempo and current sequence length. Turn K2 to change the tempo by one BPM per click.",
+    ["KEY", "TEMPO", "LENGTH", "TIME (4/4)"], songTempoReference],
   gloTracks: ["TRACKS", "companion_voices_dot_4600.png",
     "Set one template per track and check voice and CPU use.",
     ["TRACK 1", "TRACK 2", "TRACK 3", "TRACK 4"]],
