@@ -672,6 +672,7 @@ implement all sounds".)
 | R-452 | When SAVE is held on an EDIT page of a drums track, the companion app shall show MY KIT 1 and 2 to save the kit to. | D-132, replaces R-388, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
 | R-453 | The companion app shall keep MY KIT 1 and 2 over power-off. | D-132, replaces R-390, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
 | R-454 | When PRESETS turns on a drums track's PLAY page, the companion app shall step through the built-in kits, then MY KIT 1, MY KIT 2 and SAMPLE. | D-132, replaces R-391, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
+| R-501 | While TRACKS asks whether to change the template of a track with notes, when that track's knob turns, the companion app shall show the next or previous template in the question. | D-188, #86 | A | Approved (owner) | On TRACKS, a track with notes can be turned past the next template before SAVE |
 
 ## Glossary
 
