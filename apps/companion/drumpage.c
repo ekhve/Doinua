@@ -12,7 +12,8 @@ static const uint8_t DR_REPEAT_TICKS[DR_NREPEATS] = { 0, 24, 12, 8, 6, 4, 3 };
 static const uint8_t DR_DECAYS[DR_NDECAYS] = { 16, 24, 32, 48, 64, 90, 128, 180, 255 };   /* x/64 of the sound's */
 static const char *const DR_DECAY_NAMES[DR_NDECAYS] = { "25 %", "38 %", "50 %", "75 %", "100 %", "140 %", "200 %", "280 %", "400 %" };
 
-typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; int32_t lo, hi; int16_t lpred; uint8_t lidx, rev; uint16_t gq; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
+typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; int32_t lo, hi; int16_t lpred; uint8_t lidx, rev; uint16_t gq; int8_t fine; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
+typedef char dr_pad_size[sizeof(dr_pad_t) == 44 ? 1 : -1];   /* fine (D-149) sits in what was padding: saved songs keep their layout */
 /* a pad's shape (ST-96, API 45): EDIT SOUND's ATTACK, HOLD and DECAY in ms; HOLD ends with full (the whole sound) and key */
 #define DR_NATTS 8
 static const uint16_t DR_ATTS[DR_NATTS] = { 0, 1, 2, 5, 10, 20, 50, 100 };
@@ -56,7 +57,7 @@ static void dr_reset(dr_pad_t *d, int p)        /* a key's settings to their def
     d->tune = 0; d->decay = 4; d->repeat = 0; d->level = 8; d->vel = 10; d->att = 0; d->hold = DR_HOLD_FULL; d->dec = 4;
     d->grp = (uint8_t)(dr_hat_key(p) ? 1 : 0); d->rvb = 0; d->pp = 10; d->pc = 10; d->dly = 0;   /* the lab's sends (R-396) */
     d->sslot = -1; d->slen = 0;
-    d->lo = d->hi = 0; d->lpred = 0; d->lidx = 0; d->rev = 0; d->gq = 256;
+    d->lo = d->hi = 0; d->lpred = 0; d->lidx = 0; d->rev = 0; d->gq = 256; d->fine = 0;
 }
 static void dr_kfx_init(void);
 static void dr_init(void)
@@ -74,6 +75,7 @@ static void dr_apply(int t, int p)              /* the pad's sound to fm1kit */
 {
     dr_pad_t *d = &dr_pads[t][p];
     kit_drum_pad_set(t, p, d->kit, d->src, d->tune, DR_DECAYS[d->decay]);
+    kit_drum_pad_fine(t, p, d->fine);   /* TUNE's snap (R-445, D-149) */
     kit_drum_pad_shape(t, p, d->level, d->vel, DR_ATTS[d->att], DR_HOLDS[d->hold], DR_DECS[d->dec], d->grp, d->rvb * 12);
     kit_drum_pad_sends(t, p, d->pp, d->pc, d->dly);
     {   /* a slice on the key (ST-99), or the kit's own sound */
@@ -89,6 +91,21 @@ static void dr_apply(int t, int p)              /* the pad's sound to fm1kit */
 static const uint16_t DR_GAIN[DR_NGAIN] = { 256, 287, 322, 362, 406, 455, 511, 573, 643, 722, 810, 908, 1019, 1144, 1283,
                                             1440, 1615, 1812, 2033, 2282, 2560, 2872, 3223, 3616, 4057 };   /* 10^(dB/20), Q8 */
 static int dr_is_sample(const dr_pad_t *d) { return d->sslot >= 0 && d->slen > 0 && d->hi > d->lo; }
+static char *sm_pc(char *q, int k);            /* sampler.c */
+static void sm_analyse(int slot, int start, int len, kit_ima_t st, int *root, int *key, int *bpm);   /* sampler.c */
+static struct { int8_t slot; int32_t start, len; int root, key; } dr_an = { -1, 0, 0, -1, -1 };
+static void dr_found(const dr_pad_t *d, int *root, int *key)   /* a slice's note (cents) or key, as TAKE finds them; cached */
+{
+    if (!dr_is_sample(d)) { *root = *key = -1; return; }
+    if (dr_an.slot != d->sslot || dr_an.start != d->sstart || dr_an.len != d->slen) {
+        kit_ima_t st;
+        int bpm;
+        st.pred = d->spred; st.idx = d->sidx;
+        sm_analyse(d->sslot, (int)d->sstart, (int)d->slen, st, &dr_an.root, &dr_an.key, &bpm);
+        dr_an.slot = d->sslot; dr_an.start = d->sstart; dr_an.len = d->slen;
+    }
+    *root = dr_an.root; *key = dr_an.key;
+}
 static int dr_trim_max(const dr_pad_t *d)       /* GAIN's MAX, Q8 (R-426) */
 {
     kit_ima_t st;
@@ -299,7 +316,13 @@ static int dr_edit_event(const kit_event_t *e)
         else { v = d->vel; clampi(&v, e->delta, 0, 10); d->vel = (uint8_t)v; }   /* R-382: fixed (0) .. 10 */
         dr_apply(track, p);
     } else if (dr_ed == DE_SOUND && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* R-383, silent (R-384) */
-        if (e->id == KIT_ENC_KNOB1) { v = d->tune; clampi(&v, e->delta, -12, 12); d->tune = (int8_t)v; }
+        if (e->id == KIT_ENC_KNOB1) {           /* a note: the first turn snaps it to the nearest note, then semitones (R-445) */
+            int r, k, off = 0;
+            dr_found(d, &r, &k);
+            if (r >= 0) { int m = r + d->fine; off = m - (m + 50) / 100 * 100; }
+            if (off) d->fine = (int8_t)(d->fine - off);
+            else { v = d->tune; clampi(&v, e->delta, -12, 12); d->tune = (int8_t)v; }
+        }
         if (e->id == KIT_ENC_KNOB2) { v = d->att; clampi(&v, e->delta, 0, DR_NATTS - 1); d->att = (uint8_t)v; }
         if (e->id == KIT_ENC_KNOB3) { v = d->hold; clampi(&v, e->delta, 0, DR_NHOLDS - 1); d->hold = (uint8_t)v; }
         if (e->id == KIT_ENC_KNOB4) { v = d->dec; clampi(&v, e->delta, 0, DR_NDECS - 1); d->dec = (uint8_t)v; }
@@ -675,9 +698,18 @@ static void draw_drums_edit(void)
             if (x) kit_line(9 + x, last, 10 + x, y, col);
             last = y;
         }
-        {   /* TUNE: a pitched sound names its note (R-131); else semitones */
-            int n2 = kit_drum_note(k, d->src, d->tune);
-            if (n2 >= 0) cat_int(cat(val[0], kit_note_name(n2, KIT_NAMES_LETTERS)), kit_octave(n2));
+        {   /* TUNE: a pitched sound names its note (R-131), a slice its note and cents or its key (R-445); else semitones */
+            int n2 = kit_drum_note(k, d->src, d->tune), r, ky;
+            dr_found(d, &r, &ky);
+            if (r >= 0) {
+                int m = r + d->fine + d->tune * 100, c;
+                n2 = (m + 50) / 100; c = m - n2 * 100;
+                q = sm_pc(val[0], -1 - n2 % 12); q = cat_int(q, kit_octave(n2));
+                if (c) { q = cat(q, c > 0 ? " +" : " "); cat(cat_int(q, c), "c"); }   /* as the lab: C#3 +15c */
+            } else if (ky >= 0) {
+                q = sm_pc(val[0], -1 - ((ky % 12 + d->tune) % 12 + 12) % 12);   /* as the lab: Am, Bbm */
+                if (ky >= 12) cat(q, "m");
+            } else if (n2 >= 0) cat_int(cat(val[0], kit_note_name(n2, KIT_NAMES_LETTERS)), kit_octave(n2));
             else { q = val[0]; if (d->tune > 0) q = cat(q, "+"); cat(cat_int(q, d->tune), " st"); }
         }
         pct[0] = (d->tune + 12) * 100 / 24;

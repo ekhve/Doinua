@@ -26,7 +26,7 @@ requirements, code, usage scenarios, documentation and tests based on HTML/Javas
 | **Four tracks** | CHORDS, BASS, MELODY, DRUMS, each with three pages: **PLAY** (you play, with as much help as you like: free, in the key, shown, or from one finger), **IDEAS** (it suggests a part to learn) and **AUTO** (hold a pad, a whole part plays). The key is worked out from what you play |
 | **Recording** | Live, as played, on every track; the REC layer (GRID, FEEL with swing and MPC feels, CLICK, COUNT-IN, clear); erase with EDIT + a key; undo with SAVE held |
 | **Sequencer** | **SONG** (sequences arranged on the keys), **SEQUENCE** (record with quantize and swing), **STEPS** (write notes and hits on a grid); the song is kept over power-off |
-| **Sounds** | 178 sounds from seven engines: Basic, FMini (fmini-1), Juno-106 (FM-106), Bass Something 2, OberVave, CoralFlower VA, and four drum kits (Dusty, 808, Live, Latin) plus your own samples. The **Sound Browser** picks any of them |
+| **Sounds** | 178 sounds from seven engines: Basic, FMini (fmini-1), Juno-106 (FM-106), Bass Something 2, OberVave, VA, and four drum kits (Dusty, 808, Live, Latin) plus your own samples. The **Sound Browser** picks any of them |
 | **Sound Edit and FX** | EDIT: OSC, FILTER (with a live spectrum), F.ENV, A.ENV, VOICE (poly, mono, legato, glide), LFO, MOD. FX: PERFORM (X/Y pairs), DELAY, REVERB, DIRT |
 | **Drums** | Drum map v2 (the 12 sounds AUTO plays on F3–E4), each key's level, reverb and shape (attack, hold, decay, mute groups), the kit's sounds mixed into your own kit; the beat drawn as you recorded it |
 | **ARP** | On every track |

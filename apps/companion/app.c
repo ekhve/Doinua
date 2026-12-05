@@ -175,7 +175,8 @@ static const char *const MODE_DESC[NMODES] = { "Your own song, in any order", "B
                                                "A unicorn, three dancers, a robin" };
 #define MODE_COL MODE_COLS[mode]
 
-static char *cat(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; return d; }
+/* Keep the shared caption formatter out of line to save flash across the UI. */
+static __attribute__((noinline)) char *cat(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; return d; }
 static char *cat_int(char *d, int v)
 {
     char t[8];
@@ -188,7 +189,7 @@ static char *cat_int(char *d, int v)
 }
 
 /* App indices for INIT follow the entire factory catalogue, which keeps its ordering. */
-static const uint8_t INIT_ENGINES[] = {KIT_ENGINE_FMINI, KIT_ENGINE_JUNO};
+static const uint8_t INIT_ENGINES[] = {KIT_ENGINE_FMINI, KIT_ENGINE_JUNO, KIT_ENGINE_BASIC, KIT_ENGINE_CF_VA};
 #define INIT_ENGINE_COUNT ((int)sizeof INIT_ENGINES)
 
 static int factory_sound_count(void)
@@ -1057,7 +1058,7 @@ static void song_knob(int id, int d)            /* the song page: K1 key, K2 tem
         else kit_song_lock_key(&song, (i - 1) / 2, (i - 1) % 2);
         update_key();
     }
-    if (id == KIT_ENC_KNOB2) kit_song_set_tempo(&song, kit_tempo_clamp(song.bpm + d * KIT_TEMPO_STEP));
+    if (id == KIT_ENC_KNOB2) kit_song_set_tempo(&song, kit_tempo_clamp(song.bpm + d));   /* 1 BPM a click (the owner, D-181) */
     if (id == KIT_ENC_KNOB3) {
         int b = song.bars + d;
         kit_song_set_bars(&song, b < 1 ? 1 : b > KIT_SONG_MAX_BARS ? KIT_SONG_MAX_BARS : b);

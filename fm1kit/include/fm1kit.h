@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 55
+#define FM1KIT_API 56
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -179,6 +179,8 @@ int kit_delay_time_for(int ms);                 /* API 47: the bus's DELAY TIME 
 void kit_drum_pad_shape(int track, int pad, int level, int vel, int attack_ms, int hold_ms, int decay_ms, int group, int reverb);                 /* API 44: the key (pad) a kit sound is on in the drum map (0 kick1, 4 snare1, 12 hat1 ...) */
 void kit_drum_pad_set(int track, int pad, int kit, int src, int tune, int decay);   /* pad plays kit's (-1: the track's
                                                  * kit's) sound src, tune -12..12 semitones, decay 16..255 x/64 */
+void kit_drum_pad_fine(int track, int pad, int cents);   /* API 56 (D-149): the pad -50..50 cents on its tune (TUNE's snap
+                                                 * to the note, R-445); not on ENV's notes, which are tuned on their own */
 #define KIT_NVOICES 12
 enum { KIT_TRACK_CHORDS = 0, KIT_TRACK_BASS, KIT_TRACK_MELODY, KIT_TRACK_DRUMS, KIT_NTRACKS };
 #define KIT_CPU_LIMIT 75        /* % of the CPU the voices may take (API 35, D-091: the cpu gate's limit is 80) */

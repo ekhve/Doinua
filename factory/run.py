@@ -18,6 +18,8 @@ A scenario (JSON):
     "checks": [
       {"type": "silence", "from": 600, "to": 950},
       {"type": "sound", "from": 1100, "to": 1700},            rms >= 300 (default): something plays
+      {"type": "harmonic_ratio", "from": 1100, "to": 1700, "note": "C4", "harmonic": 2, "min": 0.1},
+                                                               the specified harmonic is at least 10% of the fundamental
       {"type": "level_ratio", "a": [1400, 1700], "b": [2400, 2700], "ratio": 3.97, "tol": 0.1}   rms(b) / rms(a)
       {"type": "peak", "from": 1100, "to": 2500, "max_dbfs": -6.0}   the output's peak, dBFS of full 16-bit scale
       {"type": "pitch", "from": 1100, "to": 1700, "note": "C4", "cents": 20},   "offset": +50 wants it 50 cents above
@@ -39,7 +41,7 @@ A scenario (JSON):
                                            (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
                                            alone (the host draws at once)
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
-                                           from at ms: "break" (kick, snare, hats), "loop" (the Sampler Lab's chord loop: Am Dm E Am with the bass, a chord a beat; "chords", MIDI notes, for others) or "tone" ("note", "ms"); "gain" scales it; the emulator
+                                           from at ms: "break" (kick, snare, hats), "loop" (the Sampler Lab's chord loop: Am Dm E Am with the bass, a chord a beat; "chords", MIDI notes, for others) or "tone" ("note", "ms", "cents" off it); "gain" scales it; the emulator
                                            does not model USB audio in (D-130), so such a scenario runs on the host alone }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
@@ -88,7 +90,7 @@ def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw 
     if spec["kind"] == "tone":
         n = int(fs * spec.get("ms", 2000) / 1000)
         t = np.arange(n) / fs
-        x = 0.5 * np.sin(2 * np.pi * 440.0 * 2 ** ((midi_of(spec.get("note", "A4")) - 69) / 12) * t)
+        x = 0.5 * np.sin(2 * np.pi * 440.0 * 2 ** ((midi_of(spec.get("note", "A4")) - 69 + spec.get("cents", 0) / 100) / 12) * t)
     elif spec["kind"] == "loop":                # the Sampler Lab's chord loop (chordLoop): Am Dm E Am with the bass, a
         beat = 60.0 / spec.get("bpm", 90)       # chord a beat, piano-ish (the lab's piano()), "bars" times over
         n = int(fs * beat * 4 * spec.get("bars", 2))
@@ -285,6 +287,19 @@ def check(c, res, target, sc, out):
         off = c.get("offset", 0)
         what = f" (want {off:+d})" if off else ""
         return abs(cents - off) <= c.get("cents", 20), f"{got:.1f} Hz for {c['note']} {want:.1f} Hz ({cents:+.0f} cents{what})"
+    if t == "harmonic_ratio":
+        x = window(res["audio"], c["from"], c["to"])
+        if not len(x):
+            return False, "empty harmonic window"
+        frequency = 440 * 2 ** ((midi_of(c["note"]) - 69) / 12)
+        phase = np.arange(len(x)) * (2 * np.pi * frequency / FS)
+        samples = (x - x.mean()) * np.hanning(len(x))
+        fundamental = abs(np.dot(samples, np.exp(-1j * phase)))
+        harmonic = abs(np.dot(samples, np.exp(-1j * c["harmonic"] * phase)))
+        if fundamental < 1:
+            return False, "no fundamental"
+        ratio = float(harmonic / fundamental)
+        return ratio >= c["min"], f"harmonic {c['harmonic']} / fundamental = {ratio:.3f}, minimum {c['min']}"
     if t == "lights":
         if "breath" in c["keys"].values() and c["to"] - c["from"] < 1200:
             raise SystemExit(f"{sc['name']}: a 'breath' check needs a window of at least 1200 ms (one breath is 1.13 s)")

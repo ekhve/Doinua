@@ -21,6 +21,40 @@ typedef struct {
 } sm_t;
 static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
 static int sm_page = -1, sm_ask, sm_put, sm_put_each, sm_put_to = 1, sm_put_key = -1, sm_arming;
+static int sm_fit, sm_askbeat, sm_beat_key, sm_beat_n;   /* FIT: off, speed, slices (R-446, R-447); the beat to write */
+static const char *const SM_FIT[3] = { "off", "speed", "slices" };
+static void undo_push(int t);                   /* reclayer.c */
+static int sm_cents(int num, int den)           /* 1200 log2(num / den) in cents, num and den 1..1000 (32-bit, no float) */
+{
+    static const uint32_t S12[13] = { 65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072 };
+    uint32_t r = (uint32_t)num * 65536u / (uint32_t)den;
+    int oct = 0, s = 0;
+    while (r >= 131072u) { r >>= 1; oct++; }
+    while (r < 65536u) { r <<= 1; oct--; }
+    while (s < 11 && r >= S12[s + 1]) s++;
+    return oct * 1200 + s * 100 + (int)((r - S12[s]) * 100u / (S12[s + 1] - S12[s]));
+}
+static void sm_analyse(int slot, int start, int len, kit_ima_t st, int *root, int *key, int *bpm)
+{   /* a take's or a slice's note in cents (-1: none, R-441), else its key and tempo (R-442, R-443); slow: once */
+    kit_ima_t s0 = st;
+    *root = kit_smp_root(slot, start, len, &s0);
+    *key = -1; *bpm = 0;
+    if (*root >= 0 && len >= KIT_SMP_RATE * 3 / 2) {   /* D-147 (the owner: A): one note only if it holds,
+                                                         the same at two of its 1/4, 1/2, 3/4 */
+        int q, same = 0;
+        for (q = 1; q < 4; q++) {
+            int at = len * q / 4, r;
+            kit_smp_state_at(slot, start + at, &s0);
+            r = kit_smp_root(slot, start + at, len - at, &s0);
+            same += r >= 0 && (r + 50) / 100 == (*root + 50) / 100;
+        }
+        if (same < 2) *root = -1;
+    }
+    if (*root < 0 && len >= KIT_SMP_RATE * 3 / 2) {   /* no one pitch, 1.5 s or more: its key and tempo */
+        s0 = st; *key = kit_smp_key(slot, start, len, &s0);
+        s0 = st; *bpm = kit_smp_bpm(slot, start, len, &s0);
+    }
+}
 static char *sm_pc(char *q, int k)              /* a key as the lab names it: k 0..11 " major", 12..23
                                                    " minor"; k = -1 - pc: the pitch class alone */
 {
@@ -144,7 +178,13 @@ static int sm_copy(int k, int n, int key)
     d = &dr_mykit[n - 1].pads[key];
     d->sslot = (int8_t)slot; d->sstart = at * 2 + (a & 1); d->slen = b - a; d->spred = st.pred; d->sidx = st.idx;
     d->lo = d->sstart; d->hi = d->sstart + d->slen; d->lpred = st.pred; d->lidx = st.idx;   /* the take may go: TRIM keeps to the copy (R-427) */
-    d->rev = 0; d->gq = 256;
+    d->rev = 0; d->gq = 256; d->fine = 0;
+    if (sm_fit == 1 && sm_bpm) {                /* FIT speed: it plays at the song's tempo, its pitch moves with it (R-446) */
+        int c = sm_cents(song.bpm, sm_bpm), tn = (c + (c >= 0 ? 50 : -50)) / 100;
+        tn = tn < -12 ? -12 : tn > 12 ? 12 : tn;
+        d->tune = (int8_t)tn; c -= tn * 100;
+        d->fine = (int8_t)(c < -50 ? -50 : c > 50 ? 50 : c);
+    }
     d->level = 8; d->hold = DR_HOLD_FULL;
     {
         int t;
@@ -172,6 +212,22 @@ static int sm_event(const kit_event_t *e)
         if (e->type == KIT_EV_BTN_DOWN || e->type == KIT_EV_ENC) { sm_askkey = 0; dirty = 1; return 1; }
         if (e->type == KIT_EV_KEY_DOWN) return 1;
     }
+    if (sm_askbeat) {                           /* the loop as a beat, its first bar at the song's tempo? PLAY: yes (R-447) */
+        if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY) {
+            int j, n = 0, tpb = KIT_TICKS_PER_BEAT;
+            undo_push(track);
+            if (dr_my[track] != sm_put_to) dr_load_kit(track, sm_put_to);   /* the hits play the kit they were put on */
+            for (j = 0; j < sm_beat_n; j++) {   /* each hit where it falls in the loop, as the lab's writeBeat */
+                int32_t ms = sm.st[j] * 1000 / KIT_SMP_RATE, at = ms * sm_bpm * tpb / 60000;
+                if (ms * sm_bpm * 100 / 60000 >= 398) continue;   /* past the first bar (3.98 beats) */
+                if (kit_song_add(&song, track, (int)at, tpb / 4, KIT_DRUM_LO + sm_beat_key + j, 100)) break;
+                n++;
+            }
+            {   static char m[40]; char *q = cat_int(m, n); q = cat(q, " hits at "); cat(cat_int(q, song.bpm), " BPM: PLAY"); sm_say(m); }
+        }
+        if (e->type == KIT_EV_BTN_DOWN || e->type == KIT_EV_ENC) { sm_askbeat = 0; dirty = 1; return 1; }
+        if (e->type == KIT_EV_KEY_DOWN) return 1;
+    }
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_HOME) { sm_close(); return 1; }
     if (e->type == KIT_EV_ENC && e->id == KIT_ENC_ALGORITHM) { sm_close(); return 0; }
     if (sm_page == SMP_TAKE) {
@@ -185,6 +241,7 @@ static int sm_event(const kit_event_t *e)
         }
         if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB1) { v = usb_set.lvl;   /* K1, K2: the first knobs (the owner, 2026-11-29, D-143) */ clampi(&v, e->delta, -12, 24); usb_set.lvl = (int8_t)v; kit_usb_audio(usb_set.mon, usb_set.lvl); dirty = 1; return 1; }
         if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB2) { sm.onsound = (uint8_t)!sm.onsound; dirty = 1; return 1; }
+        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB3) { v = sm_fit; clampi(&v, e->delta, 0, 2); sm_fit = v; dirty = 1; return 1; }   /* FIT (R-446, R-447) */
         if (e->type == KIT_EV_ENC && e->id == KIT_ENC_SELECT && sm.len && sm_root == -1 && sm_key >= 0 && !sm_arming
             && kit_take_state() != KIT_TAKE_ARMED && kit_take_state() != KIT_TAKE_RECORDING) { sm_askkey = 1; dirty = 1; return 1; }   /* R-444 */
         if (e->type == KIT_EV_KEY_DOWN && sm.len) { if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE); return 0; }
@@ -201,6 +258,9 @@ static int sm_event(const kit_event_t *e)
             if (sm_put_each) { for (k = 0; k < sm.n && e->id + k < KIT_DRUM_PADS && ok; k++) ok = sm_copy(k, sm_put_to, e->id + k); }
             else ok = sm_copy(sm.cur, sm_put_to, e->id);
             sm_say(ok ? "Stored" : sm_put_to == 1 ? "MY KIT 1 is full" : "MY KIT 2 is full");
+            if (sm_put_each && sm_fit == 2 && sm_bpm && k > 0) {   /* FIT slices: write the loop as a beat? (R-447) */
+                sm_askbeat = 1; sm_beat_key = e->id; sm_beat_n = ok ? k : k - 1; sm_msg_until = 0;
+            }
             sm_put_key = -1;
         }
         return 1;
@@ -287,7 +347,7 @@ static void sm_wave(int32_t from, int32_t to, int y, int h, kit_color_t col)
 }
 static void draw_sampler(void)
 {
-    static const char *const LB[2][4] = { { "IN LEVEL", "START", "", "" }, { "START", "END", "ZOOM", "SLICES" } };
+    static const char *const LB[2][4] = { { "IN LEVEL", "START", "FIT", "" }, { "START", "END", "ZOOM", "SLICES" } };
     static const char *const PUTLB[4] = { "MY KIT", "", "", "PUT" };
     kit_color_t col = sm_page == SMP_TAKE ? KIT_RGB(239, 91, 91) : KIT_RGB(255, 158, 203);
     char val[4][12], s[32];
@@ -313,24 +373,8 @@ static void draw_sampler(void)
         if (sm.len && sm_root == -2) {          /* the take's note, when it has one pitch (R-441): its first second, once */
             kit_ima_t st0;
             st0.pred = 0; st0.idx = 0;
-            sm_root = kit_smp_root(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
-            sm_key = -1; sm_bpm = 0;
-            if (sm_root >= 0 && sm.len >= KIT_SMP_RATE * 3 / 2) {   /* D-147 (the owner: A): one note only if it holds,
-                                                                       the same at two of the take's 1/4, 1/2, 3/4 */
-                int q, same = 0;
-                for (q = 1; q < 4; q++) {
-                    int at = (int)sm.len * q / 4, r;
-                    kit_smp_state_at(KIT_SMP_SAMPLE, at, &st0);
-                    r = kit_smp_root(KIT_SMP_SAMPLE, at, (int)sm.len - at, &st0);
-                    same += r >= 0 && (r + 50) / 100 == (sm_root + 50) / 100;
-                }
-                if (same < 2) sm_root = -1;
-                st0.pred = 0; st0.idx = 0;
-            }
-            if (sm_root < 0 && sm.len >= KIT_SMP_RATE * 3 / 2) {   /* no one pitch, 1.5 s or more: its key and tempo */
-                sm_key = kit_smp_key(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
-                sm_bpm = kit_smp_bpm(KIT_SMP_SAMPLE, 0, (int)sm.len, &st0);
-            }
+            sm_analyse(KIT_SMP_SAMPLE, 0, (int)sm.len, st0, &sm_root, &sm_key, &sm_bpm);
+            dr_an.slot = -1;                    /* EDIT SOUND looks again (R-445) */
         }
         kit_rect(10, 62, 220, 8, DE_GRID);       /* the input's meter: level, peak, marks at -6 and -1 dBFS (R-406) */
         x = lvl * 220 / 32767;
@@ -351,7 +395,7 @@ static void draw_sampler(void)
                 q = sm_pc(cat(q, "KEY "), sm_key);
                 if (sm_bpm) cat(cat_int(cat(q, ", "), sm_bpm), " BPM");
                 kit_text(230, 40, "SELECT: song key", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, DE_DIM);   /* R-444 */
-            } else if (sm_bpm) cat(cat_int(q, sm_bpm), " BPM (found)");
+            } else if (sm_bpm) cat(cat_int(cat(cat_int(q, sm_bpm), " BPM (found), K3 FIT to "), song.bpm), "");   /* as the lab */
             else cat(q, "no clear note or key");
             kit_text(10, 74, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, sm_key >= 0 || sm_bpm ? KIT_RGB(60, 207, 122) : DE_DIM);
         }
@@ -367,7 +411,8 @@ static void draw_sampler(void)
         }
         cat(val[1], sm.onsound ? "on sound" : "at once");
         pct[1] = sm.onsound ? 100 : 0;
-        on[0] = 1; on[1] = 1; on[2] = 0;
+        cat(val[2], SM_FIT[sm_fit]); pct[2] = sm_fit * 50;
+        on[0] = 1; on[1] = 1; on[2] = sm_fit > 0;
         if (sm_askkey) {                        /* R-444, as the lab: the song's key now, the take's, PLAY or HOME */
             int t, m;
             char *q;
@@ -433,6 +478,15 @@ static void draw_sampler(void)
     for (i = 0; i < 4; i++) {
         const char *lb = sm_put && sm_page == SMP_CHOP && PUTLB[i][0] ? PUTLB[i] : LB[sm_page][i];
         if (lb[0]) fx_dial(30 + i * 60, lb, val[i], pct[i], on[i] ? DE_KNOB_COL[i] : DE_DIM);
+    }
+    if (sm_askbeat) {                           /* R-447, as the lab: the take's tempo to the song's, PLAY or HOME */
+        char *q;
+        kit_round_rect(15, 39, 210, 98, 9, col);
+        kit_round_rect(16, 40, 208, 96, 8, KIT_RGB(10, 13, 19));
+        q = cat(cat_int(s, sm_bpm), " BPM -> "); cat(cat_int(q, song.bpm), " BPM");
+        kit_text(120, 52, s, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
+        kit_text(120, 76, "Write the loop as a beat?", KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
+        kit_text(120, 108, "PLAY: yes, HOME: no", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
     }
     if (sm_msg_until) {
         int w = kit_text_width(sm_msg, KIT_FONT_TINY) + 40;
