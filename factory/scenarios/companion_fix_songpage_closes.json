@@ -3,7 +3,7 @@
   "name": "companion: GLO opens the song page; OCT+ closes it and raises the octave, so C4 sounds C5 and the track page shows",
   "app": "companion",
   "ms": 2800,
-  "keys": "900:GLO,950:GLO^,1200:OCTUP,1250:OCTUP^,1500:C4@100,2300:C4^",
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1200:OCTUP,1250:OCTUP^,1500:C4@100,2300:C4^",
   "checks": [
     {
       "type": "pitch",
