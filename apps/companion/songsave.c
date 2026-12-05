@@ -10,7 +10,7 @@
  * to the bank, which writes it to flash once it has stayed the same for 3 s while the song is stopped and nothing is
  * held (bank.c). So a song is kept a few seconds after STOP; while it plays, it waits. */
 #define SG_VERSION 1
-enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP };
+enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV };
 static uint8_t sg_buf[KIT_BANK_MAX] KIT_BIG;
 static int sg_len, sg_over;
 static uint32_t sg_crc, sg_at;
@@ -85,6 +85,7 @@ static int sg_build(void)                       /* the song into sg_buf; its len
     sg_raw(SG_DRFX, dr_kfx, (int)sizeof dr_kfx);   /* the kit's FX (ST-97) */
     sg_raw(SG_USB, &usb_set, (int)sizeof usb_set);   /* GLO USB AUDIO (ST-98) */
     sg_raw(SG_SMP, &sm, (int)sizeof sm);         /* the take and its slices, MY KIT's sample space (ST-99, R-451) */
+    sg_raw(SG_ENV, ev_t, (int)sizeof ev_t);      /* each drums track's ENV key and its note (ST-100, R-440) */
     return sg_over ? 0 : (int)(sg_p - sg_buf);
 }
 
@@ -152,15 +153,26 @@ static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from 
         else if (tag == SG_MANS) sg_copy(mans, (int)sizeof mans, d, len);
         else if (tag == SG_BASSES) sg_copy(basses, (int)sizeof basses, d, len);
         else if (tag == SG_MELS) sg_copy(mels, (int)sizeof mels, d, len);
-        else if (tag == SG_DRPADS) sg_copy(dr_pads, (int)sizeof dr_pads, d, len);
+        else if (tag == SG_DRPADS) {
+            int t, q;
+            sg_copy(dr_pads, (int)sizeof dr_pads, d, len);
+            for (t = 0; t < KIT_NTRACKS; t++)   /* fine (D-149) was padding in older songs */
+                for (q = 0; q < KIT_DRUM_PADS; q++) if (!dr_is_sample(&dr_pads[t][q]) || dr_pads[t][q].fine < -50 || dr_pads[t][q].fine > 50) dr_pads[t][q].fine = 0;
+        }
         else if (tag == SG_DRTRACKS) sg_copy(drt, (int)sizeof drt, d, len);
         else if (tag == SG_PAGES) sg_copy(pages, (int)sizeof pages, d, len);
         else if (tag == SG_ARPS) sg_copy(arps, (int)sizeof arps, d, len);
-        else if (tag == SG_MYKITS) sg_copy(dr_mykit, (int)sizeof dr_mykit, d, len);   /* MY KIT 1-3 (R-390) */
+        else if (tag == SG_MYKITS) {            /* MY KIT 1-3 (R-390) */
+            int m, q;
+            sg_copy(dr_mykit, (int)sizeof dr_mykit, d, len);
+            for (m = 0; m < DR_NMY; m++)
+                for (q = 0; q < KIT_DRUM_PADS; q++) if (!dr_is_sample(&dr_mykit[m].pads[q]) || dr_mykit[m].pads[q].fine < -50 || dr_mykit[m].pads[q].fine > 50) dr_mykit[m].pads[q].fine = 0;
+        }
         else if (tag == SG_DRMY) sg_copy(dr_my, (int)sizeof dr_my, d, len);
         else if (tag == SG_DRFX) sg_copy(dr_kfx, (int)sizeof dr_kfx, d, len);
         else if (tag == SG_USB) sg_copy(&usb_set, (int)sizeof usb_set, d, len);
         else if (tag == SG_SMP) sg_copy(&sm, (int)sizeof sm, d, len);
+        else if (tag == SG_ENV) sg_copy(ev_t, (int)sizeof ev_t, d, len);
         else if (tag == SG_CHORDS && len == KIT_NTRACKS * 8 * (int)sizeof(int)) {
             int v[KIT_NTRACKS * 8];
             sg_copy(v, (int)sizeof v, d, len);
@@ -198,6 +210,7 @@ static void song_restore(void)
             kit_drum_fx(t, &dr_kfx[t].f);       /* the kit's FX as kept (ST-97) */
         }
     }
+    ev_restore();                               /* ENV's keys, for the notes recorded with it (ST-100) */
     kit_usb_audio(usb_set.mon, usb_set.lvl);    /* GLO USB AUDIO as kept */
     update_key();
     sg_len = sg_build();

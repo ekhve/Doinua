@@ -607,7 +607,7 @@ static void st_knob(int id, int d)
     }
     if (id == KIT_ENC_KNOB4) {
         clampi(&st_vel, d * 5, 5, 127);
-        for (i = 0; i < song.count[track]; i++) if (st_at_cursor(track, i)) song.notes[track][i].vel = (uint8_t)st_vel;
+        for (i = 0; i < song.count[track]; i++) if (st_at_cursor(track, i)) song.notes[track][i].vel = (uint8_t)((song.notes[track][i].vel & KIT_VEL_ENV) | st_vel);   /* ENV's mark kept (ST-100) */
     }
     dirty = 1;
 }
@@ -642,7 +642,7 @@ static void st_draw(void)                       /* the lab's STEPS: one bar of t
         if (l10 % 10) d = cat_int(cat(d, "."), l10 % 10);
         cat(cat(d, " x "), ST_GN[st_gi]);
         sq_card(2, "LENGTH", v);
-        cat_int(v, song.notes[track][at].vel);
+        cat_int(v, song.notes[track][at].vel & 127);
         sq_card(3, "VELOCITY", v);
     } else {
         sq_card(2, "LENGTH", "-");

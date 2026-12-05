@@ -398,6 +398,7 @@ snares and claps, teal hats and shakers, purple toms and percussion). OCT− and
 | **K3 GRID**, **K4 FEEL** | The track's, as on the REC layer (section 2.2) |
 | **FX** | The kit's effects, a page a tap: **PUNCH** (K1 COMP, a compressor: tighter, louder; K2 SPEED fast, medium, slow; K3 CLIP, rounds the peaks; K4 SHAPE soft or hard), **COLOR** (K1 TAPE, K2 LOFI, K3 DRIVE, K4 CRUSH: they add up), **SPACE** (K1 DELAY 1/16 to 1/4 dotted at the song's tempo, K2 FEEDBACK, K3 REVERB room, plate, hall, spring, K4 SIZE; the song's delay and reverb, shared with the other tracks). Each runs once for the whole kit; each key decides how much it sends (EDIT, PAD FX). HOME: back |
 | **EDIT** | Builds the kit, a page a tap: **KIT** (PRESETS gives the key played last the next sound of any kit, K3 the next kit; K1 LEVEL, K2 VELOCITY: fixed to 10), **SOUND** (K1 TUNE, a pitched sound names its note; K2 ATTACK, K3 HOLD in ms then *full* or *key* (as long as the key is held), K4 DECAY; SELECT its mute group: keys of one group stop each other, the hats at first), **TRIM** (your samples: K1 START and K2 END of the part it plays, K3 REVERSE, K4 GAIN up to MAX, where its loudest point is full scale), **PAD FX** (the key's sends: K1 PUNCH, K2 COLOR, K3 DELAY, K4 REVERB; 10, 10, 0, 0 at first, so a new kick and snare go through PUNCH and COLOR, and you take the hats out of COLOR; an effect that is off on FX shows *off*). A new sound on a key starts from its defaults; turning a knob plays nothing. HOME: back. The ARP repeats a held drum (hi-hat rolls) |
+| **ENV** | One key across the keyboard (the key played last): **NOTES**: K1 **16 LEVELS** (the white keys play it soft to loud, or with K2 a semitone a key), **FREE** (each key its own note), **KEY** (the song's scale lit, its tonic full), **WHITES** (the scale on the white keys); K2 the song's key, K3 the scale, K4 the note the sound makes (found by itself in a sample). **ENV** again: **CHORDS**: the white keys play the key's chords (C is I), hold a black key for a colour, F5 the next chord, G5 again, F#5 LOCK; K1 triads, 7ths or power, K2 the progression, K3 the voicing, K4 major or minor. REC keeps every note with its pitch. HOME: back |
 
 Once a beat is recorded, PLAY draws its bar: a row for each key you recorded, in the order you first recorded them,
 sharing the height; each hit where it plays, taller the harder you hit, with a line back to where you recorded it, so
@@ -415,7 +416,7 @@ is off.
 
 | Page | Does |
 |---|---|
-| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: with **K3 START on sound** it starts on the first sound (else at once); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K2** the input's level. After a take the **SAMPLE kit** has the whole take on **F3**. A new take over one you have played or chopped asks first (REC: yes) |
+| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: with **K2 START on sound** it starts on the first sound (else at once); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K1** the input's level. After a take the **SAMPLE kit** has the whole take on **F3**. Under the meter TAKE says what it found: a single sound's **note** and its cents (NOTE A3 +1c), or, for a loop of 1.5 s or more, its **key** and its **tempo** (KEY A minor, 95 BPM), or "no clear note or key". With a key shown, **SELECT** asks to make it the song's key (**PLAY**: yes, **HOME**: no). A new take over one you have played or chopped asks first (REC: yes) |
 | **CHOP** (LFO again) | **K4 SLICES**: 1 (the whole take), 2, 4, 8 or 16 equal slices, or **hits** (a slice at each hit). The keys from F3 up play the slices. **SELECT** the next slice; **K1** and **K2** its start and end; **K3** zoom. **OCT+** splits the slice you played where it is playing; **OCT-** joins it to the one before |
 | **Put** (REC on CHOP) | **K1** MY KIT 1 or 2, **K4 PUT** one or each. Press a key: it shows which (nothing plays); press it again: the slice is copied onto that key of that MY KIT (with PUT each: every slice, from that key up). A MY KIT holds 7 s of sound; past that it says it is full |
 
@@ -518,13 +519,17 @@ Bass, MELODY on Lead). PRESETS goes through the sounds one at a time, and on int
 While the list shows, **K1** jumps a whole group (K1 GROUP), back to the sound you were on in it. Play the keys to hear a
 sound: the list stays open while a key is held, and closes by itself 2 seconds after you stop turning or playing (or
 press HOME). The list holds the sounds you picked in the audition, as their engines arrive: now FMini's 66, the Juno-106's 28
-(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine CoralFlower VA sounds and five of ours. The DRUMS track's PRESETS still chooses its kit.
+(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine VA sounds and five of ours. The DRUMS track's PRESETS still chooses its kit.
+
+The browser shows group names in uppercase and factory preset names in title case. Acronyms such as VA, FM and ARP
+stay uppercase. USER names appear as saved.
+Save As starts with the displayed name, including its capitalization. The name editor supports uppercase and lowercase letters.
 
 ### Starting a sound from scratch
 
-Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini** or
-**Init Juno**, then press **HOME** to close the browser and **EDIT** to shape the sound. Each starts with a
-single saw oscillator and an open filter. The available controls follow the engine. Reselect the INIT sound
+Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini**,
+**Init Juno**, **Init Basic**, or **Init VA**, then press **HOME** to close the browser and **EDIT** to shape the sound.
+Mini, Juno, and VA start with a single saw and an open filter. Basic starts with a sine. The available controls follow the engine. Reselect the INIT sound
 after switching to another sound to get its initial settings back.
 
 ### Saving an edited preset
@@ -547,19 +552,23 @@ its two controls. For WOBBLE, **K3** sets the cutoff sweep speed and **K4** sets
 bypass the sweep. The sweep is temporary and applies to the selected track. In **DUB**, **K3** adds echo and **K4** changes
 its delay time. Turning K4 while the echo sounds bends its pitch continuously.
 
-On FMini and Juno-106 sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
+On FMini, Juno-106 and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
 its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
 
-Tap **EDIT** to open OSC, then tap **EDIT** again or turn **SELECT** to reach FILTER. Hold **EDIT** and release to
-return to OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
+Tap **EDIT** to open the first page available for the selected sound. Tap **EDIT** again or turn **SELECT** to
+move through its available pages. Hold **EDIT** and release to return to the first one. Basic Piano opens VOICE,
+Juno-106 and VA open FILTER, and FMini opens OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
 balance. On FILTER they change cutoff, resonance, envelope amount and key tracking. The cutoff and resonance
 also appear on PERFORM FILTER. **HOME** returns to playing.
-FILTER draws the selected FMini or Juno-106 track's live spectrum before the shared delay and reverb.
+FILTER draws the selected FMini, Juno-106 or VA track's live spectrum before the shared delay and reverb. VA's
+envelope amount is bipolar. Zero leaves the cutoff unaffected by the filter envelope, and negative values invert its direction.
 
 Press **ENV** for F.ENV and again for A.ENV. The four knobs change attack, decay, sustain and release. An FMini
 preset's release follows its decay until you turn RELEASE. On that envelope, release then has its own time.
-Juno-106 shows **SHARED ADSR** on both pages. Changes on either page appear on the other. The preset's VCA
+On a Juno-106 sound, **ENV** opens one **SHARED ADSR** page for the filter and amplifier. The preset's VCA
 mode determines whether the amp follows this envelope or the key gate.
+VA has separate **F.ENV** and **A.ENV** pages for its filter and amplifier contours. The four knobs edit ADSR
+without changing the original preset's hold stage.
 
 On VOICE, choose POLY, MONO or LEGATO, then set the glide time, when it slides, and the pitch-bend range. Bend defaults
 to two semitones. Changing the mode releases the track's currently sounding notes. VOICE is available for Basic, the

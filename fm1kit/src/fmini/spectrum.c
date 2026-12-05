@@ -110,6 +110,10 @@ int kit_track_spectrum_position(int pt, int cutoff)
         uint32_t inc = pitch_inc((uint32_t)clamp(FMINI_CUT[clamp(cutoff, 0, 127)], 0, 2047));
         /* 256 FFT points with 4:1 decimation gives frequency in bins as phase increment * 1024 / 2^32. */
         bin_q8 = inc >> 14;
+    } else if (part[pt].cur == &ENG_CF_VA) {
+        /* VA's cutoff table is logarithmic from 30 Hz to 16 kHz. */
+        int pitch = 358 + clamp(cutoff, 0, 127) * 1740 / 127;
+        bin_q8 = pitch_inc((uint32_t)clamp(pitch, 0, 2047)) >> 14;
     } else return 0;
     for (i = 0; i < KIT_SPECTRUM_BANDS; i++) {
         unsigned lower = spectrum_edges[i] * 256u, upper = spectrum_edges[i + 1] * 256u;
