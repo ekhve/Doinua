@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doinua · FM-1 test runs</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #141a21; color: #eaf1f7; }
+  body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem 2rem; }
+  h1 { line-height: 1.15; }
+  button, input, select, textarea { font: inherit; color: inherit; background: #202b37; border: 1px solid #7c8fa3; border-radius: .3rem; padding: .45rem .6rem; }
+  button, summary { cursor: pointer; }
+  label { display: block; }
+  .row { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; margin: .8rem 0; }
+  .row label, .row select, .row input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  details { background: #1c2530; border: 1px solid #405369; border-radius: .4rem; padding: .7rem .9rem; margin: .65rem 0; }
+  summary { font-weight: 650; }
+  summary span { float: right; font-weight: 400; color: #aedcfa; }
+  a { color: #aedcfa; }
+  figure { margin: 1rem 0; }
+  img { display: block; width: 240px; max-width: 100%; height: auto; background: #101820; }
+  textarea { display: block; width: min(100%, 46rem); box-sizing: border-box; }
+  #status { min-height: 1.5em; color: #aedcfa; }
+</style>
+<h1>Doinua FM-1 test runs</h1>
+<p>Use this draft for the first-build handoff. Record the checks you perform on your FM-1.</p>
+<details>
+  <summary>Before the first test run</summary>
+  <ol>
+    <li>Use the build linked in the release handoff. Extract <code>build/companion/Doinua.fwsc</code> from its ZIP.</li>
+    <li>Back up your FM-1 and have the official M-VAVE firmware ready for recovery. Follow the <a href="https://github.com/ekhve/Doinua/blob/codex-first-build-tests/README.md#installing-on-a-real-fm-1">Doinua installation and recovery instructions</a>.</li>
+    <li>After installing, use the version on the startup screen to start a run. Check each case on the FM-1, record its result and notes, then download the results to send back with the handoff.</li>
+  </ol>
+  <p>Use a song and user presets set aside for testing. Some cases edit, save or erase those test items.</p>
+</details>
+<form id="new-run" class="row">
+  <label>Firmware version <br><input id="version" required maxlength="60" placeholder="Version or commit from the handoff"></label>
+  <button>Start test run</button>
+</form>
+<div class="row">
+  <label>Test run <br><select id="run"></select></label>
+  <label>Show tests <br><select id="group">
+    <option value="">All features</option>
+    <option>Playing</option>
+    <option>Sound design</option>
+    <option>Song and sequencer</option>
+    <option>Connections</option>
+  </select></label>
+  <button type="button" id="export" disabled>Download results</button>
+</div>
+<p id="status" role="status"></p>
+<main id="tests"></main>
+<script>
+const recordingRef = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
+const chordHelpRef = "78cf7104d9bb41c590b575af4a0c17a6b81e0ccd";
+const songTempoRef = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
+const tests = [
+  {
+    id: "startup", group: "Playing", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
+    image: "companion_startup_520.png",
+    steps: ["Switch on the FM-1. Read the version under the Doinua artwork.",
+            "Wait for CHORDS PLAY, then play and release a note."],
+    see: "Startup artwork and a readable version, followed by the CHORDS PLAY screen.",
+    hear: "The note sounds and releases when you lift the key."
+  },
+  {
+    id: "chords", group: "Playing", title: "Play and name a chord", scenario: "companion_chord_play_name",
+    image: "companion_chord_play_name_1500.png",
+    steps: ["With the song key set to C major, open CHORDS PLAY.",
+            "Hold A3, C4 and E4. Keep them down and add G4 and B4."],
+    see: "The chord name changes from Am to Am9. The notes and the chord's place in the key are shown.",
+    hear: "A minor chord, then a fuller voicing when you add the two notes."
+  },
+  {
+    id: "chords-help-arp", group: "Playing", title: "Use Chords Help while ARP is running",
+    scenario: "companion_chords_help_with_arp", sourceRef: chordHelpRef,
+    image: "companion_chords_help_with_arp_3890.png", imageRef: chordHelpRef,
+    steps: ["Use a build whose handoff includes Chords Help #65. On CHORDS PLAY, tap ARP to turn it on.",
+            "Choose each of Free, Key, Shapes and Pads with K1. Hold GLO in each mode, then release it to return.",
+            "Hold ARP to open its settings. Set K1 MODE to up-down, K2 RATE to 1/16 and K3 OCTAVES to 1. Press HOME.",
+            "Use K1 to select Free. Hold C4, E4 and G4 together, listen for a full cycle, then release the keys."],
+    see: "Held GLO explains the chosen mode. K1 changes MODE inside ARP settings and HELP on Chords Play.",
+    hear: "After HOME, the arpeggiator still plays the held notes in the order C4, E4, G4, E4."
+  },
+  {
+    id: "browser", group: "Playing", title: "Browse and audition a sound", scenario: "companion_sound_browser",
+    image: "companion_sound_browser_2500.png",
+    steps: ["On CHORDS PLAY, turn PRESETS to open the browser.",
+            "Turn K1 to ORGAN, then use PRESETS to select Combo Organ. Hold a note for more than two seconds.",
+            "Release the note and wait about two seconds."],
+    see: "The browser shows ORGAN and Combo Organ. It stays open while the note is held, then returns to CHORDS PLAY.",
+    hear: "The organ sounds as you hold the note."
+  },
+  {
+    id: "bass-octave", group: "Playing", title: "Add a bass octave", scenario: "companion_tracks_pattern",
+    image: "companion_tracks_pattern_2300.png",
+    steps: ["Use ALGORITHM to reach BASS PLAY. Play A3 with K4 PLUS off.",
+            "Turn K4 PLUS to octave. Play and release A3 again."],
+    see: "BASS PLAY shows octave under PLUS.",
+    hear: "With octave on, the bass note sounds with its octave above."
+  },
+  {
+    id: "init", group: "Sound design", title: "Start from Init Mini and Init Juno", scenario: "companion_init_patches",
+    image: "companion_init_patches_4600.png",
+    steps: ["On a pitched track, turn PRESETS, use K1 to reach INIT, and choose Init Mini.",
+            "Play a note, press HOME, then EDIT. Return to PRESETS, choose Init Juno, and play another note.",
+            "Press HOME, then EDIT. Turn SELECT to FILTER if needed."],
+    see: "The browser lists both INIT sounds. Init Mini opens the FMini oscillator controls. Init Juno opens its Juno filter controls.",
+    hear: "Both starting patches play a plain saw sound."
+  },
+  {
+    id: "preset-save-init", group: "Sound design", title: "Save and recall an edited INIT preset", scenario: "companion_init_preset_save",
+    image: "companion_init_preset_save_reboot_3550.png",
+    steps: ["On a pitched Producer track, use PRESETS and K1 to select Init Juno in the INIT group. Press HOME to close the browser.",
+            "Press EDIT, turn SELECT to FILTER and set K1 CUTOFF to 81%. Play C4 to hear the edited sound.",
+            "Press SAVE, choose Save As with SELECT and press SAVE. Use SELECT to move through the name and K1 to name the test preset. Press SAVE again.",
+            "Stop playback if storage is waiting. When Preset saved appears, power off and back on.",
+            "Find the named preset in the USER group. Play C4, close the browser with HOME and reopen EDIT → FILTER."],
+    see: "The named preset is listed in USER after power-off. Its FILTER page shows 81% cutoff, as in the reference.",
+    hear: "C4 plays with the saved tone when you recall the user preset."
+  },
+  {
+    id: "init-va-recall", group: "Sound design", title: "Edit Init VA and recall the saved filter after reboot",
+    scenario: "companion_init_va_filter", sourceRef: "f1151f69d958ab8872cf36d85194e2e4e32d2a30",
+    steps: ["Use a build whose handoff includes native VA Sound Edit. On a pitched track, open PRESETS, use K1 to reach INIT, and select Init VA. Press HOME, then EDIT, to open FILTER.",
+            "Hold C4 and turn K1 CUTOFF down until the note is clearly darker. Note the cutoff, then release the note and choose SAVE → Save As. Give the test preset a distinct name.",
+            "Wait for Preset saved before powering off. After reboot, recall the named preset from USER, play C4, and reopen EDIT → FILTER."],
+    see: "FILTER shows an editable cutoff for Init VA and the same changed value on the recalled USER preset.",
+    hear: "The held note changes as you move the cutoff. The recalled preset plays C4 with the darker tone."
+  },
+  {
+    id: "preset-overwrite-cancel", group: "Sound design", title: "Cancel or overwrite a user preset", scenario: "companion_preset_save",
+    image: "companion_preset_save_8750.png",
+    steps: ["Select a disposable test preset from USER. Open EDIT → FILTER and note its saved cutoff.",
+            "Change CUTOFF by a clearly audible amount. Press SAVE, leave Cancel selected and press SAVE. Select another sound, then return to the test preset to check the saved value.",
+            "Edit CUTOFF again, press SAVE, choose Overwrite with SELECT and press SAVE. Stop playback if needed and wait for Preset saved.",
+            "Select another sound and return to the test preset. Check the revised cutoff, then power off and back on and repeat the check."],
+    see: "Cancel is selected when the options open. Cancel leaves the saved value intact. Overwrite keeps the same user preset and name with the new cutoff after reboot.",
+    hear: "After cancellation and reload, the old tone returns. After overwrite and reload, the changed tone returns."
+  },
+  {
+    id: "juno-adsr", group: "Sound design", title: "Edit the Juno envelope", scenario: "companion_juno_sound_envelope",
+    image: "companion_juno_sound_envelope_6100.png",
+    steps: ["On CHORDS PLAY, choose Combo Organ from ORGAN in PRESETS. Press HOME to close the browser.",
+            "Tap ENV to open F.ENV. Play and release a short C5, then turn K4 RELEASE clockwise.",
+            "Tap ENV again to open A.ENV. Compare RELEASE, then play and release C5 again."],
+    see: "A.ENV shows the same release setting you set in F.ENV.",
+    hear: "The note still plays on the edit page and fades over a longer time after release."
+  },
+  {
+    id: "sound-fx", group: "Sound design", title: "Adjust the delay from Sound FX", scenario: "companion_sound_fx",
+    image: "companion_sound_fx_2450.png",
+    steps: ["On a pitched track's PLAY page, tap FX to open PERFORM. Tap FX again to reach DELAY.",
+            "Increase K3 SEND and set K2 FEEDBACK above zero. Play and release a short note.",
+            "Hold FX to return to PERFORM. Press HOME to return to playing."],
+    see: "DELAY shows TIME, FEEDBACK, SEND and TONE. Holding FX returns to PERFORM.",
+    hear: "The selected track remains playable while FX is open, and a short note leaves audible repeats."
+  },
+  {
+    id: "dub-sweep", group: "Sound design", title: "Sweep DUB while a note and loop play",
+    scenario: "companion_perform_dub_sweep_timed", sourceRef: "f0381910f613bd6957922eb2a0d6403e727fabcb",
+    image: "companion_perform_pairs_1770.png",
+    steps: ["Use a build whose handoff includes the DUB sweep fix. On CHORDS PLAY, select Piano and hold FX to open PERFORM.",
+            "Turn SELECT to DUB. Set K3 X (Echo) near 75% and K4 Y (Time) near 65%. Hold C4.",
+            "Turn K3 slowly in both directions. Turn K4 slowly, then quickly. Alternate the two knobs, then stop turning with C4 still held.",
+            "Repeat while a test loop plays. If you hear a glitch, note the preset, knob, direction, speed and whether the loop lost time."],
+    see: "The X/Y marker follows both knobs. The loop continues to advance while you turn them.",
+    hear: "Echo follows X. Delay time follows Y and may bend the pitch while moving. Listen for gaps, sharp clicks or a stall when turning or stopping."
+  },
+  {
+    id: "wah-sweep", group: "Sound design", title: "Sweep WAH through zero while playing",
+    scenario: "companion_perform_wah", sourceRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    image: "companion_perform_wah_2020.png", imageRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    steps: ["Use a build whose handoff includes WAH/SPACE smoothing. Choose a sustained pitched sound, hold FX to open PERFORM, and turn SELECT to WAH.",
+            "Hold a note. Slowly turn K3 X SWEEP from zero and back to zero, then repeat with quick turns. Set X above zero and turn K4 Y SHARPNESS while still holding the note.",
+            "Repeat with a loop playing. Record the preset and which turn produced any click, gap or stall."],
+    see: "The X/Y marker follows both knobs and the loop keeps advancing.",
+    hear: "The filter comes in and out smoothly near zero. While turning either knob, listen for a continuous note and steady loop timing."
+  },
+  {
+    id: "space-sweep", group: "Sound design", title: "Sweep SPACE while a note and loop play",
+    scenario: "companion_perform_pairs", sourceRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    image: "companion_perform_pairs_3650.png", imageRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    steps: ["Use a build whose handoff includes WAH/SPACE smoothing. On the same track, turn SELECT to SPACE and hold a note.",
+            "Turn K3 X REVERB from zero and back a few times. Then set X above zero and move K4 Y DARK slowly and quickly in both directions. Let go of the note to hear the tail.",
+            "Repeat over a loop. Record the preset and which turn produced any click, cut in the tail or stall."],
+    see: "The X/Y marker follows both knobs and the loop keeps advancing.",
+    hear: "Reverb comes in and out smoothly near zero. Turning DARK changes the colour of the reverb while the held note and loop keep sounding."
+  },
+  {
+    id: "wobble", group: "Sound design", title: "Set the PERFORM cutoff sweep", scenario: "companion_perform_wobble",
+    image: "companion_perform_wobble_2350.png",
+    steps: ["On a pitched track with a sustained sound, tap FX to open PERFORM. Turn SELECT to WOBBLE.",
+            "Increase K3 SPEED and K4 DEPTH. Hold C4 for a few beats, release it and turn K4 back to zero.",
+            "Hold C4 again at zero depth."],
+    see: "The WOBBLE pair shows SPEED and DEPTH. DEPTH returns to zero.",
+    hear: "The sustained sound has a moving cutoff with depth up. It stops sweeping when depth returns to zero."
+  },
+  {
+    id: "voice-mode", group: "Sound design", title: "Set voice mode and glide", scenario: "companion_sound_voice",
+    image: "companion_sound_voice_2430.png",
+    steps: ["Use a Basic sound on a pitched track. Tap EDIT and turn SELECT to VOICE.",
+            "Choose MONO with K1, increase K2 GLIDE, and choose Always with K3.",
+            "Hold C4, then press G4 before releasing C4. Press HOME to return to PLAY."],
+    see: "VOICE shows MONO, a raised glide time, and Always glide.",
+    hear: "One note sounds at a time, with an audible slide between pitches."
+  },
+  {
+    id: "arp", group: "Playing", title: "Record the arpeggiator output", scenario: "companion_arp_overdub_timed", candidate: true,
+    steps: ["On MELODY, select a sustained sound. Hold ARP for half a second to open its settings and pick a fast rate. Press HOME to return to the track page.",
+            "With ARP on, arm REC and hold C4, E4 and G4 for part of a loop. Release the keys and disarm REC.",
+            "Tap ARP to turn it off. Play the loop, then overdub a few unarpeggiated notes."],
+    see: "The track page stays visible while you play. The sequencer contains the generated notes.",
+    hear: "The arpeggio plays back with ARP off and the overdub adds ordinary notes. Track FX still apply."
+  },
+  {
+    id: "drum-note-repeat", group: "Playing", title: "Record fast hi-hats", scenario: "companion_rec_16ths_timed", candidate: true,
+    steps: ["Select DRUMS and pick a closed hi-hat. Use a one- or two-bar loop at about 90 BPM.",
+            "Arm REC and tap sixteenth notes while the display updates. Disarm REC and listen to the loop.",
+            "Repeat with a fast drum ARP rate, then turn ARP off and replay the take."],
+    see: "The DRUMS lane shows the recorded hits.",
+    hear: "Hits are responsive as you play. Playback has no lost or doubled hits, and the recorded repeats survive with ARP off."
+  },
+  {
+    id: "master-silent", group: "Playing", title: "Check silence at minimum master volume", scenario: "kit_master_silent", candidate: true,
+    steps: ["Play a note or loop. Turn MASTER fully down, then bring it back up."],
+    see: "The song and controls remain responsive.",
+    hear: "The output is silent at minimum and returns when raised."
+  },
+  {
+    id: "four-track-load", group: "Playing", title: "Play a four-track loop with and without FX",
+    steps: ["Record a short loop with chords, bass, melody and drums. Include a sustained chord over busy bass, melody and drum hits.",
+            "Play the same loop dry, then with delay and reverb. Move knobs and change pages during both passes. Use GLO, then SCL to TRACKS, to check Voices and CPU while it plays.",
+            "If a chord note cuts out, replay the same bar. Check whether it cuts out on playback as well as when you play it live."],
+    see: "The display and controls stay responsive. For each pass, record the highest Voices and CPU readings. Note whether the top-bar voice-steal dot appeared or the TRACKS meter changed to its warning color.",
+    hear: "Tempo stays steady. If an individual chord note drops or the whole mix glitches, log the bar, chord preset, FX settings, and whether it happened live or on playback."
+  },
+  {
+    id: "basic-bass", group: "Playing", title: "Audition Basic Bass when included in your build",
+    steps: ["Use this case when the handoff lists Basic Bass. Select BASS, open PRESETS, then choose Basic Bass in the Bass group.",
+            "Play a few low notes at different velocities. Compare with Meow Bass at the same output level."],
+    see: "Basic Bass is available as a separate preset alongside Meow Bass.",
+    hear: "Basic Bass has a clean, punchy low end. Note any unexpected clicks, distortion or level jumps."
+  },
+  {
+    id: "song-settings", group: "Song and sequencer", title: "Change the key, tempo and length", scenario: "companion_song_page",
+    image: "companion_song_page_2800.png",
+    steps: ["Use a song set aside for testing that already loops a C4. Tap GLO to open SONG.",
+            "Set K1 to D major, K2 to 100 BPM and K3 to two bars. Tap GLO to return to CHORDS PLAY."],
+    see: "SONG shows D major, 100 BPM and two bars. On CHORDS PLAY, the scale lights follow D major.",
+    hear: "The recorded C4 still sounds when the sequence loops."
+  },
+  {
+    id: "song-tempo-step", group: "Song and sequencer", title: "Set the tempo one BPM at a time",
+    scenario: "companion_song_tempo_step", sourceRef: songTempoRef,
+    image: "companion_song_tempo_step_2400.png", imageRef: songTempoRef,
+    steps: ["Open a test song and tap GLO to open SONG. Set K2 TEMPO to 90 BPM.",
+            "Turn K2 one click clockwise. Then turn it two separate clicks counterclockwise, checking the display at each click."],
+    see: "The displayed tempo goes from 90 to 91, then to 90 and 89 BPM.",
+    hear: "No audio check is needed for this control."
+  },
+  {
+    id: "tracks-template-confirmation", group: "Song and sequencer", title: "Choose a track template while confirmation is open",
+    scenario: "companion_templates_choose", sourceRef: "ea0ff3fae085352e216cf8a8d2f19a008a75a3f2",
+    image: "companion_templates_choose_3350.png", imageRef: "ea0ff3fae085352e216cf8a8d2f19a008a75a3f2",
+    steps: ["Use a disposable song with a note recorded on track 1 (CHORDS). Stop PLAY and turn REC off.",
+            "Tap GLO until SONG appears, then SCL until TRACKS appears. Turn K1 one click clockwise. At the BASS question, turn K1 one more click to MELODY.",
+            "Press GLO to cancel and check that track 1 is still CHORDS. Repeat the two K1 clicks and press SAVE at the MELODY question."],
+    see: "The confirmation follows K1 from BASS to MELODY. Cancelling leaves CHORDS selected. SAVE sets track 1 to MELODY.",
+    hear: "After cancelling, the original recording still plays when you restart the loop."
+  },
+  {
+    id: "count-in", group: "Song and sequencer", title: "Count in before recording", scenario: "companion_settings_count_in", sourceRef: recordingRef,
+    image: "companion_settings_count_in_2000.png", imageRef: recordingRef,
+    steps: ["Use an empty test song on CHORDS PLAY. Tap GLO and set K3 LENGTH to one bar.",
+            "Tap SCL twice to open CLICK. Set K1 CLICK to Off and K3 COUNT-IN to one bar. Tap GLO to return.",
+            "With playback stopped, tap REC to arm recording. Verify the transport stays stopped and silent. Press PLAY to begin the count-in.",
+            "Press PLAY again during the count-in and check that the countdown stops without starting the loop. With REC armed, press PLAY to restart the count-in.",
+            "Play C4 just after the fourth click. Turn REC off and listen through the next loop."],
+    see: "The remaining beats appear in red and PLAY pulses during the count-in. Recording starts when the count ends.",
+    hear: "Four clicks sound before recording. The recorded C4 plays on the next loop without a metronome click."
+  },
+  {
+    id: "click-default", group: "Song and sequencer", title: "Check default click and keep CLICK Off", scenario: "companion_click_default", sourceRef: recordingRef,
+    image: "companion_settings_click_1200.png", imageRef: recordingRef,
+    steps: ["Use a fresh install with no saved settings, if available. Keep your existing settings and mark the fresh-default step untested if needed.",
+            "With an empty song, tap PLAY and listen, then stop. Hold REC and turn K3 CLICK to Off. Close the layer.",
+            "Leave the song stopped for at least three seconds. Restart and play the empty song again."],
+    see: "The REC layer shows Off after you change it and after restart.",
+    hear: "Fresh playback clicks on each beat. The empty song stays silent after the saved Off setting is loaded."
+  },
+  {
+    id: "steps-live", group: "Song and sequencer", title: "Record in time from STEPS", scenario: "companion_seq_steps_live", sourceRef: recordingRef,
+    steps: ["Use an empty one-bar song on CHORDS. Set COUNT-IN Off, then tap SEQ until STEPS opens.",
+            "Tap PLAY with REC off. While playback continues, tap REC and play C4 after the first beat. Release it and disarm REC.",
+            "Listen through the next loop. Repeat with REC armed before PLAY and COUNT-IN Off."],
+    see: "The playhead continues when REC is armed. With COUNT-IN Off, PLAY starts immediately.",
+    hear: "C4 returns at the same point in the next loop. There is no C4 at the cursor unless you play at that point."
+  },
+  {
+    id: "song-recall", group: "Song and sequencer", title: "Record and recall a sequence", scenario: "companion_song_kept",
+    image: "companion_song_kept_reboot_3000.png",
+    steps: ["Use an empty test song or one set aside for the test. On CHORDS PLAY, press REC, then PLAY.",
+            "Wait for recording to begin, then play a short C4. Turn REC off and stop playback.",
+            "Tap SEQ to open SONG. Hold F3 and tap G3 to copy sequence 1 to sequence 2. Hold F3 and tap A3 to copy it to sequence 3.",
+            "Tap G3 to add sequence 2. Turn K1 one click left, then tap A3 to insert sequence 3.",
+            "Wait at least three seconds with the song stopped. Power off and back on. Tap SEQ, check the order, then tap PLAY."],
+    see: "SONG retains the blocks in order 1, 3, 2 after reboot.",
+    hear: "The recorded note plays again from the sequence after reboot."
+  },
+  {
+    id: "sequence-quantize-undo", group: "Song and sequencer", title: "Quantize playback and undo a take", scenario: "companion_seq_sequence",
+    image: "companion_seq_sequence_6000.png",
+    steps: ["Use a test song with an empty MELODY track. Select MELODY with ALGORITHM and tap SEQ until SEQUENCE opens.",
+            "Set K4 LENGTH to 1 bar and K1 QUANTIZE to off. Turn REC on, press PLAY, wait for any count-in, then play and release C5 slightly off the beat. Turn REC off and leave playback running.",
+            "Listen for the note on the next loop. Set K1 QUANTIZE to 1/16 for a loop, then return it to off.",
+            "Hold SAVE until the take is undone. Let one whole loop pass, then stop playback."],
+    see: "The MELODY lane shows the recorded note. QUANTIZE shows 1/16 and then off. Holding SAVE shows take undone and clears the note from the lane.",
+    hear: "C5 repeats once per loop. Quantizing moves playback toward the grid and turning it off restores the original timing. The loop is silent after undo."
+  },
+  {
+    id: "clear-melody-track", group: "Song and sequencer", title: "Hold to clear a track and undo", scenario: "companion_rec_clear", candidate: true,
+    steps: ["Use a separate test song. Set a one-bar loop and select MELODY with ALGORITHM. Record a short C4, turn REC off and leave playback running.",
+            "Hold REC for half a second. Tap OCT+ once and listen through a loop.",
+            "Hold OCT+ for half a second and listen through a loop. Tap REC to close the layer, then hold SAVE to undo and listen again."],
+    see: "The layer fills the screen with a REC heading. Holding OCT+ shows that the track was cleared.",
+    hear: "The recorded C4 survives a tap, disappears after the hold and returns after holding SAVE."
+  },
+  {
+    id: "drum-steps", group: "Song and sequencer", title: "Enter and remove a drum step", scenario: "companion_seq_steps",
+    image: "companion_seq_steps_2800.png",
+    steps: ["Use a test song with an empty drum step. Select DRUMS with ALGORITHM and tap SEQ until STEPS opens.",
+            "With REC off, tap F3 to audition the kick. Turn REC on, then tap F3 to enter the kick at the cursor.",
+            "Hold EDIT and tap F3 to remove the step."],
+    see: "Audition leaves the step empty. With REC on, the kick lights at that step and clears after removal.",
+    hear: "F3 plays the kick in both audition and entry."
+  },
+  {
+    id: "midi-in", group: "Connections", title: "Play CHORDS through MIDI", scenario: "companion_chord_play_midi",
+    image: "companion_chord_play_midi_1800.png",
+    steps: ["Connect a MIDI source and use the CHORDS track's channel. Channel 1 is the default.",
+            "On CHORDS PLAY, send A3, C4 and E4 together. Release all three at the MIDI source."],
+    see: "CHORDS PLAY names Am and lights the matching keys, then clears the held notes on release.",
+    hear: "The FM-1 plays the chord and stops holding the notes when you release them."
+  },
+  {
+    id: "midi-routing", group: "Connections", title: "Route MIDI to the current track or follow the channel", scenario: "companion_settings_midi_in",
+    image: "companion_settings_midi_in_3100.png",
+    steps: ["Use the default CHORDS and BASS tracks and verify in GLO → MIDI that BASS is on channel 2. Return to CHORDS PLAY.",
+            "Tap GLO, then SCL three times to reach MIDI. Set K3 IN to This track, close GLO, and send C4 on channel 7. Release the note.",
+            "Reopen MIDI and set K3 IN to Follow. Close GLO and send C4 on channel 2. Release it, then play A3 on the FM-1.",
+            "Restore your previous MIDI IN setting when finished."],
+    see: "This track keeps CHORDS PLAY selected. Follow switches to BASS when channel 2 receives the note.",
+    hear: "Channel 7 plays the CHORDS track in This track mode. In Follow mode the channel 2 note plays BASS, and the FM-1 keys then play the bass sound."
+  },
+  {
+    id: "system-sleep-tune", group: "Connections", title: "Check tuning and screen wake", scenario: "companion_settings_system",
+    image: "companion_settings_system_2400.png",
+    steps: ["On CHORDS PLAY, tap GLO and then SCL four times to reach SYSTEM. Note the previous SCREEN OFF and TUNE values.",
+            "Set K1 SCREEN OFF to 1 min and K2 TUNE to +50 cents. Close GLO and hold C4 briefly. Check the pitch with a tuner if available.",
+            "Release C4 and leave the FM-1 untouched for a minute. When the display goes dark, press and release D4, then play E4.",
+            "Restore the previous SCREEN OFF and TUNE values."],
+    see: "SYSTEM shows 1 min and +50 cents. After idle time the screen turns off and the first panel key wakes it.",
+    hear: "C4 sounds about 50 cents sharp. D4 wakes the display silently, then E4 plays normally at the adjusted tuning."
+  },
+  {
+    id: "usb-audio-monitor", group: "Connections", title: "Monitor USB audio from a computer", scenario: "companion_usb_audio_page",
+    image: "companion_usb_audio_page_2800.png",
+    steps: ["Connect the FM-1 by USB. Select it as the computer's audio output and cue a short audio clip at a low playback level. Leave any computer audio-input monitoring off.",
+            "On the FM-1, tap GLO and then SCL five times to reach USB AUDIO. Note the current K2 MONITOR and K3 IN LEVEL settings.",
+            "Set K3 IN LEVEL to −12 dB and K2 MONITOR to on. Start the clip, then set MONITOR to off while the clip continues.",
+            "Stop the clip and restore the previous MONITOR and IN LEVEL settings."],
+    see: "USB AUDIO shows IN LEVEL −12 dB. MONITOR displays on and then off as you turn K2. The emulator reference has no USB audio host; check the connection indication with the computer streaming.",
+    hear: "The computer clip comes through the FM-1 with MONITOR on. It stops coming through with MONITOR off."
+  },
+  {
+    id: "usb-audio", group: "Connections", title: "Record the FM-1 over USB", scenario: "companion_usb_audio_page",
+    image: "companion_usb_audio_page_1600.png",
+    steps: ["Connect the FM-1 over USB and choose it as the audio input on your computer or recorder.",
+            "Press GLO, then tap SCL until USB AUDIO appears. Check the connection indicator while recording.",
+            "Play and release a few notes on the FM-1. Stop recording and listen back on the recorder."],
+    see: "The USB AUDIO page indicates the computer has opened the stream. The recorder captures a signal as you play.",
+    hear: "The recorded notes and releases are audible on playback."
+  }
+];
+
+const storageKey = "doinua.first-build-test-runs.v1";
+const form = document.getElementById("new-run");
+const version = document.getElementById("version");
+const picker = document.getElementById("run");
+const group = document.getElementById("group");
+const exportButton = document.getElementById("export");
+const status = document.getElementById("status");
+const testList = document.getElementById("tests");
+const dispositions = ["Untested", "Pass", "Fail"];
+let runs = [];
+let selected = "";
+let saved = true;
+try {
+  const previous = JSON.parse(localStorage.getItem(storageKey) || "{}");
+  runs = Array.isArray(previous.runs) ? previous.runs : [];
+  selected = previous.selected || runs[0]?.id || "";
+} catch {
+  saved = false;
+}
+
+function currentRun() {
+  return runs.find(run => run.id === selected);
+}
+
+function persist() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({runs, selected}));
+    saved = true;
+  } catch {
+    saved = false;
+  }
+}
+
+function updateStatus() {
+  const run = currentRun();
+  const tested = run ? tests.filter(test => {
+    const result = run.results[test.id]?.result;
+    return result === "Pass" || result === "Fail";
+  }).length : 0;
+  status.textContent = saved ? (run ? `${tested} of ${tests.length} checked` : "Start a run to log results.")
+    : "This browser could not save locally. Download your results before closing the page.";
+}
+
+function add(parent, tag, value) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  parent.append(node);
+  return node;
+}
+
+function render() {
+  picker.replaceChildren(new Option("Choose a test run", ""));
+  for (const run of runs) {
+    picker.add(new Option(`${run.version} · ${new Date(run.started).toLocaleString()}`, run.id));
+  }
+  picker.value = selected;
+  const run = currentRun();
+  exportButton.disabled = !run;
+  testList.replaceChildren();
+  tests.filter(test => !group.value || test.group === group.value).forEach(test => {
+    const card = add(testList, "details");
+    const header = add(card, "summary", test.title);
+    const record = run?.results[test.id] || {result: "Untested", notes: ""};
+    const badge = add(header, "span", record.result);
+    const list = add(card, "ol");
+    test.steps.forEach(step => add(list, "li", step));
+    add(card, "p", `See. ${test.see}`);
+    add(card, "p", `Hear. ${test.hear}`);
+    if (test.image) {
+      const figure = add(card, "figure");
+      const screenshot = add(figure, "img");
+      const imageRef = test.imageRef || "61bd70213dec78bb3d8e90c2aac522eb1ea718ee";
+      screenshot.src = "https://raw.githubusercontent.com/ekhve/Doinua/" + imageRef + "/factory/approved/" + test.image;
+      screenshot.alt = "Approved FM-1 screen for " + test.title;
+      add(figure, "figcaption", "Approved emulator reference");
+    }
+    if (test.scenario) {
+      const source = add(add(card, "p"), "a", "Factory scenario");
+      source.href = test.sourceRef ? "https://github.com/ekhve/Doinua/blob/" + test.sourceRef + "/factory/scenarios/" + test.scenario + ".json" : (test.candidate ? "https://github.com/ekhve/Doinua/blob/34310896a0d02606157e536a1f4ba0269bf3f193/factory/scenarios/" : "https://github.com/ekhve/Doinua/blob/61bd70213dec78bb3d8e90c2aac522eb1ea718ee/factory/scenarios/") + test.scenario + ".json";
+    }
+    const result = add(add(card, "label", "Result "), "select");
+    dispositions.forEach(value => result.add(new Option(value, value)));
+    result.value = record.result;
+    result.disabled = !run;
+    const notes = add(add(card, "label", "Notes"), "textarea");
+    notes.value = record.notes;
+    notes.disabled = !run;
+    notes.rows = 2;
+    function change() {
+      run.results[test.id] = {result: result.value, notes: notes.value};
+      badge.textContent = result.value;
+      persist();
+      updateStatus();
+    }
+    result.addEventListener("change", change);
+    notes.addEventListener("input", change);
+  });
+  updateStatus();
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const firmware = version.value.trim();
+  if (!firmware) { version.focus(); return; }
+  const run = {id: crypto.randomUUID(), version: firmware, started: new Date().toISOString(), results: {}};
+  runs.unshift(run);
+  selected = run.id;
+  version.value = "";
+  persist();
+  render();
+});
+picker.addEventListener("change", () => {
+  selected = picker.value;
+  persist();
+  render();
+});
+group.addEventListener("change", render);
+exportButton.addEventListener("click", () => {
+  const run = currentRun();
+  if (!run) return;
+  const results = tests.map(test => ({id: test.id, title: test.title,
+    ...(run.results[test.id] || {result: "Untested", notes: ""})}));
+  const data = JSON.stringify({version: run.version, started: run.started, results}, null, 2);
+  const url = URL.createObjectURL(new Blob([data], {type: "application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `doinua-test-${run.started.slice(0, 10)}-${run.id.slice(0, 8)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+render();
+</script>
+</html>
