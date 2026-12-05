@@ -28,6 +28,11 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 .knob button, .btn { font: 600 .72rem var(--body); background: var(--btn); color: var(--btn-fg); border: 1px solid #4a505a; border-radius: 6px; padding: 6px 9px; cursor: pointer; user-select: none; touch-action: none; }
 .knob button { padding: 2px 8px; }
 .btn.on { background: var(--accd); border-color: var(--acc); }
+.btn.rec.on { background: #6e1d22; border-color: #ef6a6a; }
+.k.play { box-shadow: inset 0 0 0 150px rgba(60,207,122,.85); color: #fff; }
+.k.held { box-shadow: inset 0 0 0 150px rgba(232,236,242,.95); color: #14171c; }
+.knob.sm .dial { width: 44px; height: 44px; } .knob.sm .dial::after { transform-origin: 50% 16px; height: 10px; }
+.lablink { font-size: .78rem; color: var(--acc); background: none; border: 0; cursor: pointer; padding: 0; text-decoration: underline; }
 .btn:focus-visible, .knob button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .keys { position: relative; height: 150px; margin-top: 16px; min-width: 780px; user-select: none; touch-action: none; }
 .k { position: absolute; top: 0; border-radius: 0 0 6px 6px; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; font: 600 .6rem var(--body); padding-bottom: 6px; box-sizing: border-box; }
@@ -50,7 +55,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Mixer Lab</h1>
-  <p class="lead">Version 2 (2026-12-05), for <b>MIX</b> (issue #53). New: <b>SOLO</b>, and each track's <b>FX sends</b> (DRIVE, CHORUS, DELAY, REVERB) right on MIX, with real sound. Press <b>Start sound</b>, then <b>PLAY</b>. Turn <b>ALGORITHM</b> to change what K1–K4 set on all four tracks.</p>
+  <p class="lead">Version 3 (2026-12-05), for <b>MIX</b> (issue #53). MIX now lives on <b>GLO</b>, and its keys can either <b>mix</b> or <b>play</b> the chosen track, with <b>PLAY</b> and <b>REC</b> working. Three short songs to mix and play over. Press <b>Start sound</b>, then <b>GLO</b>, then <b>PLAY</b>.</p>
   <button class="start" id="start">Start sound</button>
   <div class="dev">
     <div class="top">
@@ -58,36 +63,43 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
       <div class="controls">
         <div class="row" id="knobs"></div>
         <div class="row">
-          <button class="btn" id="play">PLAY</button>
-          <button class="btn" id="seq">SEQ</button>
-          <button class="btn" id="selL">SELECT ◀</button>
-          <button class="btn" id="selR">SELECT ▶</button>
-          <button class="btn" id="fx">FX</button>
+          <button class="btn" id="glo">GLO</button>
           <button class="btn" id="home">HOME</button>
+          <button class="btn" id="scl">SCL</button>
+          <button class="btn" id="fx">FX</button>
+          <button class="btn" id="arp">ARP</button>
+          <button class="btn" id="play">PLAY</button>
+          <button class="btn rec" id="rec">REC</button>
         </div>
-        <div class="hint">ALGORITHM picks the row: LEVEL, DRIVE, CHORUS, DELAY, REVERB. K1–K4 set that row for CHORDS, BASS, MELODY, DRUMS. F3 G3 A3 B3 mute; C4 D4 E4 F4 solo (more than one can be solo). SELECT + FX opens that track's own FX pages; HOME back to MIX. Keyboard: 1–4 mute, Q W E R solo, A/Z ALGORITHM, Space PLAY, ←/→ SELECT, F FX, Esc HOME.</div>
+        <div class="hint" id="hint"></div>
+        <div class="row"><button class="lablink" id="clear">Lab only: clear what I recorded on this track</button></div>
       </div>
     </div>
     <div class="keys" id="keys"></div>
   </div>
   <div class="notes">
-    <div class="card"><h3>What MIX is</h3><ul>
-      <li>SEQ's last page: the four tracks side by side, each with a <b>fader</b>, a <b>meter</b>, its number, and four small bars for its <b>FX sends</b> (D C D R).</li>
-      <li><b>ALGORITHM</b> picks what the faders and K1–K4 show and set: <b>LEVEL</b>, or one send: <b>DRIVE</b>, <b>CHORUS</b>, <b>DELAY</b>, <b>REVERB</b> (all 0–10). Like the rows on a mixing desk: turn to REVERB and you set how much of each track goes into the reverb.</li>
-      <li><b>F3–B3</b> mute (lit: playing). <b>C4–F4</b> solo (yellow): only the solo tracks are heard. A silenced track keeps its level and sends.</li>
-      <li>These are the sends each track's sound already has (the FX bus, ST-69). MIX shows all four at once, so nothing new runs on the FM-1 and the CPU cost stays as it is.</li>
+    <div class="card"><h3>How to get there</h3><ul>
+      <li><b>GLO</b> from anywhere: <b>MIX</b>. GLO again: <b>SONG</b> (key, tempo, the song; CLICK, MIDI, SYSTEM on SCL as now). GLO again: back to MIX. GLO held: help, as now.</li>
+      <li><b>HOME</b>: back to playing the track, on its own screen.</li>
+      <li>Here SONG's K1 picks one of three lab songs (NIGHT, SUNNY, DUB) so you have something to mix; K2 is the tempo, 1 BPM a click.</li>
     </ul></div>
-    <div class="card"><h3>A track's own FX</h3><ul>
-      <li><b>SELECT</b> picks a strip, <b>FX</b> opens its FX pages as they are now (PERFORM, DELAY, REVERB, DIRT; on DRUMS the kit's PUNCH and COLOR). <b>HOME</b> comes back to MIX.</li>
-      <li>The effects themselves (delay time, reverb size…) are shared by all tracks; each track chooses how much it sends.</li>
-      <li><b>Next, not in this version</b>: an <b>INSERT</b> per track, an effect on that track only (Felucca has SOFT, FUZZ, CRUSH, PHASER, FLANGER, CHORUS and a SLICER there). It runs on the audio path, where the CPU has very little room, so I'll measure first.</li>
-      <li><b>PERFORM</b> (punch-in FX, ST-90) and <b>MOTION</b> (recording knob moves, ST-88) are the next layers, as agreed.</li>
+    <div class="card"><h3>MIX: the controls</h3><ul>
+      <li><b>K1–K4</b>: always the four tracks (CHORDS, BASS, MELODY, DRUMS), the row on show.</li>
+      <li><b>SCL</b> steps the row: LEVEL, DRIVE, CHORUS, DELAY, REVERB.</li>
+      <li><b>ALGORITHM</b> picks a track (outlined), as everywhere. <b>FX</b> opens its own FX pages.</li>
+      <li><b>SELECT</b> picks what the keys do: <b>MIX</b> keys (F3–B3 mute, C4–F4 solo) or <b>PLAY</b> keys (they play the picked track as it is set up: its chords, its notes, its ARP, the drums). The knobs mix in both.</li>
+      <li><b>PLAY</b>, <b>REC</b> work on MIX: with PLAY keys and REC on, what you play is recorded onto the picked track (on the 1/16, overdubbed on the loop).</li>
     </ul></div>
-    <div class="card q"><h3>Questions for you</h3><ul>
-      <li><b>Kept</b>: levels and sends saved with the song (my pick); mutes and solos only while you play, so a song never opens silent?</li>
-      <li><b>DRUMS</b>: each drum key has its own sends (EDIT). Here K4 would scale the whole kit's send and keep the keys' balance. OK?</li>
-      <li><b>Solo keys</b>: C4–F4 next to the mute keys (here), or hold a mute key to solo?</li>
-      <li><b>Swing</b>: per sequence, as you said. I'll take it to the sequencer story (SEQUENCE page), not MIX.</li>
+    <div class="card"><h3>Try this workflow</h3><ul>
+      <li>GLO, PLAY. SCL to REVERB, turn K3 up: the melody gets space.</li>
+      <li>ALGORITHM to BASS, SELECT to PLAY keys, play along. REC: your bass line joins the loop.</li>
+      <li>SELECT back to MIX keys: F3 mutes BASS, the song's part and your line together (they are one track).</li>
+      <li>GLO twice to change song; each song keeps its own mix (levels and sends kept, mutes and solos not).</li>
+    </ul></div>
+    <div class="card q"><h3>What I decided for you (tell me if not)</h3><ul>
+      <li>Levels and sends are kept with the song; mutes and solos are not (a song never opens silent).</li>
+      <li>On DRUMS a send scales the whole kit, keeping each key's balance.</li>
+      <li>Solo on C4–F4. In PLAY keys there is no mute or solo: one turn of SELECT and the keys are the mixer again.</li>
     </ul></div>
   </div>
 </div>
@@ -95,13 +107,50 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 <script>
 const TR = ["CHORDS", "BASS", "MELODY", "DRUMS"], COL = ["#4d8dff", "#3ccf7a", "#f2b84b", "#ef6a6a"];
 const ROWS = ["LEVEL", "DRIVE", "CHORUS", "DELAY", "REVERB"], RCOL = ["", "#ff7a59", "#9b8cff", "#6fd6ff", "#9ad0ff"];
-const S = { v: [[8, 8, 8, 8], [0, 3, 0, 0], [4, 0, 2, 0], [0, 0, 4, 1], [4, 1, 3, 2]], row: 0,
-  mute: [false, false, false, false], solo: [false, false, false, false], sel: 0, page: "mix", playing: false, meter: [0, 0, 0, 0], peak: [0, 0, 0, 0] };
-let ac = null, bus = null, timer = null, step = 0, nextT = 0;
-const N = { inp: [], dry: [], shp: [], wet: [], lvl: [], an: [], sC: [], sD: [], sR: [] };
-const BPM = 90, SIX = 60 / BPM / 4;
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
+const DK = ["KICK", "SNARE", "HAT", "OPEN", "CLAP", "TOM"];
 
-/* ---- sound: each track: DRIVE (dry + shaped) -> level -> meter; post-fader sends to CHORUS, DELAY, REVERB ---- */
+/* ---- the three lab songs: 32 sixteenths (2 bars), each its own mix ---- */
+const SONGS = [
+  { name: "NIGHT", root: 9, minor: true, bpm: 90,
+    tim: [["triangle", 2400, .16, 7], ["sawtooth", 500, .33, 1.6], ["square", 3000, .08, 1.8]],
+    mix: [[8, 8, 8, 8], [0, 3, 0, 0], [4, 0, 2, 0], [0, 0, 4, 1], [4, 1, 3, 2]],
+    step(s, at) { const c = s >> 3, CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], BS = [33, 29, 36, 31];
+      const MEL = [76, -1, 72, -1, 74, 76, -1, 72, 69, -1, -1, 72, 71, -1, 67, -1];
+      if (s % 8 === 0) CH[c].forEach(n => V(0, n, at, 7));
+      if (s % 4 === 0 || s % 8 === 6) V(1, BS[c], at, 1.6);
+      if (s % 2 === 0 && MEL[s >> 1] > 0) V(2, MEL[s >> 1], at, 1.8);
+      if (s % 8 === 0 || s === 10 || s === 26) D(0, at); if (s % 8 === 4) D(1, at); if (s % 2 === 0) D(2, at); } },
+  { name: "SUNNY", root: 0, minor: false, bpm: 108,
+    tim: [["square", 1600, .07, .8], ["sawtooth", 700, .3, .9], ["triangle", 4000, .2, .9]],
+    mix: [[7, 8, 7, 9], [0, 2, 0, 1], [6, 0, 3, 0], [0, 0, 2, 0], [3, 0, 3, 1]],
+    step(s, at) { const c = s >> 3, CH = [[60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65]], BS = [36, 31, 33, 29];
+      const MEL = [72, -1, 74, 76, -1, 79, 76, -1, 74, -1, 72, -1, 71, 72, -1, -1];
+      if (s % 4 === 2) CH[c].forEach(n => V(0, n, at, .8));
+      if (s % 2 === 0) V(1, BS[c] + (s % 4 === 2 ? 12 : 0), at, .9);
+      if (s % 2 === 0 && MEL[s >> 1] > 0) V(2, MEL[s >> 1], at, .9);
+      if (s % 4 === 0) D(0, at); if (s % 8 === 4) { D(1, at); D(4, at); } if (s % 2 === 1) D(2, at); if (s === 30) D(3, at); } },
+  { name: "DUB", root: 2, minor: true, bpm: 76,
+    tim: [["square", 1300, .09, .5], ["sine", 400, .55, 2.5], ["sawtooth", 1800, .07, 3]],
+    mix: [[7, 9, 6, 8], [0, 1, 0, 0], [0, 0, 0, 0], [7, 0, 6, 2], [4, 0, 4, 2]],
+    step(s, at) { const c = s >> 3, CH = [[62, 65, 69], [62, 65, 69], [62, 67, 70], [61, 64, 69]], RT = [38, 38, 43, 45];
+      const MEL = [81, -1, -1, -1, 77, -1, -1, -1, 74, -1, -1, 76, 77, -1, -1, -1];
+      if (s % 8 === 4) CH[c].forEach(n => V(0, n, at, .5));
+      if (s % 8 === 0 || s % 8 === 3) V(1, RT[c] - 12, at, 2.2); if (s % 8 === 6) V(1, RT[c] - 5, at, 1.5);
+      if (s % 2 === 0 && MEL[s >> 1] > 0) V(2, MEL[s >> 1], at, 3);
+      if (s % 16 === 8) { D(0, at); D(5, at); } if (s % 4 === 2) D(2, at); if (s === 31) D(3, at); } },
+];
+
+const S = { song: 0, page: "play", keys: "mix", row: 0, sel: 0, mute: [0, 0, 0, 0], solo: [0, 0, 0, 0],
+  playing: false, rec: false, arp: [false, false, false, false], meter: [0, 0, 0, 0], peak: [0, 0, 0, 0] };
+SONGS.forEach(s => { s.v = s.mix.map(r => r.slice()); s.recs = [[], [], [], []]; });
+const SG = () => SONGS[S.song];
+let ac = null, bus = null, step = 0, nextT = 0, t0 = 0, timer = null, dIn, dl, held = [], arpI = 0;
+const N = { inp: [], dry: [], shp: [], wet: [], lvl: [], an: [], sC: [], sD: [], sR: [] };
+const SIX = () => 60 / SG().bpm / 4;
+
+/* ---- sound: each track: DRIVE -> level -> meter; post-fader sends to CHORUS, DELAY, REVERB ---- */
 function curve(k) { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); } return c; }
 function startAudio() {
   if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -109,8 +158,8 @@ function startAudio() {
   const choIn = ac.createGain(), cd = ac.createDelay(.1), lfo = ac.createOscillator(), lg = ac.createGain(), co = ac.createGain();
   cd.delayTime.value = .018; lfo.frequency.value = .7; lg.gain.value = .005; lfo.connect(lg); lg.connect(cd.delayTime); lfo.start();
   co.gain.value = .9; choIn.connect(cd); cd.connect(co); co.connect(bus);
-  const dIn = ac.createGain(), dl = ac.createDelay(2), lp = ac.createBiquadFilter(), fb = ac.createGain(), dOut = ac.createGain();
-  dl.delayTime.value = SIX * 3; lp.type = "lowpass"; lp.frequency.value = 2600; fb.gain.value = .45; dOut.gain.value = .7;
+  dIn = ac.createGain(); dl = ac.createDelay(2); const lp = ac.createBiquadFilter(), fb = ac.createGain(), dOut = ac.createGain();
+  lp.type = "lowpass"; lp.frequency.value = 2600; fb.gain.value = .45; dOut.gain.value = .7;
   dIn.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(dOut); dOut.connect(bus);
   const rIn = ac.createGain(), cv = ac.createConvolver(), rOut = ac.createGain(), len = ac.sampleRate * 2.2 | 0, ir = ac.createBuffer(2, len, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
@@ -122,105 +171,167 @@ function startAudio() {
     lvl.connect(sC); sC.connect(choIn); lvl.connect(sD); sD.connect(dIn); lvl.connect(sR); sR.connect(rIn);
     Object.entries({ inp, dry, shp, wet, lvl, an, sC, sD, sR }).forEach(([k, n]) => N[k].push(n));
   }
-  apply(0);
+  apply(0); step = 0; nextT = t0 = ac.currentTime + .05; timer = setInterval(sched, 25);
 }
 function heard(t) { return !S.mute[t] && (!S.solo.some(x => x) || S.solo[t]); }
 function apply(r = .03) {
-  if (!ac) return; const now = ac.currentTime;
+  if (!ac) return; const now = ac.currentTime, v = SG().v;
+  dl.delayTime.setTargetAtTime(SIX() * 3, now, .05);
   for (let t = 0; t < 4; t++) {
-    N.lvl[t].gain.setTargetAtTime(heard(t) ? Math.pow(S.v[0][t] / 10, 2) : 0, now, r);
-    const d = S.v[1][t] / 10; N.shp[t].curve = curve(1 + S.v[1][t] * 2.5);
+    N.lvl[t].gain.setTargetAtTime(heard(t) ? Math.pow(v[0][t] / 10, 2) : 0, now, r);
+    const d = v[1][t] / 10; N.shp[t].curve = curve(1 + v[1][t] * 2.5);
     N.dry[t].gain.setTargetAtTime(1 - d, now, r); N.wet[t].gain.setTargetAtTime(d * .8, now, r);
-    N.sC[t].gain.setTargetAtTime(S.v[2][t] / 10, now, r); N.sD[t].gain.setTargetAtTime(S.v[3][t] / 10 * .8, now, r); N.sR[t].gain.setTargetAtTime(S.v[4][t] / 10 * .7, now, r);
+    N.sC[t].gain.setTargetAtTime(v[2][t] / 10, now, r); N.sD[t].gain.setTargetAtTime(v[3][t] / 10 * .8, now, r); N.sR[t].gain.setTargetAtTime(v[4][t] / 10 * .7, now, r);
   }
 }
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
-function tone(t, n, at, dur, type, vol, cut) {
-  const o = ac.createOscillator(), e = ac.createGain(), f = ac.createBiquadFilter();
+function voice(t, n, at) {          /* a held note on a melodic track; returns its release */
+  const [type, cut, vol] = SG().tim[t], o = ac.createOscillator(), e = ac.createGain(), f = ac.createBiquadFilter();
   o.type = type; o.frequency.value = hz(n); f.type = "lowpass"; f.frequency.value = cut;
-  e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(vol, at + .01); e.gain.setTargetAtTime(0, at + dur * .7, dur * .25);
-  o.connect(f); f.connect(e); e.connect(N.inp[t]); o.start(at); o.stop(at + dur + .5);
+  e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(vol, at + .01);
+  o.connect(f); f.connect(e); e.connect(N.inp[t]); o.start(at);
+  return when => { when = Math.max(when, at + .02); e.gain.cancelScheduledValues(when); e.gain.setTargetAtTime(0, when, .08); o.stop(when + .6); };
 }
+function V(t, n, at, steps) { voice(t, n, at)(at + steps * SIX()); }
 let noiseBuf = null;
-function noise(t, at, dur, vol, hp) {
+function noise(at, dur, vol, hp) {
   if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain();
   s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = hp;
   e.gain.setValueAtTime(vol, at); e.gain.exponentialRampToValueAtTime(.001, at + dur);
-  s.connect(f); f.connect(e); e.connect(N.inp[t]); s.start(at); s.stop(at + dur + .05);
+  s.connect(f); f.connect(e); e.connect(N.inp[3]); s.start(at); s.stop(at + dur + .05);
 }
-function kick(at) { const o = ac.createOscillator(), e = ac.createGain(); o.frequency.setValueAtTime(120, at); o.frequency.exponentialRampToValueAtTime(42, at + .12);
-  e.gain.setValueAtTime(.9, at); e.gain.exponentialRampToValueAtTime(.001, at + .35); o.connect(e); e.connect(N.inp[3]); o.start(at); o.stop(at + .4); }
-const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], BS = [33, 29, 36, 31];
-const MEL = [76, -1, 72, -1, 74, 76, -1, 72, 69, -1, -1, 72, 71, -1, 67, -1];
-function playStep(i, at) {
-  const bar = Math.floor(i / 16) % 2, half = Math.floor((i % 16) / 8), c = bar * 2 + half, s = i % 16;
-  if (s % 8 === 0) CH[c].forEach(n => tone(0, n, at, SIX * 7, "triangle", .18, 2400));
-  if (s % 4 === 0 || s % 8 === 6) tone(1, BS[c], at, SIX * 1.6, "sawtooth", .35, 500);
-  const m = MEL[(i % 32) >> 1]; if (i % 2 === 0 && m > 0) tone(2, m, at, SIX * 1.8, "square", .09, 3000);
-  if (s % 8 === 0 || s === 10) kick(at);
-  if (s % 8 === 4) noise(3, at, .18, .5, 1500);
-  if (s % 2 === 0) noise(3, at, .04, .22, 7000);
+function boom(at, f0, f1, dur, vol) { const o = ac.createOscillator(), e = ac.createGain(); o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur * .4);
+  e.gain.setValueAtTime(vol, at); e.gain.exponentialRampToValueAtTime(.001, at + dur); o.connect(e); e.connect(N.inp[3]); o.start(at); o.stop(at + dur + .05); }
+function D(k, at) {                 /* KICK SNARE HAT OPEN CLAP TOM */
+  if (k === 0) boom(at, 120, 42, .35, .9); else if (k === 1) { noise(at, .18, .5, 1500); boom(at, 200, 160, .1, .3); }
+  else if (k === 2) noise(at, .04, .2, 7000); else if (k === 3) noise(at, .3, .2, 6000);
+  else if (k === 4) { noise(at, .12, .45, 1200); noise(at + .012, .1, .35, 1200); } else boom(at, 180, 110, .3, .6);
 }
-function sched() { while (nextT < ac.currentTime + .12) { playStep(step, nextT); step++; nextT += SIX; } }
-function play() {
-  startAudio(); ac.resume(); S.playing = !S.playing; $("play").classList.toggle("on", S.playing);
-  if (S.playing) { step = 0; nextT = ac.currentTime + .05; timer = setInterval(sched, 25); } else clearInterval(timer);
+
+/* ---- the clock: the song (while PLAY), what you recorded, and the ARP ---- */
+function sched() {
+  while (nextT < ac.currentTime + .12) {
+    const s = step % 32;
+    if (S.playing) {
+      SG().step(s, nextT);
+      SG().recs.forEach((list, t) => list.forEach(r => { if (r.s === s && r.skip !== step) t === 3 ? D(r.n, nextT) : V(t, r.n, nextT, r.len); }));
+    }
+    if (held.length && S.arp[S.sel] && S.sel !== 3) {
+      const ns = [...new Set(held.flatMap(h => h.notes))].sort((a, b) => a - b), n = ns[arpI++ % ns.length];
+      V(S.sel, n, nextT, .9); if (S.rec && S.playing) SG().recs[S.sel].push({ s, n, len: .9, skip: step });
+    }
+    step++; nextT += SIX();
+  }
+}
+function play() { startAudio(); ac.resume(); S.playing = !S.playing; if (S.playing) { step = 0; t0 = nextT = ac.currentTime + .05; } else S.rec = false; lights(); }
+function rec() { startAudio(); S.rec = !S.rec; if (S.rec && !S.playing) play(); lights(); }
+function nowStep() { const k = Math.round((ac.currentTime - t0) / SIX()); return { k, s: ((k % 32) + 32) % 32 }; }
+
+/* ---- the keys playing the picked track: in the song's key (a black key takes the scale note below) ---- */
+function snap(n) { const sc = SG().minor ? MIN : MAJ, r = SG().root; while (!sc.includes(((n - r) % 12 + 12) % 12)) n--; return n; }
+function triad(n) { const sc = SG().minor ? MIN : MAJ, r = SG().root, out = [n]; let m = n;
+  for (let i = 0; i < 2; i++) { m++; let c = 0; while (c < 2) { if (sc.includes(((m - r) % 12 + 12) % 12)) c++; if (c < 2) m++; } out.push(m); } return out; }
+function notesOf(t, key) { const n = snap(key); return t === 0 ? triad(n) : t === 1 ? [n - 24] : [n + 12]; }
+const WHITE = n => MAJ.includes(n % 12);
+function keyDown(n) {
+  startAudio(); ac.resume();
+  if (S.page === "mix" && S.keys === "mix") { const m = [53, 55, 57, 59].indexOf(n), so = [60, 62, 64, 65].indexOf(n);
+    if (m >= 0) S.mute[m] ^= 1; if (so >= 0) S.solo[so] ^= 1; apply(); return; }
+  if (S.page !== "mix" && S.page !== "play") return;
+  const t = S.sel, ns = nowStep(), h = { key: n, t, notes: [], stops: [], at: ns };
+  if (t === 3) { const k = (KEYS.filter(WHITE).indexOf(snapWhite(n))) % 6; D(k, ac.currentTime); h.notes = [k];
+    if (S.rec && S.playing) SG().recs[3].push({ s: ns.s, n: k, skip: ns.k >= step ? ns.k : -1 }); }
+  else { h.notes = notesOf(t, n); if (!S.arp[t]) h.stops = h.notes.map(m => voice(t, m, ac.currentTime)); }
+  held.push(h);
+}
+function snapWhite(n) { while (!WHITE(n)) n--; return n; }
+function keyUp(n) {
+  const i = held.findIndex(h => h.key === n); if (i < 0) return; const h = held.splice(i, 1)[0];
+  h.stops.forEach(f => f(ac.currentTime));
+  if (h.t !== 3 && !S.arp[h.t] && S.rec && S.playing) {
+    const len = Math.max(1, Math.round((ac.currentTime - t0) / SIX()) - h.at.k);
+    h.notes.forEach(m => SG().recs[h.t].push({ s: h.at.s, n: m, len, skip: h.at.k >= step ? h.at.k : -1 }));
+  }
 }
 
 /* ---- screen (240 x 240) ---- */
 const scr = document.getElementById("scr"), g = scr.getContext("2d");
 function T(s, x, y, size, col, w = 600, al = "left") { g.font = `${w} ${size}px Inter, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = al; g.textBaseline = "top"; g.fillText(s, x, y); }
 function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function header(title, sub, subc) {
+  T(title, 8, 7, 13, "#e8ecf2", 700); if (sub) T(sub, 10 + g.measureText(title).width + 30, 9, 10, subc, 700);
+  if (S.rec) { g.fillStyle = "#ef6a6a"; g.beginPath(); g.arc(160, 14, 4, 0, 7); g.fill(); }
+  T((S.playing ? "▶ " : "■ ") + SG().bpm, 232, 9, 10, S.playing ? "#3ccf7a" : "#9aa3b1", 700, "right");
+  const pos = S.playing && ac ? nowStep().s : -1;
+  for (let i = 0; i < 32; i++) { g.fillStyle = i === pos ? (S.rec ? "#ef6a6a" : "#3ccf7a") : i % 4 === 0 ? "#3a4252" : "#222936"; g.fillRect(8 + i * 7, 25, 6, 3); }
+}
 function draw() {
   g.fillStyle = "#0a0d13"; g.fillRect(0, 0, 240, 240);
-  if (S.page === "fx") {
-    T("FX", 8, 8, 13, "#e8ecf2", 700); T(TR[S.sel], 232, 9, 11, COL[S.sel], 700, "right");
-    g.fillStyle = "#222936"; g.fillRect(8, 26, 224, 1);
-    T(S.sel === 3 ? "The kit's PUNCH and COLOR," : "This track's FX pages:", 120, 86, 11, "#9aa3b1", 600, "center");
-    T(S.sel === 3 ? "as on DRUMS now" : "PERFORM  DELAY  REVERB  DIRT", 120, 104, 11, "#9aa3b1", 600, "center");
-    T("(as FX opens them now)", 120, 122, 10, "#5d6573", 600, "center");
-    T("HOME: back to MIX", 120, 200, 10, "#e8ecf2", 600, "center");
+  const t = S.sel;
+  if (S.page === "play") {
+    header(TR[t], SG().name, "#9aa3b1");
+    T(TR[t], 120, 80, 22, COL[t], 700, "center");
+    T("the track's own screen, as now", 120, 112, 10, "#9aa3b1", 600, "center");
+    T(S.arp[t] && t !== 3 ? "ARP on" : "", 120, 130, 10, "#6fd6ff", 700, "center");
+    T("GLO: MIX", 120, 214, 10, "#e8ecf2", 600, "center");
     return;
   }
-  const r = S.row, anySolo = S.solo.some(x => x);
-  T("MIX", 8, 8, 13, "#e8ecf2", 700); T(ROWS[r], 42, 10, 10, r ? RCOL[r] : "#e8ecf2", 700);
-  T(S.playing ? "PLAYING 90" : "STOPPED 90", 232, 10, 9, S.playing ? "#3ccf7a" : "#9aa3b1", 600, "right");
-  g.fillStyle = "#222936"; g.fillRect(8, 26, 224, 1);
-  for (let t = 0; t < 4; t++) {
-    const x = 8 + t * 57, w = 52, off = !heard(t), c = off ? "#5b6270" : COL[t], val = S.v[r][t];
-    const dim = off && !r, fc = r ? RCOL[r] : c;
-    if (t === S.sel) { g.strokeStyle = "#e8ecf2"; g.lineWidth = 1.5; rr(x - 1, 31, w + 2, 180, 6); g.stroke(); }
-    T(TR[t], x + w / 2, 37, 9, c, 700, "center");
-    const fx = x + 10, fy = 52, fh = 100;
+  if (S.page === "fx") {
+    header("FX", TR[t], COL[t]);
+    T(t === 3 ? "The kit's PUNCH and COLOR" : "PERFORM  DELAY  REVERB  DIRT", 120, 96, 11, "#9aa3b1", 600, "center");
+    T("(this track's FX pages, as now)", 120, 114, 10, "#5d6573", 600, "center");
+    T("GLO: MIX     HOME: play", 120, 214, 10, "#e8ecf2", 600, "center");
+    return;
+  }
+  if (S.page === "song") {
+    header("SONG", "", "");
+    T(SG().name, 120, 58, 26, "#e8ecf2", 700, "center");
+    T(NAMES[SG().root] + (SG().minor ? " minor" : " major"), 120, 96, 13, "#f2b84b", 700, "center");
+    T(SG().bpm + " BPM   2 bars", 120, 116, 12, "#9aa3b1", 600, "center");
+    T("K1 song (lab)   K2 tempo", 120, 170, 10, "#9aa3b1", 600, "center");
+    T("SCL: CLICK  MIDI  SYSTEM (as now)", 120, 186, 9, "#5d6573", 600, "center");
+    T("GLO: MIX     HOME: play", 120, 214, 10, "#e8ecf2", 600, "center");
+    return;
+  }
+  const r = S.row, v = SG().v;
+  header("MIX", ROWS[r], r ? RCOL[r] : "#e8ecf2");
+  for (let k = 0; k < 4; k++) {
+    const x = 8 + k * 57, w = 52, off = !heard(k), c = off ? "#5b6270" : COL[k], val = v[r][k], dim = off && !r, fc = r ? RCOL[r] : c;
+    if (k === t) { g.strokeStyle = S.keys === "play" ? COL[k] : "#e8ecf2"; g.lineWidth = S.keys === "play" ? 2.5 : 1.5; rr(x - 1, 32, w + 2, 168, 6); g.stroke(); }
+    T(TR[k], x + w / 2, 37, 9, c, 700, "center");
+    const fx = x + 10, fy = 52, fh = 92;
     g.fillStyle = "#1a1f29"; g.fillRect(fx, fy, 12, fh);
     const lh = fh * val / 10; g.fillStyle = dim ? "#2c313b" : fc; g.globalAlpha = dim ? 1 : .4; g.fillRect(fx, fy + fh - lh, 12, lh); g.globalAlpha = 1;
     g.fillStyle = dim ? "#5b6270" : (r ? fc : "#e8ecf2"); g.fillRect(fx - 3, fy + fh - lh - 2, 18, 4);
-    const mx = x + 30, mh = fh * Math.min(1, S.meter[t]);
+    const mx = x + 30, mh = fh * Math.min(1, S.meter[k]);
     g.fillStyle = "#1a1f29"; g.fillRect(mx, fy, 8, fh);
-    g.fillStyle = S.meter[t] > .92 ? "#ef6a6a" : "#3ccf7a"; g.fillRect(mx, fy + fh - mh, 8, mh);
-    const pk = fh * Math.min(1, S.peak[t]); g.fillStyle = "#e8ecf2"; g.fillRect(mx, fy + fh - pk - 1, 8, 2);
-    T(String(val), x + w / 2, 156, 12, dim ? "#5b6270" : (r ? fc : "#e8ecf2"), 700, "center");
-    for (let k = 1; k <= 4; k++) {   // the four sends at a glance: D C D R
-      const bx = x + 6 + (k - 1) * 11, by = 172, bh = 12, h = bh * S.v[k][t] / 10;
-      g.fillStyle = "#1a1f29"; g.fillRect(bx, by, 8, bh); g.fillStyle = RCOL[k]; g.globalAlpha = k === r ? 1 : .55; g.fillRect(bx, by + bh - h, 8, h); g.globalAlpha = 1;
-      T("DCDR"[k - 1], bx + 4, by + bh + 1, 7, k === r ? RCOL[k] : "#5d6573", 700, "center");
+    g.fillStyle = S.meter[k] > .92 ? "#ef6a6a" : "#3ccf7a"; g.fillRect(mx, fy + fh - mh, 8, mh);
+    const pk = fh * Math.min(1, S.peak[k]); g.fillStyle = "#e8ecf2"; g.fillRect(mx, fy + fh - pk - 1, 8, 2);
+    T(String(val), x + w / 2, 148, 12, dim ? "#5b6270" : (r ? fc : "#e8ecf2"), 700, "center");
+    for (let q = 1; q <= 4; q++) {
+      const bx = x + 6 + (q - 1) * 11, by = 164, bh = 11, h = bh * v[q][k] / 10;
+      g.fillStyle = "#1a1f29"; g.fillRect(bx, by, 8, bh); g.fillStyle = RCOL[q]; g.globalAlpha = q === r ? 1 : .55; g.fillRect(bx, by + bh - h, 8, h); g.globalAlpha = 1;
+      T("DCDR"[q - 1], bx + 4, by + bh + 1, 7, q === r ? RCOL[q] : "#5d6573", 700, "center");
     }
-    if (S.mute[t]) { g.fillStyle = "#5a1e22"; rr(x + 4, 196, w - 8, 12, 3); g.fill(); T("MUTE", x + w / 2, 197, 8, "#ef6a6a", 700, "center"); }
-    else if (S.solo[t]) { g.fillStyle = "#5a4512"; rr(x + 4, 196, w - 8, 12, 3); g.fill(); T("SOLO", x + w / 2, 197, 8, "#f2b84b", 700, "center"); }
+    if (S.mute[k]) { g.fillStyle = "#5a1e22"; rr(x + 4, 186, w - 8, 11, 3); g.fill(); T("MUTE", x + w / 2, 186.5, 8, "#ef6a6a", 700, "center"); }
+    else if (S.solo[k]) { g.fillStyle = "#5a4512"; rr(x + 4, 186, w - 8, 11, 3); g.fill(); T("SOLO", x + w / 2, 186.5, 8, "#f2b84b", 700, "center"); }
   }
-  T("ALG row  K1-K4 set  F3-B3 mute  C4-F4 solo", 120, 222, 8, "#9aa3b1", 600, "center");
+  if (S.keys === "mix") { g.fillStyle = "#1a1f29"; rr(8, 206, 224, 26, 5); g.fill(); T("KEYS: MIX", 14, 210, 9, "#e8ecf2", 700); T("F3-B3 mute   C4-F4 solo", 14, 221, 8, "#9aa3b1", 600); }
+  else { g.fillStyle = "#14261c"; rr(8, 206, 224, 26, 5); g.fill(); T("KEYS: PLAY " + TR[t] + (S.arp[t] && t !== 3 ? " (ARP)" : ""), 14, 210, 9, COL[t], 700);
+    T(S.rec ? "recording onto " + TR[t] : "REC records what you play", 14, 221, 8, S.rec ? "#ef6a6a" : "#9aa3b1", 600); }
+  T("SEL", 226, 210, 8, "#5d6573", 700, "right");
 }
 function meters() {
   if (ac) for (let t = 0; t < 4; t++) {
     const d = new Float32Array(N.an[t].fftSize); N.an[t].getFloatTimeDomainData(d);
-    let q = 0; for (const v of d) q += v * v; q = Math.sqrt(q / d.length) * 3.2;
+    let q = 0; for (const x of d) q += x * x; q = Math.sqrt(q / d.length) * 3.2;
     S.meter[t] = Math.max(q, S.meter[t] * .86); S.peak[t] = Math.max(S.meter[t], S.peak[t] - .006);
   }
   draw(); keysLight(); requestAnimationFrame(meters);
 }
 
-/* ---- controls ---- */
+/* ---- the panel ---- */
 const $ = id => document.getElementById(id);
 function dialOf(el, f) {
   let y0 = null; const dial = el.querySelector(".dial");
@@ -230,65 +341,81 @@ function dialOf(el, f) {
   dial.onwheel = e => { e.preventDefault(); f(e.deltaY < 0 ? 1 : -1); };
   const [dn, up] = el.querySelectorAll("button"); dn.onclick = () => f(-1); up.onclick = () => f(1);
 }
-function knobs() {
-  const box = $("knobs"); box.innerHTML = "";
-  const a = document.createElement("div"); a.className = "knob alg";
-  a.innerHTML = `<div class="dial" style="--a:${-120 + S.row * 60}deg"></div>ALG ${ROWS[S.row]}<div class="b"><button aria-label="ALGORITHM down">−</button><button aria-label="ALGORITHM up">+</button></div>`;
-  dialOf(a, alg); box.appendChild(a);
-  for (let t = 0; t < 4; t++) {
-    const k = document.createElement("div"); k.className = "knob";
-    k.innerHTML = `<div class="dial" style="--a:${-135 + S.v[S.row][t] * 27}deg"></div>K${t + 1} ${TR[t]}<div class="b"><button aria-label="K${t + 1} down">−</button><button aria-label="K${t + 1} up">+</button></div>`;
-    dialOf(k, d => turn(t, d)); box.appendChild(k);
-  }
+function knob(label, angle, f, cls = "") {
+  const k = document.createElement("div"); k.className = "knob " + cls;
+  k.innerHTML = `<div class="dial" style="--a:${angle}deg"></div>${label}<div class="b"><button aria-label="${label} down">−</button><button aria-label="${label} up">+</button></div>`;
+  dialOf(k, f); $("knobs").appendChild(k);
 }
-function alg(d) { if (S.page !== "mix") return; S.row = Math.max(0, Math.min(4, S.row + d)); knobs(); }
-function turn(t, d) { if (S.page !== "mix") return; S.v[S.row][t] = Math.max(0, Math.min(10, S.v[S.row][t] + d)); apply(); knobs(); }
-function mute(t) { if (S.page !== "mix") return; S.mute[t] = !S.mute[t]; apply(); }
-function solo(t) { if (S.page !== "mix") return; S.solo[t] = !S.solo[t]; apply(); }
-const WH = [0, 2, 4, 5, 7, 9, 11], NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const MK = [53, 55, 57, 59], SK = [60, 62, 64, 65];
+function knobs() {
+  $("knobs").innerHTML = "";
+  knob("SELECT " + (S.keys === "mix" ? "MIX keys" : "PLAY keys"), S.keys === "mix" ? -60 : 60, d => { if (S.page === "mix") { S.keys = d > 0 ? "play" : "mix"; releaseAll(); knobs(); } }, "sm");
+  knob("ALGORITHM " + TR[S.sel], -90 + S.sel * 60, d => { releaseAll(); S.sel = Math.max(0, Math.min(3, S.sel + d)); if (S.page === "fx") S.page = "mix"; lights(); knobs(); }, "sm");
+  const v = SG().v;
+  for (let t = 0; t < 4; t++) {
+    if (S.page === "mix") knob(`K${t + 1} ${TR[t]}`, -135 + v[S.row][t] * 27, d => { v[S.row][t] = Math.max(0, Math.min(10, v[S.row][t] + d)); apply(); knobs(); });
+    else if (S.page === "song" && t < 2) knob(t ? "K2 TEMPO" : "K1 SONG", t ? -135 + (SG().bpm - 40) * 1.35 : -90 + S.song * 90, d => t ? tempo(d) : song(d));
+    else knob(`K${t + 1}`, 0, () => {});
+  }
+  const hints = { mix: "MIX: K1–K4 the row for the four tracks · SCL the row · ALGORITHM the track · SELECT what the keys do · FX the track's FX · GLO to SONG · HOME to play.",
+    song: "SONG: K1 the lab song, K2 the tempo · GLO back to MIX · HOME to play.", play: "Playing the track (its own screen). The keys play it · ALGORITHM the track · ARP · GLO opens MIX.",
+    fx: "The track's FX pages · GLO back to MIX · HOME to play." };
+  $("hint").textContent = hints[S.page] + " Computer keys: A S D F G H J K L ; ' play the white keys F3…, 1–4 the track, Tab GLO, Esc HOME, Q SCL, W SELECT, Space PLAY, R REC.";
+}
+function tempo(d) { SG().bpm = Math.max(40, Math.min(240, SG().bpm + d)); if (ac) { t0 = nextT - step * SIX(); apply(); } knobs(); }
+function song(d) { releaseAll(); S.song = Math.max(0, Math.min(2, S.song + d)); S.mute = [0, 0, 0, 0]; S.solo = [0, 0, 0, 0]; if (ac) { step = 0; t0 = nextT; apply(); } knobs(); }
+function releaseAll() { [...held].forEach(h => keyUp(h.key)); }
+function lights() { $("play").classList.toggle("on", S.playing); $("rec").classList.toggle("on", S.rec); $("arp").classList.toggle("on", S.arp[S.sel] && S.sel !== 3); $("glo").classList.toggle("on", S.page === "mix" || S.page === "song"); }
+function glo() { startAudio(); releaseAll(); S.page = S.page === "mix" ? "song" : "mix"; lights(); knobs(); }
+function home() { releaseAll(); S.page = "play"; lights(); knobs(); }
+$("glo").onclick = glo; $("home").onclick = home;
+$("scl").onclick = () => { if (S.page === "mix") { S.row = (S.row + 1) % 5; knobs(); } };
+$("fx").onclick = () => { if (S.page === "mix" || S.page === "play") { releaseAll(); S.page = "fx"; lights(); knobs(); } };
+$("arp").onclick = () => { if (S.sel !== 3) { releaseAll(); S.arp[S.sel] = !S.arp[S.sel]; } lights(); };
+$("play").onclick = play; $("rec").onclick = rec;
+$("start").onclick = () => { startAudio(); ac.resume(); $("start").textContent = "Sound on"; };
+$("clear").onclick = () => { SG().recs[S.sel] = []; };
+
 const KEYS = []; for (let n = 53; n <= 79; n++) KEYS.push(n);   // F3..G5, as the FM-1
 function buildKeys() {
-  const box = $("keys"); box.innerHTML = ""; const whites = KEYS.filter(n => WH.includes(n % 12)), ww = 100 / whites.length;
+  const box = $("keys"); box.innerHTML = ""; const whites = KEYS.filter(WHITE), ww = 100 / whites.length;
   let wi = 0;
   KEYS.forEach(n => {
-    const el = document.createElement("div"), white = WH.includes(n % 12);
+    const el = document.createElement("div"), white = WHITE(n);
     el.className = "k " + (white ? "w" : "b"); el.dataset.n = n;
     if (white) { el.style.left = wi * ww + "%"; el.style.width = ww + "%"; wi++; }
     else { el.style.left = (wi * ww - ww * .3) + "%"; el.style.width = ww * .6 + "%"; }
-    const mi = MK.indexOf(n), si = SK.indexOf(n);
-    el.innerHTML = (mi >= 0 ? `<span class="lab">MUTE<br>${TR[mi]}</span>` : si >= 0 ? `<span class="lab">SOLO<br>${TR[si]}</span>` : "") + NAMES[n % 12] + (Math.floor(n / 12) - 1);
-    el.onpointerdown = () => { startAudio(); if (mi >= 0) mute(mi); if (si >= 0) solo(si); };
+    el.innerHTML = `<span class="lab"></span>` + NAMES[n % 12] + (Math.floor(n / 12) - 1);
+    el.onpointerdown = e => { el.setPointerCapture(e.pointerId); keyDown(n); };
+    el.onpointerup = el.onpointercancel = () => keyUp(n);
     box.appendChild(el);
   });
 }
 function keysLight() {
+  const mixKeys = S.page === "mix" && S.keys === "mix", w = KEYS.filter(WHITE);
   document.querySelectorAll(".k").forEach(el => {
-    const n = +el.dataset.n, mi = MK.indexOf(n), si = SK.indexOf(n), mix = S.page === "mix";
-    el.classList.toggle("on", mi >= 0 && mix && !S.mute[mi]);
-    el.classList.toggle("off", mi >= 0 && mix && S.mute[mi]);
-    el.classList.toggle("solo", si >= 0 && mix && S.solo[si]);
+    const n = +el.dataset.n, mi = [53, 55, 57, 59].indexOf(n), si = [60, 62, 64, 65].indexOf(n), lab = el.querySelector(".lab");
+    lab.innerHTML = mixKeys ? (mi >= 0 ? "MUTE<br>" + TR[mi] : si >= 0 ? "SOLO<br>" + TR[si] : "") : (S.sel === 3 && WHITE(n) ? DK[w.indexOf(n) % 6] : "");
+    el.classList.toggle("on", mixKeys && mi >= 0 && !S.mute[mi]);
+    el.classList.toggle("off", mixKeys && mi >= 0 && !!S.mute[mi]);
+    el.classList.toggle("solo", mixKeys && si >= 0 && !!S.solo[si]);
+    el.classList.toggle("held", !mixKeys && held.some(h => h.key === n));
   });
 }
-$("start").onclick = () => { startAudio(); ac.resume(); $("start").textContent = "Sound on"; };
-$("play").onclick = play;
-$("seq").onclick = () => { S.page = "mix"; };
-$("selL").onclick = () => { S.sel = (S.sel + 3) % 4; };
-$("selR").onclick = () => { S.sel = (S.sel + 1) % 4; };
-$("fx").onclick = () => { if (S.page === "mix") S.page = "fx"; };
-$("home").onclick = () => { S.page = "mix"; };
+const PCK = { a: 53, s: 55, d: 57, f: 59, g: 60, h: 62, j: 64, k: 65, l: 67, ";": 69, "'": 71 };
+const down = new Set();
 addEventListener("keydown", e => {
   if (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
   const k = e.key.toLowerCase();
-  if (e.key >= "1" && e.key <= "4") { startAudio(); mute(+e.key - 1); }
-  else if (k.length === 1 && "qwer".includes(k)) { startAudio(); solo("qwer".indexOf(k)); }
-  else if (k === "a") alg(1); else if (k === "z") alg(-1);
+  if (PCK[k] !== undefined) { if (!down.has(k)) { down.add(k); keyDown(PCK[k]); } return; }
+  if (e.repeat) return;
+  if (e.key >= "1" && e.key <= "4") { releaseAll(); S.sel = +e.key - 1; if (S.page === "fx") S.page = "mix"; lights(); knobs(); }
+  else if (e.key === "Tab") { e.preventDefault(); glo(); }
+  else if (e.key === "Escape") home();
+  else if (k === "q") $("scl").click();
+  else if (k === "w") { if (S.page === "mix") { S.keys = S.keys === "mix" ? "play" : "mix"; releaseAll(); knobs(); } }
   else if (e.key === " ") { e.preventDefault(); play(); }
-  else if (e.key === "Tab") { e.preventDefault(); S.page = "mix"; }
-  else if (e.key === "ArrowLeft") S.sel = (S.sel + 3) % 4;
-  else if (e.key === "ArrowRight") S.sel = (S.sel + 1) % 4;
-  else if (k === "f") { if (S.page === "mix") S.page = "fx"; }
-  else if (e.key === "Escape") S.page = "mix";
+  else if (k === "r") rec();
 });
-knobs(); buildKeys(); meters();
+addEventListener("keyup", e => { const k = e.key.toLowerCase(); if (PCK[k] !== undefined) { down.delete(k); keyUp(PCK[k]); } });
+knobs(); buildKeys(); lights(); meters();
 </script>

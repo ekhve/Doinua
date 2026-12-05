@@ -18,7 +18,7 @@ owner approved in D-072). Older drafts were not kept.
 | `arp-lab.html` | ARP on every track | D-088 |
 | `sequencer-lab.html`, `sequencer-study.html` | SONG, SEQUENCE, STEPS, MOTION | D-081..D-083 (MOTION open) |
 | `sound-browser-lab.html` | the Sound Browser | D-087 |
-| `mixer-lab.html` | MIX: levels, meters, MUTE, SOLO, each track's FX sends (ALGORITHM picks the row) | v2, issue #53 |
+| `mixer-lab.html` | MIX on GLO: levels, meters, MUTE, SOLO, FX sends (SCL the row), keys MIX or PLAY (SELECT), PLAY and REC, three songs | v3, issue #53 |
 | `sound-edit-lab.html` | sound editing and FX pages (v3: OSC FILTER ENV LFO MOD; FX PERFORM DELAY REVERB DIRT) | **next** (D-072 navigation) |
 | `sampler-lab.html` | the sampler | v11: the DRUMS track as a mini MPC: sampler, kit and pad FX, ENV (16 levels, notes, chords pads), HOLD key; D-121, issue #22 |
 | `beat-guide-lab.html`, `guide-lab.html`, `guide-screens.html` | guided lessons | D-07x guided mode, lesson 1 built |
