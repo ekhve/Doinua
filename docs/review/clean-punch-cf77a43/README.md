@@ -1,10 +1,10 @@
 # Clean Punch browser review
 
-These are the 15 changed frames found in the focused host and `fm1-emu` replay of `cf77a430b97324e08996fa8ff2271054f2382993`. The current images came from `fm1-emu` running the built Companion firmware. All 15 matched their host renders pixel for pixel. The reference column shows what the Factory compares against today.
+These are all 16 changed frames from [Factory run #716](https://github.com/ekhve/Doinua/actions/runs/47534371647) on `cf77a430b97324e08996fa8ff2271054f2382993`. The current images came from `fm1-emu` running the built Companion firmware. All 16 matched the CI host renders pixel for pixel. The reference column shows the registered frames for that revision.
 
 The [Sound Browser lab](https://github.com/ekhve/Doinua/blob/cf77a430b97324e08996fa8ff2271054f2382993/docs/labs/sound-browser-lab.html) provides the group column, list and selection layout. Its catalog predates this integration. Clean Punch remains the last Bass entry. The current build shows 18 Bass entries, including Basic Bass, and uses the title-case preset labels from Sound Edit.
 
-Outside the Clean Punch frame, twelve changes are confined to the Bass count and two to the browser’s top count line. Settings, note behavior and saved patch recall passed the focused software scenarios. Physical FM-1 testing remains pending. These captures are review material. The registered Factory references remain in place.
+Outside the Clean Punch frame, thirteen changes are confined to the Bass count and two to the browser’s top count line. Both CPU sweeps and all 980 behavior assertions passed. The screen-reference differences failed the full run. Physical FM-1 testing remains pending.
 
 | Scenario and time | Registered reference | Current `fm1-emu` frame |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Outside the Clean Punch frame, twelve changes are confined to the Bass count and
 | `init_patches` 1450 ms | ![Reference](https://raw.githubusercontent.com/ekhve/Doinua/cf77a430b97324e08996fa8ff2271054f2382993/factory/approved/companion_init_patches_1450.png) | ![Current](init_patches-1450.png) |
 | `init_patches` 3210 ms | ![Reference](https://raw.githubusercontent.com/ekhve/Doinua/cf77a430b97324e08996fa8ff2271054f2382993/factory/approved/companion_init_patches_3210.png) | ![Current](init_patches-3210.png) |
 | `init_preset_save` 1400 ms after reboot | ![Reference](https://raw.githubusercontent.com/ekhve/Doinua/cf77a430b97324e08996fa8ff2271054f2382993/factory/approved/companion_init_preset_save_reboot_1400.png) | ![Current](init_preset_save-reboot-1400.png) |
+| `init_va` 1980 ms | ![Reference](https://raw.githubusercontent.com/ekhve/Doinua/cf77a430b97324e08996fa8ff2271054f2382993/factory/approved/companion_init_va_1980.png) | ![Current](init_va-1980.png) |
 | `preset_save` 9670 ms | ![Reference](https://raw.githubusercontent.com/ekhve/Doinua/cf77a430b97324e08996fa8ff2271054f2382993/factory/approved/companion_preset_save_9670.png) | ![Current](preset_save-9670.png) |
 | `preset_save` 10100 ms | ![Reference](https://raw.githubusercontent.com/ekhve/Doinua/cf77a430b97324e08996fa8ff2271054f2382993/factory/approved/companion_preset_save_10100.png) | ![Current](preset_save-10100.png) |
 | `preset_save` 1670 ms after reboot | ![Reference](https://raw.githubusercontent.com/ekhve/Doinua/cf77a430b97324e08996fa8ff2271054f2382993/factory/approved/companion_preset_save_reboot_1670.png) | ![Current](preset_save-reboot-1670.png) |
