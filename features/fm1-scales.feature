@@ -1803,7 +1803,7 @@ Feature: User preset saving (D-119)
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
 
-Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; Draft until the owner approves)
+Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the owner 2026-12-05)
 
   @D-182 @UC-23 @auto
   Scenario: GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track
@@ -1891,3 +1891,30 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; Draft until the
     Given the song plays on a real FM-1 with headphones
     When a volume turns quickly, and the mute and solo keys are tapped
     Then nothing clicks
+
+Feature: A new song (ST-105, D-189; Draft until the owner approves)
+
+  @D-189 @UC-04 @auto
+  Scenario: On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay
+    Given C4 recorded on CHORDS
+    When GLO is tapped twice, SCL steps to SYSTEM and SAVE is held
+    Then SYSTEM says the new song can be undone with SAVE held
+    And PLAY plays nothing, and C4 still plays CHORDS' sound
+
+  @D-189 @UC-04 @auto
+  Scenario: SAVE held again on SYSTEM brings the old song back
+    Given a new song started on SYSTEM
+    When SAVE is held again before SYSTEM is left
+    Then SYSTEM says the song is back, and PLAY plays the C4 again
+
+  @D-189 @UC-04 @auto
+  Scenario: A new song is kept once SYSTEM is left
+    Given a new song started on SYSTEM
+    When HOME is tapped and the FM-1 is switched off and on
+    Then PLAY plays nothing
+
+  @D-189 @UC-04 @auto
+  Scenario: Until SYSTEM is left, the song before the new one is the one kept
+    Given a new song started on SYSTEM, which still shows
+    When the FM-1 is switched off and on
+    Then PLAY plays the C4 of the song before it
