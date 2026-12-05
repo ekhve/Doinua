@@ -53,6 +53,8 @@
 const recordingRef = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
 const chordHelpRef = "78cf7104d9bb41c590b575af4a0c17a6b81e0ccd";
 const songTempoRef = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
+const performSmoothingRef = "9fdc971f28891a94cc6a56ac04ee56c3a117025e";
+const cleanPunchRef = "c859c1d956458a9baf1432682bce61b69b8684d0";
 const tests = [
   {
     id: "startup", group: "Playing", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
@@ -157,8 +159,8 @@ const tests = [
   },
   {
     id: "dub-sweep", group: "Sound design", title: "Sweep DUB while a note and loop play",
-    scenario: "companion_perform_dub_sweep_timed", sourceRef: "f0381910f613bd6957922eb2a0d6403e727fabcb",
-    image: "companion_perform_pairs_1770.png",
+    scenario: "companion_perform_dub_sweep_timed", sourceRef: performSmoothingRef,
+    image: "companion_perform_pairs_1770.png", imageRef: performSmoothingRef,
     steps: ["Use a build whose handoff includes the DUB sweep fix. On CHORDS PLAY, select Piano and hold FX to open PERFORM.",
             "Turn SELECT to DUB. Set K3 X (Echo) near 75% and K4 Y (Time) near 65%. Hold C4.",
             "Turn K3 slowly in both directions. Turn K4 slowly, then quickly. Alternate the two knobs, then stop turning with C4 still held.",
@@ -168,8 +170,8 @@ const tests = [
   },
   {
     id: "wah-sweep", group: "Sound design", title: "Sweep WAH through zero while playing",
-    scenario: "companion_perform_wah", sourceRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
-    image: "companion_perform_wah_2020.png", imageRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    scenario: "companion_perform_wah", sourceRef: performSmoothingRef,
+    image: "companion_perform_wah_2020.png", imageRef: performSmoothingRef,
     steps: ["Use a build whose handoff includes WAH/SPACE smoothing. Choose a sustained pitched sound, hold FX to open PERFORM, and turn SELECT to WAH.",
             "Hold a note. Slowly turn K3 X SWEEP from zero and back to zero, then repeat with quick turns. Set X above zero and turn K4 Y SHARPNESS while still holding the note.",
             "Repeat with a loop playing. Record the preset and which turn produced any click, gap or stall."],
@@ -178,8 +180,8 @@ const tests = [
   },
   {
     id: "space-sweep", group: "Sound design", title: "Sweep SPACE while a note and loop play",
-    scenario: "companion_perform_pairs", sourceRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
-    image: "companion_perform_pairs_3650.png", imageRef: "a10bffdf098b490a7e8080eb16a300785b8713f1",
+    scenario: "companion_perform_pairs", sourceRef: performSmoothingRef,
+    image: "companion_perform_pairs_3650.png", imageRef: performSmoothingRef,
     steps: ["Use a build whose handoff includes WAH/SPACE smoothing. On the same track, turn SELECT to SPACE and hold a note.",
             "Turn K3 X REVERB from zero and back a few times. Then set X above zero and move K4 Y DARK slowly and quickly in both directions. Let go of the note to hear the tail.",
             "Repeat over a loop. Record the preset and which turn produced any click, cut in the tail or stall."],
@@ -251,6 +253,16 @@ const tests = [
             "Play a few low notes at different velocities. Compare with Meow Bass at the same output level."],
     see: "Basic Bass is available as a separate preset alongside Meow Bass.",
     hear: "Basic Bass has a clean, punchy low end. Note any unexpected clicks, distortion or level jumps."
+  },
+  {
+    id: "clean-punch", group: "Playing", title: "Play Clean Punch in the Bass group",
+    scenario: "companion_clean_punch", sourceRef: cleanPunchRef,
+    image: "companion_clean_punch_1700.png", imageRef: cleanPunchRef,
+    steps: ["Use a build whose handoff includes Clean Punch. Select BASS, open PRESETS and choose Clean Punch at the end of the Bass group.",
+            "Play C3, then play D3 before releasing C3. Release both, then play and release a lower C.",
+            "If you hear an unexpected click or a note that hangs, record the note and whether it was a single note or an overlap."],
+    see: "The Sound Browser shows Clean Punch as the last sound in the Bass group.",
+    hear: "One low note sounds at a time. D3 takes over from C3, and the sound quickly fades after release."
   },
   {
     id: "song-settings", group: "Song and sequencer", title: "Change the key, tempo and length", scenario: "companion_song_page",
