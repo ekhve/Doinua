@@ -397,7 +397,13 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
 int32_t *kit__fx_rev_in(void) { return rev_in; }
 int32_t *kit__fx_dly_in(void) { return dly_in; }   /* API 47: the drums' delay sends */
 
-static int any(const int32_t *b) { int i; for (i = 0; i < KIT_BLOCK; i++) if (b[i]) return 1; return 0; }
+static int any(const int32_t *b)
+{
+    int i;
+    for (i = 0; i < KIT_BLOCK; i += 4)
+        if (b[i] | b[i + 1] | b[i + 2] | b[i + 3]) return 1;
+    return 0;
+}
 
 static int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two */
 {
@@ -414,7 +420,7 @@ static int32_t dly_at(uint32_t w, uint32_t available, uint32_t d)
 KIT_HOT void kit__fx_buses(int32_t *mix)
 {
     int i;
-    int cho = any(cho_in), dly = any(dly_in);
+    int cho = any(cho_in);
     if (cho || fx.cho_left) {                     /* CHORUS: fmini-1's three types, summed to one side */
         uint32_t ty = bus.cho_type, rate = bus.cho_rate > 127 ? 127u : bus.cho_rate;
         uint32_t cinc = 1460u + rate * rate * 9u;        /* ~0.03 .. 3.3 Hz */
@@ -447,7 +453,7 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
         fx.cho_ph = phase;
         fx.cho_lp = fx.cho_left ? low : 0;
     }
-    if (dly || fx.dly_left) {                     /* DELAY: ANALOG, DIGITAL, TAPE, SLAP (fmini-1's, mono) */
+    if (fx.dly_left || any(dly_in)) {             /* DELAY: ANALOG, DIGITAL, TAPE, SLAP (fmini-1's, mono) */
         uint32_t ty = bus.dly_type;
         int32_t tgt, fb = (bus.dly_fb > 120 ? 120 : bus.dly_fb) * 230, dmix = bus.dly_mix * 258, kc, loud = 0;
         int time = bus.dly_time;

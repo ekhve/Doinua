@@ -1408,6 +1408,14 @@ Feature: FM-106's Juno-106 engine (ST-71b)
     Then it sounds below the mix's clip and ends after its release, and six notes on Synth Pad sound five voices
 
 Feature: The Sound Browser (ST-68)
+  @ST-46 @UC-07 @auto
+  Scenario: Factory preset labels use title case
+    Given the MELODY track on PLAY
+    When I choose a factory FMini sound in PRESETS
+    Then the Sound Browser shows its preset label in title case beneath the uppercase group
+    When I open Sound Edit
+    Then the header uses the same capitalization convention
+
   @D-087 @ST-68 @auto
   Scenario: PRESETS opens the sound list on the track's group, K1 jumps a group while it shows, and it closes 2 s after
     Given the CHORDS track on PLAY
@@ -1500,10 +1508,11 @@ Feature: FMini factory arpeggios (ST-77)
     Then the bands show the held note's energy
 
   @D-118 @ST-46 @auto
-  Scenario: Juno envelope edits appear on both pages
+  Scenario: Juno edits its shared ADSR on one ENV page
     Given a Juno-106 sound on the selected track
-    When I edit release on F.ENV
-    Then A.ENV shows the same release
+    When I edit release on ENV
+    And I leave the page with SELECT and return with ENV
+    Then ENV shows the edited release on the shared ADSR
 
   @D-118 @ST-46 @auto @gate:unit
   Scenario: Juno reports its shared native envelope
@@ -1746,6 +1755,28 @@ Feature: INIT sound presets (D-150)
     Then the FMini oscillator controls are available
     When I choose Init Juno and open EDIT FILTER
     Then the Juno filter controls are available
+
+  @D-150 @UC-07 @auto
+  Scenario: Init VA sounds from the INIT group
+    Given the INIT group in the Sound Browser
+    When I choose Init VA and play C4
+    Then the VA starting patch is audible and in tune
+
+  @D-150 @ST-46 @UC-07 @auto
+  Scenario: Init VA opens the native filter
+    Given Init VA selected on MELODY
+    When I open Sound Edit
+    Then FILTER shows the VA cutoff, resonance, envelope amount and key tracking
+    When I lower cutoff while holding C4
+    Then the held note becomes quieter
+
+  @D-150 @ST-46 @UC-07 @auto
+  Scenario: Init VA has independent amplifier and filter envelopes
+    Given Init VA selected on MELODY
+    When I open F.ENV and adjust its attack
+    Then its attack changes on the filter envelope page
+    When I open A.ENV and reduce its sustain while holding C4
+    Then the held note becomes quieter
 
 Feature: User preset saving (D-119)
 

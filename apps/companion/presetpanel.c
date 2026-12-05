@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* SAVE panel follows docs/labs/preset-save-lab.html. */
 enum { PS_OFF, PS_MENU, PS_NAME, PS_WAIT, PS_NOTICE };
-static const char ps_glyphs[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+static const char ps_glyphs[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-abcdefghijklmnopqrstuvwxyz";
 static int ps_page, ps_home, ps_choice, ps_cursor, ps_result;
 static unsigned ps_slot;
 static char ps_title[32], ps_name[PRESET_NAME_MAX + 1];
@@ -30,15 +30,17 @@ static int ps_glyph_index(char c)
 static void preset_panel_begin(void)
 {
     char user[PRESET_NAME_MAX + 1];
+    char factory_name[32];
     const char *name = preset_track_name(track, user);
     unsigned i;
     ps_slot = preset_track_slot[track];
-    sb_fit(ps_title, name, 143, KIT_FONT_SMALL);
-    for (i = 0; i < PRESET_NAME_MAX; ++i) {
-        char c = *name ? *name++ : ' ';
-        if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
-        ps_name[i] = ps_glyphs[ps_glyph_index(c)];
+    if (name != user) {
+        sb_factory_name(factory_name, name);
+        name = factory_name;
     }
+    sb_fit(ps_title, name, 143, KIT_FONT_SMALL);
+    for (i = 0; i < PRESET_NAME_MAX; ++i)
+        ps_name[i] = *name ? *name++ : ' ';
     ps_name[PRESET_NAME_MAX] = 0;
     ps_choice = ps_cursor = ps_result = 0;
     ps_page = PS_MENU;
