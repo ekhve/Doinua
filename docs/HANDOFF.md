@@ -1,3 +1,45 @@
+# Handoff 2026-11-30: where Claude stopped (read this first)
+
+Branch **`fix-hw-1`** (draft PR "Fixes from the owner's first FM-1 test"): the owner's first hardware test, 2026-11-29.
+Local `factory/check.sh` on its head: everything passes except **cpu** (Drums: Live 80 %, limit under 80 %, see D-142)
+and the screens below that wait for the owner's approval. Done on the branch (see `docs/PLATFORM.md` D-139..D-142):
+- D-139 MASTER fully down is silent (`KIT_POT_SILENT`, synth.c).
+- D-140 no lag: the main loop takes the scan's edges; `lcd_flush` sends only changed rows (djb2 row checksums) in
+  16-row strips with MIDI/player/seq polled between. Scenario field `"lcd_timed": true` runs the emulator with the
+  panel's real SPI time (`FM1_LCD_TIMED`). The owner's hi-hat test: `companion_rec_taps_timed`.
+- D-141 ARP (owner-approved model): tap on/off, the page stays; held 500 ms opens settings; with ARP on only the ARP
+  sounds what the page plays; REC records what you hear (`live_on`/`live_off` in app.c, `arp.c`).
+- R-459 PLAY never counts in (only REC does, R-148). R-460/R-461 help on every screen: `apps/companion/help.h` (31
+  screens, one table), `help_id()` in app.c, gate `factory/unit/test_gfx_help.c` (widths, at most 10 lines).
+- REC layer over Pads covers down to the keyboard.
+
+**Next, in order** (the owner is short of budget: keep messages short, batch questions):
+1. **D-142, option B (owner-approved), built on `fix-hw-1`**: `factory/cpu.py` checks exact interrupt instructions
+   per second against fixed regular and USB budgets calibrated from main's old 80 % and 82 % lines. The complete
+   derivation and calibration run are recorded in D-142. Run and keep the full check green before merge.
+2. **The owner, 2026-11-30, on the REC layer**: "The REC layer could cover all screen ... now it says still chords play
+   when u open it and can be confusing. Oct+ to delete a track is strange, i think it should be holding oct+."
+   So: the layer covers the whole screen (its own top line, not the page's "CHORDS PLAY"), and clearing the track is
+   OCT+ held (not tapped twice). This changes approved requirements R-144/R-145 (owner's say-so above: record it as a
+   D-nnn, update the requirements with the owner's words, the scenarios `companion_rec_clear`, `companion_rec_layer*`,
+   the help text in help.h `HP_REC`, MANUAL 2.2) and approved screens (re-approval).
+3. **Screens waiting for the owner** (never approve them yourself; the owner says so in conversation, then run the
+   Approve screens workflow WITH explicit scenario names): companion_help_every_screen (4), companion_fmini_factory_arp
+   4300, companion_obervave_arp 4200, companion_settings_click 1200, companion_rec_layer_pads, companion_arp_pads,
+   companion_arp_sound_edit, companion_arp 6080, companion_arp_drums 2400, companion_play_no_count_in (sound only).
+   Requirements waiting: R-455, R-456, R-457 (Draft).
+4. Then merge `fix-hw-1` (check + CI green), and give the owner the CI build (Artifacts "firmware-and-screens").
+5. Open problems from the hardware test: TAKE crash with phone USB audio (not reproducible in the emulator: ask the
+   owner whether it restarts or freezes, MONITOR setting); BS2 sounds (Acid Slide, Station Bass) have no Sound Edit;
+   TAKE knobs on K2/K3 (owner: strange, move to K1/K2: screen change); PERFORM sensitivity, grid FX choice, lock;
+   guided demo song timing (compare `companion` emulator WAV vs hardware); drum notes shown fewer than played in the
+   sequencer (seen in journey J-1).
+6. Journeys (owner: realistic usage tests as release gates): `factory/journeys/j1_song.py` (WIP, SEQ 1 done; SEQ 2:
+   copy, remove hats, arpeggiated melody, still to do), then a "journeys" stage in check.sh and DONE.md.
+7. PR #42 (ENV, API 52) waits for check + CI and merge; PR #43 web installer is a draft for later.
+
+Board allocation stays: Claude D-126..D-149, R-448..R-519; Codex D-150..D-179, R-520..R-599.
+
 # Handoff: getting started on Doinua (for a new agent)
 
 Written 2026-11-23 by the agent that built Doinua so far, for whichever agent takes over. Read in this order:
@@ -47,7 +89,7 @@ factory/check.sh               # every gate: reqlint, trace, build, unit tests, 
 - Every `fm1kit.h` change bumps `FM1KIT_API` (now **36**) and gets a D-nnn.
 - CI's compiler is newer than a typical local one: an implicit declaration is an **error** there. `engines.c` does
   not include `kit_internal.h`; declare what it calls next to its other prototypes.
-- Flash: the companion is **~432 KB of 523 KB** allowed (90 % of the app area, `safety.py`). RAM pool ~51 KB free.
+- Flash: the companion is **~432 KB of 523 KB** allowed (then 90 % of the app area; 97 % since D-148, `safety.py`). RAM pool ~51 KB free.
 - CPU: heaviest sound **79 %** of the 80 % gate (`factory/cpu.py`). Any new engine/effect must be measured there.
 - The emulator's emulated device starts notes ~25 ms after the host: pitch checks right at a note's start are
   fragile for slow-attack sounds.

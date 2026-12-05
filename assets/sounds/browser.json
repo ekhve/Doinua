@@ -241,6 +241,13 @@
   },
   {
    "group": "Bass",
+   "name": "Basic Bass",
+   "from": "Doinua",
+   "engine": "Juno-106",
+   "preset": "Basic Bass"
+  },
+  {
+   "group": "Bass",
    "name": "OCTAVE PUMP",
    "from": "fmini-1",
    "engine": "FMini",
@@ -1470,6 +1477,20 @@
    "from": "Doinua",
    "engine": "Juno-106",
    "preset": "Init Juno"
+  },
+  {
+   "group": "Init",
+   "name": "Init Basic",
+   "from": "Doinua",
+   "engine": "Basic",
+   "preset": "Init Basic"
+  },
+  {
+   "group": "Init",
+   "name": "Init VA",
+   "from": "Doinua",
+   "engine": "VA",
+   "preset": "Init VA"
   },
   {
    "group": "Drums",

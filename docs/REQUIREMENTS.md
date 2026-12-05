@@ -115,6 +115,9 @@ by the owner. A requirement stays **Draft** until then.
 | R-035 | The firmware shall keep its audio output at or below −6 dBFS. | HAZ-01, D-008 | A | Approved (agent) | The output stays at or below −6 dBFS |
 | R-036 | If two boots in a row end before the firmware has run for 2 s, then the firmware shall enter update mode. | HAZ-04, D-006 | A | Approved (agent) | A firmware that crashes at boot drops into update mode |
 | R-037 | While the flash is busy, the firmware shall output silence. | HAZ-07, D-019 | I | Approved (agent) | *(audio_silence before every erase and write, fm1kit/src/device.c)* |
+| R-455 | While MASTER is turned fully down, the firmware shall output silence. | HAZ-01, D-139 | A | Draft | MASTER turned fully down is silent |
+| R-458 | When a key or a button is tapped, the firmware shall act on the tap, however short it was. | D-140 | A | Approved (agent) | Quick taps record on time while the screen is busy |
+| R-522 | When the player records 16 sixteenth-note hi-hat hits at 90 BPM, the companion app shall play back 16 hits on the following bar. | D-140 | A | Approved (owner) | Sixteenth-note hi-hats record and play back on time |
 | R-038 | Each app shall flash the whole screen fewer than 3 times in a 1 s interval. | HAZ-03 | I | Approved (agent) | *(review of each app; WCAG 2.3.1 three flashes)* |
 | R-034 | The firmware's RAM sections shall fit their memory regions. | D-001 | A | Approved (agent) | The firmware fits the flash and the RAM |
 | R-019 | The firmware shall write flash only in the update staging area and in the store's region. | D-012, D-022, HAZ-04, HAZ-05 | I | Approved (agent) | *(FM1_FLASH_WRITE_REGIONS in fm1kit/src/device.c; the BSP's flash driver refuses the rest)* |
@@ -144,6 +147,8 @@ CP-R10 and CP-R11; how to use it: `MANUAL.md`).
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-081 | When GLO is held, the firmware shall show help for the current screen. | D-034 | A | Approved (owner) | Holding GLO shows help for the screen |
+| R-461 | When GLO is held on a Producer screen, the companion app shall show that screen's own help. | D-034 | A | Approved (owner) | Every screen has its own help: the ARP, the REC layer, the sequencer, the kit |
+| R-460 | The companion app shall show each screen's help in at most 10 lines, each within the screen's width. | D-034 | A | Approved (owner) | Every help fits the screen |
 
 **Manual chords** (concept v0.4, `concepts/v0.4/CHORD_PAD.md` §2, approved by the owner on 2026-11-07 as MC-R1 to MC-R10;
 how to use it: `MANUAL.md`).
@@ -159,6 +164,7 @@ CV-R11).
 | R-096 | When GLO is tapped, the firmware shall show the song page with the key, the tempo, the length and the time signature on the four knobs. | D-038 | A | Approved (owner) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
 | R-097 | When K1 turns on the song page, the firmware shall step through AUTO and the 24 keys. | D-038, D-032 | A | Approved (owner) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
 | R-098 | When the key or the tempo changes on the song page, the song shall keep its recorded notes. | D-038, D-032 | A | Approved (owner) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
+| R-463 | When K2 turns on the song page, the companion app shall change the song's tempo by 1 BPM per click, within 40 to 240 BPM. | D-181 | A | Approved (owner) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
 | R-099 | When HOME is held, the firmware shall show the mode picker with Producer, Guided and Game. | D-038 | A | Approved (owner) | Holding HOME opens the modes; a new mode asks first, shows its home and keeps the song |
 | R-100 | When a mode is chosen, the firmware shall show that mode's home and colour the screen's top line in the mode's colour. | D-038 | A | Approved (owner) | Holding HOME opens the modes; a new mode asks first, shows its home and keeps the song |
 | R-102 | When the mode changes, the firmware shall keep the song. | D-038 | A | Approved (owner) | Holding HOME opens the modes; a new mode asks first, shows its home and keeps the song |
@@ -206,12 +212,19 @@ track", per the way of working; the rule that always holds is here).
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-139 | When REC is held, the companion app shall open the track's REC layer with GRID, FEEL, CLICK and COUNT-IN on the knobs. | D-051, UC-13, ST-40 | A | Approved (owner) | Holding REC opens the track's REC layer |
-| R-144 | When OCT+ is pressed in the REC layer, the companion app shall ask before it clears the track. | D-051, UC-13, ST-40 | A | Approved (owner) | OCT+ in the REC layer clears the track after asking |
-| R-145 | When OCT+ is pressed again while the companion app asks to clear the track, the companion app shall remove the track's notes. | D-051, UC-13, ST-40 | A | Approved (owner) | OCT+ in the REC layer clears the track after asking |
+| R-144 | When OCT+ is pressed for less than half a second in the REC layer, the companion app shall keep the track's notes. | D-051, D-152, UC-13, ST-40 | A | Approved (owner) | Holding OCT+ in the REC layer clears the track |
+| R-145 | When OCT+ is held for half a second in the REC layer, the companion app shall remove the track's notes. | D-051, D-152, UC-13, ST-40 | A | Approved (owner) | Holding OCT+ in the REC layer clears the track |
 | R-147 | When SAVE is held, the companion app shall undo the last recording, erase or clear. | D-051, UC-13, ST-41 | A | Approved (owner) | SAVE held undoes the last change |
-| R-148 | When REC is pressed while the song is stopped and COUNT-IN is on, the companion app shall play the count-in's bars of clicks before it records. | D-051, UC-13, ST-40 | A | Approved (owner) | Holding REC opens the track's REC layer |
+| R-536 | When the player starts the companion app without kept settings, the companion app shall set CLICK to On. | D-160, ST-40 | A | Approved (owner) | CLICK defaults to On and keeps a saved choice |
+| R-537 | When the player changes CLICK in the REC layer, the companion app shall retain that choice over power-off. | D-160, ST-40 | A | Approved (owner) | CLICK defaults to On and keeps a saved choice |
+| R-530 | When REC is tapped on a stopped track or STEPS page, the companion app shall keep the transport stopped. | #55, UC-13, ST-40 | A | Approved (owner) | With REC armed, PLAY counts in before recording |
+| R-531 | When PLAY is pressed on a stopped track or STEPS page with REC armed and COUNT-IN on, the companion app shall play the count-in before starting transport. | #55, UC-13, ST-40 | A | Approved (owner) | With REC armed, PLAY counts in before recording |
+| R-532 | When PLAY is pressed on a stopped track or STEPS page with REC off, the companion app shall start transport immediately. | #55, UC-13, ST-40 | A | Approved (owner) | PLAY starts immediately with REC off |
+| R-533 | When PLAY is pressed during the count-in, the companion app shall stop the count-in. | D-160, UC-13, ST-40 | A | Approved (owner) | PLAY cancels a two-bar count-in |
 | R-149 | While a track is on IDEAS with SPEED below 100 %, the companion app shall play the song at that share of its tempo. | D-051, UC-12, ST-42 | A | Approved (owner) | SPEED slows the whole song while practising |
 | R-150 | The companion app shall record notes played at a practice speed at their place in the song's tempo. | D-051, UC-12, ST-42 | A | Approved (owner) | SPEED slows the whole song while practising |
+
+Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148 and R-459 with R-530 through R-532.
 
 **Explanations** (story ST-43; D-052. Moved here from `REQUIREMENTS-PLANNED.md` when built.)
 
@@ -440,7 +453,8 @@ firmware"; R-192 amended to reach it, Decision #90.)
 |---|---|---|---|---|---|
 | R-289 | While STEPS shows, the companion app shall show one bar with its four beats numbered and the cursor's beat divided by K1 GRID. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 | R-290 | While STEPS shows and REC is off, the companion app shall play the keys without writing notes. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
-| R-291 | While STEPS shows and REC is on, when keys are pressed, the companion app shall write their notes at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
+| R-534 | While STEPS is stopped with REC armed, when keys are pressed, the companion app shall write their notes at the cursor. | D-160, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
+| R-535 | While STEPS is playing with REC armed, when keys are pressed, the companion app shall record their notes at the playhead. | D-160, ST-87 | A | Approved (owner) | STEPS records in time when REC is armed during playback |
 | R-292 | While STEPS shows, when EDIT and a key are pressed, the companion app shall remove that key's note at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 | R-293 | While STEPS shows, the companion app shall light the keys of the notes at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 
@@ -535,10 +549,14 @@ implement all sounds".)
 | R-358 | While an FMini note is releasing, the firmware shall report the falling envelope level. | D-116, ST-46, UC-07 | A | Draft | FMini motion reports live contour and phase |
 | R-359 | While EDIT FILTER shows on a Juno-106 track, when K1 is turned, the companion app shall change the same cutoff shown on PERFORM FILTER. | D-117, ST-46, UC-07 | A | Draft | Juno EDIT FILTER shares the active cutoff |
 | R-360 | While a selected Juno-106 note sounds, the firmware shall publish its energy in the selected track spectrum. | D-117, ST-46, UC-07 | A | Draft | Juno native filter edits affect a held note |
-| R-361 | While an envelope page shows on a Juno-106 track, when an envelope knob is turned, the companion app shall edit the native ADSR shared by both envelope pages. | D-118, ST-46, UC-07 | A | Draft | Juno envelope edits appear on both pages |
+| R-361 | While ENV shows on a Juno-106 track, when an envelope knob is turned, the companion app shall edit the native ADSR shared by the filter and amplifier. | D-118, ST-46, UC-07 | A | Draft | Juno edits its shared ADSR on one ENV page |
 | R-362 | While the selected Juno-106 voice is releasing, the firmware shall report its native envelope level. | D-118, ST-46, UC-07 | A | Draft | Juno reports its shared native envelope |
 | R-520 | While Sound Edit is open for a pitched track, when SAVE is pressed, the Companion app shall show the preset save options with Cancel selected. | D-119, UC-07 | A | Draft | Sound Edit opens the preset save panel |
 | R-521 | When a modified INIT sound is saved as a user preset, the Companion app shall restore the edited sound when its user preset is selected after restart. | D-119, D-150, UC-07 | A | Draft | An edited INIT patch can be saved as a user preset |
+| R-524 | When Init VA is selected from the INIT group, the companion app shall load the VA starting patch. | D-150, UC-07 | A | Draft | Init VA sounds from the INIT group |
+| R-525 | While a factory preset label is visible in the Sound Browser or Sound Edit, the companion app shall display it in title case with established acronyms capitalized. | ST-46, UC-07 | A | Draft | Factory preset labels use title case |
+| R-526 | While FILTER is open for a VA preset, when a filter knob is turned, the companion app shall edit that knob's native VA parameter. | ST-46, UC-07 | A | Draft | Init VA opens the native filter |
+| R-527 | While A.ENV or F.ENV is open for a VA preset, when a knob is turned, the companion app shall adjust the corresponding native envelope stage. | ST-46, UC-07 | A | Draft | Init VA has independent amplifier and filter envelopes |
 
 **The Sound Browser (ST-68)** (D-087; drafts for the owner, from the Sound Browser Lab approved on 2026-11-21.)
 
@@ -557,6 +575,9 @@ implement all sounds".)
 | R-304 | While ARP is on, the companion app shall play the notes held in the order K1 MODE sets, at K2 RATE, over K3 OCTAVES, with K4 GATE, in the rhythm SELECT chooses. | D-088, ST-77 | A | Approved (owner) | ARP plays the notes held up in 16ths, and latch keeps it going |
 | R-305 | While ARP is on the DRUMS track, the companion app shall repeat the sound held at K2 RATE with the velocity K1 RAMP sets and the pitch K3 PITCH sets. | D-088, ST-78 | A | Approved (owner) | ARP on the drums repeats a hat at the rate |
 | R-306 | While the ARP page shows, when SELECT turns, the companion app shall show the numbered list of rhythms, each drawn as its 16 steps with their accents, notes, ghosts and rests. | D-088, ST-77 | A | Approved (owner) | ARP plays the notes held up in 16ths, and latch keeps it going |
+| R-456 | When ARP is held for 500 ms, the companion app shall show the arpeggiator's settings. | D-141, ST-77 | A | Draft | ARP plays the notes held up in 16ths, and latch keeps it going |
+| R-457 | While ARP is on a melodic track, the companion app shall sound the notes its page plays only through the arpeggiator. | D-141, ST-77 | A | Draft | With ARP on, the page plays the notes and only the ARP sounds them |
+| R-523 | When a player records with ARP on, the companion app shall store the generated notes in the armed track. | D-141, ST-77 | A | Approved (owner) | ARP notes stay in the loop when ARP is turned off |
 
 **The song kept over power-off (ST-89)** (D-085; approved by the owner on 2026-11-19, where it lives on 2026-11-20 in Decision #115.)
 
@@ -615,6 +636,7 @@ implement all sounds".)
 | R-405 | When LFO is tapped on a drums track, the companion app shall show the TAKE and CHOP pages in turn. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-406 | While TAKE shows, the companion app shall draw the input's level with its peak and two marks, at -6 dBFS and -1 dBFS. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-407 | While TAKE shows with START on sound, when REC is tapped, the companion app shall start recording when the input passes -34 dBFS. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-462 | While TAKE shows, the companion app shall set the input's level with K1 and START with K2. | D-143, ST-99 | A | Approved (owner) | TAKE's knobs are the first two: K1 the input's level, K2 START |
 | R-408 | While a take records, when REC is tapped, the companion app shall stop recording. | D-121, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-409 | When a take reaches 9.6 s, the companion app shall stop recording. | D-121, D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-410 | If REC is tapped on TAKE while the SAMPLE kit has been played or chopped, then the companion app shall ask before replacing its take. | D-121, D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
@@ -623,6 +645,13 @@ implement all sounds".)
 | R-449 | When a take ends, the companion app shall set CHOP's SLICES to 1. | D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-450 | While the SAMPLE kit is the drums track's kit, the companion app shall play the take's slices on the keys from F3 up, in order. | D-132, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
 | R-451 | The companion app shall keep the SAMPLE kit's take and its slices over power-off. | D-132, ST-99 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-441 | When a take with one pitch is recorded, the companion app shall show its note and its cents from that note. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
+| R-442 | When a take of 1.5 s or more without one pitch is recorded, the companion app shall show its key when one of the 24 keys fits it. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
+| R-443 | When a take of 1.5 s or more without one pitch is recorded, the companion app shall show its tempo when one from 70 BPM to 180 BPM fits it. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
+| R-444 | While TAKE shows a key, when SELECT turns, the companion app shall ask to make it the song's key. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
+| R-445 | While EDIT SOUND shows a pitched sound, when K1 turns, the companion app shall tune it to the nearest note first and then a semitone a step. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
+| R-446 | While FIT is speed, when a slice is put on a key, the companion app shall tune that key so the take's tempo matches the song's. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
+| R-447 | While FIT is slices, when each slice is put on keys, the companion app shall offer to write the take's first bar as notes at the song's tempo. | D-121, ST-101 | A | Approved (owner) | A take shows its note, key and tempo, and fits the song |
 | R-412 | While CHOP shows, when K4 turns, the companion app shall cut the take into 1, 2, 4, 8 or 16 equal slices or at its hits. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
 | R-413 | While CHOP shows, when a key is played, the companion app shall play the slice whose number the key's position gives. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
 | R-414 | While CHOP shows, when SELECT turns, the companion app shall choose the next slice and play it. | D-121, ST-99 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
@@ -638,6 +667,19 @@ implement all sounds".)
 | R-425 | While EDIT TRIM shows a sample, the companion app shall set its start, end, reverse and gain with K1, K2, K3 and K4. | D-121, ST-99 | A | Approved (owner) | TRIM shortens a sample and makes it as loud as it goes |
 | R-426 | While EDIT TRIM shows a sample, the companion app shall limit its GAIN to the gain that brings its peak to 0 dBFS. | D-121, ST-99 | A | Approved (owner) | TRIM shortens a sample and makes it as loud as it goes |
 | R-427 | While a sample's take is gone, the companion app shall limit its START and END to the part kept. | D-121, ST-99 | A | Approved (owner) | TRIM shortens a sample and makes it as loud as it goes |
+| R-428 | When ENV is pressed on a drums track page, the companion app shall show NOTES for the key played last. | D-121, ST-100 | A | Approved (owner) | ENV plays a pad on 16 levels, or as notes in the song's scale |
+| R-429 | While NOTES or CHORDS shows, when ENV is pressed, the companion app shall show the other of the two. | D-121, ST-100 | A | Approved (owner) | ENV plays a pad on 16 levels, or as notes in the song's scale |
+| R-430 | While NOTES shows 16 LEVELS on velocity, the companion app shall play the key's sound on the 16 white keys from 6 % to 100 % of its level. | D-121, ST-100 | A | Approved (owner) | ENV plays a pad on 16 levels, or as notes in the song's scale |
+| R-431 | While NOTES shows 16 LEVELS on tune, the companion app shall play the key's sound on the 16 white keys from 7 semitones down to 8 semitones up. | D-121, ST-100 | A | Approved (owner) | ENV plays a pad on 16 levels, or as notes in the song's scale |
+| R-432 | While NOTES shows FREE or KEY, the companion app shall play the key's sound at each key's own note. | D-121, ST-100 | A | Approved (owner) | ENV plays a pad on 16 levels, or as notes in the song's scale |
+| R-433 | While NOTES shows KEY, the companion app shall light the keys of the song's scale and its tonic in full. | D-121, ST-100 | A | Approved (owner) | ENV plays a pad on 16 levels, or as notes in the song's scale |
+| R-434 | While NOTES shows WHITES, the companion app shall play the song's scale on the white keys from its tonic. | D-121, ST-100 | A | Approved (owner) | ENV plays a pad on 16 levels, or as notes in the song's scale |
+| R-435 | While CHORDS shows, when a white key is played, the companion app shall play the song key's chord on that key's letter with the key's sound. | D-121, ST-100 | A | Approved (owner) | ENV CHORDS plays the key's chords with a pad, as the CHORDS track's pads |
+| R-436 | While CHORDS shows and a black key is held, the companion app shall add that black key's colour to the chords played. | D-121, ST-100 | A | Approved (owner) | ENV CHORDS plays the key's chords with a pad, as the CHORDS track's pads |
+| R-437 | While CHORDS shows, when F5 is played, the companion app shall play the progression's next chord. | D-121, ST-100 | A | Approved (owner) | ENV CHORDS plays the key's chords with a pad, as the CHORDS track's pads |
+| R-438 | While CHORDS shows, when G5 is played, the companion app shall play the last chord again. | D-121, ST-100 | A | Approved (owner) | ENV CHORDS plays the key's chords with a pad, as the CHORDS track's pads |
+| R-439 | While CHORDS shows, when F#5 is played, the companion app shall keep the colour held on the chords played. | D-121, ST-100 | A | Approved (owner) | ENV CHORDS plays the key's chords with a pad, as the CHORDS track's pads |
+| R-440 | While REC records on NOTES or CHORDS, the companion app shall record each note on the drums track with its pitch. | D-121, ST-100 | A | Approved (owner) | ENV CHORDS plays the key's chords with a pad, as the CHORDS track's pads |
 | R-452 | When SAVE is held on an EDIT page of a drums track, the companion app shall show MY KIT 1 and 2 to save the kit to. | D-132, replaces R-388, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
 | R-453 | The companion app shall keep MY KIT 1 and 2 over power-off. | D-132, replaces R-390, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
 | R-454 | When PRESETS turns on a drums track's PLAY page, the companion app shall step through the built-in kits, then MY KIT 1, MY KIT 2 and SAMPLE. | D-132, replaces R-391, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |

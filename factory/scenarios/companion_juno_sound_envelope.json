@@ -1,9 +1,9 @@
 {
-  "scenario": "Juno envelope edits appear on both pages",
-  "name": "companion, ST-46: the two Juno envelope pages share the native ADSR",
+  "scenario": "Juno edits its shared ADSR on one ENV page",
+  "name": "companion, ST-46: Juno returns to its shared ENV page with the edited release",
   "app": "companion",
   "ms": 8800,
-  "keys": "1000:e6:+1,1600:e6:+2,2200:e2:+1,4650:ENV,4720:ENV^,5180:e5:+24,5750:ENV,5820:ENV^,6300:C5@100,6900:C5^,7900:HOME,7970:HOME^",
+  "keys": "1000:e6:+1,1600:e6:+2,2200:e2:+1,4650:ENV,4720:ENV^,5180:e5:+24,5630:e0:+1,5750:ENV,5820:ENV^,6300:C5@100,6900:C5^,7900:HOME,7970:HOME^",
   "checks": [
     {"type": "screen", "at": 4900},
     {"type": "screen", "at": 5550},

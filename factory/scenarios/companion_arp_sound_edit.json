@@ -1,0 +1,34 @@
+{
+  "scenario": "With ARP on, the page plays the notes and only the ARP sounds them",
+  "name": "companion, ARP on the CHORDS track's Pads page, then Sound Edit open (EDIT, as the owner did for glide) (D-141): C4 held still gives the ARP's single notes (C, E, G in 16ths), not the chord as well",
+  "app": "companion",
+  "ms": 3200,
+  "keys": "900:e2:+3,1200:ARP,1250:ARP^,1350:EDIT,1420:EDIT^,1700:C4@100,2800:C4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600
+    },
+    {
+      "type": "pitch",
+      "from": 1730,
+      "to": 1840,
+      "note": "C4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 1900,
+      "to": 2000,
+      "note": "E4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 2065,
+      "to": 2165,
+      "note": "G4",
+      "cents": 30
+    }
+  ]
+}

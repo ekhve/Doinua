@@ -1,0 +1,49 @@
+{
+  "scenario": "ARP notes stay in the loop when ARP is turned off",
+  "name": "Companion: leave ARP settings, record a 16th-note arpeggio, switch ARP off and overdub D4 on the same track",
+  "app": "companion",
+  "ms": 7350,
+  "lcd_timed": true,
+  "keys": "900:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:GLO,1150:GLO^,1200:ARP,1760:ARP^,1800:HOME,1870:HOME^,1900:REC,1950:REC^,2000:PLAY,2050:PLAY^,2175:C4@100,2175:E4@100,2175:G4@100,2990:C4^,2990:E4^,2990:G4^,3100:ARP,3150:ARP^,3500:D4@100,3700:D4^,4050:REC,4100:REC^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2250
+    },
+    {
+      "type": "pitch",
+      "from": 4870,
+      "to": 4930,
+      "note": "C4",
+      "cents": 35
+    },
+    {
+      "type": "pitch",
+      "from": 5040,
+      "to": 5100,
+      "note": "E4",
+      "cents": 35
+    },
+    {
+      "type": "pitch",
+      "from": 5205,
+      "to": 5265,
+      "note": "G4",
+      "cents": 35
+    },
+    {
+      "type": "pitch",
+      "from": 6210,
+      "to": 6260,
+      "note": "D4",
+      "cents": 35
+    },
+    {
+      "type": "pitch",
+      "from": 6280,
+      "to": 6320,
+      "note": "D4",
+      "cents": 35
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "scenario": "Holding REC opens the track's REC layer",
+  "name": "companion, the REC layer over the CHORDS track's Pads page (HELP Pads): nothing of the page shows through it down to the keyboard (the owner's photo, 2026-11-29)",
+  "app": "companion",
+  "ms": 2600,
+  "keys": "900:e2:+3,1300:REC,1900:REC^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1200
+    },
+    {
+      "type": "screen",
+      "at": 2200
+    }
+  ]
+}

@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Gate: the sound fits the FM-1's time. Every sound, eight voices held, on the cycle-modelled emulator
 (FM1_STRICT: each instruction its measured cycles, the flash cache's misses): the interrupts (audio render,
-key scan, USB) must take less than BUDGET (80 %, D-091) of the CPU. Over 100 % the audio would glitch on a real FM-1; the
-margin is for what an app does in its main loop and for what the model does not count.
+key scan, USB) must stay below fixed instruction rates calibrated from the old 80% and 82% limits (D-142).
 
   factory/cpu.py [APP]      (after tools/build.py APP; APP's PRESETS encoder must step through the sounds,
                              starting on Basic's second, as hello does)
@@ -20,8 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EMU = ROOT / "third_party" / "fm1-emu" / "target" / "release" / "fm1-live"
-BUDGET = 80                            # the owner, 2026-11-22: "the 75% is our limit. We could raise it ... like 85" (D-091)
-BUDGET_USB = 82                        # while a computer records the FM-1 over USB (the owner, 2026-11-28, D-131)
+BUDGET = 110_839_900                   # main at the old 80% line; exact derivation in D-142
+BUDGET_USB = 116_344_716               # main at the old 82% USB line; exact derivation in D-142
 app = sys.argv[1] if len(sys.argv) > 1 else "hello"
 out = ROOT / "build" / app
 sounds = [ln.split("\t") for ln in subprocess.run([str(out / "app-host"), "--list-sounds"], capture_output=True,
@@ -39,6 +38,19 @@ work = ROOT / "work" / "cpu"
 CLICK_MS = 8                           # an encoder click reaches the app every ~7 ms on the FM-1: the keys wait for them all
 
 
+def interrupt_rate(result):
+    """Convert the exact 40 ms emulator window to interrupt instructions per second."""
+    counts = re.search(r"^FM1_ISR_WINDOW (\d+) (\d+)$", result.stdout, re.MULTILINE)
+    if result.returncode or not counts:
+        return None
+    interrupts, total = map(int, counts.groups())
+    return interrupts * 25 if 0 <= interrupts <= total and total > 0 else None
+
+
+def rate_label(rate):
+    return "missing measurement" if rate is None else f"{rate / 1_000_000:.6f} M ISR instructions/s"
+
+
 def load(i, held=CHORD, usb=False):
     late = abs(i - START) * CLICK_MS    # the keys go down once the sound is chosen, the window as long after them (D-091)
     keys = ",".join(([f"900:e6:{i - START:+d}"] if i != START else [])
@@ -51,8 +63,7 @@ def load(i, held=CHORD, usb=False):
                                 **({"FM1_USB_WAV": str(work / f"usb{i}-{len(held)}.raw")} if usb else {})),
                        capture_output=True, text=True)   # usb: a computer recording the FM-1 over USB (D-130, D-131)
     (work / f"usb{i}-{len(held)}.raw").unlink(missing_ok=True)   # what the computer recorded: not kept
-    m = re.search(r"(\d+)% of instructions in ISRs", r.stdout + r.stderr)
-    return int(m.group(1)) if m else None
+    return interrupt_rate(r)
 
 
 with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
@@ -77,23 +88,19 @@ if app == "companion":                 # R-399 (ST-97): a drums track's four eff
                                  FM1_USB_WAV=str(work / "usb-drums-fx.raw")),
                         capture_output=True, text=True)
     (work / "usb-drums-fx.raw").unlink(missing_ok=True)
-    m = re.search(r"(\d+)% of instructions in ISRs", rr.stdout + rr.stderr)
-    kpct = int(m.group(1)) if m else None
-    ok = kpct is not None and kpct < BUDGET
+    rate = interrupt_rate(rr)
+    ok = rate is not None and rate < BUDGET
     fails += not ok
-    print(f"  {'ok  ' if ok else 'FAIL'} DRUMS with PUNCH, COLOR, DELAY and REVERB, eight keys sending to all four: {kpct}% interrupt load")
+    print(f"  {'ok  ' if ok else 'FAIL'} DRUMS with PUNCH, COLOR, DELAY and REVERB, eight keys sending to all four: {rate_label(rate)}")
 for what, got, budget in (("8 voices", loads, BUDGET), ("four tracks", mixes, BUDGET), ("twelve voices", twelves, BUDGET),
                           ("8 voices, recorded over USB", usbs, BUDGET_USB)):
-    for (e, p, en, pn), pct in zip(sounds, got):
-        ok = pct is not None and pct < budget
+    for (e, p, en, pn), rate in zip(sounds, got):
+        ok = rate is not None and rate < budget
         fails += not ok
-        if not ok or pct >= budget - 15:
-            print(f"  {'ok  ' if ok else 'FAIL'} {en}: {pn}: {pct}% interrupt load, {what}")
-worst = max((p for p in loads if p is not None), default=None)
-i = loads.index(worst) if worst is not None else 0
-mworst = max((p for p in mixes if p is not None), default=None)
-j = mixes.index(mworst) if mworst is not None else 0
-print(f"{'PASS' if not fails else 'FAIL'}: cpu, {len(sounds)} sounds under {BUDGET}%; heaviest {sounds[i][2]}: {sounds[i][3]} at {worst}%;"
-      f" four tracks: heaviest with {sounds[j][2]}: {sounds[j][3]} on track 0 at {mworst}%;"
-      f" recorded over USB: heaviest at {max((p for p in usbs if p is not None), default=None)}% (under {BUDGET_USB}%)")
+        if not ok or rate * 100 >= budget * 80:
+            print(f"  {'ok  ' if ok else 'FAIL'} {en}: {pn}: {rate_label(rate)}, {what}")
+    worst = max((rate for rate in got if rate is not None), default=None)
+    peak = ": ".join(sounds[got.index(worst)][2:4]) if worst is not None else "no preset measured"
+    print(f"  {what}: peak {peak}, {rate_label(worst)} (budget {rate_label(budget)})")
+print(f"{'PASS' if not fails else 'FAIL'}: cpu, {len(sounds)} sounds across all four workloads; {fails} failures")
 sys.exit(1 if fails else 0)

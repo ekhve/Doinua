@@ -18,8 +18,8 @@ which one could come next, and how to give them colour.
 |---|---|
 | **ALGORITHM** | Picks the track: CHORDS, BASS, MELODY, DRUMS. The track's name is at the top left, in its colour |
 | **SCL** | The track's pages, in turn: **PLAY** (you play, the FM-1 helps), **IDEAS** (it suggests), **AUTO** (one finger does more). Its light is on away from PLAY |
-| **PLAY** | Plays the song, looping; again stops it. Its light is on while it plays |
-| **REC (tap)** | Arms the track for recording: its light breathes, and is full while the song plays and records. Again: stops recording. While stopped with a COUNT-IN, it counts in and records at once |
+| **PLAY** | Starts or stops playback. On track and step pages, PLAY counts in if REC is armed and COUNT-IN is on. Press PLAY again to cancel the count-in |
+| **REC (tap)** | Arms or disarms recording without starting playback. Its light breathes when armed and stays on while recording. In STEPS, arming also enables editing at the cursor |
 | **REC (hold)** | The track's **REC layer**: GRID, FEEL, CLICK, COUNT-IN, and clearing the track (section 2.2) |
 | **EDIT + key** | Erases that key's notes of the track as the song plays past them (section 2.2) |
 | **SAVE (hold)** | Undoes the last recording, erase or clear (section 2.2). Tapped, it shows HOLD and undoes nothing |
@@ -39,7 +39,7 @@ when it is switched off.
 | Page | Knobs |
 |---|---|
 | **TRACKS** | K1 to K4: each track's template, **CHORDS**, **BASS**, **MELODY** or **DRUMS**. Two tracks may share one (MELODY 1, MELODY 2). A track that has notes asks first: SAVE changes it, any other button keeps it; the notes stay. The help on every track listens to the other tracks' notes, whatever their template. At the bottom: the voices in use (up to 12) and the CPU they take |
-| **CLICK** | K1 **CLICK**: Off, **Rec** (only while REC is on), **On** (always while the song plays). K2 **LEVEL** 1–10 (turning it plays a click). K3 **COUNT-IN**: Off, 1 or 2 bars: REC while stopped first counts a bar of clicks (the beats left show big and red, PLAY breathes), then the song starts and records; with REC already on, PLAY does the same. PLAY during the count-in stops it. The click is never recorded |
+| **CLICK** | K1 **CLICK**: Off, **Rec** (only while REC is on), **On** (always while the song plays). Fresh settings start at On. Changes made here or in the REC layer are kept after power-off. K2 **LEVEL** 1–10 (turning it plays a click). K3 **COUNT-IN**: Off, 1 or 2 bars: On track and step pages, arm REC, then press PLAY to count in and record. The beats left show in red and PLAY breathes. PLAY with REC off starts immediately. PLAY during the count-in cancels it. The click is never recorded |
 | **MIDI** | K1 **TRACK**, K2 its **CHANNEL** (1–16; the list shows all four). K3 **IN**: **Channels** (each channel plays its track), **This track** (every channel plays the track on screen), **Follow** (each channel plays its track, and the screen goes to it). K4 **WAKE**: Panel (only a key or a knob wakes the screen) or +MIDI (a MIDI note too). What you play goes out on these channels |
 | **SYSTEM** | K1 **SCREEN OFF**: Never, 1, 5, 15, 30 or 60 minutes with nothing played, then the screen goes dark; the sound, the song, MIDI and the lights go on. The key, button or knob that wakes it does nothing else; a MIDI note that wakes it plays. K2 **TUNE**: −50 to +50 cents (A4 between 427 and 453 Hz); the drums do not change. K3 **EXPLAIN**: On (turning a knob shows, for under two seconds, what its new value does) or Off (as it starts) |
 | **USB** | **USB AUDIO**: the FM-1 is a sound card for a phone, an MPC or a computer, both ways, over its USB cable (16-bit stereo, 44.1 kHz; no driver needed). **OUT**: what you hear goes to the phone, to record it. **K2 MONITOR**: when you hear what the phone plays into the FM-1: **off**, **sampling** (only on the sampler's TAKE and CHOP pages), **on** (always: play along). **K3 IN LEVEL** −12 to +24 dB. The page says whether a phone or computer has the FM-1's audio open. |
@@ -66,7 +66,7 @@ The FM-1 starts on **CHORDS · PLAY** (section 3): play some notes and it names 
 
 GRID decides where what you play lands as you record it; FEEL decides how it plays back. Track by track.
 
-**Hold REC** (half a second): the REC layer opens over the page. **REC** again closes it.
+**Hold REC** (half a second): the REC layer covers the screen with its own **REC** top line. **REC** again closes it.
 
 | On the layer | Does |
 |---|---|
@@ -74,7 +74,7 @@ GRID decides where what you play lands as you record it; FEEL decides how it pla
 | **K2 FEEL** | How the track plays back, from where each note was recorded: **Straight**, **Swing 55**, **Swing 62**, **MPC 66** (the off-sixteenths late), **Dilla** (kick swung hard, snare late, hats loose), **Laid back**, **Pushed**, **Dembow**, **Shatta**, **Drunk**. On a drums track each drum keeps its own part of the feel (C kick, D and E snare, F to B hats) |
 | **K3 CLICK** | Off, **rec** (while recording), **on** (always) |
 | **K4 COUNT-IN** | Off, 1 or 2 bars |
-| **OCT+** | Clear this track: it asks first. **OCT+** again clears it; any other button keeps it |
+| **OCT+ (hold)** | Clear this track. A tap does nothing; hold for half a second. Hold **SAVE** afterwards if you need to undo it |
 
 **Erase**: with **REC on** and the song playing, hold **EDIT** and the key whose notes you want gone: each of that
 note's notes on this track (in any octave) is erased just before it would sound. Let go when they are gone. With REC
@@ -398,6 +398,7 @@ snares and claps, teal hats and shakers, purple toms and percussion). OCT− and
 | **K3 GRID**, **K4 FEEL** | The track's, as on the REC layer (section 2.2) |
 | **FX** | The kit's effects, a page a tap: **PUNCH** (K1 COMP, a compressor: tighter, louder; K2 SPEED fast, medium, slow; K3 CLIP, rounds the peaks; K4 SHAPE soft or hard), **COLOR** (K1 TAPE, K2 LOFI, K3 DRIVE, K4 CRUSH: they add up), **SPACE** (K1 DELAY 1/16 to 1/4 dotted at the song's tempo, K2 FEEDBACK, K3 REVERB room, plate, hall, spring, K4 SIZE; the song's delay and reverb, shared with the other tracks). Each runs once for the whole kit; each key decides how much it sends (EDIT, PAD FX). HOME: back |
 | **EDIT** | Builds the kit, a page a tap: **KIT** (PRESETS gives the key played last the next sound of any kit, K3 the next kit; K1 LEVEL, K2 VELOCITY: fixed to 10), **SOUND** (K1 TUNE, a pitched sound names its note; K2 ATTACK, K3 HOLD in ms then *full* or *key* (as long as the key is held), K4 DECAY; SELECT its mute group: keys of one group stop each other, the hats at first), **TRIM** (your samples: K1 START and K2 END of the part it plays, K3 REVERSE, K4 GAIN up to MAX, where its loudest point is full scale), **PAD FX** (the key's sends: K1 PUNCH, K2 COLOR, K3 DELAY, K4 REVERB; 10, 10, 0, 0 at first, so a new kick and snare go through PUNCH and COLOR, and you take the hats out of COLOR; an effect that is off on FX shows *off*). A new sound on a key starts from its defaults; turning a knob plays nothing. HOME: back. The ARP repeats a held drum (hi-hat rolls) |
+| **ENV** | One key across the keyboard (the key played last): **NOTES**: K1 **16 LEVELS** (the white keys play it soft to loud, or with K2 a semitone a key), **FREE** (each key its own note), **KEY** (the song's scale lit, its tonic full), **WHITES** (the scale on the white keys); K2 the song's key, K3 the scale, K4 the note the sound makes (found by itself in a sample). **ENV** again: **CHORDS**: the white keys play the key's chords (C is I), hold a black key for a colour, F5 the next chord, G5 again, F#5 LOCK; K1 triads, 7ths or power, K2 the progression, K3 the voicing, K4 major or minor. REC keeps every note with its pitch. HOME: back |
 
 Once a beat is recorded, PLAY draws its bar: a row for each key you recorded, in the order you first recorded them,
 sharing the height; each hit where it plays, taller the harder you hit, with a line back to where you recorded it, so
@@ -415,7 +416,7 @@ is off.
 
 | Page | Does |
 |---|---|
-| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: with **K3 START on sound** it starts on the first sound (else at once); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K2** the input's level. After a take the **SAMPLE kit** has the whole take on **F3**. A new take over one you have played or chopped asks first (REC: yes) |
+| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: with **K2 START on sound** it starts on the first sound (else at once); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K1** the input's level. After a take the **SAMPLE kit** has the whole take on **F3**. Under the meter TAKE says what it found: a single sound's **note** and its cents (NOTE A3 +1c), or, for a loop of 1.5 s or more, its **key** and its **tempo** (KEY A minor, 95 BPM), or "no clear note or key". With a key shown, **SELECT** asks to make it the song's key (**PLAY**: yes, **HOME**: no). A new take over one you have played or chopped asks first (REC: yes) |
 | **CHOP** (LFO again) | **K4 SLICES**: 1 (the whole take), 2, 4, 8 or 16 equal slices, or **hits** (a slice at each hit). The keys from F3 up play the slices. **SELECT** the next slice; **K1** and **K2** its start and end; **K3** zoom. **OCT+** splits the slice you played where it is playing; **OCT-** joins it to the one before |
 | **Put** (REC on CHOP) | **K1** MY KIT 1 or 2, **K4 PUT** one or each. Press a key: it shows which (nothing plays); press it again: the slice is copied onto that key of that MY KIT (with PUT each: every slice, from that key up). A MY KIT holds 7 s of sound; past that it says it is full |
 
@@ -498,7 +499,8 @@ A note played just before the loop's end (under half a 16th) lands on the first 
 ## 9c. The sequencer: STEPS
 
 **SEQ** again from SEQUENCE: one bar of the track, its four beats numbered, the cursor's beat split by the GRID. The keys
-always sound; with **REC** on, each key writes its note at the cursor.
+always sound. With **REC** on, keys write at the cursor while stopped and record in time during playback. A count-in
+allows you to hear the keys before recording starts.
 
 | Control | Does |
 |---|---|
@@ -517,16 +519,20 @@ Bass, MELODY on Lead). PRESETS goes through the sounds one at a time, and on int
 While the list shows, **K1** jumps a whole group (K1 GROUP), back to the sound you were on in it. Play the keys to hear a
 sound: the list stays open while a key is held, and closes by itself 2 seconds after you stop turning or playing (or
 press HOME). The list holds the sounds you picked in the audition, as their engines arrive: now FMini's 66, the Juno-106's 28
-(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine CoralFlower VA sounds and five of ours. The DRUMS track's PRESETS still chooses its kit.
+(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine VA sounds and five of ours. The DRUMS track's PRESETS still chooses its kit.
+
+The browser shows group names in uppercase and factory preset names in title case. Acronyms such as VA, FM and ARP
+stay uppercase. USER names appear as saved.
+Save As starts with the displayed name, including its capitalization. The name editor supports uppercase and lowercase letters.
 
 **Clean Punch**, at the end of Bass, is an original dry mono preset with a sine sub and a short glide between
 overlapping notes.
 
 ### Starting a sound from scratch
 
-Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini** or
-**Init Juno**, then press **HOME** to close the browser and **EDIT** to shape the sound. Each starts with a
-single saw oscillator and an open filter. The available controls follow the engine. Reselect the INIT sound
+Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini**,
+**Init Juno**, **Init Basic**, or **Init VA**, then press **HOME** to close the browser and **EDIT** to shape the sound.
+Mini, Juno, and VA start with a single saw and an open filter. Basic starts with a sine. The available controls follow the engine. Reselect the INIT sound
 after switching to another sound to get its initial settings back.
 
 ### Saving an edited preset
@@ -548,19 +554,23 @@ PERFORM and press **HOME** to return to playing. On PERFORM, **SELECT** changes 
 its two controls. For WOBBLE, **K3** sets the cutoff sweep speed and **K4** sets its depth. Turn depth to zero to
 bypass the sweep. The sweep is temporary and applies to the selected track.
 
-On FMini and Juno-106 sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
+On FMini, Juno-106 and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
 its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
 
-Tap **EDIT** to open OSC, then tap **EDIT** again or turn **SELECT** to reach FILTER. Hold **EDIT** and release to
-return to OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
+Tap **EDIT** to open the first page available for the selected sound. Tap **EDIT** again or turn **SELECT** to
+move through its available pages. Hold **EDIT** and release to return to the first one. Basic Piano opens VOICE,
+Juno-106 and VA open FILTER, and FMini opens OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
 balance. On FILTER they change cutoff, resonance, envelope amount and key tracking. The cutoff and resonance
 also appear on PERFORM FILTER. **HOME** returns to playing.
-FILTER draws the selected FMini or Juno-106 track's live spectrum before the shared delay and reverb.
+FILTER draws the selected FMini, Juno-106 or VA track's live spectrum before the shared delay and reverb. VA's
+envelope amount is bipolar. Zero leaves the cutoff unaffected by the filter envelope, and negative values invert its direction.
 
 Press **ENV** for F.ENV and again for A.ENV. The four knobs change attack, decay, sustain and release. An FMini
 preset's release follows its decay until you turn RELEASE. On that envelope, release then has its own time.
-Juno-106 shows **SHARED ADSR** on both pages. Changes on either page appear on the other. The preset's VCA
+On a Juno-106 sound, **ENV** opens one **SHARED ADSR** page for the filter and amplifier. The preset's VCA
 mode determines whether the amp follows this envelope or the key gate.
+VA has separate **F.ENV** and **A.ENV** pages for its filter and amplifier contours. The four knobs edit ADSR
+without changing the original preset's hold stage.
 
 On VOICE, choose POLY, MONO or LEGATO, then set the glide time, when it slides, and the pitch-bend range. Bend defaults
 to two semitones. Changing the mode releases the track's currently sounding notes. VOICE is available for Basic, the
@@ -584,8 +594,9 @@ notes in use and how busy the processor is.
 
 ## 9c3. ARP on every track
 
-Tap **ARP** to turn the track's arpeggiator on (tap again: off). Tap it **twice** quickly for **latch**: the notes keep
-playing after you let go, until you hold new ones. While ARP is on, the keys feed it and the ARP page shows:
+Tap **ARP** to turn the track's arpeggiator on (tap again: off); the page you are on stays, and what it plays (keys,
+pads, chords) is sounded only by the ARP. **Hold ARP** to open its settings; there, tap **ARP twice** quickly for **latch**
+(the notes keep playing after you let go, until you hold new ones). **HOME** returns to the track page with ARP still on (D-141). The settings:
 
 | Control | What it does |
 |---|---|
@@ -596,7 +607,9 @@ playing after you let go, until you hold new ones. While ARP is on, the keys fee
 | **SELECT** | the rhythm: straight, or one of 21 with rests and accents (reggaeton, clave, trap roll …) |
 
 On **CHORDS** each key arpeggiates its chord. On **DRUMS** ARP is note repeat: hold a sound and it repeats at RATE; K1
-RAMP makes it grow or fade, K3 PITCH makes it rise or fall. REC records what ARP plays.
+RAMP makes it grow or fade, K3 PITCH makes it rise or fall. **REC** stores the individual notes or hits ARP generates.
+On playback, the track plays those notes through its current FX. Tap **ARP** on the track page to switch it off and
+record extra notes on the same track. The notes from the arpeggio stay in the loop.
 
 Selecting an FMini patch with a factory arpeggio turns on the track's ARP with its factory settings. It follows the
 song's tempo and keeps the preset's octave span, gate, swing and note order, including repeat and up + oct where used.
