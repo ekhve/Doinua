@@ -525,6 +525,9 @@ The browser shows group names in uppercase and factory preset names in title cas
 stay uppercase. USER names appear as saved.
 Save As starts with the displayed name, including its capitalization. The name editor supports uppercase and lowercase letters.
 
+**Clean Punch**, at the end of Bass, is an original dry mono preset with a sine sub and a short glide between
+overlapping notes.
+
 ### Starting a sound from scratch
 
 Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini**,
