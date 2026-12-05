@@ -982,7 +982,7 @@ void app_init(void)
 
 static void guided_home_tap(void);
 static int guided_event(const kit_event_t *e);
-static int mix_open;                            /* MIX shows (mixer.c, ST-112) */
+static int mix_open;                            /* MIX shows (mixer.c, ST-102) */
 static void mix_show(int from_track);
 static void mix_hide(void);
 static void mix_apply(void);
@@ -1011,7 +1011,7 @@ static void home_tap(void)
         picker = confirm = 0;
         song_page = 0;
         mix_hide();
-        mix_apply();                            /* only the producer mode has a mix (ST-112) */
+        mix_apply();                            /* only the producer mode has a mix (ST-102) */
     } else if (picker) {
         if (pick == mode) picker = 0;
         else confirm = 1;
@@ -1127,7 +1127,7 @@ static int mode_event(const kit_event_t *e)
         dirty = 1;
         return 1;
     }
-    if (mix_open && !help) return mix_event(e); /* MIX: its knobs and keys, the rest to the track (ST-112) */
+    if (mix_open && !help) return mix_event(e); /* MIX: its knobs and keys, the rest to the track (ST-102) */
     return 0;
 }
 
@@ -2448,7 +2448,7 @@ static void keyboard_lights(void)
 #include "soundedit.c"
 
 #include "help.h"
-#include "mixer.c"                              /* MIX (ST-112) */
+#include "mixer.c"                              /* MIX (ST-102) */
 
 static int help_id(void)                        /* the screen on show, as app_frame draws it */
 {
@@ -2629,7 +2629,7 @@ void app_frame(uint32_t now_ms)
         else if (help) draw_help();
         else if (song_page && song_sub != SUB_SONG) draw_sub();
         else if (song_page) draw_song();
-        else if (mix_open && mode == MODE_PRODUCER) mix_draw();   /* ST-112 */
+        else if (mix_open && mode == MODE_PRODUCER) mix_draw();   /* ST-102 */
         else if (sq_view == SQV_SONG && mode == MODE_PRODUCER) sq_draw();
         else if (sq_view == SQV_SEQ && mode == MODE_PRODUCER) sq_seq_draw();
         else if (sq_view == SQV_STEPS && mode == MODE_PRODUCER) st_draw();

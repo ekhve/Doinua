@@ -1765,7 +1765,7 @@ Feature: User preset saving (D-119)
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
 
-Feature: The mixer (ST-112, D-182..D-187, from the Mixer Lab v5; Draft until the owner approves)
+Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; Draft until the owner approves)
 
   @D-182 @UC-23 @auto
   Scenario: GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track

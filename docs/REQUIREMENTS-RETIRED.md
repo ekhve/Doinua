@@ -74,7 +74,7 @@ Retired on 2026-11-28 by the owner (D-132, #35): two MY KITs and a SAMPLE kit fo
 | R-390 | The companion app shall keep MY KIT 1, 2 and 3 over power-off. | D-121, ST-96 | A | Retired (D-132) | A kit is saved as MY KIT 1, 2 or 3 and kept |
 | R-391 | When PRESETS turns on a drums track's PLAY page, the companion app shall step through the built-in kits and then MY KIT 1, 2 and 3. | D-121, replaces R-126, ST-96 | A | Retired (D-132) | A kit is saved as MY KIT 1, 2 or 3 and kept |
 
-## GLO opens the song page (D-038), retired by ST-112
+## GLO opens the song page (D-038), retired by ST-102
 
 Retired by the owner's decision on the mixer (D-182, #85): GLO on a track's page opens MIX, and the song page is the next
 GLO (R-464..R-467). The owner: "I don't change the tempo so often, so 2 glb clicks is no issue."

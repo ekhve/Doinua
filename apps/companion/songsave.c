@@ -89,7 +89,7 @@ static int sg_build(void)                       /* the song into sg_buf; its len
     {
         mix_rec_t m;
         mix_record(&m);
-        sg_raw(SG_MIX, &m, (int)sizeof m);      /* MIX: volumes, sends, CUSTOM; no mutes or solos (ST-112, R-490) */
+        sg_raw(SG_MIX, &m, (int)sizeof m);      /* MIX: volumes, sends, CUSTOM; no mutes or solos (ST-102, R-490) */
     }
     return sg_over ? 0 : (int)(sg_p - sg_buf);
 }

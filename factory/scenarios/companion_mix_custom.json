@@ -1,6 +1,6 @@
 {
   "scenario": "In CUSTOM, EDIT held with a knob chooses its parameter and ALGORITHM its track",
-  "name": "companion (ST-112): MIX, SCL twice: CUSTOM; EDIT held, K2 one click right: DELAY becomes CHORUS, ALGORITHM right: MELODY becomes DRUMS; EDIT let go, K2 +4: DRUMS' chorus 20 % up",
+  "name": "companion (ST-102): MIX, SCL twice: CUSTOM; EDIT held, K2 one click right: DELAY becomes CHORUS, ALGORITHM right: MELODY becomes DRUMS; EDIT let go, K2 +4: DRUMS' chorus 20 % up",
   "app": "companion",
   "ms": 2000,
   "keys": "900:GLO,950:GLO^,1000:SCL,1050:SCL^,1100:SCL,1150:SCL^,1200:EDIT,1300:e3:+1,1400:e1:+1,1600:EDIT^,1700:e3:+4",

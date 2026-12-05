@@ -1,6 +1,6 @@
 {
   "scenario": "On the mixer keys only the eight mixer keys are lit, ON or DIM",
-  "name": "companion (ST-112): MIX; F3 tapped mutes CHORDS and E4 tapped solos MELODY: F3 DIM, G3 A3 B3 ON, C4 D4 F4 DIM, E4 ON, the 19 other keys off",
+  "name": "companion (ST-102): MIX; F3 tapped mutes CHORDS and E4 tapped solos MELODY: F3 DIM, G3 A3 B3 ON, C4 D4 F4 DIM, E4 ON, the 19 other keys off",
   "app": "companion",
   "ms": 1800,
   "keys": "900:GLO,950:GLO^,1000:F3@100,1050:F3^,1100:E4@100,1150:E4^",

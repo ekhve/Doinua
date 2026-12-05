@@ -1,6 +1,6 @@
 {
   "scenario": "SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view",
-  "name": "companion (ST-112): MIX; K1 -3 dB on CHORDS (TRACK); SCL: VOLUMES, K2 -5 dB on BASS; SCL: CUSTOM, K3 +2 dB on DRUMS (its default); SCL: TRACK again, ALGORITHM picks BASS",
+  "name": "companion (ST-102): MIX; K1 -3 dB on CHORDS (TRACK); SCL: VOLUMES, K2 -5 dB on BASS; SCL: CUSTOM, K3 +2 dB on DRUMS (its default); SCL: TRACK again, ALGORITHM picks BASS",
   "app": "companion",
   "ms": 2200,
   "keys": "900:GLO,950:GLO^,1000:e2:-3,1200:SCL,1250:SCL^,1300:e3:-5,1500:SCL,1550:SCL^,1600:e4:+2,1800:SCL,1850:SCL^,1900:e1:+1",

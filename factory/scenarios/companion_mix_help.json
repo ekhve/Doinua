@@ -1,6 +1,6 @@
 {
   "scenario": "GLO held on MIX shows its help with the eight mixer keys",
-  "name": "companion (ST-112): MIX, then GLO held: the mixer's help with the eight keys drawn, the mixer keys still lit; let go: MIX again",
+  "name": "companion (ST-102): MIX, then GLO held: the mixer's help with the eight keys drawn, the mixer keys still lit; let go: MIX again",
   "app": "companion",
   "ms": 2200,
   "keys": "900:GLO,950:GLO^,1100:GLO,1900:GLO^",

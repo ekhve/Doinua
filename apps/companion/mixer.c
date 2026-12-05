@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * MIX (ST-112, UC-23, D-182..D-187; the lab: docs/labs/mixer-lab.html, v5). GLO from a track opens it, GLO again shows
+ * MIX (ST-102, UC-23, D-182..D-187; the lab: docs/labs/mixer-lab.html, v5). GLO from a track opens it, GLO again shows
  * the song page and GLO there comes back; HOME goes to the track's page. Three views on SCL: TRACK (ALGORITHM picks the
  * track; K1 VOLUME, K2 REVERB, K3 DELAY, K4 DRIVE), VOLUMES (the four tracks' volumes) and CUSTOM (each knob any track
  * and any parameter: EDIT held + the knob chooses the parameter, + ALGORITHM that knob's track). SELECT gives the keys

@@ -213,7 +213,7 @@ chords with her piano, a black key held adds a 7th, F5 plays the progression's n
 melody over them on the drum track, with HOLD on key so the notes last as long as she holds them.
 
 ### UC-23 — Mix and perform the song (draft, from the Mixer Lab v5 the owner played, 2026-12-05)
-**Stories:** ST-112, ST-113, ST-114. **Actor:** Producer.
+**Stories:** ST-102, ST-103, ST-104. **Actor:** Producer.
 
 Ion has a loop going: chords, bass, melody, drums. He taps GLO: MIX, on the TRACK view of the melody. K2 and K3 open
 its reverb and delay while he mutes the chords and the drums on F3 and B3; a bar later he holds the drums' solo key,
@@ -225,6 +225,6 @@ loop. He saves the song: the volumes, the sends and CUSTOM's knobs come back wit
 **Main flow.** GLO opens MIX (TRACK view) → the knobs set the picked track (TRACK), the four volumes (VOLUMES) or
 four assigned parameters (CUSTOM) → the keys mute and solo (tap, or hold for a moment) or, after SELECT, play the
 picked track → GLO again: the song page; GLO again: MIX; HOME: back to the track.
-**Alternative.** PAN on TRACK's K4 and in CUSTOM (ST-113, after the CPU is measured); the sound's own parameters in
-CUSTOM (CUTOFF, RESO; the drums' PUNCH, COLOR: ST-114).
+**Alternative.** PAN on TRACK's K4 and in CUSTOM (ST-103, after the CPU is measured); the sound's own parameters in
+CUSTOM (CUTOFF, RESO; the drums' PUNCH, COLOR: ST-104).
 

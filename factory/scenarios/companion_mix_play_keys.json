@@ -1,6 +1,6 @@
 {
   "scenario": "SELECT gives the keys to the picked track, and REC records what they play",
-  "name": "companion (ST-112): a 1-bar song; MIX, SELECT right: the play keys, ALGORITHM: BASS; REC, PLAY, C4 played; a bar later the loop plays it back with no key held",
+  "name": "companion (ST-102): a 1-bar song; MIX, SELECT right: the play keys, ALGORITHM: BASS; REC, PLAY, C4 played; a bar later the loop plays it back with no key held",
   "app": "companion",
   "ms": 5300,
   "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:GLO,1150:GLO^,1300:e0:+1,1400:e1:+1,1600:REC,1650:REC^,2000:PLAY,2050:PLAY^,2175:C4@100,2500:C4^",
