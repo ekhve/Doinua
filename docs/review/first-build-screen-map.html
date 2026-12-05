@@ -50,6 +50,7 @@ const envelopeKnobs = ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"];
 const recordingReference = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
 const chordHelpReference = "78cf7104d9bb41c590b575af4a0c17a6b81e0ccd";
 const songTempoReference = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
+const trackTemplateReference = "ea0ff3fae085352e216cf8a8d2f19a008a75a3f2";
 const screens = {
   play: ["CHORDS PLAY", "companion_chord_play_name_1500.png",
     "The playing page names the notes or chord you hold. The knob labels depend on HELP.",
@@ -102,6 +103,12 @@ const screens = {
   gloTracks: ["TRACKS", "companion_voices_dot_4600.png",
     "Set one template per track and check voice and CPU use.",
     ["TRACK 1", "TRACK 2", "TRACK 3", "TRACK 4"]],
+  trackTemplateConfirm: ["TRACKS · Confirm template", "companion_templates_choose_3350.png",
+    "When the track already has notes, keep turning its knob until the confirmation shows the template you want. SAVE applies it and keeps the notes. Any other button cancels.",
+    ["TRACK 1 in this example", "—", "—", "—"], trackTemplateReference],
+  trackTemplateSaved: ["TRACKS · Template applied", "companion_templates_choose_3600.png",
+    "Track 1 now uses the MELODY template. The note count stays the same.",
+    ["TRACK 1", "TRACK 2", "TRACK 3", "TRACK 4"], trackTemplateReference],
   gloClick: ["CLICK", "companion_settings_click_1200.png",
     "Set when the metronome clicks and how many bars PLAY counts in with REC armed. Fresh settings default to CLICK On.",
     ["CLICK", "LEVEL", "COUNT-IN", "—"], recordingReference],
@@ -217,6 +224,12 @@ const routes = [
     [["play", "GLO tap", "gloSong"], ["gloSong", "SCL", "gloTracks"], ["gloTracks", "SCL", "gloClick"], ["gloClick", "SCL", "gloMidi"]],
     [["gloMidi", "SCL", "gloSystem"], ["gloSystem", "SCL", "gloUsb"], ["gloUsb", "SCL", "gloSong"]],
     [["gloSong", "GLO tap", "play"]]
+  ]],
+  ["Change a track’s template", [
+    [["gloTracks", "Track knob · track has notes", "trackTemplateConfirm"],
+      ["trackTemplateConfirm", "Turn the same knob again", "trackTemplateConfirm"],
+      ["trackTemplateConfirm", "SAVE", "trackTemplateSaved"]],
+    [["trackTemplateConfirm", "Any other button", "gloTracks"]]
   ]],
   ["Sound Browser", [[["play", "PRESETS turn", "presets"], ["presets", "HOME", "play"]]]],
   ["Sound Edit", [
