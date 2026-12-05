@@ -259,6 +259,16 @@ const tests = [
     hear: "No audio check is needed for this control."
   },
   {
+    id: "tracks-template-confirmation", group: "Song and sequencer", title: "Choose a track template while confirmation is open",
+    scenario: "companion_templates_choose", sourceRef: "ea0ff3fae085352e216cf8a8d2f19a008a75a3f2",
+    image: "companion_templates_choose_3350.png", imageRef: "ea0ff3fae085352e216cf8a8d2f19a008a75a3f2",
+    steps: ["Use a disposable song with a note recorded on track 1 (CHORDS). Stop PLAY and turn REC off.",
+            "Tap GLO until SONG appears, then SCL until TRACKS appears. Turn K1 one click clockwise. At the BASS question, turn K1 one more click to MELODY.",
+            "Press GLO to cancel and check that track 1 is still CHORDS. Repeat the two K1 clicks and press SAVE at the MELODY question."],
+    see: "The confirmation follows K1 from BASS to MELODY. Cancelling leaves CHORDS selected. SAVE sets track 1 to MELODY.",
+    hear: "After cancelling, the original recording still plays when you restart the loop."
+  },
+  {
     id: "count-in", group: "Song and sequencer", title: "Count in before recording", scenario: "companion_settings_count_in", sourceRef: recordingRef,
     image: "companion_settings_count_in_2000.png", imageRef: recordingRef,
     steps: ["Use an empty test song on CHORDS PLAY. Tap GLO and set K3 LENGTH to one bar.",
