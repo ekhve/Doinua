@@ -76,7 +76,7 @@ Retired on 2026-11-28 by the owner (D-132, #35): two MY KITs and a SAMPLE kit fo
 
 ## GLO opens the song page (D-038), retired by ST-112
 
-Retired by the owner's decision on the mixer (D-182, #53): GLO on a track's page opens MIX, and the song page is the next
+Retired by the owner's decision on the mixer (D-182, #85): GLO on a track's page opens MIX, and the song page is the next
 GLO (R-464..R-467). The owner: "I don't change the tempo so often, so 2 glb clicks is no issue."
 
 | ID | Requirement | Source | Mode | Status | Verified by |
