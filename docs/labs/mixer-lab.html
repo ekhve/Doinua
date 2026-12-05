@@ -31,8 +31,8 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 .btn.rec.on { background: #6e1d22; border-color: #ef6a6a; }
 .k.play { box-shadow: inset 0 0 0 150px rgba(60,207,122,.85); color: #fff; }
 .k.dark { box-shadow: inset 0 0 0 150px rgba(18,20,26,.88); color: #4a505a; }
-.k.lit { box-shadow: inset 0 0 0 150px var(--kc); color: #14171c; }
-.k.dim { box-shadow: inset 0 0 0 150px rgba(18,20,26,.88); color: var(--kc); outline: 2px solid var(--kc); outline-offset: -4px; }
+.k.lit { box-shadow: inset 0 0 0 150px rgba(255,255,255,.97), 0 0 14px rgba(255,255,255,.9); color: #14171c; z-index: 3; }
+.k.dim { box-shadow: inset 0 0 0 150px rgba(120,126,138,.55); color: #e8ecf2; }
 .k.held { box-shadow: inset 0 0 0 150px rgba(232,236,242,.95); color: #14171c; }
 .knob.sm .dial { width: 44px; height: 44px; } .knob.sm .dial::after { transform-origin: 50% 16px; height: 10px; }
 .lablink { font-size: .78rem; color: var(--acc); background: none; border: 0; cursor: pointer; padding: 0; text-decoration: underline; }
@@ -58,7 +58,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Mixer Lab</h1>
-  <p class="lead">Version 3.1 (2026-12-05), for <b>MIX</b> (issue #53). MIX now lives on <b>GLO</b>, and its keys can either <b>mix</b> or <b>play</b> the chosen track, with <b>PLAY</b> and <b>REC</b> working. Three short songs to mix and play over. Press <b>Start sound</b>, then <b>GLO</b>, then <b>PLAY</b>.</p>
+  <p class="lead">Version 3.2 (2026-12-05), for <b>MIX</b> (issue #53). MIX now lives on <b>GLO</b>, and its keys can either <b>mix</b> or <b>play</b> the chosen track, with <b>PLAY</b> and <b>REC</b> working. Three short songs to mix and play over. Press <b>Start sound</b>, then <b>GLO</b>, then <b>PLAY</b>.</p>
   <button class="start" id="start">Start sound</button>
   <div class="dev">
     <div class="top">
@@ -82,7 +82,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
   </div>
   <div class="notes">
     <div class="card"><h3>How to get there</h3><ul>
-      <li>The screen stays clean: the keys say what they do by their light (the strip's colour), and <b>GLO held</b> shows MIX's help with the eight keys drawn.</li>
+      <li>The screen stays clean: only the eight keys are lit, in the order of the strips (CHORDS, BASS, MELODY, DRUMS, then their solos), and <b>GLO held</b> shows MIX's help with the eight keys drawn.</li>
       <li><b>GLO</b> from anywhere: <b>MIX</b>. GLO again: <b>SONG</b> (key, tempo, the song; CLICK, MIDI, SYSTEM on SCL as now). GLO again: back to MIX. GLO held: help, as now.</li>
       <li><b>HOME</b>: back to playing the track, on its own screen.</li>
       <li>Here SONG's K1 picks one of three lab songs (NIGHT, SUNNY, DUB) so you have something to mix; K2 is the tempo, 1 BPM a click.</li>
@@ -91,7 +91,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
       <li><b>K1–K4</b>: always the four tracks (CHORDS, BASS, MELODY, DRUMS), the row on show.</li>
       <li><b>SCL</b> steps the row: LEVEL, DRIVE, CHORUS, DELAY, REVERB.</li>
       <li><b>ALGORITHM</b> picks a track (outlined), as everywhere. <b>FX</b> opens its own FX pages.</li>
-      <li><b>SELECT</b> picks what the keys do: <b>MIX</b> keys (F3–B3 mute, lit in each track's colour; C4–F4 solo, yellow; every other key dark) or <b>PLAY</b> keys (they play the picked track as it is set up: its chords, its notes, its ARP, the drums). The knobs mix in both.</li>
+      <li><b>SELECT</b> picks what the keys do: <b>MIX</b> keys (F3–B3 mute: lit while the track plays, dim when muted; C4–F4 solo: dim, lit when solo; every other key off. The FM-1's key lights are white, with OFF, DIM, HALF, ON and BREATH) or <b>PLAY</b> keys (they play the picked track as it is set up: its chords, its notes, its ARP, the drums). The knobs mix in both.</li>
       <li><b>PLAY</b>, <b>REC</b> work on MIX: with PLAY keys and REC on, what you play is recorded onto the picked track (on the 1/16, overdubbed on the loop).</li>
     </ul></div>
     <div class="card"><h3>Try this workflow</h3><ul>
@@ -333,13 +333,13 @@ function drawHelp() {      /* GLO held: the screen's help, as the firmware's (R-
   T("KEYS MIX:", 10, 142, 9, "#e8ecf2", 700);
   const kx = (i, w) => 12 + i * 27;           // a little keyboard: F3..F4, the eight keys lit as on the FM-1
   for (let i = 0; i < 8; i++) {
-    const x = kx(i), c = i < 4 ? COL[i] : "#f2b84b";
-    g.fillStyle = c; rr(x, 158, 24, 34, 3); g.fill();
-    T(i < 4 ? "M" : "S", x + 12, 176, 9, "#14171c", 700, "center");
+    const x = kx(i), on = i < 4;          // white LEDs: ON lit, DIM faint (as the keys are with nothing muted or solo)
+    g.fillStyle = on ? "#f4f6fa" : "#5b6270"; rr(x, 158, 24, 34, 3); g.fill();
+    T(i < 4 ? TR[i][0] : "S", x + 12, 170, 9, on ? "#14171c" : "#e8ecf2", 700, "center");
   }
   T("mute", 12 + 2 * 27, 196, 8, "#9aa3b1", 600, "center"); T("solo", 12 + 6 * 27, 196, 8, "#9aa3b1", 600, "center");
   T("F3  G3  A3  B3", 66, 208, 8, "#5d6573", 600, "center"); T("C4  D4  E4  F4", 174, 208, 8, "#5d6573", 600, "center");
-  T("each key the colour of its track", 120, 224, 8, "#9aa3b1", 600, "center");
+  T("lit: playing / solo   dim: muted / free", 120, 224, 8, "#9aa3b1", 600, "center");
 }
 function meters() {
   if (ac) for (let t = 0; t < 4; t++) {
@@ -418,7 +418,6 @@ function keysLight() {
     const n = +el.dataset.n, mi = [53, 55, 57, 59].indexOf(n), si = [60, 62, 64, 65].indexOf(n), lab = el.querySelector(".lab");
     lab.innerHTML = mixKeys ? (mi >= 0 ? "MUTE" : si >= 0 ? "SOLO" : "") : (S.sel === 3 && WHITE(n) ? DK[w.indexOf(n) % 6] : "");
     const mine = mi >= 0 || si >= 0, on = mi >= 0 ? !S.mute[mi] : si >= 0 && !!S.solo[si];
-    el.style.setProperty("--kc", mi >= 0 ? COL[mi] : "#f2b84b");
     el.classList.toggle("lit", mixKeys && mine && on);
     el.classList.toggle("dim", mixKeys && mine && !on);
     el.classList.toggle("dark", mixKeys && !mine);
