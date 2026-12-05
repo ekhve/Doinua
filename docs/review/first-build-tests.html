@@ -349,6 +349,14 @@ const tests = [
     hear: "The recorded C4 survives a tap, disappears after the hold and returns after holding SAVE."
   },
   {
+    id: "motion-cutoff", group: "Song and sequencer", title: "Record and clear a MOTION cutoff lane",
+    steps: ["Run this case only when the build handoff includes MOTION (ST-88). Use sequence 1 of a test song with a pitched loop and an editable CUTOFF control.",
+            "With sequence 1 playing and REC recording, open the sound page and turn CUTOFF through two clearly different settings.",
+            "Turn REC off and let the loop play. Navigate to MOTION, select the CUTOFF lane with K1, and tap EDIT. Listen through another loop."],
+    see: "MOTION lists the recorded CUTOFF lane with values in Hz. Tapping EDIT clears the selected lane.",
+    hear: "The cutoff change repeats with the loop after REC is off. After clearing the lane, the loop plays without the recorded cutoff movement."
+  },
+  {
     id: "drum-steps", group: "Song and sequencer", title: "Enter and remove a drum step", scenario: "companion_seq_steps",
     image: "companion_seq_steps_2800.png",
     steps: ["Use a test song with an empty drum step. Select DRUMS with ALGORITHM and tap SEQ until STEPS opens.",
