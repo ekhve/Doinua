@@ -175,7 +175,8 @@ static const char *const MODE_DESC[NMODES] = { "Your own song, in any order", "B
                                                "A unicorn, three dancers, a robin" };
 #define MODE_COL MODE_COLS[mode]
 
-static char *cat(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; return d; }
+/* Keep the shared caption formatter out of line to save flash across the UI. */
+static __attribute__((noinline)) char *cat(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; return d; }
 static char *cat_int(char *d, int v)
 {
     char t[8];
@@ -188,7 +189,7 @@ static char *cat_int(char *d, int v)
 }
 
 /* App indices for INIT follow the entire factory catalogue, which keeps its ordering. */
-static const uint8_t INIT_ENGINES[] = {KIT_ENGINE_FMINI, KIT_ENGINE_JUNO};
+static const uint8_t INIT_ENGINES[] = {KIT_ENGINE_FMINI, KIT_ENGINE_JUNO, KIT_ENGINE_BASIC, KIT_ENGINE_CF_VA};
 #define INIT_ENGINE_COUNT ((int)sizeof INIT_ENGINES)
 
 static int factory_sound_count(void)

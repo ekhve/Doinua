@@ -519,13 +519,17 @@ Bass, MELODY on Lead). PRESETS goes through the sounds one at a time, and on int
 While the list shows, **K1** jumps a whole group (K1 GROUP), back to the sound you were on in it. Play the keys to hear a
 sound: the list stays open while a key is held, and closes by itself 2 seconds after you stop turning or playing (or
 press HOME). The list holds the sounds you picked in the audition, as their engines arrive: now FMini's 66, the Juno-106's 28
-(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine CoralFlower VA sounds and five of ours. The DRUMS track's PRESETS still chooses its kit.
+(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine VA sounds and five of ours. The DRUMS track's PRESETS still chooses its kit.
+
+The browser shows group names in uppercase and factory preset names in title case. Acronyms such as VA, FM and ARP
+stay uppercase. USER names appear as saved.
+Save As starts with the displayed name, including its capitalization. The name editor supports uppercase and lowercase letters.
 
 ### Starting a sound from scratch
 
-Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini** or
-**Init Juno**, then press **HOME** to close the browser and **EDIT** to shape the sound. Each starts with a
-single saw oscillator and an open filter. The available controls follow the engine. Reselect the INIT sound
+Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini**,
+**Init Juno**, **Init Basic**, or **Init VA**, then press **HOME** to close the browser and **EDIT** to shape the sound.
+Mini, Juno, and VA start with a single saw and an open filter. Basic starts with a sine. The available controls follow the engine. Reselect the INIT sound
 after switching to another sound to get its initial settings back.
 
 ### Saving an edited preset
@@ -547,19 +551,23 @@ PERFORM and press **HOME** to return to playing. On PERFORM, **SELECT** changes 
 its two controls. For WOBBLE, **K3** sets the cutoff sweep speed and **K4** sets its depth. Turn depth to zero to
 bypass the sweep. The sweep is temporary and applies to the selected track.
 
-On FMini and Juno-106 sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
+On FMini, Juno-106 and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
 its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
 
-Tap **EDIT** to open OSC, then tap **EDIT** again or turn **SELECT** to reach FILTER. Hold **EDIT** and release to
-return to OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
+Tap **EDIT** to open the first page available for the selected sound. Tap **EDIT** again or turn **SELECT** to
+move through its available pages. Hold **EDIT** and release to return to the first one. Basic Piano opens VOICE,
+Juno-106 and VA open FILTER, and FMini opens OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
 balance. On FILTER they change cutoff, resonance, envelope amount and key tracking. The cutoff and resonance
 also appear on PERFORM FILTER. **HOME** returns to playing.
-FILTER draws the selected FMini or Juno-106 track's live spectrum before the shared delay and reverb.
+FILTER draws the selected FMini, Juno-106 or VA track's live spectrum before the shared delay and reverb. VA's
+envelope amount is bipolar. Zero leaves the cutoff unaffected by the filter envelope, and negative values invert its direction.
 
 Press **ENV** for F.ENV and again for A.ENV. The four knobs change attack, decay, sustain and release. An FMini
 preset's release follows its decay until you turn RELEASE. On that envelope, release then has its own time.
-Juno-106 shows **SHARED ADSR** on both pages. Changes on either page appear on the other. The preset's VCA
+On a Juno-106 sound, **ENV** opens one **SHARED ADSR** page for the filter and amplifier. The preset's VCA
 mode determines whether the amp follows this envelope or the key gate.
+VA has separate **F.ENV** and **A.ENV** pages for its filter and amplifier contours. The four knobs edit ADSR
+without changing the original preset's hold stage.
 
 On VOICE, choose POLY, MONO or LEGATO, then set the glide time, when it slides, and the pitch-bend range. Bend defaults
 to two semitones. Changing the mode releases the track's currently sounding notes. VOICE is available for Basic, the

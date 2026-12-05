@@ -44,6 +44,7 @@ static uint32_t ages;
 static int32_t attack_step[KIT_NINSTS];
 static volatile int tr_engine[KIT_NTRACKS] = { KIT_ENGINE_BASIC, KIT_ENGINE_BASIC, KIT_ENGINE_BASIC, KIT_ENGINE_DRUMS };
 static volatile int tr_preset[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST_PIANO, 0 };
+static uint8_t tr_inst[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST_PIANO, 0 };
 
 /* the drum kits: drums.c (API 23, D-053); each drums track's pads: which kit's sound, tuned, its decay (x/64) */
 static struct { int8_t kit, src, tune, fine; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_DRUM_PADS];   /* fine: API 56 */
@@ -222,10 +223,12 @@ int kit_preset_count(int e)
 }
 int kit_init_preset(int e)
 {
-    return e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO ? KIT__INIT_PRESET : -1;
+    return e == KIT_ENGINE_BASIC || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA
+        ? KIT__INIT_PRESET : -1;
 }
 const char *kit_preset_name(int e, int p)
 {
+    if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) return "Init Basic";
     return e == KIT_ENGINE_BASIC ? kit_instrument_name(p) : e == KIT_ENGINE_DRUMS ? kit_drum_kit_name(p)
          : kit__eng_preset_name(eng_of(e), p);
 }
@@ -295,7 +298,13 @@ static void track_sound(int t, int e, int p, int shared_fx)
         tr_vmode[t] = (uint8_t)(kit__eng_preset_mono(eng_of(e), p) ? KIT_VMODE_MONO : KIT_VMODE_POLY);
     tr_engine[t] = e;
     tr_preset[t] = p;
+    if (e == KIT_ENGINE_BASIC)
+        tr_inst[t] = p == KIT__INIT_PRESET ? KIT_INST_SINE : (uint8_t)p;
     kit__unlock(k);
+    if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) {
+        kit_track_voice(t, KIT_VMODE_POLY, 0, KIT_SLIDE_ALWAYS);
+        kit_track_bend_range(t, 2);
+    }
     sound_fx(t, shared_fx);
 }
 void kit_track_sound(int t, int e, int p) { track_sound(t, e, p, 1); }
@@ -979,7 +988,7 @@ void kit_track_note_on(int t, int note, int vel)
         v->stage = 2;
     } else {
         v->drum = 0;
-        v->inst = (uint8_t)tr_preset[t];
+        v->inst = tr_inst[t];
         v->inc = KIT_NOTE_INC[note];
         v->curq = (from >= 0 ? from : note) << 12;     /* API 27: it glides from there */
         v->gstep = from >= 0 ? gstep_of((note << 12) - v->curq, tr_glide[t]) : 0;
@@ -1361,7 +1370,13 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
         {
             const int32_t *rs = rev_in;
             int sent = 0;
-            for (j = 0; j < KIT_BLOCK && !sent; j++) sent = rs[j] != 0;
+            /* Check groups of four in the 32-sample block to keep the empty-send scan cheap. */
+            for (j = 0; j < KIT_BLOCK; j += 4) {
+                if (rs[j] | rs[j + 1] | rs[j + 2] | rs[j + 3]) {
+                    sent = 1;
+                    break;
+                }
+            }
             if (sent && !rv_sent && !rv_level) rv_clear();     /* from silence, not an old tail */
             if (sent || (rv_sent && rv_tail)) {
                 rv_block(mix, rs);

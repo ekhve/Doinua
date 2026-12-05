@@ -1,0 +1,22 @@
+{
+  "scenario": "Init VA has independent amplifier and filter envelopes",
+  "name": "companion, ST-46: independent VA filter and amplifier envelopes",
+  "app": "companion",
+  "ms": 11200,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+3,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2600:e0:+1,2830:e2:+12,3200:e0:+1,3500:C4@100,4300:e4:-32,5650:C4^,5900:SAVE,5970:SAVE^,6200:e0:+1,6400:SAVE,6470:SAVE^,6850:SAVE,6920:SAVE^",
+  "checks": [
+    {"type": "screen", "at": 3000},
+    {"type": "sound", "from": 3800, "to": 4200},
+    {"type": "silence", "from": 4800, "to": 5400},
+    {"type": "screen", "at": 5000}
+  ],
+  "reboot": {
+    "ms": 4350,
+    "keys": "900:e1:+2,1100:e6:+1,2000:C4@100,2850:C4^,3070:HOME,3140:HOME^,3300:EDIT,3370:EDIT^,3700:e0:+2",
+    "checks": [
+      {"type": "sound", "from": 2050, "to": 2120, "rms": 100},
+      {"type": "silence", "from": 2500, "to": 2800},
+      {"type": "screen", "at": 4000}
+    ]
+  }
+}
