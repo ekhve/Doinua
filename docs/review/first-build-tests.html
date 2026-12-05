@@ -235,6 +235,17 @@ const tests = [
     hear: "Tempo stays steady. If an individual chord note drops or the whole mix glitches, log the bar, chord preset, FX settings, and whether it happened live or on playback."
   },
   {
+    id: "mixer-live", group: "Playing", title: "Mix, mute and solo during a loop",
+    scenario: "companion_mix_mute_solo", sourceRef: "d10dcaac9cb36c23fb88cb8742c899cd40ee26e1",
+    image: "companion_mix_views_1400.png", imageRef: "d10dcaac9cb36c23fb88cb8742c899cd40ee26e1",
+    steps: ["Use a build with MIX and a test loop with CHORDS, BASS, MELODY and DRUMS. Start PLAY and tap GLO to open MIX.",
+            "Tap SCL to reach VOLUMES. Turn each knob down and back up while its track plays. Listen while moving the knob and at the ends of its travel.",
+            "Use SELECT to choose the mixer keys. Tap G3 to mute BASS. Tap D4 to solo BASS, then hold D4 briefly and release it.",
+            "Tap D4 and G3 to clear solo and mute. Use SELECT to return to the play keys, then play and record a few notes on the selected track."],
+    see: "Each fader moves with its knob and shows the signal in its meter. G3 and D4 show the active mute and solo. After switching keys, the selected track is playable.",
+    hear: "BASS drops out on mute, then plays on its own when soloed. Holding an active solo turns it off until release. Listen for clicks or interruptions during volume, mute and solo changes."
+  },
+  {
     id: "basic-bass", group: "Playing", title: "Audition Basic Bass when included in your build",
     steps: ["Use this case when the handoff lists Basic Bass. Select BASS, open PRESETS, then choose Basic Bass in the Bass group.",
             "Play a few low notes at different velocities. Compare with Meow Bass at the same output level."],
