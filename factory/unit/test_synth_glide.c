@@ -83,6 +83,20 @@ int main(void)
 {
     double f;
     kit__synth_init();
+    int init = kit_init_preset(KIT_ENGINE_BASIC);
+    CHECK(init >= kit_preset_count(KIT_ENGINE_BASIC), "INIT does not renumber the factory bank");
+    kit_track_voice(KIT_TRACK_MELODY, KIT_VMODE_LEGATO, 200, KIT_SLIDE_LEGATO);
+    kit_track_bend_range(KIT_TRACK_MELODY, 12);
+    kit_track_sound(KIT_TRACK_MELODY, KIT_ENGINE_BASIC, init);
+    CHECK(kit_track_preset(KIT_TRACK_MELODY) == init, "Basic INIT keeps its preset identity");
+    CHECK(kit_track_voice_mode(KIT_TRACK_MELODY) == KIT_VMODE_POLY &&
+          kit_track_glide_ms(KIT_TRACK_MELODY) == 0 &&
+          kit_track_slide(KIT_TRACK_MELODY) == KIT_SLIDE_ALWAYS &&
+          kit_track_bend_range_of(KIT_TRACK_MELODY) == 2, "Basic INIT restores neutral voice settings");
+    kit_track_note_on(KIT_TRACK_MELODY, 60, 100);
+    f = hz(100);
+    CHECK(near(f, C4), "Basic INIT plays C4 (%.1f Hz)", f);
+    kit_track_note_off(KIT_TRACK_MELODY, 60); run(400);
     kit_track_sound(KIT_TRACK_MELODY, KIT_ENGINE_BASIC, KIT_INST_SINE);
     CHECK(kit_track_voice_mode(KIT_TRACK_MELODY) == KIT_VMODE_POLY && kit_track_glide_ms(KIT_TRACK_MELODY) == 0, "a track starts POLY with no glide");
 

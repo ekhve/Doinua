@@ -1,0 +1,11 @@
+{
+  "scenario": "Factory preset labels use title case",
+  "name": "companion, ST-46: title-case labels in the browser and Sound Edit",
+  "app": "companion",
+  "ms": 4200,
+  "keys": "900:e1:+2,1000:e6:+1,1230:e6:+21,3600:EDIT,3670:EDIT^",
+  "checks": [
+    {"type": "screen", "at": 1550},
+    {"type": "screen", "at": 3830}
+  ]
+}
