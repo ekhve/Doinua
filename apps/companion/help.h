@@ -15,7 +15,7 @@ enum {
     HP_CH_PLAY, HP_CH_IDEAS, HP_CH_AUTO,
     HP_BASS_PLAY, HP_BASS_IDEAS, HP_BASS_AUTO, HP_MEL_PLAY, HP_MEL_IDEAS, HP_MEL_AUTO,
     HP_DR_PLAY, HP_DR_IDEAS, HP_DR_AUTO, HP_DR_EDIT, HP_DR_FX, HP_DR_TAKE, HP_DR_CHOP,
-    HP_ENV_NOTES, HP_ENV_CHORDS,
+    HP_ENV_NOTES, HP_ENV_CHORDS, HP_MIX,
     HP_N
 };
 
@@ -118,6 +118,9 @@ static const help_t HELPS[HP_N] = {
         "Black keys held: a colour", "F5 NEXT   G5 AGAIN   F#5 LOCK", "K1 CHORD: triads, 7ths, power",
         "K2 PROGRESSION   K3 VOICING", "K4 the key: major or minor", "SELECT: a step of the progression",
         "OCT- OCT+: an octave", "ENV: NOTES   HOME: back" } },
+    [HP_MIX] = { "MIX", { "SCL: TRACK  VOLUMES  CUSTOM", "TRACK: K1 VOL K2 REV K3 DLY K4 DRIVE",   /* R-492: mixer.c draws it, keys too */
+        "CUSTOM: EDIT held: K the parameter,", ": ALGORITHM its track", "ALGORITHM: the track",
+        "SELECT: keys: mixer or play", "GLO: SONG   HOME: play   FX: the FX" } },
 };
 
 #endif

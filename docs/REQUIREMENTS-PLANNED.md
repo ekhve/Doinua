@@ -27,6 +27,13 @@ its rows to `REQUIREMENTS.md` exactly as approved, with their scenarios and exec
 | R-299 | While REC records, the companion app shall record the effect punches into the sequence playing. | ST-90 | A | Approved (owner) | Stutter on the melody while the drums keep playing |
 | R-300 | While GLO is held, the companion app shall show the actions of the page shown. | ST-91 | A | Approved (owner) | GLO held explains the page, and the top line names the sequence |
 | R-301 | While REC is armed, the companion app shall show the number of the sequence REC records into on the top line of the page shown. | ST-91 | A | Approved (owner) | GLO held explains the page, and the top line names the sequence |
+| R-494 | While the TRACK view shows, when K4 turns, the companion app shall pan the picked track by 2 steps a click within L50 to R50. | UC-23, ST-113, D-182 | A | Draft | K4 pans the picked track, and the strip shows where |
+| R-495 | While the mixer page shows, the companion app shall show each track's pan on its strip as L, C or R and the steps. | UC-23, ST-113 | A | Draft | K4 pans the picked track, and the strip shows where |
+| R-496 | When a CUSTOM knob is assigned, the companion app shall offer PAN among its parameters. | UC-23, ST-113 | A | Draft | K4 pans the picked track, and the strip shows where |
+| R-497 | While four tracks play with their sends and pans, the firmware shall keep the audio path within the CPU gate's budget. | UC-23, ST-113 | A | Draft | Four panned tracks with their sends stay within the CPU budget |
+| R-498 | When a CUSTOM knob is assigned on a CHORDS, BASS or MELODY track, the companion app shall offer CUTOFF and RESO among its parameters. | UC-23, ST-114 | A | Draft | CUSTOM reaches the sound's own parameters |
+| R-499 | When a CUSTOM knob is assigned on a DRUMS track, the companion app shall offer PUNCH and COLOR among its parameters. | UC-23, ST-114 | A | Draft | CUSTOM reaches the sound's own parameters |
+| R-500 | When a CUSTOM knob assigned to CUTOFF, RESO, PUNCH or COLOR turns, the companion app shall change that parameter of the track's sound as its EDIT page does. | UC-23, ST-114 | A | Draft | CUSTOM reaches the sound's own parameters |
 
 **Subjects** (as in `REQUIREMENTS.md`'s glossary): **the companion app**; **the build**, `tools/build.py` with the
 user kit and the MIDI ideas it converts (to add to the glossary with the first of these stories).

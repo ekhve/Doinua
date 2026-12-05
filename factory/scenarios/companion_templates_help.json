@@ -4,7 +4,7 @@
   "app": "companion",
   "ms": 8200,
   "note": "Before D-046 the bass read only the chords track: with the chord on a melody track, nothing lit full.",
-  "keys": "900:GLO,1000:GLO^,1050:e4:-1,1070:e4:-1,1090:e4:-1,1200:GLO,1300:GLO^,1340:e1:+1,1370:e1:+1,1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:A3@100,1710:C4@100,1720:E4@100,2700:A3^,2700:C4^,2700:E4^,2900:REC,2950:REC^,3100:e1:-1,3300:e2:+1",
+  "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1050:e4:-1,1070:e4:-1,1090:e4:-1,1200:HOME,1300:HOME^,1340:e1:+1,1370:e1:+1,1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:A3@100,1710:C4@100,1720:E4@100,2700:A3^,2700:C4^,2700:E4^,2900:REC,2950:REC^,3100:e1:-1,3300:e2:+1",
   "checks": [
     {
       "type": "lights",

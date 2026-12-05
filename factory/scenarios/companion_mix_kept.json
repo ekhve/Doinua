@@ -1,0 +1,35 @@
+{
+  "scenario": "The mix is kept with the song, and the mutes and solos are not",
+  "name": "companion (ST-112): MIX, CHORDS at -6 dB and its reverb 20 % up, CUSTOM K1 VOLUME, CHORDS muted; after a power cycle MIX shows the same volume, send and CUSTOM, and CHORDS not muted",
+  "app": "companion",
+  "ms": 5000,
+  "keys": "900:GLO,950:GLO^,1000:e2:-6,1100:e3:+4,1200:SCL,1250:SCL^,1300:SCL,1350:SCL^,1400:EDIT,1450:e2:+1,1500:EDIT^,1600:F3@100,1650:F3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1800
+    }
+  ],
+  "reboot": {
+    "ms": 1800,
+    "keys": "900:GLO,950:GLO^,1200:SCL,1250:SCL^,1300:SCL,1350:SCL^",
+    "checks": [
+      {
+        "type": "screen",
+        "at": 1100
+      },
+      {
+        "type": "screen",
+        "at": 1500
+      },
+      {
+        "type": "lights",
+        "from": 1050,
+        "to": 1150,
+        "keys": {
+          "F3": "on"
+        }
+      }
+    ]
+  }
+}

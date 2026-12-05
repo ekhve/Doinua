@@ -982,6 +982,18 @@ void app_init(void)
 
 static void guided_home_tap(void);
 static int guided_event(const kit_event_t *e);
+static int mix_open;                            /* MIX shows (mixer.c, ST-112) */
+static void mix_show(int from_track);
+static void mix_hide(void);
+static void mix_apply(void);
+static int mix_event(const kit_event_t *e);
+/* the mix as kept with the song (songsave.c, SG_MIX): set by sg_parse, applied once the sounds are picked (R-490) */
+typedef struct { int8_t vol[KIT_NTRACKS]; uint8_t sends[KIT_NTRACKS][4]; uint8_t cust[4][2]; } mix_rec_t;
+static mix_rec_t mix_loaded;
+static int mix_have_loaded;
+static void mix_record(mix_rec_t *r);
+static void mix_restore(void);
+
 static void home_tap(void)
 {
     ar_close_page();
@@ -998,6 +1010,8 @@ static void home_tap(void)
         mode = pick;
         picker = confirm = 0;
         song_page = 0;
+        mix_hide();
+        mix_apply();                            /* only the producer mode has a mix (ST-112) */
     } else if (picker) {
         if (pick == mode) picker = 0;
         else confirm = 1;
@@ -1005,6 +1019,7 @@ static void home_tap(void)
         guided_home_tap();                      /* the guided mode: the lessons (ST-57) */
     } else {
         song_page = 0;                          /* the mode's home: the track page, with nothing open over it (R-241) */
+        mix_hide();                             /* and MIX: the picked track's page (R-467) */
         sq_view = -1;                           /* and out of the sequencer's pages (ST-85) */
         pend_track = -1;
         rl_close();
@@ -1080,7 +1095,8 @@ static int mode_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_GLO) { glo_at = kit_ms(); glo_long = 0; return 1; }
     if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_GLO) {
         if (help) help = 0;
-        else if (mode == MODE_PRODUCER) { song_page = !song_page; song_sub = SUB_SONG; }
+        else if (mode == MODE_PRODUCER && mix_open) { mix_hide(); song_page = 1; song_sub = SUB_SONG; }   /* MIX: SONG (R-465) */
+        else if (mode == MODE_PRODUCER) mix_show(!song_page);   /* a track: MIX (R-464); SONG: MIX again (R-466) */
         dirty = 1;
         return 1;
     }
@@ -1111,6 +1127,7 @@ static int mode_event(const kit_event_t *e)
         dirty = 1;
         return 1;
     }
+    if (mix_open && !help) return mix_event(e); /* MIX: its knobs and keys, the rest to the track (ST-112) */
     return 0;
 }
 
@@ -2431,12 +2448,14 @@ static void keyboard_lights(void)
 #include "soundedit.c"
 
 #include "help.h"
+#include "mixer.c"                              /* MIX (ST-112) */
 
 static int help_id(void)                        /* the screen on show, as app_frame draws it */
 {
     if (song_page)
         return song_sub == SUB_TRACKS ? HP_TRACKS : song_sub == SUB_CLICK ? HP_CLICK : song_sub == SUB_MIDI ? HP_MIDI
              : song_sub == SUB_SYSTEM ? HP_SYSTEM : song_sub == SUB_USB ? HP_USB : HP_SONG;
+    if (mix_open) return HP_MIX;                /* R-492 */
     if (rl_open || rl_ask) return HP_REC;       /* the REC layer, over any page */
     if (sq_view == SQV_SONG) return HP_SQ_SONG;
     if (sq_view == SQV_SEQ) return HP_SQ_SEQ;
@@ -2461,6 +2480,7 @@ static void draw_help(void)                     /* GLO held: the help of the scr
 {
     const help_t *h = &HELPS[help_id()];
     int i;
+    if (help_id() == HP_MIX) { mix_draw_help(); return; }   /* with the eight keys drawn (R-492) */
     kit_clear(BG);
     kit_rect(0, 0, KIT_W, 2, MODE_COL);
     kit_text(8, 10, h->title, KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, FG);
@@ -2593,7 +2613,8 @@ void app_frame(uint32_t now_ms)
         int px = 6 + kit_seq_tick() * 228 / (song.bars * KIT_TICKS_PER_BAR);
         if (px != tl_px) { tl_px = px; dirty = 1; }
     }
-    if (!dirty && !help && !song_page && !asleep && !sound_fx_open() && !sound_edit_open() && kit_seq_playing() && !(sq_view >= 0 && mode == MODE_PRODUCER)
+    if (!dirty && !help && mix_open && !asleep && mode == MODE_PRODUCER) mix_frame(now_ms);   /* the meters (R-478) */
+    if (!dirty && !help && !song_page && !mix_open && !asleep && !sound_fx_open() && !sound_edit_open() && kit_seq_playing() && !(sq_view >= 0 && mode == MODE_PRODUCER)
         && !(mode == MODE_PRODUCER && !pd && (is_play() || is_ideas() || is_auto()))) {   /* only the playhead moved: redraw the loop's line (the chords' pages have none, as the lab, D-084) */
         int px = TL_X0 + kit_seq_tick() * (TL_X1 - TL_X0) / (song.bars * KIT_TICKS_PER_BAR);
         if (px != tl_px) draw_timeline();
@@ -2608,6 +2629,7 @@ void app_frame(uint32_t now_ms)
         else if (help) draw_help();
         else if (song_page && song_sub != SUB_SONG) draw_sub();
         else if (song_page) draw_song();
+        else if (mix_open && mode == MODE_PRODUCER) mix_draw();   /* ST-112 */
         else if (sq_view == SQV_SONG && mode == MODE_PRODUCER) sq_draw();
         else if (sq_view == SQV_SEQ && mode == MODE_PRODUCER) sq_seq_draw();
         else if (sq_view == SQV_STEPS && mode == MODE_PRODUCER) st_draw();
@@ -2627,13 +2649,14 @@ void app_frame(uint32_t now_ms)
         else if (is_drums() && sm_page >= 0) draw_sampler();
         else if (is_drums()) { if (drt[track].page == DR_IDEAS) draw_drums_ideas(); else if (drt[track].page == DR_AUTO) draw_drums_auto(); else draw_drums(); }
         else draw_keyboard();
-        if (!asleep && !help && !song_page && !ar_page() && !sound_fx_open() && !sound_edit_open() && !(is_drums() && sm_page >= 0)) draw_rec_layer();
+        if (!asleep && !help && !song_page && !mix_open && !ar_page() && !sound_fx_open() && !sound_edit_open() && !(is_drums() && sm_page >= 0)) draw_rec_layer();
         if (!asleep && !help) draw_count();
-        if (!asleep && !help && !sound_fx_open() && !sound_edit_open()) exp_draw(now_ms);
-        if (!asleep && !help && !song_page) preset_panel_draw();
-        if (sb_open && !asleep && !help && !song_page) sb_draw();   /* the Sound Browser over the page (ST-68) */
+        if (!asleep && !help && !mix_open && !sound_fx_open() && !sound_edit_open()) exp_draw(now_ms);
+        if (!asleep && !help && !song_page && !mix_open) preset_panel_draw();
+        if (sb_open && !asleep && !help && !song_page && !mix_open) sb_draw();   /* the Sound Browser over the page (ST-68) */
     }
-    if (sq_view == SQV_SONG && !help && !song_page) sq_lights();
+    if (mix_open && !mix_play && mode == MODE_PRODUCER) mix_lights();   /* the mixer keys (R-484..R-486) */
+    else if (sq_view == SQV_SONG && !help && !song_page) sq_lights();
     else if (sq_view == SQV_STEPS && !help && !song_page) st_lights();
     else if (ar_page()) ar_lights();
     else if (pd) { pad_lights(); kit_btn_light(KIT_BTN_ARP, KIT_LIGHT_OFF); kit_btn_light(KIT_BTN_EDIT, KIT_LIGHT_OFF); }

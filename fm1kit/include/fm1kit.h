@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 56
+#define FM1KIT_API 57
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -296,6 +296,18 @@ void kit_track_sends(int track, int drive, int chorus, int delay, int reverb);
 int kit_track_send_of(int track, int which);
 void kit_fx_bus(const kit_fx_t *fx);
 void kit_fx_bus_of(kit_fx_t *fx);
+/* API 57 (D-183, D-187): each track's volume, a fader in dB (KIT_VOL_MIN -40 .. KIT_VOL_MAX +6, KIT_VOL_OFF silent),
+ * a true gain after its DRIVE and before its sends, so held notes follow it; a change glides over ~6 ms.
+ * 0 dB at start. kit_track_level (API 26) stays: it scales the velocity of new notes (the guided mode's mixer).
+ * The meters: while on, each track's loudest sample since the last kit_track_meter (0..32767). They cost a little
+ * on the audio path, so the app turns them on only while it shows them. */
+#define KIT_VOL_MIN (-40)
+#define KIT_VOL_MAX 6
+#define KIT_VOL_OFF (-41)
+void kit_track_volume(int track, int db);
+int kit_track_volume_of(int track);
+void kit_track_meters(int on);
+int kit_track_meter(int track);
 /* Shared delay tone: 0 is darkest, 126 brightest, 127 uses the delay type's original tone. */
 void kit_delay_tone(int tone);
 int kit_delay_tone_of(void);
