@@ -313,9 +313,11 @@ static void mix_draw(void)
         v = mix_get(tt, p);
         lo = p == MXP_VOL ? KIT_VOL_OFF : 0;
         hi = p == MXP_VOL ? KIT_VOL_MAX : 100;
-        kit_round_rect(x, 29, w, 44, 5, CARD);
+        if (mix_view == MXV_CUSTOM && kit_btn_held(KIT_BTN_EDIT) && mix_slot == i) {   /* the knob being assigned */
+            kit_round_rect(x, 29, w, 44, 5, MX_CUSTC);
+            kit_round_rect(x + 1, 30, w - 2, 42, 4, CARD);
+        } else kit_round_rect(x, 29, w, 44, 5, CARD);
         if (mix_view == MXV_CUSTOM) {
-            if (kit_btn_held(KIT_BTN_EDIT) && mix_slot == i) kit_rect_outline(x, 29, w, 44, 1, MX_CUSTC);
             kit_text(x + 5, 30, track_name(tt), KIT_FONT_TINY, KIT_ALIGN_LEFT, mix_heard(tt) ? mix_col(tt) : MX_OFFC);
             kit_text(x + 5, 40, MXP_NAME[p], KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
             mix_fmt(s, p, v, 0);
