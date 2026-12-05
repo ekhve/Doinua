@@ -1795,3 +1795,11 @@ Feature: User preset saving (D-119)
     Then the preset is saved to USER
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
+
+Feature: Clean Punch (ST-94)
+
+  @D-101 @ST-94 @auto
+  Scenario: Clean Punch plays low notes in tune and releases them
+    Given Clean Punch is selected in the Sound Browser's Bass group
+    When C3 is played, D3 overlaps it, and D3 is released
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
