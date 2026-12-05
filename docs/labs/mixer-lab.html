@@ -30,6 +30,9 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 .btn.on { background: var(--accd); border-color: var(--acc); }
 .btn.rec.on { background: #6e1d22; border-color: #ef6a6a; }
 .k.play { box-shadow: inset 0 0 0 150px rgba(60,207,122,.85); color: #fff; }
+.k.dark { box-shadow: inset 0 0 0 150px rgba(18,20,26,.88); color: #4a505a; }
+.k.lit { box-shadow: inset 0 0 0 150px var(--kc); color: #14171c; }
+.k.dim { box-shadow: inset 0 0 0 150px rgba(18,20,26,.88); color: var(--kc); outline: 2px solid var(--kc); outline-offset: -4px; }
 .k.held { box-shadow: inset 0 0 0 150px rgba(232,236,242,.95); color: #14171c; }
 .knob.sm .dial { width: 44px; height: 44px; } .knob.sm .dial::after { transform-origin: 50% 16px; height: 10px; }
 .lablink { font-size: .78rem; color: var(--acc); background: none; border: 0; cursor: pointer; padding: 0; text-decoration: underline; }
@@ -55,7 +58,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Mixer Lab</h1>
-  <p class="lead">Version 3 (2026-12-05), for <b>MIX</b> (issue #53). MIX now lives on <b>GLO</b>, and its keys can either <b>mix</b> or <b>play</b> the chosen track, with <b>PLAY</b> and <b>REC</b> working. Three short songs to mix and play over. Press <b>Start sound</b>, then <b>GLO</b>, then <b>PLAY</b>.</p>
+  <p class="lead">Version 3.1 (2026-12-05), for <b>MIX</b> (issue #53). MIX now lives on <b>GLO</b>, and its keys can either <b>mix</b> or <b>play</b> the chosen track, with <b>PLAY</b> and <b>REC</b> working. Three short songs to mix and play over. Press <b>Start sound</b>, then <b>GLO</b>, then <b>PLAY</b>.</p>
   <button class="start" id="start">Start sound</button>
   <div class="dev">
     <div class="top">
@@ -79,6 +82,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
   </div>
   <div class="notes">
     <div class="card"><h3>How to get there</h3><ul>
+      <li>The screen stays clean: the keys say what they do by their light (the strip's colour), and <b>GLO held</b> shows MIX's help with the eight keys drawn.</li>
       <li><b>GLO</b> from anywhere: <b>MIX</b>. GLO again: <b>SONG</b> (key, tempo, the song; CLICK, MIDI, SYSTEM on SCL as now). GLO again: back to MIX. GLO held: help, as now.</li>
       <li><b>HOME</b>: back to playing the track, on its own screen.</li>
       <li>Here SONG's K1 picks one of three lab songs (NIGHT, SUNNY, DUB) so you have something to mix; K2 is the tempo, 1 BPM a click.</li>
@@ -87,7 +91,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
       <li><b>K1–K4</b>: always the four tracks (CHORDS, BASS, MELODY, DRUMS), the row on show.</li>
       <li><b>SCL</b> steps the row: LEVEL, DRIVE, CHORUS, DELAY, REVERB.</li>
       <li><b>ALGORITHM</b> picks a track (outlined), as everywhere. <b>FX</b> opens its own FX pages.</li>
-      <li><b>SELECT</b> picks what the keys do: <b>MIX</b> keys (F3–B3 mute, C4–F4 solo) or <b>PLAY</b> keys (they play the picked track as it is set up: its chords, its notes, its ARP, the drums). The knobs mix in both.</li>
+      <li><b>SELECT</b> picks what the keys do: <b>MIX</b> keys (F3–B3 mute, lit in each track's colour; C4–F4 solo, yellow; every other key dark) or <b>PLAY</b> keys (they play the picked track as it is set up: its chords, its notes, its ARP, the drums). The knobs mix in both.</li>
       <li><b>PLAY</b>, <b>REC</b> work on MIX: with PLAY keys and REC on, what you play is recorded onto the picked track (on the 1/16, overdubbed on the loop).</li>
     </ul></div>
     <div class="card"><h3>Try this workflow</h3><ul>
@@ -142,7 +146,7 @@ const SONGS = [
       if (s % 16 === 8) { D(0, at); D(5, at); } if (s % 4 === 2) D(2, at); if (s === 31) D(3, at); } },
 ];
 
-const S = { song: 0, page: "play", keys: "mix", row: 0, sel: 0, mute: [0, 0, 0, 0], solo: [0, 0, 0, 0],
+const S = { help: false, song: 0, page: "play", keys: "mix", row: 0, sel: 0, mute: [0, 0, 0, 0], solo: [0, 0, 0, 0],
   playing: false, rec: false, arp: [false, false, false, false], meter: [0, 0, 0, 0], peak: [0, 0, 0, 0] };
 SONGS.forEach(s => { s.v = s.mix.map(r => r.slice()); s.recs = [[], [], [], []]; });
 const SG = () => SONGS[S.song];
@@ -268,6 +272,7 @@ function header(title, sub, subc) {
 }
 function draw() {
   g.fillStyle = "#0a0d13"; g.fillRect(0, 0, 240, 240);
+  if (S.help) { drawHelp(); return; }
   const t = S.sel;
   if (S.page === "play") {
     header(TR[t], SG().name, "#9aa3b1");
@@ -317,10 +322,24 @@ function draw() {
     if (S.mute[k]) { g.fillStyle = "#5a1e22"; rr(x + 4, 186, w - 8, 11, 3); g.fill(); T("MUTE", x + w / 2, 186.5, 8, "#ef6a6a", 700, "center"); }
     else if (S.solo[k]) { g.fillStyle = "#5a4512"; rr(x + 4, 186, w - 8, 11, 3); g.fill(); T("SOLO", x + w / 2, 186.5, 8, "#f2b84b", 700, "center"); }
   }
-  if (S.keys === "mix") { g.fillStyle = "#1a1f29"; rr(8, 206, 224, 26, 5); g.fill(); T("KEYS: MIX", 14, 210, 9, "#e8ecf2", 700); T("F3-B3 mute   C4-F4 solo", 14, 221, 8, "#9aa3b1", 600); }
-  else { g.fillStyle = "#14261c"; rr(8, 206, 224, 26, 5); g.fill(); T("KEYS: PLAY " + TR[t] + (S.arp[t] && t !== 3 ? " (ARP)" : ""), 14, 210, 9, COL[t], 700);
-    T(S.rec ? "recording onto " + TR[t] : "REC records what you play", 14, 221, 8, S.rec ? "#ef6a6a" : "#9aa3b1", 600); }
-  T("SEL", 226, 210, 8, "#5d6573", 700, "right");
+  if (S.keys === "mix") T("KEYS MIX", 120, 214, 9, "#5d6573", 700, "center");
+  else T("KEYS PLAY " + TR[t] + (S.arp[t] && t !== 3 ? "  ARP" : ""), 120, 214, 9, COL[t], 700, "center");
+}
+function drawHelp() {      /* GLO held: the screen's help, as the firmware's (R-461) */
+  T("MIX", 8, 7, 13, "#e8ecf2", 700); T("GLO", 232, 9, 9, "#4d8dff", 700, "right"); g.fillStyle = "#222936"; g.fillRect(8, 25, 224, 1);
+  const L = [["K1-K4", "the four tracks' row"], ["SCL", "the row: LEVEL DRIVE CHORUS", ""], ["", "DELAY REVERB"], ["ALGORITHM", "the track"],
+    ["SELECT", "keys: MIX or PLAY"], ["FX", "the track's FX"], ["GLO", "SONG    HOME: play"]];
+  L.forEach(([a, b], i) => { T(a, 10, 32 + i * 15, 9, "#e8ecf2", 700); T(b, 76, 32 + i * 15, 9, "#9aa3b1", 600); });
+  T("KEYS MIX:", 10, 142, 9, "#e8ecf2", 700);
+  const kx = (i, w) => 12 + i * 27;           // a little keyboard: F3..F4, the eight keys lit as on the FM-1
+  for (let i = 0; i < 8; i++) {
+    const x = kx(i), c = i < 4 ? COL[i] : "#f2b84b";
+    g.fillStyle = c; rr(x, 158, 24, 34, 3); g.fill();
+    T(i < 4 ? "M" : "S", x + 12, 176, 9, "#14171c", 700, "center");
+  }
+  T("mute", 12 + 2 * 27, 196, 8, "#9aa3b1", 600, "center"); T("solo", 12 + 6 * 27, 196, 8, "#9aa3b1", 600, "center");
+  T("F3  G3  A3  B3", 66, 208, 8, "#5d6573", 600, "center"); T("C4  D4  E4  F4", 174, 208, 8, "#5d6573", 600, "center");
+  T("each key the colour of its track", 120, 224, 8, "#9aa3b1", 600, "center");
 }
 function meters() {
   if (ac) for (let t = 0; t < 4; t++) {
@@ -359,7 +378,7 @@ function knobs() {
   const hints = { mix: "MIX: K1–K4 the row for the four tracks · SCL the row · ALGORITHM the track · SELECT what the keys do · FX the track's FX · GLO to SONG · HOME to play.",
     song: "SONG: K1 the lab song, K2 the tempo · GLO back to MIX · HOME to play.", play: "Playing the track (its own screen). The keys play it · ALGORITHM the track · ARP · GLO opens MIX.",
     fx: "The track's FX pages · GLO back to MIX · HOME to play." };
-  $("hint").textContent = hints[S.page] + " Computer keys: A S D F G H J K L ; ' play the white keys F3…, 1–4 the track, Tab GLO, Esc HOME, Q SCL, W SELECT, Space PLAY, R REC.";
+  $("hint").textContent = hints[S.page] + " GLO held (or ?): help. Computer keys: A S D F G H J K L ; ' play the white keys F3…, 1–4 the track, Tab GLO, Esc HOME, Q SCL, W SELECT, Space PLAY, R REC.";
 }
 function tempo(d) { SG().bpm = Math.max(40, Math.min(240, SG().bpm + d)); if (ac) { t0 = nextT - step * SIX(); apply(); } knobs(); }
 function song(d) { releaseAll(); S.song = Math.max(0, Math.min(2, S.song + d)); S.mute = [0, 0, 0, 0]; S.solo = [0, 0, 0, 0]; if (ac) { step = 0; t0 = nextT; apply(); } knobs(); }
@@ -367,7 +386,10 @@ function releaseAll() { [...held].forEach(h => keyUp(h.key)); }
 function lights() { $("play").classList.toggle("on", S.playing); $("rec").classList.toggle("on", S.rec); $("arp").classList.toggle("on", S.arp[S.sel] && S.sel !== 3); $("glo").classList.toggle("on", S.page === "mix" || S.page === "song"); }
 function glo() { startAudio(); releaseAll(); S.page = S.page === "mix" ? "song" : "mix"; lights(); knobs(); }
 function home() { releaseAll(); S.page = "play"; lights(); knobs(); }
-$("glo").onclick = glo; $("home").onclick = home;
+let gloAt = 0;
+$("glo").onpointerdown = () => { gloAt = Date.now(); setTimeout(() => { if (gloAt && Date.now() - gloAt >= 450) S.help = S.page === "mix"; }, 460); };
+$("glo").onpointerup = $("glo").onpointerleave = e => { if (!gloAt) return; const tap = Date.now() - gloAt < 450; gloAt = 0; if (S.help) S.help = false; else if (tap && e.type === "pointerup") glo(); };
+$("home").onclick = home;
 $("scl").onclick = () => { if (S.page === "mix") { S.row = (S.row + 1) % 5; knobs(); } };
 $("fx").onclick = () => { if (S.page === "mix" || S.page === "play") { releaseAll(); S.page = "fx"; lights(); knobs(); } };
 $("arp").onclick = () => { if (S.sel !== 3) { releaseAll(); S.arp[S.sel] = !S.arp[S.sel]; } lights(); };
@@ -394,10 +416,12 @@ function keysLight() {
   const mixKeys = S.page === "mix" && S.keys === "mix", w = KEYS.filter(WHITE);
   document.querySelectorAll(".k").forEach(el => {
     const n = +el.dataset.n, mi = [53, 55, 57, 59].indexOf(n), si = [60, 62, 64, 65].indexOf(n), lab = el.querySelector(".lab");
-    lab.innerHTML = mixKeys ? (mi >= 0 ? "MUTE<br>" + TR[mi] : si >= 0 ? "SOLO<br>" + TR[si] : "") : (S.sel === 3 && WHITE(n) ? DK[w.indexOf(n) % 6] : "");
-    el.classList.toggle("on", mixKeys && mi >= 0 && !S.mute[mi]);
-    el.classList.toggle("off", mixKeys && mi >= 0 && !!S.mute[mi]);
-    el.classList.toggle("solo", mixKeys && si >= 0 && !!S.solo[si]);
+    lab.innerHTML = mixKeys ? (mi >= 0 ? "MUTE" : si >= 0 ? "SOLO" : "") : (S.sel === 3 && WHITE(n) ? DK[w.indexOf(n) % 6] : "");
+    const mine = mi >= 0 || si >= 0, on = mi >= 0 ? !S.mute[mi] : si >= 0 && !!S.solo[si];
+    el.style.setProperty("--kc", mi >= 0 ? COL[mi] : "#f2b84b");
+    el.classList.toggle("lit", mixKeys && mine && on);
+    el.classList.toggle("dim", mixKeys && mine && !on);
+    el.classList.toggle("dark", mixKeys && !mine);
     el.classList.toggle("held", !mixKeys && held.some(h => h.key === n));
   });
 }
@@ -410,6 +434,7 @@ addEventListener("keydown", e => {
   if (e.repeat) return;
   if (e.key >= "1" && e.key <= "4") { releaseAll(); S.sel = +e.key - 1; if (S.page === "fx") S.page = "mix"; lights(); knobs(); }
   else if (e.key === "Tab") { e.preventDefault(); glo(); }
+  else if (e.key === "?") S.help = S.page === "mix" && !S.help;
   else if (e.key === "Escape") home();
   else if (k === "q") $("scl").click();
   else if (k === "w") { if (S.page === "mix") { S.keys = S.keys === "mix" ? "play" : "mix"; releaseAll(); knobs(); } }
