@@ -549,7 +549,8 @@ it sounds like it did in the audition. The echo and the reverb ring on a moment 
 On a Producer sound track, tap **FX** to step through PERFORM, DELAY, REVERB and DIRT. Hold **FX** to return to
 PERFORM and press **HOME** to return to playing. On PERFORM, **SELECT** changes the X/Y pair and **K3/K4** move
 its two controls. For WOBBLE, **K3** sets the cutoff sweep speed and **K4** sets its depth. Turn depth to zero to
-bypass the sweep. The sweep is temporary and applies to the selected track.
+bypass the sweep. The sweep is temporary and applies to the selected track. In **DUB**, **K3** adds echo and **K4** changes
+its delay time. Turning K4 while the echo sounds bends its pitch continuously.
 
 On FMini, Juno-106 and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
 its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
