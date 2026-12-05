@@ -561,6 +561,13 @@ Feature: Track templates and voices
     Then the page asks first, and SAVE changes it
     And the C4 still plays as the loop comes round, and track 1's keys now play the bass
 
+  @D-188 @UC-04 @approved:owner @auto
+  Scenario: On TRACKS, a track with notes can be turned past the next template before SAVE
+    Given C4 recorded on track 1 (CHORDS) in a 1-bar loop
+    When K1 turns track 1 two clicks on TRACKS
+    Then the page asks for MELODY, not only BASS
+    And SAVE makes track 1 MELODY
+
   @D-046 @UC-03 @approved:owner @auto
   Scenario: The help hears every track's notes, whatever its template
     Given Am recorded on track 3, a MELODY track, in a 1-bar loop
