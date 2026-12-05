@@ -1104,8 +1104,13 @@ static int mode_event(const kit_event_t *e)
     if (mode == MODE_GAME && !picker && !help) return game_event(e);   /* the games: their keys and knobs (ST-51, D-062) */
     if (mode == MODE_GUIDED && !picker && !help) return guided_event(e);   /* the guided mode (ST-57, D-068) */
     if (mode != MODE_PRODUCER) return e->type != KIT_EV_MIDI_NOTE_ON && e->type != KIT_EV_MIDI_NOTE_OFF;
-    if (song_page && pend_track >= 0 && (e->type == KIT_EV_ENC || e->type == KIT_EV_KEY_DOWN))
-        return 1;                               /* a question takes the knobs and new keys until it is answered (R-242) */
+    if (song_page && pend_track >= 0 && (e->type == KIT_EV_ENC || e->type == KIT_EV_KEY_DOWN)) {
+        if (e->type == KIT_EV_ENC && song_sub == SUB_TRACKS && e->id == KIT_ENC_KNOB1 + pend_track) {
+            sub_knob(e->id, e->delta);          /* the knob that asked still chooses; SAVE takes the one shown (R-501) */
+            dirty = 1;
+        }
+        return 1;                               /* a question takes the other knobs and new keys until it is answered (R-242) */
+    }
     if (song_page && pend_track >= 0 && e->type == KIT_EV_BTN_DOWN) {   /* TRACKS: SAVE changes it, any other button keeps it */
         if (e->id == KIT_BTN_SAVE) role_set(pend_track, pend_role);
         pend_track = -1;

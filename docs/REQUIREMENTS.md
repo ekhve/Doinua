@@ -705,6 +705,7 @@ implement all sounds".)
 | R-491 | When a song is loaded, the companion app shall start it with no track muted or solo. | UC-23, ST-102, D-186 | A | Approved (owner) | The mix is kept with the song, and the mutes and solos are not |
 | R-492 | When GLO is held on the mixer page, the companion app shall show the mixer's help with the eight mixer keys drawn. | UC-23, ST-102, D-182, R-461 | A | Approved (owner) | GLO held on MIX shows its help with the eight mixer keys |
 | R-493 | When a track's volume, mute or solo changes, the companion app shall ramp the track to its new level over 5 ms to 20 ms. | UC-23, ST-102, D-183 | H | Approved (owner) | Volume, mute and solo changes ramp without a click on a real FM-1 |
+| R-501 | While TRACKS asks whether to change the template of a track with notes, when that track's knob turns, the companion app shall show the next or previous template in the question. | D-188, #86 | A | Approved (owner) | On TRACKS, a track with notes can be turned past the next template before SAVE |
 
 ## Glossary
 
