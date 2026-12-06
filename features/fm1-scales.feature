@@ -1946,3 +1946,11 @@ Feature: The mixer's PAN (ST-103, D-190, from the Mixer Lab v5; approved by the 
     Given CHORDS panned to L20 on MIX
     When the FM-1 is switched off and on
     Then MIX shows L20 on CHORDS and C4 plays louder on the left
+
+Feature: Clean Punch (ST-94)
+
+  @D-101 @ST-94 @auto
+  Scenario: Clean Punch plays low notes in tune and releases them
+    Given Clean Punch is selected in the Sound Browser's Bass group
+    When C3 is played, D3 overlaps it, and D3 is released
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms

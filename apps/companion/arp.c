@@ -356,6 +356,7 @@ static int ar_event(const kit_event_t *e)
     }
     if (e->type == KIT_EV_ENC) {
         int v;
+        if (e->id == KIT_ENC_KNOB1 && is_play() && !ar_open[track]) return 0; /* CHORDS PLAY labels K1 HELP */
         if (e->id == KIT_ENC_KNOB1) { v = is_drums() ? a->ramp : a->mode; clampi(&v, e->delta, 0, is_drums() ? 2 : ar_factory_fmini[track] ? AR_NMODES - 1 : AR_MODE_REPEAT - 1); if (is_drums()) a->ramp = (uint8_t)v; else { a->mode = (uint8_t)v; ar_idx = 0; } }
         else if (e->id == KIT_ENC_KNOB2) { v = a->rate; clampi(&v, e->delta, 0, ar_factory_fmini[track] ? AR_NRATES - 1 : AR_NRATES - 2); a->rate = (uint8_t)v; }
         else if (e->id == KIT_ENC_KNOB3) { if (is_drums()) { v = a->pitch; clampi(&v, e->delta, 0, 2); a->pitch = (uint8_t)v; } else { v = a->oct; clampi(&v, e->delta, 1, 4); a->oct = (uint8_t)v; } }
