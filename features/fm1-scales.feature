@@ -1803,7 +1803,7 @@ Feature: User preset saving (D-119)
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
 
-Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; Draft until the owner approves)
+Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the owner 2026-12-05)
 
   @D-182 @UC-23 @auto
   Scenario: GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track
@@ -1891,3 +1891,10 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; Draft until the
     Given the song plays on a real FM-1 with headphones
     When a volume turns quickly, and the mute and solo keys are tapped
     Then nothing clicks
+Feature: Clean Punch (ST-94)
+
+  @D-101 @ST-94 @auto
+  Scenario: Clean Punch plays low notes in tune and releases them
+    Given Clean Punch is selected in the Sound Browser's Bass group
+    When C3 is played, D3 overlaps it, and D3 is released
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms

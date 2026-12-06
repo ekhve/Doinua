@@ -2471,7 +2471,13 @@ static int help_id(void)                        /* the screen on show, as app_fr
     if (arps[track].on && ar_open[track]) return is_drums() ? HP_ARP_DRUMS : HP_ARP;   /* ar_page(), which is 0 under the help */
     if (is_ideas()) return HP_CH_IDEAS;
     if (is_auto()) return HP_CH_AUTO;
-    if (is_play()) return HP_CH_PLAY;
+    if (is_play()) {
+        static const int pages[PH_N] = {
+            [PH_FREE] = HP_CH_FREE, [PH_KEY] = HP_CH_KEY,
+            [PH_SHAPES] = HP_CH_SHAPES, [PH_PADS] = HP_CH_PADS,
+        };
+        return pages[play_helps[track]];
+    }
     if (is_bass()) return HP_BASS_PLAY + basses[track].page;
     if (is_melody()) return HP_MEL_PLAY + mels[track].page;
     if (is_drums() && dr_ed >= 0) return HP_DR_EDIT;
