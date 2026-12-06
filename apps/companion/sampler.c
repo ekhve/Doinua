@@ -136,7 +136,6 @@ static void sm_play(int k)                      /* a slice, on the key it sits o
     kit_track_note_off(track, KIT_DRUM_LO + k);
     dirty = 1;
 }
-static int sm_peaks_put;                        /* the wave's height its peaks were taken for (PUT shows it shorter) */
 static void sm_keys(int y, int h, int from, int n)   /* PUT's keys, F3 to G5, as the lab's strip: from..from+n-1 lit (#98) */
 {
     static const uint8_t WHITE[12] = { 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1 };
@@ -145,6 +144,7 @@ static void sm_keys(int y, int h, int from, int n)   /* PUT's keys, F3 to G5, as
         if (WHITE[(KIT_DRUM_LO + i) % 12]) {
             int lit = from >= 0 && i >= from && i < from + n, x0 = 10 + wi * 220 / 16, x1 = 10 + (wi + 1) * 220 / 16;
             kit_rect(x0, y, x1 - x0 - 1, h, lit ? KIT_RGB(239, 91, 91) : KIT_RGB(42, 49, 61));
+            kit_text((x0 + x1) / 2, y + h - 13, kit_note_name(KIT_DRUM_LO + i, KIT_NAMES_LETTERS), KIT_FONT_TINY, KIT_ALIGN_CENTER, lit ? DE_INK : DE_DIM);
             wi++;
         }
     for (i = 0, wi = 0; i < KIT_DRUM_PADS; i++) {
@@ -505,7 +505,7 @@ static void draw_sampler(void)
         on[1] = on[2] = 0;
     } else {
         int32_t f, t2;
-        int wh = sm_put ? 44 : 108;               /* PUT: the wave above the keys, as the lab (#98) */
+        int wh = 108;               /* PUT: the wave above the keys, as the lab (#98) */
         sm_view(&f, &t2);
         {   /* the slice chosen, lit; the wave; each slice's line and number */
             int32_t a = sm.st[sm.cur], b = sm_end(sm.cur);
@@ -514,7 +514,6 @@ static void draw_sampler(void)
             if (xb > 230) xb = 230;
             if (xb > xa) kit_rect(xa, 38, xb - xa, wh + 4, sm_put ? KIT_RGB(80, 30, 34) : KIT_RGB(60, 34, 56));
         }
-        if (sm_put != sm_peaks_put) { sm_peaks_ok = 0; sm_peaks_put = sm_put; }   /* the wave is shorter while PUT shows */
         sm_wave(f, t2, 40, wh, col);
         for (i = 0; i < sm.n; i++) {
             int32_t a = sm.st[i];
@@ -527,18 +526,21 @@ static void draw_sampler(void)
         if (sm_put) {                           /* as the lab (#98): what goes, the keys, the key shown or stored (R-420) */
             int k = sm_put_done >= 0 ? sm_put_done : sm_put_key, note = KIT_DRUM_LO + (k < 0 ? 0 : k);
             char *q;
-            if (sm_put_each) cat(cat_int(cat(s, "ALL "), sm.n), " SLICES -> KEY");
-            else cat(cat_int(cat(s, "SLICE "), sm.cur + 1), " -> KEY");
-            kit_text(10, 88, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, col);
-            sm_keys(120, 28, k, sm_put_each ? sm.n : 1);
+            q = sm_put_each ? cat(cat_int(cat(s, "ALL "), sm.n), " SLICES -> ") : cat(cat_int(cat(s, "SLICE "), sm.cur + 1), " -> ");
+            if (k >= 0) { q = cat_int(cat(q, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note)); if (k < 12) cat(cat(q, " "), DR_ROLE[k]); }
+            else cat(q, "KEY");
+            kit_round_rect(20, 104, 200, 44, 8, col);   /* the owner (#98): the pop-up over the wave, the keys below */
+            kit_round_rect(21, 105, 198, 42, 7, DE_BG);
+            kit_text(120, 110, s, KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
             q = s;
-            if (k >= 0) {
-                if (sm_put_done >= 0) q = cat(q, "Stored on ");
-                q = cat_int(cat(q, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
-                if (k < 12) q = cat(cat(q, " "), DR_ROLE[k]);
-                if (sm_put_done < 0) cat(q, ": press again to store");
-            } else cat(q, "Press a key");
-            kit_text(10, 103, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, sm_put_done >= 0 ? KIT_RGB(60, 207, 122) : DE_INK);
+            if (sm_put_done >= 0) q = cat_int(cat(cat(q, "Stored on "), kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
+            else if (k >= 0) q = cat(cat_int(cat(cat(q, "Press "), kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note)), " again to store");
+            else cat(q, "Press a key");
+            kit_text(120, 131, s, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, sm_put_done >= 0 ? KIT_RGB(60, 207, 122) : DE_DIM);
+            q = cat(cat_int(cat(s, "K1 MY KIT: "), sm_put_to), "     K4 PUT: ");
+            cat(q, sm_put_each ? "each" : "one");
+            kit_text(120, 158, s, KIT_FONT_TINY, KIT_ALIGN_CENTER, DE_DIM);
+            sm_keys(172, 64, k, sm_put_each ? sm.n : 1);
         }
         {
             int32_t a = sm.st[sm.cur], b = sm_end(sm.cur), ds;
@@ -554,7 +556,7 @@ static void draw_sampler(void)
             val[3][0] = 0; cat(val[3], sm_put_each ? "each" : "one"); pct[3] = sm_put_each ? 100 : 0;
         } else on[0] = 1;
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < 4 && !(sm_put && sm_page == SMP_CHOP && sm.len); i++) {   /* PUT: the keys instead (#98) */
         const char *lb = sm_put && sm_page == SMP_CHOP && PUTLB[i][0] ? PUTLB[i] : LB[sm_page][i];
         if (lb[0]) fx_dial(30 + i * 60, lb, val[i], pct[i], on[i] ? DE_KNOB_COL[i] : DE_DIM);
     }
