@@ -106,7 +106,9 @@ def build_app(app, out, gen, tc, defines=()):
         cc(tc, *CFLAGS, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *inc, "-c", src, "-o", o)
         objs.append(o)
     elf = out / f"{app}.elf"
-    run(tc / "pi32v2" / "bin" / "ld", "-T", KIT / "app.ld", *objs, "-o", elf)
+    # --gc-sections (D-145, the owner 2026-12-04): kit functions an app never calls are left out, as in the loader;
+    # _start (crt0) is the root, and the vectors and interrupt code are reached from it
+    run(tc / "pi32v2" / "bin" / "ld", "--gc-sections", "-e", "_start", "-T", KIT / "app.ld", *objs, "-o", elf)
     for sec, name in ((".text", "text.bin"), (".data", "data.bin"), (".ram_text", "rt.bin")):
         run(tc / "common" / "bin" / "objcopy", "-O", "binary", "-j", sec, elf, obj / name)
     syms = run(tc / "common" / "bin" / "objdump", "-t", elf)

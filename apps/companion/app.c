@@ -175,7 +175,8 @@ static const char *const MODE_DESC[NMODES] = { "Your own song, in any order", "B
                                                "A unicorn, three dancers, a robin" };
 #define MODE_COL MODE_COLS[mode]
 
-static char *cat(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; return d; }
+/* Keep the shared caption formatter out of line to save flash across the UI. */
+static __attribute__((noinline)) char *cat(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; return d; }
 static char *cat_int(char *d, int v)
 {
     char t[8];
@@ -188,7 +189,7 @@ static char *cat_int(char *d, int v)
 }
 
 /* App indices for INIT follow the entire factory catalogue, which keeps its ordering. */
-static const uint8_t INIT_ENGINES[] = {KIT_ENGINE_FMINI, KIT_ENGINE_JUNO};
+static const uint8_t INIT_ENGINES[] = {KIT_ENGINE_FMINI, KIT_ENGINE_JUNO, KIT_ENGINE_BASIC, KIT_ENGINE_CF_VA};
 #define INIT_ENGINE_COUNT ((int)sizeof INIT_ENGINES)
 
 static int factory_sound_count(void)
@@ -868,6 +869,10 @@ static int dr_event(const kit_event_t *e);
 static int dr_ed;                               /* the drums' EDIT page (drumpage.c), -1: closed */
 static int dr_fxp;                              /* the drums' FX page (drumpage.c), -1: closed */
 static int sm_page;                             /* the sampler's page (sampler.c), -1: closed */
+static int ev_page;                             /* ENV on DRUMS (envpage.c, ST-100): 0 NOTES, 1 CHORDS, -1: closed */
+static int ev_event(const kit_event_t *e);
+static void ev_close(void);
+static void ev_lights(void);
 static int sm_event(const kit_event_t *e);
 static void sm_close(void);
 static int is_drums(void);
@@ -986,6 +991,7 @@ static void home_tap(void)
     dr_ed = -1;                                 /* the drums' EDIT pages close too (ST-96) */
     dr_fxp = -1;                                /* and its FX pages (ST-97) */
     if (sm_page >= 0) sm_close();               /* and the sampler (ST-99) */
+    if (ev_page >= 0) ev_close();               /* and ENV (ST-100) */
     if (confirm) {                              /* confirmed: switch, the song kept */
         chord_release();
         marp_off();
@@ -1052,7 +1058,7 @@ static void song_knob(int id, int d)            /* the song page: K1 key, K2 tem
         else kit_song_lock_key(&song, (i - 1) / 2, (i - 1) % 2);
         update_key();
     }
-    if (id == KIT_ENC_KNOB2) kit_song_set_tempo(&song, kit_tempo_clamp(song.bpm + d * KIT_TEMPO_STEP));
+    if (id == KIT_ENC_KNOB2) kit_song_set_tempo(&song, kit_tempo_clamp(song.bpm + d));   /* 1 BPM a click (the owner, D-181) */
     if (id == KIT_ENC_KNOB3) {
         int b = song.bars + d;
         kit_song_set_bars(&song, b < 1 ? 1 : b > KIT_SONG_MAX_BARS ? KIT_SONG_MAX_BARS : b);
@@ -1082,8 +1088,13 @@ static int mode_event(const kit_event_t *e)
     if (mode == MODE_GAME && !picker && !help) return game_event(e);   /* the games: their keys and knobs (ST-51, D-062) */
     if (mode == MODE_GUIDED && !picker && !help) return guided_event(e);   /* the guided mode (ST-57, D-068) */
     if (mode != MODE_PRODUCER) return e->type != KIT_EV_MIDI_NOTE_ON && e->type != KIT_EV_MIDI_NOTE_OFF;
-    if (song_page && pend_track >= 0 && (e->type == KIT_EV_ENC || e->type == KIT_EV_KEY_DOWN))
-        return 1;                               /* a question takes the knobs and new keys until it is answered (R-242) */
+    if (song_page && pend_track >= 0 && (e->type == KIT_EV_ENC || e->type == KIT_EV_KEY_DOWN)) {
+        if (e->type == KIT_EV_ENC && song_sub == SUB_TRACKS && e->id == KIT_ENC_KNOB1 + pend_track) {
+            sub_knob(e->id, e->delta);          /* the knob that asked still chooses; SAVE takes the one shown (R-501) */
+            dirty = 1;
+        }
+        return 1;                               /* a question takes the other knobs and new keys until it is answered (R-242) */
+    }
     if (song_page && pend_track >= 0 && e->type == KIT_EV_BTN_DOWN) {   /* TRACKS: SAVE changes it, any other button keeps it */
         if (e->id == KIT_BTN_SAVE) role_set(pend_track, pend_role);
         pend_track = -1;
@@ -1153,6 +1164,8 @@ void app_event(const kit_event_t *e)
     if (sound_edit_event(e))
         return;
     if (sq_event(e))                            /* the sequencer's pages (ST-85) */
+        return;
+    if (ev_event(e))                            /* ENV on DRUMS: NOTES, CHORDS (ST-100) */
         return;
     if (sm_event(e))                            /* the sampler on DRUMS: LFO, TAKE, CHOP (ST-99) */
         return;
@@ -2409,6 +2422,7 @@ static void keyboard_lights(void)
 
 #include "drumpage.c"
 #include "sampler.c"
+#include "envpage.c"
 #include "reclayer.c"
 #include "unicorn.c"
 #include "damatxo.c"
@@ -2449,6 +2463,7 @@ static int help_id(void)                        /* the screen on show, as app_fr
     if (is_melody()) return HP_MEL_PLAY + mels[track].page;
     if (is_drums() && dr_ed >= 0) return HP_DR_EDIT;
     if (is_drums() && dr_fxp >= 0) return HP_DR_FX;
+    if (is_drums() && ev_page >= 0) return ev_page ? HP_ENV_CHORDS : HP_ENV_NOTES;   /* ENV (ST-100) */
     if (is_drums() && sm_page >= 0) return sm_page == SMP_CHOP ? HP_DR_CHOP : HP_DR_TAKE;
     if (is_drums()) return HP_DR_PLAY + drt[track].page;
     return HP_KEYS;
@@ -2620,6 +2635,7 @@ void app_frame(uint32_t now_ms)
         else if (is_melody()) draw_melody();
         else if (is_drums() && dr_ed >= 0) draw_drums_edit();
         else if (is_drums() && dr_fxp >= 0) draw_drums_fx();
+        else if (is_drums() && ev_page >= 0) draw_env();
         else if (is_drums() && sm_page >= 0) draw_sampler();
         else if (is_drums()) { if (drt[track].page == DR_IDEAS) draw_drums_ideas(); else if (drt[track].page == DR_AUTO) draw_drums_auto(); else draw_drums(); }
         else draw_keyboard();

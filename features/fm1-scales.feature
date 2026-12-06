@@ -561,6 +561,13 @@ Feature: Track templates and voices
     Then the page asks first, and SAVE changes it
     And the C4 still plays as the loop comes round, and track 1's keys now play the bass
 
+  @D-188 @UC-04 @approved:owner @auto
+  Scenario: On TRACKS, a track with notes can be turned past the next template before SAVE
+    Given C4 recorded on track 1 (CHORDS) in a 1-bar loop
+    When K1 turns track 1 two clicks on TRACKS
+    Then the page asks for MELODY, not only BASS
+    And SAVE makes track 1 MELODY
+
   @D-046 @UC-03 @approved:owner @auto
   Scenario: The help hears every track's notes, whatever its template
     Given Am recorded on track 3, a MELODY track, in a 1-bar loop
@@ -1408,6 +1415,14 @@ Feature: FM-106's Juno-106 engine (ST-71b)
     Then it sounds below the mix's clip and ends after its release, and six notes on Synth Pad sound five voices
 
 Feature: The Sound Browser (ST-68)
+  @ST-46 @UC-07 @auto
+  Scenario: Factory preset labels use title case
+    Given the MELODY track on PLAY
+    When I choose a factory FMini sound in PRESETS
+    Then the Sound Browser shows its preset label in title case beneath the uppercase group
+    When I open Sound Edit
+    Then the header uses the same capitalization convention
+
   @D-087 @ST-68 @auto
   Scenario: PRESETS opens the sound list on the track's group, K1 jumps a group while it shows, and it closes 2 s after
     Given the CHORDS track on PLAY
@@ -1500,10 +1515,11 @@ Feature: FMini factory arpeggios (ST-77)
     Then the bands show the held note's energy
 
   @D-118 @ST-46 @auto
-  Scenario: Juno envelope edits appear on both pages
+  Scenario: Juno edits its shared ADSR on one ENV page
     Given a Juno-106 sound on the selected track
-    When I edit release on F.ENV
-    Then A.ENV shows the same release
+    When I edit release on ENV
+    And I leave the page with SELECT and return with ENV
+    Then ENV shows the edited release on the shared ADSR
 
   @D-118 @ST-46 @auto @gate:unit
   Scenario: Juno reports its shared native envelope
@@ -1597,6 +1613,13 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then IN LEVEL shows +24 dB, then -12 dB, and MONITOR shows on
     And a computer recording the FM-1 over USB hears what it plays, in stereo at 44.1 kHz
 
+  @ST-99 @UC-21 @D-143 @approved:owner @auto
+  Scenario: TAKE's knobs are the first two: K1 the input's level, K2 START
+    (The owner, testing on an FM-1, 2026-11-29: "it is strange that the knobs we use are 2 and 3".)
+    Given the sampler's TAKE page
+    When K1 is turned up and K2 is turned
+    Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
+
   @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
   Scenario: The take goes into SAMPLE, and CHOP cuts it as you choose
     Given the drums track, LFO tapped (TAKE), the input silent
@@ -1644,6 +1667,41 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then it stops at MAX with the hat's peak at 0 dBFS
     When K2 END turns down
     Then the hat is shorter, and once its take is gone END cannot go past what was kept
+
+  @ST-101 @UC-22 @approved:owner @auto
+  Scenario: A take shows its note, key and tempo, and fits the song
+    Given a piano C#3 8 cents sharp recorded on TAKE
+    Then TAKE shows NOTE C#3 and its cents
+    When it is on a key and K1 TUNE turns down on EDIT SOUND twice
+    Then it plays C#3, then C3
+    Given a chord loop in A minor at 95 BPM recorded on TAKE
+    Then TAKE shows KEY A minor and 95 BPM, and SELECT asks to make A minor the song's key
+    When FIT is speed and the take is put on a key
+    Then it plays at the song's 90 BPM, lower
+    When FIT is slices and each slice is put on keys
+    Then the FM-1 offers to write the first bar as notes at 90 BPM
+
+  @ST-100 @UC-22 @D-137 @approved:owner @auto
+  Scenario: ENV plays a pad on 16 levels, or as notes in the song's scale
+    Given a sung A3 on F4, the song in C minor, ENV pressed on the FX page
+    Then NOTES shows 16 LEVELS, and the white keys play it from 6 % to 100 %
+    When K2 is tune
+    Then F3 plays it 7 semitones down and G5 8 up
+    When K1 is KEY
+    Then C4 plays C4 with the A3 sample, the keys of C minor are lit and the Cs in full
+    When K1 is WHITES
+    Then the white keys play C minor from C4
+
+  @ST-100 @UC-22 @D-137 @approved:owner @auto
+  Scenario: ENV CHORDS plays the key's chords with a pad, as the CHORDS track's pads
+    Given the sung note's ENV, ENV pressed again, the song in C minor, progression i VI III VII
+    When C4 is played
+    Then it plays C minor with the sample
+    When C#4 is held and D4 is played
+    Then it plays the D chord with its 7th
+    When F5, G5 and F#5 are played
+    Then F5 plays the next chord, G5 the last one again, and F#5 keeps the colour
+    And with REC on, each note of the chords is recorded on the drums track with its pitch
 
 Feature: MASTER (the owner's first test on an FM-1, 2026-11-29: "Lowest volume is not 0, so it always sound")
 
@@ -1705,6 +1763,28 @@ Feature: INIT sound presets (D-150)
     When I choose Init Juno and open EDIT FILTER
     Then the Juno filter controls are available
 
+  @D-150 @UC-07 @auto
+  Scenario: Init VA sounds from the INIT group
+    Given the INIT group in the Sound Browser
+    When I choose Init VA and play C4
+    Then the VA starting patch is audible and in tune
+
+  @D-150 @ST-46 @UC-07 @auto
+  Scenario: Init VA opens the native filter
+    Given Init VA selected on MELODY
+    When I open Sound Edit
+    Then FILTER shows the VA cutoff, resonance, envelope amount and key tracking
+    When I lower cutoff while holding C4
+    Then the held note becomes quieter
+
+  @D-150 @ST-46 @UC-07 @auto
+  Scenario: Init VA has independent amplifier and filter envelopes
+    Given Init VA selected on MELODY
+    When I open F.ENV and adjust its attack
+    Then its attack changes on the filter envelope page
+    When I open A.ENV and reduce its sustain while holding C4
+    Then the held note becomes quieter
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto
@@ -1722,3 +1802,11 @@ Feature: User preset saving (D-119)
     Then the preset is saved to USER
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
+
+Feature: Clean Punch (ST-94)
+
+  @D-101 @ST-94 @auto
+  Scenario: Clean Punch plays low notes in tune and releases them
+    Given Clean Punch is selected in the Sound Browser's Bass group
+    When C3 is played, D3 overlaps it, and D3 is released
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
