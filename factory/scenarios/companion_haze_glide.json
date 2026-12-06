@@ -2,13 +2,21 @@
   "scenario": "Haze exposes playable glide on VOICE",
   "name": "companion, ST-46: edit CoralFlower VA glide on Haze",
   "app": "companion",
-  "ms": 8300,
-  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1520:e6:+25,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2900:e0:+3,3170:e2:+2,3300:C4@100,4100:G4@100,4700:G4^,4750:C4^,5000:e3:+17,5100:C4@100,5900:G4@100,8000:G4^,8050:C4^",
+  "ms": 12000,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1520:e6:+25,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2900:e0:+3,3170:e2:+2,3300:C4@100,4100:G4@100,4700:G4^,4750:C4^,5000:e3:+17,5100:C4@100,5900:G4@100,8000:G4^,8050:C4^,8550:SAVE,8620:SAVE^,8850:e0:+1,9050:SAVE,9120:SAVE^,9500:SAVE,9570:SAVE^",
   "checks": [
     {"type": "pitch", "from": 4610, "to": 4690, "note": "G3"},
     {"type": "pitch", "from": 6650, "to": 6715, "note": "E3", "cents": 25},
     {"type": "pitch", "from": 7750, "to": 7900, "note": "G3"},
     {"type": "screen", "at": 3100},
     {"type": "screen", "at": 5400}
-  ]
+  ],
+  "reboot": {
+    "ms": 6500,
+    "keys": "900:e1:+2,1000:e6:+1,1240:e2:+7,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2900:e0:+3,3300:C4@100,3900:G4@100,6250:G4^,6300:C4^",
+    "checks": [
+      {"type": "sound", "from": 3900, "to": 5900},
+      {"type": "screen", "at": 3100}
+    ]
+  }
 }
