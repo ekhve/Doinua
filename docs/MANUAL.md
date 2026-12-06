@@ -556,6 +556,19 @@ PERFORM and press **HOME** to return to playing. On PERFORM, **SELECT** changes 
 its two controls. For WOBBLE, **K3** sets the cutoff sweep speed and **K4** sets its depth. Turn depth to zero to
 bypass the sweep. The sweep is temporary and applies to the selected track.
 
+| FX page | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- |
+| PERFORM | BEND | MOD | X | Y |
+| DELAY | TIME | FEEDBACK | SEND | TONE |
+| REVERB | SIZE | SEND | DAMP | PRE-DELAY |
+| DIRT | DRIVE | CRUSH | TONE | MIX |
+
+DELAY and REVERB sends apply to the selected track. Their other controls shape the shared effects. DIRT shapes
+the selected track. Zero MIX bypasses the crush and tone blend. On the FX pages after PERFORM, SELECT moves between pages.
+
+On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
+That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
+
 On FMini, Juno-106 and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
 its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
 
