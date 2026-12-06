@@ -3,7 +3,7 @@
   "name": "companion (#58): D minor, Pads, Neo soul progression 9 and lock 7; both G pads show Am and play Am7; longer labels retain their quality in C# minor",
   "app": "companion",
   "ms": 6200,
-  "keys": "900:GLO,960:GLO^,1050:e2:+6,1210:e3:+10,1400:GLO,1460:GLO^,1550:e2:+2,1680:e3:+4,1750:e5:+1,2650:C#4@100,2700:F#5@100,2770:F#5^,2820:C#4^,3030:G3@100,3630:G3^,4100:G4@100,4700:G4^,4900:GLO,4960:GLO^,5100:e2:-2,5300:GLO,5360:GLO^,5650:E4@100,6100:E4^",
+  "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1050:e2:+6,1210:e3:+10,1400:HOME,1460:HOME^,1550:e2:+2,1680:e3:+4,1750:e5:+1,2650:C#4@100,2700:F#5@100,2770:F#5^,2820:C#4^,3030:G3@100,3630:G3^,4100:G4@100,4700:G4^,4900:GLO,4933:GLO^,4966:GLO,5000:GLO^,5100:e2:-2,5300:HOME,5360:HOME^,5650:E4@100,6100:E4^",
   "checks": [
     { "type": "sound", "from": 3180, "to": 3570 },
     { "type": "screen", "at": 3500 },

@@ -48,4 +48,10 @@ Feature: The sequencer (ST-85 to ST-91, drafts for the owner)
 
 Feature: The DRUMS track as a mini MPC (ST-95 to ST-101, approved by the owner 2026-11-26, from the Sampler Lab v11)
 
+Feature: CUSTOM's sound parameters (ST-104, Mixer Lab v5; drafts for the owner)
 
+  @ST-104 @planned
+  Scenario: CUSTOM reaches the sound's own parameters
+    Given MIX on the CUSTOM view
+    When EDIT is held and K1 turns to CUTOFF on BASS, and K2 to PUNCH on DRUMS
+    Then K1 opens BASS's filter as its EDIT page does, and K2 changes the kit's PUNCH

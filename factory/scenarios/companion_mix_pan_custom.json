@@ -1,0 +1,17 @@
+{
+  "scenario": "In CUSTOM, a knob can be given PAN",
+  "name": "companion (ST-103): MIX, SCL twice to CUSTOM; EDIT held and K1 a click: K1 is BASS PAN; K1 ten clicks left: L20 on BASS's strip",
+  "app": "companion",
+  "ms": 2200,
+  "keys": "900:GLO,950:GLO^,1100:SCL,1150:SCL^,1200:SCL,1250:SCL^,1400:EDIT,1450:e2:+1,1700:EDIT^,1800:e2:-10",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600
+    },
+    {
+      "type": "screen",
+      "at": 2000
+    }
+  ]
+}
