@@ -1918,3 +1918,11 @@ Feature: A new song (ST-105, D-189; approved by the owner 2026-12-06)
     Given a new song started on SYSTEM, which still shows
     When the FM-1 is switched off and on
     Then PLAY plays the C4 of the song before it
+
+Feature: Clean Punch (ST-94)
+
+  @D-101 @ST-94 @auto
+  Scenario: Clean Punch plays low notes in tune and releases them
+    Given Clean Punch is selected in the Sound Browser's Bass group
+    When C3 is played, D3 overlaps it, and D3 is released
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
