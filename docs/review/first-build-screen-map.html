@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doinua · Producer screen map</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #141a21; color: #eaf1f7; }
+  body { max-width: 78rem; margin: 2rem auto; padding: 0 1rem 2rem; }
+  h1, h2, h3 { line-height: 1.2; }
+  a { color: #aedcfa; }
+  a:focus-visible { outline: 2px solid #a9dba9; outline-offset: 3px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 1.5rem; align-items: start; }
+  .path { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .7rem 0 1.2rem; }
+  .screen, article { background: #1c2530; border: 1px solid #617b95; border-radius: .35rem; }
+  .screen { display: inline-block; padding: .4rem .6rem; font-weight: 650; }
+  .screen[aria-current] { border-color: #a9dba9; color: #a9dba9; }
+  .edge { padding: .25rem; font-size: .85rem; }
+  .edge::after { content: " →"; }
+  article { position: sticky; top: 1rem; padding: .8rem 1rem; }
+  article h2 { margin-top: .25rem; }
+  img { display: block; width: 240px; max-width: 100%; height: auto; background: #101820; }
+  figure { margin: 0 0 1rem; }
+  figcaption { font-size: .85rem; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem .75rem; }
+  dt { font-weight: 650; }
+  dd { margin: 0; }
+  @media (max-width: 840px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    article { position: static; }
+  }
+  @media (max-width: 420px) {
+    .path { flex-direction: column; align-items: flex-start; padding-left: .65rem; border-left: 1px solid #405369; }
+    .edge::after { content: " ↓"; }
+  }
+</style>
+<h1>Doinua Producer screen map</h1>
+<p>Select a screen or a control between screens to see the approved emulator reference and what the knobs do.</p>
+<div class="layout">
+  <nav id="map" tabindex="-1" aria-label="Producer screen transitions"></nav>
+  <article aria-labelledby="screen-title">
+    <h2 id="screen-title" tabindex="-1"></h2>
+    <figure><img id="screen-image" width="240" height="240" alt=""><figcaption>Approved emulator reference</figcaption></figure>
+    <p id="screen-summary"></p>
+    <dl id="controls"></dl>
+    <p><a href="#map">Back to map</a> · <a href="../MANUAL.md">Manual</a></p>
+  </article>
+</div>
+<script>
+const envelopeKnobs = ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"];
+const recordingReference = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
+const chordHelpReference = "bb682d771d3990398cd0f3019d48e288f91abc60";
+const mixerReference = "3897d4c0be39c2eb2022d91bd15f687f09f1fbf8";
+const padsLabelsReference = "aad7a469d90a6bd52226a47c9f62c7e05915fea0";
+const songTempoReference = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
+const trackTemplateReference = "ea0ff3fae085352e216cf8a8d2f19a008a75a3f2";
+const screens = {
+  play: ["CHORDS PLAY", "companion_chord_play_name_1500.png",
+    "The playing page names the notes or chord you hold. The knob labels depend on HELP.",
+    ["HELP", "TRANSPOSE or PROGRESSION", "COLOUR or VOICING", "VOICING or FEEL"]],
+  chordFree: ["CHORDS PLAY · Free", "companion_chords_help_steps_1300.png",
+    "Play any key. Set TRANSPOSE to whites to play the song’s key from the white keys.",
+    ["HELP", "TRANSPOSE", "—", "—"]],
+  chordKey: ["CHORDS PLAY · Key", "companion_chords_help_steps_2400.png",
+    "Key lights guide you to notes in the song key. COLOUR adds a chord tone.",
+    ["HELP", "TRANSPOSE", "COLOUR", "—"]],
+  chordShapes: ["CHORDS PLAY · Shapes", "companion_chords_help_steps_3600.png",
+    "The screen suggests chord shapes and shows which chord comes next in the selected progression.",
+    ["HELP", "PROGRESSION", "COLOUR", "VOICING"]],
+  chordPads: ["CHORDS PLAY · Pads", "companion_pads_minor_labels_4500.png",
+    "Play a chord with a white key. Hold a black key to add colour, or use NEXT and AGAIN to play through a progression. The image shows the Pads label fix with both Am labels in D minor.",
+    ["HELP", "PROGRESSION", "VOICING", "FEEL"], padsLabelsReference],
+  chordHelpFree: ["GLO help · Free", "companion_chords_help_with_arp_1850.png",
+    "This overlay explains free playing and TRANSPOSE. Release GLO to use the Chords Play controls.",
+    ["—", "—", "—", "—"], chordHelpReference],
+  chordHelpKey: ["GLO help · Key", "companion_chords_help_with_arp_2870.png",
+    "This overlay explains the lit notes, chord suggestions and COLOUR. Release GLO to return.",
+    ["—", "—", "—", "—"], chordHelpReference],
+  chordHelpShapes: ["GLO help · Shapes", "companion_chords_help_with_arp_3890.png",
+    "Bright keys show the current chord and dim keys show the next chord. Release GLO to return.",
+    ["—", "—", "—", "—"], chordHelpReference],
+  chordHelpPads: ["GLO help · Pads", "companion_chords_help_with_arp_4930.png",
+    "This overlay explains chord pads, colour, NEXT, LOCK and AGAIN. Release GLO to return.",
+    ["—", "—", "—", "—"], chordHelpReference],
+  chordArpSettings: ["CHORDS ARP", "companion_chords_help_with_arp_6030.png",
+    "K1 changes the arpeggiator mode here. HOME returns to Chords Play with ARP still on.",
+    ["MODE", "RATE", "OCTAVES", "GATE"], chordHelpReference],
+  chordArpPlay: ["CHORDS PLAY · Free with ARP", "companion_chords_help_with_arp_6460.png",
+    "ARP still plays held notes. K1 changes HELP on this page.",
+    ["HELP", "TRANSPOSE", "—", "—"], chordHelpReference],
+  chordProgression: ["PROGRESSION · Pads", "companion_chords_prog_menu_1700.png",
+    "Turn K2 to choose a progression, including Mine, Follow bass or Follow melody. The list closes after a pause.",
+    ["HELP", "PROGRESSION", "VOICING", "FEEL"]],
+  bass: ["BASS PLAY", "companion_bass_play_1300.png",
+    "Play bass an octave below the indicated keys. PLUS adds an octave or fifth.",
+    ["HELP", "SCALE", "OUTSIDE", "PLUS"]],
+  melody: ["MELODY PLAY", "companion_melody_play_1200.png",
+    "Play at the indicated pitch. The scale and the help mode affect the key lights.",
+    ["HELP", "SCALE", "OUTSIDE", "PLUS"]],
+  drums: ["DRUMS PLAY", "companion_drums_play_shape_3600.png",
+    "K1 and K2 address the last pad you played. K3 and K4 affect recording on the track.",
+    ["LEVEL", "REVERB", "GRID", "FEEL"]],
+  mixTrack: ["MIX · TRACK", "companion_mix_pan_3050.png",
+    "Tap GLO on a track page to open MIX. ALGORITHM picks a track, SCL changes the mix view, and SELECT switches between mixer keys and play keys.",
+    ["VOLUME", "REVERB", "DELAY", "PAN"], mixerReference],
+  gloSong: ["GLO SONG", "companion_song_tempo_step_2400.png",
+    "Tap GLO from MIX to set the song key, tempo and current sequence length. Turn K2 to change the tempo by one BPM per click.",
+    ["KEY", "TEMPO", "LENGTH", "TIME (4/4)"], songTempoReference],
+  gloTracks: ["TRACKS", "companion_voices_dot_4600.png",
+    "Set one template per track and check voice and CPU use.",
+    ["TRACK 1", "TRACK 2", "TRACK 3", "TRACK 4"]],
+  trackTemplateConfirm: ["TRACKS · Confirm template", "companion_templates_choose_3350.png",
+    "When the track already has notes, keep turning its knob until the confirmation shows the template you want. SAVE applies it and keeps the notes. Any other button cancels.",
+    ["TRACK 1 in this example", "—", "—", "—"], trackTemplateReference],
+  trackTemplateSaved: ["TRACKS · Template applied", "companion_templates_choose_3600.png",
+    "Track 1 now uses the MELODY template. The note count stays the same.",
+    ["TRACK 1", "TRACK 2", "TRACK 3", "TRACK 4"], trackTemplateReference],
+  gloClick: ["CLICK", "companion_settings_click_1200.png",
+    "Set when the metronome clicks and how many bars PLAY counts in with REC armed. Fresh settings default to CLICK On.",
+    ["CLICK", "LEVEL", "COUNT-IN", "—"], recordingReference],
+  gloMidi: ["MIDI", "companion_settings_midi_1300.png",
+    "Choose the track’s MIDI channel, incoming note routing, and whether MIDI wakes the display.",
+    ["TRACK", "CHANNEL", "IN", "WAKE"]],
+  gloSystem: ["SYSTEM", "companion_settings_system_2400.png",
+    "Set screen sleep, fine tuning and the explanations that appear after a knob turn.",
+    ["SCREEN OFF", "TUNE", "EXPLAIN", "—"]],
+  gloUsb: ["USB AUDIO", "companion_usb_audio_page_1600.png",
+    "Check the USB audio connection. Set when incoming audio is audible and its input level.",
+    ["OUT (mix)", "MONITOR", "IN LEVEL", "—"]],
+  presets: ["PRESETS", "companion_sound_browser_2500.png",
+    "Turn PRESETS to audition sounds. HOME or a pause after you release the keys returns to playing.",
+    ["GROUP", "—", "—", "—"]],
+  presetSave: ["SAVE PRESET · New", "companion_preset_save_4150.png",
+    "From Sound Edit, SAVE opens the preset menu. SELECT chooses Cancel or Save As. SAVE confirms the choice.",
+    ["—", "—", "—", "—"]],
+  presetOverwrite: ["SAVE PRESET · User", "companion_preset_save_8750.png",
+    "For a user preset, SELECT offers Cancel, Overwrite or Save As. Cancel is selected when the menu opens.",
+    ["—", "—", "—", "—"]],
+  presetName: ["SAVE PRESET · Name", "companion_preset_save_4750.png",
+    "SELECT moves the cursor. K1 changes the current character. SAVE keeps the name and HOME cancels.",
+    ["CHARACTER", "—", "—", "—"]],
+  presetSaving: ["Saving preset", "companion_preset_save_5500.png",
+    "Wait for the store to write the preset. PLAY can stop transport if playback is keeping storage busy.",
+    ["—", "—", "—", "—"]],
+  presetSaved: ["Preset saved", "companion_preset_save_8100.png",
+    "The write has completed. Use PRESETS and the USER group to recall the saved sound.",
+    ["—", "—", "—", "—"]],
+  osc: ["OSC", "companion_sound_edit_3830.png",
+    "These oscillator controls are available on FMini.",
+    ["WAVE 1", "WAVE 2", "DETUNE oscillator 2", "MIX the two waves"]],
+  filter: ["FILTER", "companion_sound_edit_4550.png",
+    "FMini and Juno show the active track’s spectrum before shared effects.",
+    ["CUTOFF", "RESO", "ENV AMT", "KEY TRK"]],
+  fenv: ["F.ENV", "companion_sound_envelope_3850.png",
+    "Shape the filter envelope. On Juno the filter and amp pages share one ADSR.", envelopeKnobs],
+  aenv: ["A.ENV", "companion_sound_envelope_4630.png",
+    "Shape the amp envelope. On FMini the release follows decay until you change RELEASE.", envelopeKnobs],
+  voice: ["VOICE", "companion_sound_voice_2430.png",
+    "Choose how supported engines allocate notes and glide between pitches.",
+    ["MODE", "GLIDE", "SLIDE", "BEND RANGE"]],
+  lfo: ["LFO", "companion_sound_motion_7110.png",
+    "Set a live FMini LFO route to pitch, cutoff or volume.",
+    ["RATE", "DEPTH", "TARGET", "WAVE"]],
+  mod: ["MOD", "companion_sound_mod_4030.png",
+    "Map the FMini mod wheel and PERFORM MOD to two destinations.",
+    ["MOD > 1", "AMOUNT 1", "MOD > 2", "AMOUNT 2"]],
+  perform: ["PERFORM", "companion_sound_fx_1100.png",
+    "SELECT changes which X/Y controls are active.",
+    ["BEND", "MOD", "X", "Y"]],
+  dub: ["PERFORM · DUB", "companion_perform_pairs_1770.png",
+    "K3 changes the echo amount. K4 changes delay time and can bend the pitch while you turn it.",
+    ["BEND", "MOD", "ECHO", "TIME"], recordingReference],
+  wah: ["PERFORM · WAH", "companion_perform_wah_2020.png",
+    "K3 sweeps the band-pass filter. K4 changes the sharpness of the sweep.",
+    ["BEND", "MOD", "SWEEP", "SHARPNESS"], "a10bffdf098b490a7e8080eb16a300785b8713f1"],
+  space: ["PERFORM · SPACE", "companion_perform_pairs_3650.png",
+    "K3 adds reverb. K4 darkens the effect on the selected track.",
+    ["BEND", "MOD", "REVERB", "DARK"], "a10bffdf098b490a7e8080eb16a300785b8713f1"],
+  delay: ["DELAY", "companion_sound_fx_2450.png",
+    "SEND is per track. TIME, FEEDBACK and TONE shape the shared delay.",
+    ["TIME", "FEEDBACK", "SEND", "TONE"]],
+  reverb: ["REVERB", "companion_sound_reverb_1740.png",
+    "SEND is per track. SIZE, DAMP and PRE-DELAY shape the shared reverb.",
+    ["SIZE", "SEND", "DAMP", "PRE-DELAY"]],
+  dirt: ["DIRT", "companion_sound_dirt_2000.png",
+    "Shape the selected track’s drive, crush and tone.",
+    ["DRIVE", "CRUSH", "TONE", "MIX"]],
+  arpMelody: ["MELODY ARP", "companion_arp_4150.png",
+    "Hold keys to play an arpeggio. Tap ARP twice quickly to latch the notes after you release them.",
+    ["MODE", "RATE", "OCTAVES", "GATE"]],
+  arpRhythm: ["ARP RHYTHM", "companion_arp_6500.png",
+    "Turn SELECT to choose a pattern. The picker shows its rests and accents, then closes after a short pause. The knobs still control the underlying ARP.",
+    ["MODE", "RATE", "OCTAVES", "GATE"]],
+  arpDrums: ["DRUMS ARP", "companion_arp_drums_2000.png",
+    "Hold a drum key to repeat the sound at RATE. RAMP shapes the level and PITCH bends the repeats.",
+    ["RAMP", "RATE", "PITCH", "GATE"]],
+  recording: ["REC layer · MELODY", "companion_rec_layer_2200.png",
+    "Hold REC to open recording controls. GRID affects newly recorded notes and FEEL affects playback. Tap REC or HOME to close.",
+    ["GRID", "FEEL", "CLICK", "COUNT-IN"], recordingReference],
+  clearTrack: ["REC layer · Track cleared", "companion_rec_clear_7850.png",
+    "Hold OCT+ for half a second to clear the current track. Hold SAVE to restore its notes.",
+    ["GRID", "FEEL", "CLICK", "COUNT-IN"], recordingReference],
+  countIn: ["CHORDS PLAY · Count-in", "companion_settings_count_in_2000.png",
+    "Tap REC to arm. With COUNT-IN enabled, press PLAY to start the countdown. Press PLAY again to cancel it.",
+    ["HELP", "TRANSPOSE", "COLOUR", "—"], recordingReference],
+  song: ["SONG", "companion_seq_song_4350.png",
+    "This is the sequencer’s SONG view. Blocks play in the order shown.",
+    ["CURSOR", "REPEATS", "MOVE", "SEQUENCE"]],
+  sequence: ["SEQUENCE", "companion_seq_sequence_3500.png",
+    "View the current sequence’s four tracks and adjust where their notes play.",
+    ["QUANTIZE", "SWING", "STRENGTH", "LENGTH"]],
+  steps: ["STEPS", "companion_seq_steps_2800.png",
+    "With REC armed, keys write at the cursor while stopped and record at the playhead during playback. The reference shows a DRUMS track.",
+    ["GRID", "STEP", "LENGTH", "VELOCITY"]]
+};
+const routes = [
+  ["Default track order", [[
+    ["play", "ALGORITHM +1", "bass"], ["bass", "ALGORITHM +1", "melody"],
+    ["melody", "ALGORITHM +1", "drums"], ["drums", "ALGORITHM +1", "play"]
+  ]]],
+  ["Chord help and progressions", [
+    [["play", "K1 to Free", "chordFree"], ["chordFree", "K1 to Key", "chordKey"], ["chordKey", "K1 to Shapes", "chordShapes"], ["chordShapes", "K1 to Pads", "chordPads"]],
+    [["chordPads", "K2 turn", "chordProgression"], ["chordProgression", "Wait", "chordPads"]],
+    [["chordFree", "Hold GLO", "chordHelpFree"], ["chordHelpFree", "Release GLO", "chordFree"]],
+    [["chordKey", "Hold GLO", "chordHelpKey"], ["chordHelpKey", "Release GLO", "chordKey"]],
+    [["chordShapes", "Hold GLO", "chordHelpShapes"], ["chordHelpShapes", "Release GLO", "chordShapes"]],
+    [["chordPads", "Hold GLO", "chordHelpPads"], ["chordHelpPads", "Release GLO", "chordPads"]]
+  ]],
+  ["GLO settings", [
+    [["play", "GLO tap", "mixTrack"], ["mixTrack", "GLO tap", "gloSong"], ["gloSong", "SCL", "gloTracks"]],
+    [["gloTracks", "SCL", "gloClick"], ["gloClick", "SCL", "gloMidi"]],
+    [["gloMidi", "SCL", "gloSystem"], ["gloSystem", "SCL", "gloUsb"], ["gloUsb", "SCL", "gloSong"]],
+    [["gloSong", "GLO tap", "mixTrack"], ["mixTrack", "HOME", "play"]]
+  ]],
+  ["Change a track’s template", [
+    [["gloTracks", "Track knob · track has notes", "trackTemplateConfirm"],
+      ["trackTemplateConfirm", "Turn the same knob again", "trackTemplateConfirm"],
+      ["trackTemplateConfirm", "SAVE", "trackTemplateSaved"]],
+    [["trackTemplateConfirm", "Any other button", "gloTracks"]]
+  ]],
+  ["Sound Browser", [[["play", "PRESETS turn", "presets"], ["presets", "HOME", "play"]]]],
+  ["Sound Edit", [
+    [["play", "EDIT", "osc"], ["osc", "EDIT", "filter"], ["filter", "EDIT", "fenv"], ["fenv", "EDIT", "aenv"]],
+    [["aenv", "EDIT", "voice"], ["voice", "EDIT", "lfo"], ["lfo", "EDIT", "mod"], ["mod", "EDIT", "osc"]],
+    [["play", "ENV", "fenv"], ["fenv", "ENV", "aenv"]],
+    [["play", "LFO", "lfo"], ["lfo", "HOME", "play"]]
+  ]],
+  ["Save a preset", [
+    [["osc", "SAVE on a factory or INIT sound", "presetSave"], ["presetSave", "SELECT Save As, SAVE", "presetName"],
+      ["presetName", "SAVE", "presetSaving"], ["presetSaving", "Wait for Store", "presetSaved"]],
+    [["osc", "SAVE on a USER sound", "presetOverwrite"], ["presetOverwrite", "SELECT Overwrite, SAVE", "presetSaving"]],
+    [["presetOverwrite", "SELECT Save As, SAVE", "presetName"]],
+    [["presetSave", "HOME", "osc"]],
+    [["presetOverwrite", "HOME", "osc"]],
+    [["presetName", "HOME", "osc"]]
+  ]],
+  ["Sound FX", [
+    [["play", "FX", "perform"], ["perform", "FX", "delay"], ["delay", "FX", "reverb"], ["reverb", "FX", "dirt"]],
+    [["dirt", "FX", "perform"], ["perform", "HOME", "play"]],
+    [["osc", "FX", "perform"], ["perform", "EDIT", "osc"]],
+    [["perform", "SELECT to DUB", "dub"], ["dub", "FX", "delay"]],
+    [["dub", "SELECT one step back", "wah"], ["wah", "SELECT one step forward", "dub"]],
+    [["dub", "SELECT one step forward", "space"], ["space", "SELECT one step back", "dub"]]
+  ]],
+  ["Arpeggiator and note repeat", [
+    [["chordFree", "Hold ARP", "chordArpSettings"], ["chordArpSettings", "HOME", "chordArpPlay"]],
+    [["melody", "ARP", "arpMelody"], ["arpMelody", "SELECT turn", "arpRhythm"], ["arpRhythm", "Wait", "arpMelody"]],
+    [["arpMelody", "ARP tap", "melody"]],
+    [["drums", "ARP", "arpDrums"], ["arpDrums", "ARP tap", "drums"]]
+  ]],
+  ["Recording controls", [
+    [["melody", "Hold REC", "recording"], ["recording", "Hold OCT+", "clearTrack"]],
+    [["clearTrack", "Hold SAVE to undo, then wait", "recording"]],
+    [["recording", "REC tap", "melody"], ["melody", "Hold REC", "recording"], ["recording", "HOME", "melody"]],
+    [["clearTrack", "HOME", "melody"]],
+    [["play", "REC, then PLAY with COUNT-IN on", "countIn"], ["countIn", "PLAY cancels", "play"]]
+  ]],
+  ["Sequencer", [
+    [["play", "SEQ", "song"], ["song", "SEQ", "sequence"], ["sequence", "SEQ", "steps"], ["steps", "HOME", "play"]]
+  ]]
+];
+
+function append(parent, tag, label) {
+  const element = document.createElement(tag);
+  if (label) element.textContent = label;
+  parent.append(element);
+  return element;
+}
+function link(parent, screen, label, edge) {
+  const item = append(parent, "a", label);
+  item.href = "#" + screen;
+  item.className = edge ? "edge" : "screen";
+  if (edge) item.setAttribute("aria-label", label + " opens " + screens[screen][0]);
+}
+const map = document.getElementById("map");
+for (const [title, paths] of routes) {
+  const section = append(map, "section");
+  append(section, "h2", title);
+  for (const path of paths) {
+    const row = append(section, "div");
+    row.className = "path";
+    const first = path[0][0];
+    link(row, first, screens[first][0], false);
+    for (const [, button, target] of path) {
+      link(row, target, button, true);
+      link(row, target, screens[target][0], false);
+    }
+  }
+}
+const heading = document.getElementById("screen-title");
+const screenshot = document.getElementById("screen-image");
+const controls = document.getElementById("controls");
+function showScreen(focus) {
+  const hash = location.hash.slice(1);
+  const screen = Object.hasOwn(screens, hash) ? hash : "play";
+  const [title, asset, summary, knobs, reference] = screens[screen];
+  heading.textContent = title;
+  screenshot.src = reference
+    ? "https://raw.githubusercontent.com/ekhve/Doinua/" + reference + "/factory/approved/" + asset
+    : "../../factory/approved/" + asset;
+  screenshot.alt = title + " on the emulated FM-1";
+  document.getElementById("screen-summary").textContent = summary;
+  controls.replaceChildren();
+  knobs.forEach((knob, index) => {
+    append(controls, "dt", "K" + (index + 1));
+    append(controls, "dd", knob);
+  });
+  for (const node of map.querySelectorAll(".screen")) {
+    if (node.hash === "#" + screen) node.setAttribute("aria-current", "location");
+    else node.removeAttribute("aria-current");
+  }
+  if (focus) heading.focus();
+}
+window.addEventListener("hashchange", () => {
+  if (location.hash !== "#map") showScreen(true);
+});
+showScreen(false);
+</script>
+</html>
