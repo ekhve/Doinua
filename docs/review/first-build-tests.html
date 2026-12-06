@@ -51,10 +51,11 @@
 <main id="tests"></main>
 <script>
 const recordingRef = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
-const chordHelpRef = "78cf7104d9bb41c590b575af4a0c17a6b81e0ccd";
+const chordHelpRef = "bb682d771d3990398cd0f3019d48e288f91abc60";
+const padsLabelsRef = "aad7a469d90a6bd52226a47c9f62c7e05915fea0";
 const songTempoRef = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
 const performSmoothingRef = "9fdc971f28891a94cc6a56ac04ee56c3a117025e";
-const cleanPunchRef = "c859c1d956458a9baf1432682bce61b69b8684d0";
+const cleanPunchRef = "25f25ff9fadf25d3c3fad6d48ab74d6982519674";
 const tests = [
   {
     id: "startup", group: "Playing", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
@@ -82,6 +83,16 @@ const tests = [
             "Use K1 to select Free. Hold C4, E4 and G4 together, listen for a full cycle, then release the keys."],
     see: "Held GLO explains the chosen mode. K1 changes MODE inside ARP settings and HELP on Chords Play.",
     hear: "After HOME, the arpeggiator still plays the held notes in the order C4, E4, G4, E4."
+  },
+  {
+    id: "pads-minor-labels", group: "Playing", title: "Check both minor chord labels in Pads",
+    scenario: "companion_pads_minor_labels", sourceRef: padsLabelsRef,
+    image: "companion_pads_minor_labels_4500.png", imageRef: padsLabelsRef,
+    steps: ["Run this with a firmware handoff that includes the Pads label fix. In SONG, set the key to D minor and the tempo to 100 BPM.",
+            "Return to CHORDS PLAY at Oct 0. Set K1 HELP to Pads, K2 PROGRESSION to 9, K3 VOICING to Root and K4 FEEL to Pianist.",
+            "Hold C#4 for colour 7, tap F#5 to lock it, then release C#4. Play G3 and G4 separately."],
+    see: "Both corresponding white-key labels show Am, and each press names the chord Am7.",
+    hear: "Both pads play an A minor seventh chord. G4 sounds an octave above G3."
   },
   {
     id: "browser", group: "Playing", title: "Browse and audition a sound", scenario: "companion_sound_browser",
