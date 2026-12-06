@@ -48,4 +48,22 @@ Feature: The sequencer (ST-85 to ST-91, drafts for the owner)
 
 Feature: The DRUMS track as a mini MPC (ST-95 to ST-101, approved by the owner 2026-11-26, from the Sampler Lab v11)
 
+Feature: The mixer's PAN and CUSTOM's sound parameters (ST-103, ST-104, Mixer Lab v5; drafts for the owner)
 
+  @ST-103 @planned
+  Scenario: K4 pans the picked track, and the strip shows where
+    Given MIX on the TRACK view with BASS picked
+    When K4 turns 10 clicks left
+    Then BASS sounds more from the left and its strip shows L20
+    And CUSTOM offers PAN for a knob
+
+  @ST-103 @planned
+  Scenario: Four panned tracks with their sends stay within the CPU budget
+    Given the four tracks playing with reverb and delay sends and different pans
+    Then the CPU gate passes
+
+  @ST-104 @planned
+  Scenario: CUSTOM reaches the sound's own parameters
+    Given MIX on the CUSTOM view
+    When EDIT is held and K1 turns to CUTOFF on BASS, and K2 to PUNCH on DRUMS
+    Then K1 opens BASS's filter as its EDIT page does, and K2 changes the kit's PUNCH
