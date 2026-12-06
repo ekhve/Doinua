@@ -1,0 +1,36 @@
+{
+  "scenario": "A track's volume moves 1 dB a click down to OFF and changes the notes already sounding",
+  "name": "companion (ST-102): MIX, the play keys on BASS with its reverb and delay sends at 0; a note at 0 dB, K1 -6 clicks, the same note at half the level (-6 dB); then a note held while K1 takes it to OFF: silent once the clicks are in (the emulator turns a click in 8 ms)",
+  "app": "companion",
+  "ms": 4200,
+  "keys": "900:GLO,950:GLO^,1000:e0:+1,1050:e1:+1,1100:e3:-20,1300:e4:-20,1600:C4@100,2000:C4^,2100:e2:-6,2400:C4@100,2800:C4^,2900:C4@100,3300:e2:-35,4000:C4^",
+  "checks": [
+    {
+      "type": "level_ratio",
+      "a": [
+        1650,
+        1850
+      ],
+      "b": [
+        2450,
+        2650
+      ],
+      "ratio": 0.501,
+      "tol": 0.1
+    },
+    {
+      "type": "sound",
+      "from": 3200,
+      "to": 3290
+    },
+    {
+      "type": "silence",
+      "from": 3620,
+      "to": 3950
+    },
+    {
+      "type": "screen",
+      "at": 3700
+    }
+  ]
+}

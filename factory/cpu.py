@@ -92,6 +92,22 @@ if app == "companion":                 # R-399 (ST-97): a drums track's four eff
     ok = rate is not None and rate < BUDGET
     fails += not ok
     print(f"  {'ok  ' if ok else 'FAIL'} DRUMS with PUNCH, COLOR, DELAY and REVERB, eight keys sending to all four: {rate_label(rate)}")
+if app == "companion":                 # R-497 (ST-103): MIX open (its meters on), the four tracks panned with sends,
+    ev = ["900:GLO", "950:GLO^"]         # eight voices in four parts, recorded over USB as the computer plays along
+    for k, pan in enumerate((-10, 10, -6, 6)):   # TRACK: K2 REVERB, K3 DELAY up, K4 PAN; ALGORITHM the next track
+        t = 1000 + 250 * k
+        ev += [f"{t}:e3:+10", f"{t + 90}:e4:+6", f"{t + 150}:e5:{pan:+d}", f"{t + 230}:e1:+1"]
+    ev += ["2050:e0:+1"] + [f"{2150 + 10 * i}:{n}@100" for i, n in enumerate(["C4", "E4", "G4", "B4"])]
+    ev += ["2200:m912D64", "2210:m924C64", "2220:m924F64", "2230:m992A64"]
+    rr = subprocess.run([str(EMU), "--usb", "--fwsc", str(out / f"{app}.fwsc"), "--shot", "2900"], cwd=work,
+                        env=dict(os.environ, FM1_STRICT="1", FM1_BENCH_KEYS=",".join(ev),
+                                 FM1_USB_WAV=str(work / "usb-mix-pan.raw")),
+                        capture_output=True, text=True)
+    (work / "usb-mix-pan.raw").unlink(missing_ok=True)
+    rate = interrupt_rate(rr)
+    ok = rate is not None and rate < BUDGET
+    fails += not ok
+    print(f"  {'ok  ' if ok else 'FAIL'} MIX open, four tracks panned with their sends, eight voices in four parts: {rate_label(rate)}")
 for what, got, budget in (("8 voices", loads, BUDGET), ("four tracks", mixes, BUDGET), ("twelve voices", twelves, BUDGET),
                           ("8 voices, recorded over USB", usbs, BUDGET_USB)):
     for (e, p, en, pn), rate in zip(sounds, got):

@@ -1,0 +1,36 @@
+{
+  "scenario": "CLICK defaults to On and keeps a saved choice",
+  "name": "companion: fresh PLAY clicks; CLICK Off in the REC layer survives reboot",
+  "app": "companion",
+  "ms": 8000,
+  "keys": "1500:PLAY,1540:PLAY^,2950:PLAY,2990:PLAY^,3100:REC,3650:REC^,3750:e4:-2,3850:REC,3890:REC^,4250:PLAY,4290:PLAY^,5300:PLAY,5340:PLAY^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 1502,
+      "to": 1525
+    },
+    {
+      "type": "sound",
+      "from": 2170,
+      "to": 2193
+    },
+    {
+      "type": "silence",
+      "from": 4260,
+      "to": 5250
+    }
+  ],
+  "reboot": {
+    "ms": 3100,
+    "keys": "1500:PLAY,1540:PLAY^",
+    "checks": [
+      {
+        "type": "silence",
+        "from": 1500,
+        "to": 2950
+      }
+    ]
+  },
+  "note": "Stop playback and leave time for the deferred settings write before reboot."
+}

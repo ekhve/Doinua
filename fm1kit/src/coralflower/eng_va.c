@@ -10,12 +10,16 @@ typedef struct {
 } kit_va_part_t;
 
 static kit_va_part_t kit_va[NPART] __attribute__((section(".pool")));
+static const preset_t va_init_preset = {
+    "Init VA", {127, 0, 0, 0, 64, 0, 0, 40}, {0, 64, 127, 40}, 0, 0, FX(0, 0, 0, 0), PAT(5)
+};
 
 static void kit_va_select(unsigned part_index, unsigned preset)
 {
     kit_va_part_t *state = &kit_va[part_index];
     memset(state, 0, sizeof *state);
     cf_va_preset_patch(preset, state->patch);
+    if (preset == KIT__INIT_PRESET) state->patch[VA_CUT] = 127;
 }
 
 static void kit_va_note_on(track_t *track, voice_t *voice)
@@ -57,7 +61,7 @@ static void kit_va_render(track_t *track, voice_t *voice, int32_t *out, uint32_t
 }
 
 static const engine_t ENG_CF_VA = {
-    .name = "CoralFlower VA", .presets = VA_PRESETS, .npresets = CF_VA_PRESET_COUNT,
+    .name = "VA", .presets = VA_PRESETS, .npresets = CF_VA_PRESET_COUNT,
     .note_on = kit_va_note_on, .block = kit_va_block, .render = kit_va_render,
     .ownenv = 1, .done = kit_va_done,
 };

@@ -89,7 +89,7 @@ factory/check.sh               # every gate: reqlint, trace, build, unit tests, 
 - Every `fm1kit.h` change bumps `FM1KIT_API` (now **36**) and gets a D-nnn.
 - CI's compiler is newer than a typical local one: an implicit declaration is an **error** there. `engines.c` does
   not include `kit_internal.h`; declare what it calls next to its other prototypes.
-- Flash: the companion is **~432 KB of 523 KB** allowed (90 % of the app area, `safety.py`). RAM pool ~51 KB free.
+- Flash: the companion is **~432 KB of 523 KB** allowed (then 90 % of the app area; 97 % since D-148, `safety.py`). RAM pool ~51 KB free.
 - CPU: heaviest sound **79 %** of the 80 % gate (`factory/cpu.py`). Any new engine/effect must be measured there.
 - The emulator's emulated device starts notes ~25 ms after the host: pitch checks right at a note's start are
   fragile for slow-attack sounds.

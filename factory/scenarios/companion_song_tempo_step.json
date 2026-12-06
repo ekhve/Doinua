@@ -1,0 +1,11 @@
+{
+  "scenario": "Tapping GLO opens the song page, where the key, tempo and length change and nothing played does",
+  "name": "companion, song page: GLO, K2 one click: the tempo 90 -> 91 BPM; two clicks back: 89 BPM (R-463, D-181: 1 BPM a click)",
+  "app": "companion",
+  "ms": 2600,
+  "keys": "1000:GLO,1033:GLO^,1066:GLO,1100:GLO^,1400:e3:+1,2000:e3:-1,2050:e3:-1",
+  "checks": [
+    {"type": "screen", "at": 1800},
+    {"type": "screen", "at": 2400}
+  ]
+}

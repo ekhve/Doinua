@@ -1,0 +1,29 @@
+{
+  "scenario": "PLAY cancels a two-bar count-in",
+  "name": "companion: a two-bar count-in keeps clicking in the second bar and PLAY cancels it",
+  "app": "companion",
+  "ms": 7150,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1150:SCL^,1165:SCL,1180:SCL^,1200:e4:+2,1210:e3:+4,1300:HOME,1350:HOME^,1380:REC,1410:REC^,1480:PLAY,1520:PLAY^,4400:PLAY,4450:PLAY^",
+  "checks": [
+    {
+      "type": "silence",
+      "from": 1420,
+      "to": 1470
+    },
+    {
+      "type": "sound",
+      "from": 1482,
+      "to": 1505
+    },
+    {
+      "type": "sound",
+      "from": 4149,
+      "to": 4172
+    },
+    {
+      "type": "silence",
+      "from": 4600,
+      "to": 7000
+    }
+  ]
+}

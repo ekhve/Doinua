@@ -264,8 +264,19 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
                 for (i = 0; w[i]; i++) { char one[2]; one[0] = w[i]; one[1] = 0; ch_text(x + (xe - x) / 2, y + h - 8 - (nl - 1 - i) * 9, one, KIT_FONT_TINY, KIT_ALIGN_CENTER, c == KIT_RGB(207, 213, 223) ? KIT_RGB(28, 32, 41) : FG); }
                 t[0] = 0;
             }
-            ch_fit(t, KIT_FONT_TINY, xe - x + 2);
-            ch_text(x + (xe - x) / 2, y + h - 9, t, KIT_FONT_TINY, KIT_ALIGN_CENTER, c == KIT_RGB(207, 213, 223) ? KIT_RGB(28, 32, 41) : FG);
+            int cx = x + (xe - x) / 2, cy = y + h - 9;
+            int label_w = (236 + nw - 1) / nw + 1;   /* the same allowance on every key, as in the lab */
+            kit_color_t label_col = c == KIT_RGB(207, 213, 223) ? KIT_RGB(28, 32, 41) : FG;
+            if (ch_text_w(t, KIT_FONT_TINY) > label_w) {
+                char *suffix = t;
+                while (suffix[1]) suffix++;
+                char quality[2] = { *suffix, 0 };
+                *suffix = 0;
+                ch_text(cx, cy - kit_font_height(KIT_FONT_TINY), t, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
+                ch_text(cx, cy, quality, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
+            } else {
+                ch_text(cx, cy, t, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
+            }
         } else {
             char t[4];
             cat(t, kit_note_name_in_key(n + play_shift(), pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));

@@ -98,12 +98,12 @@ static inline __attribute__((always_inline)) uint16_t fm106_calc_vcf_freq(
     uint16_t vcfLfoSignal, /* pre-computed LFO modulation amount */
     uint16_t vcfBendAmt,   /* pre-computed bend modulation amount */
     uint8_t  vcfEnvMod,    /* env mod depth 0..254 */
-    uint8_t  vcfKeyTrack,  /* key track depth 0..254 */
+    uint16_t keyDelta,     /* pre-computed key tracking magnitude */
     uint8_t  lfoPolarity,  /* 0 = add, 1 = subtract */
     uint8_t  bendPolarity, /* 0 = add, 1 = subtract */
     uint8_t  envPolarity,  /* 1 = positive env, 0 = inverted */
     uint16_t envelope,     /* 14-bit ADSR level 0x0000..0x3FFF */
-    uint16_t pitch         /* 8.8 fixed-point pitch (note * 256) */
+    uint8_t  keyBelowC     /* 1 = subtract key tracking, 0 = add */
 ) {
     uint16_t ea = vcfCutoff;
     uint8_t overflow = 0;
@@ -120,17 +120,9 @@ static inline __attribute__((always_inline)) uint16_t fm106_calc_vcf_freq(
     if (envPolarity) ea = fm106_vcf_add(ea, scaledEnv, &overflow);
     else             ea = fm106_vcf_sub(ea, scaledEnv, &overflow);
 
-    /* Step 3: Key Tracking (scaled by 3/8) */
-    uint16_t pScaled = (pitch >> 2) + (pitch >> 3);
-    static const uint16_t MIDDLE_C_SCALED = 0x1680u;   /* MIDI 60 * 256 * 0.375 */
-
-    if (pScaled > MIDDLE_C_SCALED) {
-        uint16_t keyDelta = fm106_mul8x16_hi(vcfKeyTrack, pScaled - MIDDLE_C_SCALED);
-        ea = fm106_vcf_add(ea, keyDelta, &overflow);
-    } else {
-        uint16_t keyDelta = fm106_mul8x16_hi(vcfKeyTrack, MIDDLE_C_SCALED - pScaled);
-        ea = fm106_vcf_sub(ea, keyDelta, &overflow);
-    }
+    /* Step 3: Apply the constant key tracking term after the envelope. */
+    if (keyBelowC) ea = fm106_vcf_sub(ea, keyDelta, &overflow);
+    else           ea = fm106_vcf_add(ea, keyDelta, &overflow);
 
     return fm106_vcf_clamp(ea, overflow);
 }
