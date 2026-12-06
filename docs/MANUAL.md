@@ -43,8 +43,7 @@ Tap **GLO** again for SONG. Press **HOME** to return to playing.
 ### 2.1 The settings behind SONG
 
 Tap **GLO** twice from a track to open SONG, then tap **SCL** to step through the settings. The FM-1 keeps these
-settings when it is switched off. To start over, reach SYSTEM and hold **SAVE** to clear the recorded notes while
-keeping the sounds, tempo, key and mix. Hold **SAVE** again before leaving SYSTEM to restore the previous song.
+settings when it is switched off. For clearing a song from SYSTEM, see [Your song is kept](#9d-your-song-is-kept).
 
 | Page | Knobs |
 |---|---|
@@ -204,7 +203,7 @@ PLAY with HELP Key or Shapes, K3 COLOUR and K4 VOICING.
 
 ALGORITHM to BASS. Three pages, on **SCL**: **PLAY**, **IDEAS**, **AUTO**. One scale for the whole track: what PLAY
 lights, what the white keys play on Whites, and what IDEAS and AUTO keep their notes inside. It sits on the song's key
-(GLO).
+(SONG).
 
 ### PLAY: you play, with as much help as you like
 
@@ -379,7 +378,7 @@ The FM-1 talks MIDI over USB (in and out) and on its TRS jack (in only: the jack
 
 | Comes in | Does |
 |---|---|
-| Notes | Each track's channel (GLO, SCL to MIDI): at first 1 the chords, 2 the bass, 3 the melody, 10 the drums. On CHORDS · PLAY they are named |
+| Notes | Each track's channel (GLO twice, SCL to MIDI): at first 1 the chords, 2 the bass, 3 the melody, 10 the drums. On CHORDS · PLAY they are named |
 | **Start / Continue / Stop** | Play the song from the top, play on from where it stopped, stop it. While the other gear's clock runs, the song follows it exactly, and the top line shows its tempo. PLAY on the FM-1 takes the lead back |
 | **Pitch bend** | Two semitones up or down, on the channel's track |
 | **Mod wheel** | A vibrato, up to half a semitone |
@@ -422,7 +421,7 @@ the built-in kits.
 
 ### The sampler (LFO on DRUMS)
 
-Sample from your phone or computer over USB (GLO, USB AUDIO). Everything you sample goes into the **SAMPLE kit**, never
+Sample from your phone or computer over USB (GLO twice, SCL to USB AUDIO). Everything you sample goes into the **SAMPLE kit**, never
 into a kit you made; you copy what you want to keep into **MY KIT 1** or **MY KIT 2**. All three are kept when the FM-1
 is off.
 
@@ -614,8 +613,7 @@ The FM-1 plays up to 12 notes at once across the four tracks, as long as they fi
 of it than others. Bass Something 2 plays one note per track: a second key takes over the same voice. A Juno
 sound plays up to five notes on its track (a Cm7 and its bass), an FMini sound up to four. When everything plays at
 once and there is no room left, the newest note takes the place of the oldest one (a note that is fading out first,
-then a track with two or more notes, the song's before yours); a track never loses its last note. GLO, TRACKS shows the
-notes in use and how busy the processor is.
+then a track with two or more notes, the song's before yours); a track never loses its last note. On TRACKS, check the notes in use and how busy the processor is. Open it with two GLO taps followed by SCL.
 
 ## 9c3. ARP on every track
 
