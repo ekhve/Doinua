@@ -125,7 +125,7 @@ static const help_t HELPS[HP_N] = {
         "Black keys held: a colour", "F5 NEXT   G5 AGAIN   F#5 LOCK", "K1 CHORD: triads, 7ths, power",
         "K2 PROGRESSION   K3 VOICING", "K4 the key: major or minor", "SELECT: a step of the progression",
         "OCT- OCT+: an octave", "ENV: NOTES   HOME: back" } },
-    [HP_MIX] = { "MIX", { "SCL: TRACK  VOLUMES  CUSTOM", "TRACK: K1-K4 VOL REV DLY DRIVE",   /* R-492: mixer.c draws it, keys too */
+    [HP_MIX] = { "MIX", { "SCL: TRACK  VOLUMES  CUSTOM", "TRACK: K1-K4 VOL REV DLY PAN",   /* R-492: mixer.c draws it, keys too */
         "CUSTOM: EDIT held: K the parameter,", ": ALGORITHM its track", "ALGORITHM: the track",
         "SELECT: keys: mixer or play", "GLO: SONG   HOME: play   FX: the FX" } },
 };

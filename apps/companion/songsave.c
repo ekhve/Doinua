@@ -180,7 +180,11 @@ static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from 
         else if (tag == SG_USB) sg_copy(&usb_set, (int)sizeof usb_set, d, len);
         else if (tag == SG_SMP) sg_copy(&sm, (int)sizeof sm, d, len);
         else if (tag == SG_ENV) sg_copy(ev_t, (int)sizeof ev_t, d, len);
-        else if (tag == SG_MIX && len == (int)sizeof mix_loaded) { sg_copy(&mix_loaded, (int)sizeof mix_loaded, d, len); mix_have_loaded = 1; }
+        else if (tag == SG_MIX && (len == (int)sizeof mix_loaded || len == MIX_REC_V1)) {   /* ST-102's, or with the pans */
+            for (t = 0; t < KIT_NTRACKS; t++) mix_loaded.pan[t] = 0;
+            { int i; for (i = 0; i < len; i++) ((uint8_t *)&mix_loaded)[i] = d[i]; }
+            mix_have_loaded = 1;
+        }
         else if (tag == SG_CHORDS && len == KIT_NTRACKS * 8 * (int)sizeof(int)) {
             int v[KIT_NTRACKS * 8];
             sg_copy(v, (int)sizeof v, d, len);

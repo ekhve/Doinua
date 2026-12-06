@@ -82,3 +82,12 @@ GLO (R-464..R-467). The owner: "I don't change the tempo so often, so 2 glb clic
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-096 | When GLO is tapped, the firmware shall show the song page with the key, the tempo, the length and the time signature on the four knobs. | D-038 | A | Retired (D-182) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
+
+## TRACK's K4 was DRIVE (D-182), retired by ST-103
+
+TRACK's K4 pans the picked track (R-494, D-190), as the Mixer Lab v5 planned ("Until then K4 shows DRIVE"); DRIVE stays
+in CUSTOM. R-509 keeps K1 to K3. Approved by the owner, 2026-12-06.
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-471 | While the TRACK view shows, when K1, K2, K3 or K4 turns, the companion app shall change the picked track's volume, reverb send, delay send or drive. | UC-23, ST-102, D-182 | A | Retired (D-190) | SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view |

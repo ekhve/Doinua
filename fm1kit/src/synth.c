@@ -1265,7 +1265,7 @@ static int dfx_color_on(int t) { return dfx[t].tape || dfx[t].lofi || dfx[t].dri
 
 /* MASTER's bottom 3 % is silence (D-139): on an FM-1 the knob turned fully down does not read 0, and the sound went on */
 #define KIT_POT_SILENT 31
-KIT_HOT void kit__synth_render(int16_t *out, int n)
+KIT_HOT static void synth_render(int16_t *out, int n, int st)
 {
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK];
     uint8_t routed[KIT_NTRACKS], sends[KIT_NTRACKS], punch[KIT_NTRACKS], color[KIT_NTRACKS];
@@ -1386,9 +1386,20 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
             else if (rv_level) rv_block(mix, 0);
             rv_sent = (uint8_t)(sent || rv_tail);
         }
-        for (j = 0; j < KIT_BLOCK; j++) {
-            int32_t s = (mix[j] >> 1) * gain >> 10;       /* headroom: two full voices before the clip */
-            out[b + j] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
+        {
+            const int32_t *sd = kit__fx_side();     /* the panned tracks' (L - R) / 2 (API 58, D-190) */
+            for (j = 0; j < KIT_BLOCK; j++) {
+                int32_t s = (mix[j] >> 1) * gain >> 10;       /* headroom: two full voices before the clip */
+                if (st) {
+                    int32_t l = s, r = s;
+                    if (sd) { l = ((mix[j] + sd[j]) >> 1) * gain >> 10; r = ((mix[j] - sd[j]) >> 1) * gain >> 10; }
+                    out[2 * (b + j)] = (int16_t)(l > 32767 ? 32767 : l < -32768 ? -32768 : l);
+                    out[2 * (b + j) + 1] = (int16_t)(r > 32767 ? 32767 : r < -32768 ? -32768 : r);
+                } else
+                    out[b + j] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
+            }
         }
     }
 }
+void kit__synth_render(int16_t *out, int n) { synth_render(out, n, 0); }
+void kit__synth_render_st(int16_t *out, int n) { synth_render(out, n, 1); }

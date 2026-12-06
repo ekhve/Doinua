@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 57
+#define FM1KIT_API 58
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -308,6 +308,13 @@ void kit_track_volume(int track, int db);
 int kit_track_volume_of(int track);
 void kit_track_meters(int on);
 int kit_track_meter(int track);
+/* API 58 (D-190): each track's pan, KIT_PAN_MIN (L50) .. KIT_PAN_MAX (R50), 0 the centre, as a balance: at the centre
+ * both sides play the track as before (so a song never panned sounds the same); towards L50 the right side goes down
+ * to silence, and the other way round. A change glides over ~18 ms. The effects' returns stay in the centre. */
+#define KIT_PAN_MIN (-50)
+#define KIT_PAN_MAX 50
+void kit_track_pan(int track, int pan);
+int kit_track_pan_of(int track);
 /* Shared delay tone: 0 is darkest, 126 brightest, 127 uses the delay type's original tone. */
 void kit_delay_tone(int tone);
 int kit_delay_tone_of(void);

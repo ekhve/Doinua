@@ -1919,6 +1919,34 @@ Feature: A new song (ST-105, D-189; approved by the owner 2026-12-06)
     When the FM-1 is switched off and on
     Then PLAY plays the C4 of the song before it
 
+Feature: The mixer's PAN (ST-103, D-190, from the Mixer Lab v5; approved by the owner 2026-12-06)
+
+  @D-190 @UC-23 @auto
+  Scenario: K4 pans the picked track, and the strip shows where
+    Given MIX on the TRACK view with CHORDS picked, its reverb and delay at 0
+    When K4 turns to L50
+    Then CHORDS plays on the left only
+    When K4 turns to R20
+    Then the left plays at 0.6 of the right, and the strip shows R20
+
+  @D-190 @UC-23 @auto
+  Scenario: In CUSTOM, a knob can be given PAN
+    Given MIX on the CUSTOM view
+    When EDIT is held and K1 turns a click, and then K1 turns 10 clicks left
+    Then K1 is BASS's PAN, and BASS's strip shows L20
+
+  @D-190 @UC-23 @gate:cpu @auto
+  Scenario: Four panned tracks with their sends stay within the CPU budget
+    Given MIX open, and the four tracks panned with reverb and delay sends
+    When eight voices play in the four parts, recorded over USB
+    Then the CPU gate passes
+
+  @D-190 @UC-23 @auto
+  Scenario: The pans are kept with the song
+    Given CHORDS panned to L20 on MIX
+    When the FM-1 is switched off and on
+    Then MIX shows L20 on CHORDS and C4 plays louder on the left
+
 Feature: Clean Punch (ST-94)
 
   @D-101 @ST-94 @auto
