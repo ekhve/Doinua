@@ -1892,7 +1892,7 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
     When a volume turns quickly, and the mute and solo keys are tapped
     Then nothing clicks
 
-Feature: A new song (ST-105, D-189; Draft until the owner approves)
+Feature: A new song (ST-105, D-189; approved by the owner 2026-12-06)
 
   @D-189 @UC-04 @auto
   Scenario: On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay
