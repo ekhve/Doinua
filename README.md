@@ -15,9 +15,9 @@ built: [docs/MANUAL.md](docs/MANUAL.md).
 It also runs on a PC and in the browser through an emulator. It is built as a *software factory*: agents write the
 requirements, code, usage scenarios, documentation and tests based on HTML/Javascript mockups, and automated gates decide whether it works.
 
-> **Status (2026-11-27): the first build to flash is being finished.** Everything below runs in the PC simulator and
-> on the real firmware in the emulator, and passes every gate (816 checks). **It has not been installed on a real
-> FM-1 yet**: the owner's first hardware test comes once the sampler and MOTION are in (D-126). Then a first release.
+> **Status (2026-11-30).** The owner has run an initial test on a physical FM-1. Follow-up firmware is undergoing
+> factory checks on the host and in `fm1-emu`. The first release follows the [D-126 plan](https://github.com/ekhve/Doinua/issues/29).
+> For the next test build, see the [physical FM-1 checklist](docs/review/first-build-tests.html).
 
 ## What it does today
 
@@ -29,7 +29,7 @@ requirements, code, usage scenarios, documentation and tests based on HTML/Javas
 | **Sounds** | Basic, FMini (fmini-1), Juno-106 (FM-106), Bass Something 2, OberVave, VA, and four drum kits (Dusty, 808, Live, Latin) plus your own samples. The **Sound Browser** includes Clean Punch, an original Bass Something 2 mono sub bass |
 | **Sound Edit and FX** | EDIT: OSC, FILTER (with a live spectrum), F.ENV, A.ENV, VOICE (poly, mono, legato, glide), LFO, MOD. FX: PERFORM (X/Y pairs), DELAY, REVERB, DIRT |
 | **Drums** | Drum map v2 (the 12 sounds AUTO plays on F3–E4), each key's level, reverb and shape (attack, hold, decay, mute groups), the kit's sounds mixed into your own kit; the beat drawn as you recorded it |
-| **ARP** | On every track |
+| **ARP** | Each track can arpeggiate live input or repeat a drum hit |
 | **Guided mode** | Lessons for beginners (lesson 1 built; more coming, and later lessons that teach the firmware itself) |
 | **Games** | Unicorn Jump, Hiru Damatxo, Aldapeko Sagarra, the Night Train: play along, for children |
 | **MIDI** | In and out over USB: notes, clock and controls; a MIDI keyboard plays the tracks |
@@ -41,6 +41,15 @@ song). **Later**: the visualizer (the Kursaal at night, `docs/concepts/kursaal/`
 
 How to use all of it: [docs/MANUAL.md](docs/MANUAL.md). What is being built now, by whom, and what needs the owner:
 the **Factory status** issue (#1).
+
+## Changes to verify on the next test build
+
+- [Recording and input stability](https://github.com/ekhve/Doinua/pull/45) covers fast input while the screen updates, a full-screen REC layer, hold **OCT+** to clear and hold **SAVE** to undo. **PLAY** starts directly. With **ARP** enabled, its generated notes are recorded and can play back with ARP off. The master volume should be silent at minimum.
+- [PERFORM X/Y](https://github.com/ekhve/Doinua/pull/62) smooths DUB delay-time sweeps and the WAH and SPACE transitions. Use the DUB, WAH and SPACE checklist cases to listen while moving the knobs and while a loop plays.
+- [Native Sound Edit and INIT](https://github.com/ekhve/Doinua/pull/50) opens edit controls for the selected engine and adds Init Basic and Init VA alongside Init Mini and Init Juno. Try changing the Init VA cutoff and recalling the edited preset from USER after reboot.
+- [Basic Bass](https://github.com/ekhve/Doinua/pull/48) adds a Juno-106 preset derived from Meow Bass in the Sound Browser’s **Bass** category. Its availability depends on the build's commit. The separate fresh-song and Guided assignments are tracked in [#47](https://github.com/ekhve/Doinua/issues/47).
+
+Use the [physical FM-1 checklist](docs/review/first-build-tests.html) with the version or commit from the verified firmware handoff. For a branch build, run the cases for the features listed in its handoff.
 
 ## What's here
 
@@ -86,9 +95,9 @@ screen, lights and keys (checked on 2026-11-07 with fm1-emu's own `web/smoke.mjs
 plays). The browser keeps the file for next time. A page of our own, with Doinua already loaded, needs the
 emulator pin moved to fm1-emu's current version (an owner's decision).
 
-## Installing on a real FM-1 (not done yet: read this first)
+## Installing on a real FM-1
 
-Nobody has run this on hardware. Before the first install:
+Use the verified firmware from your test handoff. Before installing:
 
 1. Back up your FM-1, and have a way back to stock firmware: [Felucca's web installer](https://hugelton.github.io/Felucca/)
    has "Return to official V15", and there are rescue tools if an install fails.
