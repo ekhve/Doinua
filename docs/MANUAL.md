@@ -569,27 +569,30 @@ the selected track. Zero MIX bypasses the crush and tone blend. On the FX pages 
 On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
 That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
 
-On FMini, Juno-106 and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
+On FMini, Juno-106, Bass Something 2 and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
 its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
 
 Tap **EDIT** to open the first page available for the selected sound. Tap **EDIT** again or turn **SELECT** to
 move through its available pages. Hold **EDIT** and release to return to the first one. Basic Piano opens VOICE,
-Juno-106 and VA open FILTER, and FMini opens OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
+Juno-106, Bass Something 2 and VA open FILTER, and FMini opens OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
 balance. On FILTER they change cutoff, resonance, envelope amount and key tracking. The cutoff and resonance
 also appear on PERFORM FILTER. **HOME** returns to playing.
-FILTER draws the selected FMini, Juno-106 or VA track's live spectrum before the shared delay and reverb. VA's
-envelope amount is bipolar. Zero leaves the cutoff unaffected by the filter envelope, and negative values invert its direction.
+FILTER draws the selected FMini, Juno-106 or VA track's live spectrum before the shared delay and reverb. VA and Bass Something 2 use a bipolar envelope amount. Zero leaves the cutoff unaffected by the filter envelope,
+and negative values invert its direction. Bass Something 2 shows the native cutoff dial and tracks pitch in eight key-tracking steps.
 
 Press **ENV** for F.ENV and again for A.ENV. The four knobs change attack, decay, sustain and release. An FMini
 preset's release follows its decay until you turn RELEASE. On that envelope, release then has its own time.
 On a Juno-106 sound, **ENV** opens one **SHARED ADSR** page for the filter and amplifier. The preset's VCA
 mode determines whether the amp follows this envelope or the key gate.
 VA has separate **F.ENV** and **A.ENV** pages for its filter and amplifier contours. The four knobs edit ADSR
-without changing the original preset's hold stage.
+without changing the original preset's hold stage. Bass Something 2 also has separate **F.ENV** and **A.ENV** pages.
+F.ENV changes its native modulation envelope, which can affect other destinations assigned by the preset.
 
 On VOICE, choose POLY, MONO or LEGATO, then set the glide time, when it slides, and the pitch-bend range. Bend defaults
 to two semitones. Changing the mode releases the track's currently sounding notes. VOICE is available for Basic, the
-shared Felucca engines and FMini.
+shared Felucca engines, FMini and VA. Bass Something 2 has one voice. Set its original glide dial on **VOICE**
+with **K2**. The editor displays milliseconds or seconds, and the preset determines when that glide applies.
+Use **SAVE → Save As** to keep edited glide and envelopes in a USER preset.
 
 On FMini, press **LFO** to edit rate, depth, target and wave. Pitch, cutoff and volume are available as targets on
 the mono FM-1. At zero depth only the preset's original modulation routes apply.

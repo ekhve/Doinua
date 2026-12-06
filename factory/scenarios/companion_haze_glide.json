@@ -5,10 +5,10 @@
   "ms": 8300,
   "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1520:e6:+25,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2900:e0:+3,3170:e2:+2,3300:C4@100,4100:G4@100,4700:G4^,4750:C4^,5000:e3:+17,5100:C4@100,5900:G4@100,8000:G4^,8050:C4^",
   "checks": [
-    {"type": "pitch", "from": 4470, "to": 4660, "note": "G3"},
-    {"type": "pitch", "from": 6350, "to": 6460, "note": "D3", "offset": 45, "cents": 28},
+    {"type": "pitch", "from": 4610, "to": 4690, "note": "G3"},
+    {"type": "pitch", "from": 6650, "to": 6715, "note": "E3", "cents": 25},
     {"type": "pitch", "from": 7750, "to": 7900, "note": "G3"},
     {"type": "screen", "at": 3100},
-    {"type": "screen", "at": 5080}
+    {"type": "screen", "at": 5400}
   ]
 }
