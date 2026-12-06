@@ -24,7 +24,8 @@ typedef struct {
 } slot_t;
 
 typedef struct {
-    const uint8_t *params;
+    uint8_t params[NPARAM];
+    uint8_t enabled;
     obv_part_t part;
     uint32_t random;
     uint8_t held[128], velocity[128], count;
@@ -46,7 +47,7 @@ const char *kit__obv_preset_name(int preset)
 static int alive(const slot_t *slot) { return slot->voice.ae.stage != E_IDLE; }
 int kit__obv_on(int track)
 {
-    return (unsigned)track < KIT_NTRACKS && tracks[track].params;
+    return (unsigned)track < KIT_NTRACKS && tracks[track].enabled;
 }
 
 void kit__obv_select(int track, int preset)
@@ -60,7 +61,106 @@ void kit__obv_select(int track, int preset)
     state->random = 0x9e3779b9u ^ (uint32_t)track;
     state->part.lfo_rnd_a = xorshift(&state->random);
     state->part.lfo_rnd_b = xorshift(&state->random);
-    if ((unsigned)preset < OBV_PRESETS) state->params = obervave_bank[preset].param;
+    if ((unsigned)preset < OBV_PRESETS) {
+        for (int i = 0; i < NPARAM; ++i) state->params[i] = obervave_bank[preset].param[i];
+        state->enabled = 1;
+    }
+}
+
+int kit__obv_filter_of(int t, kit_sound_filter_t *filter)
+{
+    const uint8_t *p = tracks[t].params;
+    if (!filter) return 0;
+    *filter = (kit_sound_filter_t){p[P_CUTOFF], p[P_RESO], p[P_FENV_AMT], p[P_KEYTRK]};
+    return 1;
+}
+
+int kit__obv_filter(int t, const kit_sound_filter_t *filter)
+{
+    uint8_t *p = tracks[t].params;
+    uint32_t lock;
+    if (!filter) return 0;
+    lock = kit__lock();
+    p[P_CUTOFF] = clampi(filter->cutoff, 0, 127);
+    p[P_RESO] = clampi(filter->resonance, 0, 127);
+    p[P_FENV_AMT] = clampi(filter->amount, 0, 127);
+    p[P_KEYTRK] = clampi(filter->keytrack, 0, 127);
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit__obv_envelope_of(int t, int kind, uint8_t values[4])
+{
+    const uint8_t *p = tracks[t].params + (kind == KIT_ENV_FILTER ? P_FA : P_AA);
+    if (!values) return 0;
+    for (int i = 0; i < 4; ++i) values[i] = p[i];
+    return 1;
+}
+
+int kit__obv_envelope(int t, int kind, int control, int value)
+{
+    uint32_t lock = kit__lock();
+    tracks[t].params[(kind == KIT_ENV_FILTER ? P_FA : P_AA) + control] = clampi(value, 0, 127);
+    kit__unlock(lock);
+    return 1;
+}
+
+/* Find the duration with powers of the native decay coefficient. The
+ * editor can draw long envelopes without simulating each audio block. */
+static int obv_transition_ms(int32_t distance, int32_t remaining, int32_t coefficient)
+{
+    int32_t factors[17];
+    uint32_t ticks = 0;
+    factors[0] = ENV_ONE - coefficient;
+    for (int i = 1; i < 17; ++i)
+        factors[i] = obv_env_scale(factors[i - 1], factors[i - 1]);
+    for (int i = 16; i >= 0; --i) {
+        int32_t next = obv_env_scale(distance, factors[i]);
+        if (next > remaining) {
+            distance = next;
+            ticks += 1u << i;
+        }
+    }
+    return ((ticks + 1) * OBV_CONTROL_FRAMES * 1000u + KIT_FS / 2) / KIT_FS;
+}
+
+int kit__obv_envelope_ms(int control, int dial)
+{
+    /* Attack ends at full level. Decay and release indicate 99% of their transition. */
+    const int32_t overshoot = ENV_ONE * 3 >> 3;
+    if (control == KIT_ENV_ATTACK)
+        return obv_transition_ms(ENV_ONE + overshoot, overshoot, ENV_K_ATT[dial]);
+    return obv_transition_ms(ENV_ONE, ENV_ONE / 100, ENV_K_DEC[dial]);
+}
+
+int kit_track_obv_voice_of(int t, kit_obv_voice_t *voice)
+{
+    const uint8_t *p;
+    if (!kit__obv_on(t) || !voice) return 0;
+    p = tracks[t].params;
+    *voice = (kit_obv_voice_t){p[P_MODE], p[P_GLIDE], clampi(p[P_UNI_N], 1, OBV_UNISON_MAX), p[P_UNI_DET]};
+    return 1;
+}
+
+int kit_track_obv_voice(int t, const kit_obv_voice_t *voice)
+{
+    uint8_t *p;
+    uint32_t lock;
+    if (!kit__obv_on(t) || !voice) return 0;
+    lock = kit__lock();
+    p = tracks[t].params;
+    p[P_MODE] = clampi(voice->mode, KIT_OBV_POLY, KIT_OBV_MONO);
+    p[P_GLIDE] = clampi(voice->glide, 0, 127);
+    p[P_UNI_N] = clampi(voice->unison, 1, OBV_UNISON_MAX);
+    p[P_UNI_DET] = clampi(voice->detune, 0, 127);
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit_obv_glide_ms(int dial)
+{
+    return dial > 0 ? obv_transition_ms(ENV_ONE, ENV_ONE / 100,
+                                        obv_glide_coefficient[clampi(dial, 1, 127)] << 8) : 0;
 }
 
 static slot_t *oldest(int track, uint32_t first_new_age)

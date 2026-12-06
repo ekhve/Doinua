@@ -3,7 +3,7 @@
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_TRACK_FX_BYTES = 7 };
 typedef struct {
-    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide;
+    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
 
@@ -42,7 +42,7 @@ static int preset_patch_range(const uint8_t *at, unsigned n, unsigned max)
 
 static int preset_native_tail(int engine)
 {
-    return engine == KIT_ENGINE_CF_VA || engine == KIT_ENGINE_BS2;
+    return engine == KIT_ENGINE_CF_VA || engine == KIT_ENGINE_BS2 || engine == KIT_ENGINE_OBERVAVE;
 }
 
 static int preset_voice_read(const uint8_t **at, const uint8_t *end, preset_patch_view_t *view)
@@ -104,6 +104,11 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         view->bs2_glide = preset_patch_take(&p, end, 1);
         if (!preset_patch_range(view->bs2_glide, 1, 127)) return 0;
     }
+    if (engine == KIT_ENGINE_OBERVAVE && view->filter) {
+        view->obv_voice = preset_patch_take(&p, end, 4);
+        const uint8_t *v = view->obv_voice;
+        if (!preset_patch_range(v, 4, 127) || v[0] > KIT_OBV_MONO || v[2] < 1 || v[2] > 6) return 0;
+    }
     return p == end;
 }
 
@@ -148,6 +153,11 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         if (glide < 0) return 0;
         *p++ = glide;
     }
+    if (engine == KIT_ENGINE_OBERVAVE) {
+        kit_obv_voice_t voice;
+        if (!kit_track_obv_voice_of(t, &voice)) return 0;
+        *p++ = voice.mode; *p++ = voice.glide; *p++ = voice.unison; *p++ = voice.detune;
+    }
     item->data_len = p - item->data;
     return preset_patch_open(item, &check);
 }
@@ -169,6 +179,7 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
         kit_track_bend_range(t, p[3]);
     }
     if (view.bs2_glide) kit_track_bs2_glide(t, *view.bs2_glide);
+    if ((p = view.obv_voice)) kit_track_obv_voice(t, &(kit_obv_voice_t){p[0], p[1], p[2], p[3]});
     if ((p = view.lfo)) kit_track_lfo(t, &(kit_sound_lfo_t){p[0], p[1], p[2], p[3]});
     if ((p = view.mod)) {
         sed_mod[t] = (sed_mod_t){{p[0], p[1]}, {(int)p[2] - 127, (int)p[3] - 127}};

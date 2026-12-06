@@ -1800,6 +1800,14 @@ Feature: Native bass and VA Sound Edit (D-179)
     When I alter the native glide time and play overlapping notes
     Then the next note reaches its pitch at the edited rate
 
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Neon Pad exposes OberVave filter envelopes and voice controls
+    Given Neon Pad selected and Sound Edit open
+    When I lower cutoff while holding a note
+    Then the held note becomes quieter
+    When I select VOICE and choose UNISON
+    Then the unison voice count and detune controls are available alongside native glide
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

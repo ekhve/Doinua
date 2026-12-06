@@ -224,6 +224,12 @@ typedef struct { uint8_t cutoff, resonance, amount, keytrack; } kit_sound_filter
 int kit_track_bs2_glide_of(int track);
 int kit_track_bs2_glide(int track, int dial);
 int kit_bs2_glide_ms(int dial);
+/* OberVave's native voice stacking and portamento dial. Times indicate 99% of the transition. */
+enum { KIT_OBV_POLY, KIT_OBV_DUAL, KIT_OBV_UNISON, KIT_OBV_MONO };
+typedef struct { uint8_t mode, glide, unison, detune; } kit_obv_voice_t;
+int kit_track_obv_voice_of(int track, kit_obv_voice_t *voice);
+int kit_track_obv_voice(int track, const kit_obv_voice_t *voice);
+int kit_obv_glide_ms(int dial);
 int kit_track_filter_of(int track, kit_sound_filter_t *filter);
 int kit_track_filter(int track, const kit_sound_filter_t *filter);
 /* Selected FMini or Juno-106 track's spectrum before the shared effects. A negative track disables capture. */

@@ -161,6 +161,7 @@ int kit_track_envelope_of(int pt, int kind, uint8_t values[4])
     if (kind != KIT_ENV_FILTER && kind != KIT_ENV_AMP) return 0;
     if (kit__juno_on(pt)) return kit__juno_envelope_of(pt, values);
     if (kit__bs2_on(pt)) return kit__bs2_envelope_of(pt, kind, values);
+    if (kit__obv_on(pt)) return kit__obv_envelope_of(pt, kind, values);
     if (okp(pt) && values && part[pt].cur == &ENG_CF_VA) {
         const int8_t *env = kit_va[pt].patch + VA_ENV(kind == KIT_ENV_FILTER, 0);
         values[0] = env[VE_ATK]; values[1] = env[VE_DEC]; values[2] = env[VE_SUS]; values[3] = env[VE_REL];
@@ -182,6 +183,7 @@ int kit_track_envelope(int pt, int kind, int control, int value)
     if ((unsigned)control > KIT_ENV_RELEASE || (kind != KIT_ENV_FILTER && kind != KIT_ENV_AMP)) return 0;
     if (kit__juno_on(pt)) return kit__juno_envelope(pt, control, clamp(value, 0, 127));
     if (kit__bs2_on(pt)) return kit__bs2_envelope(pt, kind, control, value);
+    if (kit__obv_on(pt)) return kit__obv_envelope(pt, kind, control, value);
     if (okp(pt) && part[pt].cur == &ENG_CF_VA) {
         static const uint8_t va_controls[] = { VE_ATK, VE_DEC, VE_SUS, VE_REL };
         lock = kit__lock();
@@ -208,6 +210,7 @@ int kit_track_envelope_stage_ms(int pt, int control, int time_dial)
     if (control != KIT_ENV_ATTACK && control != KIT_ENV_DECAY && control != KIT_ENV_RELEASE) return 0;
     if (kit__juno_on(pt)) return kit__juno_envelope_ms(control, clamp(time_dial, 0, 127));
     if (kit__bs2_on(pt)) return kit__bs2_envelope_ms(control, clamp(time_dial, 0, 127));
+    if (kit__obv_on(pt)) return kit__obv_envelope_ms(control, clamp(time_dial, 0, 127));
     if (okp(pt) && part[pt].cur == &ENG_CF_VA) {
         /* VA uses the same nominal time for a linear ramp and a 99% exponential transition. */
         uint32_t step = cf_va_env_lin[clamp(time_dial, 0, 127)];
@@ -222,6 +225,7 @@ int kit_track_filter_of(int pt, kit_sound_filter_t *filter)
     const int16_t *p;
     if (kit__juno_on(pt)) return kit__juno_filter_of(pt, filter);
     if (kit__bs2_on(pt)) return kit__bs2_filter_of(pt, filter);
+    if (kit__obv_on(pt)) return kit__obv_filter_of(pt, filter);
     if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
         const int8_t *patch = kit_va[pt].patch;
         *filter = (kit_sound_filter_t){patch[VA_CUT], patch[VA_RES], patch[VA_FENV] + 64, patch[VA_FKTRK]};
@@ -239,6 +243,7 @@ int kit_track_filter(int pt, const kit_sound_filter_t *filter)
     int16_t *p;
     if (kit__juno_on(pt)) return kit__juno_filter(pt, filter);
     if (kit__bs2_on(pt)) return kit__bs2_filter(pt, filter);
+    if (kit__obv_on(pt)) return kit__obv_filter(pt, filter);
     if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
         int8_t *patch = kit_va[pt].patch;
         k = kit__lock();

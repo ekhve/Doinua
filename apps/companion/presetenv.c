@@ -32,7 +32,7 @@ static inline int preset_env_validate(int engine, const uint8_t *data, unsigned 
     mask = data[0];
     if (engine == KIT_ENGINE_JUNO && (mask & 0xf0u)) return 0;
     if (mask && engine != KIT_ENGINE_FMINI && engine != KIT_ENGINE_JUNO && engine != KIT_ENGINE_CF_VA &&
-        engine != KIT_ENGINE_BS2) return 0;
+        engine != KIT_ENGINE_BS2 && engine != KIT_ENGINE_OBERVAVE) return 0;
     for (control = 0; control < 8; ++control)
         if (mask & (1u << control)) {
             if (position >= length || data[position] > 127) return 0;
