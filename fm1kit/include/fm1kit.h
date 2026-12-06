@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 58
+#define FM1KIT_API 59
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -220,6 +220,10 @@ int kit_track_engine(int track);
 int kit_track_preset(int track);
 /* Native filter controls of the active sound, 0..127. Return 0 for unsupported tracks. */
 typedef struct { uint8_t cutoff, resonance, amount, keytrack; } kit_sound_filter_t;
+/* API 59: BS2's native portamento dial (0 off, 1..127). Getter returns -1 on other engines. */
+int kit_track_bs2_glide_of(int track);
+int kit_track_bs2_glide(int track, int dial);
+int kit_bs2_glide_ms(int dial);
 int kit_track_filter_of(int track, kit_sound_filter_t *filter);
 int kit_track_filter(int track, const kit_sound_filter_t *filter);
 /* Selected FMini or Juno-106 track's spectrum before the shared effects. A negative track disables capture. */

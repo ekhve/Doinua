@@ -1785,6 +1785,21 @@ Feature: INIT sound presets (D-150)
     When I open A.ENV and reduce its sustain while holding C4
     Then the held note becomes quieter
 
+Feature: Native bass and VA Sound Edit (D-179)
+
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Haze exposes playable glide on VOICE
+    Given Haze selected on MELODY and Sound Edit open
+    When I switch to VOICE and increase glide
+    Then successive notes can glide into pitch
+
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Acid Slide exposes native filter envelopes and glide
+    Given Acid Slide selected and Sound Edit open
+    Then FILTER, F.ENV, A.ENV and VOICE are available
+    When I alter the native glide time and play overlapping notes
+    Then the next note reaches its pitch at the edited rate
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

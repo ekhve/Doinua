@@ -15,7 +15,7 @@ static uint8_t sed_osc_edits[KIT_NTRACKS], sed_env_edits[KIT_NTRACKS], fx_mod[KI
 static int mod_applies, selections;
 
 typedef struct {
-    int engine, base, voice, glide, slide, bend, sends[4];
+    int engine, base, voice, glide, slide, bend, bs2_glide, sends[4];
     kit_dirt_t dirt;
     kit_sound_filter_t filter;
     kit_sound_osc_t osc;
@@ -25,7 +25,7 @@ typedef struct {
 
 static track_t tracks[KIT_NTRACKS];
 static const track_t factory_patch = {
-    .bend = 2, .osc = {KIT_OSC_TRI, KIT_OSC_SINE, 71, 15},
+    .bend = 2, .bs2_glide = 46, .osc = {KIT_OSC_TRI, KIT_OSC_SINE, 71, 15},
     .levels = {50, 66}, .envelopes = {{4, 20, 34, 255}, {6, 10, 30, 255}}
 };
 
@@ -47,6 +47,8 @@ int kit_track_filter_of(int t, kit_sound_filter_t *f) { *f = tracks[t].filter; r
 int kit_track_filter(int t, const kit_sound_filter_t *f) { tracks[t].filter = *f; return 1; }
 int kit_track_voice_mode(int t) { return tracks[t].voice; }
 int kit_track_glide_ms(int t) { return tracks[t].glide; }
+int kit_track_bs2_glide_of(int t) { return tracks[t].bs2_glide; }
+int kit_track_bs2_glide(int t, int glide) { tracks[t].bs2_glide = glide; return 1; }
 int kit_track_slide(int t) { return tracks[t].slide; }
 int kit_track_bend_range_of(int t) { return tracks[t].bend; }
 void kit_track_voice(int t, int v, int g, int s) { tracks[t].voice = v; tracks[t].glide = g; tracks[t].slide = s; }
@@ -142,7 +144,34 @@ int main(void)
     malformed.base--;
     assert(!preset_patch_recall(1, &malformed));
     kit_track_sound_local(0, KIT_ENGINE_CF_VA, 0);
-    assert(preset_patch_capture(0, &preset) && preset.data_len == 8 && preset_patch_recall(1, &preset));
+    kit_track_voice(0, KIT_VMODE_POLY, 1280, KIT_SLIDE_LEGATO);
+    kit_track_bend_range(0, 7);
+    assert(preset_patch_capture(0, &preset) && preset.data_len == 17 && preset_patch_recall(1, &preset));
+    assert(tracks[1].glide == 1280 && tracks[1].slide == KIT_SLIDE_LEGATO && tracks[1].bend == 7);
+    for (n = 8; n <= 13; n += n == 8 ? 4 : 1) {
+        malformed = preset;
+        malformed.data_len = n;
+        assert(preset_patch_recall(1, &malformed));
+        assert(tracks[1].glide == 0 && tracks[1].bend == 2);
+    }
+    malformed = preset;
+    malformed.data_len--;
+    assert(!preset_patch_recall(1, &malformed));
+
+    kit_track_sound_local(0, KIT_ENGINE_BS2, 1);
+    kit_track_bs2_glide(0, 127);
+    tracks[0].filter = (kit_sound_filter_t){70, 32, 90, 127};
+    kit_track_envelope(0, KIT_ENV_AMP, KIT_ENV_SUSTAIN, 34);
+    sed_env_edits[0] = preset_env_bit(KIT_ENGINE_BS2, KIT_ENV_AMP, KIT_ENV_SUSTAIN);
+    assert(preset_patch_capture(0, &preset) && preset.data_len == 15 && preset_patch_recall(1, &preset));
+    assert(tracks[1].bs2_glide == 127 && tracks[1].filter.cutoff == 70);
+    assert(tracks[1].envelopes[KIT_ENV_AMP][KIT_ENV_SUSTAIN] == 34);
+    malformed = preset;
+    malformed.data_len = 8;
+    assert(preset_patch_recall(1, &malformed) && tracks[1].bs2_glide == 46);
+    malformed = preset;
+    malformed.data[malformed.data_len - 1] = 128;
+    assert(!preset_patch_recall(1, &malformed));
     kit_track_sound_local(0, KIT_ENGINE_DRUMS, 0);
     assert(!preset_patch_capture(0, &preset));
     puts("PASS: track capture, recall, full payload, and invalid records rejected before selection.");

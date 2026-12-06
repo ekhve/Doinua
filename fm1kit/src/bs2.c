@@ -43,7 +43,86 @@ void kit__bs2_select(int t, int p)
     enabled[t] = 1;
 }
 
-int kit__bs2_on(int t) { return enabled[t]; }
+int kit__bs2_on(int t) { return (unsigned)t < KIT_NTRACKS && enabled[t]; }
+
+static int dial7(int value)
+{
+    return value < 0 ? 0 : value > 127 ? 127 : value;
+}
+
+int kit_track_bs2_glide_of(int t)
+{
+    return kit__bs2_on(t) ? tracks[t].patch.glide : -1;
+}
+
+int kit_track_bs2_glide(int t, int dial)
+{
+    uint32_t lock;
+    if (!kit__bs2_on(t)) return 0;
+    lock = kit__lock();
+    tracks[t].patch.glide = dial7(dial);
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit_bs2_glide_ms(int dial)
+{
+    return (int)(glide_time(dial7(dial)) * 1000.f + 0.5f);
+}
+
+int kit__bs2_filter_of(int t, kit_sound_filter_t *filter)
+{
+    const patch_t *p = &tracks[t].patch;
+    if (!filter) return 0;
+    *filter = (kit_sound_filter_t){p->cutoff, p->reso, p->menv_cut + 64, (p->key_trk * 127 + 3) / 7};
+    return 1;
+}
+
+int kit__bs2_filter(int t, const kit_sound_filter_t *filter)
+{
+    patch_t *p = &tracks[t].patch;
+    uint32_t lock;
+    if (!filter) return 0;
+    lock = kit__lock();
+    p->cutoff = dial7(filter->cutoff);
+    p->reso = dial7(filter->resonance);
+    p->menv_cut = dial7(filter->amount ? filter->amount : 1) - 64;
+    p->key_trk = (dial7(filter->keytrack) * 7 + 63) / 127;
+    kit__unlock(lock);
+    return 1;
+}
+
+static uint8_t *bs2_envelope_control(patch_t *p, int kind, int control)
+{
+    uint8_t *amp[] = {&p->amp_a, &p->amp_d, &p->amp_s, &p->amp_r};
+    uint8_t *mod[] = {&p->menv_a, &p->menv_d, &p->menv_s, &p->menv_r};
+    return kind == KIT_ENV_AMP ? amp[control] : mod[control];
+}
+
+int kit__bs2_envelope_of(int t, int kind, uint8_t values[4])
+{
+    if (!values) return 0;
+    for (int i = 0; i < 4; ++i)
+        values[i] = *bs2_envelope_control(&tracks[t].patch, kind, i);
+    return 1;
+}
+
+int kit__bs2_envelope(int t, int kind, int control, int value)
+{
+    uint32_t lock = kit__lock();
+    *bs2_envelope_control(&tracks[t].patch, kind, control) = dial7(value);
+    bs2_update_envelopes(&tracks[t]);
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit__bs2_envelope_ms(int control, int dial)
+{
+    float secs = control == KIT_ENV_ATTACK ? att_time(dial) :
+                 control == KIT_ENV_DECAY ? dec_time(dial) : rel_time(dial);
+    return (int)(secs * 1000.f + 0.5f);
+}
+
 void kit__bs2_note_on(int t, int note, int vel) { bs2_key_down(&tracks[t], note, vel); }
 void kit__bs2_note_off(int t, int note) { bs2_key_up(&tracks[t], note); }
 void kit__bs2_all_off(int t) { bs2_key_up(&tracks[t], tracks[t].held); }

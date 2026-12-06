@@ -1,0 +1,16 @@
+{
+  "scenario": "Acid Slide exposes native filter envelopes and glide",
+  "name": "companion, ST-46: edit Bass Something 2 on Acid Slide",
+  "app": "companion",
+  "ms": 8300,
+  "keys": "1000:e6:+1,1200:e2:-2,1400:e6:+10,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2600:e0:+1,2700:e0:+1,2900:e0:+1,3170:e3:-32,3300:C4@100,4100:G4@100,4700:G4^,4750:C4^,5000:e3:+32,5100:C4@100,5900:G4@100,8000:G4^,8050:C4^",
+  "checks": [
+    {"type": "screen", "at": 2500},
+    {"type": "screen", "at": 2650},
+    {"type": "screen", "at": 2790},
+    {"type": "screen", "at": 3100},
+    {"type": "pitch", "from": 4150, "to": 4230, "note": "G2"},
+    {"type": "pitch", "from": 6350, "to": 6460, "note": "E2", "offset": 24, "cents": 28},
+    {"type": "pitch", "from": 7750, "to": 7900, "note": "G2", "cents": 35}
+  ]
+}

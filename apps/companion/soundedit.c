@@ -29,8 +29,9 @@ static const uint16_t sed_glide_times[] = {
 
 static int sed_voice_supported(void)
 {
-    /* These engines use the kit's voice allocation, glide and pitch path. */
-    return kit_track_engine(track) <= KIT_ENGINE_FMINI && kit_track_engine(track) != KIT_ENGINE_DRUMS;
+    int engine = kit_track_engine(track);
+    return engine == KIT_ENGINE_CF_VA ||
+           (engine >= 0 && engine <= KIT_ENGINE_FMINI && engine != KIT_ENGINE_DRUMS);
 }
 
 static unsigned sed_pages(void)
@@ -38,7 +39,8 @@ static unsigned sed_pages(void)
     switch (kit_track_engine(track)) {
     case KIT_ENGINE_FMINI: return (1u << SED_NPAGES) - 1u;
     case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_AENV);
-    case KIT_ENGINE_CF_VA: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV);
+    case KIT_ENGINE_CF_VA:
+    case KIT_ENGINE_BS2: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE);
     default: return sed_voice_supported() ? 1u << SED_VOICE : 0;
     }
 }
@@ -203,7 +205,7 @@ static void sed_adjust_filter(int knob, int delta)
     if (!kit_track_filter_of(track, &filter)) return;
     uint8_t *controls[] = { &filter.cutoff, &filter.resonance, &filter.amount, &filter.keytrack };
     value = *controls[knob];
-    clampi(&value, delta * 4, 0, 127);
+    clampi(&value, delta * (knob == 3 && kit_track_engine(track) == KIT_ENGINE_BS2 ? 18 : 4), 0, 127);
     *controls[knob] = (uint8_t)value;
     kit_track_filter(track, &filter);
 }
@@ -236,6 +238,11 @@ static void sed_adjust_env(int knob, int delta)
 static void sed_adjust_voice(int knob, int delta)
 {
     int voice_mode, glide, slide;
+    int bs2_glide = kit_track_bs2_glide_of(track);
+    if (bs2_glide >= 0) {
+        if (knob == 1) kit_track_bs2_glide(track, bs2_glide + delta * 4);
+        return;
+    }
     if (!sed_voice_supported()) return;
     voice_mode = kit_track_voice_mode(track);
     glide = kit_track_glide_ms(track);
@@ -416,13 +423,13 @@ static void sed_draw_env(const uint8_t env[4], const int times[4], kit_color_t c
     if (marker_x >= 0) kit_circle(marker_x, bottom - level_now * (bottom - top) / 127, 3, FX_INK);
 }
 
-static void sed_draw_voice(int voice_mode, int glide, int slide, kit_color_t color)
+static void sed_draw_voice(int voice_mode, int glide, int slide, int native_glide, kit_color_t color)
 {
     static const uint8_t fall[] = { 100, 73, 51, 35, 23, 14, 7, 3, 0 };
     int i, n = voice_mode == KIT_VMODE_POLY ? 3 : 1;
     int span = glide ? 10 + glide * 150 / (glide + 250) : 0;
     kit_text(10, 40, sed_modes[voice_mode], KIT_FONT_SMALL, KIT_ALIGN_LEFT, color);
-    kit_text(10, 57, !glide ? "No glide" : slide == KIT_SLIDE_LEGATO ? "While held" : "Always",
+    kit_text(10, 57, !glide ? "No glide" : native_glide ? "Native glide" : slide == KIT_SLIDE_LEGATO ? "While held" : "Always",
              KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     for (i = 0; i < n; i++) {
         int from = 138 - i * 19, rise = n == 1 ? 40 : i == 1 ? 7 : 15;
@@ -500,6 +507,7 @@ static void sound_edit_draw(void)
     kit_sound_lfo_t lfo;
     uint8_t env[4];
     int i, values[4] = {0}, times[4] = {0}, supported;
+    int engine = kit_track_engine(track), bs2_voice = sed_page == SED_VOICE && engine == KIT_ENGINE_BS2;
     int envelope = sed_page == SED_FENV || sed_page == SED_AENV;
     int voice = sed_page == SED_VOICE, voice_mode = 0, glide = 0, slide = 0, bend = 2;
     char title[32], value[16];
@@ -546,6 +554,12 @@ static void sound_edit_draw(void)
             values[3] = fx_percent(lfo.wave, KIT_LFO_NWAVES - 1);
             sed_draw_lfo(&lfo, color);
         }
+    } else if (bs2_voice) {
+        int dial = kit_track_bs2_glide_of(track);
+        supported = dial >= 0;
+        glide = kit_bs2_glide_ms(dial);
+        values[1] = fx_percent(dial, 127);
+        sed_draw_voice(KIT_VMODE_MONO, glide, 0, 1, color);
     } else if (voice) {
         supported = sed_voice_supported();
         if (supported) {
@@ -557,7 +571,7 @@ static void sound_edit_draw(void)
             values[1] = fx_percent(sed_glide_step(glide), (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1);
             values[2] = slide == KIT_SLIDE_LEGATO ? 100 : 0;
             values[3] = fx_percent(bend - 1, 11);
-            sed_draw_voice(voice_mode, glide, slide, color);
+            sed_draw_voice(voice_mode, glide, slide, 0, color);
         }
     } else if (envelope) {
         supported = kit_track_envelope_of(track, sed_page == SED_FENV ? KIT_ENV_FILTER : KIT_ENV_AMP, env);
@@ -577,7 +591,13 @@ static void sound_edit_draw(void)
             values[1] = fx_percent(filter.resonance, 127);
             values[2] = fx_percent(filter.amount, 127);
             values[3] = fx_percent(filter.keytrack, 127);
-            sed_draw_filter(&filter, color);
+            if (engine == KIT_ENGINE_BS2) {
+                int position = 10 + filter.cutoff * 220 / 127;
+                kit_text(120, 55, "FILTER CUTOFF", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, FX_DIM);
+                kit_line(10, 106, 230, 106, FX_GRID);
+                kit_line(10, 106, position, 106, color);
+                kit_circle(position, 106, 4, FX_INK);
+            } else sed_draw_filter(&filter, color);
         }
     } else {
         supported = kit_track_osc_of(track, &osc);
@@ -590,11 +610,12 @@ static void sound_edit_draw(void)
         }
     }
     for (i = 0; i < 4; i++) {
+        if (bs2_voice && i != 1) continue;
         if (!supported) cat(value, "--");
         else if (sed_page == SED_OSC && i < 2) cat(value, sed_waves[i ? osc.wave2 : osc.wave1]);
         else if (sed_page == SED_OSC && i == 2) cat(cat_int(value, osc.detune), " ct");
         else if (envelope && i != KIT_ENV_SUSTAIN) sed_time_text(value, times[i]);
-        else if (sed_page == SED_FILTER && i == 2 && kit_track_engine(track) == KIT_ENGINE_CF_VA) {
+        else if (sed_page == SED_FILTER && i == 2 && (engine == KIT_ENGINE_CF_VA || engine == KIT_ENGINE_BS2)) {
             int amount = (int)filter.amount - 64;
             int percent = amount * 100 / (amount < 0 ? 64 : 63);
             char *out = percent > 0 ? cat(value, "+") : value;

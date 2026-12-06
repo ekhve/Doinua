@@ -76,9 +76,14 @@ static inline float vel_gain(float v, int32_t amt)
 #define TRK_C3 48.0f                         /* the key tracking's pivot: the cutoff as set at C3 */
 #define TRK_SEMI (127.0f / (8.8f * 12.0f))   /* a semitone on the cutoff's 0..127 (8.8 octaves) */
 static const uint8_t SUB_WAVE[NSUBW] = {WAVE_SINE, WAVE_PULSE, WAVE_SQUARE};
+static inline float glide_time(uint32_t v)
+{
+    return v ? 0.003f * vm_exp2f((float)v * (9.7f / 127.0f)) : 0.0f;
+}
+
 static inline float glide_coef(uint32_t v)          /* the pitch's one pole a modulation step: 1 at once, 3 ms .. 2.5 s */
 {
-    return v ? env_coef(0.003f * vm_exp2f((float)v * (9.7f / 127.0f)), CTRL_RATE) : 1.0f;
+    return v ? env_coef(glide_time(v), CTRL_RATE) : 1.0f;
 }
 
 typedef struct {
@@ -92,15 +97,21 @@ typedef struct {
     int held;
 } bs2_track_t;
 
-static inline void bs2_prepare(bs2_track_t *t, const patch_t *patch)
+static inline void bs2_update_envelopes(bs2_track_t *t)
 {
-    *t = (bs2_track_t){.patch = *patch, .voice = {.note = -1, .sag_g = 1},
-                       .held = -1, .lfo_rng = 1};
     const patch_t *p = &t->patch;
     adsr_set(&t->amp, att_time(p->amp_a), dec_time(p->amp_d), p->amp_s / 127.f,
              rel_time(p->amp_r), BS2_RATE, p->env_loop[0], p->env_count[0], p->env_fixed[0]);
     adsr_set(&t->mod, att_time(p->menv_a), dec_time(p->menv_d), p->menv_s / 127.f,
              rel_time(p->menv_r), CTRL_RATE, p->env_loop[1], p->env_count[1], p->env_fixed[1]);
+}
+
+static inline void bs2_prepare(bs2_track_t *t, const patch_t *patch)
+{
+    *t = (bs2_track_t){.patch = *patch, .voice = {.note = -1, .sag_g = 1},
+                       .held = -1, .lfo_rng = 1};
+    bs2_update_envelopes(t);
+    const patch_t *p = &t->patch;
     t->step = (vstep_t){.ring = p->ring / 127.f, .l1 = p->lvl1 / 127.f, .l2 = p->lvl2 / 127.f,
         .ls = p->lvl_sub / 127.f, .noise = p->noise * (0.7f / 127.f), .ofd = p->ofm * (3.f / 127.f),
         .dg = 1 + p->dist * (15.f / 127.f), .wave = p->wave1, .wave2 = p->wave2,
