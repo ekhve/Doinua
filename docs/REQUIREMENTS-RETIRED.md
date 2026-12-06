@@ -86,7 +86,7 @@ GLO (R-464..R-467). The owner: "I don't change the tempo so often, so 2 glb clic
 ## TRACK's K4 was DRIVE (D-182), retired by ST-103
 
 TRACK's K4 pans the picked track (R-494, D-190), as the Mixer Lab v5 planned ("Until then K4 shows DRIVE"); DRIVE stays
-in CUSTOM. R-509 keeps K1 to K3.
+in CUSTOM. R-509 keeps K1 to K3. Approved by the owner, 2026-12-06.
 
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|

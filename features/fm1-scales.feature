@@ -1892,7 +1892,7 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
     When a volume turns quickly, and the mute and solo keys are tapped
     Then nothing clicks
 
-Feature: A new song (ST-105, D-189; Draft until the owner approves)
+Feature: A new song (ST-105, D-189; approved by the owner 2026-12-06)
 
   @D-189 @UC-04 @auto
   Scenario: On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay
@@ -1919,7 +1919,7 @@ Feature: A new song (ST-105, D-189; Draft until the owner approves)
     When the FM-1 is switched off and on
     Then PLAY plays the C4 of the song before it
 
-Feature: The mixer's PAN (ST-103, D-190, from the Mixer Lab v5; Draft until the owner approves)
+Feature: The mixer's PAN (ST-103, D-190, from the Mixer Lab v5; approved by the owner 2026-12-06)
 
   @D-190 @UC-23 @auto
   Scenario: K4 pans the picked track, and the strip shows where
