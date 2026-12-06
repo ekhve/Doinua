@@ -528,7 +528,7 @@ static void draw_sampler(void)
             char *q;
             q = sm_put_each ? cat(cat_int(cat(s, "ALL "), sm.n), " SLICES -> ") : cat(cat_int(cat(s, "SLICE "), sm.cur + 1), " -> ");
             if (k >= 0) { q = cat_int(cat(q, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note)); if (k < 12) cat(cat(q, " "), DR_ROLE[k]); }
-            if (k >= 0) {                        /* the owner (#98): the pop-up only once a key is pressed */
+            if (k >= 0 && !sm_askbeat && !sm_msg_until) {   /* the owner (#98): the pop-up only once a key is pressed; one pop-up at a time */
                 kit_round_rect(20, 104, 200, 44, 8, col);
                 kit_round_rect(21, 105, 198, 42, 7, DE_BG);
                 kit_text(120, 110, s, KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
