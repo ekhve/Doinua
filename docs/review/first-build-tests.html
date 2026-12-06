@@ -52,6 +52,7 @@
 <script>
 const recordingRef = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
 const chordHelpRef = "bb682d771d3990398cd0f3019d48e288f91abc60";
+const mixerReleaseRef = "3897d4c0be39c2eb2022d91bd15f687f09f1fbf8";
 const padsLabelsRef = "aad7a469d90a6bd52226a47c9f62c7e05915fea0";
 const songTempoRef = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
 const performSmoothingRef = "9fdc971f28891a94cc6a56ac04ee56c3a117025e";
@@ -88,7 +89,7 @@ const tests = [
     id: "pads-minor-labels", group: "Playing", title: "Check both minor chord labels in Pads",
     scenario: "companion_pads_minor_labels", sourceRef: padsLabelsRef,
     image: "companion_pads_minor_labels_4500.png", imageRef: padsLabelsRef,
-    steps: ["Run this with a firmware handoff that includes the Pads label fix. In SONG, set the key to D minor and the tempo to 100 BPM.",
+    steps: ["Run this with a firmware handoff that includes the Pads label fix. Open SONG with two GLO taps, then set the key to D minor and the tempo to 100 BPM.",
             "Return to CHORDS PLAY at Oct 0. Set K1 HELP to Pads, K2 PROGRESSION to 9, K3 VOICING to Root and K4 FEEL to Pianist.",
             "Hold C#4 for colour 7, tap F#5 to lock it, then release C#4. Play G3 and G4 separately."],
     see: "Both corresponding white-key labels show Am, and each press names the chord Am7.",
@@ -242,7 +243,7 @@ const tests = [
   {
     id: "four-track-load", group: "Playing", title: "Play a four-track loop with and without FX",
     steps: ["Record a short loop with chords, bass, melody and drums. Include a sustained chord over busy bass, melody and drum hits.",
-            "Play the same loop dry, then with delay and reverb. Move knobs and change pages during both passes. Use GLO, then SCL to TRACKS, to check Voices and CPU while it plays.",
+            "Play the same loop dry, then with delay and reverb. Move knobs and change pages during both passes. Open SONG with two GLO taps, then tap SCL to TRACKS, to check Voices and CPU while it plays.",
             "If a chord note cuts out, replay the same bar. Check whether it cuts out on playback as well as when you play it live."],
     see: "The display and controls stay responsive. For each pass, record the highest Voices and CPU readings. Note whether the top-bar voice-steal dot appeared or the TRACKS meter changed to its warning color.",
     hear: "Tempo stays steady. If an individual chord note drops or the whole mix glitches, log the bar, chord preset, FX settings, and whether it happened live or on playback."
@@ -257,6 +258,26 @@ const tests = [
             "Tap D4 and G3 to clear solo and mute. Use SELECT to return to the play keys, then play and record a few notes on the selected track."],
     see: "Each fader moves with its knob and shows the signal in its meter. G3 and D4 show the active mute and solo. After switching keys, the selected track is playable.",
     hear: "BASS drops out on mute, then plays on its own when soloed. Holding an active solo turns it off until release. Listen for clicks or interruptions during volume, mute and solo changes."
+  },
+  {
+    id: "mix-pan", group: "Playing", title: "Pan a dry track and recall its position",
+    scenario: "companion_mix_pan_kept", sourceRef: mixerReleaseRef,
+    image: "companion_mix_pan_kept_reboot_1100.png", imageRef: mixerReleaseRef,
+    steps: ["Use stereo headphones or a stereo USB recording and a disposable song. On CHORDS PLAY, tap GLO to open MIX TRACK.",
+            "Set K2 REVERB and K3 DELAY to zero. Turn K4 PAN to L50 while playing a short note, then to L20 and play again.",
+            "Stop playback, wait for the song to save and restart the FM-1. Reopen MIX and play the same note."],
+    see: "The CHORDS strip shows L50, then L20. L20 is still shown after restart.",
+    hear: "At L50 the dry note is on the left. At L20 it is louder on the left, including after restart."
+  },
+  {
+    id: "new-song-undo", group: "Song and sequencer", title: "Clear and restore a disposable song",
+    scenario: "companion_newsong_undo", sourceRef: mixerReleaseRef,
+    image: "companion_newsong_undo_5200.png", imageRef: mixerReleaseRef,
+    steps: ["Use a disposable song with at least one recorded note, and note the track sounds and tempo.",
+            "Tap GLO twice, then SCL until SYSTEM appears. Hold SAVE until the new-song message appears.",
+            "Stay on SYSTEM and hold SAVE again. Press HOME, then PLAY to hear the restored song."],
+    see: "The first hold clears the notes and keeps the selected sounds and tempo. The second hold restores the song before you leave SYSTEM.",
+    hear: "The original recording plays after undo."
   },
   {
     id: "basic-bass", group: "Playing", title: "Audition Basic Bass when included in your build",
@@ -278,8 +299,8 @@ const tests = [
   {
     id: "song-settings", group: "Song and sequencer", title: "Change the key, tempo and length", scenario: "companion_song_page",
     image: "companion_song_page_2800.png",
-    steps: ["Use a song set aside for testing that already loops a C4. Tap GLO to open SONG.",
-            "Set K1 to D major, K2 to 100 BPM and K3 to two bars. Tap GLO to return to CHORDS PLAY."],
+    steps: ["Use a song set aside for testing that already loops a C4. Tap GLO twice to open SONG.",
+            "Set K1 to D major, K2 to 100 BPM and K3 to two bars. Press HOME to return to CHORDS PLAY."],
     see: "SONG shows D major, 100 BPM and two bars. On CHORDS PLAY, the scale lights follow D major.",
     hear: "The recorded C4 still sounds when the sequence loops."
   },
@@ -287,7 +308,7 @@ const tests = [
     id: "song-tempo-step", group: "Song and sequencer", title: "Set the tempo one BPM at a time",
     scenario: "companion_song_tempo_step", sourceRef: songTempoRef,
     image: "companion_song_tempo_step_2400.png", imageRef: songTempoRef,
-    steps: ["Open a test song and tap GLO to open SONG. Set K2 TEMPO to 90 BPM.",
+    steps: ["Open a test song and tap GLO twice to open SONG. Set K2 TEMPO to 90 BPM.",
             "Turn K2 one click clockwise. Then turn it two separate clicks counterclockwise, checking the display at each click."],
     see: "The displayed tempo goes from 90 to 91, then to 90 and 89 BPM.",
     hear: "No audio check is needed for this control."
@@ -305,8 +326,8 @@ const tests = [
   {
     id: "count-in", group: "Song and sequencer", title: "Count in before recording", scenario: "companion_settings_count_in", sourceRef: recordingRef,
     image: "companion_settings_count_in_2000.png", imageRef: recordingRef,
-    steps: ["Use an empty test song on CHORDS PLAY. Tap GLO and set K3 LENGTH to one bar.",
-            "Tap SCL twice to open CLICK. Set K1 CLICK to Off and K3 COUNT-IN to one bar. Tap GLO to return.",
+    steps: ["Use an empty test song on CHORDS PLAY. Tap GLO twice to open SONG and set K3 LENGTH to one bar.",
+            "Tap SCL twice to open CLICK. Set K1 CLICK to Off and K3 COUNT-IN to one bar. Press HOME to return.",
             "With playback stopped, tap REC to arm recording. Verify the transport stays stopped and silent. Press PLAY to begin the count-in.",
             "Press PLAY again during the count-in and check that the countdown stops without starting the loop. With REC armed, press PLAY to restart the count-in.",
             "Play C4 just after the fourth click. Turn REC off and listen through the next loop."],
@@ -387,9 +408,9 @@ const tests = [
   {
     id: "midi-routing", group: "Connections", title: "Route MIDI to the current track or follow the channel", scenario: "companion_settings_midi_in",
     image: "companion_settings_midi_in_3100.png",
-    steps: ["Use the default CHORDS and BASS tracks and verify in GLO → MIDI that BASS is on channel 2. Return to CHORDS PLAY.",
-            "Tap GLO, then SCL three times to reach MIDI. Set K3 IN to This track, close GLO, and send C4 on channel 7. Release the note.",
-            "Reopen MIDI and set K3 IN to Follow. Close GLO and send C4 on channel 2. Release it, then play A3 on the FM-1.",
+    steps: ["Use the default CHORDS and BASS tracks and verify in MIDI that BASS is on channel 2. Return to CHORDS PLAY.",
+            "Tap GLO twice, then SCL until MIDI appears. Set K3 IN to This track, press HOME, and send C4 on channel 7. Release the note.",
+            "Reopen MIDI and set K3 IN to Follow. Press HOME and send C4 on channel 2. Release it, then play A3 on the FM-1.",
             "Restore your previous MIDI IN setting when finished."],
     see: "This track keeps CHORDS PLAY selected. Follow switches to BASS when channel 2 receives the note.",
     hear: "Channel 7 plays the CHORDS track in This track mode. In Follow mode the channel 2 note plays BASS, and the FM-1 keys then play the bass sound."
@@ -397,8 +418,8 @@ const tests = [
   {
     id: "system-sleep-tune", group: "Connections", title: "Check tuning and screen wake", scenario: "companion_settings_system",
     image: "companion_settings_system_2400.png",
-    steps: ["On CHORDS PLAY, tap GLO and then SCL four times to reach SYSTEM. Note the previous SCREEN OFF and TUNE values.",
-            "Set K1 SCREEN OFF to 1 min and K2 TUNE to +50 cents. Close GLO and hold C4 briefly. Check the pitch with a tuner if available.",
+    steps: ["On CHORDS PLAY, tap GLO twice, then SCL until SYSTEM appears. Note the previous SCREEN OFF and TUNE values.",
+            "Set K1 SCREEN OFF to 1 min and K2 TUNE to +50 cents. Press HOME and hold C4 briefly. Check the pitch with a tuner if available.",
             "Release C4 and leave the FM-1 untouched for a minute. When the display goes dark, press and release D4, then play E4.",
             "Restore the previous SCREEN OFF and TUNE values."],
     see: "SYSTEM shows 1 min and +50 cents. After idle time the screen turns off and the first panel key wakes it.",
@@ -408,7 +429,7 @@ const tests = [
     id: "usb-audio-monitor", group: "Connections", title: "Monitor USB audio from a computer", scenario: "companion_usb_audio_page",
     image: "companion_usb_audio_page_2800.png",
     steps: ["Connect the FM-1 by USB. Select it as the computer's audio output and cue a short audio clip at a low playback level. Leave any computer audio-input monitoring off.",
-            "On the FM-1, tap GLO and then SCL five times to reach USB AUDIO. Note the current K2 MONITOR and K3 IN LEVEL settings.",
+            "On the FM-1, tap GLO twice, then SCL until USB AUDIO appears. Note the current K2 MONITOR and K3 IN LEVEL settings.",
             "Set K3 IN LEVEL to −12 dB and K2 MONITOR to on. Start the clip, then set MONITOR to off while the clip continues.",
             "Stop the clip and restore the previous MONITOR and IN LEVEL settings."],
     see: "USB AUDIO shows IN LEVEL −12 dB. MONITOR displays on and then off as you turn K2. The emulator reference has no USB audio host; check the connection indication with the computer streaming.",
@@ -418,7 +439,7 @@ const tests = [
     id: "usb-audio", group: "Connections", title: "Record the FM-1 over USB", scenario: "companion_usb_audio_page",
     image: "companion_usb_audio_page_1600.png",
     steps: ["Connect the FM-1 over USB and choose it as the audio input on your computer or recorder.",
-            "Press GLO, then tap SCL until USB AUDIO appears. Check the connection indicator while recording.",
+            "Tap GLO twice, then SCL until USB AUDIO appears. Check the connection indicator while recording.",
             "Play and release a few notes on the FM-1. Stop recording and listen back on the recorder."],
     see: "The USB AUDIO page indicates the computer has opened the stream. The recorder captures a signal as you play.",
     hear: "The recorded notes and releases are audible on playback."
