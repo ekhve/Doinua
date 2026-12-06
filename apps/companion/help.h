@@ -12,10 +12,10 @@ typedef struct { const char *title; const char *lines[HELP_LINES]; } help_t;
 enum {
     HP_KEYS = 0, HP_SONG, HP_TRACKS, HP_CLICK, HP_MIDI, HP_SYSTEM, HP_USB,
     HP_SQ_SONG, HP_SQ_SEQ, HP_SQ_STEPS, HP_REC, HP_FX, HP_EDIT, HP_ARP, HP_ARP_DRUMS,
-    HP_CH_PLAY, HP_CH_IDEAS, HP_CH_AUTO,
+    HP_CH_FREE, HP_CH_KEY, HP_CH_SHAPES, HP_CH_PADS, HP_CH_IDEAS, HP_CH_AUTO,
     HP_BASS_PLAY, HP_BASS_IDEAS, HP_BASS_AUTO, HP_MEL_PLAY, HP_MEL_IDEAS, HP_MEL_AUTO,
     HP_DR_PLAY, HP_DR_IDEAS, HP_DR_AUTO, HP_DR_EDIT, HP_DR_FX, HP_DR_TAKE, HP_DR_CHOP,
-    HP_ENV_NOTES, HP_ENV_CHORDS,
+    HP_ENV_NOTES, HP_ENV_CHORDS, HP_MIX,
     HP_N
 };
 
@@ -34,7 +34,7 @@ static const help_t HELPS[HP_N] = {
     [HP_MIDI] = { "MIDI", { "K1 TRACK   K2 its CHANNEL", "K3 IN: channels, this track,", "  or follow the track played",
         "K4 WAKE: the panel, or +MIDI", "What you play goes out", "  on these channels", "SCL: the next page   GLO: back" } },
     [HP_SYSTEM] = { "System", { "K1 SCREEN OFF: never to 60 min", "K2 TUNE: -50 to +50 cents",
-        "K3 EXPLAIN: a turned knob says", "  what its new value does", "SCL: the next page   GLO: back" } },
+        "K3 EXPLAIN: a turned knob says", "  what its new value does", "SAVE held: a new song, the notes", "  cleared; again: the old one back", "SCL: the next page   GLO: back" } },
     [HP_USB] = { "USB audio", { "A sound card over the USB cable", "OUT: what you hear, to the phone",
         "K2 MONITOR: hear the phone:", "  off, sampling, on", "K3 IN LEVEL: -12 to +24 dB", "SCL: the next page   GLO: back" } },
     [HP_SQ_SONG] = { "Song blocks", { "White keys: the 16 sequences", "  stopped: add after the cursor",
@@ -60,10 +60,17 @@ static const help_t HELPS[HP_N] = {
     [HP_ARP_DRUMS] = { "Note repeat", { "Hold a drum: it repeats at RATE", "ARP tap: on or off, the page stays",
         "ARP held: these settings", "K1 RAMP: grow or fade", "K2 RATE: 1/4 to 1/32, in time", "K3 PITCH: rise or fall",
         "K4 GATE: short to long", "REC records what it plays", "HOME: back to the page" } },
-    [HP_CH_PLAY] = { "Chord play", { "Play notes: the FM-1 names the chord", "K1 HELP: Free, Key, Shapes, Pads",
-        "K2 TRANSPOSE: whites play the key", "Key: hold a note, its chord lights", "  K3 COLOUR   SELECT: another",
-        "Shapes: full play, half next", "Pads: C = I, D = ii ... B = vii", "  black held: a colour   K4 FEEL",
-        "  F5 NEXT  F#5 LOCK  G5 AGAIN", "SCL: IDEAS, AUTO" } },
+    [HP_CH_FREE] = { "Chords: Free", { "Play any notes or chord", "The screen names what you hold",
+        "K1 HELP: choose a mode", "K2 TRANSPOSE: whites play the key", "SCL: IDEAS, AUTO" } },
+    [HP_CH_KEY] = { "Chords: Key", { "The lit keys are in the song key", "Hold notes for chord suggestions",
+        "K1 HELP: choose a mode", "K2 TRANSPOSE: whites play the key", "K3 COLOUR: add a chord tone",
+        "SELECT: another suggestion", "SCL: IDEAS, AUTO" } },
+    [HP_CH_SHAPES] = { "Chords: Shapes", { "Bright keys: play this chord", "Dim keys: the next chord",
+        "K1 HELP: choose a mode", "K2 PROGRESSION: pick the chords", "K3 COLOUR   K4 VOICING",
+        "SELECT: next chord", "SCL: IDEAS, AUTO" } },
+    [HP_CH_PADS] = { "Chords: Pads", { "White keys play chords in the key", "Hold a black key to add colour",
+        "F5 NEXT  F#5 LOCK  G5 AGAIN", "K1 HELP: choose a mode", "K2 PROGRESSION   K3 VOICING",
+        "K4 FEEL: how the chord is played", "SCL: IDEAS, AUTO" } },
     [HP_CH_IDEAS] = { "Chord ideas", { "An idea: a progression with a rhythm", "PLAY: it plays over the song",
         "Full: play now   Half: next", "SELECT: walk its chords", "K1 STYLE   K2 IDEA", "K3 SPEED: the song slower",
         "K4 HEAR: once, on, off", "SCL: AUTO" } },
@@ -118,6 +125,9 @@ static const help_t HELPS[HP_N] = {
         "Black keys held: a colour", "F5 NEXT   G5 AGAIN   F#5 LOCK", "K1 CHORD: triads, 7ths, power",
         "K2 PROGRESSION   K3 VOICING", "K4 the key: major or minor", "SELECT: a step of the progression",
         "OCT- OCT+: an octave", "ENV: NOTES   HOME: back" } },
+    [HP_MIX] = { "MIX", { "SCL: TRACK  VOLUMES  CUSTOM", "TRACK: K1-K4 VOL REV DLY PAN",   /* R-492: mixer.c draws it, keys too */
+        "CUSTOM: EDIT held: K the parameter,", ": ALGORITHM its track", "ALGORITHM: the track",
+        "SELECT: keys: mixer or play", "GLO: SONG   HOME: play   FX: the FX" } },
 };
 
 #endif

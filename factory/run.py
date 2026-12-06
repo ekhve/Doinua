@@ -21,6 +21,8 @@ A scenario (JSON):
       {"type": "harmonic_ratio", "from": 1100, "to": 1700, "note": "C4", "harmonic": 2, "min": 0.1},
                                                                the specified harmonic is at least 10% of the fundamental
       {"type": "level_ratio", "a": [1400, 1700], "b": [2400, 2700], "ratio": 3.97, "tol": 0.1}   rms(b) / rms(a)
+      {"type": "balance", "from": 1100, "to": 1700, "ratio": 2.0, "tol": 0.1}   rms(left) / rms(right) (API 58); with
+                                           "max_right": 30 instead, the right side is silent and the left is not
       {"type": "peak", "from": 1100, "to": 2500, "max_dbfs": -6.0}   the output's peak, dBFS of full 16-bit scale
       {"type": "pitch", "from": 1100, "to": 1700, "note": "C4", "cents": 20},   "offset": +50 wants it 50 cents above
                                            the note (a tuning), within the same tolerance
@@ -142,8 +144,8 @@ def run_host(sc, out, store=None):
     if store:
         cmd += ["--store", store]
     subprocess.run([str(c) for c in cmd], check=True)
-    rate, audio = read_wav(out / "audio.wav")
-    return {"audio": audio,
+    rate, st = read_wav(out / "audio.wav")
+    return {"audio": st[:, 0], "right": st[:, -1],     # the left channel, as the emulator's (API 58: stereo)
             "lcd": lambda ms: np.asarray(Image.open(out / f"lcd_{ms}.ppm").convert("RGB"), dtype=np.int16),
             "lights": lambda a, b: host_lights(out, (a + b) // 2)}
 
@@ -170,7 +172,8 @@ def run_emu(sc, out, store=None):
     if r.returncode:
         sys.stderr.write(r.stdout + r.stderr)
         raise SystemExit("emulator failed")
-    raw = np.frombuffer((out / "audio.raw").read_bytes(), dtype="<i2").reshape(-1, 2)[:, 0].astype(np.float64)
+    st = np.frombuffer((out / "audio.raw").read_bytes(), dtype="<i2").reshape(-1, 2).astype(np.float64)
+    raw = st[:, 0]
     leds = [json.loads(ln) for ln in (out / "leds.jsonl").read_text().splitlines()]
 
     def lcd(ms):
@@ -199,15 +202,17 @@ def run_emu(sc, out, store=None):
                 res.append("dim")
         return res
 
-    return {"audio": raw, "lcd": lcd, "lights": lights}
+    return {"audio": raw, "right": st[:, 1], "lcd": lcd, "lights": lights}
 
 
 def read_wav(p):
     b = p.read_bytes()
     assert b[:4] == b"RIFF" and b[8:12] == b"WAVE"
+    ch = int.from_bytes(b[22:24], "little")
     rate = int.from_bytes(b[24:28], "little")
     i = b.index(b"data") + 8
-    return rate, np.frombuffer(b[i:], dtype="<i2").astype(np.float64)
+    a = np.frombuffer(b[i:], dtype="<i2").astype(np.float64)
+    return rate, a.reshape(-1, ch) if ch > 1 else a.reshape(-1, 1)
 
 
 # ---- checks ----
@@ -255,6 +260,13 @@ def check(c, res, target, sc, out):
         worst = max((abs(d) for d in dev), default=0.0)
         n_ok = len(on) >= c.get("min", 4)
         return n_ok and worst <= tol, f"{len(on)} starts, the furthest {worst:.0f} ms off the {step:.0f} ms grid (at most {tol})"
+    if t == "balance":     # API 58 (D-190): rms(left) / rms(right) in the window, within tol of ratio
+        lx, rx = window(res["audio"], c["from"], c["to"]), window(res["right"], c["from"], c["to"])
+        lr, rr = float(np.sqrt((lx ** 2).mean())), float(np.sqrt((rx ** 2).mean()))
+        if "max_right" in c:
+            return rr <= c["max_right"] and lr >= 300, f"left rms {lr:.0f}, right rms {rr:.0f}"
+        q = lr / rr if rr else float("inf")
+        return abs(q - c["ratio"]) <= c.get("tol", 0.1) * c["ratio"], f"left / right rms {lr:.0f} / {rr:.0f} = {q:.2f}, want {c['ratio']}"
     if t == "silence":
         x = window(res["audio"], c["from"], c["to"])
         rms = float(np.sqrt((x ** 2).mean())) if len(x) else 0.0

@@ -3,7 +3,7 @@
   "name": "companion, MELODY HELP Chord over Am recorded in C major (key pentatonic): A C E light full, D G dim, F off; E4 played shows green, F#4 amber",
   "app": "companion",
   "ms": 5600,
-  "keys": "900:GLO,1000:GLO^,1050:e4:-1,1070:e4:-1,1090:e4:-1,1200:GLO,1300:GLO^,1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:A3@100,1710:C4@100,1720:E4@100,2700:A3^,2700:C4^,2700:E4^,2900:REC,2950:REC^,3100:e1:+2,3200:e2:+1,4700:E4@100,5000:E4^,5050:F#4@100,5300:F#4^",
+  "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1050:e4:-1,1070:e4:-1,1090:e4:-1,1200:HOME,1300:HOME^,1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:A3@100,1710:C4@100,1720:E4@100,2700:A3^,2700:C4^,2700:E4^,2900:REC,2950:REC^,3100:e1:+2,3200:e2:+1,4700:E4@100,5000:E4^,5050:F#4@100,5300:F#4^",
   "checks": [
     {
       "type": "lights",

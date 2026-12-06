@@ -118,6 +118,8 @@ The HELP steps:
 - **Shapes**: the progression's chord lights full and its next chord half. Play it; the screen ticks it and shows the next chord. It starts on **5 Pop I-V-vi-IV**. SELECT moves on.
 - **Pads**: each white key plays a chord of the key by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, in the octave of the key you press. Hold a black key for a colour, then press a pad: F#3 sus2, G#3 sus4, A#3 6, C#4 7, D#4 maj7, F#4 9, G#4 add9, A#4 11, C#5 13, D#5 dim. **F5 NEXT** plays the progression's next chord, **G5 AGAIN** the last one again, **F#5 LOCK** keeps the colour held on every pad (again: off). The screen draws the keys with what each plays; the next chord's pads are half lit. K2 PROGRESSION, K3 VOICING, K4 FEEL.
 
+Hold **GLO** on CHORDS PLAY to see the keys and knobs for the selected HELP mode. K1 still changes HELP when ARP is on and CHORDS PLAY is visible. Open ARP settings to adjust the arpeggiator mode with K1.
+
 **FEEL** (Pads) is how the hand plays the chord: **Tight** (together), **Pianist** (the bass first, the inner notes a little after and softer, the top note sings), **Laid back** (the whole hand a little late), **Rolled** (a harp, getting louder), **Strum up** and **Strum down** (a guitar, low to high or high to low), **Sloppy** (anyone's first try).
 
 **PROGRESSION** (Shapes and Pads): turning it opens a numbered list with each progression's style and numerals (ii9 V13 Imaj7). First **None** (no progression: NEXT plays the last pad again), **Mine** (the last eight chords you played on the pads), **Follow bass** and **Follow melody** (the key's chord on the bass or melody recorded at that moment), then the styles' progressions (Pop to Rock) and Sketchpad's chord sets.
@@ -633,6 +635,10 @@ Selecting a sound without a factory arpeggio restores the track's previous ARP s
 Switch the FM-1 off and on and your song is there: every sequence, the song's order, each track's sound, GRID and
 FEEL, the drums' pads and each track's settings (ST-89). The song is kept **about 3 seconds after you press STOP**, with
 no key held; while it plays, keeping waits. So stop the song and wait a moment before you switch off.
+
+**A new song** (GLO twice, SCL to SYSTEM): hold **SAVE** and the notes of every sequence are gone, the song stops and its
+order is sequence 1 alone. The sounds, templates, tempo, key and MIX stay. Changed your mind? Hold **SAVE** again before
+you leave SYSTEM and the song is back. The new song is kept once you leave SYSTEM; until then the old one is.
 
 There is one song. Another FM-1 firmware (Felucca, FM-106, OberVave or fmini-1) uses the same flash for its own
 projects: running one of them may overwrite the kept song. Their projects are never touched by this firmware.

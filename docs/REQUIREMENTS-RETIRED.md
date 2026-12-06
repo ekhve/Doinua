@@ -73,3 +73,21 @@ Retired on 2026-11-28 by the owner (D-132, #35): two MY KITs and a SAMPLE kit fo
 | R-388 | When SAVE is held on an EDIT page of a drums track, the companion app shall show MY KIT 1, 2 and 3 to save the kit to. | D-121, ST-96 | A | Retired (D-132) | A kit is saved as MY KIT 1, 2 or 3 and kept |
 | R-390 | The companion app shall keep MY KIT 1, 2 and 3 over power-off. | D-121, ST-96 | A | Retired (D-132) | A kit is saved as MY KIT 1, 2 or 3 and kept |
 | R-391 | When PRESETS turns on a drums track's PLAY page, the companion app shall step through the built-in kits and then MY KIT 1, 2 and 3. | D-121, replaces R-126, ST-96 | A | Retired (D-132) | A kit is saved as MY KIT 1, 2 or 3 and kept |
+
+## GLO opens the song page (D-038), retired by ST-102
+
+Retired by the owner's decision on the mixer (D-182, #85): GLO on a track's page opens MIX, and the song page is the next
+GLO (R-464..R-467). The owner: "I don't change the tempo so often, so 2 glb clicks is no issue."
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-096 | When GLO is tapped, the firmware shall show the song page with the key, the tempo, the length and the time signature on the four knobs. | D-038 | A | Retired (D-182) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
+
+## TRACK's K4 was DRIVE (D-182), retired by ST-103
+
+TRACK's K4 pans the picked track (R-494, D-190), as the Mixer Lab v5 planned ("Until then K4 shows DRIVE"); DRIVE stays
+in CUSTOM. R-509 keeps K1 to K3. Approved by the owner, 2026-12-06.
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-471 | While the TRACK view shows, when K1, K2, K3 or K4 turns, the companion app shall change the picked track's volume, reverb send, delay send or drive. | UC-23, ST-102, D-182 | A | Retired (D-190) | SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view |

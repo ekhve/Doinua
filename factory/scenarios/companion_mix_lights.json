@@ -1,0 +1,47 @@
+{
+  "scenario": "On the mixer keys only the eight mixer keys are lit, ON or DIM",
+  "name": "companion (ST-102): MIX; F3 tapped mutes CHORDS and E4 tapped solos MELODY: F3 DIM, G3 A3 B3 ON, C4 D4 F4 DIM, E4 ON, the 19 other keys off",
+  "app": "companion",
+  "ms": 1800,
+  "keys": "900:GLO,950:GLO^,1000:F3@100,1050:F3^,1100:E4@100,1150:E4^",
+  "checks": [
+    {
+      "type": "lights",
+      "from": 1300,
+      "to": 1600,
+      "keys": {
+        "F3": "dim",
+        "F#3": "off",
+        "G3": "on",
+        "G#3": "off",
+        "A3": "on",
+        "A#3": "off",
+        "B3": "on",
+        "C4": "dim",
+        "C#4": "off",
+        "D4": "dim",
+        "D#4": "off",
+        "E4": "on",
+        "F4": "dim",
+        "F#4": "off",
+        "G4": "off",
+        "G#4": "off",
+        "A4": "off",
+        "A#4": "off",
+        "B4": "off",
+        "C5": "off",
+        "C#5": "off",
+        "D5": "off",
+        "D#5": "off",
+        "E5": "off",
+        "F5": "off",
+        "F#5": "off",
+        "G5": "off"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 1500
+    }
+  ]
+}
