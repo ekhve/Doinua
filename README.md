@@ -1,20 +1,19 @@
 # Doinua
 
-*Doinua* is Basque for "melody". Made in Donostia. (The project began as `fm1-scales`; the code and docs still use that
-name in places.)
+*Doinua* is Basque for "melody". 
 
-**The FM-1 Music Companion**: firmware that turns the M-VAVE FM-1 into a small studio that teaches while you make
+**Doinua** is a firmware that turns the M-VAVE FM-1 into a small studio that teaches while you make
 music. You build a short song, a loop of up to eight bars, out of four tracks (chords, bass, melody and drums), and
 you can **start with any of them**: a groove on the drums, a melody, or a few chords. The FM-1 works out the key from
 what you play, then helps with the next part. On every track you choose how much help you get: play freely, play in
 the key (every key sounds right), let the FM-1 show you what to play, or let it play the part from one finger (the
 chord pad). What you record is kept exactly as you played it. Three ways to use it: **Producer** (everything open, in
-any order), **Guided** (step by step, for beginners and older children) and **Game** (play along with a unicorn or a
+any order), **Guided** (step by step guide and tutorials, for beginners and older children) and **Game** (play along with a unicorn or a
 train, for children). The concept: [docs/concepts/v0.5](docs/concepts/v0.5/CONCEPT_v0.5.md); how to use what is
 built: [docs/MANUAL.md](docs/MANUAL.md).
 
 It also runs on a PC and in the browser through an emulator. It is built as a *software factory*: agents write the
-code, and automated gates decide whether it works.
+requirements, code, usage scenarios, documentation and tests based on HTML/Javascript mockups, and automated gates decide whether it works.
 
 > **Status (2026-11-27): the first build to flash is being finished.** Everything below runs in the PC simulator and
 > on the real firmware in the emulator, and passes every gate (816 checks). **It has not been installed on a real
@@ -27,7 +26,7 @@ code, and automated gates decide whether it works.
 | **Four tracks** | CHORDS, BASS, MELODY, DRUMS, each with three pages: **PLAY** (you play, with as much help as you like: free, in the key, shown, or from one finger), **IDEAS** (it suggests a part to learn) and **AUTO** (hold a pad, a whole part plays). The key is worked out from what you play |
 | **Recording** | Live, as played, on every track; the REC layer (GRID, FEEL with swing and MPC feels, CLICK, COUNT-IN, clear); erase with EDIT + a key; undo with SAVE held |
 | **Sequencer** | **SONG** (sequences arranged on the keys), **SEQUENCE** (record with quantize and swing), **STEPS** (write notes and hits on a grid); the song is kept over power-off |
-| **Sounds** | 178 sounds from seven engines: Basic, FMini (fmini-1), Juno-106 (FM-106), Bass Something 2, OberVave, CoralFlower VA, and four drum kits (Dusty, 808, Live, Latin) plus your own samples. The **Sound Browser** picks any of them |
+| **Sounds** | Basic, FMini (fmini-1), Juno-106 (FM-106), Bass Something 2, OberVave, VA, and four drum kits (Dusty, 808, Live, Latin) plus your own samples. The **Sound Browser** includes Clean Punch, an original Bass Something 2 mono sub bass |
 | **Sound Edit and FX** | EDIT: OSC, FILTER (with a live spectrum), F.ENV, A.ENV, VOICE (poly, mono, legato, glide), LFO, MOD. FX: PERFORM (X/Y pairs), DELAY, REVERB, DIRT |
 | **Drums** | Drum map v2 (the 12 sounds AUTO plays on F3–E4), each key's level, reverb and shape (attack, hold, decay, mute groups), the kit's sounds mixed into your own kit; the beat drawn as you recorded it |
 | **ARP** | On every track |

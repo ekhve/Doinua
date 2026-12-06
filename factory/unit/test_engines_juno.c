@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* engines.c's Juno-106 (ST-71b, D-090), FM-106's engine through juno.c with the owner's 28 picks:
+/* engines.c's Juno-106 (ST-71b, D-090), FM-106's engine through juno.c with 28 picks and Basic Bass:
  *   - every pick sounds (a held C4 is heard; the three slow swells excepted), stays below full scale, and ends after its
  *     release
  *   - its pitch follows the key (Flutes: C4 within 15 cents; an octave up, twice the frequency)
@@ -149,12 +149,34 @@ static void check_init_juno(void)
     kit__eng_all_off(0);
 }
 
+static void check_basic_bass(void)
+{
+    const uint8_t expected[] = {0, 127, 36, 39};
+    uint8_t env[4];
+    kit_sound_filter_t filter;
+    int base = find("Meow Bass"), derived = find("Basic Bass");
+
+    CHECK(base >= 0 && derived == kit__eng_npresets(E) - 1, "Basic Bass is appended after the existing presets");
+    if (base < 0 || derived < 0) return;
+    kit__eng_select(0, E, derived);
+    CHECK(kit_track_filter_of(0, &filter) && filter.cutoff == 37 && filter.resonance == 19 &&
+          filter.amount == 7 && filter.keytrack == 65, "Basic Bass uses the requested filter and original key tracking");
+    CHECK(kit_track_envelope_of(0, KIT_ENV_FILTER, env) && !memcmp(env, expected, sizeof expected), "Basic Bass shared ADSR");
+    CHECK(kit_track_envelope_stage_ms(0, KIT_ENV_ATTACK, 0) == 0 &&
+          kit_track_envelope_stage_ms(0, KIT_ENV_DECAY, 127) == 12736 &&
+          kit_track_envelope_stage_ms(0, KIT_ENV_RELEASE, 39) == 271, "Basic Bass envelope times");
+    kit__eng_select(0, E, base);
+    CHECK(kit_track_filter_of(0, &filter) && filter.cutoff == 45 && filter.resonance == 100,
+          "Meow Bass keeps its original factory filter");
+}
+
 int main(void)
 {
     int p, i, flute = find("Flutes"), pad = find("Synth Pad"), n0;
     double r, f;
     int32_t pk;
-    CHECK(!strcmp(kit__eng_name(E), "Juno-106") && kit__eng_npresets(E) == 28, "Juno-106 with the 28 picks (%s, %d)", kit__eng_name(E), kit__eng_npresets(E));
+    CHECK(!strcmp(kit__eng_name(E), "Juno-106") && kit__eng_npresets(E) == 29,
+          "Juno-106 with 28 picks and Basic Bass (%s, %d)", kit__eng_name(E), kit__eng_npresets(E));
     CHECK(kit__eng_count() > E + 1 && !strcmp(kit__eng_name(E + 1), "Bass Something 2"), "BS2 follows the Juno (%d)", kit__eng_count());
     CHECK(!strcmp(kit__eng_preset_name(E, 20), "Orchestral"), "names without the bank number or trailing spaces (%s)", kit__eng_preset_name(E, 20));
     for (p = 0; p < kit__eng_npresets(E); p++) {
@@ -212,6 +234,7 @@ int main(void)
     check_live_filter(find("Combo Organ"));
     check_shared_envelope(flute);
     check_init_juno();
+    check_basic_bass();
     printf("engines juno: %s\n", fails ? "FAILED" : "ok");
     return fails != 0;
 }

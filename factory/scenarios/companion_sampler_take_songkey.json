@@ -1,0 +1,23 @@
+{
+  "scenario": "A take shows its note, key and tempo, and fits the song",
+  "name": "companion, ST-101: the A minor loop recorded on TAKE; SELECT asks to make A minor the song's key; PLAY: yes, the song page shows Am (R-444)",
+  "app": "companion",
+  "ms": 9800,
+  "input": {
+    "kind": "loop",
+    "bpm": 95,
+    "bars": 2,
+    "at": 1600
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,6800:REC,6850:REC^,8100:e0:+1,8600:PLAY,8650:PLAY^,8800:HOME,8850:HOME^,9000:GLO,9050:GLO^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 8400
+    },
+    {
+      "type": "screen",
+      "at": 9600
+    }
+  ]
+}

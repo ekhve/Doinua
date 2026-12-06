@@ -199,6 +199,21 @@ static uint32_t hz_q16(uint32_t hz, uint32_t f)  /* hz * f (Q16), as Hz */
 {
     return (hz * (f >> 4)) >> 12;
 }
+/* ENV (API 52, D-137): a note of one pad at any pitch: the next drum_start* plays dr_pitch (Q16) times higher */
+static uint32_t dr_pitch = 65536u;
+static uint32_t cents_q16(int c)                /* 2^(c/1200), Q16; -4800..4800 cents (32-bit only) */
+{
+    int oct, s, f;
+    uint32_t a, b, r;
+    if (c < -4800) c = -4800;
+    if (c > 4800) c = 4800;
+    oct = c >= 0 ? c / 1200 : -((-c + 1199) / 1200);
+    c -= oct * 1200;                            /* 0..1199 */
+    s = c / 100; f = c % 100;
+    a = SEMI[s + 12]; b = SEMI[s + 13];
+    r = a + (b - a) * (uint32_t)f / 100u;
+    return oct >= 0 ? r << oct : r >> -oct;
+}
 
 int kit_drum_note(int kit, int pad, int tune)   /* the MIDI note a pitched sound (kick, tom, bell) sounds, or -1 */
 {
@@ -246,6 +261,11 @@ typedef struct {
     kit_ima_t lst;                              /* the decoder and the two samples at its start */
     int16_t la0, la1;
     int16_t a0, a1;
+    int8_t rvi;                                 /* API 51: REVERSE: its buffer (-1: forwards), its table, the block in it */
+    uint8_t rgen;
+    uint16_t roff, gain;                        /* gain: the slice's GAIN, Q8 */
+    int32_t rblk;
+    uint32_t abase;
     uint32_t oatt, ohold, odec, opos, orel;     /* orel: where the release started (0: not yet) */
     uint8_t group, okey, ofull;
 } dvoice_t;
@@ -271,25 +291,75 @@ static int32_t onepole(uint32_t hz)             /* 1 - e^(-2 pi f / fs), Q15, by
 static uint32_t inc_hz(uint32_t hz) { return hz * 97391u; }   /* 2^32 / 44100 = 97391.5 */
 
 static int adp_nib(const dvoice_t *d, uint32_t at) { return (d->adp[at >> 1] >> ((at & 1u) * 4u)) & 15; }
-static void drum_start_adpcm(int i, const uint8_t *data, uint32_t start, uint32_t len, const kit_ima_t *st, int tune, int decay)
+/* REVERSE (API 51, D-135): a slice plays backwards a block of RV_BLK samples at a time, each block decoded forwards
+ * from the decoder's state at its start (rv_pool, made in the main loop when a pad is set) into one of two buffers */
+#define RV_BLK 1024u
+#define RV_POOL 2048
+static kit_ima_t rv_pool[RV_POOL] KIT_BIG;      /* in the RAM pool */
+static int16_t rv_buf[2][RV_BLK] KIT_BIG;
+static volatile uint8_t rv_gen;                 /* bumped around every new table: a voice of an older one stops */
+static int16_t rv_get(int i, uint32_t k)        /* sample k of voice i's slice */
+{
+    dvoice_t *d = &dv[i];
+    int32_t b = (int32_t)(k / RV_BLK);
+    if (b != d->rblk) {
+        kit_ima_t st = rv_pool[d->roff + b];
+        uint32_t a = d->abase + (uint32_t)b * RV_BLK, n = d->aend - (uint32_t)b * RV_BLK, m;
+        if (n > RV_BLK) n = RV_BLK;
+        for (m = 0; m < n; m++) rv_buf[d->rvi][m] = (int16_t)kit__ima_decode(&st, adp_nib(d, a + m));
+        d->rblk = b;
+    }
+    return rv_buf[d->rvi][k % RV_BLK];
+}
+static void drum_start_common(dvoice_t *d, uint32_t len, int tune, int decay, int gain)
+{
+    if (tune < -12) tune = -12;
+    if (tune > 12) tune = 12;
+    d->afrac = 0;
+    d->gain = (uint16_t)(gain < 1 ? 1 : gain > 65535 ? 65535 : gain);
+    d->pinc = hz_q16(SEMI[tune + 12], dr_pitch) >> 1;   /* 22 050 Hz at 44 100: half a sample a sample; ENV's pitch */
+    d->penv = 32767;
+    d->pdec = decay < 64 ? decay_mul(len * 1000u / 22050u * (uint32_t)decay / 64u) : 65535;
+    d->tenv = d->nenv = d->menv = 0;
+    d->bursts = 0;
+    d->choke = 0;
+}
+static void drum_start_rev(int i, const uint8_t *data, uint32_t start, uint32_t len, int roff, int tune, int decay, int gain)
+{
+    dvoice_t *d = &dv[i];
+    int k, j, b = -1;
+    for (k = 0; k < 2 && b < 0; k++) {          /* a free buffer, or the first one taken from its voice */
+        for (j = 0; j < KIT_NVOICES; j++) if (j != i && dv[j].adp && dv[j].rvi == k) break;
+        if (j == KIT_NVOICES) b = k;
+    }
+    if (b < 0) { for (j = 0; j < KIT_NVOICES; j++) if (j != i && dv[j].adp && dv[j].rvi == 0) dv[j].adp = 0; b = 0; }
+    d->adp = data;
+    d->lend = 0;
+    d->rvi = (int8_t)b;
+    d->rgen = rv_gen;
+    d->roff = (uint16_t)roff;
+    d->rblk = -1;
+    d->abase = start;
+    d->aend = len;                              /* reversed: apos counts down from the end of the slice */
+    d->apos = len - 1;
+    d->a0 = rv_get(i, len - 1);
+    d->a1 = len > 1 ? rv_get(i, len - 2) : d->a0;
+    drum_start_common(d, len, tune, decay, gain);
+}
+static void drum_start_adpcm(int i, const uint8_t *data, uint32_t start, uint32_t len, const kit_ima_t *st, int tune, int decay, int gain)
 {
     dvoice_t *d = &dv[i];
     if (tune < -12) tune = -12;
     if (tune > 12) tune = 12;
     d->adp = data;
+    d->rvi = -1;
     d->lend = 0;
     d->ast = *st;
     d->apos = start;
     d->aend = start + len;
     d->a0 = (int16_t)kit__ima_decode(&d->ast, adp_nib(d, start));
     d->a1 = len > 1 ? (int16_t)kit__ima_decode(&d->ast, adp_nib(d, start + 1)) : d->a0;
-    d->afrac = 0;
-    d->pinc = SEMI[tune + 12] >> 1;             /* 22 050 Hz at 44 100: half a sample a sample */
-    d->penv = 32767;
-    d->pdec = decay < 64 ? decay_mul(len * 1000u / 22050u * (uint32_t)decay / 64u) : 65535;
-    d->tenv = d->nenv = d->menv = 0;
-    d->bursts = 0;
-    d->choke = 0;
+    drum_start_common(d, len, tune, decay, gain);
 }
 static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay: x/64 of the sound's */
 {
@@ -304,14 +374,14 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
     if (kit == KIT_DRUM_USER && user_pad[pad]) {   /* a user sound (4-bit IMA, D-134): played as it is, tuned, faded by DECAY below 100 % */
         const kit_sample_t *u = user_pad[pad];
         static const kit_ima_t z = { 0, 0 };
-        drum_start_adpcm(i, u->adp, 0, u->len, &z, tune, decay);
+        drum_start_adpcm(i, u->adp, 0, u->len, &z, tune, decay, 256);
         d->lpos = u->len * 55u / 100u;          /* HOLD key: 55 % to 92 % loops, as before */
         d->lend = u->len * 92u / 100u;
         if (d->lpos == 0) { d->lst = d->ast; d->la0 = d->a0; d->la1 = d->a1; }
         d->slot = p.slot;
         return;
     }
-    tf = hz_q16(tf, SEMI[tune + 12]);           /* (a Q16 x Q16 product, as Q16) */
+    tf = hz_q16(hz_q16(tf, SEMI[tune + 12]), dr_pitch);   /* (a Q16 x Q16 product, as Q16); ENV's pitch */
     d->wave = r->wave;
     d->ratio2 = r->ratio2;
     d->tinc = inc_hz(hz_q16(hz_q16(r->f0, tf), take));
@@ -428,12 +498,39 @@ static int drum_play(int i, int32_t *dst, int32_t *rev, int32_t *pin, int32_t *c
 }
 
 /* one block of voice i into mix; returns 0 when it has gone silent */
-static int drum_render(int i, int32_t *mix, int32_t amp)
+KIT_HOT static int drum_render(int i, int32_t *mix, int32_t amp)
 {
     dvoice_t *d = &dv[i];
     voice_t *v = &vs[i];
     uint32_t r = v->noise;
     int j, k;
+    if (d->adp && d->rvi >= 0) {                /* a slice backwards (API 51) */
+        int32_t e0 = d->penv, e1 = d->pdec == 65535 ? e0 : (int32_t)(((uint32_t)e0 * d->pdec) >> 16), de = (e1 - e0) / KIT_BLOCK;
+        if (d->rgen != rv_gen) { d->adp = 0; return 0; }   /* its table was made again: it stops */
+        for (j = 0; j < KIT_BLOCK; j++) {
+            int32_t s;
+            while (d->afrac >= 65536u) {
+                d->afrac -= 65536u;
+                if (d->okey && vs[i].gate && d->apos <= 2) break;   /* HOLD key: hold the end */
+                if (d->apos <= 1) { d->adp = 0; break; }
+                d->apos--;
+                d->a0 = d->a1;
+                d->a1 = rv_get(i, d->apos - 1);
+            }
+            if (!d->adp) break;
+            s = d->a0 + (((d->a1 - d->a0) * (int32_t)(d->afrac >> 1)) >> 15);
+            s = (s * (int32_t)d->gain) >> 8;
+            if (s > 32767) s = 32767;
+            if (s < -32767) s = -32767;
+            s = (s * (e0 >> 3)) >> 12;
+            mix[j] += (s * amp) >> 15;
+            d->afrac += d->pinc;
+            e0 += de;
+        }
+        d->penv = e1;
+        if (e1 < 8) d->adp = 0;
+        return d->adp != 0;
+    }
     if (d->adp) {                               /* a slice of a sample slot (API 49) */
         int32_t e0 = d->penv, e1 = d->pdec == 65535 ? e0 : (int32_t)(((uint32_t)e0 * d->pdec) >> 16), de = (e1 - e0) / KIT_BLOCK;
         for (j = 0; j < KIT_BLOCK; j++) {
@@ -453,6 +550,11 @@ static int drum_render(int i, int32_t *mix, int32_t amp)
             }
             if (!d->adp) break;
             s = d->a0 + (((d->a1 - d->a0) * (int32_t)(d->afrac >> 1)) >> 15);
+            if (d->gain != 256) {               /* TRIM's GAIN (API 51) */
+                s = (s * (int32_t)d->gain) >> 8;
+                if (s > 32767) s = 32767;
+                if (s < -32767) s = -32767;
+            }
             s = (s * (e0 >> 3)) >> 12;
             mix[j] += (s * amp) >> 15;
             d->afrac += d->pinc;

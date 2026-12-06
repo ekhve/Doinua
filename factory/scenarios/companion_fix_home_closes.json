@@ -1,9 +1,9 @@
 {
   "scenario": "HOME tapped closes the song page, the REC layer and a question",
-  "name": "companion: REC held opens the layer, OCT+ asks to clear; HOME tapped closes both, so OCT+ then raises the octave and C4 sounds C5",
+  "name": "companion: REC held opens the full-screen layer; HOME tapped closes it, so OCT+ then raises the octave and C4 sounds C5",
   "app": "companion",
   "ms": 3800,
-  "keys": "900:REC,1500:REC^,1700:OCTUP,1750:OCTUP^,2000:HOME,2050:HOME^,2300:OCTUP,2350:OCTUP^,2600:C4@100,3400:C4^",
+  "keys": "900:REC,1500:REC^,1700:HOME,1750:HOME^,2300:OCTUP,2350:OCTUP^,2600:C4@100,3400:C4^",
   "checks": [
     {
       "type": "pitch",

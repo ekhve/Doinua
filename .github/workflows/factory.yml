@@ -13,6 +13,30 @@ permissions:
   contents: read
 
 jobs:
+  emulator-bootstrap:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: System packages for the emulator
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev
+      - name: Build exact emulator
+        run: tools/build-fm1-live.sh
+      - name: Package exact emulator bootstrap
+        run: |
+          out=work/factory-bootstrap
+          mkdir -p "$out"
+          install -m 755 third_party/fm1-emu/target/release/fm1-live "$out/fm1-live"
+          commit=$(git -C third_party/fm1-emu rev-parse HEAD)
+          patch_sha=$(sha256sum factory/patches/fm1-emu-factory-outputs.patch | awk '{print $1}')
+          binary_sha=$(sha256sum "$out/fm1-live" | awk '{print $1}')
+          printf 'format=1\nplatform=linux-x86_64\nbuilder=ubuntu-22.04\nfm1_emu_commit=%s\nfactory_patch_sha256=%s\nbinary_sha256=%s\n' \
+            "$commit" "$patch_sha" "$binary_sha" >"$out/fm1-live.meta"
+      - name: Exact emulator bootstrap
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-bootstrap-linux-x86_64
+          path: work/factory-bootstrap/
+
   gates:
     runs-on: ubuntu-latest
     steps:
@@ -51,5 +75,6 @@ jobs:
           path: |
             build/*/*.fwsc
             work/factory/*/*.png
+            work/factory/*/reboot/*.png
             work/factory/summary.json
           if-no-files-found: ignore

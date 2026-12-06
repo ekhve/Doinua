@@ -181,12 +181,12 @@ From Sound Edit, FX opens Sound FX. From Sound FX, EDIT, ENV and LFO open Sound 
 
 | Panel | Page order and controls |
 | --- | --- |
-| Sound Edit | EDIT steps through OSC, FILTER, F.ENV, A.ENV, VOICE, LFO and MOD. SELECT steps in either direction. Hold EDIT to return to OSC. ENV toggles the two envelope pages and LFO opens LFO directly. |
+| Sound Edit | EDIT steps through the pages available for the selected engine. SELECT steps in either direction. Hold EDIT to return to its first page. ENV and LFO open the matching pages where available. |
 | Sound FX | FX steps through PERFORM, DELAY, REVERB and DIRT. Hold FX to return to PERFORM. SELECT chooses the X/Y pair on PERFORM and changes pages elsewhere. |
 
 Plain EDIT enters the panel when the player releases it. When EDIT is used as a chord for recording or sequencing,
-the relevant sequencer interaction takes precedence. On Sound Edit FILTER, the meter reads the selected FMini or
-Juno-106 track before the shared effects. Both Juno envelope pages access its shared ADSR. In Sound FX, DELAY and
+the relevant sequencer interaction takes precedence. Sound Edit FILTER shows the selected FMini, Juno-106 or VA track's
+live spectrum before the shared effects. Both Juno envelope pages access its shared ADSR. In Sound FX, DELAY and
 REVERB expose shared effects plus the current track's send. DIRT acts on the current track.
 
 ### An interaction: one finger plays a chord while recording

@@ -79,6 +79,7 @@ requirements (`REQUIREMENTS.md`). On the board, a story is raised as a Story iss
 | ST-70 | As a producer, I want fmini-1's Minimoog engine with the 66 patches I picked, playing chords when the CPU allows, so that I have its basses, leads and pads. | sounds: the fmini engine (D-070) | UC-07 | built (D-086): the engine and the 66 sounds; the factory sounds bring their effects (D-094), and factory patterns use the track ARP via ST-77 (#12) |
 | ST-71 | As a producer, I want the Prophet engine with the 32 sounds I picked (Sequential's, copied, and Tessera's ORACLE), so that I have its pads, brass and the whiny lead. | sounds: the Prophet engine (#100, D-069) | UC-07 | backlog |
 | ST-92 | As a player, I want my 11 Bass Something 2 patches in PRESETS with one voice per track. | November work order, D-095 | UC-07 | in progress |
+| ST-94 | As a producer, I want a clean monophonic sub bass with a punchy attack so I can anchor a sparse bassline. | Clean Punch (issue #7, D-101) | UC-07 | in progress |
 | ST-72 | As a producer, I want OberVave's engine with the 19 programs I picked, arpeggios included, so that I have its arps, leads and pads. | sounds: the OberVave engine | UC-07 | backlog |
 | ST-73 | As a producer, I want the VA engine (ChoralRoot's, in CoralFlower) with the 9 pads and basses I picked, so that I have its chord pads. | sounds: the VA engine | UC-07 | backlog |
 | ST-74 | As a child or a producer, I want the VOICE engine with TALKBOX, WOW BASS and the choirs I picked, so that the FM-1 talks and sings. | sounds: the VOICE engine | UC-07 | backlog |
@@ -107,6 +108,7 @@ requirements (`REQUIREMENTS.md`). On the board, a story is raised as a Story iss
 | ST-99 | As a producer, I want to record a take from USB, chop it and put the slices on keys of MY KIT 1 to 3 (7 s each, in flash), so that my kits have my own sounds. | LFO: TAKE and CHOP, D-121 | UC-21 | approved, to build (REQUIREMENTS-PLANNED.md) |
 | ST-100 | As a producer, I want ENV to play a pad across the keys (16 levels, notes with the song's scale, the CHORDS track's pads), so that a sample becomes a bass, a lead or chords. | ENV, D-121 | UC-22 | approved, to build (REQUIREMENTS-PLANNED.md) |
 | ST-101 | As a producer, I want the FM-1 to find a take's note, key and tempo and to tune or fit it to my song, so that samples play in tune and in time. | analysis, TUNE in notes, FIT, D-121 | UC-21, UC-22 | approved, to build (REQUIREMENTS-PLANNED.md) |
+| ST-111 | As a producer, I want to save an edited pitched sound as a user preset, confirm any overwrite, and recall it from PRESETS after restart. | Preset Save, issue #9, D-119 and D-120 | UC-07 | implemented, screens approved; final factory checks pending |
 
 **Cross-track hints (ST-12, the owner, 2026-11-08).** What one track has recorded helps the next: recorded chords light
 their root on the bass keys at their moment, and later the chord's notes on the melody keys and the bass's notes on the

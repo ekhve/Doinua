@@ -160,6 +160,11 @@ int kit_track_envelope_of(int pt, int kind, uint8_t values[4])
 {
     if (kind != KIT_ENV_FILTER && kind != KIT_ENV_AMP) return 0;
     if (kit__juno_on(pt)) return kit__juno_envelope_of(pt, values);
+    if (okp(pt) && values && part[pt].cur == &ENG_CF_VA) {
+        const int8_t *env = kit_va[pt].patch + VA_ENV(kind == KIT_ENV_FILTER, 0);
+        values[0] = env[VE_ATK]; values[1] = env[VE_DEC]; values[2] = env[VE_SUS]; values[3] = env[VE_REL];
+        return 1;
+    }
     if (!okp(pt) || !fmx[pt] || !values) return 0;
     if (kind == KIT_ENV_FILTER) {
         const int16_t *p = trk[pt].p;
@@ -175,6 +180,13 @@ int kit_track_envelope(int pt, int kind, int control, int value)
     uint32_t lock;
     if ((unsigned)control > KIT_ENV_RELEASE || (kind != KIT_ENV_FILTER && kind != KIT_ENV_AMP)) return 0;
     if (kit__juno_on(pt)) return kit__juno_envelope(pt, control, clamp(value, 0, 127));
+    if (okp(pt) && part[pt].cur == &ENG_CF_VA) {
+        static const uint8_t va_controls[] = { VE_ATK, VE_DEC, VE_SUS, VE_REL };
+        lock = kit__lock();
+        kit_va[pt].patch[VA_ENV(kind == KIT_ENV_FILTER, va_controls[control])] = clamp(value, 0, 127);
+        kit__unlock(lock);
+        return 1;
+    }
     if (!okp(pt) || !fmx[pt]) return 0;
     lock = kit__lock();
     value = clamp(value, 0, 127);
@@ -193,6 +205,12 @@ int kit_track_envelope_stage_ms(int pt, int control, int time_dial)
 {
     if (control != KIT_ENV_ATTACK && control != KIT_ENV_DECAY && control != KIT_ENV_RELEASE) return 0;
     if (kit__juno_on(pt)) return kit__juno_envelope_ms(control, clamp(time_dial, 0, 127));
+    if (okp(pt) && part[pt].cur == &ENG_CF_VA) {
+        /* VA uses the same nominal time for a linear ramp and a 99% exponential transition. */
+        uint32_t step = cf_va_env_lin[clamp(time_dial, 0, 127)];
+        uint32_t ticks = ((1u << 24) + step - 1) / step;
+        return (int)((ticks * CTL * 1000u + KIT_FS / 2) / KIT_FS);
+    }
     return kit_track_envelope_ms(pt, time_dial);
 }
 
@@ -200,6 +218,11 @@ int kit_track_filter_of(int pt, kit_sound_filter_t *filter)
 {
     const int16_t *p;
     if (kit__juno_on(pt)) return kit__juno_filter_of(pt, filter);
+    if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
+        const int8_t *patch = kit_va[pt].patch;
+        *filter = (kit_sound_filter_t){patch[VA_CUT], patch[VA_RES], patch[VA_FENV] + 64, patch[VA_FKTRK]};
+        return 1;
+    }
     if (!okp(pt) || !fmx[pt] || !filter) return 0;
     p = trk[pt].p;
     *filter = (kit_sound_filter_t){p[P_E0], p[P_E1], p[P_E2], fmini_patch[pt][FG_KBD]};
@@ -211,6 +234,16 @@ int kit_track_filter(int pt, const kit_sound_filter_t *filter)
     uint32_t k;
     int16_t *p;
     if (kit__juno_on(pt)) return kit__juno_filter(pt, filter);
+    if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
+        int8_t *patch = kit_va[pt].patch;
+        k = kit__lock();
+        patch[VA_CUT] = cf_va_clamp_value(VA_CUT, filter->cutoff);
+        patch[VA_RES] = cf_va_clamp_value(VA_RES, filter->resonance);
+        patch[VA_FENV] = cf_va_clamp_value(VA_FENV, (int)filter->amount - 64);
+        patch[VA_FKTRK] = cf_va_clamp_value(VA_FKTRK, filter->keytrack);
+        kit__unlock(k);
+        return 1;
+    }
     if (!okp(pt) || !fmx[pt] || !filter) return 0;
     k = kit__lock();
     p = trk[pt].p;
@@ -225,13 +258,41 @@ int kit_track_filter(int pt, const kit_sound_filter_t *filter)
 int kit_track_osc_of(int pt, kit_sound_osc_t *osc)
 {
     const uint8_t *g;
-    int level1, level2;
-    if (!okp(pt) || !fmx[pt] || !osc) return 0;
+    uint8_t levels[2];
+    int total;
+    if (!osc || !kit_track_osc_levels_of(pt, levels)) return 0;
     g = fmini_patch[pt];
-    level1 = g[FG_SW1] & FS_O1 ? g[FG_L1] : 0;
-    level2 = g[FG_SW1] & FS_O2 ? g[FG_L2] : 0;
-    *osc = (kit_sound_osc_t){g[FG_W1], g[FG_W2], level1 + level2 ? level2 * 127 / (level1 + level2) : 0,
+    total = levels[0] + levels[1];
+    *osc = (kit_sound_osc_t){g[FG_W1], g[FG_W2], total ? levels[1] * 127 / total : 0,
                             fmini_det(g, FG_DC2L)};
+    return 1;
+}
+
+int kit_track_osc_levels_of(int pt, uint8_t levels[2])
+{
+    const uint8_t *g;
+    if (!okp(pt) || !fmx[pt] || !levels) return 0;
+    g = fmini_patch[pt];
+    levels[0] = g[FG_SW1] & FS_O1 ? g[FG_L1] : 0;
+    levels[1] = g[FG_SW1] & FS_O2 ? g[FG_L2] : 0;
+    return 1;
+}
+
+/* Caller holds the synth lock. Preserve all switches outside the two oscillators. */
+static void osc_levels(uint8_t *g, int level1, int level2)
+{
+    g[FG_L1] = level1;
+    g[FG_L2] = level2;
+    g[FG_SW1] = (g[FG_SW1] & ~(FS_O1 | FS_O2)) | (level1 ? FS_O1 : 0) | (level2 ? FS_O2 : 0);
+}
+
+int kit_track_osc_levels(int pt, const uint8_t levels[2])
+{
+    uint32_t lock;
+    if (!okp(pt) || !fmx[pt] || !levels || levels[0] > 127 || levels[1] > 127) return 0;
+    lock = kit__lock();
+    osc_levels(fmini_patch[pt], levels[0], levels[1]);
+    kit__unlock(lock);
     return 1;
 }
 
@@ -253,9 +314,8 @@ int kit_track_osc(int pt, int control, int value)
         int larger = mix > 63 ? mix : 127 - mix;
         if (!total) total = 127;
         total = clamp(total, 1, 127 * 127 / larger);
-        g[FG_L2] = (total * mix + 63) / 127;
-        g[FG_L1] = total - g[FG_L2];
-        g[FG_SW1] = (g[FG_SW1] & ~(FS_O1 | FS_O2)) | (g[FG_L1] ? FS_O1 : 0) | (g[FG_L2] ? FS_O2 : 0);
+        int level2 = (total * mix + 63) / 127;
+        osc_levels(g, total - level2, level2);
     } else {
         g[control == KIT_OSC_WAVE1 ? FG_W1 : FG_W2] = clamp(value, 0, KIT_OSC_NWAVES - 1);
     }
@@ -347,6 +407,7 @@ static const engine_t *engine_of(int i)
 static const preset_t *engine_preset(int i, int p)
 {
     if (i == ENG_I_FMINI && p == KIT__INIT_PRESET) return &fmini_init_preset;
+    if (i == ENG_I_CF_VA && p == KIT__INIT_PRESET) return &va_init_preset;
     const engine_t *engine = engine_of(i);
     return engine && p >= 0 && p < engine->npresets ? &engine->presets[p] : 0;
 }
@@ -728,7 +789,6 @@ static void render_part(int pt, int32_t *mix, int n)
             voice_t *v = &t->v[k];
             vmod_t m;
             int32_t a;
-            uint32_t base;
             if (!v->active)
                 continue;
             if (cur->ownenv && cur->done && cur->done(t, v)) {
@@ -749,19 +809,18 @@ static void render_part(int pt, int32_t *mix, int n)
                 int32_t d = (v->pitch16 << GQ) - v->pitch_cur, s = v->gstep ? v->gstep : 2047 << GQ;
                 v->pitch_cur = d > s ? v->pitch_cur + s : d < -s ? v->pitch_cur - s : v->pitch16 << GQ;
             }
-            base = pitch_inc((uint32_t)clamp((v->pitch_cur >> GQ) + pb, 0, 2047));
-            memset(&m, 0, sizeof m);
             m.pitch16 = (v->pitch_cur >> GQ) + pb;
             if (x && (lfo_pitch || x->mod[0] || x->mod[2])) {    /* LFO -> pitch, contour -> pitch */
                 m.pitch16 = clamp(m.pitch16 + lfo_pitch + ((lfo * x->mod[0] * 3) >> 15) + ((a * x->mod[2] * 3) >> 15), 0, 2047);
-                base = pitch_inc((uint32_t)m.pitch16);
             }
-            m.inc = base;
+            /* FMini derives each oscillator's increment from pitch16 and its own tuning. */
+            m.inc = x ? 0 : pitch_inc((uint32_t)clamp(m.pitch16, 0, 2047));
             m.amp0 = P->last_amp[k];
             m.amp1 = a;
             m.envq15 = cur->ownenv ? 0 : a;
             m.cutoff = lfo_cutoff;
             m.shape = 64 << 8;
+            m.fine = 0;
             P->last_amp[k] = a;
             cur->render(t, v, out, CTL, &m);
         }
@@ -779,6 +838,7 @@ static void render_part(int pt, int32_t *mix, int n)
                 mix[b + i] += o;
             }
         } else if (cur == &ENG_CF_VA) {
+            if (kit__spectrum_wants(pt)) kit__spectrum_capture(out, CTL);
             for (i = 0; i < CTL; i++) {
                 int32_t value = out[i];
                 if (value > FM_KNEE) value = FM_KNEE + ((value - FM_KNEE) >> 2);
@@ -791,7 +851,7 @@ static void render_part(int pt, int32_t *mix, int n)
     }
 }
 
-void kit__eng_render_part(int pt, int32_t *buf, int n)
+KIT_HOT void kit__eng_render_part(int pt, int32_t *buf, int n)
 {
     if (!okp(pt)) return;
     if (kit__obv_on(pt)) kit__obv_render(pt, buf, n);

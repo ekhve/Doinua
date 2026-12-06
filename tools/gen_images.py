@@ -14,6 +14,7 @@ import re
 import struct
 import sys
 import wave
+from collections import deque
 from pathlib import Path
 
 from PIL import Image
@@ -48,42 +49,71 @@ def convert(path):
 LZ_WIN = 4096
 
 
-def lz(d):
-    """KIT_IMAGE_LZ: b < 0x80: b + 1 literal indices; b >= 0x80: (b & 0x7F) + 3 indices copied from `off` back
-    (2 bytes, 1..LZ_WIN). Greedy, the longest match among the last 64 at the same 3 indices"""
-    out, lit, heads, i, n = [], [], {}, 0, len(d)
-
-    def flush():
-        while lit:
-            ch = lit[:128]
-            out.append(len(ch) - 1)
-            out.extend(ch)
-            del lit[:128]
-    while i < n:
-        best, boff = 0, 0
-        key = tuple(d[i:i + 3])
-        if len(key) == 3:
-            for j in reversed(heads.get(key, [])[-64:]):
-                if i - j > LZ_WIN:
-                    break
-                k = 0
-                while i + k < n and d[j + k] == d[i + k] and k < 130:
-                    k += 1
-                if k > best:
-                    best, boff = k, i - j
-        if best >= 3:
-            flush()
-            out += [0x80 | (best - 3), boff & 255, boff >> 8]
-            for k in range(best):
-                if i + k + 3 <= n:
-                    heads.setdefault(tuple(d[i + k:i + k + 3]), []).append(i + k)
-            i += best
+def longest_copy(data, start):
+    """Return the longest encodable copy and its backward distance."""
+    window = max(0, start - LZ_WIN)
+    lo, hi = 3, min(130, len(data) - start)
+    best, distance = 0, 0
+    while lo <= hi:
+        length = (lo + hi) // 2
+        # The search end lets a match begin at start - 1, even if the copy overlaps.
+        previous = data.rfind(data[start:start + length], window, start + length - 1)
+        if previous < 0:
+            hi = length - 1
         else:
-            lit.append(d[i])
-            if len(key) == 3:
-                heads.setdefault(key, []).append(i)
-            i += 1
-    flush()
+            best, distance = length, start - previous
+            lo = length + 1
+    return best, distance
+
+
+def lz(indices):
+    """Choose the smallest encoding in the existing KIT_IMAGE_LZ format.
+
+    Literals cover 1..128 indices and cost their length plus one byte. Copies
+    cover 3..130 indices and cost three bytes. Every prefix of a valid copy
+    uses the same distance, so only the longest match is needed at each offset.
+    """
+    data = bytes(indices)
+    n = len(data)
+    cost = [0] * (n + 1)
+    tokens = [0] * n
+    distances = [0] * n
+    literal_ends = deque()
+
+    for start in range(n - 1, -1, -1):
+        end = start + 1
+        while literal_ends and literal_ends[0] > start + 128:
+            literal_ends.popleft()
+        while literal_ends and cost[literal_ends[-1]] + literal_ends[-1] >= cost[end] + end:
+            literal_ends.pop()
+        literal_ends.append(end)
+        end = literal_ends[0]
+        tokens[start] = end - start
+        cost[start] = cost[end] + tokens[start] + 1
+
+        length, distance = longest_copy(data, start)
+        if length:
+            first, last = start + 3, start + length + 1
+            best = min(cost[first:last])
+            if best + 3 < cost[start]:
+                end = cost.index(best, first, last)
+                tokens[start] = start - end
+                distances[start] = distance
+                cost[start] = best + 3
+
+    out = bytearray()
+    start = 0
+    while start < n:
+        token = tokens[start]
+        if token > 0:
+            out.append(token - 1)
+            out.extend(data[start:start + token])
+            start += token
+        else:
+            length = -token
+            distance = distances[start]
+            out.extend((0x80 | (length - 3), distance & 255, distance >> 8))
+            start += length
     return out
 
 
