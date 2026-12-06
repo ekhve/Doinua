@@ -132,7 +132,7 @@ extern void isr_timer5(void);
 #define OUT_SHIFT 7
 #define HALF_WORDS (HALF_FRAMES * 2u)
 static int32_t abuf[2u * HALF_WORDS];
-static int16_t mono[HALF_FRAMES];
+static int16_t st[2u * HALF_FRAMES];              /* L R, from the synth (API 58) */
 
 void fm1_alnk0_irq(void)
 {
@@ -142,9 +142,9 @@ void fm1_alnk0_irq(void)
         uint32_t half = fm1_audio_free_half(), i;
         int32_t *o = &abuf[half * HALF_WORDS];
         uac_render_start();                     /* USB audio (API 48): the computer's half of the exchange */
-        kit__synth_render(mono, (int)HALF_FRAMES);
-        for (i = 0; i < HALF_FRAMES; i++)
-            o[2u * i] = o[2u * i + 1u] = (int32_t)mono[i] * (1 << OUT_SHIFT);
+        kit__synth_render_st(st, (int)HALF_FRAMES);
+        for (i = 0; i < 2u * HALF_FRAMES; i++)
+            o[i] = (int32_t)st[i] * (1 << OUT_SHIFT);
         uac_tap(o, HALF_FRAMES);                /* the FM-1's output to the computer, before the input joins it */
         {   /* the computer's audio: as the input (API 49: a take, the meter), and heard at its level (0: not) */
             static int32_t inb[2u * HALF_FRAMES];

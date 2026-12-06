@@ -81,6 +81,38 @@ void kit_track_volume(int t, int db)
     vol_db[t] = (int8_t)db;
     vol_tgt[t] = db == KIT_VOL_OFF ? 0 : VOL_Q14[db - KIT_VOL_MIN];
 }
+/* API 58 (D-190): pan as a balance. pan_now glides to pan_tgt PAN_STEP a block (100 steps: 25 blocks, ~18 ms); a
+ * panned track adds (gl + gr) / 2 of itself to the mix and (gl - gr) / 2 to side, so L = mix + side, R = mix - side */
+#define PAN_STEP 4
+static int8_t pan_tgt[KIT_NTRACKS], pan_now[KIT_NTRACKS];
+static int32_t side[KIT_BLOCK], nul[KIT_BLOCK];
+static uint8_t side_used;
+void kit_track_pan(int t, int pan)
+{
+    if (t < 0 || t >= KIT_NTRACKS) return;
+    pan_tgt[t] = (int8_t)(pan < KIT_PAN_MIN ? KIT_PAN_MIN : pan > KIT_PAN_MAX ? KIT_PAN_MAX : pan);
+}
+int kit_track_pan_of(int t) { return t >= 0 && t < KIT_NTRACKS ? pan_tgt[t] : 0; }
+static int32_t pan_gl(int p) { return p > 0 ? ((KIT_PAN_MAX - p) << 10) / KIT_PAN_MAX : 1024; }   /* Q10 */
+static int32_t pan_gr(int p) { return p < 0 ? ((KIT_PAN_MAX + p) << 10) / KIT_PAN_MAX : 1024; }
+KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix)
+{
+    int i, p0 = pan_now[t], p1 = pan_tgt[t];
+    int32_t m0, s0, m1, s1, ma, sa;
+    if (p1 > p0 + PAN_STEP) p1 = p0 + PAN_STEP;
+    if (p1 < p0 - PAN_STEP) p1 = p0 - PAN_STEP;
+    pan_now[t] = (int8_t)p1;
+    m0 = (pan_gl(p0) + pan_gr(p0)) >> 1; s0 = (pan_gl(p0) - pan_gr(p0)) >> 1;
+    m1 = (pan_gl(p1) + pan_gr(p1)) >> 1; s1 = (pan_gl(p1) - pan_gr(p1)) >> 1;
+    ma = m0 << 5; sa = s0 << 5;                 /* Q10 << 5: a straight line across the 32 samples */
+    for (i = 0; i < KIT_BLOCK; i++) {
+        ma += m1 - m0; sa += s1 - s0;
+        mix[i] += (x[i] * (ma >> 5)) >> 10;     /* |x| < 2^20: stays in 32 bits (rule 8) */
+        side[i] += (x[i] * (sa >> 5)) >> 10;
+    }
+    side_used = 1;
+}
+int32_t *kit__fx_side(void) { return side_used ? side : 0; }
 int kit_track_volume_of(int t) { return t >= 0 && t < KIT_NTRACKS ? vol_db[t] : 0; }
 void kit_track_meters(int on) { int t; meters_on = (uint8_t)(on != 0); for (t = 0; t < KIT_NTRACKS; t++) meter_pk[t] = 0; }
 int kit_track_meter(int t)                      /* the loudest since the last call, 0..32767; then it starts again */
@@ -257,13 +289,15 @@ int kit__fx_sends(int t)
     return t >= 0 && t < KIT_NTRACKS &&
            (snd[t][0] | snd[t][1] | snd[t][2] | snd[t][3] | dirt[t].crush | dirt[t].darkness |
             wheel_fx[t][0] | wheel_fx[t][1] | wheel_fx[t][2] | (perform.track == t) |
-            (vol_tgt[t] != VOL_UNITY) | (vol_now[t] != VOL_UNITY) | meters_on);   /* API 57: the fader, the meter */
+            (vol_tgt[t] != VOL_UNITY) | (vol_now[t] != VOL_UNITY) | meters_on |   /* API 57: the fader, the meter */
+            pan_tgt[t] | pan_now[t]);                                            /* API 58: the pan */
 }
 
 void kit__fx_begin(void)                        /* a block: the buses' inputs empty */
 {
     int i;
     for (i = 0; i < KIT_BLOCK; i++) cho_in[i] = dly_in[i] = rev_in[i] = 0;
+    if (side_used) { for (i = 0; i < KIT_BLOCK; i++) side[i] = nul[i] = 0; side_used = 0; }
 }
 
 static inline int32_t fx_drive(int32_t x, int32_t gain)
@@ -376,6 +410,7 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
         for (i = 0; i < KIT_BLOCK; i++) x[i] = fx_drive(x[i], g);
     }
     fx_volume(t, x);                            /* the fader: after DRIVE, before the sends (API 57) */
+    if (pan_tgt[t] | pan_now[t]) { fx_pan(t, x, mix); mix = nul; }   /* panned: into mix and side; the sends as before */
     if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
         for (i = 0; i < KIT_BLOCK; i++) {
             int32_t sample = x[i];

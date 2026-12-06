@@ -248,7 +248,7 @@ int main(int argc, char **argv)
     const char *out = "work/host";
     char path[512];
     FILE *wav;
-    int16_t blk[KIT_BLOCK];
+    int16_t blk[2 * KIT_BLOCK];                 /* L R (API 58) */
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--ms") && i + 1 < argc) total_ms = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--keys") && i + 1 < argc) parse_script(argv[++i]);
@@ -293,7 +293,7 @@ int main(int argc, char **argv)
     wav = fopen(path, "wb");
     if (!wav || !logf) { fprintf(stderr, "cannot write into %s (does it exist?)\n", out); return 1; }
     fwrite("RIFF\0\0\0\0WAVEfmt ", 1, 16, wav);
-    put32(wav, 16); put16(wav, 1); put16(wav, 1); put32(wav, KIT_FS); put32(wav, KIT_FS * 2); put16(wav, 2); put16(wav, 16);
+    put32(wav, 16); put16(wav, 1); put16(wav, 2); put32(wav, KIT_FS); put32(wav, KIT_FS * 4); put16(wav, 4); put16(wav, 16);   /* stereo (API 58) */
     fwrite("data\0\0\0\0", 1, 8, wav);
 
     memset(flash, 0xFF, sizeof flash);
@@ -331,27 +331,27 @@ int main(int argc, char **argv)
                 write_leds(path);
             }
         while ((uint64_t)samples * 1000u < (uint64_t)(now_ms_ + 1) * KIT_FS) {
-            kit__synth_render(blk, KIT_BLOCK);
+            kit__synth_render_st(blk, KIT_BLOCK);
             {   /* the input (--input): to the take and the meter, and heard at its level, as the FM-1 does with USB */
                 int16_t inb[KIT_BLOCK];
                 uint32_t g = kit__usb_in_gain();
                 for (i = 0; i < KIT_BLOCK; i++) {
                     long k = (long)samples + i - in_at;
                     inb[i] = in_pcm && in_at >= 0 && k >= 0 && k < in_len ? in_pcm[k] : 0;
-                    if (g) { int32_t v = blk[i] + (int32_t)((inb[i] * 2 * (int32_t)g) >> 12); blk[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
+                    if (g) { int c; for (c = 0; c < 2; c++) { int32_t v = blk[2 * i + c] + (int32_t)((inb[i] * 2 * (int32_t)g) >> 12); blk[2 * i + c] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); } }
                 }
                 kit__audio_input(inb, KIT_BLOCK);
             }
-            for (i = 0; i < KIT_BLOCK; i++)     /* the device's -6 dBFS ceiling (device.c OUT_SHIFT 7 of 8) */
+            for (i = 0; i < 2 * KIT_BLOCK; i++) /* the device's -6 dBFS ceiling (device.c OUT_SHIFT 7 of 8) */
                 blk[i] = (int16_t)(blk[i] / 2);
-            fwrite(blk, 2, KIT_BLOCK, wav);
+            fwrite(blk, 2, 2 * KIT_BLOCK, wav);
             samples += KIT_BLOCK;
         }
         now_ms_++;
     }
     fflush(wav);
-    fseek(wav, 4, SEEK_SET); put32(wav, 36 + samples * 2);
-    fseek(wav, 40, SEEK_SET); put32(wav, samples * 2);
+    fseek(wav, 4, SEEK_SET); put32(wav, 36 + samples * 4);
+    fseek(wav, 40, SEEK_SET); put32(wav, samples * 4);
     fclose(wav);
     fclose(logf);
     if (midif) fclose(midif);
