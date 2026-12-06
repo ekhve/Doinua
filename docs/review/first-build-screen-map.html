@@ -49,6 +49,7 @@
 const envelopeKnobs = ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"];
 const recordingReference = "6d1a0e916c1c14c8b9a33314a1b0f675c940c65b";
 const chordHelpReference = "bb682d771d3990398cd0f3019d48e288f91abc60";
+const mixerReference = "3897d4c0be39c2eb2022d91bd15f687f09f1fbf8";
 const padsLabelsReference = "aad7a469d90a6bd52226a47c9f62c7e05915fea0";
 const songTempoReference = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
 const trackTemplateReference = "ea0ff3fae085352e216cf8a8d2f19a008a75a3f2";
@@ -98,8 +99,11 @@ const screens = {
   drums: ["DRUMS PLAY", "companion_drums_play_shape_3600.png",
     "K1 and K2 address the last pad you played. K3 and K4 affect recording on the track.",
     ["LEVEL", "REVERB", "GRID", "FEEL"]],
+  mixTrack: ["MIX · TRACK", "companion_mix_pan_3050.png",
+    "Tap GLO on a track page to open MIX. ALGORITHM picks a track, SCL changes the mix view, and SELECT switches between mixer keys and play keys.",
+    ["VOLUME", "REVERB", "DELAY", "PAN"], mixerReference],
   gloSong: ["GLO SONG", "companion_song_tempo_step_2400.png",
-    "Tap GLO to set the song key, tempo and current sequence length. Turn K2 to change the tempo by one BPM per click.",
+    "Tap GLO from MIX to set the song key, tempo and current sequence length. Turn K2 to change the tempo by one BPM per click.",
     ["KEY", "TEMPO", "LENGTH", "TIME (4/4)"], songTempoReference],
   gloTracks: ["TRACKS", "companion_voices_dot_4600.png",
     "Set one template per track and check voice and CPU use.",
@@ -222,9 +226,10 @@ const routes = [
     [["chordPads", "Hold GLO", "chordHelpPads"], ["chordHelpPads", "Release GLO", "chordPads"]]
   ]],
   ["GLO settings", [
-    [["play", "GLO tap", "gloSong"], ["gloSong", "SCL", "gloTracks"], ["gloTracks", "SCL", "gloClick"], ["gloClick", "SCL", "gloMidi"]],
+    [["play", "GLO tap", "mixTrack"], ["mixTrack", "GLO tap", "gloSong"], ["gloSong", "SCL", "gloTracks"]],
+    [["gloTracks", "SCL", "gloClick"], ["gloClick", "SCL", "gloMidi"]],
     [["gloMidi", "SCL", "gloSystem"], ["gloSystem", "SCL", "gloUsb"], ["gloUsb", "SCL", "gloSong"]],
-    [["gloSong", "GLO tap", "play"]]
+    [["gloSong", "GLO tap", "mixTrack"], ["mixTrack", "HOME", "play"]]
   ]],
   ["Change a track’s template", [
     [["gloTracks", "Track knob · track has notes", "trackTemplateConfirm"],
