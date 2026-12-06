@@ -1,6 +1,6 @@
 {
   "scenario": "A slice goes on a key of MY KIT 1 or 2 with two presses",
-  "name": "companion, put (ST-99, R-418..R-423): a take chopped in 4; CHOP, REC: put mode; K1 to MY KIT 2; F4 pressed: nothing sounds, the screen says F4, press again; F4 again: stored; the SAMPLE kit unchanged; HOME: DRUMS on MY KIT 2 (#98), F4 plays the slice; after power-off it still does",
+  "name": "companion, put (ST-99, R-418..R-423): a take chopped in 4; CHOP, REC: put mode; K1 to MY KIT 2; F4 pressed: nothing sounds, the screen says F4, press again; F4 again: stored; SELECT: slice 2 plays; G4 twice: stored there; the SAMPLE kit unchanged; HOME: DRUMS on MY KIT 2 (#98), F4 plays the slice; after power-off it still does",
   "app": "companion",
   "ms": 13000,
   "input": {
@@ -9,7 +9,7 @@
     "bars": 2,
     "at": 2000
   },
-  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,9500:HOME,9550:HOME^,10200:F4@100,10400:F4^",
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,9400:e0:+1,9900:G4@100,9950:G4^,10200:G4@100,10250:G4^,10500:HOME,10550:HOME^,11200:F4@100,11400:F4^,11800:G4@100,12000:G4^",
   "checks": [
     {
       "type": "screen",
@@ -29,13 +29,35 @@
       "at": 9200
     },
     {
+      "type": "sound",
+      "from": 9405,
+      "to": 9600
+    },
+    {
+      "type": "screen",
+      "at": 9600
+    },
+    {
       "type": "screen",
       "at": 10000
     },
     {
+      "type": "screen",
+      "at": 10400
+    },
+    {
+      "type": "screen",
+      "at": 11000
+    },
+    {
       "type": "sound",
-      "from": 10205,
-      "to": 10400
+      "from": 11205,
+      "to": 11400
+    },
+    {
+      "type": "sound",
+      "from": 11805,
+      "to": 12000
     }
   ],
   "reboot": {

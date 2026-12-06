@@ -528,18 +528,20 @@ static void draw_sampler(void)
             char *q;
             q = sm_put_each ? cat(cat_int(cat(s, "ALL "), sm.n), " SLICES -> ") : cat(cat_int(cat(s, "SLICE "), sm.cur + 1), " -> ");
             if (k >= 0) { q = cat_int(cat(q, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note)); if (k < 12) cat(cat(q, " "), DR_ROLE[k]); }
-            else cat(q, "KEY");
-            kit_round_rect(20, 104, 200, 44, 8, col);   /* the owner (#98): the pop-up over the wave, the keys below */
-            kit_round_rect(21, 105, 198, 42, 7, DE_BG);
-            kit_text(120, 110, s, KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
-            q = s;
-            if (sm_put_done >= 0) q = cat_int(cat(cat(q, "Stored on "), kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
-            else if (k >= 0) q = cat(cat_int(cat(cat(q, "Press "), kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note)), " again to store");
-            else cat(q, "Press a key");
-            kit_text(120, 131, s, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, sm_put_done >= 0 ? KIT_RGB(60, 207, 122) : DE_DIM);
-            q = cat(cat_int(cat(s, "K1 MY KIT: "), sm_put_to), "     K4 PUT: ");
+            if (k >= 0) {                        /* the owner (#98): the pop-up only once a key is pressed */
+                kit_round_rect(20, 104, 200, 44, 8, col);
+                kit_round_rect(21, 105, 198, 42, 7, DE_BG);
+                kit_text(120, 110, s, KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
+                q = s;
+                if (sm_put_done >= 0) cat_int(cat(cat(q, "Stored on "), kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
+                else cat(cat_int(cat(cat(q, "Press "), kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note)), " again to store");
+                kit_text(120, 131, s, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, sm_put_done >= 0 ? KIT_RGB(60, 207, 122) : DE_DIM);
+            }
+            q = sm_put_each ? cat(cat_int(cat(s, "ALL "), sm.n), " SLICES") : cat(cat_int(cat(s, "SLICE "), sm.cur + 1), ": press a key");
+            kit_text(10, 158, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_INK);
+            q = cat(cat_int(cat(s, "MY KIT "), sm_put_to), " - PUT: ");
             cat(q, sm_put_each ? "each" : "one");
-            kit_text(120, 158, s, KIT_FONT_TINY, KIT_ALIGN_CENTER, DE_DIM);
+            kit_text(230, 158, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, DE_DIM);
             sm_keys(172, 64, k, sm_put_each ? sm.n : 1);
         }
         {
