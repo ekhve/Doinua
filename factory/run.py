@@ -7,6 +7,7 @@ emulator, and check what came out.
   factory/run.py SCENARIO.json ...    just these
   --target host|emu|both              (default both)
   --no-build                          use what is in build/
+  --discard-passing-raw               keep review PNGs and results, reclaim passing raw captures
   --approve                           write the host screens as the approved references (a person's call)
 
 A scenario (JSON):
@@ -17,12 +18,19 @@ A scenario (JSON):
     "checks": [
       {"type": "silence", "from": 600, "to": 950},
       {"type": "sound", "from": 1100, "to": 1700},            rms >= 300 (default): something plays
+      {"type": "harmonic_ratio", "from": 1100, "to": 1700, "note": "C4", "harmonic": 2, "min": 0.1},
+                                                               the specified harmonic is at least 10% of the fundamental
       {"type": "level_ratio", "a": [1400, 1700], "b": [2400, 2700], "ratio": 3.97, "tol": 0.1}   rms(b) / rms(a)
+      {"type": "balance", "from": 1100, "to": 1700, "ratio": 2.0, "tol": 0.1}   rms(left) / rms(right) (API 58); with
+                                           "max_right": 30 instead, the right side is silent and the left is not
       {"type": "peak", "from": 1100, "to": 2500, "max_dbfs": -6.0}   the output's peak, dBFS of full 16-bit scale
       {"type": "pitch", "from": 1100, "to": 1700, "note": "C4", "cents": 20},   "offset": +50 wants it 50 cents above
                                            the note (a tuning), within the same tolerance
       {"type": "lights", "from": 1100, "to": 1700, "keys": {"C4": "on", "D4": "dim", "C#4": "off", "C5": "breath"}},
                                            levels: off, dim, half (API 28), on, breath
+      {"type": "grid", "from": 4000, "to": 9000, "step_ms": 166.7, "origin": 1400, "tol_ms": 15, "min": 4}
+                                           every sound that starts in the window starts within tol_ms of the
+                                           grid origin + k step_ms (journeys: the song played back in time)
       {"type": "screen", "at": 1500}       the device frame equals the host frame, and the host frame
                                            equals the approved one in factory/approved/ (if any); with
                                            "dark": true, also that the screen is black (under 1% of pixels lit).
@@ -31,14 +39,18 @@ A scenario (JSON):
     ],
     "reboot": { "ms": ..., "keys": "...", "checks": [...] }   optional: a second run that starts with the store
                                            (host --store, emulator --flash) the first one left
+    "lcd_timed": true                       optional (D-140): the emulator sends the screen at the panel's real SPI speed
+                                           (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
+                                           alone (the host draws at once)
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
-                                           from at ms: "break" (kick, snare, hats) or "tone" ("note", "ms"); the emulator
+                                           from at ms: "break" (kick, snare, hats), "loop" (the Sampler Lab's chord loop: Am Dm E Am with the bass, a chord a beat; "chords", MIDI notes, for others) or "tone" ("note", "ms", "cents" off it); "gain" scales it; the emulator
                                            does not model USB audio in (D-130), so such a scenario runs on the host alone }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -80,7 +92,21 @@ def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw 
     if spec["kind"] == "tone":
         n = int(fs * spec.get("ms", 2000) / 1000)
         t = np.arange(n) / fs
-        x = 0.5 * np.sin(2 * np.pi * 440.0 * 2 ** ((midi_of(spec.get("note", "A4")) - 69) / 12) * t)
+        x = 0.5 * np.sin(2 * np.pi * 440.0 * 2 ** ((midi_of(spec.get("note", "A4")) - 69 + spec.get("cents", 0) / 100) / 12) * t)
+    elif spec["kind"] == "loop":                # the Sampler Lab's chord loop (chordLoop): Am Dm E Am with the bass, a
+        beat = 60.0 / spec.get("bpm", 90)       # chord a beat, piano-ish (the lab's piano()), "bars" times over
+        n = int(fs * beat * 4 * spec.get("bars", 2))
+        x = np.zeros(n)
+        tp = np.arange(int((beat + 0.2) * fs)) / fs
+        for k in range(int(4 * spec.get("bars", 2))):
+            ch = spec.get("chords", [[57, 60, 64, 45], [57, 62, 65, 50], [56, 59, 64, 52], [57, 60, 64, 45]])
+            for m in ch[k % len(ch)]:
+                f0 = 440.0 * 2 ** ((m - 69) / 12)
+                sig = sum(np.sin(2 * np.pi * f0 * h * np.sqrt(1 + .0004 * h * h) * tp) * np.exp(-tp * (1.2 + h * .7)) / (h * 1.3)
+                          for h in range(1, 9)) * .45 * np.minimum(1, tp / .004) * .5
+                i0 = int(k * beat * fs)
+                m0 = max(0, min(len(sig), n - i0))
+                x[i0:i0 + m0] += sig[:m0]
     else:
         beat = 60.0 / spec.get("bpm", 90)
         n = int(fs * beat * 4 * spec.get("bars", 2))
@@ -99,6 +125,7 @@ def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw 
         for b in range(int(4 * spec.get("bars", 2))):
             put(b * beat + beat / 2, hat)
             put(b * beat, kick if b % 4 in (0, 2) else snare)
+    x = x * spec.get("gain", 1.0)               # "gain": a quieter (or louder) input
     path.write_bytes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
 
 
@@ -117,8 +144,8 @@ def run_host(sc, out, store=None):
     if store:
         cmd += ["--store", store]
     subprocess.run([str(c) for c in cmd], check=True)
-    rate, audio = read_wav(out / "audio.wav")
-    return {"audio": audio,
+    rate, st = read_wav(out / "audio.wav")
+    return {"audio": st[:, 0], "right": st[:, -1],     # the left channel, as the emulator's (API 58: stereo)
             "lcd": lambda ms: np.asarray(Image.open(out / f"lcd_{ms}.ppm").convert("RGB"), dtype=np.int16),
             "lights": lambda a, b: host_lights(out, (a + b) // 2)}
 
@@ -136,6 +163,8 @@ def run_emu(sc, out, store=None):
         f.unlink()
     env = dict(os.environ, FM1_FACTORY="1", FM1_BENCH_KEYS=sc["keys"], FM1_BENCH_WAV=str(out / "bench.raw"),
                FM1_BENCH_FRAMES=f"{out},{FRAME_MS}")
+    if sc.get("lcd_timed"):     # the panel takes its real time over SPI, as on an FM-1 (D-140)
+        env["FM1_LCD_TIMED"] = "1"
     cmd = [str(EMU), "--fwsc", str(ROOT / "build" / sc["app"] / f"{sc['app']}.fwsc"), "--bench", str(sc["ms"])]
     if store:                   # the flash chip from this file and back to it: what was saved survives the reboot
         cmd += ["--flash", str(store)]
@@ -143,7 +172,8 @@ def run_emu(sc, out, store=None):
     if r.returncode:
         sys.stderr.write(r.stdout + r.stderr)
         raise SystemExit("emulator failed")
-    raw = np.frombuffer((out / "audio.raw").read_bytes(), dtype="<i2").reshape(-1, 2)[:, 0].astype(np.float64)
+    st = np.frombuffer((out / "audio.raw").read_bytes(), dtype="<i2").reshape(-1, 2).astype(np.float64)
+    raw = st[:, 0]
     leds = [json.loads(ln) for ln in (out / "leds.jsonl").read_text().splitlines()]
 
     def lcd(ms):
@@ -172,15 +202,17 @@ def run_emu(sc, out, store=None):
                 res.append("dim")
         return res
 
-    return {"audio": raw, "lcd": lcd, "lights": lights}
+    return {"audio": raw, "right": st[:, 1], "lcd": lcd, "lights": lights}
 
 
 def read_wav(p):
     b = p.read_bytes()
     assert b[:4] == b"RIFF" and b[8:12] == b"WAVE"
+    ch = int.from_bytes(b[22:24], "little")
     rate = int.from_bytes(b[24:28], "little")
     i = b.index(b"data") + 8
-    return rate, np.frombuffer(b[i:], dtype="<i2").astype(np.float64)
+    a = np.frombuffer(b[i:], dtype="<i2").astype(np.float64)
+    return rate, a.reshape(-1, ch) if ch > 1 else a.reshape(-1, 1)
 
 
 # ---- checks ----
@@ -203,8 +235,38 @@ def f0(x):
     return FS / lag
 
 
+def onsets(x, thr=150.0):
+    """where sounds start: the 2 ms energy jumps (x2.5 over the last, above thr), at least 60 ms apart, in ms"""
+    h = int(FS * 0.002)
+    n = len(x) // h
+    if n < 2:
+        return []
+    e = np.sqrt((x[:n * h].reshape(n, h) ** 2).mean(1))
+    out, last = [], -1e9
+    for i in range(1, n):
+        if e[i] > thr and e[i] > 2.5 * e[i - 1] + 30 and (i - last) * 2 >= 60:
+            out.append(i * 2.0)
+            last = i
+    return out
+
+
 def check(c, res, target, sc, out):
     t = c["type"]
+    if t == "grid":                     # every sound that starts in the window starts on the grid (D-140, journeys)
+        x = window(res["audio"], c["from"], c["to"])
+        on = [c["from"] + o for o in onsets(x)]
+        step, org, tol = c["step_ms"], c["origin"], c.get("tol_ms", 15)
+        dev = [((o - org + step / 2) % step) - step / 2 for o in on]
+        worst = max((abs(d) for d in dev), default=0.0)
+        n_ok = len(on) >= c.get("min", 4)
+        return n_ok and worst <= tol, f"{len(on)} starts, the furthest {worst:.0f} ms off the {step:.0f} ms grid (at most {tol})"
+    if t == "balance":     # API 58 (D-190): rms(left) / rms(right) in the window, within tol of ratio
+        lx, rx = window(res["audio"], c["from"], c["to"]), window(res["right"], c["from"], c["to"])
+        lr, rr = float(np.sqrt((lx ** 2).mean())), float(np.sqrt((rx ** 2).mean()))
+        if "max_right" in c:
+            return rr <= c["max_right"] and lr >= 300, f"left rms {lr:.0f}, right rms {rr:.0f}"
+        q = lr / rr if rr else float("inf")
+        return abs(q - c["ratio"]) <= c.get("tol", 0.1) * c["ratio"], f"left / right rms {lr:.0f} / {rr:.0f} = {q:.2f}, want {c['ratio']}"
     if t == "silence":
         x = window(res["audio"], c["from"], c["to"])
         rms = float(np.sqrt((x ** 2).mean())) if len(x) else 0.0
@@ -237,6 +299,19 @@ def check(c, res, target, sc, out):
         off = c.get("offset", 0)
         what = f" (want {off:+d})" if off else ""
         return abs(cents - off) <= c.get("cents", 20), f"{got:.1f} Hz for {c['note']} {want:.1f} Hz ({cents:+.0f} cents{what})"
+    if t == "harmonic_ratio":
+        x = window(res["audio"], c["from"], c["to"])
+        if not len(x):
+            return False, "empty harmonic window"
+        frequency = 440 * 2 ** ((midi_of(c["note"]) - 69) / 12)
+        phase = np.arange(len(x)) * (2 * np.pi * frequency / FS)
+        samples = (x - x.mean()) * np.hanning(len(x))
+        fundamental = abs(np.dot(samples, np.exp(-1j * phase)))
+        harmonic = abs(np.dot(samples, np.exp(-1j * c["harmonic"] * phase)))
+        if fundamental < 1:
+            return False, "no fundamental"
+        ratio = float(harmonic / fundamental)
+        return ratio >= c["min"], f"harmonic {c['harmonic']} / fundamental = {ratio:.3f}, minimum {c['min']}"
     if t == "lights":
         if "breath" in c["keys"].values() and c["to"] - c["from"] < 1200:
             raise SystemExit(f"{sc['name']}: a 'breath' check needs a window of at least 1200 ms (one breath is 1.13 s)")
@@ -296,6 +371,8 @@ def main():
     ap.add_argument("scenarios", nargs="*")
     ap.add_argument("--target", default="both", choices=["host", "emu", "both"])
     ap.add_argument("--no-build", action="store_true")
+    ap.add_argument("--discard-passing-raw", action="store_true",
+                    help="discard raw host and emulator captures after a scenario passes")
     ap.add_argument("--approve", action="store_true")
     a = ap.parse_args()
     files = [Path(s) for s in a.scenarios] or sorted((ROOT / "factory" / "scenarios").glob("*.json"))
@@ -314,6 +391,8 @@ def main():
     for sc in scenarios:
         out = ROOT / "work" / "factory" / Path(sc["file"]).stem
         out.mkdir(parents=True, exist_ok=True)
+        failures_before = failed
+        capture_dirs = []
         print(f"\n{sc['name']}  ({Path(sc['file']).name})")
         phases = [sc]
         if "reboot" in sc:      # a second run that starts with the store (the flash chip) the first left
@@ -321,6 +400,10 @@ def main():
         sc_targets = ["host"] if sc.get("input") else targets   # USB audio in: not in the emulator (D-130)
         if sc.get("input") and "emu" in targets:
             print("  note: the input (USB audio in) is not modelled by the emulator: host only")
+        if sc.get("lcd_timed"):   # the panel's SPI time is the emulator's (D-140): the host draws at once
+            sc_targets = [t for t in targets if t == "emu"]
+            if "host" in targets:
+                print("  note: the panel's real SPI time is modelled by the emulator only: emu only")
         stores = {t: (out / f"store_{t}.bin" if len(phases) > 1 else None) for t in sc_targets}
         for f in stores.values():
             if f is not None and f.exists():
@@ -332,7 +415,9 @@ def main():
                 print("  -- after a reboot")
             results = {}
             for t in sc_targets:
-                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input")), pout / t, stores[t])
+                capture = pout / t
+                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input")), capture, stores[t])
+                capture_dirs.append(capture)
             for t in sc_targets:
                 for c in ph["checks"]:
                     ok, msg = check(c, results[t], t, ph, pout)
@@ -345,6 +430,12 @@ def main():
             for status, msg in lines:
                 print(f"  {status:4} {msg}")
             failed += sum(1 for s_, _ in lines if s_ == "FAIL")
+        if a.discard_passing_raw and failed == failures_before:
+            # Defer cleanup until every phase has passed, including a reboot.
+            # Review PNGs and store snapshots live outside the capture directories.
+            for capture in capture_dirs:
+                if not any(path.is_symlink() for path in (out, capture.parent, capture)):
+                    shutil.rmtree(capture)
     (ROOT / "work" / "factory").mkdir(parents=True, exist_ok=True)
     (ROOT / "work" / "factory" / "summary.json").write_text(json.dumps(summary, indent=1))
     print(f"\n{'PASS' if not failed else 'FAIL'}: {len(summary)} checks, {failed} failed")

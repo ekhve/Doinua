@@ -40,7 +40,7 @@ static int32_t clamp32(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo :
 static int32_t louder(int32_t a, int32_t b) { return a > b ? a : b; }
 /* a * b / 32768, rounded (b <= 32768: 32-bit, rule 8). Rounded, not floored: a loop's last -1 dies out instead of
  * going round for ever (a floor rounds every small negative down) */
-static int32_t mulq15(int32_t a, int32_t b) { return (a >> 15) * b + (((a & 32767) * b + 16384) >> 15); }
+KIT_HOT static int32_t mulq15(int32_t a, int32_t b) { return (a >> 15) * b + (((a & 32767) * b + 16384) >> 15); }
 static int32_t tri(uint32_t ph) { int32_t t = (int32_t)(ph >> 16) - 32768; return (t < 0 ? -t : t) * 2 - 32768; }   /* -32768..32767 */
 
 void kit_track_sends(int t, int drive, int chorus, int delay, int reverb)
@@ -55,6 +55,102 @@ void kit_track_sends(int t, int drive, int chorus, int delay, int reverb)
     kit__unlock(k);
 }
 int kit_track_send_of(int t, int which) { return t >= 0 && t < KIT_NTRACKS && which >= 0 && which < 4 ? snd[t][which] : 0; }
+
+/* API 57 (D-183, D-187): each track's fader, a true gain after its DRIVE and before its sends (post-fader), so the
+ * notes already sounding follow it; and a meter. Away from 0 dB (or while the meters are on) the track goes through
+ * its own buffer, as a track with sends does (kit__fx_sends); at 0 dB with no sends nothing changes on the audio path.
+ * A change glides in a straight line over 8 blocks (~5.8 ms), whatever its size: no click (R-493). */
+#define VOL_UNITY 16384                         /* Q14: 0 dB */
+#define VOL_BLOCKS 8                            /* a change glides over 8 blocks: ~5.8 ms (R-493) */
+static const uint16_t VOL_Q14[KIT_VOL_MAX - KIT_VOL_MIN + 1] = {   /* 16384 * 10^(dB/20), -40 .. +6 dB */
+    164, 184, 206, 231, 260, 291, 327, 367, 412, 462, 518, 581, 652, 732, 821, 921, 1034, 1160, 1301, 1460, 1638,
+    1838, 2063, 2314, 2597, 2914, 3269, 3668, 4115, 4618, 5181, 5813, 6523, 7318, 8211, 9213, 10338, 11599, 13014,
+    14602, 16384, 18383, 20626, 23143, 25967, 29135, 32690 };
+static volatile uint16_t vol_tgt[KIT_NTRACKS] = { VOL_UNITY, VOL_UNITY, VOL_UNITY, VOL_UNITY };
+static uint16_t vol_now[KIT_NTRACKS] = { VOL_UNITY, VOL_UNITY, VOL_UNITY, VOL_UNITY };
+static uint16_t vol_from[KIT_NTRACKS] = { VOL_UNITY, VOL_UNITY, VOL_UNITY, VOL_UNITY }, vol_step[KIT_NTRACKS];
+static int8_t vol_db[KIT_NTRACKS];
+static volatile uint8_t meters_on;
+static volatile int32_t meter_pk[KIT_NTRACKS];
+
+void kit_track_volume(int t, int db)
+{
+    if (t < 0 || t >= KIT_NTRACKS) return;
+    if (db < KIT_VOL_MIN) db = KIT_VOL_OFF;
+    if (db > KIT_VOL_MAX) db = KIT_VOL_MAX;
+    vol_db[t] = (int8_t)db;
+    vol_tgt[t] = db == KIT_VOL_OFF ? 0 : VOL_Q14[db - KIT_VOL_MIN];
+}
+/* API 58 (D-190): pan as a balance. pan_now glides to pan_tgt PAN_STEP a block (100 steps: 25 blocks, ~18 ms); a
+ * panned track adds (gl + gr) / 2 of itself to the mix and (gl - gr) / 2 to side, so L = mix + side, R = mix - side */
+#define PAN_STEP 4
+static int8_t pan_tgt[KIT_NTRACKS], pan_now[KIT_NTRACKS];
+static int32_t side[KIT_BLOCK], nul[KIT_BLOCK];
+static uint8_t side_used;
+void kit_track_pan(int t, int pan)
+{
+    if (t < 0 || t >= KIT_NTRACKS) return;
+    pan_tgt[t] = (int8_t)(pan < KIT_PAN_MIN ? KIT_PAN_MIN : pan > KIT_PAN_MAX ? KIT_PAN_MAX : pan);
+}
+int kit_track_pan_of(int t) { return t >= 0 && t < KIT_NTRACKS ? pan_tgt[t] : 0; }
+static int32_t pan_gl(int p) { return p > 0 ? ((KIT_PAN_MAX - p) << 10) / KIT_PAN_MAX : 1024; }   /* Q10 */
+static int32_t pan_gr(int p) { return p < 0 ? ((KIT_PAN_MAX + p) << 10) / KIT_PAN_MAX : 1024; }
+KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix)
+{
+    int i, p0 = pan_now[t], p1 = pan_tgt[t];
+    int32_t m0, s0, m1, s1, ma, sa;
+    if (p1 > p0 + PAN_STEP) p1 = p0 + PAN_STEP;
+    if (p1 < p0 - PAN_STEP) p1 = p0 - PAN_STEP;
+    pan_now[t] = (int8_t)p1;
+    m0 = (pan_gl(p0) + pan_gr(p0)) >> 1; s0 = (pan_gl(p0) - pan_gr(p0)) >> 1;
+    m1 = (pan_gl(p1) + pan_gr(p1)) >> 1; s1 = (pan_gl(p1) - pan_gr(p1)) >> 1;
+    ma = m0 << 5; sa = s0 << 5;                 /* Q10 << 5: a straight line across the 32 samples */
+    for (i = 0; i < KIT_BLOCK; i++) {
+        ma += m1 - m0; sa += s1 - s0;
+        mix[i] += (x[i] * (ma >> 5)) >> 10;     /* |x| < 2^20: stays in 32 bits (rule 8) */
+        side[i] += (x[i] * (sa >> 5)) >> 10;
+    }
+    side_used = 1;
+}
+int32_t *kit__fx_side(void) { return side_used ? side : 0; }
+int kit_track_volume_of(int t) { return t >= 0 && t < KIT_NTRACKS ? vol_db[t] : 0; }
+void kit_track_meters(int on) { int t; meters_on = (uint8_t)(on != 0); for (t = 0; t < KIT_NTRACKS; t++) meter_pk[t] = 0; }
+int kit_track_meter(int t)                      /* the loudest since the last call, 0..32767; then it starts again */
+{
+    int32_t v;
+    uint32_t k;
+    if (t < 0 || t >= KIT_NTRACKS) return 0;
+    k = kit__lock();
+    v = meter_pk[t];
+    meter_pk[t] = 0;
+    kit__unlock(k);
+    return v > 32767 ? 32767 : (int)v;
+}
+
+KIT_HOT static void fx_volume(int t, int32_t *x)   /* the fader (and the meter) on a track's block */
+{
+    int i;
+    int32_t g = vol_now[t], tg = vol_tgt[t];
+    if (tg != vol_from[t]) {                    /* a new target: the glide to it takes VOL_BLOCKS blocks, any size */
+        int32_t d = tg > g ? tg - g : g - tg;
+        vol_from[t] = (uint16_t)tg;
+        vol_step[t] = (uint16_t)(d / VOL_BLOCKS + 1);
+    }
+    if (g != tg) {                              /* gliding: a straight line across the block, sample by sample */
+        int32_t s = vol_step[t], g1 = g < tg ? (tg - g > s ? g + s : tg) : (g - tg > s ? g - s : tg);
+        int32_t acc = g << 5, dd = g1 - g;      /* Q14 << 5, KIT_BLOCK = 32 samples */
+        for (i = 0; i < KIT_BLOCK; i++) { acc += dd; x[i] = (x[i] * (acc >> 9)) >> 10; }
+        vol_now[t] = (uint16_t)g1;
+    } else if (g != VOL_UNITY) {
+        int32_t g10 = g >> 4;                   /* Q10: x * g10 stays in 32 bits for |x| < 2^20 (rule 8) */
+        for (i = 0; i < KIT_BLOCK; i++) x[i] = (x[i] * g10) >> 10;
+    }
+    if (meters_on) {
+        int32_t pk = meter_pk[t];
+        for (i = 0; i < KIT_BLOCK; i += 4) { int32_t a = x[i] < 0 ? -x[i] : x[i]; if (a > pk) pk = a; }
+        meter_pk[t] = pk;
+    }
+}
 
 void kit__fx_mod(int t, int drive, int delay, int reverb)
 {
@@ -192,13 +288,16 @@ int kit__fx_sends(int t)
 {
     return t >= 0 && t < KIT_NTRACKS &&
            (snd[t][0] | snd[t][1] | snd[t][2] | snd[t][3] | dirt[t].crush | dirt[t].darkness |
-            wheel_fx[t][0] | wheel_fx[t][1] | wheel_fx[t][2] | (perform.track == t));
+            wheel_fx[t][0] | wheel_fx[t][1] | wheel_fx[t][2] | (perform.track == t) |
+            (vol_tgt[t] != VOL_UNITY) | (vol_now[t] != VOL_UNITY) | meters_on |   /* API 57: the fader, the meter */
+            pan_tgt[t] | pan_now[t]);                                            /* API 58: the pan */
 }
 
 void kit__fx_begin(void)                        /* a block: the buses' inputs empty */
 {
     int i;
     for (i = 0; i < KIT_BLOCK; i++) cho_in[i] = dly_in[i] = rev_in[i] = 0;
+    if (side_used) { for (i = 0; i < KIT_BLOCK; i++) side[i] = nul[i] = 0; side_used = 0; }
 }
 
 static inline int32_t fx_drive(int32_t x, int32_t gain)
@@ -283,7 +382,7 @@ static void fx_wobble_block(int32_t *x)
 
 /* track t's block x (Q15, KIT_BLOCK samples): its DRIVE (fmini-1's DIST: a soft clip, its tone darker as it drives
  * harder), into the mix, and its sends into the buses */
-void kit__fx_track(int t, int32_t *x, int32_t *mix)
+KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
 {
     int i;
     int32_t d = snd[t][0], c = snd[t][1] * 258, l = snd[t][2], r = snd[t][3];
@@ -310,18 +409,36 @@ void kit__fx_track(int t, int32_t *x, int32_t *mix)
         int32_t g = 256 + d * 8;                /* Q8: 1x .. 5x into the clip */
         for (i = 0; i < KIT_BLOCK; i++) x[i] = fx_drive(x[i], g);
     }
-    for (i = 0; i < KIT_BLOCK; i++) {
-        mix[i] += x[i];
-        if (c) cho_in[i] += mulq15(x[i], c);
-        if (l) dly_in[i] += mulq15(x[i], l);
-        if (r) rev_in[i] += mulq15(x[i], r);
+    fx_volume(t, x);                            /* the fader: after DRIVE, before the sends (API 57) */
+    if (pan_tgt[t] | pan_now[t]) { fx_pan(t, x, mix); mix = nul; }   /* panned: into mix and side; the sends as before */
+    if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
+        for (i = 0; i < KIT_BLOCK; i++) {
+            int32_t sample = x[i];
+            mix[i] += sample;
+            cho_in[i] += mulq15(sample, c);
+            rev_in[i] += mulq15(sample, r);
+        }
+    } else {
+        for (i = 0; i < KIT_BLOCK; i++) {
+            int32_t sample = x[i];
+            mix[i] += sample;
+            if (c) cho_in[i] += mulq15(sample, c);
+            if (l) dly_in[i] += mulq15(sample, l);
+            if (r) rev_in[i] += mulq15(sample, r);
+        }
     }
 }
 
 int32_t *kit__fx_rev_in(void) { return rev_in; }
 int32_t *kit__fx_dly_in(void) { return dly_in; }   /* API 47: the drums' delay sends */
 
-static int any(const int32_t *b) { int i; for (i = 0; i < KIT_BLOCK; i++) if (b[i]) return 1; return 0; }
+static int any(const int32_t *b)
+{
+    int i;
+    for (i = 0; i < KIT_BLOCK; i += 4)
+        if (b[i] | b[i + 1] | b[i + 2] | b[i + 3]) return 1;
+    return 0;
+}
 
 static int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two */
 {
@@ -329,47 +446,49 @@ static int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two 
     int32_t f = r & 255, c0 = cho_buf[(wp - ri) & (CHO_LEN - 1u)], c1 = cho_buf[(wp - ri - 1u) & (CHO_LEN - 1u)];
     return (c0 + (((c1 - c0) * f) >> 8)) << 1;
 }
-static int32_t dly_at(uint32_t w, uint32_t d)  /* d samples back, or silence from before the delay started */
+static int32_t dly_at(uint32_t w, uint32_t available, uint32_t d)
 {
-    return d <= w - fx.dly_start ? dly_buf[(w - d) & (DLY_LEN - 1u)] : 0;
+    return d <= available ? dly_buf[(w - d) & (DLY_LEN - 1u)] : 0;
 }
 
 /* the chorus and the delay into mix (the reverb is synth.c's, on kit__fx_rev_in) */
-void kit__fx_buses(int32_t *mix)
+KIT_HOT void kit__fx_buses(int32_t *mix)
 {
     int i;
-    int cho = any(cho_in), dly = any(dly_in);
+    int cho = any(cho_in);
     if (cho || fx.cho_left) {                     /* CHORUS: fmini-1's three types, summed to one side */
         uint32_t ty = bus.cho_type, rate = bus.cho_rate > 127 ? 127u : bus.cho_rate;
         uint32_t cinc = 1460u + rate * rate * 9u;        /* ~0.03 .. 3.3 Hz */
         int32_t sw = (int32_t)clamp32((int32_t)(6400000u / (cinc / 32u + 1u)), 2, 137) * 3 * bus.cho_depth / 60;
         int32_t d = ty == 0u ? (sw * 3) >> 2 : ty == 1u ? sw >> 1 : (sw * 5) >> 3, kc = ty == 0u ? 14500 : ty == 1u ? 21500 : 26000;
-        int loud = 0;
-        for (i = 0; i < KIT_BLOCK; i++) {
-            uint32_t wp = fx.cho_w;
+        int loud = cho;
+        uint32_t wp = fx.cho_w, phase = fx.cho_ph;
+        int32_t low = fx.cho_lp;
+        for (i = 0; i < KIT_BLOCK; i++, wp++) {
             int32_t y;
             cho_buf[wp & (CHO_LEN - 1u)] = (int16_t)clamp32(cho_in[i] >> 1, -32768, 32767);
-            fx.cho_ph += cinc;
+            phase += cinc;
             if (ty == 0u)                       /* STEREO (Boss CE-2): one line ~6.8 ms, the right a quarter later */
-                y = (cho_tap(wp, (300 << 8) + (((tri(fx.cho_ph) + 32768) * d) >> 8))
-                     + cho_tap(wp, (300 << 8) + (((tri(fx.cho_ph + 0x40000000u) + 32768) * d) >> 8))) >> 1;
+                y = (cho_tap(wp, (300 << 8) + (((tri(phase) + 32768) * d) >> 8))
+                     + cho_tap(wp, (300 << 8) + (((tri(phase + 0x40000000u) + 32768) * d) >> 8))) >> 1;
             else if (ty == 1u) {                /* JUNO: two sides in opposite phase about 3.4 ms */
-                int32_t a = tri(fx.cho_ph) + 32768;
+                int32_t a = tri(phase) + 32768;
                 y = (cho_tap(wp, (150 << 8) + ((a * d) >> 8)) + cho_tap(wp, (150 << 8) + (((65535 - a) * d) >> 8))) >> 1;
             } else                              /* MULTI: four voices 9.5 .. 17 ms in quadrature */
-                y = (cho_tap(wp, (500 << 8) + (((tri(fx.cho_ph) + 32768) * d) >> 8))
-                     + cho_tap(wp, (640 << 8) + (((tri(fx.cho_ph + 0x40000000u) + 32768) * d) >> 8))
-                     + cho_tap(wp, (420 << 8) + (((tri(fx.cho_ph + 0x80000000u) + 32768) * d) >> 8))
-                     + cho_tap(wp, (760 << 8) + (((tri(fx.cho_ph + 0xC0000000u) + 32768) * d) >> 8))) >> 2;
-            fx.cho_lp += mulq15(y - fx.cho_lp, kc);
-            mix[i] += fx.cho_lp;
-            loud |= fx.cho_lp > 8 || fx.cho_lp < -8 || cho_in[i];
-            fx.cho_w++;
+                y = (cho_tap(wp, (500 << 8) + (((tri(phase) + 32768) * d) >> 8))
+                     + cho_tap(wp, (640 << 8) + (((tri(phase + 0x40000000u) + 32768) * d) >> 8))
+                     + cho_tap(wp, (420 << 8) + (((tri(phase + 0x80000000u) + 32768) * d) >> 8))
+                     + cho_tap(wp, (760 << 8) + (((tri(phase + 0xC0000000u) + 32768) * d) >> 8))) >> 2;
+            low += mulq15(y - low, kc);
+            mix[i] += low;
+            loud |= (uint32_t)low + 8u > 16u;  /* outside [-8, 8] */
         }
         fx.cho_left = loud ? CHO_LEN : fx.cho_left > KIT_BLOCK ? fx.cho_left - KIT_BLOCK : 0;
-        if (!fx.cho_left) fx.cho_lp = 0;
+        fx.cho_w = wp;
+        fx.cho_ph = phase;
+        fx.cho_lp = fx.cho_left ? low : 0;
     }
-    if (dly || fx.dly_left) {                     /* DELAY: ANALOG, DIGITAL, TAPE, SLAP (fmini-1's, mono) */
+    if (fx.dly_left || any(dly_in)) {             /* DELAY: ANALOG, DIGITAL, TAPE, SLAP (fmini-1's, mono) */
         uint32_t ty = bus.dly_type;
         int32_t tgt, fb = (bus.dly_fb > 120 ? 120 : bus.dly_fb) * 230, dmix = bus.dly_mix * 258, kc, loud = 0;
         int time = bus.dly_time;
@@ -382,27 +501,31 @@ void kit__fx_buses(int32_t *mix)
         tgt = delay_samples(time) << 8;
         if (!fx.dly_left) { fx.dly_start = fx.dly_w; fx.dly_lp = fx.dly_hp = 0; fx.dl_q = tgt; }
         fx.dl_q += clamp32(tgt - fx.dl_q, -2048, 2048);   /* a time change bends, as tape */
+        uint32_t w = fx.dly_w, start = fx.dly_start, phase = fx.dly_ph;
+        int32_t low = fx.dly_lp, high = fx.dly_hp;
         kc = ty == 1u ? 26000 : ty == 2u ? 14000 : 11500;  /* the loop's low-pass: DIGITAL ~11 kHz, TAPE ~3.4, ANALOG ~2.6 */
         if (edited_tone) kc = tone_coefficient(delay_tone);
-        for (i = 0; i < KIT_BLOCK; i++) {
-            uint32_t w = fx.dly_w, dq = (uint32_t)fx.dl_q, dd = dq >> 8;
-            int32_t a = dly_at(w, dd), b = dly_at(w, dd + 1u), x, in;
+        for (i = 0; i < KIT_BLOCK; i++, w++) {
+            uint32_t dq = (uint32_t)fx.dl_q;
             if (ty == 0u || ty == 2u) {         /* ANALOG drifts, TAPE wows */
-                fx.dly_ph += ty == 2u ? 6400u : 10700u;
-                dq += (uint32_t)((tri(fx.dly_ph) * (ty == 2u ? 24 : 12)) >> 7);
-                dd = dq >> 8;
-                a = dly_at(w, dd); b = dly_at(w, dd + 1u);
+                phase += ty == 2u ? 6400u : 10700u;
+                dq += (uint32_t)((tri(phase) * (ty == 2u ? 24 : 12)) >> 7);
             }
-            x = a + (((b - a) * (int32_t)(dq & 255u)) >> 8);
-            fx.dly_lp += mulq15(x - fx.dly_lp, kc);
-            in = (dly_in[i] >> 1) + mulq15(fx.dly_lp, fb);
-            if (ty == 2u) { fx.dly_hp += (in - fx.dly_hp) >> 6; in -= fx.dly_hp; }   /* TAPE's low cut */
+            uint32_t dd = dq >> 8, available = w - start;
+            int32_t a = dly_at(w, available, dd), b = dly_at(w, available, dd + 1u);
+            int32_t x = a + (((b - a) * (int32_t)(dq & 255u)) >> 8), source = dly_in[i];
+            low += mulq15(x - low, kc);
+            int32_t in = (source >> 1) + mulq15(low, fb);
+            if (ty == 2u) { high += (in - high) >> 6; in -= high; }   /* TAPE's low cut */
             if (ty != 1u) in = in > 24000 ? 24000 + ((in - 24000) >> 2) : in < -24000 ? -24000 + ((in + 24000) >> 2) : in;
             dly_buf[w & (DLY_LEN - 1u)] = (int16_t)clamp32(in, -32768, 32767);
-            fx.dly_w++;
-            mix[i] += mulq15((edited_tone ? fx.dly_lp : x) * 2, dmix);
-            loud |= x > 8 || x < -8 || dly_in[i];
+            mix[i] += mulq15((edited_tone ? low : x) * 2, dmix);
+            loud |= ((uint32_t)x + 8u > 16u) | (source != 0);
         }
+        fx.dly_w = w;
+        fx.dly_ph = phase;
+        fx.dly_lp = low;
+        fx.dly_hp = high;
         /* on while there is sound, and one line's length after it (an echo may still be on its way) */
         fx.dly_left = loud ? (uint32_t)(fx.dl_q >> 8) + 2u * KIT_BLOCK : fx.dly_left > KIT_BLOCK ? fx.dly_left - KIT_BLOCK : 0;
     }

@@ -231,39 +231,57 @@ int kit__juno_steal(int t)                      /* silence one voice: a releasin
 }
 
 /* adds n samples (n <= 256) of track t's Juno into mix */
+static inline int32_t jn_lfo_triangle(uint32_t phase)
+{
+    int32_t triangle = (int32_t)(phase >> 16) - 32768;
+    if (triangle < 0) triangle = -triangle;
+    return (int16_t)((triangle - 16384) * 2);
+}
+
+static void jn_lfo(fm106_engine_t *e, uint32_t n)
+{
+    const uint32_t ramp_samples = 11025u;
+    uint32_t i, vi, phase = e->lfo_ph, step = (uint32_t)e->lfo_rate * 12000u;
+    uint32_t delay = (uint32_t)e->lfo_delay * 520u, timer = e->lfo_delay_timer;
+    int keys = 0;
+    if (delay) {
+        keys = (e->keys_down[0] | e->keys_down[1] | e->keys_down[2] | e->keys_down[3]) != 0;
+        for (vi = 0; vi < FM106_NUM_VOICES && !keys; vi++) if (e->voice[vi].gate) keys = 1;
+    }
+    if (!delay) {
+        for (i = 0; i < n; i++) {
+            phase += step;
+            g_lfo_buf[i] = (int16_t)jn_lfo_triangle(phase);
+        }
+    } else if (!keys) {
+        phase += step * n;
+        for (i = 0; i < n; i++) g_lfo_buf[i] = 0;
+    } else if (timer >= delay + ramp_samples) {
+        for (i = 0; i < n; i++) {
+            phase += step;
+            g_lfo_buf[i] = (int16_t)((jn_lfo_triangle(phase) * 32767) >> 15);
+        }
+        e->lfo_delay_timer = timer > UINT32_MAX - n ? UINT32_MAX : timer + n;
+    } else {
+        for (i = 0; i < n; i++, timer++) {
+            int32_t amp = timer < delay ? 0 : timer < delay + ramp_samples
+                ? (int32_t)(((timer - delay) * 194783u) >> 16) : 32767;
+            phase += step;
+            g_lfo_buf[i] = (int16_t)((jn_lfo_triangle(phase) * amp) >> 15);
+        }
+        e->lfo_delay_timer = timer;
+    }
+    e->lfo_ph = phase;
+    e->lfo_val = g_lfo_buf[n - 1];
+}
+
 static void jn_render(int t, int32_t *mix, int n)
 {
-    fm106_engine_t *e;
-    uint32_t i, vi, any = 0, lfo_ph, lfo_step, delay_samples, ramp_samples = 11025u;
-    int keys;
+    fm106_engine_t *e = &jn[t];
+    uint32_t i, vi, any = 0;
     int capture = kit__spectrum_wants(t);
     float vca_scale;
-    e = &jn[t];
-    /* the LFO, as FM-106's audio render makes it (its delay and the quarter-second ramp) */
-    lfo_step = (uint32_t)e->lfo_rate * 12000u;
-    lfo_ph = e->lfo_ph;
-    delay_samples = (uint32_t)e->lfo_delay * 520u;
-    keys = fm106_bit_count(e->keys_down) > 0;
-    for (vi = 0; vi < FM106_NUM_VOICES && !keys; vi++) if (e->voice[vi].gate) keys = 1;
-    for (i = 0; i < (uint32_t)n; i++) {
-        int32_t tri, raw;
-        lfo_ph += lfo_step;
-        tri = (int32_t)(lfo_ph >> 16) - 32768;
-        if (tri < 0) tri = -tri;
-        raw = (int16_t)((tri - 16384) << 1);
-        if (e->lfo_delay > 0) {
-            int32_t amp = 0;
-            if (keys) {
-                uint32_t tt = e->lfo_delay_timer;
-                amp = tt < delay_samples ? 0 : tt < delay_samples + ramp_samples ? (int32_t)(((tt - delay_samples) * 194783u) >> 16) : 32767;
-                if (e->lfo_delay_timer < 0xFFFFFFFFu) e->lfo_delay_timer++;
-            }
-            g_lfo_buf[i] = (int16_t)((raw * amp) >> 15);
-        } else
-            g_lfo_buf[i] = (int16_t)raw;
-    }
-    e->lfo_ph = lfo_ph;
-    e->lfo_val = g_lfo_buf[n - 1];
+    jn_lfo(e, (uint32_t)n);
     for (vi = 0; vi < FM106_NUM_VOICES && !any; vi++) any = jn_sounding(&e->voice[vi]);
     if (!any) {                                 /* silent: once the chorus's and HPF's tails are out (~0.1 s), nothing to do */
         if (jn_quiet[t] >= 4096u) {
@@ -274,14 +292,18 @@ static void jn_render(int t, int32_t *mix, int n)
     } else
         jn_quiet[t] = 0;
     any = 0;
-    for (i = 0; i < (uint32_t)n; i++) g_mix0[i] = 0;
     for (vi = 0; vi < FM106_NUM_VOICES; vi++) {  /* each voice at its velocity */
         fm106_voice_t *v = &e->voice[vi];
         int32_t vel;
         if (!jn_sounding(v)) { v->vca_slew = 0; continue; }
         fm106_render_voice_ex(e, vi, jn_tmp, (uint32_t)n, 0);
         vel = v->vel ? v->vel : 100;
-        for (i = 0; i < (uint32_t)n; i++) g_mix0[i] += (jn_tmp[i] >> 7) * vel;
+        if (any) {
+            for (i = 0; i < (uint32_t)n; i++) g_mix0[i] += (jn_tmp[i] >> 7) * vel;
+        } else {
+            /* The first voice initializes the mix. The post stage uses zero when no voice sounds. */
+            for (i = 0; i < (uint32_t)n; i++) g_mix0[i] = (jn_tmp[i] >> 7) * vel;
+        }
         any = 1;
     }
     vca_scale = (float)FM106_VCA_LAW[e->vca_level > 127u ? 127u : e->vca_level] * (1.0f / 4096.0f);
@@ -300,7 +322,7 @@ static void jn_render(int t, int32_t *mix, int n)
 }
 
 /* adds n samples of track t's Juno into mix, in FM-106's blocks of at most 256 */
-void kit__juno_render(int t, int32_t *mix, int n)
+KIT_HOT void kit__juno_render(int t, int32_t *mix, int n)
 {
     if (!kit__juno_on(t)) return;
     for (; n > 0; n -= 256, mix += 256) jn_render(t, mix, n < 256 ? n : 256);

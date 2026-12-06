@@ -1,0 +1,27 @@
+{
+  "scenario": "On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay",
+  "name": "companion (ST-105): C4 recorded on CHORDS; GLO SYSTEM, SAVE held: the new song's box; HOME, PLAY: nothing plays; C4 still plays CHORDS' sound",
+  "app": "companion",
+  "ms": 7000,
+  "keys": "1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:C4@100,2000:C4^,2900:REC,2950:REC^,3000:GLO,3016:GLO^,3032:GLO,3050:GLO^,3100:SCL,3150:SCL^,3200:SCL,3250:SCL^,3270:e2:-2,3300:SCL,3350:SCL^,3400:SCL,3450:SCL^,3500:SAVE,4200:SAVE^,4400:HOME,4450:HOME^,4600:PLAY,4650:PLAY^,6200:PLAY,6250:PLAY^,6400:C4@100,6800:C4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 3470
+    },
+    {
+      "type": "screen",
+      "at": 4300
+    },
+    {
+      "type": "silence",
+      "from": 4800,
+      "to": 6100
+    },
+    {
+      "type": "sound",
+      "from": 6450,
+      "to": 6750
+    }
+  ]
+}

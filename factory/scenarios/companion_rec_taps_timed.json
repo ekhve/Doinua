@@ -1,0 +1,58 @@
+{
+  "scenario": "Quick taps record on time while the screen is busy",
+  "name": "companion, DRUMS 1-bar loop at 90 BPM, GRID 1/16, with the panel's real SPI time (D-140, the owner's first FM-1 test: \"I just tried to add a normal hip hop hihat at 90 bpm... impossible\"): REC, PLAY, a hat on every 8th, kick and snare, each a 50 ms tap; the next loop plays every hat on its 8th",
+  "app": "companion",
+  "ms": 7200,
+  "lcd_timed": true,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1150:HOME^,1200:e1:+3,1250:e4:+2,1300:REC,1350:REC^,1400:PLAY,1450:PLAY^,1420:F#3@90,1425:F3@110,1470:F#3^,1475:F3^,1753:F#3@90,1803:F#3^,2086:F#3@90,2091:G3@110,2136:F#3^,2141:G3^,2420:F#3@90,2470:F#3^,2753:F#3@90,2758:F3@110,2803:F#3^,2808:F3^,3086:F#3@90,3136:F#3^,3420:F#3@90,3425:G3@110,3470:F#3^,3475:G3^,3753:F#3@90,3803:F#3^,4000:REC,4050:REC^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 4072,
+      "to": 4107,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 4405,
+      "to": 4440,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 4738,
+      "to": 4773,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 5072,
+      "to": 5107,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 5405,
+      "to": 5440,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 5738,
+      "to": 5773,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 6072,
+      "to": 6107,
+      "rms": 100
+    },
+    {
+      "type": "sound",
+      "from": 6405,
+      "to": 6440,
+      "rms": 100
+    }
+  ]
+}

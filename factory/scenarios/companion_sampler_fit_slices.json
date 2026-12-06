@@ -1,0 +1,32 @@
+{
+  "scenario": "A take shows its note, key and tempo, and fits the song",
+  "name": "companion, ST-101: a chord loop in A minor at 95 BPM taken; K3 FIT slices; CHOP, SLICES hits, PUT each from F4 of MY KIT 1: the FM-1 asks to write the loop as a beat (95 BPM -> 90 BPM); PLAY: yes, the hits of the first bar on the drum track: HOME, PLAY: they play (R-447)",
+  "app": "companion",
+  "ms": 11200,
+  "input": {
+    "kind": "loop",
+    "bpm": 95,
+    "bars": 2,
+    "at": 1600
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,6900:REC,6950:REC^,7100:e4:+2,7300:LFO,7350:LFO^,7500:e5:+5,7700:REC,7750:REC^,7900:e5:+1,8100:F4@100,8200:F4^,8400:F4@100,8500:F4^,8900:PLAY,8950:PLAY^,9500:HOME,9550:HOME^,9800:PLAY,9850:PLAY^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 7200
+    },
+    {
+      "type": "screen",
+      "at": 8700
+    },
+    {
+      "type": "screen",
+      "at": 9200
+    },
+    {
+      "type": "sound",
+      "from": 9850,
+      "to": 11000
+    }
+  ]
+}

@@ -79,10 +79,11 @@ makes the unicorn jump a fence; a wrong one gives a soft bonk and the game waits
 doesn't need to.
 
 ### UC-07 — Just play
-**Stories:** ST-03, ST-04. **Actor:** Producer.
+**Stories:** ST-03, ST-04, ST-46, ST-69. **Actor:** Producer.
 
 Someone wants the FM-1 as a plain instrument: four tracks, any key, no help. They pick each track's sound, play and
-record freely, and use the help only when they want it.
+record freely, and use the help only when they want it. On a pitched track, they can open Sound Edit or FX to shape
+the sound while playing. HOME returns to the track.
 
 ### UC-08 — Name what I play (proposed, 2026-11-12: to confirm)
 **Stories:** ST-14. **Actor:** Producer, or anyone learning chords.
@@ -211,3 +212,20 @@ snaps it to C#, then to C. She touches the pad and presses ENV: the 16 white key
 white keys play the song's scale with it, so nothing sounds wrong; ENV again: CHORDS, and the white keys play the key's
 chords with her piano, a black key held adds a 7th, F5 plays the progression's next chord. She records the chords and a
 melody over them on the drum track, with HOLD on key so the notes last as long as she holds them.
+
+### UC-23 — Mix and perform the song (draft, from the Mixer Lab v5 the owner played, 2026-12-05)
+**Stories:** ST-102, ST-103, ST-104. **Actor:** Producer.
+
+Ion has a loop going: chords, bass, melody, drums. He taps GLO: MIX, on the TRACK view of the melody. K2 and K3 open
+its reverb and delay while he mutes the chords and the drums on F3 and B3; a bar later he holds the drums' solo key,
+F4, for one bar: only the drums, though muted (solo beats mute); he lets go and everything is as it was. SCL to VOLUMES: he fades the bass in over
+two bars with K2. SCL to CUSTOM: he holds EDIT and turns K1 until it says CUTOFF, ALGORITHM to BASS; K4 becomes the
+chords' reverb. He turns SELECT: the keys play the melody now, the knobs still mix; REC, and his new line joins the
+loop. He saves the song: the volumes, the sends and CUSTOM's knobs come back with it; the mutes don't.
+
+**Main flow.** GLO opens MIX (TRACK view) → the knobs set the picked track (TRACK), the four volumes (VOLUMES) or
+four assigned parameters (CUSTOM) → the keys mute and solo (tap, or hold for a moment) or, after SELECT, play the
+picked track → GLO again: the song page; GLO again: MIX; HOME: back to the track.
+**Alternative.** PAN on TRACK's K4 and in CUSTOM (ST-103, after the CPU is measured); the sound's own parameters in
+CUSTOM (CUTOFF, RESO; the drums' PUNCH, COLOR: ST-104).
+

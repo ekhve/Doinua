@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 51
+#define FM1KIT_API 58
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -179,10 +179,14 @@ int kit_delay_time_for(int ms);                 /* API 47: the bus's DELAY TIME 
 void kit_drum_pad_shape(int track, int pad, int level, int vel, int attack_ms, int hold_ms, int decay_ms, int group, int reverb);                 /* API 44: the key (pad) a kit sound is on in the drum map (0 kick1, 4 snare1, 12 hat1 ...) */
 void kit_drum_pad_set(int track, int pad, int kit, int src, int tune, int decay);   /* pad plays kit's (-1: the track's
                                                  * kit's) sound src, tune -12..12 semitones, decay 16..255 x/64 */
+void kit_drum_pad_fine(int track, int pad, int cents);   /* API 56 (D-149): the pad -50..50 cents on its tune (TUNE's snap
+                                                 * to the note, R-445); not on ENV's notes, which are tuned on their own */
 #define KIT_NVOICES 12
 enum { KIT_TRACK_CHORDS = 0, KIT_TRACK_BASS, KIT_TRACK_MELODY, KIT_TRACK_DRUMS, KIT_NTRACKS };
 #define KIT_CPU_LIMIT 75        /* % of the CPU the voices may take (API 35, D-091: the cpu gate's limit is 80) */
 void kit_track_sound(int track, int engine, int preset);   /* stops what the track sounds, then switches */
+/* API 44 (D-119): select a base sound and its track sends while preserving the song's shared effects. */
+void kit_track_sound_local(int track, int engine, int preset);
 /* Factory arpeggio metadata. Ticks are at 24 per quarter. Gate is a fraction of 128.
  * Swing is 0..100; probability is 0..127 (127 always plays). */
 enum {
@@ -229,6 +233,10 @@ enum { KIT_OSC_WAVE1, KIT_OSC_WAVE2, KIT_OSC_DETUNE, KIT_OSC_MIX };
 typedef struct { uint8_t wave1, wave2, mix; int16_t detune; } kit_sound_osc_t;
 int kit_track_osc_of(int track, kit_sound_osc_t *osc);
 int kit_track_osc(int track, int control, int value);
+/* API 45 (D-120): exact active levels of oscillators 1 and 2, without balance rounding.
+ * Zero means the oscillator is off. Both calls return 0 on unsupported tracks. */
+int kit_track_osc_levels_of(int track, uint8_t levels[2]);
+int kit_track_osc_levels(int track, const uint8_t levels[2]);
 /* Native envelopes of an editable sound. Controls are 0..127; times use the engine's dial scale. */
 enum { KIT_ENV_FILTER, KIT_ENV_AMP };
 enum { KIT_ENV_ATTACK, KIT_ENV_DECAY, KIT_ENV_SUSTAIN, KIT_ENV_RELEASE };
@@ -288,6 +296,25 @@ void kit_track_sends(int track, int drive, int chorus, int delay, int reverb);
 int kit_track_send_of(int track, int which);
 void kit_fx_bus(const kit_fx_t *fx);
 void kit_fx_bus_of(kit_fx_t *fx);
+/* API 57 (D-183, D-187): each track's volume, a fader in dB (KIT_VOL_MIN -40 .. KIT_VOL_MAX +6, KIT_VOL_OFF silent),
+ * a true gain after its DRIVE and before its sends, so held notes follow it; a change glides over ~6 ms.
+ * 0 dB at start. kit_track_level (API 26) stays: it scales the velocity of new notes (the guided mode's mixer).
+ * The meters: while on, each track's loudest sample since the last kit_track_meter (0..32767). They cost a little
+ * on the audio path, so the app turns them on only while it shows them. */
+#define KIT_VOL_MIN (-40)
+#define KIT_VOL_MAX 6
+#define KIT_VOL_OFF (-41)
+void kit_track_volume(int track, int db);
+int kit_track_volume_of(int track);
+void kit_track_meters(int on);
+int kit_track_meter(int track);
+/* API 58 (D-190): each track's pan, KIT_PAN_MIN (L50) .. KIT_PAN_MAX (R50), 0 the centre, as a balance: at the centre
+ * both sides play the track as before (so a song never panned sounds the same); towards L50 the right side goes down
+ * to silence, and the other way round. A change glides over ~18 ms. The effects' returns stay in the centre. */
+#define KIT_PAN_MIN (-50)
+#define KIT_PAN_MAX 50
+void kit_track_pan(int track, int pan);
+int kit_track_pan_of(int track);
 /* Shared delay tone: 0 is darkest, 126 brightest, 127 uses the delay type's original tone. */
 void kit_delay_tone(int tone);
 int kit_delay_tone_of(void);
@@ -581,7 +608,8 @@ int kit_usb_audio_connected(void);
 /* API 49 (D-132, ST-99): samples in flash, 4-bit IMA ADPCM at 22050 Hz, two samples a byte (low nibble first), in
  * three slots: MY KIT 1 and MY KIT 2 (7.06 s each) and SAMPLE (10.03 s), from 0x9F000 to 0xE0000. kit_smp_erase stops
  * the sound a moment (a flash erase stops everything); kit_smp_write adds bytes to an erased part. A take records the
- * input (USB audio in on the FM-1; app-host --input on the PC) into SAMPLE: kit_take_arm erases it and waits for the
+ * input (USB audio in on the FM-1; app-host --input on the PC) into SAMPLE: kit_take_arm has it erased (API 55, D-146:
+ * a sector a main loop pass, so the take is KIT_TAKE_ARMED until then, even at once) and waits for the
  * input to pass threshold (0..32767; 0: at once), kit_take_stop ends it, and it ends by itself when SAMPLE is full.
  * A drums key plays a part of a slot with kit_drum_pad_sample (start and length in samples; the decoder's state at
  * start from kit_smp_state_at; length 0: the kit's own sound again). */
@@ -603,6 +631,25 @@ int kit_take_state(void);
 int kit_take_samples(void);
 int kit_input_level(int *peak);
 void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const kit_ima_t *st);
+/* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
+ * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */
+void kit_drum_pad_trim(int track, int pad, int rev, int gain);
+/* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
+ * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
+ * through kit_track_note_on and kit_seq_note_on alike, so REC keeps it and the song plays it back; a chord's notes do
+ * not stop each other (no mute group). The velocity's other 7 bits are the velocity. */
+#define KIT_VEL_ENV 0x80
+void kit_drum_env(int track, int pad, int root_cents);
+int kit_smp_root(int slot, int start, int len, const kit_ima_t *st);   /* the note a part sounds, cents (6900: A4); -1: none */
+/* API 54 (D-144): a loop's key and tempo, as the Sampler Lab finds them; for a take of 1.5 s or more without one pitch
+ * (R-442, R-443). kit_smp_key: its first 8 s against the 24 keys, the tonic 0..11 (C..B) plus 12 for minor, or -1 (no key
+ * fits: r <= 0.6); kit_smp_bpm: the repeat of its hits, 70..180 BPM, or 0 (no clear tempo). Slow (up to ~0.2 s): once. */
+int kit_smp_key(int slot, int start, int len, const kit_ima_t *st);
+int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st);
+/* a part of a slot read from a known state (a MY KIT copy starts in the middle of a take's stream): the state at to,
+ * from st at from; and the loudest of each of cols columns (0..255) and of the whole part (0..32767) */
+void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
+int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);
 
 /* -------------------------------------------------------------------------- misc --- */
 uint32_t kit_ms(void);

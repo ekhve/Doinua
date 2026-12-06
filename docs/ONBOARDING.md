@@ -46,7 +46,7 @@ The owner (`ekhve`) is short of time and tokens: **communication is short, concr
 | build | `tools/build.py <app>` | prints image / RAM / pool sizes against their limits |
 | unit tests | in check.sh: `test_<module>[_x].c` linked with `fm1kit/src/<module>.c` | engines tests also link `juno.c fxbus.c`, synth tests `fxbus.c` |
 | music oracle | `factory/oracle/check.py` | music theory must equal Sketchpad's (never edit golden.json by hand) |
-| safety | `factory/safety.py` | image within **90 % of the app area = 523,407 B**; apps use only fm1kit; the update path works |
+| safety | `factory/safety.py` | image within **97 % of the app area = 564,117 B** (D-148); apps use only fm1kit; the update path works |
 | usb midi | `factory/usb_midi.py` | |
 | **cpu** | `factory/cpu.py companion` and `hello` | every sound, 8 keys; four tracks; twelve voices; interrupts **< 80 %** (cycle-modelled, `FM1_STRICT`, USB cable in) |
 | scenarios | `factory/run.py --no-build [files]` | host simulator AND emulated firmware; screens vs `factory/approved/` |
@@ -114,7 +114,7 @@ an agreed story: data formats, voice caps within the CPU gate, levels, which pre
   to existing sounds, game content;
 - **licences**: copying code or factory patches whose licence is unclear or commercial (Sequential, Roland, Casio);
 - safety parts (loader, update/UBOOT path, boot guard, `safety.py`, `build.py` checks), flash layout, volume;
-- the gates: thresholds (CPU 80 %, the 90 % flash limit), approvals, skipping a check;
+- the gates: thresholds (CPU 80 %, the 97 % flash limit), approvals, skipping a check;
 - breaking API changes, new dependencies, version pins (submodules), scope and priority;
 - anything that leaves the repo: releases, publishing, upstream PRs, installing on hardware.
 

@@ -1,0 +1,25 @@
+{
+  "scenario": "The pans are kept with the song",
+  "name": "companion (ST-103): MIX on CHORDS, REVERB and DELAY to 0, K4 to L20; after a power cycle MIX shows L20 and C4 plays louder on the left",
+  "app": "companion",
+  "ms": 8000,
+  "keys": "900:GLO,950:GLO^,1100:e3:-20,1300:e4:-20,1500:e5:-10",
+  "checks": [],
+  "reboot": {
+    "ms": 2200,
+    "keys": "900:GLO,950:GLO^,1000:e0:+1,1200:C4@100,1900:C4^",
+    "checks": [
+      {
+        "type": "screen",
+        "at": 1100
+      },
+      {
+        "type": "balance",
+        "from": 1400,
+        "to": 1800,
+        "ratio": 1.667,
+        "tol": 0.1
+      }
+    ]
+  }
+}

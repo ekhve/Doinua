@@ -1,0 +1,20 @@
+{
+  "scenario": "MASTER turned fully down is silent",
+  "name": "kit: MASTER at 2 % of its travel (an FM-1's knob fully down reads a little above 0) is silence; at 10 % the notes sound (R-455, D-139, HAZ-01)",
+  "app": "hello",
+  "ms": 3000,
+  "keys": "850:pot:20,900:e6:+1,1100:C4@127,1100:E4@127,1100:G4@127,2000:pot:100,2900:C4^,2900:E4^,2900:G4^",
+  "checks": [
+    {
+      "type": "silence",
+      "from": 1200,
+      "to": 1950
+    },
+    {
+      "type": "sound",
+      "from": 2100,
+      "to": 2800,
+      "rms": 30
+    }
+  ]
+}

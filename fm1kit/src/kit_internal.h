@@ -3,6 +3,9 @@
  * (device.c on the FM-1, host.c on a PC) share. Not for apps. */
 #ifndef KIT_INTERNAL_H
 #define KIT_INTERNAL_H
+/* the audio path every block runs, kept together in the flash so its lines do not push each other out of the
+ * instruction cache (D-136): app.ld puts .text.hot first */
+#define KIT_HOT __attribute__((section(".text.hot")))
 #include "fm1kit.h"
 
 /* An INIT base ID lives outside the factory bank enumeration. */
@@ -18,7 +21,8 @@ void kit__dirty(int y0, int y1);
 
 /* sound: render n mono samples (n a multiple of KIT_BLOCK), Q15 */
 void kit__synth_init(void);
-void kit__synth_render(int16_t *out, int n);
+void kit__synth_render(int16_t *out, int n);     /* mono: the middle, (L + R) / 2 (the unit tests) */
+void kit__synth_render_st(int16_t *out, int n);  /* API 58: n stereo frames, L R interleaved (the backends) */
 
 /* engines.c: Felucca-Engines, engine numbers 0.. here (1.. in the API) */
 int kit__eng_count(void);
@@ -121,6 +125,7 @@ void kit__fx_track(int track, int32_t *x, int32_t *mix);
 void kit__fx_buses(int32_t *mix);
 int32_t *kit__fx_rev_in(void);
 int32_t *kit__fx_dly_in(void);
+int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
 void kit__rv_room(int size);                    /* synth.c: the reverb's DECAY 0..127 */
 void kit__eng_render_part(int part, int32_t *buf, int n);
 int kit__eng_fx(int part, uint8_t sends[4], uint8_t bus12[12]);   /* the preset's sends; 1: bus12 holds an FMini patch's FX */

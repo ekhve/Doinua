@@ -2,7 +2,7 @@
 /* The REC layer, the same on every track (ST-40..42, D-051; ST-96, D-121, D-127), included by app.c after its state.
  * Felucca's way: REC held opens it (REC again closes it). On it the knobs are this track's GRID (each note lands on it
  * as it is recorded; off: as played) and FEEL (it moves the track's notes as they play, from where they were
- * recorded), the CLICK and the COUNT-IN; OCT+ clears the track, asking first. Anywhere: with REC on, EDIT held with a
+ * recorded), the CLICK and the COUNT-IN; OCT+ held clears the track. Anywhere: with REC on, EDIT held with a
  * key erases that key's notes of the track as the song plays past them (REC off: it says so); SAVE held undoes the last
  * recording, erase or clear, a tap says HOLD: UNDO and two taps redo what was undone. REC tapped while stopped with a
  * COUNT-IN counts in and records. */
@@ -29,7 +29,9 @@ static const rl_feel_t RL_FEELS[] = {
 static const char *const RL_CLICKS[3] = { "off", "rec", "on" };
 static const char *const RL_COUNTS[3] = { "off", "1 bar", "2 bars" };
 
-static int rl_open, rl_ask, rl_long;            /* the layer; asking to clear; REC held long enough */
+static int rl_open, rl_ask, rl_long;            /* the layer; rl_ask is retained for state shared with app.c */
+static int rl_oct_long;                         /* OCT+ was held long enough to clear */
+static uint32_t rl_oct_at;                      /* when OCT+ went down on the layer */
 static int sv_long;                             /* SAVE held long enough: it undid */
 static uint32_t sv_at;                          /* when SAVE went down */
 static void rl_close(void) { rl_open = 0; rl_ask = 0; }
@@ -46,9 +48,9 @@ static const char *undo_msg;
 
 /* undo: the track's notes before each change, the last four */
 #define RL_NUNDO 4
-static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } undo[RL_NUNDO];
+static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } undo[RL_NUNDO] KIT_BIG;   /* in the RAM pool */
 static int nundo, rec_snap = -1;                /* the track whose recording snapshot is on top, or -1 */
-static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } redo[RL_NUNDO];   /* what undo took (R-377) */
+static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } redo[RL_NUNDO] KIT_BIG;   /* what undo took (R-377) */
 static int nredo;
 static uint32_t sv_tap;                         /* the last SAVE tap, for two taps: redo */
 static const char *toast_msg;                   /* a short note in a pill above the foot, as the lab shows it (D-084) */
@@ -186,16 +188,13 @@ static void rl_knob(int id, int d)
     if (id == KIT_ENC_KNOB4) { v = set.count_in; clampi(&v, d, 0, 2); set.count_in = (uint8_t)v; settings_save(); }
 }
 
-static void rec_tap(void)                       /* REC: arm or disarm; while stopped with a COUNT-IN, count in and record */
+static void rec_tap(void)                       /* REC: arm or disarm without starting transport */
 {
+    if (armed) st_release_keys();
     armed = !armed;
     kit_seq_record(armed ? track : -1);
     if (armed) {
         rec_snap_begin();
-        if (!kit_seq_playing() && !kit_seq_counting() && set.count_in) {
-            kit_seq_follow(0);
-            kit_seq_count_in(&song, set.count_in, set.click_lvl);
-        }
     } else {
         rec_snap_end();
         if (!kit_seq_playing()) update_key();
@@ -257,16 +256,17 @@ static int rl_event(const kit_event_t *e)
         dirty = 1;
         return 1;
     }
-    if (rl_ask && (e->type == KIT_EV_ENC || e->type == KIT_EV_KEY_DOWN))
-        return 1;                               /* the question takes the knobs and new keys until it is answered (R-242) */
-    if (rl_ask && e->type == KIT_EV_BTN_DOWN) {   /* clear this track? OCT+ again: yes; any other: no */
-        if (e->id == KIT_BTN_OCT_UP) rl_clear_track();
-        rl_ask = 0;
+    if (rl_open && e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_OCT_UP) {
+        rl_oct_at = kit_ms();
+        rl_oct_long = 0;
         dirty = 1;
         return 1;
     }
-    if (rl_open && e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_OCT_UP) { rl_ask = 1; dirty = 1; return 1; }
-    if (rl_open && e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_OCT_UP) return 1;
+    if (rl_open && e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_OCT_UP) {
+        rl_oct_long = 0;
+        dirty = 1;
+        return 1;
+    }
     if (rl_open && e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) { rl_knob(e->id, e->delta); dirty = 1; return 1; }
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_EDIT) {
         edit_used = 0;
@@ -315,6 +315,13 @@ static void rl_frame(uint32_t now)
         rl_ask = 0;
         dirty = 1;
     }
+    if (rl_open && kit_btn_held(KIT_BTN_OCT_UP) && !rl_oct_long && now - rl_oct_at >= HOLD_MS) {
+        rl_oct_long = 1;
+        rl_clear_track();
+        undo_msg = "Track cleared: hold SAVE to undo";
+        undo_until = now + 2000;
+        dirty = 1;
+    }
     if (kit_btn_held(KIT_BTN_SAVE) && !sv_long && !song_page && now - sv_at >= HOLD_MS) {
         sv_long = 1;                            /* SAVE held: undo (R-147); on the drums' EDIT, keep the kit (R-388) */
         if (is_drums() && dr_ed >= 0) dr_save_held(); else undo_pop();
@@ -325,10 +332,10 @@ static void rl_frame(uint32_t now)
     erase_poll();
 }
 
-static void draw_rec_layer(void)                /* over the page: the layer's cards and what the buttons do */
+static void draw_rec_layer(void)                /* full-screen layer: its own header, cards and controls */
 {
     static const char *const keys[4] = { "OCT+", "EDIT + key", "SAVE", "REC" };
-    static const char *const does[4] = { "clear the track", "erase as it plays", "undo", "close" };
+    static const char *const does[4] = { "hold: clear track", "erase as it plays", "undo", "close" };
     const char *fn = RL_FEELS[rl_feel[track]].name;
     char f1[12], *d = f1;
     int i;
@@ -351,22 +358,28 @@ static void draw_rec_layer(void)                /* over the page: the layer's ca
         kit_round_rect(121 - w / 2, 197, w - 2, 16, 8, BG);
         ctext(120, 205, toast_msg, KIT_FONT_TINY, FG);
     }
-    if (!rl_open && !rl_ask) return;
-    kit_rect(0, 28, KIT_W, 112, BG);
+    if (!rl_open) return;
+    kit_rect(0, 0, KIT_W, KIT_H, BG);
+    top("REC");                                /* its own top line: never the page's CHORDS PLAY */
     while (*fn && *fn != ' ' && d < f1 + 11) *d++ = *fn++;   /* the feel's first word fits the card */
     *d = 0;
     card(0, "GRID", RL_GRIDS[rl_grid[track]], rl_grid[track] > 0);
     card(1, "FEEL", f1, rl_feel[track] > 0);
     card(2, "CLICK", RL_CLICKS[set.click], set.click > 0);
     card(3, "COUNT-IN", RL_COUNTS[set.count_in], set.count_in > 0);
-    if (rl_ask) {
-        kit_round_rect(6, 70, 228, 50, 8, REC);
-        kit_text(120, 76, "Clear this track?", KIT_FONT_SMALL, KIT_ALIGN_CENTER, FG);
-        kit_text(120, 100, "OCT+ again: yes    any other: no", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, FG);
-        return;
-    }
     for (i = 0; i < 4; i++) {
         kit_text(10, 74 + i * 16, keys[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, ACC);
         kit_text(92, 74 + i * 16, does[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
+    }
+    if (undo_until) {                           /* on the full layer, confirmation sits below its controls */
+        kit_round_rect(6, 144, 228, 40, 8, CARD2);
+        kit_text(120, 150, undo_msg[0] == 'R' ? "REDO" : "UNDO", KIT_FONT_SMALL, KIT_ALIGN_CENTER, FG);
+        kit_text(120, 168, undo_msg, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, MUTED);
+    }
+    if (toast_until) {
+        int w = kit_text_width(toast_msg, KIT_FONT_TINY) + 40;
+        kit_round_rect(120 - w / 2, 196, w, 18, 9, KIT_RGB(215, 124, 194));
+        kit_round_rect(121 - w / 2, 197, w - 2, 16, 8, BG);
+        ctext(120, 205, toast_msg, KIT_FONT_TINY, FG);
     }
 }

@@ -1,10 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Sound Edit v3 (D-072): live sound controls in Producer. */
+#include "presetenv.c"
+#include "presetosc.c"
+
 enum { SED_OSC, SED_FILTER, SED_FENV, SED_AENV, SED_VOICE, SED_LFO, SED_MOD, SED_NPAGES };
 enum { SED_VIBRATO, SED_CUTOFF, SED_RESO, SED_RATE, SED_DRIVE, SED_DELAY, SED_REVERB, SED_NMOD };
 typedef struct { uint8_t target[2]; int8_t amount[2]; } sed_mod_t;
 static const sed_mod_t sed_mod_default = {{SED_VIBRATO, SED_CUTOFF}, {127, 0}};
 static sed_mod_t sed_mod[KIT_NTRACKS];
+static uint8_t sed_env_edits[KIT_NTRACKS];
+static uint8_t sed_osc_edits[KIT_NTRACKS];
 static const char *const sed_mod_targets[] = { "VIBRATO", "CUTOFF", "RESO", "LFO RATE", "DRIVE", "DELAY", "REVERB" };
 static int sed_page = -1, sed_press_track = -1;
 static uint32_t sed_press_at;
@@ -26,6 +31,30 @@ static int sed_voice_supported(void)
 {
     /* These engines use the kit's voice allocation, glide and pitch path. */
     return kit_track_engine(track) <= KIT_ENGINE_FMINI && kit_track_engine(track) != KIT_ENGINE_DRUMS;
+}
+
+static unsigned sed_pages(void)
+{
+    switch (kit_track_engine(track)) {
+    case KIT_ENGINE_FMINI: return (1u << SED_NPAGES) - 1u;
+    case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_AENV);
+    case KIT_ENGINE_CF_VA: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV);
+    default: return sed_voice_supported() ? 1u << SED_VOICE : 0;
+    }
+}
+
+static int sed_step(unsigned pages, int page, int delta)
+{
+    int available[SED_NPAGES], count = 0, selected = 0;
+    for (int i = 0; i < SED_NPAGES; i++) {
+        if (pages & (1u << i)) {
+            if (i == page) selected = count;
+            available[count++] = i;
+        }
+    }
+    if (!count) return -1;
+    wrap(&selected, delta % count, count);
+    return available[selected];
 }
 
 static int sed_glide_step(int ms)
@@ -55,11 +84,27 @@ static void sound_mod_apply(int t, int value)
     if (t == track && sed_page == SED_MOD) dirty = 1;
 }
 
+static void preset_workflow_forget(int t);
+
 static void sound_mod_reset(int t)
 {
+    preset_workflow_forget(t);
+    sed_env_edits[t] = 0;
+    sed_osc_edits[t] = 0;
     sed_mod[t] = sed_mod_default;
     sound_mod_apply(t, fx_mod[t]);
 }
+
+#include "presetpatch.c"
+
+static int preset_workflow_available(const preset_record_t *item)
+{
+    preset_patch_view_t view;
+    return preset_patch_open(item, &view);
+}
+
+#include "presetworkflow.c"
+#include "presetpanel.c"
 
 static void sound_edit_close(void)
 {
@@ -99,12 +144,19 @@ static void sound_edit_frame(uint32_t now)
 {
     int i, input, visible, engine;
     if (!sound_fx_available()) sound_edit_close();
+    if (sound_edit_open()) {
+        unsigned pages = sed_pages();
+        if (!(pages & (1u << sed_page))) {
+            sed_page = sed_step(pages, -1, 0);
+            dirty = 1;
+        }
+    }
     visible = !asleep && !sb_open;
     engine = kit_track_engine(track);
     sed_update_motion(now, visible && (engine == KIT_ENGINE_FMINI ||
-                      (engine == KIT_ENGINE_JUNO && (sed_page == SED_FENV || sed_page == SED_AENV))));
+                      (engine == KIT_ENGINE_JUNO && sed_page == SED_AENV)));
     input = visible && sed_page == SED_FILTER &&
-            (engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO) ? track : -1;
+            (engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO || engine == KIT_ENGINE_CF_VA) ? track : -1;
     if (input != sed_spectrum_track) {
         sed_spectrum_track = input;
         kit_track_spectrum(input);
@@ -135,8 +187,12 @@ static void sound_edit_release(void)
     sed_press_track = -1;
     sound_fx_close();
     sb_open = 0;
-    if (kit_ms() - sed_press_at >= HOLD_MS || !sound_edit_open()) sed_page = SED_OSC;
-    else wrap(&sed_page, 1, SED_NPAGES);
+    unsigned pages = sed_pages();
+    if (kit_ms() - sed_press_at >= HOLD_MS || !sound_edit_open())
+        sed_page = sed_step(pages, -1, 0);
+    else
+        sed_page = sed_step(pages, sed_page, 1);
+    if (sed_page < 0) toast("No Sound Edit. Use FX.");
     dirty = 1;
 }
 
@@ -155,23 +211,26 @@ static void sed_adjust_filter(int knob, int delta)
 static void sed_adjust_osc(int knob, int delta)
 {
     kit_sound_osc_t osc;
+    int value;
     if (!kit_track_osc_of(track, &osc)) return;
     if (knob < 2) {
-        int wave = knob ? osc.wave2 : osc.wave1;
-        wrap(&wave, delta, KIT_OSC_NWAVES);
-        kit_track_osc(track, knob == 0 ? KIT_OSC_WAVE1 : KIT_OSC_WAVE2, wave);
+        value = knob ? osc.wave2 : osc.wave1;
+        wrap(&value, delta, KIT_OSC_NWAVES);
     } else if (knob == 2) {
-        kit_track_osc(track, KIT_OSC_DETUNE, osc.detune + delta * 5);
+        value = osc.detune + delta * 5;
     } else {
-        kit_track_osc(track, KIT_OSC_MIX, osc.mix + delta * 4);
+        value = osc.mix + delta * 4;
     }
+    if (kit_track_osc(track, knob, value)) sed_osc_edits[track] |= 1u << knob;
 }
 
 static void sed_adjust_env(int knob, int delta)
 {
     uint8_t env[4];
     int kind = sed_page == SED_FENV ? KIT_ENV_FILTER : KIT_ENV_AMP;
-    if (kit_track_envelope_of(track, kind, env)) kit_track_envelope(track, kind, knob, env[knob] + delta * 4);
+    if (kit_track_envelope_of(track, kind, env) &&
+        kit_track_envelope(track, kind, knob, env[knob] + delta * 4))
+        sed_env_edits[track] |= preset_env_bit(kit_track_engine(track), kind, knob);
 }
 
 static void sed_adjust_voice(int knob, int delta)
@@ -240,10 +299,13 @@ static int sound_edit_event(const kit_event_t *e)
 {
     int knob;
     if (e->type == KIT_EV_BTN_DOWN && (e->id == KIT_BTN_ENV || e->id == KIT_BTN_LFO) && sound_fx_available()) {
+        int target = SED_LFO;
+        if (e->id == KIT_BTN_ENV)
+            target = kit_track_engine(track) == KIT_ENGINE_JUNO || sed_page == SED_FENV ? SED_AENV : SED_FENV;
+        if (!(sed_pages() & (1u << target))) return 0;
         sound_fx_close();
         sb_open = 0;
-        if (e->id == KIT_BTN_LFO) sed_page = SED_LFO;
-        else sed_page = sed_page == SED_FENV ? SED_AENV : SED_FENV;
+        sed_page = target;
         dirty = 1;
         return 1;
     }
@@ -252,7 +314,7 @@ static int sound_edit_event(const kit_event_t *e)
         sound_edit_close();
         return 0;
     }
-    if (e->id == KIT_ENC_SELECT) wrap(&sed_page, e->delta, SED_NPAGES);
+    if (e->id == KIT_ENC_SELECT) sed_page = sed_step(sed_pages(), sed_page, e->delta);
     else if (e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
         knob = e->id - KIT_ENC_KNOB1;
         if (sed_page == SED_FILTER) sed_adjust_filter(knob, e->delta);
@@ -443,15 +505,25 @@ static void sound_edit_draw(void)
     char title[32], value[16];
     static const char *const *const page_labels[] = { osc_labels, filter_labels, env_labels, env_labels, voice_labels, lfo_labels, mod_labels };
     const char *const *labels = page_labels[sed_page];
-    const char *page = names[sed_page];
+    const char *page = sed_page == SED_AENV && kit_track_engine(track) == KIT_ENGINE_JUNO ? "ENV" : names[sed_page];
     kit_color_t color = page_colors[sed_page];
-    const char *preset = kit_preset_name(kit_track_engine(track), kit_track_preset(track));
+    char user_name[PRESET_NAME_MAX + 1];
+    const char *preset = preset_track_name(track, user_name);
     kit_clear(FX_BG);
-    sb_fit(title, preset, 220 - kit_text_width(page, KIT_FONT_XSMALL), KIT_FONT_SMALL);
+    if (preset == user_name)
+        sb_fit(title, preset, 220 - kit_text_width(page, KIT_FONT_XSMALL), KIT_FONT_SMALL);
+    else
+        sb_fit_factory(title, preset, 220 - kit_text_width(page, KIT_FONT_XSMALL), KIT_FONT_SMALL);
     kit_text(6, 4, title, KIT_FONT_SMALL, KIT_ALIGN_LEFT, FX_INK);
     kit_text(234, 7, page, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, color);
-    for (i = 0; i < 7; i++) {
-        int start = 6 + (228 * i) / 7, end = 6 + (228 * (i + 1)) / 7;
+    unsigned pages = sed_pages();
+    int count = 0, index = 0;
+    for (i = 0; i < SED_NPAGES; i++)
+        if (pages & (1u << i)) count++;
+    for (i = 0; i < SED_NPAGES; i++) {
+        if (!(pages & (1u << i))) continue;
+        int start = 6 + (228 * index) / count;
+        int end = 6 + (228 * ++index) / count;
         kit_rect(start, 25, end - start - 4, 3, i == sed_page ? color : FX_GRID);
     }
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
@@ -522,6 +594,12 @@ static void sound_edit_draw(void)
         else if (sed_page == SED_OSC && i < 2) cat(value, sed_waves[i ? osc.wave2 : osc.wave1]);
         else if (sed_page == SED_OSC && i == 2) cat(cat_int(value, osc.detune), " ct");
         else if (envelope && i != KIT_ENV_SUSTAIN) sed_time_text(value, times[i]);
+        else if (sed_page == SED_FILTER && i == 2 && kit_track_engine(track) == KIT_ENGINE_CF_VA) {
+            int amount = (int)filter.amount - 64;
+            int percent = amount * 100 / (amount < 0 ? 64 : 63);
+            char *out = percent > 0 ? cat(value, "+") : value;
+            cat(cat_int(out, percent), "%");
+        }
         else if (sed_page == SED_LFO && i == 0) {
             int hz = kit_track_lfo_centihz(track, lfo.rate);
             char *out = cat(cat_int(value, hz / 100), ".");

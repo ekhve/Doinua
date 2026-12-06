@@ -3,7 +3,7 @@
   "name": "companion: a 1-bar song, no chords (so the key's I: C); BASS IDEAS, G-funk slide line, HEAR listen/play: the line's C3 sounds the first time round, silence the second, then again",
   "app": "companion",
   "ms": 7600,
-  "keys": "900:GLO,1000:GLO^,1050:e4:-1,1070:e4:-1,1090:e4:-1,1200:GLO,1300:GLO^,1400:e1:+1,1500:SCL,1550:SCL^,1700:PLAY,1750:PLAY^",
+  "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1050:e4:-1,1070:e4:-1,1090:e4:-1,1200:HOME,1300:HOME^,1400:e1:+1,1500:SCL,1550:SCL^,1700:PLAY,1750:PLAY^",
   "checks": [
     {
       "type": "pitch",

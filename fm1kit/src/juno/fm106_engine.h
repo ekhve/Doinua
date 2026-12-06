@@ -1366,7 +1366,10 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
     uint8_t vcfEnvMod   = (uint8_t)(e->vcf_env_mod << 1);
     uint8_t vcfKeyTrack = (uint8_t)(e->vcf_kbd_track << 1);
     uint8_t envPol      = (e->vcf_env_polarity == 0) ? 1u : 0u;
-    uint16_t pitch88    = (uint16_t)((uint32_t)v->note << 8);
+    /* The DAC scales the 8.8 note by 3/8, or 96 units per semitone. */
+    int32_t keyOffset   = ((int32_t)v->note - 60) * 96;
+    uint8_t keyBelowC   = keyOffset < 0;
+    uint16_t keyDelta   = fm106_mul8x16_hi(vcfKeyTrack, (uint16_t)(keyBelowC ? -keyOffset : keyOffset));
     uint8_t vcf_res     = e->vcf_resonance;
     uint8_t pw_depth    = e->dco_pwm_depth;
     uint8_t pw_mode     = e->dco_pwm_mode;
@@ -1449,15 +1452,6 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
             inv_inc  = static_inv_inc;
         }
 
-        /* Continuous per-sample VCF LFO modulation */
-        uint16_t vcfLfoSignal = 0;
-        uint8_t lfoPol = 0;
-        if (lfoToVcf > 0) {
-            uint16_t lfoVal = (uint16_t)(((lfo_s < 0 ? -lfo_s : lfo_s) * 0x1FFFu) >> 15);
-            vcfLfoSignal = (uint16_t)(((uint32_t)lfoToVcf * lfoVal) >> 9);
-            lfoPol = (lfo_s < 0) ? 1u : 0u;
-        }
-
         /* ADSR envelope */
         int32_t env_q15 = fm106_adsr_process(&v->adsr);
 
@@ -1483,10 +1477,18 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
          * moving, instead of recomputing (incl. a float divide) on every sample of every
          * voice during envelope/LFO sweeps. n is a multiple of 4, so i == 0 always updates. */
         if ((i & 3u) == 0u) {
+            /* Use the LFO sample at the DAC update. The other three samples reuse the held CV. */
+            uint16_t vcfLfoSignal = 0;
+            uint8_t lfoPol = 0;
+            if (lfoToVcf > 0) {
+                uint16_t lfoVal = (uint16_t)(((lfo_s < 0 ? -lfo_s : lfo_s) * 0x1FFFu) >> 15);
+                vcfLfoSignal = (uint16_t)(((uint32_t)lfoToVcf * lfoVal) >> 9);
+                lfoPol = (lfo_s < 0) ? 1u : 0u;
+            }
             uint16_t env14_interp = (uint16_t)(env_q15 >> 1);
             uint16_t dac = fm106_calc_vcf_freq(
-                vcfCutoff, vcfLfoSignal, vcfBendAmt, vcfEnvMod, vcfKeyTrack,
-                lfoPol, bendPol, envPol, env14_interp, pitch88);
+                vcfCutoff, vcfLfoSignal, vcfBendAmt, vcfEnvMod, keyDelta,
+                lfoPol, bendPol, envPol, env14_interp, keyBelowC);
 
             /* VCF Cutoff CV analog RC slew filter: tau = 522 us. Per-sample Q15 coefficient
              * 1393 compounded over the 4-sample step: 1 - (1 - 1393/32768)^4 = 0.15951 -> 5227 */

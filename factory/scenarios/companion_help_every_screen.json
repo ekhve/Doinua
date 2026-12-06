@@ -1,0 +1,26 @@
+{
+  "scenario": "Every screen has its own help: the ARP, the REC layer, the sequencer, the kit",
+  "name": "companion: on MELODY, GLO held on the ARP's settings, on the REC layer, on the sequencer's STEPS page and on the drums' kit edit shows that screen's help (the owner, 2026-11-29: \"every screen should have a help screen holding global\")",
+  "app": "companion",
+  "ms": 8000,
+  "keys": "900:e1:+2,1100:ARP,1700:ARP^,1900:GLO,2600:GLO^,2800:HOME,2850:HOME^,3100:REC,3700:REC^,3900:GLO,4600:GLO^,4800:REC,4850:REC^,5100:SEQ,5150:SEQ^,5250:SEQ,5300:SEQ^,5400:SEQ,5450:SEQ^,5600:GLO,6300:GLO^,6500:HOME,6550:HOME^,6700:e1:+1,6900:EDIT,6950:EDIT^,7100:GLO,7800:GLO^",
+  "note": "Help is drawn from one table, a help a screen (apps/companion/help.h); test_gfx_help measures that each fits (R-460).",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2500
+    },
+    {
+      "type": "screen",
+      "at": 4500
+    },
+    {
+      "type": "screen",
+      "at": 6200
+    },
+    {
+      "type": "screen",
+      "at": 7700
+    }
+  ]
+}

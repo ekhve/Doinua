@@ -55,6 +55,11 @@ This repository is built as a software factory. You write code; the gates decide
 
 Claude and Codex record a [retrospective](docs/AGENT_COORDINATION.md#retrospectives) on completed work.
 
+For a screen change, pass the affected scenario files to `python3 factory/run.py` to check the
+host and fm1-emu. Review changed frames against the lab and existing references before starting
+long performance checks. Full Factory runs the scenario gate ahead of its CPU sweeps. Passing
+Factory requires both, and changed screens follow the owner approval process.
+
 The way of working (agreed with the owner, 2026-11-08) is in `docs/WAY_OF_WORKING.md`: concepts and mock-ups explore;
 stories (`docs/STORIES.md`), use cases (`docs/USE_CASES.md`), approved Gherkin scenarios and EARS rules are what is
 agreed; `DONE.md` holds the increment and release checklists.
