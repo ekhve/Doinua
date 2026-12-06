@@ -1,0 +1,124 @@
+{
+  "scenario": "Holding GLO shows help for the screen",
+  "name": "companion, #95: on every page (the song page's six, each track's three, the Sound Browser, the sequencer's SONG and SEQ, the drums' FX), GLO held shows help and letting go shows the page again",
+  "app": "companion",
+  "ms": 34250,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1200:GLO,1900:GLO^,2300:SCL,2330:SCL^,2530:GLO,3230:GLO^,3630:SCL,3660:SCL^,3860:GLO,4560:GLO^,4960:SCL,4990:SCL^,5190:GLO,5890:GLO^,6290:SCL,6320:SCL^,6520:GLO,7220:GLO^,7620:SCL,7650:SCL^,7850:GLO,8550:GLO^,8950:HOME,8980:HOME^,9180:GLO,9880:GLO^,10280:SCL,10310:SCL^,10510:GLO,11210:GLO^,11610:SCL,11640:SCL^,11840:GLO,12540:GLO^,12940:HOME,12970:HOME^,13170:e1:+1,13420:GLO,14120:GLO^,14520:SCL,14550:SCL^,14750:GLO,15450:GLO^,15850:SCL,15880:SCL^,16080:GLO,16780:GLO^,17180:HOME,17210:HOME^,17410:e1:+1,17660:GLO,18360:GLO^,18760:SCL,18790:SCL^,18990:GLO,19690:GLO^,20090:SCL,20120:SCL^,20320:GLO,21020:GLO^,21420:HOME,21450:HOME^,21650:e1:+1,21900:GLO,22600:GLO^,23000:SCL,23030:SCL^,23230:GLO,23930:GLO^,24330:SCL,24360:SCL^,24560:GLO,25260:GLO^,25660:HOME,25690:HOME^,25890:e1:-3,26140:e6:+1,26390:GLO,27090:GLO^,27690:HOME,27720:HOME^,27920:SEQ,27950:SEQ^,28150:GLO,28850:GLO^,29250:SEQ,29280:SEQ^,29480:GLO,30180:GLO^,30580:HOME,30610:HOME^,30810:e1:+3,31060:FX,31090:FX^,31290:GLO,31990:GLO^,32390:FX,32420:FX^,32620:GLO,33320:GLO^,33720:HOME,33750:HOME^",
+  "checks": [
+    {
+      "type": "same_screen",
+      "a": 1140,
+      "b": 2150
+    },
+    {
+      "type": "same_screen",
+      "a": 2470,
+      "b": 3480
+    },
+    {
+      "type": "same_screen",
+      "a": 3800,
+      "b": 4810
+    },
+    {
+      "type": "same_screen",
+      "a": 5130,
+      "b": 6140
+    },
+    {
+      "type": "same_screen",
+      "a": 6460,
+      "b": 7470
+    },
+    {
+      "type": "same_screen",
+      "a": 7790,
+      "b": 8800
+    },
+    {
+      "type": "same_screen",
+      "a": 9120,
+      "b": 10130
+    },
+    {
+      "type": "same_screen",
+      "a": 10450,
+      "b": 11460
+    },
+    {
+      "type": "same_screen",
+      "a": 11780,
+      "b": 12790
+    },
+    {
+      "type": "same_screen",
+      "a": 13360,
+      "b": 14370
+    },
+    {
+      "type": "same_screen",
+      "a": 14690,
+      "b": 15700
+    },
+    {
+      "type": "same_screen",
+      "a": 16020,
+      "b": 17030
+    },
+    {
+      "type": "same_screen",
+      "a": 17600,
+      "b": 18610
+    },
+    {
+      "type": "same_screen",
+      "a": 18930,
+      "b": 19940
+    },
+    {
+      "type": "same_screen",
+      "a": 20260,
+      "b": 21270
+    },
+    {
+      "type": "same_screen",
+      "a": 21840,
+      "b": 22850
+    },
+    {
+      "type": "same_screen",
+      "a": 23170,
+      "b": 24180
+    },
+    {
+      "type": "same_screen",
+      "a": 24500,
+      "b": 25510
+    },
+    {
+      "type": "same_screen",
+      "a": 26330,
+      "b": 27340
+    },
+    {
+      "type": "same_screen",
+      "a": 28090,
+      "b": 29100
+    },
+    {
+      "type": "same_screen",
+      "a": 29420,
+      "b": 30430
+    },
+    {
+      "type": "same_screen",
+      "a": 31230,
+      "b": 32240
+    },
+    {
+      "type": "same_screen",
+      "a": 32560,
+      "b": 33570
+    }
+  ]
+}

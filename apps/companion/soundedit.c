@@ -143,7 +143,7 @@ static void sed_update_motion(uint32_t now, int visible)
 static void sound_edit_frame(uint32_t now)
 {
     int i, input, visible, engine;
-    if (!sound_fx_available()) sound_edit_close();
+    if (!sound_fx_available() && !help) sound_edit_close();   /* GLO's help over it: back to it after (#95) */
     if (sound_edit_open()) {
         unsigned pages = sed_pages();
         if (!(pages & (1u << sed_page))) {
@@ -310,6 +310,7 @@ static int sound_edit_event(const kit_event_t *e)
         return 1;
     }
     if (!sound_edit_open() || e->type != KIT_EV_ENC) return 0;
+    if (help) return 0;                         /* kept under GLO's help (#95) */
     if (!sound_fx_available() || e->id == KIT_ENC_ALGORITHM) {
         sound_edit_close();
         return 0;
