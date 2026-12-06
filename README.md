@@ -15,9 +15,9 @@ built: [docs/MANUAL.md](docs/MANUAL.md).
 It also runs on a PC and in the browser through an emulator. It is built as a *software factory*: agents write the
 requirements, code, usage scenarios, documentation and tests based on HTML/Javascript mockups, and automated gates decide whether it works.
 
-> **Status (2026-11-27): the first build to flash is being finished.** Everything below runs in the PC simulator and
-> on the real firmware in the emulator, and passes every gate (816 checks). **It has not been installed on a real
-> FM-1 yet**: the owner's first hardware test comes once the sampler and MOTION are in (D-126). Then a first release.
+> **First-build status.** Factory checks cover the PC simulator and firmware running in fm1-emu.
+> The owner has tried recording on a physical FM-1. The integrated first-build hardware checklist
+> remains open under [D-126](https://github.com/ekhve/Doinua/issues/29).
 
 ## What it does today
 
@@ -26,6 +26,8 @@ requirements, code, usage scenarios, documentation and tests based on HTML/Javas
 | **Four tracks** | CHORDS, BASS, MELODY, DRUMS, each with three pages: **PLAY** (you play, with as much help as you like: free, in the key, shown, or from one finger), **IDEAS** (it suggests a part to learn) and **AUTO** (hold a pad, a whole part plays). The key is worked out from what you play |
 | **Recording** | Live, as played, on every track; the REC layer (GRID, FEEL with swing and MPC feels, CLICK, COUNT-IN, clear); erase with EDIT + a key; undo with SAVE held |
 | **Sequencer** | **SONG** (sequences arranged on the keys), **SEQUENCE** (record with quantize and swing), **STEPS** (write notes and hits on a grid); the song is kept over power-off |
+| **Mixer** | Tap **GLO** for track volume, sends and stereo pan. **SCL** switches between TRACK, VOLUMES and CUSTOM. In mixer key mode, the keys mute and solo tracks |
+| **New song** | From PLAY, tap **GLO** twice and step to SYSTEM with **SCL**. Hold **SAVE** to clear the notes while keeping sounds and mixer settings. Hold **SAVE** again before leaving SYSTEM to restore the previous song |
 | **Sounds** | Basic, FMini (fmini-1), Juno-106 (FM-106), Bass Something 2, OberVave, VA, and four drum kits (Dusty, 808, Live, Latin) plus your own samples. The **Sound Browser** includes Clean Punch, an original Bass Something 2 mono sub bass |
 | **Sound Edit and FX** | EDIT: OSC, FILTER (with a live spectrum), F.ENV, A.ENV, VOICE (poly, mono, legato, glide), LFO, MOD. FX: PERFORM (X/Y pairs), DELAY, REVERB, DIRT |
 | **Drums** | Drum map v2 (the 12 sounds AUTO plays on F3–E4), each key's level, reverb and shape (attack, hold, decay, mute groups), the kit's sounds mixed into your own kit; the beat drawn as you recorded it |
@@ -34,10 +36,9 @@ requirements, code, usage scenarios, documentation and tests based on HTML/Javas
 | **Games** | Unicorn Jump, Hiru Damatxo, Aldapeko Sagarra, the Night Train: play along, for children |
 | **MIDI** | In and out over USB: notes, clock and controls; a MIDI keyboard plays the tracks |
 
-**Coming in the first build** (D-121, D-126): the sampler inside DRUMS (sample from a phone over USB, TAKE and CHOP,
-MY KIT 1–3), USB audio both ways (record the FM-1 on a phone or MPC), the kit's effects (PUNCH, COLOR, SPACE), ENV
-(the notes and chords of a sample), note, key and tempo found in a sample, and MOTION (knob moves recorded into the
-song). **Later**: the visualizer (the Kursaal at night, `docs/concepts/kursaal/`), more engines.
+**Sampler and USB audio:** DRUMS includes TAKE, CHOP, MY KIT 1–3, kit FX, sample envelopes, and sample note, key and tempo tools. The FM-1 can send and receive audio over USB.
+
+**First-build work still pending:** MOTION (recording knob moves into a sequence) and the [physical FM-1 checklist](https://github.com/ekhve/Doinua/pull/39). The visualizer and additional engines follow the first release.
 
 How to use all of it: [docs/MANUAL.md](docs/MANUAL.md). What is being built now, by whom, and what needs the owner:
 the **Factory status** issue (#1).

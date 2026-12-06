@@ -25,16 +25,26 @@ which one could come next, and how to give them colour.
 | **SAVE (hold)** | Undoes the last recording, erase or clear (section 2.2). Tapped, it shows HOLD and undoes nothing |
 | **PRESETS** | The track's sound, from the whole list |
 | **OCT− / OCT+** | One octave down or up, two at most each way |
-| **GLO (tap)** | The song page, **SONG**: K1 the key (AUTO, or lock one of the 24), K2 the tempo (40–240 BPM), K3 the length (1–8 bars), K4 4/4. It shows the key big, the loop's length, and the four tracks as you played them. Nothing you played changes. **SCL** steps to the pages behind it: **TRACKS**, **CLICK**, **MIDI**, **SYSTEM** (section 2.1). GLO again: back |
+| **GLO (tap)** | Opens **MIX** from a track. A second tap opens **SONG**, with K1 key, K2 tempo, K3 sequence length. K4 shows the 4/4 time signature. From SONG, tap GLO to return to MIX or HOME to return to the track |
 | **GLO (hold)** | Help for the page you are on. Let go to go back |
-| **HOME (tap)** | Back to the track page, closing whatever is open over it: the song page, the REC layer, a question |
+| **HOME (tap)** | Back to the track page, closing whatever is open over it: MIX, the song page, the REC layer, a question |
 | **HOME (hold)** | The modes: Producer, Guided (the lessons, section 6g), Game (the games, section 6c). Turn SELECT to choose, press HOME, and HOME again to confirm (any other button: back). Your song is kept. The mode's colour is the line at the very top |
 | **MASTER** | Volume (the FM-1 never goes above a safe level) |
 
-### 2.1 The settings behind the song page (GLO, then SCL)
+### Mixer
 
-GLO opens the song itself; the rest waits one press of SCL away, on tabs at the bottom. The FM-1 keeps these settings
-when it is switched off.
+Tap **GLO** from PLAY to open MIX. **ALGORITHM** picks the track on TRACK, where K1 is VOLUME, K2 REVERB,
+K3 DELAY and K4 PAN. **SCL** cycles TRACK, VOLUMES and CUSTOM. VOLUMES gives a fader to each track.
+On CUSTOM, hold **EDIT** and turn a knob to select its parameter. Hold **EDIT** and turn **ALGORITHM** to
+select the track for the selected knob. **SELECT** switches the keyboard between mute/solo and playing the track.
+
+Tap **GLO** again for SONG. Press **HOME** to return to playing.
+
+### 2.1 The settings behind SONG
+
+Tap **GLO** twice from a track to open SONG, then tap **SCL** to step through the settings. The FM-1 keeps these
+settings when it is switched off. To start over, reach SYSTEM and hold **SAVE** to clear the recorded notes while
+keeping the sounds, tempo, key and mix. Hold **SAVE** again before leaving SYSTEM to restore the previous song.
 
 | Page | Knobs |
 |---|---|
