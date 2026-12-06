@@ -992,6 +992,10 @@ static int mix_event(const kit_event_t *e);
 typedef struct { int8_t vol[KIT_NTRACKS]; uint8_t sends[KIT_NTRACKS][4]; uint8_t cust[4][2]; } mix_rec_t;
 static mix_rec_t mix_loaded;
 static int mix_have_loaded;
+/* NEW SONG on GLO SYSTEM (ST-105, D-189): songsave.c; the page draws its state */
+static int ns_undo;                             /* 1: the song before it is in sg_buf; SAVE held brings it back */
+static uint32_t ns_msg_until;                   /* "The song is back" */
+static int ns_event(const kit_event_t *e);
 static void mix_record(mix_rec_t *r);
 static void mix_restore(void);
 
@@ -1123,6 +1127,7 @@ static int mode_event(const kit_event_t *e)
         dirty = 1;
         return 0;
     }
+    if (song_page && song_sub == SUB_SYSTEM && ns_event(e)) return 1;   /* SAVE held: NEW SONG, again: undo (ST-105) */
     if (song_page && e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SCL) {   /* the sub-pages (D-045) */
         wrap(&song_sub, 1, NSUBS);
         dirty = 1;
@@ -1822,6 +1827,15 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         row(76, "Tuning", s, set.tune != 0);
         row(98, "Screen", set.scr_off ? "dark when nothing is played" : "always on", 0);
         row(120, "Wakes it", set.wake ? "a key, a knob, a MIDI note" : "a key or a knob", 0);
+        if (ns_undo || ns_msg_until) {           /* NEW SONG (ST-105, R-502..R-507) */
+            kit_round_rect(4, 150, 232, 22, 6, ACC_D);
+            ctext(120, 161, ns_undo ? "New song. SAVE held: the old one back" : "The song is back", KIT_FONT_TINY, FG);
+            if (ns_undo) kit_text(8, 180, "Leave SYSTEM to keep the new song", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
+        } else {
+            row(150, "New song", "hold SAVE", 0);
+            kit_text(8, 168, "Clears the notes of every sequence", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
+            kit_text(8, 182, "The sounds, tempo, key and MIX stay", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
+        }
     }
     sub_tabs();
 }
@@ -2535,7 +2549,7 @@ void app_frame(uint32_t now_ms)
     if (mode == MODE_GAME && !picker && !help) { game_frame(now_ms); return; }   /* the game draws every frame */
     if (G.on && (mode != MODE_GUIDED || picker)) g_leave();   /* the guided mode closes: the tracks' sounds and levels back */
     if (mode == MODE_GUIDED && !picker && !help) { guided_frame(now_ms); return; }   /* the guided mode draws every frame */
-    if (mode == MODE_PRODUCER && !G.on && !game_on()) song_keep(now_ms);   /* the song kept over power-off (ST-89) */
+    if (mode == MODE_PRODUCER && !G.on && !game_on()) { ns_frame(now_ms); song_keep(now_ms); }   /* the song kept over power-off (ST-89); NEW SONG (ST-105) */
     if (picker || mode != MODE_PRODUCER) {
         if (!dirty) return;
         dirty = 0;
