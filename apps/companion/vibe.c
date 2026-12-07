@@ -94,6 +94,7 @@ static uint32_t vb_scl_at, vb_last_ms, vb_open_ms;
 static int32_t vbE = Q / 2, vbV = Q * 3 / 10, vb_tf, vb_rib, vb_ribv, vb_chordv, vb_sweep_c = 2 * Q, vb_sweep_s;
 static int32_t vb_kick, vb_snare, vb_bass, vb_live, vb_lamp[5], vb_bars[10], vb_lit[12], vb_fade = Q;
 static uint8_t vb_ma = VM_SOFT, vb_mb = VM_SOFT, vb_rot, vb_lastmood = 255;
+static uint8_t vb_w5[32], vb_w6[64], vb_d5[32], vb_d6[64];   /* by RGB565 channel: the still water (x .9, then KS_SW) and above the bridge (x 210 / 256) */
 static int16_t vb_pal[3][3];                    /* the colours now (0..255) */
 static int32_t vb_palq[3][3];                   /* and in 1/256ths: a frame's step is not lost to rounding, at any frame rate */
 static uint32_t vb_hist[24] KIT_BIG;                    /* the last notes' times (energy: notes a second) */
@@ -324,7 +325,7 @@ static VB_SMALL void vb_song_events(uint32_t now)
 /* ---- the cube's patterns (the lab's fac): intensity Q12 and a colour 0..Q, or below 0 for the cyan sweep ---- */
 static int32_t vb_rx[26] KIT_BIG, vb_ry[26] KIT_BIG;            /* RIBBON's points this frame */
 static int32_t vb_bx[3], vb_by[3];              /* BLOOM's centres this frame */
-static void vb_fac(int m, int32_t u, int32_t v, int32_t tf, int gu, int32_t *I, int32_t *c)
+static VB_SMALL void vb_fac(int m, int32_t u, int32_t v, int32_t tf, int gu, int32_t *I, int32_t *c)
 {
     if (m == VM_BLOOM) {
         int32_t s = 0, mm = 0, i;
@@ -381,7 +382,7 @@ static void vb_fac(int m, int32_t u, int32_t v, int32_t tf, int gu, int32_t *I, 
     *I = Q * 22 / 100 + vmul(Q * 12 / 100, vsin(u * 3 + vmul(tf, Q * 35 / 100))) + vmul(Q / 10, vsin(v * 4 - vmul(tf, Q / 4) + u * 2));
     *c = Q / 2 + vsin(u * 2 + vmul(tf, Q / 10)) / 2;
 }
-static void vb_palc(int32_t m, int32_t *r, int32_t *g, int32_t *b)
+static VB_SMALL void vb_palc(int32_t m, int32_t *r, int32_t *g, int32_t *b)
 {
     int k;
     int32_t o[3];
@@ -397,7 +398,7 @@ static void vb_palc(int32_t m, int32_t *r, int32_t *g, int32_t *b)
     else for (k = 0; k < 3; k++) o[k] = vlerp(vb_pal[1][k], vb_pal[2][k], (m - Q / 2) * 2);
     *r = o[0]; *g = o[1]; *b = o[2];
 }
-static VB_HOT void vb_cells_draw(int32_t t)
+static VB_SMALL void vb_cells_draw(int32_t t)
 {
     int gu, gv, k;
     for (gu = 0; gu < VGU; gu++) {
@@ -550,7 +551,7 @@ static VB_HOT void vb_relight(int y, kit_color_t *row, int32_t t)
             if (sx > VW - 1) sx = VW - 1;
             c = vb_rowbuf[sx];
             st = vb_wst[sx];
-            if (!st) { row[x] = (kit_color_t)(KS_W5[c >> 11] << 11 | KS_W6[(c >> 5) & 63] << 5 | KS_W5[c & 31]); continue; }   /* still */
+            if (!st) { row[x] = (kit_color_t)(vb_w5[c >> 11] << 11 | vb_w6[(c >> 5) & 63] << 5 | vb_w5[c & 31]); continue; }   /* still */
             l = vb_lum(c);
             stf = st * f >> 12;
             a = Q * 9 / 10 + (st * vb_wka >> 12);
@@ -568,7 +569,7 @@ static VB_HOT void vb_relight(int y, kit_color_t *row, int32_t t)
     if (y < 130)                                 /* above the bridge, a little darker (the lab: x .82) */
         for (x = 0; x < VW; x++) {
             kit_color_t c = row[x];
-            row[x] = (kit_color_t)(KS_D5[c >> 11] << 11 | KS_D6[(c >> 5) & 63] << 5 | KS_D5[c & 31]);
+            row[x] = (kit_color_t)(vb_d5[c >> 11] << 11 | vb_d6[(c >> 5) & 63] << 5 | vb_d5[c & 31]);
         }
     for (x = vb_xl[y]; x < VW; x++) {            /* the Kursaal: the front and the side */
         int side = x >= VFX1, l;
@@ -595,9 +596,9 @@ static VB_HOT void vb_relight(int y, kit_color_t *row, int32_t t)
         }
     }
     for (x = 0; x < KS_NRUNS; x++) {             /* the houses' windows (R-612, R-613) */
-        int k2, w = KS_RUNS[x][3];
+        int k2, w = KS_RUNS[x][2] & 15;
         if (KS_RUNS[x][0] != y) continue;
-        for (k2 = KS_RUNS[x][1]; k2 < KS_RUNS[x][1] + KS_RUNS[x][2]; k2++) {
+        for (k2 = KS_RUNS[x][1]; k2 <= KS_RUNS[x][1] + (KS_RUNS[x][2] >> 4); k2++) {
             kit_color_t c = vb_rowbuf[k2];
             int32_t r = (c >> 11) << 3, g = ((c >> 5) & 63) << 2, b = (c & 31) << 3;
             if (vb_ws[w].tv) {
@@ -978,8 +979,23 @@ static VB_SMALL void vb_frame(uint32_t now)
     vb_prep(t);                                  /* the cube and the water a frame behind the overlays */
 }
 
+static VB_SMALL void vb_tables(void)            /* tools/gen_kursaal.py's W5, W6, D5, D6 (D-199: built here, not kept in flash) */
+{
+    int v;
+    for (v = 0; v < 64; v++) {
+        int w6 = (v << 2) * 3686 >> 12;
+        vb_w6[v] = (uint8_t)(KS_SW[w6 > 255 ? 255 : w6] >> 2);
+        vb_d6[v] = (uint8_t)(v * 210 >> 8);
+        if (v < 32) {
+            int w5 = (v << 3) * 3686 >> 12;
+            vb_w5[v] = (uint8_t)(KS_SW[w5 > 255 ? 255 : w5] >> 3);
+            vb_d5[v] = (uint8_t)(v * 210 >> 8);
+        }
+    }
+}
 static VB_SMALL void vb_open(int door, uint32_t now)
 {
+    vb_tables();
     int i, y;
     vb_on = 1;
     vb_door = (uint8_t)door;
