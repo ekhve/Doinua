@@ -208,13 +208,22 @@ static uint32_t lcd_sum(int y)
                                                                      multiplies are slow, and this runs every pass) */
     return h;
 }
+static int lcd_lent;                            /* rows that hold a take (#102): the panel keeps what it showed there */
+void kit__screen_lend(int rows)
+{
+    int y;
+    if (!rows)                                  /* back: those rows go to the panel again, whatever they hold */
+        for (y = 0; y < lcd_lent; y++) lcd_row_known[y] = 0;
+    lcd_lent = rows;
+}
 static void lcd_flush(void)
 {
     int y0 = kit__dirty_y0, y1 = kit__dirty_y1, y = 0;
-    if (y1 < y0)
-        return;
     kit__dirty_y0 = KIT_H;
     kit__dirty_y1 = -1;
+    if (y0 < lcd_lent) y0 = lcd_lent;
+    if (y1 < y0)
+        return;
     for (y = y0; y <= y1; ) {
         int a, n;
         uint32_t h = lcd_sum(y);
@@ -368,11 +377,13 @@ int kit__smp_erase(int sector)
     audio_silence();
     return fl_erase4k(KIT_SMP_LO + (uint32_t)sector * 0x1000u, &took) ? -1 : 0;
 }
-int kit__smp_write(int off, const void *src, int n)   /* while a take records: no silence (a page is well under a half buffer) */
+int kit__smp_write(int off, const void *src, int n)
 {
     if (off < 0 || n < 0 || (uint32_t)off + (uint32_t)n > KIT_SMP_HI - KIT_SMP_LO) return -1;
+    audio_silence();                            /* #102: a page is 1.5 to 3 ms with the interrupts off (UC25HQ80 tPP) */
     return fl_write(KIT_SMP_LO + (uint32_t)off, src, (uint32_t)n) ? -1 : 0;
 }
+int kit__smp_save(int off, const void *src, int n) { return kit__smp_write(off, src, n); }   /* a take, after it ends */
 
 /* ---- bank: KIT_BANK_SECTORS sectors from KIT_BANK_LO (API 31) ---- */
 typedef char kit_bank_fits[(KIT_BANK_HI - KIT_BANK_LO == KIT_BANK_SECTORS * 0x1000u) ? 1 : -1];

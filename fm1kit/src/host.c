@@ -18,6 +18,9 @@
 
 static uint16_t fb[KIT_W * KIT_H];
 uint16_t *kit__fb = fb;
+static uint16_t panel[KIT_W * KIT_H];           /* while a take holds the screen's first rows (#102): what the panel shows */
+static int lent;
+void kit__screen_lend(int rows) { if (rows) memcpy(panel, fb, sizeof panel); lent = rows; }
 
 static uint32_t now_ms_;
 static int pot = 900;                   /* where the emulator's MASTER pot rests (fm1-emu periph.rs) */
@@ -42,6 +45,7 @@ int kit__smp_write(int off, const void *src, int n)
     for (i = 0; i < n; i++) smpf[off + i] &= ((const uint8_t *)src)[i];
     return 0;
 }
+int kit__smp_save(int off, const void *src, int n) { return kit__smp_write(off, src, n); }
 
 static int kit__flash_read_any(int sector, int off, uint8_t *dst, int n)
 {
@@ -220,7 +224,7 @@ static void write_ppm(const char *path)
     if (!f) { perror(path); exit(1); }
     fprintf(f, "P6\n%d %d\n255\n", KIT_W, KIT_H);
     for (i = 0; i < KIT_W * KIT_H; i++) {
-        uint16_t c = fb[i];
+        uint16_t c = i < lent * KIT_W ? panel[i] : fb[i];   /* the panel keeps a take's rows as they were (#102) */
         unsigned char rgb[3] = { (unsigned char)((c >> 11) * 255 / 31), (unsigned char)(((c >> 5) & 63) * 255 / 63),
                                  (unsigned char)((c & 31) * 255 / 31) };
         fwrite(rgb, 1, 3, f);

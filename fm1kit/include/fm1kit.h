@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 59
+#define FM1KIT_API 60
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -636,6 +636,9 @@ void kit_take_stop(void);
 int kit_take_state(void);
 int kit_take_samples(void);
 int kit_input_level(int *peak);
+/* API 60 (#102): the first screen row drawing reaches. While a take is armed or recording (and until it is saved),
+ * the screen's first rows hold it: they keep their picture on the panel, and only the rows from here down draw. */
+int kit_screen_top(void);
 void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const kit_ima_t *st);
 /* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
  * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */

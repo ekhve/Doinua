@@ -410,6 +410,19 @@ static void sm_wave(int32_t from, int32_t to, int y, int h, kit_color_t col)
     if (!sm_peaks_ok) { kit_smp_peaks(KIT_SMP_SAMPLE, from, to, sm_peaks, 220); sm_peaks_ok = 1; }
     for (x = 0; x < 220; x++) { int v = sm_peaks[x] * (h / 2) / 255; if (v < 1) v = 1; kit_rect(10 + x, y + h / 2 - v, 1, 2 * v, col); }
 }
+static void draw_take_strip(int top, int st, kit_color_t col)   /* #102: while a take holds the screen's first rows,
+                                                                   the rows below: the input now, then the take as it comes in */
+{
+    int x, h = KIT_H - top, mid = top + h / 2, lvl = kit_input_level(0);
+    kit_rect(0, top, KIT_W, h, DE_BG);
+    if (st == KIT_TAKE_RECORDING || st == KIT_TAKE_DONE || st == KIT_TAKE_ENDING) {
+        for (x = 0; x <= sm_rcol && x < 220; x++) { int v = sm_rpk[x] * (h / 2) / 255; if (v < 1) v = 1; kit_rect(10 + x, mid - v, 1, 2 * v, col); }
+        kit_rect(10 + (sm_rcol < 219 ? sm_rcol : 219), top, 1, h, DE_INK);   /* where it is: 10 s across */
+    } else {                                    /* waiting for sound: the input's level */
+        x = lvl * 220 / 32767;
+        kit_rect(10, mid - 1, x < 2 ? 2 : x, 3, KIT_RGB(60, 207, 122));
+    }
+}
 static void draw_sampler(void)
 {
     static const char *const LB[2][4] = { { "IN LEVEL", "START", "FIT", "" }, { "START", "END", "ZOOM", "SLICES" } };
@@ -417,6 +430,7 @@ static void draw_sampler(void)
     kit_color_t col = sm_page == SMP_TAKE ? KIT_RGB(239, 91, 91) : KIT_RGB(255, 158, 203);
     char val[4][12], s[32];
     int i, pct[4] = { 0, 0, 0, 0 }, on[4] = { 0, 1, 1, 0 }, st = kit_take_state();
+    if (kit_screen_top()) { draw_take_strip(kit_screen_top(), st, col); return; }   /* #102: the take holds the rest */
     kit_clear(DE_BG);
     kit_text(6, 4, "SAMPLE", KIT_FONT_SMALL, KIT_ALIGN_LEFT, DE_INK);
     kit_text(234, 7, sm_page == SMP_TAKE ? "TAKE" : sm_put ? "CHOP: PUT" : "CHOP", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, col);
@@ -427,7 +441,7 @@ static void draw_sampler(void)
         int lvl, pk, x;
         lvl = kit_input_level(&pk);
         if (sm_arming) cat(s, "GETTING READY");
-        else if (st == KIT_TAKE_ARMED) cat(s, "WAITING FOR SOUND");
+        else if (st == KIT_TAKE_ARMED) cat(s, "RECORDING. REC: stop");   /* #102: stays while it records */
         else if (st == KIT_TAKE_RECORDING) s[0] = 0;
         else cat(s, sm.len ? "REC: A NEW TAKE" : "REC: RECORD");
         if (st == KIT_TAKE_RECORDING) {         /* the seconds, to a tenth */
