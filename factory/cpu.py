@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Gate: the sound fits the FM-1's time. Every sound, eight voices held, on the cycle-modelled emulator
 (FM1_STRICT: each instruction its measured cycles, the flash cache's misses): the interrupts (audio render,
-key scan, USB) must stay below fixed instruction rates calibrated from the old 80% and 82% limits (D-142).
+key scan, USB) must stay below fixed instruction rates calibrated from the old 80% and 82% limits (D-142), counted over
+14 whole audio periods (D-201).
 
   factory/cpu.py [APP]      (after tools/build.py APP; APP's PRESETS encoder must step through the sounds,
                              starting on Basic's second, as hello does)
@@ -19,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EMU = ROOT / "third_party" / "fm1-emu" / "target" / "release" / "fm1-live"
-BUDGET = 110_839_900                   # main at the old 80% line; exact derivation in D-142
-BUDGET_USB = 116_344_716               # main at the old 82% USB line; exact derivation in D-142
+BUDGET = 110_809_185                   # the old 80% line (D-142), measured over whole audio periods (D-201)
+BUDGET_USB = 116_344_716               # the old 82% USB line (D-142); whole periods read it at 117,991,179: the stricter kept (D-201)
 app = sys.argv[1] if len(sys.argv) > 1 else "hello"
 out = ROOT / "build" / app
 sounds = [ln.split("\t") for ln in subprocess.run([str(out / "app-host"), "--list-sounds"], capture_output=True,
