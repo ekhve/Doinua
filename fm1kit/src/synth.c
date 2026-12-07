@@ -1390,16 +1390,23 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             rv_sent = (uint8_t)(sent || rv_tail);
         }
         {
-            const int32_t *sd = kit__fx_side();     /* the panned tracks' (L - R) / 2 (API 58, D-190) */
-            for (j = 0; j < KIT_BLOCK; j++) {
-                int32_t s = (mix[j] >> 1) * gain >> 10;       /* headroom: two full voices before the clip */
-                if (st) {
-                    int32_t l = s, r = s;
-                    if (sd) { l = ((mix[j] + sd[j]) >> 1) * gain >> 10; r = ((mix[j] - sd[j]) >> 1) * gain >> 10; }
-                    out[2 * (b + j)] = (int16_t)(l > 32767 ? 32767 : l < -32768 ? -32768 : l);
-                    out[2 * (b + j) + 1] = (int16_t)(r > 32767 ? 32767 : r < -32768 ? -32768 : r);
-                } else
-                    out[b + j] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
+            const int32_t *sd = st ? kit__fx_side() : 0;    /* the panned tracks' (L - R) / 2 (API 58, D-190) */
+            int16_t *dst = out + (st ? 2 * b : b);
+            /* The output format and presence of a side channel are fixed for the block. */
+            if (!st) {
+                for (j = 0; j < KIT_BLOCK; j++)
+                    *dst++ = sat16((mix[j] >> 1) * gain >> 10);  /* headroom for two full voices */
+            } else if (sd) {
+                for (j = 0; j < KIT_BLOCK; j++) {
+                    *dst++ = sat16(((mix[j] + sd[j]) >> 1) * gain >> 10);
+                    *dst++ = sat16(((mix[j] - sd[j]) >> 1) * gain >> 10);
+                }
+            } else {
+                for (j = 0; j < KIT_BLOCK; j++) {
+                    int16_t sample = sat16((mix[j] >> 1) * gain >> 10);
+                    *dst++ = sample;
+                    *dst++ = sample;
+                }
             }
         }
     }
