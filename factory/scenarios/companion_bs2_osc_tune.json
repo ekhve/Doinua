@@ -1,0 +1,15 @@
+{
+  "scenario": "Bass Something 2 changes oscillator tuning on a held note",
+  "name": "companion, ST-46: change Init Bass Something 2 oscillator 1 from 8 to 4 feet and tune oscillator 2",
+  "app": "companion",
+  "ms": 6400,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+4,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2900:e0:+5,3300:C4@100,3900:e3:+1,4580:e4:+2,5370:C4^,5600:e0:+1,5850:e4:-3",
+  "checks": [
+    {"type": "pitch", "from": 3520, "to": 3800, "note": "C4"},
+    {"type": "pitch", "from": 4220, "to": 4470, "note": "C5"},
+    {"type": "pitch", "from": 4850, "to": 5250, "note": "D5"},
+    {"type": "screen", "at": 3100},
+    {"type": "screen", "at": 5150},
+    {"type": "screen", "at": 6050}
+  ]
+}

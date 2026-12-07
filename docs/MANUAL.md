@@ -596,6 +596,7 @@ to two semitones. Changing the mode releases the track's currently sounding note
 shared Felucca engines, FMini and VA. Bass Something 2 has one voice. Set its original glide dial on **VOICE**
 with **K2**. The editor displays milliseconds or seconds, and the preset determines when that glide applies.
 On **OSC MIX**, K1–K4 set the native levels of oscillator 1, oscillator 2, sub and noise.
+**OSC 1** and **OSC 2** each expose wave, octave range, semitone tuning and fine tuning in cents.
 OberVave's VOICE modes are POLY, DUAL, UNISON and MONO. K2 sets its native glide. K3 sets up to six voices
 in UNISON, and K4 sets detune for DUAL and UNISON. Play a new note to hear changed stacking or detune.
 On Juno-106, open **VOICE** and use **K2** to set glide. New polyphonic notes glide from the previous chord.

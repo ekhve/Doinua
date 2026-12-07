@@ -1832,6 +1832,14 @@ Feature: Native bass and VA Sound Edit (D-179)
     When I raise oscillator 1 with the note still held
     Then the sound returns at the same pitch
 
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Bass Something 2 changes oscillator tuning on a held note
+    Given Init Bass Something 2 selected and OSC 1 open
+    When I raise the footage from 8 feet to 4 feet with C4 held
+    Then the sound rises by an octave
+    When I raise tuning by two semitones
+    Then the sound reaches D5
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

@@ -225,6 +225,11 @@ int kit_track_bs2_glide_of(int track);
 int kit_track_bs2_glide(int track, int dial);
 int kit_bs2_glide_ms(int dial);
 /* Bass Something 2 oscillator 1, oscillator 2, sub and noise levels (0..127). */
+/* Bass Something 2 oscillator settings. Footage 0..3 corresponds to 16', 8', 4', 2'. */
+enum { KIT_BS2_SAW, KIT_BS2_SQUARE, KIT_BS2_SINE, KIT_BS2_TRIANGLE, KIT_BS2_PULSE, KIT_BS2_WAVE_COUNT };
+typedef struct { uint8_t wave, footage; int8_t semitones, cents; } kit_bs2_osc_t;
+int kit_track_bs2_osc_of(int track, int oscillator, kit_bs2_osc_t *osc);
+int kit_track_bs2_osc(int track, int oscillator, const kit_bs2_osc_t *osc);
 int kit_track_bs2_levels_of(int track, uint8_t levels[4]);
 int kit_track_bs2_levels(int track, const uint8_t levels[4]);
 /* Juno's native DCO portamento, using the kit's previous-chord pitch selection. */

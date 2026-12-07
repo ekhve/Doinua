@@ -7,7 +7,7 @@
 
 void kit__synth_init(void);
 void kit__synth_render_st(int16_t *out, int count);
-static const char *names[] = {"NATIVE 1", "NATIVE 2", "OSC", "FILTER", "F.ENV", "A.ENV", "VOICE", "LFO", "MOD", "OSC MIX"};
+static const char *names[] = {"NATIVE 1", "NATIVE 2", "OSC", "FILTER", "F.ENV", "A.ENV", "VOICE", "LFO", "MOD", "OSC MIX", "OSC 1", "OSC 2"};
 
 int main(void)
 {

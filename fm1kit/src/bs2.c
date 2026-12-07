@@ -80,6 +80,37 @@ int kit_bs2_glide_ms(int dial)
     return (int)(glide_time(dial7(dial)) * 1000.f + 0.5f);
 }
 
+int kit_track_bs2_osc_of(int t, int oscillator, kit_bs2_osc_t *osc)
+{
+    if (!kit__bs2_on(t) || !osc || (unsigned)oscillator >= 2) return 0;
+    const patch_t *p = &tracks[t].patch;
+    *osc = oscillator ? (kit_bs2_osc_t){p->wave2, p->range2, p->coarse2, p->fine2} :
+                        (kit_bs2_osc_t){p->wave1, p->range1, p->coarse1, p->fine1};
+    return 1;
+}
+
+int kit_track_bs2_osc(int t, int oscillator, const kit_bs2_osc_t *osc)
+{
+    if (!kit__bs2_on(t) || !osc || (unsigned)oscillator >= 2) return 0;
+    uint32_t lock = kit__lock();
+    bs2_track_t *state = &tracks[t];
+    patch_t *p = &state->patch;
+    int wave = bs2_clamp(osc->wave, 0, NWAVES - 1);
+    int range = bs2_clamp(osc->footage, 0, NRANGE - 1);
+    int coarse = bs2_clamp(osc->semitones, -12, 12);
+    int fine = bs2_clamp(osc->cents, -100, 100);
+    if (oscillator) {
+        p->wave2 = state->step.wave2 = wave;
+        p->range2 = range; p->coarse2 = coarse; p->fine2 = fine;
+    } else {
+        p->wave1 = state->step.wave = wave;
+        p->range1 = range; p->coarse1 = coarse; p->fine1 = fine;
+    }
+    state->remaining = 0;
+    kit__unlock(lock);
+    return 1;
+}
+
 int kit_track_bs2_levels_of(int t, uint8_t levels[4])
 {
     if (!kit__bs2_on(t) || !levels) return 0;

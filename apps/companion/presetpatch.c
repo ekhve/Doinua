@@ -3,7 +3,7 @@
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_TRACK_FX_BYTES = 7 };
 typedef struct {
-    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *native, *juno_glide, *bs2_levels;
+    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *native, *juno_glide, *bs2_levels, *bs2_osc;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
 
@@ -106,6 +106,14 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         if (p != end) {
             view->bs2_levels = preset_patch_take(&p, end, 4);
             if (!preset_patch_range(view->bs2_levels, 4, 127)) return 0;
+            if (p != end) {
+                view->bs2_osc = preset_patch_take(&p, end, 8);
+                if (!view->bs2_osc) return 0;
+                for (int i = 0; i < 8; i += 4) {
+                    const uint8_t *o = view->bs2_osc + i;
+                    if (o[0] >= KIT_BS2_WAVE_COUNT || o[1] > 3 || o[2] > 24 || o[3] > 200) return 0;
+                }
+            }
         }
     }
     if (engine == KIT_ENGINE_OBERVAVE && view->filter) {
@@ -168,6 +176,12 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         *p++ = glide;
         if (!kit_track_bs2_levels_of(t, p)) return 0;
         p += 4;
+        for (i = 0; i < 2; ++i) {
+            kit_bs2_osc_t osc;
+            if (!kit_track_bs2_osc_of(t, i, &osc)) return 0;
+            *p++ = osc.wave; *p++ = osc.footage;
+            *p++ = osc.semitones + 12; *p++ = osc.cents + 100;
+        }
     }
     if (engine == KIT_ENGINE_OBERVAVE) {
         kit_obv_voice_t voice;
@@ -208,6 +222,11 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
     if ((p = view.juno_glide)) kit_track_juno_glide(t, p[0] + 256 * p[1]);
     if (view.bs2_glide) kit_track_bs2_glide(t, *view.bs2_glide);
     if (view.bs2_levels) kit_track_bs2_levels(t, view.bs2_levels);
+    if ((p = view.bs2_osc))
+        for (int i = 0; i < 2; ++i, p += 4) {
+            const kit_bs2_osc_t osc = {p[0], p[1], (int)p[2] - 12, (int)p[3] - 100};
+            kit_track_bs2_osc(t, i, &osc);
+        }
     if ((p = view.obv_voice)) kit_track_obv_voice(t, &(kit_obv_voice_t){p[0], p[1], p[2], p[3]});
     if ((p = view.lfo)) kit_track_lfo(t, &(kit_sound_lfo_t){p[0], p[1], p[2], p[3]});
     if ((p = view.mod)) {
