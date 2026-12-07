@@ -1,0 +1,17 @@
+{
+  "scenario": "Holding GLO shows help for the screen",
+  "name": "companion, #95: GLO held on sound edit shows its help, and letting go goes back to sound edit; the same on FX",
+  "app": "companion",
+  "ms": 9500,
+  "keys": "900:e1:+2,1000:e6:+1,1230:e6:+21,3600:EDIT,3670:EDIT^,4300:GLO,5600:GLO^,6200:FX,6270:FX^,6800:GLO,8100:GLO^",
+  "checks": [
+    {"type": "screen", "at": 4100},
+    {"type": "screen", "at": 5300},
+    {"type": "screen", "at": 6000},
+    {"type": "screen", "at": 6600},
+    {"type": "screen", "at": 7800},
+    {"type": "screen", "at": 8500},
+    {"type": "same_screen", "a": 4100, "b": 6000},
+    {"type": "same_screen", "a": 6600, "b": 8500}
+  ]
+}

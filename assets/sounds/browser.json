@@ -261,6 +261,13 @@
    "preset": "Wobble Dub"
   },
   {
+   "group": "Bass",
+   "name": "Clean Punch",
+   "from": "Doinua",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Clean Punch"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
@@ -1470,6 +1477,20 @@
    "from": "Doinua",
    "engine": "Juno-106",
    "preset": "Init Juno"
+  },
+  {
+   "group": "Init",
+   "name": "Init Basic",
+   "from": "Doinua",
+   "engine": "Basic",
+   "preset": "Init Basic"
+  },
+  {
+   "group": "Init",
+   "name": "Init VA",
+   "from": "Doinua",
+   "engine": "VA",
+   "preset": "Init VA"
   },
   {
    "group": "Drums",

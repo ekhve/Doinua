@@ -308,9 +308,9 @@ Feature: The song page and the modes
   @D-038 @auto
   Scenario: Tapping GLO opens the song page, where the key, tempo and length change and nothing played does
     Given a C4 recorded on the chords track of the empty song
-    When GLO is tapped
+    When GLO is tapped twice (MIX, then the song page: D-182)
     Then the song page shows KEY, TEMPO, LENGTH and TIME on the four knobs, and the four tracks as played
-    When K1 is turned to D, K2 to 100 BPM and K3 to 2 bars, and GLO is tapped again
+    When K1 is turned to D, K2 to 100 BPM and K3 to 2 bars, and HOME is tapped
     Then the manual page is in D major: its first chord, D, lights D4 F#4 A4, and C4 is dark
     And the recorded C4 still plays when the 2-bar loop comes round
 
@@ -560,6 +560,13 @@ Feature: Track templates and voices
     When K1 turns track 1 to BASS on TRACKS
     Then the page asks first, and SAVE changes it
     And the C4 still plays as the loop comes round, and track 1's keys now play the bass
+
+  @D-188 @UC-04 @approved:owner @auto
+  Scenario: On TRACKS, a track with notes can be turned past the next template before SAVE
+    Given C4 recorded on track 1 (CHORDS) in a 1-bar loop
+    When K1 turns track 1 two clicks on TRACKS
+    Then the page asks for MELODY, not only BASS
+    And SAVE makes track 1 MELODY
 
   @D-046 @UC-03 @approved:owner @auto
   Scenario: The help hears every track's notes, whatever its template
@@ -1414,6 +1421,14 @@ Feature: FM-106's Juno-106 engine (ST-71b)
     Then it sounds below the mix's clip and ends after its release, and six notes on Synth Pad sound five voices
 
 Feature: The Sound Browser (ST-68)
+  @ST-46 @UC-07 @auto
+  Scenario: Factory preset labels use title case
+    Given the MELODY track on PLAY
+    When I choose a factory FMini sound in PRESETS
+    Then the Sound Browser shows its preset label in title case beneath the uppercase group
+    When I open Sound Edit
+    Then the header uses the same capitalization convention
+
   @D-087 @ST-68 @auto
   Scenario: PRESETS opens the sound list on the track's group, K1 jumps a group while it shows, and it closes 2 s after
     Given the CHORDS track on PLAY
@@ -1506,10 +1521,11 @@ Feature: FMini factory arpeggios (ST-77)
     Then the bands show the held note's energy
 
   @D-118 @ST-46 @auto
-  Scenario: Juno envelope edits appear on both pages
+  Scenario: Juno edits its shared ADSR on one ENV page
     Given a Juno-106 sound on the selected track
-    When I edit release on F.ENV
-    Then A.ENV shows the same release
+    When I edit release on ENV
+    And I leave the page with SELECT and return with ENV
+    Then ENV shows the edited release on the shared ADSR
 
   @D-118 @ST-46 @auto @gate:unit
   Scenario: Juno reports its shared native envelope
@@ -1603,6 +1619,13 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then IN LEVEL shows +24 dB, then -12 dB, and MONITOR shows on
     And a computer recording the FM-1 over USB hears what it plays, in stereo at 44.1 kHz
 
+  @ST-99 @UC-21 @D-143 @approved:owner @auto
+  Scenario: TAKE's knobs are the first two: K1 the input's level, K2 START
+    (The owner, testing on an FM-1, 2026-11-29: "it is strange that the knobs we use are 2 and 3".)
+    Given the sampler's TAKE page
+    When K1 is turned up and K2 is turned
+    Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
+
   @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
   Scenario: The take goes into SAMPLE, and CHOP cuts it as you choose
     Given the drums track, LFO tapped (TAKE), the input silent
@@ -1650,6 +1673,41 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then it stops at MAX with the hat's peak at 0 dBFS
     When K2 END turns down
     Then the hat is shorter, and once its take is gone END cannot go past what was kept
+
+  @ST-101 @UC-22 @approved:owner @auto
+  Scenario: A take shows its note, key and tempo, and fits the song
+    Given a piano C#3 8 cents sharp recorded on TAKE
+    Then TAKE shows NOTE C#3 and its cents
+    When it is on a key and K1 TUNE turns down on EDIT SOUND twice
+    Then it plays C#3, then C3
+    Given a chord loop in A minor at 95 BPM recorded on TAKE
+    Then TAKE shows KEY A minor and 95 BPM, and SELECT asks to make A minor the song's key
+    When FIT is speed and the take is put on a key
+    Then it plays at the song's 90 BPM, lower
+    When FIT is slices and each slice is put on keys
+    Then the FM-1 offers to write the first bar as notes at 90 BPM
+
+  @ST-100 @UC-22 @D-137 @approved:owner @auto
+  Scenario: ENV plays a pad on 16 levels, or as notes in the song's scale
+    Given a sung A3 on F4, the song in C minor, ENV pressed on the FX page
+    Then NOTES shows 16 LEVELS, and the white keys play it from 6 % to 100 %
+    When K2 is tune
+    Then F3 plays it 7 semitones down and G5 8 up
+    When K1 is KEY
+    Then C4 plays C4 with the A3 sample, the keys of C minor are lit and the Cs in full
+    When K1 is WHITES
+    Then the white keys play C minor from C4
+
+  @ST-100 @UC-22 @D-137 @approved:owner @auto
+  Scenario: ENV CHORDS plays the key's chords with a pad, as the CHORDS track's pads
+    Given the sung note's ENV, ENV pressed again, the song in C minor, progression i VI III VII
+    When C4 is played
+    Then it plays C minor with the sample
+    When C#4 is held and D4 is played
+    Then it plays the D chord with its 7th
+    When F5, G5 and F#5 are played
+    Then F5 plays the next chord, G5 the last one again, and F#5 keeps the colour
+    And with REC on, each note of the chords is recorded on the drums track with its pitch
 
 Feature: MASTER (the owner's first test on an FM-1, 2026-11-29: "Lowest volume is not 0, so it always sound")
 
@@ -1711,6 +1769,28 @@ Feature: INIT sound presets (D-150)
     When I choose Init Juno and open EDIT FILTER
     Then the Juno filter controls are available
 
+  @D-150 @UC-07 @auto
+  Scenario: Init VA sounds from the INIT group
+    Given the INIT group in the Sound Browser
+    When I choose Init VA and play C4
+    Then the VA starting patch is audible and in tune
+
+  @D-150 @ST-46 @UC-07 @auto
+  Scenario: Init VA opens the native filter
+    Given Init VA selected on MELODY
+    When I open Sound Edit
+    Then FILTER shows the VA cutoff, resonance, envelope amount and key tracking
+    When I lower cutoff while holding C4
+    Then the held note becomes quieter
+
+  @D-150 @ST-46 @UC-07 @auto
+  Scenario: Init VA has independent amplifier and filter envelopes
+    Given Init VA selected on MELODY
+    When I open F.ENV and adjust its attack
+    Then its attack changes on the filter envelope page
+    When I open A.ENV and reduce its sustain while holding C4
+    Then the held note becomes quieter
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto
@@ -1728,3 +1808,155 @@ Feature: User preset saving (D-119)
     Then the preset is saved to USER
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
+
+Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the owner 2026-12-05)
+
+  @D-182 @UC-23 @auto
+  Scenario: GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track
+    Given the song plays on the MELODY track's page
+    When GLO is tapped
+    Then MIX shows its TRACK view on MELODY
+    When GLO is tapped again
+    Then the song page shows
+    When GLO is tapped again
+    Then MIX shows
+    When HOME is tapped
+    Then the MELODY track's page shows
+
+  @D-182 @UC-23 @auto
+  Scenario: SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view
+    Given MIX on the TRACK view of BASS
+    When K2 turns up
+    Then BASS's reverb send goes up
+    When ALGORITHM turns to DRUMS and SCL is tapped
+    Then the VOLUMES view shows the four volumes on K1 to K4
+    When K4 turns down 6 clicks
+    Then the DRUMS volume shows -6 dB
+    When SCL is tapped
+    Then the CUSTOM view shows four boxes, each a track and a parameter
+
+  @D-182 @UC-23 @auto
+  Scenario: In CUSTOM, EDIT held with a knob chooses its parameter and ALGORITHM its track
+    Given MIX on the CUSTOM view
+    When EDIT is held and K1 turns one click
+    Then K1's box shows the next parameter
+    When ALGORITHM turns while EDIT is still held
+    Then K1's box shows the next track
+    When EDIT is released and K1 turns
+    Then that track's parameter changes
+
+  @D-183 @UC-23 @auto
+  Scenario: A track's volume moves 1 dB a click down to OFF and changes the notes already sounding
+    Given a long chord holding on CHORDS and MIX on the VOLUMES view
+    When K1 turns down 12 clicks
+    Then the chord already sounding plays about 12 dB quieter
+    And the CHORDS strip shows -12 and its level falling
+    When K1 turns down until OFF
+    Then CHORDS is silent
+
+  @D-184 @D-185 @UC-23 @auto
+  Scenario: The mute and solo keys switch on a tap, last only while held, and solo beats mute
+    Given the song plays with the mixer keys on MIX
+    When G3 is tapped
+    Then BASS is muted
+    When D4 is tapped
+    Then BASS plays alone, solo though muted
+    When D4 is tapped again
+    Then BASS is muted again and the others play
+    When F4 is held for a bar and released
+    Then the DRUMS play alone while it is held, and the mix is back as it was after
+
+  @D-185 @UC-23 @auto
+  Scenario: On the mixer keys only the eight mixer keys are lit, ON or DIM
+    Given MIX with the mixer keys and BASS muted
+    Then F3, A3 and B3 are ON, G3 is DIM, C4 to F4 are DIM
+    And the other 19 keys are dark
+
+  @D-182 @UC-23 @auto
+  Scenario: SELECT gives the keys to the picked track, and REC records what they play
+    Given MIX on the TRACK view of BASS
+    When SELECT turns to the play keys and REC records while A3 is played
+    Then the bass plays A3 as its own page plays it
+    And the recorded bass note plays when the loop comes round
+
+  @D-186 @UC-23 @auto
+  Scenario: The mix is kept with the song, and the mutes and solos are not
+    Given a song with MELODY at -9 dB, its delay up, K1 of CUSTOM on BASS DRIVE, and DRUMS muted
+    When the song is saved and loaded again
+    Then MELODY is at -9 dB with its delay, CUSTOM's K1 is BASS DRIVE
+    And no track is muted
+
+  @D-182 @UC-23 @auto
+  Scenario: GLO held on MIX shows its help with the eight mixer keys
+    Given MIX
+    When GLO is held
+    Then the mixer's help shows, with the eight mixer keys drawn
+
+  @D-183 @UC-23 @manual
+  Scenario: Volume, mute and solo changes ramp without a click on a real FM-1
+    Given the song plays on a real FM-1 with headphones
+    When a volume turns quickly, and the mute and solo keys are tapped
+    Then nothing clicks
+
+Feature: A new song (ST-105, D-189; approved by the owner 2026-12-06)
+
+  @D-189 @UC-04 @auto
+  Scenario: On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay
+    Given C4 recorded on CHORDS
+    When GLO is tapped twice, SCL steps to SYSTEM and SAVE is held
+    Then SYSTEM says the new song can be undone with SAVE held
+    And PLAY plays nothing, and C4 still plays CHORDS' sound
+
+  @D-189 @UC-04 @auto
+  Scenario: SAVE held again on SYSTEM brings the old song back
+    Given a new song started on SYSTEM
+    When SAVE is held again before SYSTEM is left
+    Then SYSTEM says the song is back, and PLAY plays the C4 again
+
+  @D-189 @UC-04 @auto
+  Scenario: A new song is kept once SYSTEM is left
+    Given a new song started on SYSTEM
+    When HOME is tapped and the FM-1 is switched off and on
+    Then PLAY plays nothing
+
+  @D-189 @UC-04 @auto
+  Scenario: Until SYSTEM is left, the song before the new one is the one kept
+    Given a new song started on SYSTEM, which still shows
+    When the FM-1 is switched off and on
+    Then PLAY plays the C4 of the song before it
+
+Feature: The mixer's PAN (ST-103, D-190, from the Mixer Lab v5; approved by the owner 2026-12-06)
+
+  @D-190 @UC-23 @auto
+  Scenario: K4 pans the picked track, and the strip shows where
+    Given MIX on the TRACK view with CHORDS picked, its reverb and delay at 0
+    When K4 turns to L50
+    Then CHORDS plays on the left only
+    When K4 turns to R20
+    Then the left plays at 0.6 of the right, and the strip shows R20
+
+  @D-190 @UC-23 @auto
+  Scenario: In CUSTOM, a knob can be given PAN
+    Given MIX on the CUSTOM view
+    When EDIT is held and K1 turns a click, and then K1 turns 10 clicks left
+    Then K1 is BASS's PAN, and BASS's strip shows L20
+
+  @D-190 @UC-23 @gate:cpu @auto
+  Scenario: Four panned tracks with their sends stay within the CPU budget
+    Given MIX open, and the four tracks panned with reverb and delay sends
+    When eight voices play in the four parts, recorded over USB
+    Then the CPU gate passes
+
+  @D-190 @UC-23 @auto
+  Scenario: The pans are kept with the song
+    Given CHORDS panned to L20 on MIX
+    When the FM-1 is switched off and on
+    Then MIX shows L20 on CHORDS and C4 plays louder on the left
+
+Feature: Clean Punch (ST-94)
+
+  @D-101 @ST-94 @auto
+  Scenario: Clean Punch plays low notes in tune and releases them
+    Given Clean Punch is selected in the Sound Browser's Bass group
+    When C3 is played, D3 overlaps it, and D3 is released
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms

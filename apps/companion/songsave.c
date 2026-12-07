@@ -10,10 +10,11 @@
  * to the bank, which writes it to flash once it has stayed the same for 3 s while the song is stopped and nothing is
  * held (bank.c). So a song is kept a few seconds after STOP; while it plays, it waits. */
 #define SG_VERSION 1
-enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP };
+enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX };
 static uint8_t sg_buf[KIT_BANK_MAX] KIT_BIG;
 static int sg_len, sg_over;
 static uint32_t sg_crc, sg_at;
+static int sg_notes_only;                      /* NEW SONG's undo: only the notes and the order are read */
 static int sg_loaded;                           /* the song came back at power-on (for the log and the tests) */
 
 static uint8_t *sg_p;
@@ -85,6 +86,12 @@ static int sg_build(void)                       /* the song into sg_buf; its len
     sg_raw(SG_DRFX, dr_kfx, (int)sizeof dr_kfx);   /* the kit's FX (ST-97) */
     sg_raw(SG_USB, &usb_set, (int)sizeof usb_set);   /* GLO USB AUDIO (ST-98) */
     sg_raw(SG_SMP, &sm, (int)sizeof sm);         /* the take and its slices, MY KIT's sample space (ST-99, R-451) */
+    sg_raw(SG_ENV, ev_t, (int)sizeof ev_t);      /* each drums track's ENV key and its note (ST-100, R-440) */
+    {
+        mix_rec_t m;
+        mix_record(&m);
+        sg_raw(SG_MIX, &m, (int)sizeof m);      /* MIX: volumes, sends, CUSTOM; no mutes or solos (ST-102, R-490) */
+    }
     return sg_over ? 0 : (int)(sg_p - sg_buf);
 }
 
@@ -109,6 +116,7 @@ static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from 
         int tag = p[0], len = p[1] | p[2] << 8;
         const uint8_t *d = p + 3, *q = d, *de = d + len;
         if (de > end) break;
+        if (sg_notes_only && tag != SG_SEQ && tag != SG_ORDER) goto next;
         if (tag == SG_SEQ && len >= 7 + KIT_NTRACKS) {
             int i = sg_rd8(&q), cnt[KIT_NTRACKS], tot = 0;
             kit_song_t *s;
@@ -152,15 +160,31 @@ static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from 
         else if (tag == SG_MANS) sg_copy(mans, (int)sizeof mans, d, len);
         else if (tag == SG_BASSES) sg_copy(basses, (int)sizeof basses, d, len);
         else if (tag == SG_MELS) sg_copy(mels, (int)sizeof mels, d, len);
-        else if (tag == SG_DRPADS) sg_copy(dr_pads, (int)sizeof dr_pads, d, len);
+        else if (tag == SG_DRPADS) {
+            int t, q;
+            sg_copy(dr_pads, (int)sizeof dr_pads, d, len);
+            for (t = 0; t < KIT_NTRACKS; t++)   /* fine (D-149) was padding in older songs */
+                for (q = 0; q < KIT_DRUM_PADS; q++) if (!dr_is_sample(&dr_pads[t][q]) || dr_pads[t][q].fine < -50 || dr_pads[t][q].fine > 50) dr_pads[t][q].fine = 0;
+        }
         else if (tag == SG_DRTRACKS) sg_copy(drt, (int)sizeof drt, d, len);
         else if (tag == SG_PAGES) sg_copy(pages, (int)sizeof pages, d, len);
         else if (tag == SG_ARPS) sg_copy(arps, (int)sizeof arps, d, len);
-        else if (tag == SG_MYKITS) sg_copy(dr_mykit, (int)sizeof dr_mykit, d, len);   /* MY KIT 1-3 (R-390) */
+        else if (tag == SG_MYKITS) {            /* MY KIT 1-3 (R-390) */
+            int m, q;
+            sg_copy(dr_mykit, (int)sizeof dr_mykit, d, len);
+            for (m = 0; m < DR_NMY; m++)
+                for (q = 0; q < KIT_DRUM_PADS; q++) if (!dr_is_sample(&dr_mykit[m].pads[q]) || dr_mykit[m].pads[q].fine < -50 || dr_mykit[m].pads[q].fine > 50) dr_mykit[m].pads[q].fine = 0;
+        }
         else if (tag == SG_DRMY) sg_copy(dr_my, (int)sizeof dr_my, d, len);
         else if (tag == SG_DRFX) sg_copy(dr_kfx, (int)sizeof dr_kfx, d, len);
         else if (tag == SG_USB) sg_copy(&usb_set, (int)sizeof usb_set, d, len);
         else if (tag == SG_SMP) sg_copy(&sm, (int)sizeof sm, d, len);
+        else if (tag == SG_ENV) sg_copy(ev_t, (int)sizeof ev_t, d, len);
+        else if (tag == SG_MIX && (len == (int)sizeof mix_loaded || len == MIX_REC_V1)) {   /* ST-102's, or with the pans */
+            for (t = 0; t < KIT_NTRACKS; t++) mix_loaded.pan[t] = 0;
+            { int i; for (i = 0; i < len; i++) ((uint8_t *)&mix_loaded)[i] = d[i]; }
+            mix_have_loaded = 1;
+        }
         else if (tag == SG_CHORDS && len == KIT_NTRACKS * 8 * (int)sizeof(int)) {
             int v[KIT_NTRACKS * 8];
             sg_copy(v, (int)sizeof v, d, len);
@@ -198,6 +222,8 @@ static void song_restore(void)
             kit_drum_fx(t, &dr_kfx[t].f);       /* the kit's FX as kept (ST-97) */
         }
     }
+    ev_restore();                               /* ENV's keys, for the notes recorded with it (ST-100) */
+    mix_restore();                              /* MIX as kept, after the sounds' own sends (R-490, R-491) */
     kit_usb_audio(usb_set.mon, usb_set.lvl);    /* GLO USB AUDIO as kept */
     update_key();
     sg_len = sg_build();
@@ -210,6 +236,7 @@ static void song_restore(void)
 static void song_keep(uint32_t now)
 {
     uint32_t c;
+    if (ns_undo) return;                        /* NEW SONG can still be undone: the song before it stays kept */
     if ((int32_t)(now - sg_at) < 500) return;
     sg_at = now;
     sg_len = sg_build();
@@ -218,4 +245,67 @@ static void song_keep(uint32_t now)
     if (c == sg_crc) return;
     sg_crc = c;
     kit_bank_save(sg_buf, sg_len);
+}
+
+/* NEW SONG (ST-105, D-189): on GLO SYSTEM, SAVE held clears the notes of every sequence and the song's order (R-502,
+ * R-503); the sounds, templates, tempo, key and MIX stay (R-504). The song before it stays in sg_buf, and in the bank,
+ * while SYSTEM shows: SAVE held again brings it back (R-505); leaving SYSTEM keeps the new one (R-506). */
+static int ns_held;                             /* SAVE went down on SYSTEM and has not acted yet */
+static uint32_t ns_at;
+
+static void ns_clear(void)                      /* every sequence's notes gone, nothing sounding, the undo steps too */
+{
+    int i, t;
+    kit_seq_stop();
+    bar = -1;
+    for (t = 0; t < KIT_NTRACKS; t++) kit_track_notes_off(t);
+    for (i = 0; i < KIT_NSEQS; i++)
+        for (t = 0; t < KIT_NTRACKS; t++) kit_song_clear(&seqs[i], t);
+    nundo = 0; nredo = 0; rec_snap = -1;        /* a track's undo must not bring back a note of the old song */
+}
+
+static void ns_new(void)
+{
+    uint32_t c;
+    sg_len = sg_build();
+    if (!sg_len) return;                        /* too big to keep: it could not come back, so it stays (D-085) */
+    c = sg_sum(sg_buf, sg_len);
+    if (c != sg_crc) { sg_crc = c; kit_bank_save(sg_buf, sg_len); }   /* the song as it is now is the one kept */
+    ns_clear();
+    sq_new_song();
+    cur_seq = 0;
+    update_key();
+    ns_undo = 1;
+    ns_msg_until = 0;
+    kit_log("companion: new song");
+}
+
+static void ns_back(void)
+{
+    ns_clear();
+    sg_notes_only = 1;
+    sg_parse(sg_buf, sg_len);
+    sg_notes_only = 0;
+    update_key();
+    ns_undo = 0;
+    ns_msg_until = kit_ms() + 2000;
+    kit_log("companion: new song undone");
+}
+
+static int ns_event(const kit_event_t *e)       /* SYSTEM's SAVE: down starts the hold; up ends it */
+{
+    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SAVE) { ns_held = 1; ns_at = kit_ms(); return 1; }
+    if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_SAVE) { ns_held = 0; return 1; }
+    return 0;
+}
+
+static void ns_frame(uint32_t now)
+{
+    if (ns_undo && !(song_page && song_sub == SUB_SYSTEM && !mix_open)) ns_undo = 0;   /* SYSTEM left: kept (R-506) */
+    if (ns_held && kit_btn_held(KIT_BTN_SAVE) && now - ns_at >= HOLD_MS) {
+        ns_held = 0;
+        if (ns_undo) ns_back(); else ns_new();
+        dirty = 1;
+    }
+    if (ns_msg_until && (int32_t)(now - ns_msg_until) >= 0) { ns_msg_until = 0; dirty = 1; }
 }

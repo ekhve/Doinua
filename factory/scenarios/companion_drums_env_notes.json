@@ -1,0 +1,88 @@
+{
+  "scenario": "ENV plays a pad on 16 levels, or as notes in the song's scale",
+  "name": "companion, ENV NOTES (ST-100, R-428, R-430..R-434): a sung A3 taken and put on F4 of MY KIT 1; F4 played, FX, ENV: NOTES, 16 LEVELS: F3 soft, G5 full; K2 tune: F3 7 semitones down (D3), G5 8 up (F4); the song in C minor; K1 KEY: C4 plays C4, C minor's keys lit, the Cs full; K1 WHITES: the white keys play C minor from C4",
+  "app": "companion",
+  "ms": 19000,
+  "input": {
+    "kind": "tone",
+    "note": "A3",
+    "ms": 600,
+    "gain": 1.0,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,3000:REC,3050:REC^,3300:LFO,3350:LFO^,3600:REC,3650:REC^,3800:F4@100,3900:F4^,4200:F4@100,4300:F4^,4600:HOME,4650:HOME^,5300:F4@100,5400:F4^,6200:FX,6250:FX^,6500:ENV,6550:ENV^,6800:F3@100,6900:F3^,7700:G5@100,7800:G5^,8600:ENV,8650:ENV^,8800:e5:+1,9000:ENV,9050:ENV^,9200:e3:+1,9400:F3@100,9500:F3^,10300:G5@100,10400:G5^,11200:e2:+2,11400:C4@100,12100:C4^,12300:e2:+1,12500:C4@100,12600:C4^,13300:E4@100,13400:E4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 6700
+    },
+    {
+      "type": "level_ratio",
+      "a": [
+        6820,
+        7200
+      ],
+      "b": [
+        7720,
+        8100
+      ],
+      "ratio": 15.9,
+      "tol": 0.1
+    },
+    {
+      "type": "pitch",
+      "from": 9420,
+      "to": 9800,
+      "note": "D3",
+      "cents": 25
+    },
+    {
+      "type": "pitch",
+      "from": 10320,
+      "to": 10700,
+      "note": "F4",
+      "cents": 25
+    },
+    {
+      "type": "screen",
+      "at": 11300
+    },
+    {
+      "type": "pitch",
+      "from": 11420,
+      "to": 11800,
+      "note": "C4",
+      "cents": 25
+    },
+    {
+      "type": "lights",
+      "from": 11420,
+      "to": 11800,
+      "keys": {
+        "C4": "on",
+        "C5": "on",
+        "D4": "half",
+        "D#4": "half",
+        "E4": "off"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 12400
+    },
+    {
+      "type": "pitch",
+      "from": 12520,
+      "to": 12900,
+      "note": "C4",
+      "cents": 25
+    },
+    {
+      "type": "pitch",
+      "from": 13320,
+      "to": 13700,
+      "note": "D#4",
+      "cents": 25
+    }
+  ]
+}

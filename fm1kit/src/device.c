@@ -132,7 +132,7 @@ extern void isr_timer5(void);
 #define OUT_SHIFT 7
 #define HALF_WORDS (HALF_FRAMES * 2u)
 static int32_t abuf[2u * HALF_WORDS];
-static int16_t mono[HALF_FRAMES];
+static int16_t st[2u * HALF_FRAMES];              /* L R, from the synth (API 58) */
 
 void fm1_alnk0_irq(void)
 {
@@ -142,18 +142,20 @@ void fm1_alnk0_irq(void)
         uint32_t half = fm1_audio_free_half(), i;
         int32_t *o = &abuf[half * HALF_WORDS];
         uac_render_start();                     /* USB audio (API 48): the computer's half of the exchange */
-        kit__synth_render(mono, (int)HALF_FRAMES);
-        for (i = 0; i < HALF_FRAMES; i++)
-            o[2u * i] = o[2u * i + 1u] = (int32_t)mono[i] * (1 << OUT_SHIFT);
+        kit__synth_render_st(st, (int)HALF_FRAMES);
+        for (i = 0; i < 2u * HALF_FRAMES; i++)
+            o[i] = (int32_t)st[i] * (1 << OUT_SHIFT);
         uac_tap(o, HALF_FRAMES);                /* the FM-1's output to the computer, before the input joins it */
         {   /* the computer's audio: as the input (API 49: a take, the meter), and heard at its level (0: not) */
             static int32_t inb[2u * HALF_FRAMES];
             static int16_t in16[HALF_FRAMES];
             uint32_t g = kit__usb_in_gain();
+            int32_t lv = (int32_t)kit__usb_in_level();   /* IN LEVEL on what the take and the meter get, as the lab (#98) */
             for (i = 0; i < 2u * HALF_FRAMES; i++) inb[i] = 0;
             uac_play(inb, HALF_FRAMES, 4096u);  /* as sent: 16-bit x 256 */
             for (i = 0; i < HALF_FRAMES; i++) {
-                in16[i] = (int16_t)((inb[2u * i] + inb[2u * i + 1u]) >> 9);
+                {   int32_t v = (((inb[2u * i] + inb[2u * i + 1u]) >> 9) * lv) >> 12;   /* 32-bit: 32767 x 64917 < 2^31 */
+                    in16[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
                 if (g) { o[2u * i] += (int32_t)(((inb[2u * i] >> 4) * (int32_t)g) >> 8); o[2u * i + 1u] += (int32_t)(((inb[2u * i + 1u] >> 4) * (int32_t)g) >> 8); }
             }
             kit__audio_input(in16, (int)HALF_FRAMES);

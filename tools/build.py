@@ -25,6 +25,10 @@ KIT = ROOT / "fm1kit"
 BSP = ROOT / "third_party" / "felucca-bsp"
 PRODUCT = "FM-1_1301"                     # the identity the installer sees (device.c FM1KIT_PRODUCT)
 CFLAGS = ["-Os", "-ffunction-sections", "-fno-builtin", "-Wall", "-Wno-unused-function"]
+# The firmware's own code (never the loader: factory/loader.sha256) without the compiler's interprocedural register
+# allocation (D-193): JieLi clang 4.0.1 has it on, and in smp.c it kept a value in r3 across kit_smp_write, which
+# fl_write uses as scratch, so a take ran its ring past its end and the FM-1 reset (#96).
+APP_CFLAGS = CFLAGS + ["-mllvm", "-enable-ipra=false"]
 # The Juno and BS2 engines compute in single-precision float on the AC79 FPU.
 # (-mcpu=r3 -mfprev1, the SDK's flags; without them clang emits soft-float calls this link has no library for).
 # The FPU is used on the audio path alone, so no other code's float state can be disturbed.
@@ -103,10 +107,12 @@ def build_app(app, out, gen, tc, defines=()):
         objs.append(o)
     for src in [KIT / "src" / "device.c"] + [KIT / "src" / f for f in PORTABLE] + [ROOT / "apps" / app / "app.c"]:
         o = obj / (src.stem + ".o")
-        cc(tc, *CFLAGS, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *inc, "-c", src, "-o", o)
+        cc(tc, *APP_CFLAGS, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *inc, "-c", src, "-o", o)
         objs.append(o)
     elf = out / f"{app}.elf"
-    run(tc / "pi32v2" / "bin" / "ld", "-T", KIT / "app.ld", *objs, "-o", elf)
+    # --gc-sections (D-145, the owner 2026-12-04): kit functions an app never calls are left out, as in the loader;
+    # _start (crt0) is the root, and the vectors and interrupt code are reached from it
+    run(tc / "pi32v2" / "bin" / "ld", "--gc-sections", "-e", "_start", "-T", KIT / "app.ld", *objs, "-o", elf)
     for sec, name in ((".text", "text.bin"), (".data", "data.bin"), (".ram_text", "rt.bin")):
         run(tc / "common" / "bin" / "objcopy", "-O", "binary", "-j", sec, elf, obj / name)
     syms = run(tc / "common" / "bin" / "objdump", "-t", elf)

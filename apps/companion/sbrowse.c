@@ -180,7 +180,8 @@ static void sb_frame(uint32_t now)
 {
     int k;
     if (!sb_open) return;
-    if (mode != MODE_PRODUCER || picker || help || song_page || is_drums()) { sb_open = 0; dirty = 1; return; }
+    if (help) { sb_at = now; return; }          /* kept under GLO's help, its time again from the end (#95) */
+    if (mode != MODE_PRODUCER || picker || song_page || is_drums()) { sb_open = 0; dirty = 1; return; }
     for (k = 0; k < KIT_NKEYS; k++) if (kit_key_held(k)) { sb_at = now; break; }   /* a key held keeps it open */
     if ((int32_t)(now - sb_at) >= (int32_t)SB_OPEN_MS) { sb_open = 0; dirty = 1; }
 }
@@ -191,6 +192,49 @@ static void sb_fit(char *d, const char *s, int w, int font)   /* s, cut to w pix
     while (s[n] && n < 31) { d[n] = s[n]; n++; }
     d[n] = 0;
     while (n > 1 && kit_text_width(d, font) > w) d[--n] = 0;
+}
+
+static int sb_name_word(char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+}
+
+static void sb_factory_name(char *d, const char *s)
+{
+    static const char *const acronyms[] = {
+        "8BIT", "ARP", "CZ", "EP", "FM", "FX", "II", "III", "LD", "LFO", "MIDI", "NES", "PD", "PWM", "SEQ", "VA"
+    };
+    int n = 0, start = 0;
+    while (n < 31 && s[n]) { d[n] = s[n]; ++n; }
+    d[n] = 0;
+    while (d[start]) {
+        char next;
+        int i, end, acronym = 0;
+        if (!sb_name_word(d[start])) {
+            ++start;
+            continue;
+        }
+        for (end = start; sb_name_word(d[end]); ++end)
+            if (d[end] >= 'a' && d[end] <= 'z') d[end] -= 'a' - 'A';
+        next = d[end];
+        d[end] = 0;
+        for (i = 0; i < (int)(sizeof acronyms / sizeof acronyms[0]); ++i)
+            if (sb_eq(d + start, acronyms[i])) {
+                acronym = 1;
+                break;
+            }
+        d[end] = next;
+        if (!acronym)
+            for (i = start + 1; i < end; ++i)
+                if (d[i] >= 'A' && d[i] <= 'Z') d[i] += 'a' - 'A';
+        start = end;
+    }
+}
+
+static void sb_fit_factory(char *d, const char *s, int w, int font)
+{
+    sb_factory_name(d, s);
+    sb_fit(d, d, w, font);
 }
 
 #define SB_BG KIT_RGB(14, 18, 26)
@@ -239,7 +283,7 @@ static void sb_draw(void)                       /* the lab's list, over the page
             for (i = 0; i < item.name_len; ++i) name[i] = (char)item.name[i];
             name[i] = 0;
             sb_fit(s, name, 136, KIT_FONT_TINY);
-        } else sb_fit(s, SB_ALL[rows[first + r]].name, 136, KIT_FONT_TINY);
+        } else sb_fit_factory(s, SB_ALL[rows[first + r]].name, 136, KIT_FONT_TINY);
         ch_text(89, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? KIT_WHITE : FG);
     }
     for (k = 0; k < 3; k++) {                   /* more above, more below */

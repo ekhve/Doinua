@@ -1,0 +1,20 @@
+{
+  "scenario": "A take shows its note, key and tempo, and fits the song",
+  "name": "companion, ST-101, D-147: a two-bar C F G C loop at 95 BPM (the owner's test: it read as NOTE C2) shows its key, KEY C major: a take is one note only when that note holds through most of it",
+  "app": "companion",
+  "ms": 8200,
+  "input": {
+    "kind": "loop",
+    "bpm": 95,
+    "bars": 2,
+    "chords": [[60, 64, 67, 48], [60, 65, 69, 53], [59, 62, 67, 55], [60, 64, 67, 48]],
+    "at": 1600
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,6800:REC,6850:REC^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 8000
+    }
+  ]
+}

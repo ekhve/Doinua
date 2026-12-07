@@ -1,0 +1,17 @@
+{
+  "scenario": "Every screen has its own help: the ARP, the REC layer, the sequencer, the kit",
+  "name": "companion: GLO held shows the sampler's TAKE and CHOP help (note, key and tempo; SELECT for the song key; slices) and ENV's NOTES and CHORDS help",
+  "app": "companion",
+  "ms": 7000,
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:GLO,2300:GLO^,2600:LFO,2650:LFO^,2800:GLO,3600:GLO^,3800:HOME,3850:HOME^,4000:ENV,4050:ENV^,4300:GLO,5100:GLO^,5400:ENV,5450:ENV^,5700:GLO,6500:GLO^",
+  "checks": [
+    { "type": "screen", "at": 2200 },
+    { "type": "screen", "at": 3500 },
+    { "type": "screen", "at": 5000 },
+    { "type": "screen", "at": 6400 },
+    {"type": "same_screen", "a": 1400, "b": 2570},
+    {"type": "same_screen", "a": 2800, "b": 3770},
+    {"type": "same_screen", "a": 4200, "b": 5370},
+    {"type": "same_screen", "a": 5600, "b": 6800}
+  ]
+}

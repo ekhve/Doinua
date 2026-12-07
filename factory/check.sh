@@ -26,6 +26,7 @@ for t in "$ROOT"/factory/unit/test_*.c; do
     cc -Wall -Wextra -O1 -I"$ROOT/fm1kit/include" -I"$ROOT/fm1kit/src" -I"$ROOT/build/gen" -I"$ROOT/third_party/felucca-engines/src" "$t" "$ROOT/fm1kit/src/$m.c" $x -lm -o "$ROOT/work/unit/$n"
     "$ROOT/work/unit/$n"
 done
+for t in "$ROOT"/factory/unit/test_*.sh; do sh "$t"; done
 echo "== music oracle (C port vs Sketchpad)"
 python3 "$ROOT/factory/oracle/check.py"
 echo "== safety"
@@ -34,7 +35,7 @@ echo "== usb midi (out and in, emulated USB cable)"
 for a in $APPS; do python3 "$ROOT/factory/usb_midi.py" "$a"; done
 echo "== usb audio (the FM-1 recorded over USB, emulated)"
 for a in $APPS; do python3 "$ROOT/factory/usb_audio.py" "$a"; done
-echo "== cpu (every sound, 8 voices, cycle-modelled)"
-for a in $APPS; do python3 "$ROOT/factory/cpu.py" "$a"; done
 echo "== scenarios (host simulator and emulated firmware)"
 python3 "$ROOT/factory/run.py" --no-build
+echo "== cpu (every sound, 8 voices, cycle-modelled)"
+for a in $APPS; do python3 "$ROOT/factory/cpu.py" "$a"; done

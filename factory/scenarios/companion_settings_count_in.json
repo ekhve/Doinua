@@ -3,7 +3,7 @@
   "name": "companion: REC arms a stopped track; PLAY counts in and records C4",
   "app": "companion",
   "ms": 7200,
-  "keys": "900:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1150:SCL^,1165:SCL,1180:SCL^,1200:e4:+1,1230:e2:-2,1300:GLO,1350:GLO^,1380:REC,1410:REC^,1480:PLAY,1520:PLAY^,4180:C4@100,4400:C4^,4500:REC,4550:REC^",
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1150:SCL^,1165:SCL,1180:SCL^,1200:e4:+1,1230:e2:-2,1300:HOME,1350:HOME^,1380:REC,1410:REC^,1480:PLAY,1520:PLAY^,4180:C4@100,4400:C4^,4500:REC,4550:REC^",
   "note": "Playback click is off. REC alone is silent; PLAY starts the count-in at 1480.",
   "checks": [
     {

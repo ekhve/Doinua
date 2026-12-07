@@ -199,6 +199,21 @@ static uint32_t hz_q16(uint32_t hz, uint32_t f)  /* hz * f (Q16), as Hz */
 {
     return (hz * (f >> 4)) >> 12;
 }
+/* ENV (API 52, D-137): a note of one pad at any pitch: the next drum_start* plays dr_pitch (Q16) times higher */
+static uint32_t dr_pitch = 65536u;
+static uint32_t cents_q16(int c)                /* 2^(c/1200), Q16; -4800..4800 cents (32-bit only) */
+{
+    int oct, s, f;
+    uint32_t a, b, r;
+    if (c < -4800) c = -4800;
+    if (c > 4800) c = 4800;
+    oct = c >= 0 ? c / 1200 : -((-c + 1199) / 1200);
+    c -= oct * 1200;                            /* 0..1199 */
+    s = c / 100; f = c % 100;
+    a = SEMI[s + 12]; b = SEMI[s + 13];
+    r = a + (b - a) * (uint32_t)f / 100u;
+    return oct >= 0 ? r << oct : r >> -oct;
+}
 
 int kit_drum_note(int kit, int pad, int tune)   /* the MIDI note a pitched sound (kick, tom, bell) sounds, or -1 */
 {
@@ -302,7 +317,7 @@ static void drum_start_common(dvoice_t *d, uint32_t len, int tune, int decay, in
     if (tune > 12) tune = 12;
     d->afrac = 0;
     d->gain = (uint16_t)(gain < 1 ? 1 : gain > 65535 ? 65535 : gain);
-    d->pinc = SEMI[tune + 12] >> 1;             /* 22 050 Hz at 44 100: half a sample a sample */
+    d->pinc = hz_q16(SEMI[tune + 12], dr_pitch) >> 1;   /* 22 050 Hz at 44 100: half a sample a sample; ENV's pitch */
     d->penv = 32767;
     d->pdec = decay < 64 ? decay_mul(len * 1000u / 22050u * (uint32_t)decay / 64u) : 65535;
     d->tenv = d->nenv = d->menv = 0;
@@ -366,7 +381,7 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
         d->slot = p.slot;
         return;
     }
-    tf = hz_q16(tf, SEMI[tune + 12]);           /* (a Q16 x Q16 product, as Q16) */
+    tf = hz_q16(hz_q16(tf, SEMI[tune + 12]), dr_pitch);   /* (a Q16 x Q16 product, as Q16); ENV's pitch */
     d->wave = r->wave;
     d->ratio2 = r->ratio2;
     d->tinc = inc_hz(hz_q16(hz_q16(r->f0, tf), take));

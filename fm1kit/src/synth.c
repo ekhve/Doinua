@@ -44,9 +44,10 @@ static uint32_t ages;
 static int32_t attack_step[KIT_NINSTS];
 static volatile int tr_engine[KIT_NTRACKS] = { KIT_ENGINE_BASIC, KIT_ENGINE_BASIC, KIT_ENGINE_BASIC, KIT_ENGINE_DRUMS };
 static volatile int tr_preset[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST_PIANO, 0 };
+static uint8_t tr_inst[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST_PIANO, 0 };
 
 /* the drum kits: drums.c (API 23, D-053); each drums track's pads: which kit's sound, tuned, its decay (x/64) */
-static struct { int8_t kit, src, tune; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_DRUM_PADS];
+static struct { int8_t kit, src, tune, fine; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_DRUM_PADS];   /* fine: API 56 */
 static struct { uint8_t level, vel, group, reverb, ps, cs, ds; uint16_t att, hold, dec; } tr_shape[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 45, 47 */
 /* the kit's effects (API 47, D-129): each drums track's PUNCH and COLOR, their inputs, their state */
 static kit_drum_fx_t dfx[KIT_NTRACKS];
@@ -56,6 +57,8 @@ static struct { int32_t env, gain, tlp, llp; } dfs[KIT_NTRACKS];
 
 /* a track's FX (API 23, D-055): its Basic and drum voices go through it (the drum lab's Punch, MPC, Lofi, Tape) */
 static volatile uint8_t tr_fx[KIT_NTRACKS];
+static uint8_t tr_env_pad[KIT_NTRACKS];        /* API 52: each drums track's ENV pad, and the note it sounds (cents) */
+static int16_t tr_env_root[KIT_NTRACKS] = { 6000, 6000, 6000, 6000 };
 static int32_t fxbuf[KIT_NTRACKS][KIT_BLOCK];
 static struct { int32_t env, gain, lp, hp; uint32_t crackle; uint16_t tail; } fxs[KIT_NTRACKS];
 static int16_t SOFT[257];                       /* tanh-like soft clip over -2..2 (Q15 in, Q15 out), made at init */
@@ -94,7 +97,7 @@ static void pads_init(void)
     int t, p;
     for (t = 0; t < KIT_NTRACKS; t++)
         for (p = 0; p < KIT_DRUM_PADS; p++) {
-            tr_pad[t][p].kit = -1; tr_pad[t][p].src = (int8_t)p; tr_pad[t][p].tune = 0; tr_pad[t][p].decay = 64;
+            tr_pad[t][p].kit = -1; tr_pad[t][p].src = (int8_t)p; tr_pad[t][p].tune = 0; tr_pad[t][p].fine = 0; tr_pad[t][p].decay = 64;
             tr_shape[t][p].level = 8; tr_shape[t][p].vel = 10; tr_shape[t][p].att = 0; tr_shape[t][p].hold = KIT_DRUM_HOLD_FULL;
             tr_shape[t][p].dec = 80; tr_shape[t][p].group = (uint8_t)(drum_is_hat(p) ? 1 : 0); tr_shape[t][p].reverb = 0;
             tr_shape[t][p].ps = 10; tr_shape[t][p].cs = 10; tr_shape[t][p].ds = 0;
@@ -168,6 +171,12 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
         }
     rv_gen++;                                   /* a voice started while the tables were made stops too */
 }
+void kit_drum_env(int t, int pad, int root_cents)
+{
+    if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
+    tr_env_pad[t] = (uint8_t)pad;
+    tr_env_root[t] = (int16_t)(root_cents < 0 ? 0 : root_cents > 12700 ? 12700 : root_cents);
+}
 void kit_drum_pad_trim(int t, int pad, int rev, int gain)
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
@@ -182,6 +191,12 @@ void kit_drum_pad_set(int t, int pad, int kit, int src, int tune, int decay)
     tr_pad[t][pad].src = (int8_t)(src < 0 || src >= KIT_DRUM_PADS ? pad : src);
     tr_pad[t][pad].tune = (int8_t)(tune < -12 ? -12 : tune > 12 ? 12 : tune);
     tr_pad[t][pad].decay = (uint8_t)(decay < 16 ? 16 : decay > 255 ? 255 : decay);
+}
+void kit_drum_pad_fine(int t, int pad, int cents)   /* API 56 (D-149) */
+{
+    if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
+    if (!tr_pads_init) pads_init();
+    tr_pad[t][pad].fine = (int8_t)(cents < -50 ? -50 : cents > 50 ? 50 : cents);
 }
 int kit_drum_pad_of(int note)                   /* F3..G5 the 27 pads; General MIDI's drums; else by pitch class */
 {
@@ -208,10 +223,12 @@ int kit_preset_count(int e)
 }
 int kit_init_preset(int e)
 {
-    return e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO ? KIT__INIT_PRESET : -1;
+    return e == KIT_ENGINE_BASIC || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA
+        ? KIT__INIT_PRESET : -1;
 }
 const char *kit_preset_name(int e, int p)
 {
+    if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) return "Init Basic";
     return e == KIT_ENGINE_BASIC ? kit_instrument_name(p) : e == KIT_ENGINE_DRUMS ? kit_drum_kit_name(p)
          : kit__eng_preset_name(eng_of(e), p);
 }
@@ -281,7 +298,13 @@ static void track_sound(int t, int e, int p, int shared_fx)
         tr_vmode[t] = (uint8_t)(kit__eng_preset_mono(eng_of(e), p) ? KIT_VMODE_MONO : KIT_VMODE_POLY);
     tr_engine[t] = e;
     tr_preset[t] = p;
+    if (e == KIT_ENGINE_BASIC)
+        tr_inst[t] = p == KIT__INIT_PRESET ? KIT_INST_SINE : (uint8_t)p;
     kit__unlock(k);
+    if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) {
+        kit_track_voice(t, KIT_VMODE_POLY, 0, KIT_SLIDE_ALWAYS);
+        kit_track_bend_range(t, 2);
+    }
     sound_fx(t, shared_fx);
 }
 void kit_track_sound(int t, int e, int p) { track_sound(t, e, p, 1); }
@@ -875,6 +898,8 @@ void kit_track_note_on(int t, int note, int vel)
     voice_t *v = 0;
     uint32_t k;
     int i;
+    int env = (vel & KIT_VEL_ENV) != 0;             /* API 52: an ENV note: the track's ENV pad at this pitch */
+    vel &= 127;
     if (!okt(t) || note < 0 || note > 127)
         return;
     if (!tr_level[t]) return;                        /* API 26: the fader down, nothing starts */
@@ -940,17 +965,19 @@ void kit_track_note_on(int t, int note, int vel)
     v->age = ++ages;
     v->noise = 0x9E3779B9u ^ ages;
     if (tr_engine[t] == KIT_ENGINE_DRUMS) {      /* the pad's sound: the track's kit, or the one put on it */
-        int pad = kit_drum_pad_of(note), kit, vi = (int)(v - vs);
+        int pad = env ? tr_env_pad[t] : kit_drum_pad_of(note), kit, vi = (int)(v - vs);
         if (!tr_pads_init) pads_init();
+        dr_pitch = env ? cents_q16(note * 100 - tr_env_root[t]) : tr_pad[t][pad].fine ? cents_q16(tr_pad[t][pad].fine) : 65536u;
         kit = tr_pad[t][pad].kit < 0 ? tr_preset[t] : tr_pad[t][pad].kit;
         drum_start(vi, kit, tr_pad[t][pad].src, tr_pad[t][pad].tune, tr_pad[t][pad].decay);
         if (tr_smp[t][pad].len && tr_smp[t][pad].rev && tr_smp[t][pad].rn)   /* a slice on this key, backwards (API 51) */
             drum_start_rev(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, tr_smp[t][pad].roff, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
         else if (tr_smp[t][pad].len)            /* a slice on this key (API 49) */
             drum_start_adpcm(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, &tr_smp[t][pad].st, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
+        dr_pitch = 65536u;
         {   /* the pad's shape (API 45): its level and velocity, its envelope, its group, its reverb send */
-            int g = tr_shape[t][pad].group;
-            drum_shape(vi, tr_shape[t][pad].level, tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
+            int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */
+            drum_shape(vi, tr_shape[t][pad].level, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
                        tr_shape[t][pad].ps, tr_shape[t][pad].cs, tr_shape[t][pad].ds);
             if (g)                                  /* a mute group: the others of it stop, in 5 ms */
                 for (i = 0; i < KIT_NVOICES; i++)
@@ -961,7 +988,7 @@ void kit_track_note_on(int t, int note, int vel)
         v->stage = 2;
     } else {
         v->drum = 0;
-        v->inst = (uint8_t)tr_preset[t];
+        v->inst = tr_inst[t];
         v->inc = KIT_NOTE_INC[note];
         v->curq = (from >= 0 ? from : note) << 12;     /* API 27: it glides from there */
         v->gstep = from >= 0 ? gstep_of((note << 12) - v->curq, tr_glide[t]) : 0;
@@ -1238,7 +1265,7 @@ static int dfx_color_on(int t) { return dfx[t].tape || dfx[t].lofi || dfx[t].dri
 
 /* MASTER's bottom 3 % is silence (D-139): on an FM-1 the knob turned fully down does not read 0, and the sound went on */
 #define KIT_POT_SILENT 31
-KIT_HOT void kit__synth_render(int16_t *out, int n)
+KIT_HOT static void synth_render(int16_t *out, int n, int st)
 {
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK];
     uint8_t routed[KIT_NTRACKS], sends[KIT_NTRACKS], punch[KIT_NTRACKS], color[KIT_NTRACKS];
@@ -1343,7 +1370,13 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
         {
             const int32_t *rs = rev_in;
             int sent = 0;
-            for (j = 0; j < KIT_BLOCK && !sent; j++) sent = rs[j] != 0;
+            /* Check groups of four in the 32-sample block to keep the empty-send scan cheap. */
+            for (j = 0; j < KIT_BLOCK; j += 4) {
+                if (rs[j] | rs[j + 1] | rs[j + 2] | rs[j + 3]) {
+                    sent = 1;
+                    break;
+                }
+            }
             if (sent && !rv_sent && !rv_level) rv_clear();     /* from silence, not an old tail */
             if (sent || (rv_sent && rv_tail)) {
                 rv_block(mix, rs);
@@ -1353,9 +1386,20 @@ KIT_HOT void kit__synth_render(int16_t *out, int n)
             else if (rv_level) rv_block(mix, 0);
             rv_sent = (uint8_t)(sent || rv_tail);
         }
-        for (j = 0; j < KIT_BLOCK; j++) {
-            int32_t s = (mix[j] >> 1) * gain >> 10;       /* headroom: two full voices before the clip */
-            out[b + j] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
+        {
+            const int32_t *sd = kit__fx_side();     /* the panned tracks' (L - R) / 2 (API 58, D-190) */
+            for (j = 0; j < KIT_BLOCK; j++) {
+                int32_t s = (mix[j] >> 1) * gain >> 10;       /* headroom: two full voices before the clip */
+                if (st) {
+                    int32_t l = s, r = s;
+                    if (sd) { l = ((mix[j] + sd[j]) >> 1) * gain >> 10; r = ((mix[j] - sd[j]) >> 1) * gain >> 10; }
+                    out[2 * (b + j)] = (int16_t)(l > 32767 ? 32767 : l < -32768 ? -32768 : l);
+                    out[2 * (b + j) + 1] = (int16_t)(r > 32767 ? 32767 : r < -32768 ? -32768 : r);
+                } else
+                    out[b + j] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
+            }
         }
     }
 }
+void kit__synth_render(int16_t *out, int n) { synth_render(out, n, 0); }
+void kit__synth_render_st(int16_t *out, int n) { synth_render(out, n, 1); }
