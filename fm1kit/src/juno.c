@@ -175,9 +175,18 @@ void kit__juno_note_on(int t, int note, int vel)
     if (!kit__juno_on(t) || note < 0 || note > 127) return;
     fm106_key_on(&jn[t], (uint32_t)note, (uint32_t)(vel < 1 ? 1 : vel));
 }
-int kit_track_juno_mono(int t)
+int kit_track_juno_mode_of(int t)
 {
-    return kit__juno_on(t) && jn[t].voice_mode == FM106_MODE_MONO;
+    return kit__juno_on(t) ? jn[t].voice_mode : -1;
+}
+
+int kit_track_juno_mode(int t, int mode)
+{
+    if (!kit__juno_on(t) || (unsigned)mode >= KIT_JUNO_NMODES) return 0;
+    uint32_t lock = kit__lock();
+    fm106_set_voice_mode(&jn[t], (uint8_t)mode);
+    kit__unlock(lock);
+    return 1;
 }
 
 int kit_track_juno_glide(int t, int ms)

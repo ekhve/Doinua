@@ -3,13 +3,14 @@
   "name": "companion, ST-46: editable glide on Init Juno",
   "app": "companion",
   "ms": 12200,
-  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+1,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2900:e0:+2,3300:C4@100,3750:C4^,4100:G4@100,4700:G4^,5000:e3:+17,5150:C4@100,5630:C4^,5900:G4@100,8200:G4^,8600:SAVE,8670:SAVE^,8920:e0:+1,9100:SAVE,9170:SAVE^,9550:SAVE,9620:SAVE^",
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+1,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2900:e0:+2,3300:C4@100,3750:C4^,4100:G4@100,4700:G4^,5000:e3:+17,5150:C4@100,5630:C4^,5900:G4@100,8200:G4^,8320:e2:+1,8600:SAVE,8670:SAVE^,8920:e0:+1,9100:SAVE,9170:SAVE^,9550:SAVE,9620:SAVE^",
   "checks": [
     {"type": "pitch", "from": 4280, "to": 4440, "note": "G4"},
     {"type": "pitch", "from": 6350, "to": 6460, "note": "F#4", "cents": 28},
     {"type": "pitch", "from": 7900, "to": 8100, "note": "G4"},
     {"type": "screen", "at": 3100},
-    {"type": "screen", "at": 5400}
+    {"type": "screen", "at": 5400},
+    {"type": "screen", "at": 8460}
   ],
   "reboot": {
     "ms": 6500,

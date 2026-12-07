@@ -3,7 +3,7 @@
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_TRACK_FX_BYTES = 7 };
 typedef struct {
-    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *native, *juno_glide, *bs2_levels, *bs2_osc;
+    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *native, *juno_glide, *juno_mode, *bs2_levels, *bs2_osc;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
 
@@ -130,6 +130,10 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
     if (engine == KIT_ENGINE_JUNO && p != end) {
         view->juno_glide = preset_patch_take(&p, end, 2);
         if (!view->juno_glide || view->juno_glide[0] + 256 * view->juno_glide[1] > 2000) return 0;
+        if (p != end) {
+            view->juno_mode = preset_patch_take(&p, end, 1);
+            if (!preset_patch_range(view->juno_mode, 1, KIT_JUNO_POLY_II)) return 0;
+        }
     }
     return p == end;
 }
@@ -198,6 +202,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
     if (engine == KIT_ENGINE_JUNO) {
         unsigned glide = kit_track_glide_ms(t);
         *p++ = (uint8_t)glide; *p++ = (uint8_t)(glide >> 8);
+        *p++ = kit_track_juno_mode_of(t);
     }
     item->data_len = p - item->data;
     return preset_patch_open(item, &check);
@@ -220,6 +225,7 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
         kit_track_bend_range(t, p[3]);
     }
     if ((p = view.juno_glide)) kit_track_juno_glide(t, p[0] + 256 * p[1]);
+    if (view.juno_mode) kit_track_juno_mode(t, *view.juno_mode);
     if (view.bs2_glide) kit_track_bs2_glide(t, *view.bs2_glide);
     if (view.bs2_levels) kit_track_bs2_levels(t, view.bs2_levels);
     if ((p = view.bs2_osc))

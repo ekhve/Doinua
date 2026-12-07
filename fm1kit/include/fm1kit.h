@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 59
+#define FM1KIT_API 60
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -232,8 +232,10 @@ int kit_track_bs2_osc_of(int track, int oscillator, kit_bs2_osc_t *osc);
 int kit_track_bs2_osc(int track, int oscillator, const kit_bs2_osc_t *osc);
 int kit_track_bs2_levels_of(int track, uint8_t levels[4]);
 int kit_track_bs2_levels(int track, const uint8_t levels[4]);
-/* Juno's native DCO portamento, using the kit's previous-chord pitch selection. */
-int kit_track_juno_mono(int track);
+/* Juno allocation and native DCO portamento. Mode getter returns -1 on other engines. */
+enum { KIT_JUNO_MONO, KIT_JUNO_POLY_I, KIT_JUNO_POLY_II, KIT_JUNO_NMODES };
+int kit_track_juno_mode_of(int track);
+int kit_track_juno_mode(int track, int mode);
 int kit_track_juno_glide(int track, int ms);
 /* OberVave's native voice stacking and portamento dial. Times indicate 99% of the transition. */
 enum { KIT_OBV_POLY, KIT_OBV_DUAL, KIT_OBV_UNISON, KIT_OBV_MONO };

@@ -15,7 +15,7 @@ static uint8_t sed_osc_edits[KIT_NTRACKS], sed_env_edits[KIT_NTRACKS], fx_mod[KI
 static int mod_applies, selections;
 
 typedef struct {
-    int engine, base, voice, glide, slide, bend, bs2_glide, sends[4];
+    int engine, base, voice, juno_mode, glide, slide, bend, bs2_glide, sends[4];
     kit_obv_voice_t obv_voice;
     kit_bs2_osc_t bs2_osc[2];
     uint8_t bs2_levels[4];
@@ -28,7 +28,7 @@ typedef struct {
 
 static track_t tracks[KIT_NTRACKS];
 static const track_t factory_patch = {
-    .bend = 2, .bs2_glide = 46, .osc = {KIT_OSC_TRI, KIT_OSC_SINE, 71, 15},
+    .bend = 2, .juno_mode = KIT_JUNO_POLY_I, .bs2_glide = 46, .osc = {KIT_OSC_TRI, KIT_OSC_SINE, 71, 15},
     .levels = {50, 66}, .envelopes = {{4, 20, 34, 255}, {6, 10, 30, 255}}
 };
 
@@ -56,6 +56,8 @@ void kit_track_dirt(int t, const kit_dirt_t *d) { tracks[t].dirt = *d; }
 int kit_track_filter_of(int t, kit_sound_filter_t *f) { *f = tracks[t].filter; return 1; }
 int kit_track_filter(int t, const kit_sound_filter_t *f) { tracks[t].filter = *f; return 1; }
 int kit_track_voice_mode(int t) { return tracks[t].voice; }
+int kit_track_juno_mode_of(int t) { return tracks[t].juno_mode; }
+int kit_track_juno_mode(int t, int mode) { tracks[t].juno_mode = mode; return 1; }
 int kit_track_juno_glide(int t, int ms) { tracks[t].glide = ms; return 1; }
 int kit_track_glide_ms(int t) { return tracks[t].glide; }
 int kit_track_bs2_osc_of(int t, int i, kit_bs2_osc_t *osc) { *osc = tracks[t].bs2_osc[i]; return 1; }
@@ -158,11 +160,16 @@ int main(void)
     assert(preset_patch_capture(0, &preset) && preset_patch_recall(1, &preset));
     assert(tracks[1].base == kit_init_preset(KIT_ENGINE_JUNO) && tracks[1].filter.cutoff == 58);
     kit_track_juno_glide(0, 905);
+    kit_track_juno_mode(0, KIT_JUNO_POLY_II);
     assert(preset_patch_capture(0, &preset) && preset_patch_recall(1, &preset));
-    assert(tracks[1].glide == 905);
+    assert(tracks[1].glide == 905 && tracks[1].juno_mode == KIT_JUNO_POLY_II);
     malformed = preset;
+    malformed.data[malformed.data_len - 1] = KIT_JUNO_NMODES;
+    assert(!preset_patch_recall(1, &malformed));
+    malformed.data_len--;
+    assert(preset_patch_recall(1, &malformed) && tracks[1].glide == 905 && tracks[1].juno_mode == KIT_JUNO_POLY_I);
     malformed.data_len -= 2;
-    assert(preset_patch_recall(1, &malformed) && tracks[1].glide == 0);
+    assert(preset_patch_recall(1, &malformed) && tracks[1].glide == 0 && tracks[1].juno_mode == KIT_JUNO_POLY_I);
     malformed = preset;
     malformed.base--;
     assert(!preset_patch_recall(1, &malformed));

@@ -314,7 +314,11 @@ static void sed_adjust_voice(int knob, int delta)
         return;
     }
     if (kit_track_engine(track) == KIT_ENGINE_JUNO) {
-        if (knob == 1) {
+        if (knob == 0) {
+            int mode = kit_track_juno_mode_of(track);
+            wrap(&mode, delta, KIT_JUNO_NMODES);
+            kit_track_juno_mode(track, mode);
+        } else if (knob == 1) {
             int step = sed_glide_step(kit_track_glide_ms(track));
             clampi(&step, delta, 0, (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1);
             kit_track_juno_glide(track, sed_glide_times[step]);
@@ -584,6 +588,7 @@ static void sound_edit_draw(void)
     static const char *const osc_labels[] = { "WAVE 1", "WAVE 2", "DETUNE", "MIX" };
     static const char *const filter_labels[] = { "CUTOFF", "RESO", "ENV AMT", "KEY TRK" };
     static const char *const env_labels[] = { "ATTACK", "DECAY", "SUSTAIN", "RELEASE" };
+    static const char *const juno_modes[] = { "MONO", "POLY I", "POLY II" };
     static const char *const obv_modes[] = { "POLY", "DUAL", "UNISON", "MONO" };
     static const char *const obv_labels[] = { "MODE", "GLIDE", "UNISON", "DETUNE" };
     static const char *const voice_labels[] = { "MODE", "GLIDE", "SLIDE", "BEND RANGE" };
@@ -704,11 +709,13 @@ static void sound_edit_draw(void)
         values[1] = fx_percent(dial, 127);
         sed_draw_voice(sed_modes[KIT_VMODE_MONO], 1, glide, 0, 1, color);
     } else if (juno_voice) {
-        supported = 1;
-        int mono = kit_track_juno_mono(track);
+        voice_mode = kit_track_juno_mode_of(track);
+        supported = voice_mode >= 0;
+        if (!supported) return;
         glide = kit_track_glide_ms(track);
+        values[0] = fx_percent(voice_mode, KIT_JUNO_POLY_II);
         values[1] = fx_percent(sed_glide_step(glide), (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1);
-        sed_draw_voice(mono ? "MONO" : "POLY", mono ? 1 : 3, glide, 0, 1, color);
+        sed_draw_voice(juno_modes[voice_mode], voice_mode == KIT_JUNO_MONO ? 1 : 3, glide, 0, 1, color);
     } else if (obv_voice) {
         supported = kit_track_obv_voice_of(track, &obv);
         glide = kit_obv_glide_ms(obv.glide);
@@ -767,7 +774,8 @@ static void sound_edit_draw(void)
         }
     }
     for (i = 0; i < 4; i++) {
-        if ((bs2_voice || juno_voice) && i != 1) continue;
+        if (bs2_voice && i != 1) continue;
+        if (juno_voice && i > 1) continue;
         if (obv_voice && ((i == 2 && obv.mode != KIT_OBV_UNISON) ||
                           (i == 3 && obv.mode != KIT_OBV_UNISON && obv.mode != KIT_OBV_DUAL))) continue;
         if (!supported) cat(value, "--");
@@ -804,7 +812,7 @@ static void sound_edit_draw(void)
             else cat(cat_int(value, values[i]), "%");
         }
         else if (voice) {
-            if (i == 0) cat(value, sed_modes[voice_mode]);
+            if (i == 0) cat(value, juno_voice ? juno_modes[voice_mode] : sed_modes[voice_mode]);
             else if (i == 1 && glide) sed_time_text(value, glide);
             else if (i == 1) cat(value, "OFF");
             else if (i == 2) cat(value, slide == KIT_SLIDE_LEGATO ? "LEGATO" : "ALWAYS");
