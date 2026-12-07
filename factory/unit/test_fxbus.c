@@ -258,6 +258,21 @@ int main(void)
     }
 
     {
+        enum { FADE = 16 * KIT_BLOCK, STEADY = 32 * KIT_BLOCK };
+        for (i = 0; i < STEADY; i++) in[i] = 10000;
+        /* Constant input isolates the level step from the waveform at the bypass edge. */
+        kit_perform_fx(0, KIT_PERFORM_WAH, 2, 114);
+        run(0, in, STEADY);
+        CHECK(abs(out[0] - in[0]) <= 24, "WAH near-zero engagement starts gently (%d)", (int)out[0]);
+        int32_t wet = out[STEADY - 1];
+        kit_perform_fx(0, KIT_PERFORM_WAH, 0, 114);
+        run(0, in, STEADY);
+        CHECK(abs(out[0] - wet) <= 24, "WAH near-zero bypass starts gently (%d to %d)", (int)wet, (int)out[0]);
+        CHECK(!memcmp(out + FADE, in + FADE, (STEADY - FADE) * sizeof *in), "WAH settles to exact bypass");
+        kit_perform_fx(-1, KIT_PERFORM_WAH, 0, 0);
+    }
+
+    {
         enum { LEN = KIT_BLOCK * 512 };
         int tone, window, energy[2][2] = {{0, 0}, {0, 0}};
         for (tone = 0; tone < 2; tone++) {

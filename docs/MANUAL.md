@@ -116,7 +116,9 @@ The HELP steps:
 - **Free**: only what you hold lights.
 - **Key**: the key's notes are dim and its home note half lit. Hold one note: the rest of a chord of the key with it lights full, and the screen says which (an arrow, then Am); SELECT gives the next chord that has your note (Am, F, Dm). The key's seven chords sit in a row on the screen: the one you hold is lit, the ones your note fits are half lit, and when you let go, the chords that usually come next.
 - **Shapes**: the progression's chord lights full and its next chord half. Play it; the screen ticks it and shows the next chord. It starts on **5 Pop I-V-vi-IV**. SELECT moves on.
-- **Pads**: each white key plays a chord of the key by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, in the octave of the key you press. Hold a black key for a colour, then press a pad: F#3 sus2, G#3 sus4, A#3 6, C#4 7, D#4 maj7, F#4 9, G#4 add9, A#4 11, C#5 13, D#5 dim. **F5 NEXT** plays the progression's next chord, **G5 AGAIN** the last one again, **F#5 LOCK** keeps the colour held on every pad (again: off). The screen draws the keys with what each plays; the next chord's pads are half lit. K2 PROGRESSION, K3 VOICING, K4 FEEL.
+- **Pads**: each white key plays a chord of the key by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, with roots rising left to right and each repeated pad an octave higher. In F major at Oct 0, the first seven pad roots are Bb3, C4, D4, E4, F4, G4 and A4. Hold a black key for a colour, then press a pad: F#3 sus2, G#3 sus4, A#3 6, C#4 7, D#4 maj7, F#4 9, G#4 add9, A#4 11, C#5 13, D#5 dim. **F5 NEXT** plays the progression's next chord, **G5 AGAIN** the last one again, **F#5 LOCK** keeps the colour held on every pad (again: off). The screen draws the keys with what each plays; the next chord's pads are half lit. K2 PROGRESSION, K3 VOICING, K4 FEEL.
+
+Hold **GLO** on CHORDS PLAY to see the keys and knobs for the selected HELP mode. K1 still changes HELP when ARP is on and CHORDS PLAY is visible. Open ARP settings to adjust the arpeggiator mode with K1.
 
 **FEEL** (Pads) is how the hand plays the chord: **Tight** (together), **Pianist** (the bass first, the inner notes a little after and softer, the top note sings), **Laid back** (the whole hand a little late), **Rolled** (a harp, getting louder), **Strum up** and **Strum down** (a guitar, low to high or high to low), **Sloppy** (anyone's first try).
 
@@ -525,6 +527,9 @@ The browser shows group names in uppercase and factory preset names in title cas
 stay uppercase. USER names appear as saved.
 Save As starts with the displayed name, including its capitalization. The name editor supports uppercase and lowercase letters.
 
+**Clean Punch**, at the end of Bass, is an original dry mono preset with a sine sub and a short glide between
+overlapping notes.
+
 ### Starting a sound from scratch
 
 Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini**,
@@ -551,6 +556,19 @@ PERFORM and press **HOME** to return to playing. On PERFORM, **SELECT** changes 
 its two controls. For WOBBLE, **K3** sets the cutoff sweep speed and **K4** sets its depth. Turn depth to zero to
 bypass the sweep. The sweep is temporary and applies to the selected track. In **DUB**, **K3** adds echo and **K4** changes
 its delay time. Turning K4 while the echo sounds bends its pitch continuously.
+
+| FX page | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- |
+| PERFORM | BEND | MOD | X | Y |
+| DELAY | TIME | FEEDBACK | SEND | TONE |
+| REVERB | SIZE | SEND | DAMP | PRE-DELAY |
+| DIRT | DRIVE | CRUSH | TONE | MIX |
+
+DELAY and REVERB sends apply to the selected track. Their other controls shape the shared effects. DIRT shapes
+the selected track. Zero MIX bypasses the crush and tone blend. On the FX pages after PERFORM, SELECT moves between pages.
+
+On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
+That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
 
 On FMini, Juno-106 and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
 its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
@@ -618,6 +636,10 @@ Selecting a sound without a factory arpeggio restores the track's previous ARP s
 Switch the FM-1 off and on and your song is there: every sequence, the song's order, each track's sound, GRID and
 FEEL, the drums' pads and each track's settings (ST-89). The song is kept **about 3 seconds after you press STOP**, with
 no key held; while it plays, keeping waits. So stop the song and wait a moment before you switch off.
+
+**A new song** (GLO twice, SCL to SYSTEM): hold **SAVE** and the notes of every sequence are gone, the song stops and its
+order is sequence 1 alone. The sounds, templates, tempo, key and MIX stay. Changed your mind? Hold **SAVE** again before
+you leave SYSTEM and the song is back. The new song is kept once you leave SYSTEM; until then the old one is.
 
 There is one song. Another FM-1 firmware (Felucca, FM-106, OberVave or fmini-1) uses the same flash for its own
 projects: running one of them may overwrite the kept song. Their projects are never touched by this firmware.

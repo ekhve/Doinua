@@ -3,7 +3,7 @@
   "name": "companion: C4 recorded on CHORDS PLAY; GLO tapped opens the song page; K1 locks D major, K2 100 BPM, K3 2 bars; GLO again back to PLAY, whose key lights are now D major's (D half, F# A C# dim, C and F off); the recorded C4 still plays when the 2-bar loop comes round",
   "app": "companion",
   "ms": 7600,
-  "keys": "900:REC,950:REC^,1000:PLAY,1050:PLAY^,1200:C4@100,1500:C4^,1600:REC,1650:REC^,2000:GLO,2100:GLO^,2200:e2:+1,2220:e2:+1,2240:e2:+1,2260:e2:+1,2280:e2:+1,2300:e3:+10,2400:e4:-1,2420:e4:-1,3000:GLO,3100:GLO^",
+  "keys": "900:REC,950:REC^,1000:PLAY,1050:PLAY^,1200:C4@100,1500:C4^,1600:REC,1650:REC^,2000:GLO,2033:GLO^,2066:GLO,2100:GLO^,2200:e2:+1,2220:e2:+1,2240:e2:+1,2260:e2:+1,2280:e2:+1,2300:e3:+10,2400:e4:-1,2420:e4:-1,3000:HOME,3100:HOME^",
   "checks": [
     {
       "type": "screen",

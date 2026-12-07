@@ -21,7 +21,8 @@ void kit__dirty(int y0, int y1);
 
 /* sound: render n mono samples (n a multiple of KIT_BLOCK), Q15 */
 void kit__synth_init(void);
-void kit__synth_render(int16_t *out, int n);
+void kit__synth_render(int16_t *out, int n);     /* mono: the middle, (L + R) / 2 (the unit tests) */
+void kit__synth_render_st(int16_t *out, int n);  /* API 58: n stereo frames, L R interleaved (the backends) */
 
 /* engines.c: Felucca-Engines, engine numbers 0.. here (1.. in the API) */
 int kit__eng_count(void);
@@ -116,6 +117,9 @@ void kit__audio_input(const int16_t *in, int n);   /* the input, mono, 44.1 kHz,
 void kit__smp_poll(void);                        /* the main loop */
 int kit__ima_decode(kit_ima_t *s, int nib);
 uint32_t kit__usb_in_gain(void);                /* API 48: the computer's audio's gain now, Q12 (0: not heard) */
+uint32_t kit__usb_speaker(void);               /* API 59: SPEAKER (1 on) */
+int32_t kit__master_gain(void);                 /* MASTER x kit_volume as the last render took it, 0..1023 (API 59) */
+uint32_t kit__usb_in_level(void);               /* IN LEVEL (Q12, 4096 = 0 dB): the take and the meter (#98) */
 
 /* the effects bus (fxbus.c, D-093) */
 int kit__fx_sends(int track);                   /* the track sends to the bus (or drives) */
@@ -124,6 +128,7 @@ void kit__fx_track(int track, int32_t *x, int32_t *mix);
 void kit__fx_buses(int32_t *mix);
 int32_t *kit__fx_rev_in(void);
 int32_t *kit__fx_dly_in(void);
+int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
 void kit__rv_room(int size);                    /* synth.c: the reverb's DECAY 0..127 */
 void kit__eng_render_part(int part, int32_t *buf, int n);
 int kit__eng_fx(int part, uint8_t sends[4], uint8_t bus12[12]);   /* the preset's sends; 1: bus12 holds an FMini patch's FX */

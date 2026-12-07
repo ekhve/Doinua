@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 56
+#define FM1KIT_API 59
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -296,6 +296,25 @@ void kit_track_sends(int track, int drive, int chorus, int delay, int reverb);
 int kit_track_send_of(int track, int which);
 void kit_fx_bus(const kit_fx_t *fx);
 void kit_fx_bus_of(kit_fx_t *fx);
+/* API 57 (D-183, D-187): each track's volume, a fader in dB (KIT_VOL_MIN -40 .. KIT_VOL_MAX +6, KIT_VOL_OFF silent),
+ * a true gain after its DRIVE and before its sends, so held notes follow it; a change glides over ~6 ms.
+ * 0 dB at start. kit_track_level (API 26) stays: it scales the velocity of new notes (the guided mode's mixer).
+ * The meters: while on, each track's loudest sample since the last kit_track_meter (0..32767). They cost a little
+ * on the audio path, so the app turns them on only while it shows them. */
+#define KIT_VOL_MIN (-40)
+#define KIT_VOL_MAX 6
+#define KIT_VOL_OFF (-41)
+void kit_track_volume(int track, int db);
+int kit_track_volume_of(int track);
+void kit_track_meters(int on);
+int kit_track_meter(int track);
+/* API 58 (D-190): each track's pan, KIT_PAN_MIN (L50) .. KIT_PAN_MAX (R50), 0 the centre, as a balance: at the centre
+ * both sides play the track as before (so a song never panned sounds the same); towards L50 the right side goes down
+ * to silence, and the other way round. A change glides over ~18 ms. The effects' returns stay in the centre. */
+#define KIT_PAN_MIN (-50)
+#define KIT_PAN_MAX 50
+void kit_track_pan(int track, int pan);
+int kit_track_pan_of(int track);
 /* Shared delay tone: 0 is darkest, 126 brightest, 127 uses the delay type's original tone. */
 void kit_delay_tone(int tone);
 int kit_delay_tone_of(void);
@@ -584,6 +603,12 @@ enum { KIT_USB_MON_OFF = 0, KIT_USB_MON_SAMPLING, KIT_USB_MON_ON };
 void kit_usb_audio(int monitor, int in_db);
 void kit_usb_audio_sampling(int on);
 int kit_usb_audio_connected(void);
+/* API 59 (D-195, #63): SPEAKER. Off: while a computer records the FM-1 (kit_usb_recording: it has opened the FM-1's
+ * audio towards it), the FM-1's own output is silent: the speaker and the headphone jack, one line on an FM-1 (the
+ * jack mutes the speaker; nothing mutes the speaker alone). What goes over USB is the same either way. On (default):
+ * it plays. MASTER (and kit_volume) also sets how loud the monitored input is heard; the take keeps IN LEVEL. */
+void kit_usb_speaker(int on);
+int kit_usb_recording(void);
 
 /* --------------------------------------------------------------------------- samples --- */
 /* API 49 (D-132, ST-99): samples in flash, 4-bit IMA ADPCM at 22050 Hz, two samples a byte (low nibble first), in

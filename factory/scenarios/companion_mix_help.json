@@ -1,0 +1,52 @@
+{
+  "scenario": "GLO held on MIX shows its help with the eight mixer keys",
+  "name": "companion (ST-102): MIX, then GLO held: the mixer's help with the eight keys drawn, the mixer keys still lit; let go: MIX again",
+  "app": "companion",
+  "ms": 2200,
+  "keys": "900:GLO,950:GLO^,1100:GLO,1900:GLO^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1700
+    },
+    {
+      "type": "lights",
+      "from": 1500,
+      "to": 1700,
+      "keys": {
+        "F3": "on",
+        "F#3": "off",
+        "G3": "on",
+        "G#3": "off",
+        "A3": "on",
+        "A#3": "off",
+        "B3": "on",
+        "C4": "dim",
+        "C#4": "off",
+        "D4": "dim",
+        "D#4": "off",
+        "E4": "dim",
+        "F4": "dim",
+        "F#4": "off",
+        "G4": "off",
+        "G#4": "off",
+        "A4": "off",
+        "A#4": "off",
+        "B4": "off",
+        "C5": "off",
+        "C#5": "off",
+        "D5": "off",
+        "D#5": "off",
+        "E5": "off",
+        "F5": "off",
+        "F#5": "off",
+        "G5": "off"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 2100
+    },
+    {"type": "same_screen", "a": 1100, "b": 2180}
+  ]
+}

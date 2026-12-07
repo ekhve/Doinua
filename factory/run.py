@@ -21,6 +21,8 @@ A scenario (JSON):
       {"type": "harmonic_ratio", "from": 1100, "to": 1700, "note": "C4", "harmonic": 2, "min": 0.1},
                                                                the specified harmonic is at least 10% of the fundamental
       {"type": "level_ratio", "a": [1400, 1700], "b": [2400, 2700], "ratio": 3.97, "tol": 0.1}   rms(b) / rms(a)
+      {"type": "balance", "from": 1100, "to": 1700, "ratio": 2.0, "tol": 0.1}   rms(left) / rms(right) (API 58); with
+                                           "max_right": 30 instead, the right side is silent and the left is not
       {"type": "peak", "from": 1100, "to": 2500, "max_dbfs": -6.0}   the output's peak, dBFS of full 16-bit scale
       {"type": "pitch", "from": 1100, "to": 1700, "note": "C4", "cents": 20},   "offset": +50 wants it 50 cents above
                                            the note (a tuning), within the same tolerance
@@ -29,6 +31,8 @@ A scenario (JSON):
       {"type": "grid", "from": 4000, "to": 9000, "step_ms": 166.7, "origin": 1400, "tol_ms": 15, "min": 4}
                                            every sound that starts in the window starts within tol_ms of the
                                            grid origin + k step_ms (journeys: the song played back in time)
+      {"type": "same_screen", "a": 1500, "b": 2600}   the screen at b is the screen at a, on every target
+                                           (#95: GLO's help over a page, and the page again when GLO is let go)
       {"type": "screen", "at": 1500}       the device frame equals the host frame, and the host frame
                                            equals the approved one in factory/approved/ (if any); with
                                            "dark": true, also that the screen is black (under 1% of pixels lit).
@@ -42,7 +46,10 @@ A scenario (JSON):
                                            alone (the host draws at once)
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
                                            from at ms: "break" (kick, snare, hats), "loop" (the Sampler Lab's chord loop: Am Dm E Am with the bass, a chord a beat; "chords", MIDI notes, for others) or "tone" ("note", "ms", "cents" off it); "gain" scales it; the emulator
-                                           does not model USB audio in (D-130), so such a scenario runs on the host alone }
+                                           does not model USB audio in (D-130), so such a scenario runs on the host alone
+    "usb_rec": [2000, 5000]                optional (API 59): a computer records the FM-1 from 2000 to 5000 ms (host
+                                           alone); a check with "out": "usb" (silence, sound, level_ratio, ...) looks at
+                                           what the computer gets instead of what the FM-1 plays }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
 import json
@@ -129,7 +136,8 @@ def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw 
 
 def run_host(sc, out, store=None):
     out.mkdir(parents=True, exist_ok=True)
-    snaps = sorted({c["at"] for c in sc["checks"] if c["type"] == "screen"})
+    snaps = sorted({c["at"] for c in sc["checks"] if c["type"] == "screen"} |
+                   {t for c in sc["checks"] if c["type"] == "same_screen" for t in (c["a"], c["b"])})
     lights = [c for c in sc["checks"] if c["type"] == "lights"]
     for c in lights:            # host lights are exact: one sample in the window is enough
         snaps.append((c["from"] + c["to"]) // 2)
@@ -137,13 +145,16 @@ def run_host(sc, out, store=None):
     if sc.get("input"):
         make_input(sc["input"], out / "input.raw")
         cmd += ["--input", f"{out / 'input.raw'}@{sc['input'].get('at', 0)}"]
+    if sc.get("usb_rec"):
+        cmd += ["--usb-rec", f"{sc['usb_rec'][0]}:{sc['usb_rec'][1]}"]
     if snaps:
         cmd += ["--snap", ",".join(str(s) for s in sorted(set(snaps)))]
     if store:
         cmd += ["--store", store]
     subprocess.run([str(c) for c in cmd], check=True)
-    rate, audio = read_wav(out / "audio.wav")
-    return {"audio": audio,
+    rate, st = read_wav(out / "audio.wav")
+    usb = read_wav(out / "usb.wav")[1][:, 0] if (out / "usb.wav").exists() else None
+    return {"audio": st[:, 0], "right": st[:, -1], "usb": usb,   # the left channel, as the emulator's (API 58: stereo)
             "lcd": lambda ms: np.asarray(Image.open(out / f"lcd_{ms}.ppm").convert("RGB"), dtype=np.int16),
             "lights": lambda a, b: host_lights(out, (a + b) // 2)}
 
@@ -170,7 +181,8 @@ def run_emu(sc, out, store=None):
     if r.returncode:
         sys.stderr.write(r.stdout + r.stderr)
         raise SystemExit("emulator failed")
-    raw = np.frombuffer((out / "audio.raw").read_bytes(), dtype="<i2").reshape(-1, 2)[:, 0].astype(np.float64)
+    st = np.frombuffer((out / "audio.raw").read_bytes(), dtype="<i2").reshape(-1, 2).astype(np.float64)
+    raw = st[:, 0]
     leds = [json.loads(ln) for ln in (out / "leds.jsonl").read_text().splitlines()]
 
     def lcd(ms):
@@ -199,15 +211,17 @@ def run_emu(sc, out, store=None):
                 res.append("dim")
         return res
 
-    return {"audio": raw, "lcd": lcd, "lights": lights}
+    return {"audio": raw, "right": st[:, 1], "lcd": lcd, "lights": lights}
 
 
 def read_wav(p):
     b = p.read_bytes()
     assert b[:4] == b"RIFF" and b[8:12] == b"WAVE"
+    ch = int.from_bytes(b[22:24], "little")
     rate = int.from_bytes(b[24:28], "little")
     i = b.index(b"data") + 8
-    return rate, np.frombuffer(b[i:], dtype="<i2").astype(np.float64)
+    a = np.frombuffer(b[i:], dtype="<i2").astype(np.float64)
+    return rate, a.reshape(-1, ch) if ch > 1 else a.reshape(-1, 1)
 
 
 # ---- checks ----
@@ -247,6 +261,10 @@ def onsets(x, thr=150.0):
 
 def check(c, res, target, sc, out):
     t = c["type"]
+    if c.get("out") == "usb":           # API 59: what the computer records (usb_rec), not what the FM-1 plays
+        if res.get("usb") is None:
+            return False, "no USB recording in this run (usb_rec)"
+        res = dict(res, audio=res["usb"])
     if t == "grid":                     # every sound that starts in the window starts on the grid (D-140, journeys)
         x = window(res["audio"], c["from"], c["to"])
         on = [c["from"] + o for o in onsets(x)]
@@ -255,6 +273,13 @@ def check(c, res, target, sc, out):
         worst = max((abs(d) for d in dev), default=0.0)
         n_ok = len(on) >= c.get("min", 4)
         return n_ok and worst <= tol, f"{len(on)} starts, the furthest {worst:.0f} ms off the {step:.0f} ms grid (at most {tol})"
+    if t == "balance":     # API 58 (D-190): rms(left) / rms(right) in the window, within tol of ratio
+        lx, rx = window(res["audio"], c["from"], c["to"]), window(res["right"], c["from"], c["to"])
+        lr, rr = float(np.sqrt((lx ** 2).mean())), float(np.sqrt((rx ** 2).mean()))
+        if "max_right" in c:
+            return rr <= c["max_right"] and lr >= 300, f"left rms {lr:.0f}, right rms {rr:.0f}"
+        q = lr / rr if rr else float("inf")
+        return abs(q - c["ratio"]) <= c.get("tol", 0.1) * c["ratio"], f"left / right rms {lr:.0f} / {rr:.0f} = {q:.2f}, want {c['ratio']}"
     if t == "silence":
         x = window(res["audio"], c["from"], c["to"])
         rms = float(np.sqrt((x ** 2).mean())) if len(x) else 0.0
@@ -308,6 +333,9 @@ def check(c, res, target, sc, out):
         return not bad, "; ".join(bad) if bad else f"{len(c['keys'])} keys as expected"
     if t == "screen":
         return None, "compared across targets"
+    if t == "same_screen":      # #95: the screen at b is the screen at a (help over a page, and back to it)
+        diff = float((np.abs(res["lcd"](c["a"]) - res["lcd"](c["b"])).max(axis=2) > 8).mean())
+        return diff <= 0.001, f"screen {c['b']} vs {c['a']}: {diff * 100:.2f}% pixels differ"
     raise SystemExit(f"unknown check type {t}")
 
 
@@ -385,9 +413,11 @@ def main():
         phases = [sc]
         if "reboot" in sc:      # a second run that starts with the store (the flash chip) the first left
             phases.append(dict(sc["reboot"], app=sc["app"], file=sc["file"], name=sc["name"], suffix="_reboot"))
-        sc_targets = ["host"] if sc.get("input") else targets   # USB audio in: not in the emulator (D-130)
+        sc_targets = ["host"] if sc.get("input") or sc.get("usb_rec") else targets   # USB audio: not in the emulator (D-130)
         if sc.get("input") and "emu" in targets:
             print("  note: the input (USB audio in) is not modelled by the emulator: host only")
+        if sc.get("usb_rec") and "emu" in targets:
+            print("  note: a computer recording over USB is not modelled by the emulator: host only")
         if sc.get("lcd_timed"):   # the panel's SPI time is the emulator's (D-140): the host draws at once
             sc_targets = [t for t in targets if t == "emu"]
             if "host" in targets:
@@ -404,7 +434,7 @@ def main():
             results = {}
             for t in sc_targets:
                 capture = pout / t
-                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input")), capture, stores[t])
+                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input"), usb_rec=sc.get("usb_rec")), capture, stores[t])
                 capture_dirs.append(capture)
             for t in sc_targets:
                 for c in ph["checks"]:

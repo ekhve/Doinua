@@ -1,0 +1,10 @@
+{
+  "scenario": "The take goes into SAMPLE, and CHOP cuts it as you choose",
+  "name": "companion (#96): a take on the firmware itself (the emulator has no USB audio in, so START at once records the silent input): it records its 10 s and stops, and the FM-1 runs on (it froze at 0.0 s and reset)",
+  "app": "companion",
+  "ms": 14000,
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1400:e3:+1,1500:REC,1550:REC^",
+  "checks": [
+    {"type": "screen", "at": 13500}
+  ]
+}

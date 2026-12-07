@@ -94,6 +94,10 @@ void kit_usb_audio(int monitor, int in_db)
     usb_gain = USB_DB_Q12[(in_db < -12 ? -12 : in_db > 24 ? 24 : in_db) + 12];
 }
 void kit_usb_audio_sampling(int on) { usb_sampling = (uint8_t)(on != 0); }
+static volatile uint8_t usb_spk = 1;
+void kit_usb_speaker(int on) { usb_spk = (uint8_t)(on != 0); }   /* API 59 (D-195, #63) */
+uint32_t kit__usb_speaker(void) { return usb_spk; }
+uint32_t kit__usb_in_level(void) { return usb_gain; }   /* IN LEVEL, Q12: the input as the take and the meter see it (#98) */
 uint32_t kit__usb_in_gain(void)
 {
     return usb_mon == KIT_USB_MON_ON || (usb_mon == KIT_USB_MON_SAMPLING && usb_sampling) ? usb_gain : 0u;

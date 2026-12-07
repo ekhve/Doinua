@@ -161,7 +161,6 @@ CV-R11).
 
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
-| R-096 | When GLO is tapped, the firmware shall show the song page with the key, the tempo, the length and the time signature on the four knobs. | D-038 | A | Approved (owner) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
 | R-097 | When K1 turns on the song page, the firmware shall step through AUTO and the 24 keys. | D-038, D-032 | A | Approved (owner) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
 | R-098 | When the key or the tempo changes on the song page, the song shall keep its recorded notes. | D-038, D-032 | A | Approved (owner) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
 | R-463 | When K2 turns on the song page, the companion app shall change the song's tempo by 1 BPM per click, within 40 to 240 BPM. | D-181 | A | Approved (owner) | Tapping GLO opens the song page, where the key, tempo and length change and nothing played does |
@@ -390,6 +389,7 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-254 | While HELP is Pads, the companion app shall play on the white keys C to B the chords of the key's degrees I to vii, in each octave of the keyboard. | D-076, ST-80 | A | Approved (owner) | Pads: C plays I and D plays ii in every key |
+| R-538 | While HELP is Pads, the companion app shall voice the roots of the diatonic chord pads in ascending pitch from left to right, with each repeated degree one octave higher. | D-161, ST-80 | A | Approved (owner) | Adjacent chord pad roots rise across the keyboard |
 | R-255 | While HELP is Pads, when a black key is held with a pad, the companion app shall add the black key's colour to the chord. | D-076, ST-80 | A | Approved (owner) | Pads: C plays I and D plays ii in every key |
 | R-256 | While HELP is Pads, the companion app shall draw the FM-1's 27 keys with the chord or the colour each key plays. | D-076, ST-80 | A | Approved (owner) | Pads: C plays I and D plays ii in every key |
 | R-257 | When PROGRESSION turns, the companion app shall show the numbered list of progressions with each one's style and numerals. | D-076, ST-80 | A | Approved (owner) | PROGRESSION opens a numbered menu |
@@ -496,6 +496,13 @@ implement all sounds".)
 | R-324 | When Unicorn Jump plays the first three notes of Twinkle Twinkle in Listen mode, the companion app shall keep the mix peak at or below −10 dBFS. | D-100, UC-18, ST-93 | A | Draft | In Unicorn Jump PLAY runs the song by itself, each fence's key lit as its note sounds |
 | R-325 | When the Night Train whistles and plays the first note of Funiculì with music off, the companion app shall keep the mix peak at or below −20 dBFS. | D-100, UC-18, ST-93 | A | Draft | K3 changes the train's song to Funiculì, funiculà |
 
+**Clean Punch (ST-94, Draft).**
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-326 | When Clean Punch plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-101, ST-94, UC-07 | A | Draft | Clean Punch plays low notes in tune and releases them |
+| R-327 | When a Clean Punch note is released, the firmware shall return its output to silence within 400 milliseconds. | D-101, ST-94, UC-07 | A | Draft | Clean Punch plays low notes in tune and releases them |
+
 **FM-106's Juno-106 engine (ST-71b)** (D-090; drafts for the owner, from "Let's go with the other engines!", 2026-11-22.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |
@@ -518,7 +525,7 @@ implement all sounds".)
 | R-334 | While DIRT shows, when K2 is turned, the companion app shall change crush for the selected track. | D-072, ST-69, UC-07 | A | Draft | FX opens the track dirt page |
 | R-335 | While PERFORM shows, when SELECT is turned, the companion app shall move to the next or previous performance pair. | D-072, ST-69, UC-07 | A | Draft | PERFORM switches live effect pairs |
 | R-336 | While a DUB performance overlay is applied, the firmware shall retain the base delay settings. | D-105, ST-69, UC-07 | A | Draft | Performance pairs preserve the track settings |
-| R-540 | When DUB Y changes during a sustained tone, the firmware shall slew the delay position across audio samples. | D-161, ST-69, UC-07 | A | Draft | DUB time sweeps continuously during a held tone |
+| R-540 | When DUB Y changes during a sustained tone, the firmware shall slew the delay position across audio samples. | D-166, ST-69, UC-07 | A | Draft | DUB time sweeps continuously during a held tone |
 | R-541 | When WAH or SPACE crosses its bypass threshold during a sustained tone, the firmware shall crossfade its processed output with the dry signal. | D-162, ST-69, UC-07 | A | Draft | PERFORM bypass transitions stay continuous |
 | R-337 | When WAH is set near 1 kHz, the firmware shall attenuate a 100 Hz test tone more than a 1 kHz tone. | D-106, ST-69, UC-07 | A | Draft | WAH emphasizes its sweep band |
 | R-338 | While the DUB pair shows, when SELECT is turned one step back, the companion app shall show WAH. | D-072, ST-69, UC-07 | A | Draft | PERFORM opens WAH one step before DUB |
@@ -678,7 +685,54 @@ implement all sounds".)
 | R-452 | When SAVE is held on an EDIT page of a drums track, the companion app shall show MY KIT 1 and 2 to save the kit to. | D-132, replaces R-388, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
 | R-453 | The companion app shall keep MY KIT 1 and 2 over power-off. | D-132, replaces R-390, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
 | R-454 | When PRESETS turns on a drums track's PLAY page, the companion app shall step through the built-in kits, then MY KIT 1, MY KIT 2 and SAMPLE. | D-132, replaces R-391, ST-99 | A | Approved (owner) | A kit is saved as MY KIT 1 or 2, and SAMPLE follows them |
+| R-464 | While a producer track's page shows, when GLO is tapped, the companion app shall show the mixer page. | UC-23, ST-102, D-182 | A | Approved (owner) | GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track |
+| R-465 | While the mixer page shows, when GLO is tapped, the companion app shall show the song page. | UC-23, ST-102, D-182, replaces R-096 | A | Approved (owner) | GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track |
+| R-466 | While the song page shows, when GLO is tapped, the companion app shall show the mixer page. | UC-23, ST-102, D-182, replaces R-096 | A | Approved (owner) | GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track |
+| R-467 | While the mixer page shows, when HOME is tapped, the companion app shall show the page of the track ALGORITHM picked. | UC-23, ST-102, D-182 | A | Approved (owner) | GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track |
+| R-468 | When the mixer page opens from a track's page, the companion app shall show its TRACK view on that track. | UC-23, ST-102, D-182 | A | Approved (owner) | GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track |
+| R-469 | While the mixer page shows, when SCL is tapped, the companion app shall show the next of the TRACK, VOLUMES and CUSTOM views. | UC-23, ST-102, D-182 | A | Approved (owner) | SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view |
+| R-470 | While the mixer page shows without EDIT held, when ALGORITHM turns, the companion app shall pick the next or previous of the four tracks. | UC-23, ST-102, D-182 | A | Approved (owner) | SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view |
+| R-509 | While the TRACK view shows, when K1, K2 or K3 turns, the companion app shall change the picked track's volume, reverb send or delay send. | UC-23, ST-103, D-190, replaces R-471 | A | Approved (owner) | SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view |
+| R-472 | While the VOLUMES view shows, when K1, K2, K3 or K4 turns, the companion app shall change the volume of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-182 | A | Approved (owner) | SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view |
+| R-473 | While the CUSTOM view shows without EDIT held, when a knob turns, the companion app shall change the parameter assigned to that knob on the track assigned to it. | UC-23, ST-102, D-182 | A | Approved (owner) | In CUSTOM, EDIT held with a knob chooses its parameter and ALGORITHM its track |
+| R-474 | While the CUSTOM view shows with EDIT held, when a knob turns, the companion app shall step that knob's parameter through VOLUME, REVERB, DELAY, CHORUS and DRIVE. | UC-23, ST-102, D-182 | A | Approved (owner) | In CUSTOM, EDIT held with a knob chooses its parameter and ALGORITHM its track |
+| R-475 | While the CUSTOM view shows with EDIT held, when ALGORITHM turns, the companion app shall change the track of the knob turned last. | UC-23, ST-102, D-182 | A | Approved (owner) | In CUSTOM, EDIT held with a knob chooses its parameter and ALGORITHM its track |
+| R-476 | When a track's volume turns one click, the companion app shall change it by 1 dB within OFF to +6 dB, with OFF one click below -40 dB. | UC-23, ST-102, D-183 | A | Approved (owner) | A track's volume moves 1 dB a click down to OFF and changes the notes already sounding |
+| R-477 | When a track's volume changes, the companion app shall change the level of the notes that track is sounding within 20 ms. | UC-23, ST-102, D-183 | A | Approved (owner) | A track's volume moves 1 dB a click down to OFF and changes the notes already sounding |
+| R-478 | While the mixer page shows, the companion app shall show on each track's strip its volume in dB and the level it plays at, updated at least 10 times a second. | UC-23, ST-102, D-187 | A | Approved (owner) | A track's volume moves 1 dB a click down to OFF and changes the notes already sounding |
+| R-479 | While the mixer keys are set, when F3, G3, A3 or B3 is tapped, the companion app shall switch the mute of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+| R-480 | While the mixer keys are set, when C4, D4, E4 or F4 is tapped, the companion app shall switch the solo of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+| R-481 | While the mixer keys are set, when a mute or solo key held for 400 ms or more is released, the companion app shall set that mute or solo back to what it was before the key was pressed. | UC-23, ST-102, D-184 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+| R-482 | While a track is solo, the companion app shall silence each track that is not solo. | UC-23, ST-102, D-184 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+| R-483 | While a muted track is solo, the companion app shall sound that track. | UC-23, ST-102, D-184 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+| R-484 | While the mixer keys are set, the companion app shall light each mute key at ON while its track is unmuted and at DIM while it is muted. | UC-23, ST-102, D-185 | A | Approved (owner) | On the mixer keys only the eight mixer keys are lit, ON or DIM |
+| R-485 | While the mixer keys are set, the companion app shall light each solo key at DIM while its track is not solo and at ON while it is solo. | UC-23, ST-102, D-185 | A | Approved (owner) | On the mixer keys only the eight mixer keys are lit, ON or DIM |
+| R-486 | While the mixer keys are set, the companion app shall switch off the lights of the 19 keys other than the eight mixer keys. | UC-23, ST-102, D-185 | A | Approved (owner) | On the mixer keys only the eight mixer keys are lit, ON or DIM |
+| R-487 | While the mixer page shows, when SELECT turns, the companion app shall switch the keys between the mixer keys and the play keys. | UC-23, ST-102, D-182 | A | Approved (owner) | SELECT gives the keys to the picked track, and REC records what they play |
+| R-488 | While the play keys are set, when a key is played, the companion app shall play it on the picked track as that track's page plays it. | UC-23, ST-102, D-182 | A | Approved (owner) | SELECT gives the keys to the picked track, and REC records what they play |
+| R-489 | While the play keys are set and REC records, the companion app shall record what the keys play onto the picked track. | UC-23, ST-102, D-182 | A | Approved (owner) | SELECT gives the keys to the picked track, and REC records what they play |
+| R-490 | When a song is saved, the companion app shall store each track's volume, its sends and CUSTOM's four assignments with it. | UC-23, ST-102, D-186 | A | Approved (owner) | The mix is kept with the song, and the mutes and solos are not |
+| R-491 | When a song is loaded, the companion app shall start it with no track muted or solo. | UC-23, ST-102, D-186 | A | Approved (owner) | The mix is kept with the song, and the mutes and solos are not |
+| R-492 | When GLO is held on the mixer page, the companion app shall show the mixer's help with the eight mixer keys drawn. | UC-23, ST-102, D-182, R-461 | A | Approved (owner) | GLO held on MIX shows its help with the eight mixer keys |
+| R-493 | When a track's volume, mute or solo changes, the companion app shall ramp the track to its new level over 5 ms to 20 ms. | UC-23, ST-102, D-183 | H | Approved (owner) | Volume, mute and solo changes ramp without a click on a real FM-1 |
 | R-501 | While TRACKS asks whether to change the template of a track with notes, when that track's knob turns, the companion app shall show the next or previous template in the question. | D-188, #86 | A | Approved (owner) | On TRACKS, a track with notes can be turned past the next template before SAVE |
+| R-494 | While the TRACK view shows, when K4 turns, the companion app shall pan the picked track by 2 steps a click within L50 to R50. | UC-23, ST-103, D-182, D-190 | A | Approved (owner) | K4 pans the picked track, and the strip shows where |
+| R-495 | While the mixer page shows, the companion app shall show each track's pan on its strip as L, C or R and the steps. | UC-23, ST-103, D-190 | A | Approved (owner) | K4 pans the picked track, and the strip shows where |
+| R-496 | When a CUSTOM knob is assigned, the companion app shall offer PAN among its parameters. | UC-23, ST-103, D-190 | A | Approved (owner) | In CUSTOM, a knob can be given PAN |
+| R-497 | While four tracks play with their sends and pans, the firmware shall keep the audio path within the CPU gate's budget. | UC-23, ST-103, D-190 | A | Approved (owner) | Four panned tracks with their sends stay within the CPU budget |
+| R-502 | While the SYSTEM page shows and no new song can be undone, when SAVE is held for 500 ms, the companion app shall clear the notes of each track in each sequence. | UC-04, ST-105, D-189 | A | Approved (owner) | On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay |
+| R-503 | When a new song starts, the companion app shall stop the song and make its order sequence 1 alone. | UC-04, ST-105, D-189 | A | Approved (owner) | On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay |
+| R-504 | When a new song starts, the companion app shall keep each track's sound and template, the tempo, the key and the mix. | UC-04, ST-105, D-189 | A | Approved (owner) | On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay |
+| R-505 | While the SYSTEM page shows after a new song, when SAVE is held for 500 ms, the companion app shall bring back the notes and the order of the song before it. | UC-04, ST-105, D-189 | A | Approved (owner) | SAVE held again on SYSTEM brings the old song back |
+| R-506 | While the SYSTEM page shows after a new song, the companion app shall keep the song before it as the song kept over power-off. | UC-04, ST-105, D-189 | A | Approved (owner) | Until SYSTEM is left, the song before the new one is the one kept |
+| R-507 | When the SYSTEM page is left after a new song, the companion app shall keep the new song as the song kept over power-off. | UC-04, ST-105, D-189 | A | Approved (owner) | A new song is kept once SYSTEM is left |
+| R-508 | While the SYSTEM page shows, the companion app shall show what SAVE held does there: a new song, or the old one back. | UC-04, ST-105, D-189 | A | Approved (owner) | On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay |
+| R-510 | When a song is saved, the companion app shall store each track's pan with it. | UC-23, ST-103, D-190 | A | Approved (owner) | The pans are kept with the song |
+| R-614 | While GLO USB AUDIO shows, when K4 turns, the companion app shall set SPEAKER to on or off. | UC-21, ST-108, D-195 | A | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
+| R-615 | While SPEAKER is off and a computer records the FM-1 over USB, the firmware shall keep the FM-1's own output silent. | UC-21, ST-108, D-195 | A | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
+| R-616 | While a computer records the FM-1 over USB, the firmware shall send it the same audio whether SPEAKER is on or off. | UC-21, ST-108, D-195 | A | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
+| R-617 | While the input is monitored, the firmware shall play it at a level that follows MASTER. | UC-21, ST-108, D-195 | A | Approved (owner) | MASTER sets how loud the monitored input is heard |
+| R-618 | When a song is saved, the companion app shall store SPEAKER with it. | UC-21, ST-108, D-195 | I | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
 
 ## Glossary
 

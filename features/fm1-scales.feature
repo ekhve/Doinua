@@ -308,9 +308,9 @@ Feature: The song page and the modes
   @D-038 @auto
   Scenario: Tapping GLO opens the song page, where the key, tempo and length change and nothing played does
     Given a C4 recorded on the chords track of the empty song
-    When GLO is tapped
+    When GLO is tapped twice (MIX, then the song page: D-182)
     Then the song page shows KEY, TEMPO, LENGTH and TIME on the four knobs, and the four tracks as played
-    When K1 is turned to D, K2 to 100 BPM and K3 to 2 bars, and GLO is tapped again
+    When K1 is turned to D, K2 to 100 BPM and K3 to 2 bars, and HOME is tapped
     Then the manual page is in D major: its first chord, D, lights D4 F#4 A4, and C4 is dark
     And the recorded C4 still plays when the 2-bar loop comes round
 
@@ -1129,6 +1129,12 @@ Feature: The chord pads and the progressions (ST-80)
     When C4 is pressed, then D4 with C#4 held
     Then D major sounds, then Em7, and the screen draws every key with its chord or colour
 
+  @D-161 @ST-80 @approved:owner @auto
+  Scenario: Adjacent chord pad roots rise across the keyboard
+    Given F major on HELP Pads with Root voicing at Oct 0
+    When the first eight white pads are played from left to right
+    Then the roots sound Bb3, C4, D4, E4, F4, G4, A4 and Bb4 in order
+
   @D-076 @ST-80 @approved:owner @auto
   Scenario: PROGRESSION opens a numbered menu
     When K2 PROGRESSION is turned on Pads
@@ -1274,7 +1280,7 @@ Feature: The effects bus (ST-69)
     When DUB, SPACE, and DIRT are applied in turn
     Then their audible effects are added while the base settings stay available
 
-  @D-161 @ST-69 @auto @gate:unit
+  @D-166 @ST-69 @auto @gate:unit
   Scenario: DUB time sweeps continuously during a held tone
     Given a sustained tone and DUB with echo on
     When Y is advanced repeatedly
@@ -1814,3 +1820,179 @@ Feature: User preset saving (D-119)
     Then the preset is saved to USER
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
+
+Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the owner 2026-12-05)
+
+  @D-182 @UC-23 @auto
+  Scenario: GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track
+    Given the song plays on the MELODY track's page
+    When GLO is tapped
+    Then MIX shows its TRACK view on MELODY
+    When GLO is tapped again
+    Then the song page shows
+    When GLO is tapped again
+    Then MIX shows
+    When HOME is tapped
+    Then the MELODY track's page shows
+
+  @D-182 @UC-23 @auto
+  Scenario: SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view
+    Given MIX on the TRACK view of BASS
+    When K2 turns up
+    Then BASS's reverb send goes up
+    When ALGORITHM turns to DRUMS and SCL is tapped
+    Then the VOLUMES view shows the four volumes on K1 to K4
+    When K4 turns down 6 clicks
+    Then the DRUMS volume shows -6 dB
+    When SCL is tapped
+    Then the CUSTOM view shows four boxes, each a track and a parameter
+
+  @D-182 @UC-23 @auto
+  Scenario: In CUSTOM, EDIT held with a knob chooses its parameter and ALGORITHM its track
+    Given MIX on the CUSTOM view
+    When EDIT is held and K1 turns one click
+    Then K1's box shows the next parameter
+    When ALGORITHM turns while EDIT is still held
+    Then K1's box shows the next track
+    When EDIT is released and K1 turns
+    Then that track's parameter changes
+
+  @D-183 @UC-23 @auto
+  Scenario: A track's volume moves 1 dB a click down to OFF and changes the notes already sounding
+    Given a long chord holding on CHORDS and MIX on the VOLUMES view
+    When K1 turns down 12 clicks
+    Then the chord already sounding plays about 12 dB quieter
+    And the CHORDS strip shows -12 and its level falling
+    When K1 turns down until OFF
+    Then CHORDS is silent
+
+  @D-184 @D-185 @UC-23 @auto
+  Scenario: The mute and solo keys switch on a tap, last only while held, and solo beats mute
+    Given the song plays with the mixer keys on MIX
+    When G3 is tapped
+    Then BASS is muted
+    When D4 is tapped
+    Then BASS plays alone, solo though muted
+    When D4 is tapped again
+    Then BASS is muted again and the others play
+    When F4 is held for a bar and released
+    Then the DRUMS play alone while it is held, and the mix is back as it was after
+
+  @D-185 @UC-23 @auto
+  Scenario: On the mixer keys only the eight mixer keys are lit, ON or DIM
+    Given MIX with the mixer keys and BASS muted
+    Then F3, A3 and B3 are ON, G3 is DIM, C4 to F4 are DIM
+    And the other 19 keys are dark
+
+  @D-182 @UC-23 @auto
+  Scenario: SELECT gives the keys to the picked track, and REC records what they play
+    Given MIX on the TRACK view of BASS
+    When SELECT turns to the play keys and REC records while A3 is played
+    Then the bass plays A3 as its own page plays it
+    And the recorded bass note plays when the loop comes round
+
+  @D-186 @UC-23 @auto
+  Scenario: The mix is kept with the song, and the mutes and solos are not
+    Given a song with MELODY at -9 dB, its delay up, K1 of CUSTOM on BASS DRIVE, and DRUMS muted
+    When the song is saved and loaded again
+    Then MELODY is at -9 dB with its delay, CUSTOM's K1 is BASS DRIVE
+    And no track is muted
+
+  @D-182 @UC-23 @auto
+  Scenario: GLO held on MIX shows its help with the eight mixer keys
+    Given MIX
+    When GLO is held
+    Then the mixer's help shows, with the eight mixer keys drawn
+
+  @D-183 @UC-23 @manual
+  Scenario: Volume, mute and solo changes ramp without a click on a real FM-1
+    Given the song plays on a real FM-1 with headphones
+    When a volume turns quickly, and the mute and solo keys are tapped
+    Then nothing clicks
+
+Feature: A new song (ST-105, D-189; approved by the owner 2026-12-06)
+
+  @D-189 @UC-04 @auto
+  Scenario: On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay
+    Given C4 recorded on CHORDS
+    When GLO is tapped twice, SCL steps to SYSTEM and SAVE is held
+    Then SYSTEM says the new song can be undone with SAVE held
+    And PLAY plays nothing, and C4 still plays CHORDS' sound
+
+  @D-189 @UC-04 @auto
+  Scenario: SAVE held again on SYSTEM brings the old song back
+    Given a new song started on SYSTEM
+    When SAVE is held again before SYSTEM is left
+    Then SYSTEM says the song is back, and PLAY plays the C4 again
+
+  @D-189 @UC-04 @auto
+  Scenario: A new song is kept once SYSTEM is left
+    Given a new song started on SYSTEM
+    When HOME is tapped and the FM-1 is switched off and on
+    Then PLAY plays nothing
+
+  @D-189 @UC-04 @auto
+  Scenario: Until SYSTEM is left, the song before the new one is the one kept
+    Given a new song started on SYSTEM, which still shows
+    When the FM-1 is switched off and on
+    Then PLAY plays the C4 of the song before it
+
+Feature: The mixer's PAN (ST-103, D-190, from the Mixer Lab v5; approved by the owner 2026-12-06)
+
+  @D-190 @UC-23 @auto
+  Scenario: K4 pans the picked track, and the strip shows where
+    Given MIX on the TRACK view with CHORDS picked, its reverb and delay at 0
+    When K4 turns to L50
+    Then CHORDS plays on the left only
+    When K4 turns to R20
+    Then the left plays at 0.6 of the right, and the strip shows R20
+
+  @D-190 @UC-23 @auto
+  Scenario: In CUSTOM, a knob can be given PAN
+    Given MIX on the CUSTOM view
+    When EDIT is held and K1 turns a click, and then K1 turns 10 clicks left
+    Then K1 is BASS's PAN, and BASS's strip shows L20
+
+  @D-190 @UC-23 @gate:cpu @auto
+  Scenario: Four panned tracks with their sends stay within the CPU budget
+    Given MIX open, and the four tracks panned with reverb and delay sends
+    When eight voices play in the four parts, recorded over USB
+    Then the CPU gate passes
+
+  @D-190 @UC-23 @auto
+  Scenario: The pans are kept with the song
+    Given CHORDS panned to L20 on MIX
+    When the FM-1 is switched off and on
+    Then MIX shows L20 on CHORDS and C4 plays louder on the left
+
+Feature: Clean Punch (ST-94)
+
+  @D-101 @ST-94 @auto
+  Scenario: Clean Punch plays low notes in tune and releases them
+    Given Clean Punch is selected in the Sound Browser's Bass group
+    When C3 is played, D3 overlaps it, and D3 is released
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+
+  @ST-108 @UC-21 @D-195 @approved:owner @auto
+  Scenario: SPEAKER off keeps the FM-1 silent while a computer records it
+    (The owner, 2026-12-07: "It is actually very loud when i record from usb ... if i do it in public for instance.")
+    Given GLO USB AUDIO with K4 SPEAKER off
+    When a computer records the FM-1 over USB and C4 is played
+    Then the FM-1 is silent and the computer gets C4
+    And with SPEAKER on the FM-1 plays C4 and the computer gets it at the same level
+    And once the recording ends the FM-1 plays again
+
+  @ST-108 @UC-21 @D-195 @approved:owner @auto
+  Scenario: MASTER sets how loud the monitored input is heard
+    Given GLO USB AUDIO with MONITOR on and a tone coming in over USB
+    When MASTER turns down from 900 to 450
+    Then the tone is heard at about half its level
+
+  @ST-108 @UC-21 @D-195 @approved:owner @manual
+  Scenario: Record over USB on an FM-1 with SPEAKER off
+    Given SPEAKER is off and the FM-1 is connected to a computer or phone
+    When the recording app records the FM-1
+    Then the speaker and the headphone jack are silent, with no pop
+    And the recording has the FM-1's mix at the level it has with SPEAKER on
+    When the app stops recording
+    Then the FM-1 plays again, with no pop

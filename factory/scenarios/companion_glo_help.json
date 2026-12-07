@@ -26,6 +26,8 @@
         "F#3": "dim",
         "F#5": "off"
       }
-    }
+    },
+    {"type": "same_screen", "a": 1100, "b": 2300},
+    {"type": "same_screen", "a": 2900, "b": 4100}
   ]
 }
