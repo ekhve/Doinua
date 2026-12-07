@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 58
+#define FM1KIT_API 59
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -603,6 +603,12 @@ enum { KIT_USB_MON_OFF = 0, KIT_USB_MON_SAMPLING, KIT_USB_MON_ON };
 void kit_usb_audio(int monitor, int in_db);
 void kit_usb_audio_sampling(int on);
 int kit_usb_audio_connected(void);
+/* API 59 (D-195, #63): SPEAKER. Off: while a computer records the FM-1 (kit_usb_recording: it has opened the FM-1's
+ * audio towards it), the FM-1's own output is silent: the speaker and the headphone jack, one line on an FM-1 (the
+ * jack mutes the speaker; nothing mutes the speaker alone). What goes over USB is the same either way. On (default):
+ * it plays. MASTER (and kit_volume) also sets how loud the monitored input is heard; the take keeps IN LEVEL. */
+void kit_usb_speaker(int on);
+int kit_usb_recording(void);
 
 /* --------------------------------------------------------------------------- samples --- */
 /* API 49 (D-132, ST-99): samples in flash, 4-bit IMA ADPCM at 22050 Hz, two samples a byte (low nibble first), in
