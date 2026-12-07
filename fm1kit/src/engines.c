@@ -66,6 +66,7 @@ const char *kit__juno_preset_name(int p);
 void kit__juno_select(int t, int p);
 int kit__juno_on(int t);
 void kit__juno_note_on(int t, int note, int vel);
+void kit__juno_note_glide(int t, int note, int vel, int from16);
 void kit__juno_note_off(int t, int note);
 void kit__juno_all_off(int t);
 int kit__juno_nactive(int t);
@@ -657,7 +658,7 @@ int kit__eng_note_glide(int pt, int note, int vel, int from16, int glide_ms, int
 {
     if (okp(pt) && kit__obv_on(pt)) { kit__obv_note_on(pt, note, vel); return 1; }
     if (okp(pt) && kit__bs2_on(pt)) { kit__bs2_note_on(pt, note, vel); return 1; }
-    if (okp(pt) && kit__juno_on(pt)) { kit__juno_note_on(pt, note, vel); return 1; }   /* (the Juno glides and stacks its own way) */
+    if (okp(pt) && kit__juno_on(pt)) { kit__juno_note_glide(pt, note, vel, from16); return 1; }
     track_t *t;
     voice_t *v;
     uint32_t i;

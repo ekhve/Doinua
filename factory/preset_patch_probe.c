@@ -54,6 +54,7 @@ void kit_track_dirt(int t, const kit_dirt_t *d) { tracks[t].dirt = *d; }
 int kit_track_filter_of(int t, kit_sound_filter_t *f) { *f = tracks[t].filter; return 1; }
 int kit_track_filter(int t, const kit_sound_filter_t *f) { tracks[t].filter = *f; return 1; }
 int kit_track_voice_mode(int t) { return tracks[t].voice; }
+int kit_track_juno_glide(int t, int ms) { tracks[t].glide = ms; return 1; }
 int kit_track_glide_ms(int t) { return tracks[t].glide; }
 int kit_track_bs2_glide_of(int t) { return tracks[t].bs2_glide; }
 int kit_track_bs2_glide(int t, int glide) { tracks[t].bs2_glide = glide; return 1; }
@@ -150,6 +151,12 @@ int main(void)
     tracks[0].filter.cutoff = 58;
     assert(preset_patch_capture(0, &preset) && preset_patch_recall(1, &preset));
     assert(tracks[1].base == kit_init_preset(KIT_ENGINE_JUNO) && tracks[1].filter.cutoff == 58);
+    kit_track_juno_glide(0, 905);
+    assert(preset_patch_capture(0, &preset) && preset_patch_recall(1, &preset));
+    assert(tracks[1].glide == 905);
+    malformed = preset;
+    malformed.data_len -= 2;
+    assert(preset_patch_recall(1, &malformed) && tracks[1].glide == 0);
     malformed = preset;
     malformed.base--;
     assert(!preset_patch_recall(1, &malformed));

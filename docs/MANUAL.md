@@ -597,6 +597,8 @@ shared Felucca engines, FMini and VA. Bass Something 2 has one voice. Set its or
 with **K2**. The editor displays milliseconds or seconds, and the preset determines when that glide applies.
 OberVave's VOICE modes are POLY, DUAL, UNISON and MONO. K2 sets its native glide. K3 sets up to six voices
 in UNISON, and K4 sets detune for DUAL and UNISON. Play a new note to hear changed stacking or detune.
+On Juno-106, open **VOICE** and use **K2** to set glide. New polyphonic notes glide from the previous chord.
+A mono patch also glides back to a key still held when the top note is released.
 Use **SAVE → Save As** to keep edited glide and envelopes in a USER preset.
 
 On FMini, press **LFO** to edit rate, depth, target and wave. Pitch, cutoff and volume are available as targets on

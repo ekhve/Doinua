@@ -175,6 +175,46 @@ void kit__juno_note_on(int t, int note, int vel)
     if (!kit__juno_on(t) || note < 0 || note > 127) return;
     fm106_key_on(&jn[t], (uint32_t)note, (uint32_t)(vel < 1 ? 1 : vel));
 }
+int kit_track_juno_mono(int t)
+{
+    return kit__juno_on(t) && jn[t].voice_mode == FM106_MODE_MONO;
+}
+
+int kit_track_juno_glide(int t, int ms)
+{
+    if (!kit__juno_on(t)) return 0;
+    uint32_t lock = kit__lock();
+    if (ms < 0) ms = 0;
+    if (ms > 2000) ms = 2000;
+    /* Use the native DCO slew, with the time to cover about 99% of the transition. */
+    jn[t].panel_glide_coef = ms ? 4605.0f / (ms * (float)KIT_FS + 2302.5f) : 0.0f;
+    if (!ms)
+        for (unsigned i = 0; i < FM106_NUM_VOICES; ++i) {
+            jn[t].voice[i].gliding = 0;
+            jn[t].voice[i].curr_inc = jn[t].voice[i].base_inc;
+        }
+    kit_track_voice(t, KIT_VMODE_POLY, ms, KIT_SLIDE_ALWAYS);
+    kit__unlock(lock);
+    return 1;
+}
+
+void kit__juno_note_glide(int t, int note, int vel, int from16)
+{
+    fm106_engine_t *e = &jn[t];
+    uint32_t before = e->age_counter;
+    int was_mono = e->voice_mode == FM106_MODE_MONO && e->mono_note >= 0;
+    kit__juno_note_on(t, note, vel);
+    if (!e->panel_glide_coef || from16 < 0 || was_mono) return;
+    for (unsigned i = 0; i < FM106_NUM_VOICES; ++i) {
+        fm106_voice_t *v = &e->voice[i];
+        if (!v->gate || v->note != note || (int32_t)(v->age - before) <= 0) continue;
+        v->curr_inc = e->voice_mode == FM106_MODE_MONO ?
+                      fm106_calc_unison_inc((uint32_t)from16 / 16, 0, e->dco_range, i) :
+                      fm106_calc_inc((uint32_t)from16 / 16, 0, e->dco_range);
+        v->gliding = v->curr_inc != v->base_inc;
+    }
+}
+
 void kit__juno_note_off(int t, int note)
 {
     if (!kit__juno_on(t) || note < 0 || note > 127) return;

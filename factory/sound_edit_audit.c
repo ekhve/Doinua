@@ -36,7 +36,7 @@ int main(void)
             sound_mod_reset(track);
             unsigned pages = sed_pages();
             if (!engine_pages) engine_pages = pages;
-            assert(pages == engine_pages && pages);
+            assert(pages == engine_pages && (pages & (1u << SED_VOICE)));
             assert(kit_track_engine(track) == engine && kit_track_preset(track) == preset);
             assert(kit_preset_name(engine, preset)[0] != '?');
             if (item == count) {
@@ -66,11 +66,20 @@ int main(void)
                 }
                 sed_page = current;
                 sound_edit_draw();
-                for (int knob = 0; knob < 4; ++knob) {
+                /* On VOICE exercise Glide itself. Other knobs must not mask a missing glide. */
+                int first_knob = current == SED_VOICE ? 1 : 0;
+                int knob_end = current == SED_VOICE ? 2 : 4;
+                for (int knob = first_knob; knob < knob_end; ++knob) {
                     const kit_event_t event = {.type = KIT_EV_ENC, .id = KIT_ENC_KNOB1 + knob, .delta = 1};
                     assert(sound_edit_event(&event));
                 }
                 assert(preset_patch_capture(track, &after));
+                if (current == SED_VOICE && before.data_len == after.data_len &&
+                    !memcmp(before.data, after.data, after.data_len)) {
+                    const kit_event_t down = {.type = KIT_EV_ENC, .id = KIT_ENC_KNOB2, .delta = -1};
+                    assert(sound_edit_event(&down));
+                    assert(preset_patch_capture(track, &after));
+                }
                 assert(before.data_len != after.data_len || memcmp(before.data, after.data, after.data_len));
                 assert(preset_patch_recall(track, &after));
                 assert(preset_patch_capture(track, &recalled));

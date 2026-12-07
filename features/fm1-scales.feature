@@ -1816,6 +1816,14 @@ Feature: Native bass and VA Sound Edit (D-179)
     When I lower the cutoff on a held note
     Then its level drops
 
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Juno VOICE sets DCO glide and keeps it in a USER preset
+    Given Init Juno selected on MELODY
+    When I set glide on VOICE and play notes in succession
+    Then the next note glides to its pitch
+    When I save the edit and recall the USER preset after a restart
+    Then its glide is still audible
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

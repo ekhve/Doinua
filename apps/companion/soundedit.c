@@ -38,7 +38,7 @@ static unsigned sed_pages(void)
 {
     switch (kit_track_engine(track)) {
     case KIT_ENGINE_FMINI: return ((1u << SED_NPAGES) - 1u) & ~3u;
-    case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_AENV);
+    case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_AENV) | (1u << SED_VOICE);
     case KIT_ENGINE_OBERVAVE: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE);
     case KIT_ENGINE_CF_VA:
     case KIT_ENGINE_BS2: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE);
@@ -276,6 +276,14 @@ static void sed_adjust_voice(int knob, int delta)
         }
         *controls[knob] = value;
         kit_track_obv_voice(track, &voice);
+        return;
+    }
+    if (kit_track_engine(track) == KIT_ENGINE_JUNO) {
+        if (knob == 1) {
+            int step = sed_glide_step(kit_track_glide_ms(track));
+            clampi(&step, delta, 0, (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1);
+            kit_track_juno_glide(track, sed_glide_times[step]);
+        }
         return;
     }
     if (!sed_voice_supported()) return;
@@ -551,6 +559,7 @@ static void sound_edit_draw(void)
     int voice = sed_page == SED_VOICE, voice_mode = 0, glide = 0, slide = 0, bend = 2;
     kit_obv_voice_t obv = {0};
     int obv_voice = voice && engine == KIT_ENGINE_OBERVAVE;
+    int juno_voice = voice && engine == KIT_ENGINE_JUNO;
     char title[32], value[16];
     static const char *const *const page_labels[] = { 0, 0, osc_labels, filter_labels, env_labels, env_labels, voice_labels, lfo_labels, mod_labels };
     const char *const *labels = obv_voice ? obv_labels : page_labels[sed_page];
@@ -622,6 +631,12 @@ static void sound_edit_draw(void)
         glide = kit_bs2_glide_ms(dial);
         values[1] = fx_percent(dial, 127);
         sed_draw_voice(sed_modes[KIT_VMODE_MONO], 1, glide, 0, 1, color);
+    } else if (juno_voice) {
+        supported = 1;
+        int mono = kit_track_juno_mono(track);
+        glide = kit_track_glide_ms(track);
+        values[1] = fx_percent(sed_glide_step(glide), (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1);
+        sed_draw_voice(mono ? "MONO" : "POLY", mono ? 1 : 3, glide, 0, 1, color);
     } else if (obv_voice) {
         supported = kit_track_obv_voice_of(track, &obv);
         glide = kit_obv_glide_ms(obv.glide);
@@ -680,7 +695,7 @@ static void sound_edit_draw(void)
         }
     }
     for (i = 0; i < 4; i++) {
-        if (bs2_voice && i != 1) continue;
+        if ((bs2_voice || juno_voice) && i != 1) continue;
         if (obv_voice && ((i == 2 && obv.mode != KIT_OBV_UNISON) ||
                           (i == 3 && obv.mode != KIT_OBV_UNISON && obv.mode != KIT_OBV_DUAL))) continue;
         if (!supported) cat(value, "--");

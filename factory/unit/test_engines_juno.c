@@ -13,6 +13,8 @@
 uint32_t kit__lock(void) { return 0; }             /* the bus's lock (fxbus.c, D-093) */
 void kit__unlock(uint32_t k) { (void)k; }
 int kit__track_pitch(int track) { (void)track; return 0; }
+void kit_track_voice(int t, int mode, int ms, int slide)
+{ (void)t; (void)mode; (void)ms; (void)slide; }
 
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while (0)

@@ -308,6 +308,7 @@ static void track_sound(int t, int e, int p, int shared_fx)
         kit_track_voice(t, tr_vmode[t], 0, KIT_SLIDE_ALWAYS);
         kit_track_bend_range(t, 2);
     }
+    if (e == KIT_ENGINE_JUNO) kit_track_voice(t, KIT_VMODE_POLY, 0, KIT_SLIDE_ALWAYS);
     sound_fx(t, shared_fx);
 }
 void kit_track_sound(int t, int e, int p) { track_sound(t, e, p, 1); }
