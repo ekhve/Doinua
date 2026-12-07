@@ -442,35 +442,45 @@ static void fmini_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
 
     const int32_t amp0 = m->amp0;                      /* the voice's ramp (voice_amp), as a running sum below */
     uint32_t xa = 0, da = (uint32_t)(m->amp1 - m->amp0);
+    const int32_t *mp = mix, *mend = mix + n;
     pair_off = softclip(FMINI_PAIR_BIAS);
-    for (i = 0; i < n; i++) {
-        int32_t x = (mix[i] > (32767 << FMINI_LADDER_IN) ? (32767 << FMINI_LADDER_IN) : mix[i] < -(32767 << FMINI_LADDER_IN) ? -(32767 << FMINI_LADDER_IN) : mix[i]) >> FMINI_LADDER_IN, S, fbc, u, xin, v1, v2, v3, v4, y1, y2, y3, y4, w, o;   /* the mixer is linear (the CA-72's is) up to 12 dB over full scale, then clips hard: the shift is its headroom */
-        S = (c0 * ((s0 + 128) >> 8) + c1 * ((s1 + 128) >> 8) + c2 * ((s2 + 128) >> 8) + c3 * ((s3 + 128) >> 8)) >> 14;   /* what the stages already hold */
-        fbc = sx + fmini_mulr((S << 8) - sx, (uint32_t)gx16);              /* through the lag pole (Q8) */
-        u = ((x * inv14) >> 14) - ((kinv12 * ((fbc + 128) >> 8)) >> 12);  /* the input less the feedback, the loop solved */
-        xin = (pairb(u, pair_off)) << 8;                                              /* the first stage's input (Q8) */
-        v1 = fmini_mulr(xin - s0, (uint32_t)G16);                          /* each stage is a differential pair: tanh in front of it */
-        y1 = v1 + s0;
-        s0 = y1 + v1;
-        v2 = fmini_mulr((pairb((y1 + 128) >> 8, pair_off) << 8) - s1, (uint32_t)G16);
-        y2 = v2 + s1;
-        s1 = y2 + v2;
-        v3 = fmini_mulr((pairb((y2 + 128) >> 8, pair_off) << 8) - s2, (uint32_t)G16);
-        y3 = v3 + s2;
-        s2 = y3 + v3;
-        v4 = fmini_mulr((pairb((y3 + 128) >> 8, pair_off) << 8) - s3, (uint32_t)G16);
-        y4 = v4 + s3;
-        s3 = y4 + v4;
-        w = fmini_mulr(y4 - sx, (uint32_t)gx16);                           /* the lag pole follows the output */
-        sx += w + w;
-        /* HP: the stages are one-pole lows H; (1 - H)^4 = 1 - 4H + 6H^2 - 4H^3 + H^4 on the stages' outputs (linear, the states as they are) */
-        o = hp ? xin - 4 * y1 + 6 * y2 - 4 * y3 + y4 : y4;
-        {   /* voice_amp with amp_at's ramp by its running sum (x = (amp1 - amp0) * i, one add a sample, mod 2^32 as the product) */
-            int32_t xr = (int32_t)xa, amp = amp0 + ((xr + ((xr >> 31) & (CTL - 1))) >> CTL_LOG2);
-            xa += da;
-            out[i] += mulq15(mulq15((((o + 128) >> 8) * trim12) >> 12, amp), VOICE_FS) << (1 + FMINI_LADDER_IN);
-        }
+    /* A sample of the ladder; LP and HP have a loop each, so the per-sample work has no branch on the output and
+     * fewer values to keep (ST-109: the same arithmetic, the same samples, bit for bit) */
+#define FMINI_SAMPLE(OUT)                                                                                                    \
+    {                                                                                                                       \
+        int32_t x = *mp++, S, fbc, u, xin, v1, v2, v3, v4, y1, y2, y3, y4, w, o;                                            \
+        x = (x > (32767 << FMINI_LADDER_IN) ? (32767 << FMINI_LADDER_IN) : x < -(32767 << FMINI_LADDER_IN) ? -(32767 << FMINI_LADDER_IN) : x) >> FMINI_LADDER_IN; \
+        S = (c0 * ((s0 + 128) >> 8) + c1 * ((s1 + 128) >> 8) + c2 * ((s2 + 128) >> 8) + c3 * ((s3 + 128) >> 8)) >> 14;   \
+        fbc = sx + fmini_mulr((S << 8) - sx, (uint32_t)gx16);                                                               \
+        u = ((x * inv14) >> 14) - ((kinv12 * ((fbc + 128) >> 8)) >> 12);                                                   \
+        xin = (pairb(u, pair_off)) << 8;                                                                                    \
+        v1 = fmini_mulr(xin - s0, (uint32_t)G16);                                                                           \
+        y1 = v1 + s0;                                                                                                       \
+        s0 = y1 + v1;                                                                                                       \
+        v2 = fmini_mulr((pairb((y1 + 128) >> 8, pair_off) << 8) - s1, (uint32_t)G16);                                      \
+        y2 = v2 + s1;                                                                                                       \
+        s1 = y2 + v2;                                                                                                       \
+        v3 = fmini_mulr((pairb((y2 + 128) >> 8, pair_off) << 8) - s2, (uint32_t)G16);                                      \
+        y3 = v3 + s2;                                                                                                       \
+        s2 = y3 + v3;                                                                                                       \
+        v4 = fmini_mulr((pairb((y3 + 128) >> 8, pair_off) << 8) - s3, (uint32_t)G16);                                      \
+        y4 = v4 + s3;                                                                                                       \
+        s3 = y4 + v4;                                                                                                       \
+        w = fmini_mulr(y4 - sx, (uint32_t)gx16);                                                                            \
+        sx += w + w;                                                                                                        \
+        o = (OUT);                                                                                                          \
+        {   int32_t xr = (int32_t)xa, amp = amp0 + ((xr + ((xr >> 31) & (CTL - 1))) >> CTL_LOG2);                         \
+            xa += da;                                                                                                       \
+            *op++ += mulq15(mulq15((((o + 128) >> 8) * trim12) >> 12, amp), VOICE_FS) << (1 + FMINI_LADDER_IN); }       \
     }
+    {
+        int32_t *op = out;
+        if (hp)     /* HP: the stages are one-pole lows H; (1 - H)^4 = 1 - 4H + 6H^2 - 4H^3 + H^4 on the stages' outputs */
+            while (mp < mend) FMINI_SAMPLE(xin - 4 * y1 + 6 * y2 - 4 * y3 + y4)
+        else
+            while (mp < mend) FMINI_SAMPLE(y4)
+    }
+#undef FMINI_SAMPLE
     v->ph[0] = ph0;
     v->ph[1] = ph1;
     v->ph[2] = ph2;
