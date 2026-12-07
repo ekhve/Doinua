@@ -34,6 +34,7 @@ static long in_len, in_at = -1;
 static long rec_from = -1, rec_to = -1;         /* --usb-rec A:B (ms): a computer records the FM-1 then (API 59) */
 static FILE *usbwav;                            /* what the computer gets: DIR/usb.wav, with --usb-rec */
 const uint8_t *kit__smp_base(void) { return smpf; }
+void kit_on_sending(void (*fn)(int sent)) { (void)fn; }   /* API 60 (D-198): the host's screen is drawn at once */
 int kit__smp_erase(int sector) { if (sector < 0 || sector >= 65) return -1; memset(smpf + sector * 4096, 0xFF, 4096); return 0; }
 int kit__smp_write(int off, const void *src, int n)
 {

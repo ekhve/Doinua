@@ -1,0 +1,60 @@
+{
+  "scenario": "SCL or HOME leaves Vibe to the page it came from, and EDIT opens its page",
+  "name": "companion (ST-107): the CHORDS EDIT page and back; SCL held: the Kursaal; SCL tapped: the CHORDS page as left; again with HOME; SCL held, EDIT: the CHORDS EDIT page",
+  "app": "companion",
+  "ms": 7600,
+  "keys": "900:EDIT,960:EDIT^,1300:HOME,1360:HOME^,1700:SCL,2400:SCL^,3100:SCL,3160:SCL^,3700:SCL,4400:SCL^,5100:HOME,5160:HOME^,5700:SCL,6400:SCL^,7100:EDIT,7160:EDIT^",
+  "checks": [
+    {
+      "type": "region",
+      "at": 2800,
+      "rect": [
+        100,
+        72,
+        90,
+        36
+      ],
+      "stat": "mean",
+      "min": 60
+    },
+    {
+      "type": "same_screen",
+      "a": 1600,
+      "b": 3500
+    },
+    {
+      "type": "region",
+      "at": 4800,
+      "rect": [
+        100,
+        72,
+        90,
+        36
+      ],
+      "stat": "mean",
+      "min": 60
+    },
+    {
+      "type": "same_screen",
+      "a": 1600,
+      "b": 5500
+    },
+    {
+      "type": "region",
+      "at": 6800,
+      "rect": [
+        100,
+        72,
+        90,
+        36
+      ],
+      "stat": "mean",
+      "min": 60
+    },
+    {
+      "type": "same_screen",
+      "a": 1200,
+      "b": 7500
+    }
+  ]
+}

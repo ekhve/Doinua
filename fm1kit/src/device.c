@@ -208,6 +208,43 @@ static uint32_t lcd_sum(int y)
                                                                      multiplies are slow, and this runs every pass) */
     return h;
 }
+/* A run of rows to the panel on a normal app frame (D-197): the next row is byte-swapped, a word at a time, while the
+ * DMA sends the one before, so the wire is the only wait (fm1_lcd_blit swaps a row, then waits for it). The same panel
+ * commands, SPI clock (BAUD 4, Felucca's and Dinghy's) and one 480-byte DMA a row, CS high after each, as fm1_lcd_blit. The
+ * fault and UBOOT screens keep fm1_lcd_blit. */
+static uint32_t lcd_rowbuf[2][KIT_W / 2] __attribute__((section(".pool")));
+static void lcd_swap_row(uint32_t *d, const uint16_t *src)
+{
+    const uint32_t *w = (const uint32_t *)src;
+    int i;
+    for (i = 0; i < KIT_W / 2; i++) {
+        uint32_t v = w[i];
+        d[i] = ((v & 0x00FF00FFu) << 8) | ((v >> 8) & 0x00FF00FFu);
+    }
+}
+static void lcd_between(void)                  /* between strips: what must not wait for the screen */
+{
+    if (lcd_poll_input) input_poll(kit_ms());
+    midi_poll();
+    kit__player_poll(kit_ms());
+    kit__seq_poll(kit_ms());
+}
+static void (*lcd_sending)(int sent);           /* API 60 (D-198): the app's work between rows */
+void kit_on_sending(void (*fn)(int sent)) { lcd_sending = fn; }
+static int lcd_rows_fast(int a, int n)
+{
+    int r, b = 0;
+    if (fm1_lcd_window(0, (uint32_t)a, KIT_W, (uint32_t)n)) return -1;
+    lcd_swap_row(lcd_rowbuf[0], fb + a * KIT_W);
+    for (r = 0; r < n; r++, b ^= 1) {
+        fm1_lcd_send_data(lcd_rowbuf[b], KIT_W * 2u);
+        if (r + 1 < n) lcd_swap_row(lcd_rowbuf[b ^ 1], fb + (a + r + 1) * KIT_W);
+        else lcd_between();                     /* the polls while the run's last row is on the wire */
+        if (lcd_sending) lcd_sending(a + r);    /* rows above the one on the wire are on the panel */
+        if (fm1_lcd_done()) return -1;          /* wait, CS high (each row as fm1_lcd_blit sends it) */
+    }
+    return 0;
+}
 static void lcd_flush(void)
 {
     int y0 = kit__dirty_y0, y1 = kit__dirty_y1, y = 0;
@@ -226,11 +263,9 @@ static void lcd_flush(void)
             lcd_row_sum[y] = h;
             lcd_row_known[y] = 1;
         }
+        if (lcd_poll_input) { lcd_rows_fast(a, y - a); continue; }   /* D-197: the polls run during its last row */
         fm1_lcd_blit(0, (uint32_t)a, KIT_W, (uint32_t)(y - a), fb + a * KIT_W, (uint32_t)((KIT_H - a) * KIT_W));
-        if (lcd_poll_input) input_poll(kit_ms());
-        midi_poll();                            /* between strips: what must not wait for the screen */
-        kit__player_poll(kit_ms());
-        kit__seq_poll(kit_ms());
+        lcd_between();
     }
     fm1_wdt_feed();
 }

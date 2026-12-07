@@ -33,6 +33,13 @@ void kit_rect(int x, int y, int w, int h, kit_color_t c)
 
 void kit_clear(kit_color_t c) { kit_rect(0, 0, KIT_W, KIT_H, c); }
 
+kit_color_t *kit_row(int y)   /* API 60 (D-198) */
+{
+    if ((unsigned)y >= KIT_H) return 0;
+    kit__dirty(y, y);
+    return kit__fb + y * KIT_W;
+}
+
 void kit_pixel(int x, int y, kit_color_t c)
 {
     if ((unsigned)x >= KIT_W || (unsigned)y >= KIT_H) return;
