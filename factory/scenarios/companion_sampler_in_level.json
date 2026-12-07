@@ -1,0 +1,12 @@
+{
+  "scenario": "GLO USB AUDIO shows the input's monitor and level, and the FM-1 is recorded over USB",
+  "name": "companion (#98, as the sampler lab's inLevel): a quiet tone in (-20 dB); TAKE's meter is low and says too quiet; K1 IN LEVEL +12 dB: the meter is four times as long, as the take will be",
+  "app": "companion",
+  "ms": 3600,
+  "input": {"kind": "tone", "note": "A4", "ms": 3000, "gain": 0.2, "at": 500},
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,2000:e2:+12",
+  "checks": [
+    {"type": "screen", "at": 1900},
+    {"type": "screen", "at": 3400}
+  ]
+}
