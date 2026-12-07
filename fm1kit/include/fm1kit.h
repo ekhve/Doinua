@@ -224,6 +224,9 @@ typedef struct { uint8_t cutoff, resonance, amount, keytrack; } kit_sound_filter
 int kit_track_bs2_glide_of(int track);
 int kit_track_bs2_glide(int track, int dial);
 int kit_bs2_glide_ms(int dial);
+/* Bass Something 2 oscillator 1, oscillator 2, sub and noise levels (0..127). */
+int kit_track_bs2_levels_of(int track, uint8_t levels[4]);
+int kit_track_bs2_levels(int track, const uint8_t levels[4]);
 /* Juno's native DCO portamento, using the kit's previous-chord pitch selection. */
 int kit_track_juno_mono(int track);
 int kit_track_juno_glide(int track, int ms);

@@ -1824,6 +1824,14 @@ Feature: Native bass and VA Sound Edit (D-179)
     When I save the edit and recall the USER preset after a restart
     Then its glide is still audible
 
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Bass Something 2 edits oscillator levels on a held note
+    Given Init Bass Something 2 selected and OSC MIX open
+    When I lower oscillator 1 to zero on a held note
+    Then the sound becomes silent
+    When I raise oscillator 1 with the note still held
+    Then the sound returns at the same pitch
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

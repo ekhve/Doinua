@@ -106,19 +106,29 @@ static inline void bs2_update_envelopes(bs2_track_t *t)
              rel_time(p->menv_r), CTRL_RATE, p->env_loop[1], p->env_count[1], p->env_fixed[1]);
 }
 
+static inline void bs2_update_levels(bs2_track_t *t)
+{
+    const patch_t *p = &t->patch;
+    t->step.l1 = p->lvl1 / 127.f;
+    t->step.l2 = p->lvl2 / 127.f;
+    t->step.ls = p->lvl_sub / 127.f;
+    t->step.noise = p->noise * (0.7f / 127.f);
+    t->step.need1 = p->lvl1 || p->ring;
+    t->step.need2 = p->lvl2 || p->ring || p->ofm;
+}
+
 static inline void bs2_prepare(bs2_track_t *t, const patch_t *patch)
 {
     *t = (bs2_track_t){.patch = *patch, .voice = {.note = -1, .sag_g = 1},
                        .held = -1, .lfo_rng = 1};
     bs2_update_envelopes(t);
     const patch_t *p = &t->patch;
-    t->step = (vstep_t){.ring = p->ring / 127.f, .l1 = p->lvl1 / 127.f, .l2 = p->lvl2 / 127.f,
-        .ls = p->lvl_sub / 127.f, .noise = p->noise * (0.7f / 127.f), .ofd = p->ofm * (3.f / 127.f),
+    t->step = (vstep_t){.ring = p->ring / 127.f, .ofd = p->ofm * (3.f / 127.f),
         .dg = 1 + p->dist * (15.f / 127.f), .wave = p->wave1, .wave2 = p->wave2,
         .subw = SUB_WAVE[p->sub_wave < NSUBW ? p->sub_wave : SUB_SQUARE], .sync = p->sync,
-        .need1 = p->lvl1 || p->ring, .need2 = p->lvl2 || p->ring || p->ofm,
         .awake = 1, .ofm = p->ofm, .dist = p->dist, .aenv = &t->amp,
         .fc = &t->filter, .fm = &t->mod_filter, .rng = 1};
+    bs2_update_levels(t);
     t->step.dm = bs2_rsqrt(1.f + 0.25f * (t->step.dg - 1.f));
 }
 

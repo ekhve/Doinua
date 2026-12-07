@@ -80,6 +80,27 @@ int kit_bs2_glide_ms(int dial)
     return (int)(glide_time(dial7(dial)) * 1000.f + 0.5f);
 }
 
+int kit_track_bs2_levels_of(int t, uint8_t levels[4])
+{
+    if (!kit__bs2_on(t) || !levels) return 0;
+    const patch_t *p = &tracks[t].patch;
+    levels[0] = p->lvl1; levels[1] = p->lvl2;
+    levels[2] = p->lvl_sub; levels[3] = p->noise;
+    return 1;
+}
+
+int kit_track_bs2_levels(int t, const uint8_t levels[4])
+{
+    if (!kit__bs2_on(t) || !levels) return 0;
+    uint32_t lock = kit__lock();
+    patch_t *p = &tracks[t].patch;
+    p->lvl1 = dial7(levels[0]); p->lvl2 = dial7(levels[1]);
+    p->lvl_sub = dial7(levels[2]); p->noise = dial7(levels[3]);
+    bs2_update_levels(&tracks[t]);
+    kit__unlock(lock);
+    return 1;
+}
+
 int kit__bs2_filter_of(int t, kit_sound_filter_t *filter)
 {
     const patch_t *p = &tracks[t].patch;

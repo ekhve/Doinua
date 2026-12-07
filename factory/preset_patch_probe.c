@@ -17,6 +17,7 @@ static int mod_applies, selections;
 typedef struct {
     int engine, base, voice, glide, slide, bend, bs2_glide, sends[4];
     kit_obv_voice_t obv_voice;
+    uint8_t bs2_levels[4];
     kit_dirt_t dirt;
     kit_sound_filter_t filter;
     kit_sound_osc_t osc;
@@ -56,6 +57,8 @@ int kit_track_filter(int t, const kit_sound_filter_t *f) { tracks[t].filter = *f
 int kit_track_voice_mode(int t) { return tracks[t].voice; }
 int kit_track_juno_glide(int t, int ms) { tracks[t].glide = ms; return 1; }
 int kit_track_glide_ms(int t) { return tracks[t].glide; }
+int kit_track_bs2_levels_of(int t, uint8_t levels[4]) { memcpy(levels, tracks[t].bs2_levels, 4); return 1; }
+int kit_track_bs2_levels(int t, const uint8_t levels[4]) { memcpy(tracks[t].bs2_levels, levels, 4); return 1; }
 int kit_track_bs2_glide_of(int t) { return tracks[t].bs2_glide; }
 int kit_track_bs2_glide(int t, int glide) { tracks[t].bs2_glide = glide; return 1; }
 int kit_track_obv_voice_of(int t, kit_obv_voice_t *voice) { *voice = tracks[t].obv_voice; return 1; }
@@ -177,11 +180,18 @@ int main(void)
 
     kit_track_sound_local(0, KIT_ENGINE_BS2, 1);
     kit_track_bs2_glide(0, 127);
+    const uint8_t levels[] = {42, 48, 96, 7};
+    kit_track_bs2_levels(0, levels);
     tracks[0].filter = (kit_sound_filter_t){70, 32, 90, 127};
     kit_track_envelope(0, KIT_ENV_AMP, KIT_ENV_SUSTAIN, 34);
     sed_env_edits[0] = preset_env_bit(KIT_ENGINE_BS2, KIT_ENV_AMP, KIT_ENV_SUSTAIN);
-    assert(preset_patch_capture(0, &preset) && preset.data_len == 15 && preset_patch_recall(1, &preset));
+    assert(preset_patch_capture(0, &preset) && preset.data_len == 19 && preset_patch_recall(1, &preset));
     assert(tracks[1].bs2_glide == 127 && tracks[1].filter.cutoff == 70);
+    assert(!memcmp(tracks[1].bs2_levels, levels, 4));
+    malformed = preset;
+    malformed.data_len -= 4;
+    assert(preset_patch_recall(1, &malformed));
+    assert(tracks[1].bs2_glide == 127 && tracks[1].bs2_levels[0] == 0);
     assert(tracks[1].envelopes[KIT_ENV_AMP][KIT_ENV_SUSTAIN] == 34);
     malformed = preset;
     malformed.data_len = 8;
