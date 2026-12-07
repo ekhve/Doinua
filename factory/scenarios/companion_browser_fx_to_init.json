@@ -1,0 +1,11 @@
+{
+  "scenario": "PRESETS opens the sound list on the track's group, K1 jumps a group while it shows, and it closes 2 s after",
+  "name": "companion, #108: PRESETS continues from FX & Drones through a shared preset row into INIT",
+  "app": "companion",
+  "ms": 5200,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1550:e2:-1,1800:e6:+11,4150:e6:+1,4400:e6:+6",
+  "note": "Open Init Mini first, then move backward to FX & Drones. Stop on FX Sweep 1 until the browser closes. The next PRESETS turn continues from the displayed row and eventually returns to Init Mini.",
+  "checks": [
+    {"type": "same_screen", "a": 1450, "b": 4800}
+  ]
+}
