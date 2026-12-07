@@ -46,7 +46,10 @@ A scenario (JSON):
                                            alone (the host draws at once)
     "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 1500}   optional (API 49): the input (USB audio in) plays this
                                            from at ms: "break" (kick, snare, hats), "loop" (the Sampler Lab's chord loop: Am Dm E Am with the bass, a chord a beat; "chords", MIDI notes, for others) or "tone" ("note", "ms", "cents" off it); "gain" scales it; the emulator
-                                           does not model USB audio in (D-130), so such a scenario runs on the host alone }
+                                           does not model USB audio in (D-130), so such a scenario runs on the host alone
+    "usb_rec": [2000, 5000]                optional (API 59): a computer records the FM-1 from 2000 to 5000 ms (host
+                                           alone); a check with "out": "usb" (silence, sound, level_ratio, ...) looks at
+                                           what the computer gets instead of what the FM-1 plays }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
 import json
@@ -142,13 +145,16 @@ def run_host(sc, out, store=None):
     if sc.get("input"):
         make_input(sc["input"], out / "input.raw")
         cmd += ["--input", f"{out / 'input.raw'}@{sc['input'].get('at', 0)}"]
+    if sc.get("usb_rec"):
+        cmd += ["--usb-rec", f"{sc['usb_rec'][0]}:{sc['usb_rec'][1]}"]
     if snaps:
         cmd += ["--snap", ",".join(str(s) for s in sorted(set(snaps)))]
     if store:
         cmd += ["--store", store]
     subprocess.run([str(c) for c in cmd], check=True)
     rate, st = read_wav(out / "audio.wav")
-    return {"audio": st[:, 0], "right": st[:, -1],     # the left channel, as the emulator's (API 58: stereo)
+    usb = read_wav(out / "usb.wav")[1][:, 0] if (out / "usb.wav").exists() else None
+    return {"audio": st[:, 0], "right": st[:, -1], "usb": usb,   # the left channel, as the emulator's (API 58: stereo)
             "lcd": lambda ms: np.asarray(Image.open(out / f"lcd_{ms}.ppm").convert("RGB"), dtype=np.int16),
             "lights": lambda a, b: host_lights(out, (a + b) // 2)}
 
@@ -255,6 +261,10 @@ def onsets(x, thr=150.0):
 
 def check(c, res, target, sc, out):
     t = c["type"]
+    if c.get("out") == "usb":           # API 59: what the computer records (usb_rec), not what the FM-1 plays
+        if res.get("usb") is None:
+            return False, "no USB recording in this run (usb_rec)"
+        res = dict(res, audio=res["usb"])
     if t == "grid":                     # every sound that starts in the window starts on the grid (D-140, journeys)
         x = window(res["audio"], c["from"], c["to"])
         on = [c["from"] + o for o in onsets(x)]
@@ -403,9 +413,11 @@ def main():
         phases = [sc]
         if "reboot" in sc:      # a second run that starts with the store (the flash chip) the first left
             phases.append(dict(sc["reboot"], app=sc["app"], file=sc["file"], name=sc["name"], suffix="_reboot"))
-        sc_targets = ["host"] if sc.get("input") else targets   # USB audio in: not in the emulator (D-130)
+        sc_targets = ["host"] if sc.get("input") or sc.get("usb_rec") else targets   # USB audio: not in the emulator (D-130)
         if sc.get("input") and "emu" in targets:
             print("  note: the input (USB audio in) is not modelled by the emulator: host only")
+        if sc.get("usb_rec") and "emu" in targets:
+            print("  note: a computer recording over USB is not modelled by the emulator: host only")
         if sc.get("lcd_timed"):   # the panel's SPI time is the emulator's (D-140): the host draws at once
             sc_targets = [t for t in targets if t == "emu"]
             if "host" in targets:
@@ -422,7 +434,7 @@ def main():
             results = {}
             for t in sc_targets:
                 capture = pout / t
-                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input")), capture, stores[t])
+                results[t] = (run_host if t == "host" else run_emu)(dict(ph, input=sc.get("input"), usb_rec=sc.get("usb_rec")), capture, stores[t])
                 capture_dirs.append(capture)
             for t in sc_targets:
                 for c in ph["checks"]:

@@ -1960,3 +1960,27 @@ Feature: Clean Punch (ST-94)
     Given Clean Punch is selected in the Sound Browser's Bass group
     When C3 is played, D3 overlaps it, and D3 is released
     Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+
+  @ST-108 @UC-21 @D-195 @approved:owner @auto
+  Scenario: SPEAKER off keeps the FM-1 silent while a computer records it
+    (The owner, 2026-12-07: "It is actually very loud when i record from usb ... if i do it in public for instance.")
+    Given GLO USB AUDIO with K4 SPEAKER off
+    When a computer records the FM-1 over USB and C4 is played
+    Then the FM-1 is silent and the computer gets C4
+    And with SPEAKER on the FM-1 plays C4 and the computer gets it at the same level
+    And once the recording ends the FM-1 plays again
+
+  @ST-108 @UC-21 @D-195 @approved:owner @auto
+  Scenario: MASTER sets how loud the monitored input is heard
+    Given GLO USB AUDIO with MONITOR on and a tone coming in over USB
+    When MASTER turns down from 900 to 450
+    Then the tone is heard at about half its level
+
+  @ST-108 @UC-21 @D-195 @approved:owner @manual
+  Scenario: Record over USB on an FM-1 with SPEAKER off
+    Given SPEAKER is off and the FM-1 is connected to a computer or phone
+    When the recording app records the FM-1
+    Then the speaker and the headphone jack are silent, with no pop
+    And the recording has the FM-1's mix at the level it has with SPEAKER on
+    When the app stops recording
+    Then the FM-1 plays again, with no pop

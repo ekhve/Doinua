@@ -1265,6 +1265,8 @@ static int dfx_color_on(int t) { return dfx[t].tape || dfx[t].lofi || dfx[t].dri
 
 /* MASTER's bottom 3 % is silence (D-139): on an FM-1 the knob turned fully down does not read 0, and the sound went on */
 #define KIT_POT_SILENT 31
+static volatile int32_t master_gain = 1023;
+int32_t kit__master_gain(void) { return master_gain; }   /* API 59: the monitored input follows MASTER too (#63) */
 KIT_HOT static void synth_render(int16_t *out, int n, int st)
 {
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK];
@@ -1276,6 +1278,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
     /* Above the mute region, 1023 / (1023 - 31) is exactly 33 / 32. */
     if (pot >= 0) pot = pot <= KIT_POT_SILENT ? 0 : (pot - KIT_POT_SILENT) * 33 >> 5;
     gain = (int32_t)vol * (pot < 0 ? 1023 : pot) / 100;   /* 0..1023 */
+    master_gain = gain;
     int b, i, j;
     /* Track controls are set outside the audio render. Reuse their routing for every block and voice. */
     for (i = 0; i < KIT_NTRACKS; i++) {
