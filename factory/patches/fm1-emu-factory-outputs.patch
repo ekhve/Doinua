@@ -1,5 +1,5 @@
 diff --git a/crates/fm1-live/src/main.rs b/crates/fm1-live/src/main.rs
-index 0a9ec7e..314ddd1 100644
+index 0a9ec7e..d8aa6e2 100644
 --- a/crates/fm1-live/src/main.rs
 +++ b/crates/fm1-live/src/main.rs
 @@ -347,10 +347,21 @@ fn bench(o: &Opts, ms: u64) {
@@ -25,7 +25,53 @@ index 0a9ec7e..314ddd1 100644
                  nframes += 1;
                  next_frame += step;
              }
-@@ -685,6 +696,7 @@ fn bench(o: &Opts, ms: u64) {
+@@ -669,15 +680,41 @@ fn shot(o: &Opts, ms: u64) {
+     println!("irq levels at the end: {:?}, ie {}, skipped {} cycles", m.cpu.irq_levels, m.cpu.ie, m.soc.periph.skipped);
+     let _ = m.soc.periph.led_take();
+     let (mut in_isr, mut total) = (0u64, 0u64);
+-    while m.soc.periph.ms() < ms {
++    // fm1-scales factory (D-201), FM1_ISR_WHOLE=N: the interrupts' instructions over N whole audio periods (halves
++    // of the audio buffer), from the first half that starts in the last 40 ms, so where the window falls among the
++    // audio interrupts does not move the number; the run goes on past the window until the N periods are done
++    let whole: u64 = std::env::var("FM1_ISR_WHOLE").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
++    let (mut w_isr, mut w_total, mut w_start, mut w_cyc0, mut w_cyc1) = (0u64, 0u64, None::<u64>, 0u64, 0u64);
++    loop {
++        let in_window = m.soc.periph.ms() < ms;
++        let w_open = whole > 0 && w_cyc1 == 0;
++        if !in_window && !(w_open && w_start.is_some()) {
++            break;
++        }
++        let halves = m.soc.periph.audio_halves;
+         if let Err(e) = m.run(1) {
+             usb_audio_save(&m);
+             return halted(&e);
+         }
+-        total += 1;
+-        if !m.cpu.irq_levels.is_empty() {
+-            in_isr += 1;
++        let isr = !m.cpu.irq_levels.is_empty();
++        if in_window {
++            total += 1;
++            if isr {
++                in_isr += 1;
++            }
+         }
++        if w_open {
++            let now = m.soc.periph.audio_halves;
++            match w_start {
++                None if now != halves && in_window => { w_start = Some(now); w_cyc0 = m.soc.periph.cycles; }
++                Some(s) if now >= s + whole => w_cyc1 = m.soc.periph.cycles,
++                Some(_) => { w_total += 1; w_isr += isr as u64; }
++                _ => {}
++            }
++        }
++    }
++    if w_cyc1 > w_cyc0 {
++        println!("FM1_ISR_WHOLE {w_isr} {w_total} {} {}", w_cyc1 - w_cyc0, m.soc.periph.hz);
+     }
+     println!(
+         "last 40 ms: {:.0}% of instructions in ISRs = {:.1} M ISR instructions per second (clock {} MHz)",
+@@ -685,6 +722,7 @@ fn shot(o: &Opts, ms: u64) {
          in_isr as f64 / 0.04 / 1e6,
          m.soc.periph.hz / 1_000_000
      );
