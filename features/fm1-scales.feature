@@ -1129,6 +1129,12 @@ Feature: The chord pads and the progressions (ST-80)
     When C4 is pressed, then D4 with C#4 held
     Then D major sounds, then Em7, and the screen draws every key with its chord or colour
 
+  @D-161 @ST-80 @approved:owner @auto
+  Scenario: Adjacent chord pad roots rise across the keyboard
+    Given F major on HELP Pads with Root voicing at Oct 0
+    When the first eight white pads are played from left to right
+    Then the roots sound Bb3, C4, D4, E4, F4, G4, A4 and Bb4 in order
+
   @D-076 @ST-80 @approved:owner @auto
   Scenario: PROGRESSION opens a numbered menu
     When K2 PROGRESSION is turned on Pads
