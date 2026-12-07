@@ -725,6 +725,11 @@ implement all sounds".)
 | R-507 | When the SYSTEM page is left after a new song, the companion app shall keep the new song as the song kept over power-off. | UC-04, ST-105, D-189 | A | Approved (owner) | A new song is kept once SYSTEM is left |
 | R-508 | While the SYSTEM page shows, the companion app shall show what SAVE held does there: a new song, or the old one back. | UC-04, ST-105, D-189 | A | Approved (owner) | On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay |
 | R-510 | When a song is saved, the companion app shall store each track's pan with it. | UC-23, ST-103, D-190 | A | Approved (owner) | The pans are kept with the song |
+| R-614 | While GLO USB AUDIO shows, when K4 turns, the companion app shall set SPEAKER to on or off. | UC-21, ST-108, D-195 | A | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
+| R-615 | While SPEAKER is off and a computer records the FM-1 over USB, the firmware shall keep the FM-1's own output silent. | UC-21, ST-108, D-195 | A | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
+| R-616 | While a computer records the FM-1 over USB, the firmware shall send it the same audio whether SPEAKER is on or off. | UC-21, ST-108, D-195 | A | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
+| R-617 | While the input is monitored, the firmware shall play it at a level that follows MASTER. | UC-21, ST-108, D-195 | A | Approved (owner) | MASTER sets how loud the monitored input is heard |
+| R-618 | When a song is saved, the companion app shall store SPEAKER with it. | UC-21, ST-108, D-195 | I | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
 
 ## Glossary
 

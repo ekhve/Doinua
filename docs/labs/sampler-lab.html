@@ -390,7 +390,7 @@ const GRIDS = [["off", 0], ["1/8", 8], ["1/16", 16], ["1/32", 32], ["1/8T", 12],
 const FEELS = [["Straight", .5, 0], ["Swing 55", .55, 0], ["Swing 62", .62, 0], ["MPC 66", .66, 0], ["Laid back", .5, .012], ["Pushed", .5, -.008]];
 const BPM = 90, BAR = 4 * 60 / BPM;
 const st = { page: "play", tab: 0, kit: 4, sel: 0, held: new Map(), editHeld: false, editUsed: false, latch: false,
-  usb: { out: 0, mon: 1, lvl: 0 }, onSound: true, rec: null, peak: 0, peakT: 0,
+  usb: { out: 0, mon: 1, lvl: 0, spk: 1 }, onSound: true, rec: null, peak: 0, peakT: 0,
   fx: { tab: 0, comp: 0, speed: 1, clip: 0, shape: 0, tape: 0, lofi: 0, drive: 0, crush: 0, dtime: 1, dfb: 4, rtype: 0, rsize: 5 },
   chop: { n: 0, sl: [], cur: 0, zoom: 0 }, place: null, save: null, list: null, pick: null, layer: false, ask: null,
   song: { notes: [], order: [], armed: false, playing: false, t0: 0, grid: 0, feel: 0, undo: [], redo: [], passMark: -1, erasing: new Set() },
@@ -771,6 +771,7 @@ function knob(k, d) {
     if (k === 0) st.usb.out = (st.usb.out + d + 2) % 2;
     if (k === 1) { st.usb.mon = clampI(st.usb.mon + d, 0, 2); routePhone(); }
     if (k === 2) { st.usb.lvl = clampI(st.usb.lvl + d, -12, 24); routePhone(); }
+    if (k === 3) st.usb.spk = d > 0 ? 1 : 0;      // SPEAKER (#63, D-195): off, the FM-1 is silent while a computer records it
     return;
   }
   if (P === "fx") {
@@ -895,7 +896,7 @@ function envTap() { if (st.save || st.pick || st.layer) return; if (st.page === 
 function home() { stopRaw(); if (st.rec) stopRec(); closeOver(); st.place = null; st.page = "play"; routePhone(); }
 
 // ------------------------------------------------------------------ the panel
-const KNOBS = { levels: ["MODE", "SCALE", "ROOT", "CHORD"], play: ["LEVEL", "REVERB", "GRID", "FEEL"], take: ["", "IN LEVEL", "START", "FIT"], chop: ["START", "END", "ZOOM", "SLICES"], usb: ["OUT", "MONITOR", "IN LEVEL", ""],
+const KNOBS = { levels: ["MODE", "SCALE", "ROOT", "CHORD"], play: ["LEVEL", "REVERB", "GRID", "FEEL"], take: ["", "IN LEVEL", "START", "FIT"], chop: ["START", "END", "ZOOM", "SLICES"], usb: ["OUT", "MONITOR", "IN LEVEL", "SPEAKER"],
   KIT: ["LEVEL", "VELOCITY", "GROUP", ""], SOUND: ["TUNE", "ATTACK", "HOLD", "DECAY"], TRIM: ["START", "END", "REVERSE", "GAIN"], "PAD FX": ["PUNCH", "COLOR", "DELAY", "REVERB"],
   PUNCH: ["COMP", "SPEED", "CLIP", "SHAPE"], COLOR: ["TAPE", "LOFI", "DRIVE", "CRUSH"], SPACE: ["DELAY", "FEEDBACK", "REVERB", "SIZE"], ideas: ["", "", "", ""], auto: ["", "", "", ""] };
 for (let k = 0; k < 4; k++) {
@@ -1181,9 +1182,10 @@ function draw() {
     T("GLO", 6, 12, 11, C.blue, 700); T("USB AUDIO", 34, 12, 10, C.mute, 600); g.fillStyle = "#222936"; g.fillRect(6, 22, 228, 1);
     const rows = [["OUT", ["mix", "4 tracks"][st.usb.out], ["what you hear, to the phone or MPC", "each track on its own pair"][st.usb.out]],
       ["MONITOR", ["off", "when sampling", "on"][st.usb.mon], ["you never hear the input", "you hear it on TAKE and CHOP", "you hear it all the time (jam)"][st.usb.mon]],
-      ["IN LEVEL", db(st.usb.lvl), "also K2 on TAKE"]];
-    rows.forEach(([a, b, c], j) => { const y = 32 + j * 46; g.fillStyle = C.card; rr(6, y, 228, 40, 5); g.fill(); T(a, 14, y + 12, 9, C.mute, 700); T(b, 226, y + 12, 11, C.fg, 700, "right"); T(c, 14, y + 29, 8, C.mute, 500); });
-    knobRow(KNOBS.usb, [["mix", "4 trk"][st.usb.out], ["off", "smpl", "on"][st.usb.mon], db(st.usb.lvl), ""]);
+      ["IN LEVEL", db(st.usb.lvl), "also K2 on TAKE"],
+      ["SPEAKER", ["off", "on"][st.usb.spk], ["silent while a computer records (headphones too)", "plays while a computer records"][st.usb.spk]]];
+    rows.forEach(([a, b, c], j) => { const y = 30 + j * 38; g.fillStyle = C.card; rr(6, y, 228, 34, 5); g.fill(); T(a, 14, y + 12, 9, C.mute, 700); T(b, 226, y + 12, 11, C.fg, 700, "right"); T(c, 14, y + 26, 8, C.mute, 500); });
+    knobRow(KNOBS.usb, [["mix", "4 trk"][st.usb.out], ["off", "smpl", "on"][st.usb.mon], db(st.usb.lvl), ["off", "on"][st.usb.spk]]);
   }
   if (performance.now() - st.msgT < 1800 && st.msg) { g.fillStyle = "rgba(10,13,19,.95)"; rr(30, 183, 180, 18, 5); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke(); T(st.msg, 120, 192, 8, C.fg, 600, "center"); }
   keyEls.forEach((el, i) => {

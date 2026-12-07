@@ -15,7 +15,8 @@ MEMORY
 }
 SECTIONS
 {
-    .text : { KEEP(*(.text.crt0)) *(.text.hot*) *(.text*) *(.rodata*) . = ALIGN(4); _etext = .; } > XIP
+    /* the audio path (.text.hot, D-136), then the engines' tables (D-196): fixed in the flash cache */
+    .text : { KEEP(*(.text.crt0)) *(.text.hot*) *engines.o(.rodata*) *(.text*) *(.rodata*) . = ALIGN(4); _etext = .; } > XIP
     .ram_text : { _rt_start = .; KEEP(*(.ram_text*))
                   . = ALIGN(4); _c1_start = .; KEEP(*(.c1_text*)) . = ALIGN(4); _c1_end = .;
                   _rt_end = .; } > RAMTEXT AT > XIP

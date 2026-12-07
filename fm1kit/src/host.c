@@ -31,6 +31,8 @@ static const char *store_path;
 static uint8_t smpf[65 * 4096];                 /* the sample slots (API 49), kept after the store and bank in --store FILE */
 static int16_t *in_pcm;                         /* --input FILE: raw s16le mono 44.1 kHz, the input (as USB audio in) */
 static long in_len, in_at = -1;
+static long rec_from = -1, rec_to = -1;         /* --usb-rec A:B (ms): a computer records the FM-1 then (API 59) */
+static FILE *usbwav;                            /* what the computer gets: DIR/usb.wav, with --usb-rec */
 const uint8_t *kit__smp_base(void) { return smpf; }
 int kit__smp_erase(int sector) { if (sector < 0 || sector >= 65) return -1; memset(smpf + sector * 4096, 0xFF, 4096); return 0; }
 int kit__smp_write(int off, const void *src, int n)
@@ -98,7 +100,8 @@ int kit_midi_connected(void) { return 1; }
 uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t k) { (void)k; }
 int kit__pot(void) { return pot; }
-int kit_usb_audio_connected(void) { return 0; }   /* API 48: no USB on the PC */
+int kit_usb_audio_connected(void) { return kit_usb_recording(); }   /* API 48: no USB on the PC, but --usb-rec */
+int kit_usb_recording(void) { return rec_from >= 0 && (long)now_ms_ >= rec_from && (long)now_ms_ < rec_to; }   /* API 59 */
 uint32_t kit_ms(void) { return now_ms_; }
 void kit__light_set(int id, int level) { if (id >= 0 && id < 41) lights[id] = (uint8_t)level; }
 void kit_log(const char *s)
@@ -254,6 +257,10 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--keys") && i + 1 < argc) parse_script(argv[++i]);
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--store") && i + 1 < argc) store_path = argv[++i];
+        else if (!strcmp(argv[i], "--usb-rec") && i + 1 < argc) {   /* A:B ms: a computer records the FM-1 (API 59) */
+            char *c = strchr(argv[++i], ':');
+            rec_from = atol(argv[i]); rec_to = c ? atol(c + 1) : 1L << 30;
+        }
         else if (!strcmp(argv[i], "--input") && i + 1 < argc) {   /* FILE[@MS]: the input from MS ms */
             char *f = argv[++i], *at = strchr(f, '@');
             FILE *fi;
@@ -295,6 +302,15 @@ int main(int argc, char **argv)
     fwrite("RIFF\0\0\0\0WAVEfmt ", 1, 16, wav);
     put32(wav, 16); put16(wav, 1); put16(wav, 2); put32(wav, KIT_FS); put32(wav, KIT_FS * 4); put16(wav, 4); put16(wav, 16);   /* stereo (API 58) */
     fwrite("data\0\0\0\0", 1, 8, wav);
+    if (rec_from >= 0) {
+        snprintf(path, sizeof path, "%s/usb.wav", out);
+        usbwav = fopen(path, "wb");
+        if (usbwav) {
+            fwrite("RIFF\0\0\0\0WAVEfmt ", 1, 16, usbwav);
+            put32(usbwav, 16); put16(usbwav, 1); put16(usbwav, 2); put32(usbwav, KIT_FS); put32(usbwav, KIT_FS * 4); put16(usbwav, 4); put16(usbwav, 16);
+            fwrite("data\0\0\0\0", 1, 8, usbwav);
+        }
+    }
 
     memset(flash, 0xFF, sizeof flash);
     memset(smpf, 0xFF, sizeof smpf);
@@ -332,13 +348,19 @@ int main(int argc, char **argv)
             }
         while ((uint64_t)samples * 1000u < (uint64_t)(now_ms_ + 1) * KIT_FS) {
             kit__synth_render_st(blk, KIT_BLOCK);
+            if (usbwav) {   /* the computer's copy, before the input joins it (device.c uac_tap), at the same ceiling */
+                int16_t ub[2 * KIT_BLOCK];
+                for (i = 0; i < 2 * KIT_BLOCK; i++) ub[i] = (int16_t)(kit_usb_recording() ? blk[i] / 2 : 0);
+                fwrite(ub, 2, 2 * KIT_BLOCK, usbwav);
+            }
             {   /* the input (--input): to the take and the meter, and heard at its level, as the FM-1 does with USB */
                 int16_t inb[KIT_BLOCK];
                 uint32_t g = kit__usb_in_gain();
+                int32_t mg = kit__master_gain();   /* the monitor follows MASTER too (API 59, #63) */
                 for (i = 0; i < KIT_BLOCK; i++) {
                     long k = (long)samples + i - in_at;
                     inb[i] = in_pcm && in_at >= 0 && k >= 0 && k < in_len ? in_pcm[k] : 0;
-                    if (g) { int c; for (c = 0; c < 2; c++) { int32_t v = blk[2 * i + c] + (int32_t)((inb[i] * 2 * (int32_t)g) >> 12); blk[2 * i + c] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); } }
+                    if (g) { int c; for (c = 0; c < 2; c++) { int32_t v = blk[2 * i + c] + (int32_t)((((inb[i] * 2 * (int32_t)g) >> 12) * mg) >> 10); blk[2 * i + c] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); } }
                 }
                 {   int32_t lv = (int32_t)kit__usb_in_level();   /* IN LEVEL on the take and the meter, as device.c (#98) */
                     for (i = 0; i < KIT_BLOCK; i++) { int32_t v = (inb[i] * lv) >> 12; inb[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
@@ -347,6 +369,17 @@ int main(int argc, char **argv)
             }
             for (i = 0; i < 2 * KIT_BLOCK; i++) /* the device's -6 dBFS ceiling (device.c OUT_SHIFT 7 of 8) */
                 blk[i] = (int16_t)(blk[i] / 2);
+            {   /* SPEAKER off while the computer records (API 59): the FM-1's own output fades out, as device.c */
+                static int32_t sg = 256;
+                int32_t to = !kit__usb_speaker() && kit_usb_recording() ? 0 : 256;
+                if (sg != 256 || to != 256)
+                    for (i = 0; i < KIT_BLOCK; i++) {
+                        int32_t gi = sg + (to - sg) * i / KIT_BLOCK;
+                        blk[2 * i] = (int16_t)(blk[2 * i] * gi >> 8);
+                        blk[2 * i + 1] = (int16_t)(blk[2 * i + 1] * gi >> 8);
+                    }
+                sg = to;
+            }
             fwrite(blk, 2, 2 * KIT_BLOCK, wav);
             samples += KIT_BLOCK;
         }
@@ -355,6 +388,11 @@ int main(int argc, char **argv)
     fflush(wav);
     fseek(wav, 4, SEEK_SET); put32(wav, 36 + samples * 4);
     fseek(wav, 40, SEEK_SET); put32(wav, samples * 4);
+    if (usbwav) {
+        fseek(usbwav, 4, SEEK_SET); put32(usbwav, 36 + samples * 4);
+        fseek(usbwav, 40, SEEK_SET); put32(usbwav, samples * 4);
+        fclose(usbwav);
+    }
     fclose(wav);
     fclose(logf);
     if (midif) fclose(midif);

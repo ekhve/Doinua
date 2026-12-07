@@ -139,6 +139,7 @@ enum { SUB_SONG = 0, SUB_TRACKS, SUB_CLICK, SUB_MIDI, SUB_SYSTEM, SUB_USB, NSUBS
 /* GLO USB AUDIO (ST-98, R-400..R-404, D-130): OUT, MONITOR, IN LEVEL; kept with the song (songsave.c) */
 static struct { uint8_t mon; int8_t lvl; } usb_set = { KIT_USB_MON_SAMPLING, 0 };
 static const char *const USB_MON[3] = { "off", "sampling", "on" };
+static uint8_t usb_spk = 1;                     /* SPEAKER (#63, D-195): off, silent while a computer records; kept with the song */
 static int usb_shown = -1;                      /* the connection drawn */
 static int pend_track = -1, pend_role;
 static uint32_t steal_seen, steal_until;        /* D-047: the last count of voices taken, and the dot's end */
@@ -1062,6 +1063,7 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), CLICK, MIDI, 
     } else if (song_sub == SUB_USB) {          /* K1 OUT: the mix (4 tracks later); K2 MONITOR; K3 IN LEVEL (R-404) */
         if (id == KIT_ENC_KNOB2) { v = usb_set.mon; clampi(&v, d, 0, 2); usb_set.mon = (uint8_t)v; }
         if (id == KIT_ENC_KNOB3) { v = usb_set.lvl; clampi(&v, d, -12, 24); usb_set.lvl = (int8_t)v; }
+        if (id == KIT_ENC_KNOB4) { usb_spk = d > 0; kit_usb_speaker(usb_spk); }   /* K4 SPEAKER (#63) */
         kit_usb_audio(usb_set.mon, usb_set.lvl);
         return;
     }
@@ -1809,9 +1811,13 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         if (usb_set.lvl > 0) d = cat(d, "+");
         cat(cat_int(d, usb_set.lvl), " dB");
         card(2, "IN LEVEL", v, usb_set.lvl != 0);
+        card(3, "SPEAKER", usb_spk ? "on" : "off", !usb_spk);
         kit_circle(28, 110, 8, c ? KIT_RGB(60, 207, 122) : LINE);   /* the cable, and nothing else (the owner, 2026-11-28) */
         kit_text(46, 100, c ? "Connected" : "Not connected", KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, c ? FG : MUTED);
-        usb_shown = c;
+        if (!usb_spk)                                               /* #63: what SPEAKER off does, and when */
+            kit_text(8, 150, kit_usb_recording() ? "Recording: the FM-1 is silent" : "Silent while a computer records",
+                     KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
+        usb_shown = c + 2 * kit_usb_recording();
     } else {
         int hz10 = 4400 + set.tune * 254 / 100;         /* A4, near enough: 440 Hz x 2^(cents / 1200) */
         if (set.scr_off) cat(cat_int(v, SCR_MIN[set.scr_off]), " min"); else cat(v, "Never");
@@ -2577,7 +2583,7 @@ void app_frame(uint32_t now_ms)
         dirty = 1;
     }
     if (song_page && song_sub == SUB_TRACKS && kit_voices_used() * 1000 + kit_voices_load() != voices_shown) dirty = 1;
-    if (song_page && song_sub == SUB_USB && kit_usb_audio_connected() != usb_shown) dirty = 1;   /* the cable (ST-98) */          /* everything let go: the panel plays again */
+    if (song_page && song_sub == SUB_USB && kit_usb_audio_connected() + 2 * kit_usb_recording() != usb_shown) dirty = 1;   /* the cable (ST-98) */          /* everything let go: the panel plays again */
     if (!asleep && set.scr_off && !kit_seq_counting() && now_ms - last_input >= (uint32_t)SCR_MIN[set.scr_off] * 60000u) {
         asleep = 1;                             /* nothing played for a while: the screen goes dark, the lights stay */
         kit_clear(KIT_BLACK);
