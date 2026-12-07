@@ -31,6 +31,8 @@ A scenario (JSON):
       {"type": "grid", "from": 4000, "to": 9000, "step_ms": 166.7, "origin": 1400, "tol_ms": 15, "min": 4}
                                            every sound that starts in the window starts within tol_ms of the
                                            grid origin + k step_ms (journeys: the song played back in time)
+      {"type": "same_screen", "a": 1500, "b": 2600}   the screen at b is the screen at a, on every target
+                                           (#95: GLO's help over a page, and the page again when GLO is let go)
       {"type": "screen", "at": 1500}       the device frame equals the host frame, and the host frame
                                            equals the approved one in factory/approved/ (if any); with
                                            "dark": true, also that the screen is black (under 1% of pixels lit).
@@ -131,7 +133,8 @@ def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw 
 
 def run_host(sc, out, store=None):
     out.mkdir(parents=True, exist_ok=True)
-    snaps = sorted({c["at"] for c in sc["checks"] if c["type"] == "screen"})
+    snaps = sorted({c["at"] for c in sc["checks"] if c["type"] == "screen"} |
+                   {t for c in sc["checks"] if c["type"] == "same_screen" for t in (c["a"], c["b"])})
     lights = [c for c in sc["checks"] if c["type"] == "lights"]
     for c in lights:            # host lights are exact: one sample in the window is enough
         snaps.append((c["from"] + c["to"]) // 2)
@@ -320,6 +323,9 @@ def check(c, res, target, sc, out):
         return not bad, "; ".join(bad) if bad else f"{len(c['keys'])} keys as expected"
     if t == "screen":
         return None, "compared across targets"
+    if t == "same_screen":      # #95: the screen at b is the screen at a (help over a page, and back to it)
+        diff = float((np.abs(res["lcd"](c["a"]) - res["lcd"](c["b"])).max(axis=2) > 8).mean())
+        return diff <= 0.001, f"screen {c['b']} vs {c['a']}: {diff * 100:.2f}% pixels differ"
     raise SystemExit(f"unknown check type {t}")
 
 

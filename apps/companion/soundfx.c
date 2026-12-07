@@ -163,7 +163,7 @@ static int sound_fx_event(const kit_event_t *e)
         }
         return 1;
     }
-    if (!sound_fx_open() || e->type != KIT_EV_ENC) return 0;
+    if (!sound_fx_open() || e->type != KIT_EV_ENC || help) return 0;   /* kept under GLO's help (#95) */
     if (!sound_fx_available()) {
         sound_fx_close();
         return 0;
@@ -238,7 +238,7 @@ static void sound_fx_frame(uint32_t now)
         fx_reset_pair();
     }
     if (!sound_fx_available()) {
-        sound_fx_close();
+        if (!help) sound_fx_close();            /* GLO's help over it: back to it after (#95) */
         fx_pressed = 0;
         return;
     }

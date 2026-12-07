@@ -21,6 +21,10 @@
     {
       "type": "screen",
       "at": 7700
-    }
+    },
+    {"type": "same_screen", "a": 1850, "b": 2770},
+    {"type": "same_screen", "a": 3850, "b": 4770},
+    {"type": "same_screen", "a": 5600, "b": 6470},
+    {"type": "same_screen", "a": 7100, "b": 7980}
   ]
 }

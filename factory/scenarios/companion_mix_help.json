@@ -46,6 +46,7 @@
     {
       "type": "screen",
       "at": 2100
-    }
+    },
+    {"type": "same_screen", "a": 1100, "b": 2180}
   ]
 }
