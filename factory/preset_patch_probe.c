@@ -33,6 +33,13 @@ static const track_t factory_patch = {
 int kit_engine_count(void) { return KIT_ENGINE_CF_VA + 1; }
 int kit_preset_count(int e) { (void)e; return 4; }
 int kit_init_preset(int e) { return e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO ? 255 : -1; }
+const char *kit_native_page(int engine, int page) { (void)engine; (void)page; return 0; }
+int kit_native_value_valid(int engine, int control, int value)
+{ (void)engine; (void)control; (void)value; return 0; }
+int kit_track_native_of(int t, int control, kit_native_control_t *value)
+{ (void)t; (void)control; (void)value; return 0; }
+int kit_track_native(int t, int control, int value)
+{ (void)t; (void)control; (void)value; return 0; }
 int kit_track_engine(int t) { return tracks[t].engine; }
 int kit_track_preset(int t) { return tracks[t].base; }
 void kit_track_sound_local(int t, int e, int p) { tracks[t] = factory_patch; tracks[t].engine = e; tracks[t].base = p; ++selections; }

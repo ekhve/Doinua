@@ -180,7 +180,8 @@ static void sb_frame(uint32_t now)
 {
     int k;
     if (!sb_open) return;
-    if (mode != MODE_PRODUCER || picker || help || song_page || is_drums()) { sb_open = 0; dirty = 1; return; }
+    if (help) { sb_at = now; return; }          /* kept under GLO's help, its time again from the end (#95) */
+    if (mode != MODE_PRODUCER || picker || song_page || is_drums()) { sb_open = 0; dirty = 1; return; }
     for (k = 0; k < KIT_NKEYS; k++) if (kit_key_held(k)) { sb_at = now; break; }   /* a key held keeps it open */
     if ((int32_t)(now - sb_at) >= (int32_t)SB_OPEN_MS) { sb_open = 0; dirty = 1; }
 }

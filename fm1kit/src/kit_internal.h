@@ -117,6 +117,7 @@ void kit__audio_input(const int16_t *in, int n);   /* the input, mono, 44.1 kHz,
 void kit__smp_poll(void);                        /* the main loop */
 int kit__ima_decode(kit_ima_t *s, int nib);
 uint32_t kit__usb_in_gain(void);                /* API 48: the computer's audio's gain now, Q12 (0: not heard) */
+uint32_t kit__usb_in_level(void);               /* IN LEVEL (Q12, 4096 = 0 dB): the take and the meter (#98) */
 
 /* the effects bus (fxbus.c, D-093) */
 int kit__fx_sends(int track);                   /* the track sends to the bus (or drives) */

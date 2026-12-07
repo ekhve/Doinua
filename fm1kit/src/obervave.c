@@ -38,9 +38,18 @@ static slot_t voices[OBV_VOICES];
 static obv_track_t tracks[KIT_NTRACKS];
 static uint32_t next_age;
 
+static const uint8_t obv_init[NPARAM] = {
+    [P_O1_WAVE] = 1, [P_O1_LVL] = 90, [P_O1_PW] = 64, [P_O2_PW] = 64,
+    [P_O2_SEMI] = 24, [P_O2_FINE] = 64, [P_ENV_O2] = 64,
+    [P_CUTOFF] = 95, [P_FTYPE] = 4, [P_FENV_AMT] = 64, [P_FMORPH] = 0,
+    [P_AA] = 2, [P_AD] = 64, [P_AS] = 100, [P_AR] = 35, [P_VOLUME] = 90,
+    [P_MODE] = OBV_POLY, [P_UNI_N] = 4, [P_BEND] = 2
+};
+
 int kit__obv_npresets(void) { return (int)OBV_PRESETS; }
 const char *kit__obv_preset_name(int preset)
 {
+    if (preset == KIT__INIT_PRESET) return "Init OberVave";
     return (unsigned)preset < OBV_PRESETS ? obervave_bank[preset].name : "?";
 }
 
@@ -61,8 +70,10 @@ void kit__obv_select(int track, int preset)
     state->random = 0x9e3779b9u ^ (uint32_t)track;
     state->part.lfo_rnd_a = xorshift(&state->random);
     state->part.lfo_rnd_b = xorshift(&state->random);
-    if ((unsigned)preset < OBV_PRESETS) {
-        for (int i = 0; i < NPARAM; ++i) state->params[i] = obervave_bank[preset].param[i];
+    const uint8_t *params = preset == KIT__INIT_PRESET ? obv_init :
+                            (unsigned)preset < OBV_PRESETS ? obervave_bank[preset].param : 0;
+    if (params) {
+        for (int i = 0; i < NPARAM; ++i) state->params[i] = params[i];
         state->enabled = 1;
     }
 }

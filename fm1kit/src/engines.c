@@ -414,8 +414,65 @@ static const engine_t *engine_of(int i)
     return i >= 0 && i < NENGS ? ENGS[i].e : 0;
 }
 
+const char *kit_native_page(int e, int page)
+{
+    if (e < 1 || e > ENG_I_FMINI || (unsigned)page > 1) return 0;
+    return ENGS[e - 1].e->page_title[page];
+}
+
+int kit_native_value_valid(int e, int control, int value)
+{
+    if (!kit_native_page(e, 0) || (unsigned)control >= 8) return 0;
+    const param_desc_t *d = &ENGS[e - 1].e->edit[control];
+    return value >= d->min && value <= d->max;
+}
+
+int kit_track_native_of(int t, int control, kit_native_control_t *out)
+{
+    if (!okp(t) || !out || (unsigned)control >= 8) return 0;
+    const engine_t *engine = part[t].cur;
+    if (!engine || fmx[t] || engine == &ENG_CF_VA) return 0;
+    const param_desc_t *d = engine->desc ? engine->desc(&trk[t], control) : 0;
+    if (!d) d = &engine->edit[control];
+    int format = d->fmt == F_ENUM ? KIT_NATIVE_ENUM : d->fmt == F_PCT ? KIT_NATIVE_PERCENT :
+                 d->fmt == F_CUTOFF ? KIT_NATIVE_CUTOFF : KIT_NATIVE_INT;
+    const char *unit = d->fmt == F_SEMI ? "st" : d->unit;
+    *out = (kit_native_control_t){d->label, unit, d->names, trk[t].p[P_E0 + control], d->min, d->max, format};
+    return 1;
+}
+
+int kit_track_native(int t, int control, int value)
+{
+    kit_native_control_t d;
+    uint32_t lock;
+    if (!kit_track_native_of(t, control, &d)) return 0;
+    lock = kit__lock();
+    trk[t].p[P_E0 + control] = clamp(value, d.min, d.max);
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit_native_cutoff_hz(int dial)
+{
+    /* Felucca's nominal log cutoff range is 30 Hz to 16 kHz. */
+    unsigned pitch = 358 + clamp(dial, 0, 127) * 1740 / 127;
+    return ((pitch_inc(pitch - 192) >> 15) * KIT_FS + 32768u) >> 16;
+}
+
+/* Dry, single-layer starting sounds. Factory presets retain their existing IDs. */
+static const preset_t legacy_init[] = {
+    {"Init Analog", {3, 0, 0, 0, 127, 0, 0, 0}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Phase", {0, 0, 0, 30, 0, 0, 0, 0}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Lo-fi", {0, 0, 32, 0, 0, 0, 0, 100}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Trio", {0, 0, 0, 0, 0, 64, 0, 64}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Organ Wheel", {1, 0, 0, 0, 0, 0, 0, 0}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Noise", {NZ_ANLG, 64, 70, 0, 100, 0, 32, 0}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+};
+_Static_assert(NELEM(legacy_init) == ENG_I_FMINI, "an INIT patch for each legacy engine");
+
 static const preset_t *engine_preset(int i, int p)
 {
+    if (p == KIT__INIT_PRESET && (unsigned)i < NELEM(legacy_init)) return &legacy_init[i];
     if (i == ENG_I_FMINI && p == KIT__INIT_PRESET) return &fmini_init_preset;
     if (i == ENG_I_CF_VA && p == KIT__INIT_PRESET) return &va_init_preset;
     const engine_t *engine = engine_of(i);

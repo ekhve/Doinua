@@ -223,8 +223,7 @@ int kit_preset_count(int e)
 }
 int kit_init_preset(int e)
 {
-    return e == KIT_ENGINE_BASIC || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA
-        ? KIT__INIT_PRESET : -1;
+    return e >= 0 && e < kit_engine_count() && e != KIT_ENGINE_DRUMS ? KIT__INIT_PRESET : -1;
 }
 const char *kit_preset_name(int e, int p)
 {
@@ -301,7 +300,7 @@ static void track_sound(int t, int e, int p, int shared_fx)
     if (e == KIT_ENGINE_BASIC)
         tr_inst[t] = p == KIT__INIT_PRESET ? KIT_INST_SINE : (uint8_t)p;
     kit__unlock(k);
-    if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) {
+    if (e <= KIT_ENGINE_FMINI && e != KIT_ENGINE_DRUMS && p == KIT__INIT_PRESET) {
         kit_track_voice(t, KIT_VMODE_POLY, 0, KIT_SLIDE_ALWAYS);
         kit_track_bend_range(t, 2);
     }

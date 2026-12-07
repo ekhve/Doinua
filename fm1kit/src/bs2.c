@@ -21,9 +21,17 @@ static const patch_t clean_punch = {
     .glide = 46, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE },
 };
 
+static const patch_t bs2_init = {
+    .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 90,
+    .filter = FLT_LP24, .cutoff = 100,
+    .amp_d = 35, .amp_s = 100, .amp_r = 35,
+    .env_trig = {ENVT_AUTOGLIDE, ENVT_AUTOGLIDE}
+};
+
 int kit__bs2_npresets(void) { return BS2_N + 1; }
 const char *kit__bs2_preset_name(int p)
 {
+    if (p == KIT__INIT_PRESET) return "Init Bass Something 2";
     if (p == BS2_N) return "Clean Punch";
     return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
 }
@@ -33,7 +41,9 @@ void kit__bs2_select(int t, int p)
     patch_t patch = {0};
     char name[17];
     enabled[t] = 0;
-    if (p == BS2_N) {
+    if (p == KIT__INIT_PRESET) {
+        patch = bs2_init;
+    } else if (p == BS2_N) {
         patch = clean_punch;
     } else {
         if (p < 0 || p >= BS2_N) return;

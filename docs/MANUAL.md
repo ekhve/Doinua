@@ -532,10 +532,10 @@ overlapping notes.
 
 ### Starting a sound from scratch
 
-Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Turn **PRESETS** to choose **Init Mini**,
-**Init Juno**, **Init Basic**, or **Init VA**, then press **HOME** to close the browser and **EDIT** to shape the sound.
-Mini, Juno, and VA start with a single saw and an open filter. Basic starts with a sine. The available controls follow the engine. Reselect the INIT sound
-after switching to another sound to get its initial settings back.
+Open **PRESETS** on a synth track and use **K1** to go to **INIT**. All twelve pitched engines have an Init sound.
+Turn **PRESETS** to choose an engine, press **HOME** to close the browser, then press **EDIT** to shape the sound.
+Basic starts with a sine. Mini, Juno and VA start with a single saw and an open filter. Reselect the Init sound
+to get its initial settings back.
 
 ### Saving an edited preset
 
@@ -574,7 +574,9 @@ its original settings. The X and Y values show dashes on sounds that do not have
 
 Tap **EDIT** to open the first page available for the selected sound. Tap **EDIT** again or turn **SELECT** to
 move through its available pages. Hold **EDIT** and release to return to the first one. Basic Piano opens VOICE,
-Juno-106, Bass Something 2, OberVave and VA open FILTER, and FMini opens OSC. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
+Juno-106, Bass Something 2, OberVave and VA open FILTER, and FMini opens OSC.
+Analog, Phase, Lo-fi, Trio, Organ Wheel and Noise start on their own first parameter page.
+They use two pages with the names and units from their engines, followed by VOICE. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
 balance. On FILTER they change cutoff, resonance, envelope amount and key tracking. The cutoff and resonance
 also appear on PERFORM FILTER. **HOME** returns to playing.
 FILTER draws the selected FMini, Juno-106 or VA track's live spectrum before the shared delay and reverb. VA, OberVave and Bass Something 2 use a bipolar envelope amount. Zero leaves the cutoff unaffected by the filter envelope,

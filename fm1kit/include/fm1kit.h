@@ -230,6 +230,18 @@ typedef struct { uint8_t mode, glide, unison, detune; } kit_obv_voice_t;
 int kit_track_obv_voice_of(int track, kit_obv_voice_t *voice);
 int kit_track_obv_voice(int track, const kit_obv_voice_t *voice);
 int kit_obv_glide_ms(int dial);
+/* The native two-page controls on the six Felucca engines, in engine units. */
+enum { KIT_NATIVE_INT, KIT_NATIVE_PERCENT, KIT_NATIVE_CUTOFF, KIT_NATIVE_ENUM };
+typedef struct {
+    const char *label, *unit;
+    const char *const *names;
+    int value, min, max, format;
+} kit_native_control_t;
+const char *kit_native_page(int engine, int page);
+int kit_native_value_valid(int engine, int control, int value);
+int kit_track_native_of(int track, int control, kit_native_control_t *control_value);
+int kit_track_native(int track, int control, int value);
+int kit_native_cutoff_hz(int dial);
 int kit_track_filter_of(int track, kit_sound_filter_t *filter);
 int kit_track_filter(int track, const kit_sound_filter_t *filter);
 /* Selected FMini or Juno-106 track's spectrum before the shared effects. A negative track disables capture. */

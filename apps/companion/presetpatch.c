@@ -3,7 +3,7 @@
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_TRACK_FX_BYTES = 7 };
 typedef struct {
-    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice;
+    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *native;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
 
@@ -109,6 +109,12 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         const uint8_t *v = view->obv_voice;
         if (!preset_patch_range(v, 4, 127) || v[0] > KIT_OBV_MONO || v[2] < 1 || v[2] > 6) return 0;
     }
+    if (kit_native_page(engine, 0) && p != end) {
+        view->native = preset_patch_take(&p, end, 8);
+        if (!view->native) return 0;
+        for (int i = 0; i < 8; ++i)
+            if (!kit_native_value_valid(engine, i, (int)view->native[i] - 24)) return 0;
+    }
     return p == end;
 }
 
@@ -158,6 +164,13 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         if (!kit_track_obv_voice_of(t, &voice)) return 0;
         *p++ = voice.mode; *p++ = voice.glide; *p++ = voice.unison; *p++ = voice.detune;
     }
+    if (kit_native_page(engine, 0)) {
+        for (i = 0; i < 8; ++i) {
+            kit_native_control_t control;
+            if (!kit_track_native_of(t, i, &control)) return 0;
+            *p++ = control.value + 24;
+        }
+    }
     item->data_len = p - item->data;
     return preset_patch_open(item, &check);
 }
@@ -185,6 +198,8 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
         sed_mod[t] = (sed_mod_t){{p[0], p[1]}, {(int)p[2] - 127, (int)p[3] - 127}};
         sound_mod_apply(t, fx_mod[t]);
     }
+    if (view.native)
+        for (int i = 0; i < 8; ++i) kit_track_native(t, i, (int)view.native[i] - 24);
     if (view.osc) {
         preset_osc_restore(t, view.osc, view.osc_len);
         sed_osc_edits[t] = view.osc[0];

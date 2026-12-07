@@ -1808,6 +1808,14 @@ Feature: Native bass and VA Sound Edit (D-179)
     When I select VOICE and choose UNISON
     Then the unison voice count and detune controls are available alongside native glide
 
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Init Analog opens its native oscillator and filter controls
+    Given Init Analog is selected from PRESETS and INIT
+    When I open Sound Edit
+    Then the oscillator and filter parameters are available
+    When I lower the cutoff on a held note
+    Then its level drops
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

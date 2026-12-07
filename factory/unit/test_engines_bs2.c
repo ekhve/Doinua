@@ -22,6 +22,7 @@ int main(void)
     for (int i = 0; i < SB_NALL; ++i) {
         const sb_entry_t *entry = &SB_ALL[i];
         if (strcmp(SB_ENGINE[entry->engine], kit__eng_name(engine))) continue;
+        if (entry->group == SB_INIT) continue;
         if (!strcmp(entry->preset, "Clean Punch")) {
             /* The browser groups sounds by category. The saved engine ID is independent. */
             assert(!strcmp(SB_GROUP[entry->group], "Bass"));

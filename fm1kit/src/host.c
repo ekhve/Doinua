@@ -340,6 +340,9 @@ int main(int argc, char **argv)
                     inb[i] = in_pcm && in_at >= 0 && k >= 0 && k < in_len ? in_pcm[k] : 0;
                     if (g) { int c; for (c = 0; c < 2; c++) { int32_t v = blk[2 * i + c] + (int32_t)((inb[i] * 2 * (int32_t)g) >> 12); blk[2 * i + c] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); } }
                 }
+                {   int32_t lv = (int32_t)kit__usb_in_level();   /* IN LEVEL on the take and the meter, as device.c (#98) */
+                    for (i = 0; i < KIT_BLOCK; i++) { int32_t v = (inb[i] * lv) >> 12; inb[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
+                }
                 kit__audio_input(inb, KIT_BLOCK);
             }
             for (i = 0; i < 2 * KIT_BLOCK; i++) /* the device's -6 dBFS ceiling (device.c OUT_SHIFT 7 of 8) */

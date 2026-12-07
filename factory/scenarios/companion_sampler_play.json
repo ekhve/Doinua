@@ -1,0 +1,16 @@
+{
+  "scenario": "The take goes into SAMPLE, and CHOP cuts it as you choose",
+  "name": "companion (#98, as the sampler lab): a 2-bar break taken; once the input has ended, PLAY on TAKE plays the take (not the song); CHOP in 4, SELECT to slice 2, zoom x4; PLAY plays the slice; SELECT to slice 3 redraws the zoomed wave around it",
+  "app": "companion",
+  "ms": 13500,
+  "input": {"kind": "break", "bpm": 90, "bars": 2, "at": 2500},
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,6500:REC,6550:REC^,8300:PLAY,8350:PLAY^,10000:LFO,10050:LFO^,10200:e5:+2,10400:e0:+1,10900:e4:+2,11100:PLAY,11150:PLAY^,12300:e0:+1",
+  "checks": [
+    {"type": "silence", "from": 8000, "to": 8290},
+    {"type": "sound", "from": 8310, "to": 8600},
+    {"type": "screen", "at": 8800},
+    {"type": "sound", "from": 11110, "to": 11300},
+    {"type": "screen", "at": 11500},
+    {"type": "screen", "at": 13000}
+  ]
+}
