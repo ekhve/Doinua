@@ -24,10 +24,12 @@ static kit_fx_t bus = { 0, 60, 40, 0, 40, 60, 90 };   /* fmini-1's defaults: STE
 static uint8_t delay_tone = 127;               /* retain the delay type's original response until edited */
 static struct {
     int track;
-    uint8_t drive, crush, darkness, delay, reverb, dub, time;
+    uint8_t drive, crush, delay, reverb, dub, time;
     uint8_t wobble_depth;
     uint32_t wobble_phase, wobble_step;
-    int32_t wah_frequency, wah_damping, filter_low, filter_band;
+    int32_t wah_frequency, wah_damping, wah_mix, wah_target, filter_low, filter_band;
+    int32_t space_lp, space_mix, space_target;
+    uint8_t space_darkness, space_current;
 } perform = {.track = -1};
 static struct {
     uint32_t cho_w, cho_ph, dly_w, dly_start, dly_ph;
@@ -199,15 +201,25 @@ static uint32_t wobble_step(int x)
 void kit_perform_fx(int t, int pair, int x, int y)
 {
     uint32_t k = kit__lock();
-    int keep_wah = perform.wah_frequency && perform.track == t && pair == KIT_PERFORM_WAH && x >= 2;
+    int same_wah = perform.wah_frequency && perform.track == t && pair == KIT_PERFORM_WAH;
+    int same_space = perform.track == t && pair == KIT_PERFORM_SPACE &&
+                     (perform.space_mix || perform.space_target);
     int keep_wobble = perform.wobble_depth && perform.track == t && pair == KIT_PERFORM_WOBBLE && y >= 2;
+    int32_t old_wah_frequency = perform.wah_frequency, old_wah_damping = perform.wah_damping;
     x = (int)clamp32(x, 0, 127);
     y = (int)clamp32(y, 0, 127);
     perform.track = -1;
-    perform.drive = perform.crush = perform.darkness = perform.delay = perform.reverb = perform.dub = 0;
+    perform.drive = perform.crush = perform.delay = perform.reverb = perform.dub = 0;
     perform.wah_frequency = 0;
     perform.wobble_depth = 0;
-    if (!keep_wah && !keep_wobble) perform.filter_low = perform.filter_band = 0;
+    if (!same_wah && !keep_wobble) {
+        perform.wah_mix = perform.wah_target = 0;
+        perform.filter_low = perform.filter_band = 0;
+    }
+    if (!same_space) {
+        perform.space_lp = perform.space_mix = perform.space_target = 0;
+        perform.space_current = perform.space_darkness = 0;
+    }
     if (!keep_wobble) perform.wobble_phase = 0;
     if (t >= 0 && t < KIT_NTRACKS && pair >= 0 && pair < KIT_NPERFORM_FX) {
         if (pair == KIT_PERFORM_DIRT && (x || y)) {
@@ -221,12 +233,22 @@ void kit_perform_fx(int t, int pair, int x, int y)
             perform.track = t;
         } else if (x >= 2 && pair == KIT_PERFORM_SPACE) {
             perform.reverb = (uint8_t)x;
-            perform.darkness = (uint8_t)(y * 85 / 100);
+            perform.space_darkness = (uint8_t)(y * 85 / 100);
+            perform.space_target = 32768;
+            perform.track = t;
+        } else if (same_space && pair == KIT_PERFORM_SPACE) {
+            perform.space_target = 0;
             perform.track = t;
         } else if (x >= 2 && pair == KIT_PERFORM_WAH) {
             int32_t q = 256 + y * 3507 / 127;
             perform.wah_frequency = wah_frequency(x);
             perform.wah_damping = (32768 * 256) / q;
+            perform.wah_target = 32768;
+            perform.track = t;
+        } else if (same_wah && pair == KIT_PERFORM_WAH) {
+            perform.wah_frequency = old_wah_frequency;
+            perform.wah_damping = old_wah_damping;
+            perform.wah_target = 0;
             perform.track = t;
         } else if (y >= 2 && pair == KIT_PERFORM_WOBBLE) {
             perform.wobble_step = wobble_step(x);
@@ -368,6 +390,47 @@ static void fx_perform_filter(int32_t *x, int32_t coefficient, int32_t damping, 
     perform.filter_band = band;
 }
 
+static void fx_wah_block(int32_t *x)
+{
+    /* Fade the bypass crossing across 512 samples (about 12 ms at 44.1 kHz). */
+    enum { WAH_FADE_STEP = 64 };
+    int32_t low = perform.filter_low, band = perform.filter_band, mix = perform.wah_mix;
+    int i;
+    for (i = 0; i < KIT_BLOCK; i++) {
+        int32_t dry = x[i], high;
+        low = clamp32(low + mulq15(band, perform.wah_frequency), -65535, 65535);
+        high = clamp32(dry, -65535, 65535) - low - mulq15(band, perform.wah_damping);
+        band = clamp32(band + mulq15(high, perform.wah_frequency), -65535, 65535);
+        mix += clamp32(perform.wah_target - mix, -WAH_FADE_STEP, WAH_FADE_STEP);
+        x[i] = dry + mulq15(mulq15(band, perform.wah_damping) - dry, mix);
+    }
+    perform.filter_low = low;
+    perform.filter_band = band;
+    perform.wah_mix = mix;
+}
+
+static void fx_space_block(int32_t *x)
+{
+    int32_t low = perform.space_lp, mix = perform.space_mix;
+    int target = perform.space_darkness;
+    int current = perform.space_current;
+    int32_t tone;
+    int i;
+    if (current < target) current += target - current > 2 ? 2 : target - current;
+    else if (current > target) current -= current - target > 2 ? 2 : current - target;
+    tone = current ? tone_coefficient(127 - current) : 0;
+    for (i = 0; i < KIT_BLOCK; i++) {
+        int32_t dry = x[i];
+        if (tone) low += mulq15(dry - low, tone);
+        else low = dry;
+        mix += clamp32(perform.space_target - mix, -256, 256);
+        x[i] = dry + mulq15(low - dry, mix);
+    }
+    perform.space_current = (uint8_t)current;
+    perform.space_lp = low;
+    perform.space_mix = mix;
+}
+
 static void fx_wobble_block(int32_t *x)
 {
     int32_t lfo = tri(perform.wobble_phase);
@@ -393,13 +456,12 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
         r = clamp32(r + wheel_fx[t][2], 0, 127);
     }
     if (perform.track == t) {
-        if (perform.wah_frequency) fx_perform_filter(x, perform.wah_frequency, perform.wah_damping, 0);
+        if (perform.wah_frequency) fx_wah_block(x);
         if (perform.wobble_depth) fx_wobble_block(x);
         d = louder(d, perform.drive);
         l = louder(l, perform.delay);
         r = louder(r, perform.reverb);
         crush = louder(crush, perform.crush);
-        darkness = louder(darkness, perform.darkness);
     }
     l *= 258;
     r *= 258;
@@ -409,6 +471,7 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
         int32_t g = 256 + d * 8;                /* Q8: 1x .. 5x into the clip */
         for (i = 0; i < KIT_BLOCK; i++) x[i] = fx_drive(x[i], g);
     }
+    if (perform.track == t && (perform.space_mix || perform.space_target)) fx_space_block(x);
     fx_volume(t, x);                            /* the fader: after DRIVE, before the sends (API 57) */
     if (pan_tgt[t] | pan_now[t]) { fx_pan(t, x, mix); mix = nul; }   /* panned: into mix and side; the sends as before */
     if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
@@ -427,6 +490,10 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
             if (r) rev_in[i] += mulq15(sample, r);
         }
     }
+    if (perform.track == t && !perform.wah_target && !perform.wah_mix &&
+        !perform.space_target && !perform.space_mix && !perform.drive && !perform.crush &&
+        !perform.delay && !perform.reverb && !perform.wobble_depth)
+        perform.track = -1;
 }
 
 int32_t *kit__fx_rev_in(void) { return rev_in; }
@@ -444,7 +511,7 @@ static int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two 
 {
     uint32_t ri = (uint32_t)r >> 8;
     int32_t f = r & 255, c0 = cho_buf[(wp - ri) & (CHO_LEN - 1u)], c1 = cho_buf[(wp - ri - 1u) & (CHO_LEN - 1u)];
-    return (c0 + (((c1 - c0) * f) >> 8)) << 1;
+    return (c0 + (((c1 - c0) * f) >> 8)) * 2;
 }
 static int32_t dly_at(uint32_t w, uint32_t available, uint32_t d)
 {
@@ -500,13 +567,16 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
         if (ty == 3u) fb /= 3;                    /* SLAP: one short echo, a repeat or two */
         tgt = delay_samples(time) << 8;
         if (!fx.dly_left) { fx.dly_start = fx.dly_w; fx.dly_lp = fx.dly_hp = 0; fx.dl_q = tgt; }
-        fx.dl_q += clamp32(tgt - fx.dl_q, -2048, 2048);   /* a time change bends, as tape */
+        int32_t slew = clamp32(tgt - fx.dl_q, -2048, 2048);
+        /* Distribute the same block slew across individual samples to keep the tape bend continuous. */
+        int32_t delay_pos = fx.dl_q * KIT_BLOCK;
         uint32_t w = fx.dly_w, start = fx.dly_start, phase = fx.dly_ph;
         int32_t low = fx.dly_lp, high = fx.dly_hp;
         kc = ty == 1u ? 26000 : ty == 2u ? 14000 : 11500;  /* the loop's low-pass: DIGITAL ~11 kHz, TAPE ~3.4, ANALOG ~2.6 */
         if (edited_tone) kc = tone_coefficient(delay_tone);
         for (i = 0; i < KIT_BLOCK; i++, w++) {
-            uint32_t dq = (uint32_t)fx.dl_q;
+            delay_pos += slew;
+            uint32_t dq = (uint32_t)delay_pos / KIT_BLOCK;
             if (ty == 0u || ty == 2u) {         /* ANALOG drifts, TAPE wows */
                 phase += ty == 2u ? 6400u : 10700u;
                 dq += (uint32_t)((tri(phase) * (ty == 2u ? 24 : 12)) >> 7);
@@ -526,6 +596,7 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
         fx.dly_ph = phase;
         fx.dly_lp = low;
         fx.dly_hp = high;
+        fx.dl_q += slew;
         /* on while there is sound, and one line's length after it (an echo may still be on its way) */
         fx.dly_left = loud ? (uint32_t)(fx.dl_q >> 8) + 2u * KIT_BLOCK : fx.dly_left > KIT_BLOCK ? fx.dly_left - KIT_BLOCK : 0;
     }
