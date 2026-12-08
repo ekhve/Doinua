@@ -1,6 +1,6 @@
 {
   "scenario": "TRIM shortens a sample and makes it as loud as it goes",
-  "name": "companion, TRIM (ST-99, R-425..R-427): a quiet tone taken and put on F3 of MY KIT 1 (its take may go: TRIM keeps to the copy); EDIT TRIM: K4 GAIN up stops at MAX, the tone 20 dB louder (its headroom); K2 END down: shorter; END up stops at the copy's end; K3 REVERSE on: it plays backwards, the take's silent end first",
+  "name": "companion, TRIM and SOUND (ST-99, R-425..R-427, #121 R-628, R-629): a quiet tone taken and put on F3 of MY KIT 1 (its take may go: TRIM keeps to the copy); EDIT SOUND: K2 GAIN up stops at MAX, the tone 20 dB louder (its headroom); EDIT TRIM: K2 END down: shorter; END up stops at the copy's end; EDIT SOUND: K3 REVERSE on: it plays backwards, the take's silent end first",
   "app": "companion",
   "ms": 15000,
   "input": {
@@ -10,7 +10,7 @@
     "gain": 0.2,
     "at": 2000
   },
-  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,4000:REC,4050:REC^,4300:LFO,4350:LFO^,4600:REC,4650:REC^,4800:F3@100,4900:F3^,5200:F3@100,5300:F3^,5600:HOME,5650:HOME^,6200:F3@100,6700:F3^,7000:EDIT,7050:EDIT^,7200:EDIT,7250:EDIT^,7400:EDIT,7450:EDIT^,7700:e5:+30,8000:F3@100,8500:F3^,8800:e3:-40,9100:F3@100,9600:F3^,9900:e3:+80,10300:e4:+1,10600:F3@100,11600:F3^",
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,4000:REC,4050:REC^,4300:LFO,4350:LFO^,4600:REC,4650:REC^,4800:F3@100,4900:F3^,5200:F3@100,5300:F3^,5600:HOME,5650:HOME^,6200:F3@100,6700:F3^,7000:EDIT,7050:EDIT^,7200:EDIT,7250:EDIT^,7700:e3:+30,8000:F3@100,8500:F3^,8600:EDIT,8650:EDIT^,8800:e3:-40,9100:F3@100,9600:F3^,9900:e3:+80,10050:EDIT,10080:EDIT^,10150:EDIT,10180:EDIT^,10250:EDIT,10280:EDIT^,10350:e4:+1,10600:F3@100,11600:F3^",
   "checks": [
     {
       "type": "screen",
@@ -39,7 +39,7 @@
     },
     {
       "type": "screen",
-      "at": 10200
+      "at": 9990
     },
     {
       "type": "screen",

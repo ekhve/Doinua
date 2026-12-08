@@ -1,0 +1,47 @@
+{
+  "scenario": "A held key's PRESETS opens the drum sound list, as the sound browser",
+  "name": "companion, DRUMS PLAY (#121, R-637, R-636): G3 held, PRESETS: the list opens over the page and G3 plays the next sound of its kit; K1 GROUP: the next kit's sound; let go, the list closes 2 s after the last turn; HOME closes it at once",
+  "app": "companion",
+  "ms": 7600,
+  "keys": "900:e1:+3,1200:G3@100,1400:e6:+1,1700:e2:+1,2000:G3^,2600:G3@100,2700:G3^,4600:G3@100,4800:e6:+1,5000:G3^,5400:HOME,5450:HOME^,6000:G3@100,6100:G3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600
+    },
+    {
+      "type": "sound",
+      "from": 1402,
+      "to": 1500,
+      "rms": 100
+    },
+    {
+      "type": "screen",
+      "at": 1900
+    },
+    {
+      "type": "sound",
+      "from": 1702,
+      "to": 1800,
+      "rms": 100
+    },
+    {
+      "type": "screen",
+      "at": 4400
+    },
+    {
+      "type": "screen",
+      "at": 5300
+    },
+    {
+      "type": "screen",
+      "at": 5700
+    },
+    {
+      "type": "sound",
+      "from": 6002,
+      "to": 6080,
+      "rms": 100
+    }
+  ]
+}

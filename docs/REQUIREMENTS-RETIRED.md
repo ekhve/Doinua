@@ -91,3 +91,14 @@ in CUSTOM. R-509 keeps K1 to K3. Approved by the owner, 2026-12-06.
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-471 | While the TRACK view shows, when K1, K2, K3 or K4 turns, the companion app shall change the picked track's volume, reverb send, delay send or drive. | UC-23, ST-102, D-182 | A | Retired (D-190) | SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view |
+
+## HOLD and K3's next kit on the drums' EDIT, retired by #121
+
+Retired on 2026-12-08 by the owner (#121, D-215): HOLD goes for every drum sound (TRIM's ATTACK and DECAY, and SOUND's PLAY ONE SHOT or NOTE ON, R-628..R-632, take its place), and the drum sounds are chosen in a list as the sound browser's, K1 jumping a kit (R-634, R-636, R-637).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-380 | While EDIT KIT shows, when K3 turns, the companion app shall give the key played last the first sound of the next kit in the list. | D-121, ST-96 | A | Retired (#121, D-215) | EDIT builds the kit from every sound, grouped by kit |
+| R-383 | While EDIT SOUND shows, the companion app shall set the key's tune, attack, hold and decay with K1, K2, K3 and K4. | D-121, ST-96 | A | Retired (#121, D-215) | SOUND shapes a key with tune, attack, hold and decay, and mute groups |
+| R-387 | While a key's HOLD is key, the companion app shall sound that key until it is released and then fade it over its DECAY. | D-121, ST-96 | A | Retired (#121, D-215) | SOUND shapes a key with tune, attack, hold and decay, and mute groups |
+| R-425 | While EDIT TRIM shows a sample, the companion app shall set its start, end, reverse and gain with K1, K2, K3 and K4. | D-121, ST-99 | A | Retired (#121, D-215) | TRIM shortens a sample and makes it as loud as it goes |

@@ -1565,26 +1565,37 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
     Then the top of the page shows GRID 1/16 and FEEL MPC 66
 
-  @D-124 @ST-96 @UC-14 @approved:owner @auto
+  @D-124 @ST-96 @UC-14 @approved:owner @auto @D-215
   Scenario: EDIT builds the kit from every sound, grouped by kit
     Given MY KIT 2, F4 played last, EDIT tapped
     Then the KIT page shows
     When PRESETS turns
-    Then F4 plays the next sound of the list, and its settings are the defaults
-    When K3 turns
-    Then F4 plays the first sound of the next kit in the list
+    Then the drum sound list opens over the page as the sound browser, and F4 plays the next sound of the list, its settings the defaults
+    When K1 turns
+    Then F4 plays a sound of the next kit in the list
     When EDIT is tapped three times
     Then SOUND, TRIM and PAD FX show in turn
 
-  @D-124 @ST-96 @UC-21 @approved:owner @auto
-  Scenario: SOUND shapes a key with tune, attack, hold and decay, and mute groups
-    Given EDIT SOUND on the snare
-    When K3 HOLD and K4 DECAY turn down
-    Then the snare is shorter, and no sound plays while the knobs turn
-    When SELECT sets the open hat and the hat to group A, and the open hat then the hat are played
-    Then the hat stops the open hat within 10 ms
-    When HOLD is set to key on a sung note and its key is held for 2 s
-    Then it sounds for 2 s and then fades over its DECAY
+  @D-124 @D-215 @ST-96 @UC-21 @approved:owner @auto
+  Scenario: TRIM fades a key with ATTACK and DECAY, and SOUND plays it ONE SHOT or NOTE ON
+    Given EDIT TRIM on the snare, a kit sound
+    Then START and END show as not used
+    When K4 DECAY turns down
+    Then the snare is shorter, and no sound plays while the knob turns
+    When the crash plays ONE SHOT with DECAY FULL
+    Then it rings on
+    When K4 PLAY on SOUND is NOTE ON and SELECT sets MUTE GROUP A, and the crash is held for 500 ms
+    Then it sounds while held and is silent soon after it is let go
+
+  @D-215 @ST-96 @UC-21 @approved:owner @auto
+  Scenario: A held key's PRESETS opens the drum sound list, as the sound browser
+    Given DRUMS PLAY and the snare held
+    When PRESETS turns
+    Then the drum sound list opens over the page, the kits as groups, and the snare plays the next sound of its kit
+    When K1 turns
+    Then it plays a sound of the next kit
+    When nothing turns for 2 s
+    Then the list closes, and HOME closes it at once
 
   @ST-96 @UC-13 @D-127 @approved:owner @auto
   Scenario: GRID places notes as they are recorded, and FEEL moves them afterwards
@@ -1732,12 +1743,12 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then PRESETS reaches MY KIT 1, MY KIT 2 and SAMPLE after the built-in kits, MY KIT 2 with the changed snare
     And after power-off MY KIT 2 still has it
 
-  @ST-99 @UC-21 @D-135 @approved:owner @auto
+  @ST-99 @UC-21 @D-135 @D-215 @approved:owner @auto
   Scenario: TRIM shortens a sample and makes it as loud as it goes
-    Given a quiet hat sample on EDIT TRIM
-    When K4 GAIN turns up
+    Given a quiet hat sample on EDIT SOUND
+    When K2 GAIN turns up
     Then it stops at MAX with the hat's peak at 0 dBFS
-    When K2 END turns down
+    When K2 END turns down on EDIT TRIM
     Then the hat is shorter, and once its take is gone END cannot go past what was kept
 
   @ST-101 @UC-22 @approved:owner @auto

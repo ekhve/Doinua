@@ -577,8 +577,8 @@ function placeAt(i0, all) {
 const KINDS = ["KICKS", "SNARES, CLAPS", "HATS, SHAKERS", "TOMS, PERC"];
 function soundList(i) {     // every sound you have, grouped by kit: your kits' samples, then the built-in kits (each opens on the same kind)
   const L = [];
-  kits.forEach(k => { if (k.built) return; k.saved.forEach((x, j) => { if (x.smp) L.push({ h: k.name, n: (isAuto(j) ? ROLE[j] : keyNote(j)) + " · your sample", smp: { ...x.smp }, rev: x.rev, gain: x.gain }); }); });
-  SYN.forEach((n, k) => { const g = GROUP(i); [true, false].forEach(same => { for (let o = 0; o < NK; o++) if ((OGROUP(o) === g) === same) L.push({ h: n, n: synName(k, o), syn: [k, o] }); }); });
+  kits.forEach(k => { if (k.built) return; k.saved.forEach((x, j) => { if (x.smp) L.push({ h: k.name, n: (isAuto(j) ? ROLE[j] : keyNote(j)) + " - your sample", smp: { ...x.smp }, rev: x.rev, gain: x.gain }); }); });
+  SYN.forEach((n, k) => { const g = GROUP(i); [true, false].forEach(same => { for (let o = 0; o < NK; o++) if ((OGROUP(o) === g) === same) L.push({ h: n, n: synName(k, o).replace(/^./, c => c.toUpperCase()), syn: [k, o] }); }); });
   return L;
 }
 function openList(i) {
@@ -590,7 +590,7 @@ function applySound(i) { const l = st.list, e = l.L[l.i];
   kit().keys[i] = e.smp ? { ...fresh(i), smp: { ...e.smp, lo: e.smp.a0, hi: e.smp.a1, take: 0 }, rev: e.rev, gain: e.gain } : { ...fresh(i), syn: [...e.syn] };
   touch(); l.t = performance.now(); playKey(i); }
 function chooseSound(i, d) {
-  if (!st.list || st.list.key !== i) { openList(i); st.list.i -= d; }
+  if (!st.list || st.list.key !== i) openList(i);   // the first turn opens it and moves, as the sound browser
   const l = st.list; l.i = (l.i + d + l.L.length) % l.L.length; applySound(i);
 }
 function chooseGroup(i, d) {      // K1 GROUP while the list shows (R-636): the next (or previous) kit, at the sound it was left on
@@ -599,13 +599,15 @@ function chooseGroup(i, d) {      // K1 GROUP while the list shows (R-636): the 
   l.pos[l.L[l.i].h] = l.i;
   l.i = l.pos[groups[gi]] !== undefined ? l.pos[groups[gi]] : l.L.findIndex(e => e.h === groups[gi]); applySound(i);
 }
-function drawList() {             // the drum sound list over the page, drawn as the sound browser: the kits down the left with how many sounds, the kit's sounds on the right
+function drawList() {             // the drum sound list over the page, drawn as the sound browser: the kits down the left with how many sounds, the kit's sounds on the right, twelve at a time
   const l = st.list, e = l.L[l.i], groups = [...new Set(l.L.map(q => q.h))], inG = l.L.filter(q => q.h === e.h), at = inG.indexOf(e);
-  g.fillStyle = "#0a0d13"; rr(6, 28, 228, 162, 8); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke();
-  T(keyNote(l.key) + (isAuto(l.key) ? " · " + ROLE[l.key] : ""), 14, 40, 8.5, C.mute, 700); T("K1 GROUP", 226, 40, 8.5, C.acc, 700, "right");
-  groups.forEach((h, j) => { const on = h === e.h, y = 58 + j * 18; if (on) { g.fillStyle = C.accd; rr(10, y - 8, 76, 16, 4); g.fill(); }
-    T(h.toUpperCase(), 14, y, 8, on ? C.fg : C.mute, 700); T(String(l.L.filter(q => q.h === h).length), 82, y, 7.5, on ? C.fg : C.mute, 600, "right"); });
-  for (let j = -3; j <= 3; j++) { const q = inG[at + j]; if (!q) continue; T(q.n, 94, 108 + j * 17, j ? 8.5 : 11, j ? C.mute : C.fg, j ? 500 : 700); }
+  g.fillStyle = "#0a0d13"; g.fillRect(0, 22, 240, 218); g.fillStyle = "#0e121a"; rr(4, 26, 232, 210, 7); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke();
+  groups.forEach((h, j) => { const on = h === e.h, y = 35 + j * 16; if (on) { g.fillStyle = "#1d3a6e"; rr(6, y - 8, 64, 16, 4); g.fill(); }
+    T(h.toUpperCase(), 10, y, 8, on ? C.fg : C.mute, 700); T(String(l.L.filter(q => q.h === h).length), 66, y, 7.5, on ? "#cfe0ff" : "#4a5263", 600, "right"); });
+  g.fillStyle = "#222936"; g.fillRect(73, 30, 1, 202); g.fillStyle = C.card; rr(6, 223, 64, 11, 3); g.fill(); T("K1 GROUP", 38, 229, 7, C.acc, 700, "center");
+  T(e.h.toUpperCase(), 80, 36, 8, C.acc, 700); T((at + 1) + " / " + inG.length, 230, 36, 8, C.mute, 600, "right");
+  let first = Math.max(0, Math.min(at - 5, inG.length - 12));
+  for (let r = 0; r < 12 && first + r < inG.length; r++) { const on = first + r === at, y = 52 + r * 15; if (on) { g.fillStyle = C.acc; rr(77, y - 7, 156, 14, 3); g.fill(); } T(inG[first + r].n, 89, y, 8, on ? "#fff" : C.fg, on ? 700 : 500); }
 }
 function presets(d) {
   startAudio(); if (st.save || st.pick || st.layer) return;
@@ -1069,8 +1071,8 @@ function drawPlay() {
   if (S.playing && ac) { const x = X0 + W * barPos(); g.fillStyle = C.ok; g.fillRect(x, Y0, 1.5, AH); }
   T(keyNote(st.sel) + " · " + (isAuto(st.sel) ? ROLE[st.sel] : soundName(key(st.sel))), 6, 194, 8.5, C.mute, 700);
   const x = key(st.sel);
-  if (listOpen()) { drawList(); knobRow(["GROUP", "REVERB", "GRID", "FEEL"], [st.list.L[st.list.i].h.replace("MY KIT ", "MY "), String(x.rvb), GRIDS[S.grid][0], FEELS[S.feel][0]]); }
-  else knobRow(KNOBS.play, [String(x.lvl), String(x.rvb), GRIDS[S.grid][0], FEELS[S.feel][0]]);
+  knobRow(KNOBS.play, [String(x.lvl), String(x.rvb), GRIDS[S.grid][0], FEELS[S.feel][0]]);
+  if (listOpen()) drawList();
 }
 function draw() {
   g.fillStyle = C.bg; g.fillRect(0, 0, 240, 240);
@@ -1113,8 +1115,8 @@ function draw() {
     if (tab === "KIT") {
       const rd = render(x); g.fillStyle = C.card; rr(6, 62, 228, 76, 5); g.fill(); wave(rd, 0, rd.length, 10, 66, 220, 68, x.smp ? C.acc : "#6f7a8c", x.lvl / 8);
       strip(146, 34);
-      if (listOpen() && st.list.key === st.sel) { drawList(); knobRow(["GROUP", "VELOCITY", "", ""], [st.list.L[st.list.i].h.replace("MY KIT ", "MY "), x.vel ? String(x.vel) : "fixed"]); }
-      else { T("PRESETS: choose its sound", 120, 192, 8, C.mute, 600, "center"); knobRow(KNOBS.KIT, [String(x.lvl), x.vel ? String(x.vel) : "fixed"]); }
+      T("PRESETS: choose its sound", 120, 192, 8, C.mute, 600, "center"); knobRow(KNOBS.KIT, [String(x.lvl), x.vel ? String(x.vel) : "fixed"]);
+      if (listOpen() && st.list.key === st.sel) drawList();
     }
     if (tab === "SOUND") {
       const d = render(x); g.fillStyle = C.card; rr(6, 62, 228, 100, 5); g.fill(); wave(d, 0, d.length, 10, 66, 220, 92, x.smp ? C.acc : "#6f7a8c", x.lvl / 8 * (x.smp ? Math.pow(10, x.gain / 20) : 1));

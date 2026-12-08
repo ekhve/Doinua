@@ -294,3 +294,62 @@ static void sb_draw(void)                       /* the lab's list, over the page
         if (first + 12 < nr) kit_rect(155 - k, 235 - k, 2 * k + 1, 1, MUTED);
     }
 }
+
+static void dl_name(char *s, int g, int i)      /* a sound of the drum sound list: a MY KIT's slice by its key, a kit's by name */
+{
+    if (g < DR_NMY) {
+        int j = dl_mypad(g, i), n = KIT_DRUM_LO + j;
+        char *q = j < 12 ? cat(s, DR_ROLE[j]) : cat_int(cat(s, kit_note_name(n, KIT_NAMES_LETTERS)), kit_octave(n));
+        cat(q, " - your sample");
+    } else {
+        int k, src;
+        dr_list_at((g - DR_NMY) * KIT_DRUM_PADS + i, &k, &src);
+        sb_fit_factory(s, kit_drum_name(k, src), 136, KIT_FONT_TINY);
+    }
+}
+static void dl_group_name(char *s, int g)       /* MY KIT 1, DUSTY, 808 ... in capitals */
+{
+    const char *t = g < DR_NMY ? (g ? "MY KIT 2" : "MY KIT 1") : kit_drum_kit_name(g - DR_NMY);
+    while (*t) { *s++ = (char)(*t >= 'a' && *t <= 'z' ? *t - 32 : *t); t++; }
+    *s = 0;
+}
+static void dl_draw(void)                       /* the drum sound list (#121, R-634), drawn as sb_draw draws the sound browser */
+{
+    int k, r, y = 35, n = dl_count(dl_g), first;
+    char s[40], *d;
+    kit_rect(0, 22, 240, 218, KIT_RGB(10, 13, 19));
+    kit_round_rect(3, 25, 234, 212, 8, ACC);
+    kit_round_rect(4, 26, 232, 210, 7, SB_BG);
+    for (k = 0; k < dl_ngroups(); k++) {        /* the groups down the left (a MY KIT without slices left out), how many each has */
+        int on = k == dl_g, c = dl_count(k);
+        if (!c) continue;
+        if (on) kit_round_rect(6, y - 8, 64, 16, 4, SB_SEL_D);
+        dl_group_name(s, k);
+        ch_text(10, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : MUTED);
+        cat_int(s, c);
+        ch_text(66, y, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, on ? KIT_RGB(207, 224, 255) : KIT_RGB(74, 82, 99));
+        y += 16;
+    }
+    kit_rect(73, 30, 1, 202, KIT_RGB(34, 41, 54));
+    kit_round_rect(6, 223, 64, 11, 3, CARD);
+    ch_small(38, 228, "K1 GROUP", ACC);
+    dl_group_name(s, dl_g);
+    ch_text(80, 36, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, ACC);
+    d = cat_int(s, dl_i + 1); d = cat(d, " / "); cat_int(d, n);
+    ch_text(230, 36, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
+    first = dl_i - 5;                           /* twelve rows, the one chosen near the middle */
+    if (first > n - 12) first = n - 12;
+    if (first < 0) first = 0;
+    for (r = 0; r < 12 && first + r < n; r++) {
+        int on = first + r == dl_i;
+        y = 52 + r * 15;
+        if (on) kit_round_rect(77, y - 7, 156, 14, 3, ACC);
+        s[0] = 0;
+        dl_name(s, dl_g, first + r);
+        ch_text(89, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? KIT_WHITE : FG);
+    }
+    for (k = 0; k < 3; k++) {                   /* more above, more below */
+        if (first > 0) kit_rect(155 - k, 42 + k, 2 * k + 1, 1, MUTED);
+        if (first + 12 < n) kit_rect(155 - k, 235 - k, 2 * k + 1, 1, MUTED);
+    }
+}
