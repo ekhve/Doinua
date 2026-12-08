@@ -9,6 +9,7 @@
 uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t key) { (void)key; }
 int kit__track_pitch(int track) { (void)track; return 0; }
+#include "kit_sine_here.h"
 
 int main(void)
 {

@@ -1,0 +1,29 @@
+{
+  "scenario": "A tap on SCL still steps the pages",
+  "name": "companion (ST-107): MIX on TRACK; SCL held 400 ms and let go: MIX on VOLUMES, no Kursaal",
+  "app": "companion",
+  "ms": 2600,
+  "keys": "900:GLO,960:GLO^,1300:SCL,1700:SCL^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600
+    },
+    {
+      "type": "screen",
+      "at": 2400
+    },
+    {
+      "type": "region",
+      "at": 2400,
+      "rect": [
+        100,
+        72,
+        90,
+        36
+      ],
+      "stat": "mean",
+      "max": 40
+    }
+  ]
+}

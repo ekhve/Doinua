@@ -157,7 +157,7 @@ static void exp_draw(uint32_t now)              /* last, over the page */
         int i = exp_pending - 1;
         exp_pending = 0;
         exp_text = 0;
-        if (set.explain && !exp_grey[i] && exp_lab[i][0]) {
+        if ((set.explain & 1) && !exp_grey[i] && exp_lab[i][0]) {
             if (is_drums() && !song_page && !rl_open) {   /* the drums' own lines first */
                 char dl[20];
                 cat(cat(dl, "D:"), exp_lab[i]);

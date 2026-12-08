@@ -82,6 +82,14 @@ void kit_rect_outline(int x, int y, int w, int h, int thick, kit_color_t c);
 void kit_round_rect(int x, int y, int w, int h, int r, kit_color_t c); /* filled, rounded corners */
 void kit_circle(int cx, int cy, int r, kit_color_t c);                 /* filled */
 void kit_line(int x0, int y0, int x1, int y1, kit_color_t c);
+/* API 60 (D-198): the screen's row y (0..KIT_H-1) itself, KIT_W pixels to read and write, for a scene that redraws
+ * every pixel each frame (Vibe, ST-107); the row counts as changed. NULL outside the screen. */
+kit_color_t *kit_row(int y);
+/* API 60 (D-198): while the screen goes to the panel, a row at a time, the kit calls fn(sent) between rows: rows
+ * 0..sent-1 are on the panel, so fn may draw the next frame there, about a row's sending (0.3 ms) of work a call. Work
+ * done early, not instead: the host draws its screen at once and never calls fn, so the next frame must finish what fn
+ * did not. NULL: no calls. */
+void kit_on_sending(void (*fn)(int sent));
 
 /* images (API 7, D-028): an app's PNGs in apps/<app>/assets/ become IMG_<name> in "app_assets.h" at build time.
  * Palette-indexed and compressed in flash; `clear` is the palette index left transparent (-1: none).
