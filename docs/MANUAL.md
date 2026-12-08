@@ -4,7 +4,7 @@
 producers. **Version:** the chord pages PLAY, IDEAS and AUTO (D-042, D-075..D-080), the bass (D-040, D-041). Where this manual and the firmware disagree, the firmware is wrong: tell us in a Problem
 report.
 
-At startup, Companion briefly shows the Doinua artwork and the firmware’s build revision. Pressing a control brings up the normal page immediately.
+At startup, Companion shows the Doinua artwork and the firmware’s build revision for 1.5 seconds. Pressing a control brings up the normal page immediately.
 
 ## 1. The idea
 
