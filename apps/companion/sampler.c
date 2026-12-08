@@ -20,6 +20,7 @@ typedef struct {
     int32_t fill[DR_NMY];                       /* MY KIT 1 and 2: bytes of their slot used (-1: not yet erased) */
 } sm_t;
 static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
+static int sm_arm_shown;                        /* D-203: the frame saying it records is drawn (the screen's top keeps it) */
 static int sm_page = -1, sm_ask, sm_put, sm_put_each, sm_put_to = 1, sm_put_key = -1, sm_arming;
 static int sm_put_done = -1, sm_put_kit;           /* #98: the key just stored on (as the lab), the MY KIT HOME then plays */
 static uint8_t sm_rpk[220];                     /* #98: the take's wave as it comes in, a column's loudest, 0..255 */
@@ -284,7 +285,7 @@ static int sm_event(const kit_event_t *e)
             int s = kit_take_state();
             if (s == KIT_TAKE_ARMED || s == KIT_TAKE_RECORDING) kit_take_stop();   /* R-408 */
             else if (sm.len && sm.used) sm_ask = 1;
-            else sm_arming = 1;                 /* armed at the next frame, once the screen says so (the erase stops all) */
+            else sm_arming = 1;                 /* armed at the next frame, once the screen says so (it keeps it) */
             dirty = 1;
             return 1;
         }
@@ -381,11 +382,11 @@ static void sm_frame(void)
         for (; sm_rcol <= c; sm_rcol++) if (v > sm_rpk[sm_rcol]) sm_rpk[sm_rcol] = (uint8_t)(v > 255 ? 255 : v);
         sm_rcol = c;
     }
-    if (sm_arming) {                            /* drawn "getting ready" on the frame before: now the erase (about 1 s) */
+    if (sm_arming && sm_arm_shown) {            /* drawn "recording" on the frame before: the screen's top keeps it (D-203) */
         int c;
         for (c = 0; c < 220; c++) sm_rpk[c] = 0;
         sm_rcol = 0;
-        sm_arming = 0;
+        sm_arming = 0; sm_arm_shown = 0;
         kit_take_arm(sm.onsound ? 656 : 0);     /* -34 dBFS (R-407) */
         dirty = 1;
     }
@@ -415,6 +416,7 @@ static void draw_take_strip(int top, int st, kit_color_t col)   /* #102: while a
 {
     int x, h = KIT_H - top, mid = top + h / 2, lvl = kit_input_level(0);
     kit_rect(0, top, KIT_W, h, DE_BG);
+    if (st == KIT_TAKE_ENDING) { kit_text(KIT_W / 2, top, "SAVING", KIT_FONT_TINY, KIT_ALIGN_CENTER, col); return; }   /* D-203 */
     if (st == KIT_TAKE_RECORDING || st == KIT_TAKE_DONE || st == KIT_TAKE_ENDING) {
         for (x = 0; x <= sm_rcol && x < 220; x++) { int v = sm_rpk[x] * (h / 2) / 255; if (v < 1) v = 1; kit_rect(10 + x, mid - v, 1, 2 * v, col); }
         kit_rect(10 + (sm_rcol < 219 ? sm_rcol : 219), top, 1, h, DE_INK);   /* where it is: 10 s across */
@@ -440,15 +442,14 @@ static void draw_sampler(void)
     if (sm_page == SMP_TAKE) {
         int lvl, pk, x;
         lvl = kit_input_level(&pk);
-        if (sm_arming) cat(s, "GETTING READY");
-        else if (st == KIT_TAKE_ARMED) cat(s, "RECORDING. REC: stop");   /* #102: stays while it records */
+        if (sm_arming) { cat(s, sm.onsound ? "ON SOUND. REC: stop" : "RECORDING. REC: stop"); sm_arm_shown = 1; }   /* kept while it records */   /* #102: stays while it records */
         else if (st == KIT_TAKE_RECORDING) s[0] = 0;
         else cat(s, sm.len ? "REC: A NEW TAKE" : "REC: RECORD");
         if (st == KIT_TAKE_RECORDING) {         /* the seconds, to a tenth */
             int ds = kit_take_samples() / 2205;
             char *q = cat_int(s, ds / 10); q = cat(q, "."); q = cat_int(q, ds % 10); cat(q, " s");
         }
-        kit_text(10, 40, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, st == KIT_TAKE_ARMED || st == KIT_TAKE_RECORDING ? col : DE_DIM);
+        kit_text(10, 40, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, sm_arming || st == KIT_TAKE_ARMED || st == KIT_TAKE_RECORDING ? col : DE_DIM);
         if (sm.len && sm_root == -2) {          /* the take's note, when it has one pitch (R-441): its first second, once */
             kit_ima_t st0;
             st0.pred = 0; st0.idx = 0;

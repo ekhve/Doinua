@@ -4,14 +4,15 @@
  * data is one continuous stream a slot, two samples a byte (low nibble first); whoever plays from the middle keeps the
  * decoder's state there (kit_smp_state_at). Portable: the backends give the flash (kit__smp_*) and the input.
  *
- * The take (TAKE, R-405..R-411): kit_take_arm erases the SAMPLE slot (the sound stops a moment: flash erases stop
- * everything) and waits; the input, given by the backend from its audio interrupt at 44.1 kHz (kit__audio_input),
+ * The take (TAKE, R-405..R-411): kit_take_arm lends it the screen's memory and waits; the input, given by the backend from its audio interrupt at 44.1 kHz (kit__audio_input),
  * is averaged two by two to 22050 Hz, starts the take when it passes the threshold (or at once), and is encoded into
  * the screen's memory (#102): a flash write turns every interrupt off for 1.5 to 3 ms (UC25HQ80 tPP, whatever its
  * length), and while a take wrote as it recorded, the sound and the computer's USB audio missed their turns. The
  * slot's 110,592 bytes fit in the screen's first 231 rows; drawing reaches only the rows below meanwhile, and the panel
- * keeps its picture. When the take ends, the main loop (kit__smp_poll) saves it a few pages a pass, the sound paused,
- * and gives the screen back. 32-bit only. */
+ * keeps its picture. When the take ends, the main loop (kit__smp_poll) mutes the sound (kit__hush: the backends fade it
+ * out over an audio block), erases the sectors the take needs a pass at a time, saves it a few pages a pass, gives the
+ * screen back and lets the sound in again (D-203, #113: the owner chose the mute after the take, so REC records at
+ * once; an erase stops everything for 17 ms on an FM-1, and a cut sound in pieces is the glitch). 32-bit only. */
 #include "kit_internal.h"
 
 static const int16_t IMA_STEP[89] = {
@@ -341,9 +342,8 @@ static volatile uint8_t tk_state, tk_half, tk_nib;
 static volatile int32_t tk_thr, tk_peak, tk_level, tk_samples, tk_max, tk_acc, tk_lost;
 static kit_ima_t tk_enc;
 static uint32_t tk_flushed;                     /* bytes saved to the flash */
-static volatile int tk_erase;                   /* D-146: the take's sectors still to erase, one a main loop pass */
-#define TK_ERASING 5                            /* D-146: armed, its sectors still being erased; the audio interrupt
-                                                   (unchanged, so its timing is too) ignores it */
+static int tk_erase, tk_sector;                 /* D-146: the take's sectors still to erase, one a main loop pass */
+volatile int kit__hush, kit__hushed;            /* D-203: the take asks the sound out; the backend says it is out */
 static void tk_lend(int on)                     /* the screen's first TK_ROWS rows to the take, or back */
 {
     if (on && !kit__fb_top) { kit__screen_lend(TK_ROWS); kit__fb_top = TK_ROWS; tk_buf = (uint8_t *)kit__fb; }
@@ -359,18 +359,19 @@ static void tk_lend(int on)                     /* the screen's first TK_ROWS ro
 int kit_take_arm(int threshold)                 /* 0..32767 (0: at once) */
 {
     tk_state = KIT_TAKE_IDLE;
+    kit__hush = 0;
     tk_lend(0);
     r_w = 0; tk_flushed = 0; tk_samples = 0; tk_half = 0; tk_nib = 0; tk_lost = 0;
     tk_enc.pred = 0; tk_enc.idx = 0;
     tk_max = kit_smp_bytes(KIT_SMP_SAMPLE) * 2;
     tk_thr = threshold;
-    tk_erase = SLOT_SECT[KIT_SMP_SAMPLE];     /* erased by kit__smp_poll, a sector a pass: USB and the watchdog are
-                                                 served between them (D-146: a phone's USB audio restarted the FM-1) */
-    tk_state = TK_ERASING;                      /* reads as KIT_TAKE_ARMED; recording starts once it is erased */
+    tk_erase = 0;                               /* D-203: erased after the take, as much as it needs */
+    tk_lend(1);
+    tk_state = KIT_TAKE_ARMED;
     return 0;
 }
-void kit_take_stop(void) { if (tk_state == KIT_TAKE_ARMED || tk_state == KIT_TAKE_RECORDING || tk_state == TK_ERASING) tk_state = KIT_TAKE_ENDING; }
-int kit_take_state(void) { return tk_state == TK_ERASING ? KIT_TAKE_ARMED : tk_state; }
+void kit_take_stop(void) { if (tk_state == KIT_TAKE_ARMED || tk_state == KIT_TAKE_RECORDING) tk_state = KIT_TAKE_ENDING; }
+int kit_take_state(void) { return tk_state; }
 int kit_take_samples(void) { return tk_samples; }
 int kit_input_level(int *peak)                  /* the input's level now and its peak (0..32767); the peak falls slowly */
 {
@@ -404,23 +405,31 @@ void kit__audio_input(const int16_t *in, int n)   /* the backend's audio interru
         tk_samples = tk_samples + 1;
     }
 }
-void kit__smp_poll(void)                        /* the main loop: the erase before a take, its save after */
+void kit__smp_poll(void)                        /* the main loop: the take's save after it ends (D-203) */
 {
     int k;
-    if (tk_erase) {                             /* D-146: the take's next sector (the input waits for the last) */
-        if (kit__smp_erase(slot_sector(KIT_SMP_SAMPLE) + SLOT_SECT[KIT_SMP_SAMPLE] - tk_erase)) { tk_erase = 0; tk_state = KIT_TAKE_IDLE; return; }
-        tk_erase = tk_erase - 1;
-        if (!tk_erase && tk_state == TK_ERASING) { tk_lend(1); tk_state = KIT_TAKE_ARMED; }   /* erased: the screen lent, then
-                                                                           the input may start it */
+    if (tk_state != KIT_TAKE_ENDING) return;
+    if (!kit__hush) {                           /* the take's last nibble, then the sound out */
+        if (tk_nib && r_w < (uint32_t)kit_smp_bytes(KIT_SMP_SAMPLE) && tk_buf) { tk_buf[r_w] = (uint8_t)tk_acc; r_w = r_w + 1; tk_nib = 0; }
+        tk_flushed = 0;
+        tk_sector = 0;
+        tk_erase = (int)((r_w + 4095u) / 4096u);
+        if (!r_w) { tk_lend(0); tk_state = KIT_TAKE_DONE; return; }   /* nothing to save: no mute */
+        kit__hushed = 0;
+        kit__hush = 1;
         return;
     }
-    if (tk_state != KIT_TAKE_ENDING) return;
-    if (tk_nib && r_w < (uint32_t)kit_smp_bytes(KIT_SMP_SAMPLE) && tk_buf) { tk_buf[r_w] = (uint8_t)tk_acc; r_w = r_w + 1; tk_nib = 0; }
+    if (!kit__hushed) return;                   /* the backend fades it out over an audio block */
+    if (tk_erase) {                             /* D-146: a sector a pass, USB and the watchdog served between them */
+        if (kit__smp_erase(slot_sector(KIT_SMP_SAMPLE) + tk_sector)) { tk_erase = 0; r_w = 0; tk_samples = 0; }
+        else { tk_sector++; tk_erase--; }
+        if (tk_erase) return;
+    }
     for (k = 0; k < TK_SAVE_PAGES && tk_flushed < r_w; k++) {   /* a page at a time, on page boundaries */
         uint32_t n = r_w - tk_flushed;
         if (n > 256u) n = 256u;
         kit__smp_save(slot_sector(KIT_SMP_SAMPLE) * 4096 + (int)tk_flushed, tk_buf + tk_flushed, (int)n);
         tk_flushed += n;
     }
-    if (tk_flushed >= r_w) { tk_lend(0); tk_state = KIT_TAKE_DONE; }
+    if (tk_flushed >= r_w) { tk_lend(0); tk_state = KIT_TAKE_DONE; kit__hush = 0; }
 }

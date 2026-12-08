@@ -38,6 +38,8 @@ void kit_clear(kit_color_t c) { kit_rect(0, 0, KIT_W, KIT_H, c); }
 kit_color_t *kit_row(int y)   /* API 60 (D-198) */
 {
     if ((unsigned)y >= KIT_H) return 0;
+    if (y < kit__fb_top) return kit__fb + (KIT_H - 1) * KIT_W;   /* rows lent to a take (#102): the last row, which an app
+                                                     drawing top to bottom draws again after; nothing is sent for them */
     kit__dirty(y, y);
     return kit__fb + y * KIT_W;
 }

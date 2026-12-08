@@ -376,13 +376,14 @@ int main(int argc, char **argv)
                 blk[i] = (int16_t)(blk[i] / 2);
             {   /* SPEAKER off while the computer records (API 59): the FM-1's own output fades out, as device.c */
                 static int32_t sg = 256;
-                int32_t to = !kit__usb_speaker() && kit_usb_recording() ? 0 : 256;
+                int32_t to = kit__hush || (!kit__usb_speaker() && kit_usb_recording()) ? 0 : 256;   /* D-203: a take saving */
                 if (sg != 256 || to != 256)
                     for (i = 0; i < KIT_BLOCK; i++) {
                         int32_t gi = sg + (to - sg) * i / KIT_BLOCK;
                         blk[2 * i] = (int16_t)(blk[2 * i] * gi >> 8);
                         blk[2 * i + 1] = (int16_t)(blk[2 * i + 1] * gi >> 8);
                     }
+                { static int z; z = kit__hush && !sg && !to ? z + 1 : 0; kit__hushed = z >= 2; }   /* D-203 */
                 sg = to;
             }
             fwrite(blk, 2, 2 * KIT_BLOCK, wav);

@@ -170,13 +170,14 @@ void fm1_alnk0_irq(void)
         }
         {   /* SPEAKER off while the computer records (API 59, D-195): the FM-1's own output fades out over a half */
             static int32_t sg = 256;
-            int32_t to = !kit__usb_speaker() && kit_usb_recording() ? 0 : 256;
+            int32_t to = kit__hush || (!kit__usb_speaker() && kit_usb_recording()) ? 0 : 256;   /* D-203: a take saving */
             if (sg != 256 || to != 256)
                 for (i = 0; i < HALF_FRAMES; i++) {
                     int32_t gi = sg + (((to - sg) * (int32_t)i) >> 7);   /* HALF_FRAMES = 128 */
                     o[2u * i] = (o[2u * i] >> 8) * gi;         /* a fade: 16 bits are plenty */
                     o[2u * i + 1u] = (o[2u * i + 1u] >> 8) * gi;
                 }
+            { static int z; z = kit__hush && !sg && !to ? z + 1 : 0; kit__hushed = z >= 2; }   /* D-203 */
             sg = to;
         }
         fm1_audio_ack_half();
