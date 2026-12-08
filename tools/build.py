@@ -68,6 +68,20 @@ def generate(gen):
             print(run(sys.executable, src, target).strip())
 
 
+def app_font(app, out):
+    """the app's own HUGE characters (D-209): apps/<app>/font_huge.txt -> build/<app>/gen/kit_font_data.h, found before
+    the shared one (build/gen), so the 96-pixel size carries only the glyphs that app draws"""
+    chars = ROOT / "apps" / app / "font_huge.txt"
+    target = out / "gen" / "kit_font_data.h"
+    if not chars.exists():
+        target.unlink(missing_ok=True)
+        return
+    src = ROOT / "tools" / "gen_font.py"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists() or target.stat().st_mtime < max(src.stat().st_mtime, chars.stat().st_mtime):
+        print(run(sys.executable, src, target, chars).strip())
+
+
 def app_assets(app, out):
     """the app's images (D-028): apps/<app>/assets/*.png -> build/<app>/gen/app_assets.h"""
     target = out / "gen" / "app_assets.h"
@@ -225,6 +239,7 @@ def main():
     gen = ROOT / "build" / "gen"
     out.mkdir(parents=True, exist_ok=True)
     generate(gen)
+    app_font(a.app, out)
     app_assets(a.app, out)
     if a.app == "companion":
         revision = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=ROOT,
