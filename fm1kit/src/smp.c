@@ -53,6 +53,12 @@ static int ima_encode(kit_ima_t *s, int x)      /* one sample: its nibble (the s
 __attribute__((weak)) const uint8_t *kit__smp_base(void) { return 0; }
 __attribute__((weak)) int kit__smp_erase(int sector) { (void)sector; return -1; }
 __attribute__((weak)) int kit__smp_write(int off, const void *src, int n) { (void)off; (void)src; (void)n; return -1; }
+__attribute__((weak)) int kit__smp_save(int off, const void *src, int n) { return kit__smp_write(off, src, n); }
+__attribute__((weak)) void kit__screen_lend(int rows) { (void)rows; }
+/* the screen, for a build without gfx.c (the unit tests): none, so a take there has nowhere to go and records nothing */
+__attribute__((weak)) uint16_t *kit__fb;
+__attribute__((weak)) int kit__fb_top;
+__attribute__((weak)) void kit__dirty(int y0, int y1) { (void)y0; (void)y1; }
 
 static const uint16_t SLOT_SECT[KIT_SMP_SLOTS] = { 19, 19, 27 };
 static int slot_sector(int slot) { int i, s = 0; for (i = 0; i < slot; i++) s += SLOT_SECT[i]; return s; }
