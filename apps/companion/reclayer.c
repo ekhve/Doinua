@@ -153,7 +153,7 @@ static void rl_apply(int t)                     /* the track's GRID and FEEL to 
         int g = GP;
         if (set.role[t] == ROLE_DRUMS) {
             int pad = kit_drum_pad_of(n);
-            g = kit_drum_group(dr_src_kit(t, pad), dr_pads[t][pad].src);
+            g = dr_feel_group(t, pad);         /* kept over a kit change (#117, D-205) */
         }
         kit_seq_feel_note(t, n, rl_feel_of(r, g));
     }

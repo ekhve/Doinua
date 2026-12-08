@@ -30,6 +30,9 @@ static int dr_ed = -1;                          /* EDIT on a drums track: its ta
 #define DR_SAMPLE 3
 static struct { uint8_t used, base; dr_pad_t pads[KIT_DRUM_PADS]; } dr_mykit[DR_NMY];
 static uint8_t dr_my[KIT_NTRACKS];              /* the track plays MY KIT n (1..3), or 0 */
+static uint8_t dr_feelg[KIT_NTRACKS][KIT_DRUM_PADS];   /* #117, D-205: a key's feel group kept over a kit change (its
+                                                   drum's kind + 1), or 0: its sound's own (kept with the song) */
+static int dr_ask = -1;                         /* #117: the kit a track with notes is asked to change to, or -1 */
 static int dr_save_to;                          /* the save panel is open on MY KIT n (1..3), or 0 */
 static int dr_hat_key(int p) { return p == 1 || p == 3 || p == 13 || p == 15 || p == 17; }   /* the drum map's hats: group A */
 static dr_pad_t dr_pads[KIT_NTRACKS][KIT_DRUM_PADS];
@@ -65,13 +68,13 @@ static void dr_init(void)
     int t, p;
     dr_kfx_init();
     for (t = 0; t < KIT_NTRACKS; t++) {
-        for (p = 0; p < KIT_DRUM_PADS; p++) { dr_pads[t][p].kit = -1; dr_pads[t][p].src = (int8_t)p; dr_reset(&dr_pads[t][p], p); }
+        for (p = 0; p < KIT_DRUM_PADS; p++) { dr_pads[t][p].kit = -1; dr_pads[t][p].src = (int8_t)p; dr_reset(&dr_pads[t][p], p); dr_feelg[t][p] = 0; }
         dr_last[t] = 0;
         drt[t].page = DR_PLAY; drt[t].istyle = 0; drt[t].ivar = 0; drt[t].speed = MEL_NSPEEDS - 1; drt[t].hear = HEAR_LISTEN;
         drt[t].astyle = 0; drt[t].fills = 0; drt[t].ghosts = 1;
     }
 }
-static void dr_apply(int t, int p)              /* the pad's sound to fm1kit */
+static void dr_send(int t, int p)               /* the pad's sound to fm1kit */
 {
     dr_pad_t *d = &dr_pads[t][p];
     kit_drum_pad_set(t, p, d->kit, d->src, d->tune, DR_DECAYS[d->decay]);
@@ -84,6 +87,12 @@ static void dr_apply(int t, int p)              /* the pad's sound to fm1kit */
         kit_drum_pad_sample(t, p, d->sslot, (int)d->sstart, d->sslot >= 0 ? (int)d->slen : 0, &st);
         kit_drum_pad_trim(t, p, d->sslot >= 0 && d->slen > 0 && d->rev, d->gq ? d->gq : 256);
     }
+}
+static void dr_keep(int t, int p);
+static void dr_apply(int t, int p)              /* a key changed: to fm1kit, and kept in its MY KIT at once (#117) */
+{
+    dr_send(t, p);
+    dr_keep(t, p);
 }
 /* TRIM (ST-99, R-425..R-427, D-135): START and END within the part the key may reach (lo..hi: the take while it is
  * there, else what was kept), REVERSE, and GAIN in dB steps up to the gain that brings the peak to 0 dBFS (24 dB at most) */
@@ -172,8 +181,55 @@ static void dr_load_kit(int t, int my)          /* a built-in kit's own sounds (
         if (my && dr_mykit[my - 1].used) dr_pads[t][p] = dr_mykit[my - 1].pads[p];
         else { dr_pads[t][p].kit = -1; dr_pads[t][p].src = (int8_t)p; dr_reset(&dr_pads[t][p], p); }
         if (dr_pads[t][p].kit == base) dr_pads[t][p].kit = -1;   /* its own kit's: as the kit plays it */
-        dr_apply(t, p);
+        dr_send(t, p);                          /* loaded, not changed: nothing to keep */
     }
+}
+static void dr_keep(int t, int p)               /* #117, D-205: a MY KIT key's change kept in that MY KIT at once */
+{
+    int my = dr_my[t], u, q;
+    if (my < 1 || my > DR_NMY) return;
+    if (!dr_mykit[my - 1].used) {               /* an unsaved MY KIT (Dusty's) becomes the kit as the track has it */
+        dr_mykit[my - 1].used = 1;
+        dr_mykit[my - 1].base = (uint8_t)dr_kit(t);
+        for (q = 0; q < KIT_DRUM_PADS; q++) {
+            dr_mykit[my - 1].pads[q] = dr_pads[t][q];
+            if (dr_pads[t][q].kit < 0) dr_mykit[my - 1].pads[q].kit = (int8_t)dr_kit(t);
+        }
+    }
+    dr_mykit[my - 1].pads[p] = dr_pads[t][p];
+    if (dr_pads[t][p].kit < 0) dr_mykit[my - 1].pads[p].kit = (int8_t)dr_kit(t);
+    for (u = 0; u < KIT_NTRACKS; u++)            /* the other tracks on the same MY KIT play it too */
+        if (u != t && dr_my[u] == my) {
+            dr_pads[u][p] = dr_mykit[my - 1].pads[p];
+            if (dr_pads[u][p].kit == dr_kit(u)) dr_pads[u][p].kit = -1;
+            dr_send(u, p);
+        }
+}
+static int dr_feel_group(int t, int p)          /* the feel's kind for a key: kept over a kit change (#117), or its sound's */
+{
+    return dr_feelg[t][p] ? dr_feelg[t][p] - 1 : kit_drum_group(dr_src_kit(t, p), dr_pads[t][p].src);
+}
+static int dr_has_notes(int t)                  /* any section has notes on the track */
+{
+    int i;
+    for (i = 0; i < KIT_NSEQS; i++) if (seqs[i].count[t]) return 1;
+    return 0;
+}
+static void dr_kit_to(int t, int i)             /* PRESETS's kit: the built-in kits, then MY KIT 1, 2, SAMPLE (R-391, R-454) */
+{
+    int n = kit_preset_count(KIT_ENGINE_DRUMS), p;
+    for (p = 0; p < KIT_DRUM_PADS; p++)         /* #117, D-205: the laid notes keep the feel they have; with none, */
+        dr_feelg[t][p] = dr_has_notes(t) ? (uint8_t)(dr_feel_group(t, p) + 1) : 0;   /* the feel follows the sounds */
+    if (i >= n) dr_load_kit(t, i - n + 1);
+    else if (dr_my[t]) { snd[t] = sound_index(KIT_ENGINE_DRUMS, i); dr_load_kit(t, 0); }
+    else { snd[t] = sound_index(KIT_ENGINE_DRUMS, i); pick_sound(t); }
+    rl_apply(t);
+}
+static const char *dr_kit_name_of(int i)        /* a PRESETS kit index's name */
+{
+    int n = kit_preset_count(KIT_ENGINE_DRUMS);
+    static const char *const MY[3] = { "MY KIT 1", "MY KIT 2", "SAMPLE" };
+    return i >= n ? MY[i - n] : kit_drum_kit_name(i);
 }
 static void toast(const char *m);
 static void dr_save_held(void)                  /* SAVE held on EDIT: the panel opens; held again on it: the kit is kept (R-388, R-389) */
@@ -344,6 +400,21 @@ static int dr_edit_event(const kit_event_t *e)
 }
 
 /* the drums' events: 1 when the event was theirs */
+static int dr_ask_up = -1;                      /* the button that answered: its release is the answer's too */
+static int dr_ask_event(const kit_event_t *e)   /* #117: before every page's own buttons: PLAY yes, any other button no */
+{
+    if (e->type == KIT_EV_BTN_UP && e->id == dr_ask_up) { dr_ask_up = -1; return 1; }
+    if (dr_ask < 0 || (e->type == KIT_EV_ENC && e->id == KIT_ENC_PRESETS)) return 0;   /* PRESETS still chooses */
+    if (e->type == KIT_EV_BTN_DOWN) {
+        if (e->id == KIT_BTN_PLAY) dr_kit_to(track, dr_ask);
+        if (e->id == KIT_BTN_HOME) { home_at = kit_ms(); home_long = 1; }   /* the answer, not a HOME held */
+        dr_ask = -1;
+        dr_ask_up = e->id;
+        dirty = 1;
+        return 1;
+    }
+    return e->type == KIT_EV_ENC || e->type == KIT_EV_KEY_DOWN;   /* a question takes the knobs and new keys (R-242) */
+}
 static int dr_event(const kit_event_t *e)
 {
     if (!is_drums() || song_page || help) return 0;
@@ -426,12 +497,10 @@ static int dr_event(const kit_event_t *e)
             dr_shown_until = kit_ms() + 1500;
             dr_hit(held, 100);                  /* hear it */
         } else {                                /* the kit: the built-in kits, then MY KIT 1-3 (R-391) */
-            int n = kit_preset_count(KIT_ENGINE_DRUMS), i = dr_my[track] ? n + dr_my[track] - 1 : dr_kit(track);
+            int n = kit_preset_count(KIT_ENGINE_DRUMS), i = dr_ask >= 0 ? dr_ask : dr_my[track] ? n + dr_my[track] - 1 : dr_kit(track);
             wrap(&i, e->delta > 0 ? 1 : -1, n + DR_NMY + 1);   /* the built-in kits, MY KIT 1, MY KIT 2, SAMPLE (R-454) */
-            if (i >= n) dr_load_kit(track, i - n + 1);
-            else if (dr_my[track]) { snd[track] = sound_index(KIT_ENGINE_DRUMS, i); dr_load_kit(track, 0); }
-            else { snd[track] = sound_index(KIT_ENGINE_DRUMS, i); pick_sound(track); }
-            rl_apply(track);
+            if (dr_has_notes(track)) dr_ask = i;   /* #117, D-205: asked first; PRESETS still chooses which */
+            else dr_kit_to(track, i);
         }
         dirty = 1;
         return 1;
@@ -627,6 +696,16 @@ static void de_strip(int x0, int y, int h)      /* the drum map: a key each, its
         kit_rect(x, y, 8, bh, k == last ? DR_GROUP_COL[g] : DE_BG);
         kit_rect(x + 1, y + bh - 3, 6, 2, DR_GROUP_COL[g]);
     }
+}
+static void draw_drums_ask(void)                /* #117, D-205: a kit change on a track with notes, as the sampler asks */
+{
+    kit_color_t col = KIT_RGB(255, 158, 203);
+    kit_round_rect(15, 60, 210, 106, 9, col);
+    kit_round_rect(16, 61, 208, 104, 8, KIT_RGB(10, 13, 19));
+    kit_text(120, 72, dr_kit_name_of(dr_ask), KIT_FONT_XSMALL, KIT_ALIGN_CENTER, col);
+    kit_text(120, 94, "Change the kit?", KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
+    kit_text(120, 118, "The notes keep their feel", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
+    kit_text(120, 140, "PLAY: yes, HOME: no", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
 }
 static void draw_drums_save(void)               /* the save panel (R-388): MY KIT 1-3, K1 picks; as the lab draws it */
 {
