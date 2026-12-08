@@ -902,6 +902,8 @@ static int sound_edit_event(const kit_event_t *e);
 static int preset_panel_event(const kit_event_t *e);
 static void sound_edit_close(void);
 static int dr_src_kit(int t, int p);
+static int dr_feel_group(int t, int p);
+static int dr_ask_event(const kit_event_t *e);
 static int rl_open;                             /* (reclayer.c) */
 static void rl_close(void);                     /* (reclayer.c) the layer and its question closed (R-241) */
 static uint8_t rl_feel[KIT_NTRACKS], rl_grid[KIT_NTRACKS];
@@ -1179,6 +1181,7 @@ void app_event(const kit_event_t *e)
     }
     if (e->type == KIT_EV_KEY_UP && st_key_up(e->id)) return;
     if (eat && panel) return;
+    if (dr_ask_event(e)) return;                /* a kit change asked on a track with notes (#117) */
     if (vibe_event(e)) return;                  /* Vibe: SCL held, and leaving it (ST-107) */
     if (e->type == KIT_EV_ENC) exp_knob(e->id);  /* explain the card once the page shows its new value (ST-43) */
     if (preset_panel_event(e))
@@ -2695,6 +2698,7 @@ static void app_frame_page(uint32_t now_ms)
         else if (is_drums()) { if (drt[track].page == DR_IDEAS) draw_drums_ideas(); else if (drt[track].page == DR_AUTO) draw_drums_auto(); else draw_drums(); }
         else draw_keyboard();
         if (!asleep && !help && !song_page && !mix_open && !ar_page() && !sound_fx_open() && !sound_edit_open() && !(is_drums() && sm_page >= 0)) draw_rec_layer();
+        if (!asleep && !help && is_drums() && dr_ask >= 0) draw_drums_ask();   /* #117 */
         if (!asleep && !help) draw_count();
         if (!asleep && !help && !mix_open && !sound_fx_open() && !sound_edit_open()) exp_draw(now_ms);
         if (!asleep && !help && !song_page && !mix_open) preset_panel_draw();

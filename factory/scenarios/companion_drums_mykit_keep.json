@@ -1,0 +1,34 @@
+{
+  "scenario": "A MY KIT key's change is kept at once, and a kit change asks first on a track with notes",
+  "name": "companion, DRUMS (#117, D-205): MY KIT 1 (no notes: no question); F3 played, K1 level 8 to 2: F3 quieter; PRESETS three on to Dusty and back to MY KIT 1: F3 still as quiet (kept at once, no SAVE held)",
+  "app": "companion",
+  "ms": 3600,
+  "keys": "900:e1:+3,1000:e6:-1,1050:e6:-1,1100:e6:-1,1200:F3@100,1300:F3^,1500:e2:-6,1700:F3@100,1800:F3^,2000:e6:+1,2050:e6:+1,2100:e6:+1,2300:e6:-1,2350:e6:-1,2400:e6:-1,2700:F3@100,2800:F3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1150
+    },
+    {
+      "type": "screen",
+      "at": 2200
+    },
+    {
+      "type": "screen",
+      "at": 2600
+    },
+    {
+      "type": "level_ratio",
+      "a": [
+        1700,
+        1900
+      ],
+      "b": [
+        2700,
+        2900
+      ],
+      "ratio": 1.0,
+      "tol": 0.1
+    }
+  ]
+}

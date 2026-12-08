@@ -17,10 +17,14 @@ void *memcpy(void *d, const void *s, unsigned n);
 #define NVOICE 8                    /* a part (track) at most; the kit allocator keeps all parts within KIT_NVOICES */
 #define NPART 4                     /* == KIT_NTRACKS */
 #define SINE FE_SINE_UNUSED         /* felucca-engines' SINE is the same 1025 values as KIT_SINE (D-202): */
+#define TANH_Q15 FE_TANH_UNUSED     /* and its TANH_Q15 the same 257 as OberVave's kit__tanh_q15 (D-206) */
 #include "fe_tables.h"              /* generated: felucca-engines tools/gen_engine_tables.py */
 #undef SINE                        /* its copy is left unused and the engines read KIT_SINE */
 extern const int16_t KIT_SINE[1025];
 #define SINE KIT_SINE
+#undef TANH_Q15
+extern const int16_t kit__tanh_q15[257];
+#define TANH_Q15 kit__tanh_q15
 #include "felucca_engine.h"
 int kit__track_pitch(int track);               /* synth.c: the track's bend and vibrato, 1/16 semitones */
 
