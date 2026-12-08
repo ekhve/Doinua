@@ -1,0 +1,28 @@
+{
+  "scenario": "ENV plays a pad on 16 levels, or as notes in the song's scale",
+  "name": "companion (#120): ENV, K1 KEY, the song in C major; K3 three steps to Minor pentatonic: the dial says Minor pent.; twelve more to Phrygian dominant: Phrygian dom.; each fits its dial",
+  "app": "companion",
+  "ms": 9800,
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,3000:REC,3050:REC^,3300:LFO,3350:LFO^,3600:REC,3650:REC^,3800:F4@100,3900:F4^,4200:F4@100,4300:F4^,4600:HOME,4650:HOME^,5300:F4@100,5400:F4^,6200:FX,6250:FX^,6500:ENV,6550:ENV^,7000:e2:+2,7400:e4:+1,7500:e4:+1,7600:e4:+1,8200:e4:+1,8300:e4:+1,8400:e4:+1,8500:e4:+1,8600:e4:+1,8700:e4:+1,8800:e4:+1,8900:e4:+1,9000:e4:+1,9100:e4:+1,9200:e4:+1,9300:e4:+1",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 7200
+    },
+    {
+      "type": "screen",
+      "at": 7900
+    },
+    {
+      "type": "screen",
+      "at": 9600
+    }
+  ],
+  "input": {
+    "kind": "tone",
+    "note": "A3",
+    "ms": 600,
+    "gain": 1.0,
+    "at": 2000
+  }
+}
