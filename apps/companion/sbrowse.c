@@ -15,6 +15,7 @@
 #define SB_OPEN_MS 2000u
 static int16_t sb_snd[SB_NALL];                 /* each list sound as the app's sound index (sound_index), -1: missing */
 static int sb_pos[SB_NGROUPS + 1];              /* where each group was left, including USER */
+static uint16_t sb_factory_row[KIT_NTRACKS];    /* last selected catalog row + 1, including aliases */
 static int sb_cur;                              /* the sound chosen in the list (an SB_ALL index); sb_open: it shows */
 static uint32_t sb_at;                          /* the last turn or key */
 #define SB_DRUMS (SB_NGROUPS - 1)
@@ -90,10 +91,11 @@ static int sb_home_group(void)                  /* the template's group (the lab
 }
 static int sb_find(void)                        /* the track's sound in the list, or -1 */
 {
-    int i;
+    int i, row = (int)sb_factory_row[track] - 1;
     if (preset_track_slot[track])
         for (i = 0; i < sb_user_count; ++i)
             if (sb_user_slots[i] == preset_track_slot[track]) return SB_NALL + i;
+    if (row >= 0 && sb_usable(row) && sb_snd[row] == snd[track]) return row;
     for (i = 0; i < SB_NALL; i++) if (sb_usable(i) && sb_snd[i] == snd[track]) return i;
     return -1;
 }
@@ -109,6 +111,7 @@ static void sb_choose(int i)
         pick_sound(track);
     }
     sb_cur = i;
+    if (i < SB_NALL) sb_factory_row[track] = (uint16_t)(i + 1);
     sb_pos[sb_group_of(i)] = i;
 }
 
