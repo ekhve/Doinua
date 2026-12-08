@@ -29,6 +29,7 @@ CFLAGS = ["-Os", "-ffunction-sections", "-fno-builtin", "-Wall", "-Wno-unused-fu
 # allocation (D-193): JieLi clang 4.0.1 has it on, and in smp.c it kept a value in r3 across kit_smp_write, which
 # fl_write uses as scratch, so a take ran its ring past its end and the FM-1 reset (#96).
 APP_CFLAGS = CFLAGS + ["-mllvm", "-enable-ipra=false"]
+APP_APP = APP_CFLAGS + ["-mllvm", "-inline-threshold=15"]   # D-208: the app (screens, pages) inlines less, for size; fm1kit, audio included, as before
 # The Juno and BS2 engines compute in single-precision float on the AC79 FPU.
 # (-mcpu=r3 -mfprev1, the SDK's flags; without them clang emits soft-float calls this link has no library for).
 # The FPU is used on the audio path alone, so no other code's float state can be disturbed.
@@ -65,6 +66,20 @@ def generate(gen):
         src = ROOT / "tools" / script
         if not target.exists() or target.stat().st_mtime < src.stat().st_mtime:
             print(run(sys.executable, src, target).strip())
+
+
+def app_font(app, out):
+    """the app's own HUGE characters (D-209): apps/<app>/font_huge.txt -> build/<app>/gen/kit_font_data.h, found before
+    the shared one (build/gen), so the 96-pixel size carries only the glyphs that app draws"""
+    chars = ROOT / "apps" / app / "font_huge.txt"
+    target = out / "gen" / "kit_font_data.h"
+    if not chars.exists():
+        target.unlink(missing_ok=True)
+        return
+    src = ROOT / "tools" / "gen_font.py"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists() or target.stat().st_mtime < max(src.stat().st_mtime, chars.stat().st_mtime):
+        print(run(sys.executable, src, target, chars).strip())
 
 
 def app_assets(app, out):
@@ -107,7 +122,8 @@ def build_app(app, out, gen, tc, defines=()):
         objs.append(o)
     for src in [KIT / "src" / "device.c"] + [KIT / "src" / f for f in PORTABLE] + [ROOT / "apps" / app / "app.c"]:
         o = obj / (src.stem + ".o")
-        cc(tc, *APP_CFLAGS, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *inc, "-c", src, "-o", o)
+        fl = APP_APP if src.name == "app.c" else APP_CFLAGS   # the app's own code for size (D-208)
+        cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *inc, "-c", src, "-o", o)
         objs.append(o)
     elf = out / f"{app}.elf"
     # --gc-sections (D-145, the owner 2026-12-04): kit functions an app never calls are left out, as in the loader;
@@ -223,6 +239,7 @@ def main():
     gen = ROOT / "build" / "gen"
     out.mkdir(parents=True, exist_ok=True)
     generate(gen)
+    app_font(a.app, out)
     app_assets(a.app, out)
     if a.app == "companion":
         revision = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=ROOT,
