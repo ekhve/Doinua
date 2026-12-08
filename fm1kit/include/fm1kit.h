@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 60
+#define FM1KIT_API 61
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -622,9 +622,10 @@ int kit_usb_recording(void);
 /* API 49 (D-132, ST-99): samples in flash, 4-bit IMA ADPCM at 22050 Hz, two samples a byte (low nibble first), in
  * three slots: MY KIT 1 and MY KIT 2 (7.06 s each) and SAMPLE (10.03 s), from 0x9F000 to 0xE0000. kit_smp_erase stops
  * the sound a moment (a flash erase stops everything); kit_smp_write adds bytes to an erased part. A take records the
- * input (USB audio in on the FM-1; app-host --input on the PC) into SAMPLE: kit_take_arm has it erased (API 55, D-146:
- * a sector a main loop pass, so the take is KIT_TAKE_ARMED until then, even at once) and waits for the
+ * input (USB audio in on the FM-1; app-host --input on the PC) into SAMPLE: kit_take_arm arms it at once and waits for the
  * input to pass threshold (0..32767; 0: at once), kit_take_stop ends it, and it ends by itself when SAMPLE is full.
+ * It is KIT_TAKE_ENDING while it is saved (API 61, D-203): the sound faded out, the sectors it needs erased, a sector
+ * a main loop pass (D-146), then written; then KIT_TAKE_DONE and the sound back.
  * A drums key plays a part of a slot with kit_drum_pad_sample (start and length in samples; the decoder's state at
  * start from kit_smp_state_at; length 0: the kit's own sound again). */
 enum { KIT_SMP_KIT1 = 0, KIT_SMP_KIT2, KIT_SMP_SAMPLE, KIT_SMP_SLOTS };
@@ -644,6 +645,9 @@ void kit_take_stop(void);
 int kit_take_state(void);
 int kit_take_samples(void);
 int kit_input_level(int *peak);
+/* API 61 (#102, D-203): the first screen row drawing reaches. From kit_take_arm until the take is saved, the
+ * screen's first rows hold it: they keep their picture on the panel, and only the rows from here down draw. */
+int kit_screen_top(void);
 void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const kit_ima_t *st);
 /* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
  * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */

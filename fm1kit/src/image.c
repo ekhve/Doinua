@@ -13,11 +13,11 @@ static void im_put(int idx)                     /* the next pixel of the image, 
         kit_color_t c = im_cur->pal[idx];
         int px = im_x + im_col * im_scale, py = im_y + im_row * im_scale, sx, sy;
         if (im_scale == 1) {                    /* the common case, one pixel each */
-            if ((unsigned)py < KIT_H && (unsigned)px < KIT_W) kit__fb[py * KIT_W + px] = c;
+            if ((unsigned)py < KIT_H && py >= kit__fb_top && (unsigned)px < KIT_W) kit__fb[py * KIT_W + px] = c;
         } else
             for (sy = 0; sy < im_scale; sy++) {
                 int yy = py + sy;
-                if ((unsigned)yy >= KIT_H)
+                if ((unsigned)yy >= KIT_H || yy < kit__fb_top)
                     continue;
                 for (sx = 0; sx < im_scale; sx++) {
                     int xx = px + sx;

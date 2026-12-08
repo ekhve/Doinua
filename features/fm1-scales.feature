@@ -1626,6 +1626,16 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K1 is turned up and K2 is turned
     Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
 
+  @D-203 @gate:unit @auto
+  Scenario: A take records at once, and is saved with the sound muted after it ends
+    Given TAKE shows
+    When REC is tapped
+    Then the take records without the flash being erased or written
+    When REC is tapped again
+    Then the FM-1's sound fades out before the flash is erased or written
+    And only the sectors the take needs are erased
+    And the sound comes back once the take is saved
+
   @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
   Scenario: The take goes into SAMPLE, and CHOP cuts it as you choose
     Given the drums track, LFO tapped (TAKE), the input silent
