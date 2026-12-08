@@ -1638,6 +1638,14 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K1 is turned up and K2 is turned
     Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
 
+  @D-211 @auto
+  Scenario: A full MY KIT asks to be cleared, and once cleared takes slices again
+    Given a 5.3 s take put whole on F4 of MY KIT 1 (7.06 s)
+    When it is put on G4 too
+    Then the screen says MY KIT 1 is full and asks "Clear its samples?" (PLAY: yes, HOME: no)
+    When PLAY is pressed
+    Then MY KIT 1 is clear, F4 plays its kit sound again, and the take can be put on G4
+
   @D-210 @auto
   Scenario: A key keeps its role name until a slice is put on it, then it is named SLICE
     Given a drums track on MY KIT 2, its keys named by their role (KICK, HAT ...)
