@@ -229,3 +229,26 @@ picked track → GLO again: the song page; GLO again: MIX; HOME: back to the tra
 **Alternative.** PAN on TRACK's K4 and in CUSTOM (ST-103, after the CPU is measured); the sound's own parameters in
 CUSTOM (CUTOFF, RESO; the drums' PUNCH, COLOR: ST-104).
 
+### UC-24 — Play over the Vibe scene (draft, from the Kursaal Lab v13 the owner played, 2026-12-06)
+**Stories:** ST-107. **Actor:** Player.
+
+Maite has a loop going and wants to just play. On the CHORDS page she holds SCL: the Kursaal from the María Cristina
+bridge, at night. Its front glows with the music: soft blooms while the loop is calm, bars rising on the kick when she
+adds the drums; the lamps on the bridge flash with the kick and the snare, the windows of the houses light with her
+melody, the water carries the Kursaal's colours. The chord she plays shows in the stars, the moon crosses the sky once a
+loop. She turns K1: its name and value show in the water and fade. The keys, the knobs and ALGORITHM work as on the
+CHORDS page. From MIX she opens it the same way and mutes the drums: the lamps follow her notes instead. A tap on SCL
+and she is back on the page as she left it.
+
+**Main flow.** SCL held (500 ms) on a track page or MIX → the scene; everything plays as on that page → SCL or HOME:
+back. **Alternative.** EDIT, FX, GLO, LFO or PRESETS leave the scene and act on the page. GLO SYSTEM VIBE: SCENE ONLY
+hides the moon, the chord and the knob's value.
+
+### UC-25 — Choose what to make faster (draft, ST-109, 2026-12-07)
+**Stories:** ST-109. **Actor:** Owner.
+
+The CPU gate keeps failing by a hair on changes that add little. The owner opens the performance report: each engine,
+effect, the drums, the mixer, USB audio, the screen and the sequencer, each with its share of the budget, its flash cache
+misses and the functions that cost the most. With the factory lead the owner picks what to optimise first and records it as a
+decision; each optimisation then comes as its own story.
+

@@ -5,6 +5,8 @@
 #include "kit_font_data.h"      /* generated: KIT_FONT_DATA[] */
 
 int kit__dirty_y0 = KIT_H, kit__dirty_y1 = -1;
+int kit__fb_top;                                 /* the first row drawing reaches: a take holds those above (#102) */
+int kit_screen_top(void) { return kit__fb_top; }
 
 void kit__dirty(int y0, int y1)
 {
@@ -19,7 +21,7 @@ void kit_rect(int x, int y, int w, int h, kit_color_t c)
 {
     int i, j;
     if (x < 0) { w += x; x = 0; }
-    if (y < 0) { h += y; y = 0; }
+    if (y < kit__fb_top) { h -= kit__fb_top - y; y = kit__fb_top; }
     if (x + w > KIT_W) w = KIT_W - x;
     if (y + h > KIT_H) h = KIT_H - y;
     if (w <= 0 || h <= 0) return;
@@ -33,9 +35,18 @@ void kit_rect(int x, int y, int w, int h, kit_color_t c)
 
 void kit_clear(kit_color_t c) { kit_rect(0, 0, KIT_W, KIT_H, c); }
 
+kit_color_t *kit_row(int y)   /* API 60 (D-198) */
+{
+    if ((unsigned)y >= KIT_H) return 0;
+    if (y < kit__fb_top) return kit__fb + (KIT_H - 1) * KIT_W;   /* rows lent to a take (#102): the last row, which an app
+                                                     drawing top to bottom draws again after; nothing is sent for them */
+    kit__dirty(y, y);
+    return kit__fb + y * KIT_W;
+}
+
 void kit_pixel(int x, int y, kit_color_t c)
 {
-    if ((unsigned)x >= KIT_W || (unsigned)y >= KIT_H) return;
+    if ((unsigned)x >= KIT_W || (unsigned)y >= KIT_H || y < kit__fb_top) return;
     kit__fb[y * KIT_W + x] = c;
     kit__dirty(y, y);
 }
@@ -154,14 +165,14 @@ int kit_text(int x, int y, const char *s, int font, int align, kit_color_t fg)
                     int px = x + g->xo + gx;
                     if (!run) { a = *d >> 4; run = (*d & 15u) + 1u; d++; }
                     run--;
-                    if (!a || (unsigned)py >= KIT_H || (unsigned)px >= KIT_W) continue;
+                    if (!a || (unsigned)py >= KIT_H || py < kit__fb_top || (unsigned)px >= KIT_W) continue;
                     kit__fb[py * KIT_W + px] = a == 15u ? fg : blend(kit__fb[py * KIT_W + px], fg, a);
                 }
             }
         } else
         for (gy = 0; gy < g->h; gy++) {
             int py = y + g->yo + gy;
-            if ((unsigned)py >= KIT_H) continue;
+            if ((unsigned)py >= KIT_H || py < kit__fb_top) continue;
             for (gx = 0; gx < g->w; gx++) {
                 int px = x + g->xo + gx;
                 unsigned a = d[gy * stride + gx / 2];

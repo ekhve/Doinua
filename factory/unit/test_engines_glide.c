@@ -11,6 +11,7 @@
 uint32_t kit__lock(void) { return 0; }             /* the bus's lock (fxbus.c, D-093) */
 void kit__unlock(uint32_t k) { (void)k; }
 int kit__track_pitch(int track) { (void)track; return 0; }   /* synth.c's bend and vibrato: none here */
+#include "kit_sine_here.h"
 
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while (0)

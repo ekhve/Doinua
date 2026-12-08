@@ -10,6 +10,7 @@
 
 static uint16_t mem[KIT_W * KIT_H + 2 * 64];          /* the framebuffer with a guard on each side */
 uint16_t *kit__fb = mem + 64;
+int kit__fb_top;                                /* gfx.c: no rows lent to a take (#102) */
 static int d0 = 9999, d1 = -1;
 void kit__dirty(int y0, int y1) { if (y0 < d0) d0 = y0; if (y1 > d1) d1 = y1; }
 

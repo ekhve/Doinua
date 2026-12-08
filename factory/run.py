@@ -33,6 +33,12 @@ A scenario (JSON):
                                            grid origin + k step_ms (journeys: the song played back in time)
       {"type": "same_screen", "a": 1500, "b": 2600}   the screen at b is the screen at a, on every target
                                            (#95: GLO's help over a page, and the page again when GLO is let go)
+      {"type": "region", "at": 3000, "rect": [x, y, w, h], "stat": "mean", "min": 90, "max": 200}   (ST-107) a part of
+                                           the screen on every target, for a scene that moves (the frames of host and
+                                           device differ): "mean" or "max" brightness (.3 R + .55 G + .15 B, 0..255), or
+                                           "warm", the mean of red minus blue; "min" and/or "max" bound it
+      {"type": "region_ratio", "a": 3000, "b": 3500, "rect": [x, y, w, h], "stat": "mean", "min": 1.3}   the stat at b
+                                           over the stat at a, at least "min" (and at most "max", if given)
       {"type": "screen", "at": 1500}       the device frame equals the host frame, and the host frame
                                            equals the approved one in factory/approved/ (if any); with
                                            "dark": true, also that the screen is black (under 1% of pixels lit).
@@ -138,6 +144,8 @@ def run_host(sc, out, store=None):
     out.mkdir(parents=True, exist_ok=True)
     snaps = sorted({c["at"] for c in sc["checks"] if c["type"] == "screen"} |
                    {t for c in sc["checks"] if c["type"] == "same_screen" for t in (c["a"], c["b"])})
+    snaps += [c["at"] for c in sc["checks"] if c["type"] == "region"]
+    snaps += [t for c in sc["checks"] if c["type"] == "region_ratio" for t in (c["a"], c["b"])]
     lights = [c for c in sc["checks"] if c["type"] == "lights"]
     for c in lights:            # host lights are exact: one sample in the window is enough
         snaps.append((c["from"] + c["to"]) // 2)
@@ -259,6 +267,17 @@ def onsets(x, thr=150.0):
     return out
 
 
+def region_stat(img, rect, stat):
+    """(ST-107) a part of the screen: its mean or max brightness (the Kursaal Lab's .3 R + .55 G + .15 B), or "warm",
+    its mean red minus blue"""
+    x, y, w, h = rect
+    p = img[y:y + h, x:x + w].astype(np.float64)
+    if stat == "warm":
+        return float((p[..., 0] - p[..., 2]).mean())
+    lum = p[..., 0] * .3 + p[..., 1] * .55 + p[..., 2] * .15
+    return float(lum.max() if stat == "max" else lum.mean())
+
+
 def check(c, res, target, sc, out):
     t = c["type"]
     if c.get("out") == "usb":           # API 59: what the computer records (usb_rec), not what the FM-1 plays
@@ -331,6 +350,14 @@ def check(c, res, target, sc, out):
         got = res["lights"](c["from"], c["to"])
         bad = [f"{n}: {got[key_of(n)]} not {want}" for n, want in c["keys"].items() if got[key_of(n)] != want]
         return not bad, "; ".join(bad) if bad else f"{len(c['keys'])} keys as expected"
+    if t == "region":
+        v = region_stat(res["lcd"](c["at"]), c["rect"], c["stat"])
+        return c.get("min", -1e9) <= v <= c.get("max", 1e9), f"{c['stat']} {v:.1f} at {c['at']} in {c['rect']}, want {c.get('min', '-')}..{c.get('max', '-')}"
+    if t == "region_ratio":
+        va = region_stat(res["lcd"](c["a"]), c["rect"], c["stat"])
+        vb = region_stat(res["lcd"](c["b"]), c["rect"], c["stat"])
+        got = vb / va if va > 0 else float("inf")
+        return c.get("min", 0) <= got <= c.get("max", 1e9), f"{c['stat']} {vb:.1f} at {c['b']} / {va:.1f} at {c['a']} = {got:.2f} in {c['rect']}, want {c.get('min', '-')}..{c.get('max', '-')}"
     if t == "screen":
         return None, "compared across targets"
     if t == "same_screen":      # #95: the screen at b is the screen at a (help over a page, and back to it)
