@@ -191,6 +191,89 @@ static void sm_close(void)
     dirty = 1;
 }
 
+/* #129 step 2 (D-212): a full MY KIT packs the slices still on keys to its start, and the rest is free again. Every
+ * drums key (MY KIT n's and each track's) that holds a part of the slot is a range of bytes (its TRIM reach, lo..hi);
+ * the ranges, merged, move down in order, a 4 KB sector at a time: the sector's new bytes are gathered in the screen's
+ * first rows (they come from that sector or later ones, not yet erased), the sector is erased and written. The screen
+ * is drawn again after. */
+static dr_pad_t *sm_pad_at(int i)               /* the drums keys, MY KIT 1-2's and each track's, as one list */
+{
+    if (i < DR_NMY * KIT_DRUM_PADS) return &dr_mykit[i / KIT_DRUM_PADS].pads[i % KIT_DRUM_PADS];
+    i -= DR_NMY * KIT_DRUM_PADS;
+    return i < KIT_NTRACKS * KIT_DRUM_PADS ? &dr_pads[i / KIT_DRUM_PADS][i % KIT_DRUM_PADS] : 0;
+}
+#define SM_NPADS ((DR_NMY + KIT_NTRACKS) * KIT_DRUM_PADS)
+static void sm_range(const dr_pad_t *d, int32_t *b0, int32_t *b1)
+{
+    int32_t lo = d->hi > d->lo ? d->lo : d->sstart, hi = d->hi > d->lo ? d->hi : d->sstart + d->slen;
+    *b0 = lo >> 1; *b1 = (hi + 1) >> 1;
+}
+static int sm_seg(int slot, int32_t pos, int32_t *s, int32_t *e)   /* the next merged range from pos; 0: none */
+{
+    int i, more = 1;
+    int32_t b0, b1;
+    *s = -1;
+    for (i = 0; i < SM_NPADS; i++) {
+        dr_pad_t *d = sm_pad_at(i);
+        if (d->sslot != slot || d->slen <= 0) continue;
+        sm_range(d, &b0, &b1);
+        if (b1 > pos && (*s < 0 || (b0 > pos ? b0 : pos) < *s)) *s = b0 > pos ? b0 : pos;
+    }
+    if (*s < 0) return 0;
+    *e = *s;
+    while (more) {
+        more = 0;
+        for (i = 0; i < SM_NPADS; i++) {
+            dr_pad_t *d = sm_pad_at(i);
+            if (d->sslot != slot || d->slen <= 0) continue;
+            sm_range(d, &b0, &b1);
+            if (b0 <= *e && b1 > *e) { *e = b1; more = 1; }
+        }
+    }
+    return 1;
+}
+static uint8_t *sm_buf(int i) { return (uint8_t *)kit_row(i / (KIT_W * 2)) + i % (KIT_W * 2); }   /* 4 KB in the screen's rows */
+static int sm_pack(int n)                       /* the bytes used after packing */
+{
+    int slot = n == 1 ? KIT_SMP_KIT1 : KIT_SMP_KIT2, i, k, t;
+    int32_t s, e, pos, dst, used = 0, old = sm.fill[n - 1], first = -1;
+    const uint8_t *src = kit_smp_data(slot);
+    for (pos = 0; sm_seg(slot, pos, &s, &e); pos = e) { if (first < 0 && s != used) first = used; used += e - s; }
+    if (first < 0 || !src) return old;          /* nothing to win */
+    for (k = first / 4096; k * 4096 < old; k++) {
+        int32_t from = k * 4096, to = from + 4096 < used ? from + 4096 : used;
+        if (from < used) {                      /* gather the sector's new bytes */
+            for (dst = 0, pos = 0; sm_seg(slot, pos, &s, &e); dst += e - s, pos = e) {
+                int32_t a = dst > from ? dst : from, b = dst + (e - s) < to ? dst + (e - s) : to, x;
+                for (x = a; x < b; x++) *sm_buf((int)(x - from)) = src[s + (x - dst)];
+            }
+        }
+        kit_smp_erase_sector(slot, k);
+        for (i = 0; from + i < to; i += 256) {
+            uint8_t w[256];
+            int m = to - from - i < 256 ? (int)(to - from - i) : 256, j;
+            for (j = 0; j < m; j++) w[j] = *sm_buf(i + j);
+            kit_smp_write(slot, (int)(from + i), w, m);
+        }
+    }
+    for (dst = 0, pos = 0; sm_seg(slot, pos, &s, &e); dst += e - s) {   /* the keys follow their bytes */
+        int32_t mv = (s - dst) * 2;
+        for (i = 0; i < SM_NPADS; i++) {
+            dr_pad_t *d = sm_pad_at(i);
+            int32_t b0, b1;
+            if (d->sslot != slot || d->slen <= 0) continue;
+            sm_range(d, &b0, &b1);
+            if (b0 >= s && b0 < e) { d->sstart -= mv; if (d->hi > d->lo) { d->lo -= mv; d->hi -= mv; } }
+        }
+        pos = dst + (e - s);                    /* the moved keys now end here: the next range is past it */
+        if (pos < e) pos = e;
+    }
+    for (t = 0; t < KIT_NTRACKS; t++) for (k = 0; k < KIT_DRUM_PADS; k++) if (dr_pads[t][k].sslot == slot) dr_send(t, k);
+    sm.fill[n - 1] = used;
+    dirty = 1;                                  /* the screen's rows held the bytes */
+    return used;
+}
+
 /* a slice copied onto a key of MY KIT n (R-419, R-421, R-423): its ADPCM appended to that kit's slot */
 static int sm_copy(int k, int n, int key)
 {
@@ -199,7 +282,7 @@ static int sm_copy(int k, int n, int key)
     kit_ima_t st;
     dr_pad_t *d;
     if (sm.fill[n - 1] < 0) { kit_smp_erase(slot); sm.fill[n - 1] = 0; }   /* the slot's first use: erased */
-    if (sm.fill[n - 1] + nbytes > cap) return 0;   /* full: the kit stays as it was */
+    if (sm.fill[n - 1] + nbytes > cap && sm_pack(n) + nbytes > cap) return 0;   /* full, even packed: the kit stays as it was */
     at = sm.fill[n - 1];
     {
         uint8_t buf[256];

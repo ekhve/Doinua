@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 61
+#define FM1KIT_API 62
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -634,6 +634,7 @@ typedef struct { int16_t pred; uint8_t idx; } kit_ima_t;
 int kit_smp_bytes(int slot);
 const uint8_t *kit_smp_data(int slot);
 int kit_smp_erase(int slot);
+int kit_smp_erase_sector(int slot, int i);   /* API 62 (D-212): only the slot's 4 KB sector i; the sound stops a moment */
 int kit_smp_write(int slot, int off, const void *src, int n);
 void kit_smp_state_at(int slot, int pos, kit_ima_t *st);
 void kit_smp_states(int slot, const int *pos, int n, kit_ima_t *out);   /* at n rising positions, in one pass */

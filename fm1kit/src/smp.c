@@ -72,6 +72,11 @@ int kit_smp_erase(int slot)
         if (kit__smp_erase(slot_sector(slot) + i)) return -1;
     return 0;
 }
+int kit_smp_erase_sector(int slot, int i)     /* API 62 (D-212) */
+{
+    if (slot < 0 || slot >= KIT_SMP_SLOTS || i < 0 || i >= SLOT_SECT[slot]) return -1;
+    return kit__smp_erase(slot_sector(slot) + i) ? -1 : 0;
+}
 int kit_smp_write(int slot, int off, const void *src, int n)
 {
     if (slot < 0 || slot >= KIT_SMP_SLOTS || off < 0 || n < 0 || off + n > kit_smp_bytes(slot)) return -1;

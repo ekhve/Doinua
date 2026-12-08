@@ -1638,6 +1638,14 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K1 is turned up and K2 is turned
     Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
 
+  @D-212 @auto
+  Scenario: A slice taken off a MY KIT key gives its space back when the kit needs it
+    Given four slices on F4, F#4, G4 and G#4 of MY KIT 1, 5.3 s of its 7.06 s
+    When F4, F#4 and G#4 are each held while PRESETS turns
+    Then they play kit sounds
+    When the four slices are put again from A4
+    Then they are stored without a question, and G4 plays its slice as before
+
   @D-211 @auto
   Scenario: A full MY KIT asks to be cleared, and once cleared takes slices again
     Given a 5.3 s take put whole on F4 of MY KIT 1 (7.06 s)
