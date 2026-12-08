@@ -1626,6 +1626,19 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K1 is turned up and K2 is turned
     Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
 
+  @D-205 @auto
+  Scenario: A MY KIT key's change is kept at once, and a kit change asks first on a track with notes
+    Given a drums track on MY KIT 1
+    When a key's level is turned down, and PRESETS goes to another kit and back
+    Then the key plays as quietly as it was left
+    Given a drums track with notes
+    When PRESETS turns with no key held
+    Then the screen asks "Change the kit?" and the kit stays
+    When HOME is pressed
+    Then the kit is as it was
+    When PRESETS turns and PLAY is pressed
+    Then the chosen kit plays the notes, and each note keeps the feel it had
+
   @D-203 @gate:unit @auto
   Scenario: A take records at once, and is saved with the sound muted after it ends
     Given TAKE shows
