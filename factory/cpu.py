@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Gate: the sound fits the FM-1's time. Every sound, eight voices held, on the cycle-modelled emulator
 (FM1_STRICT: each instruction its measured cycles, the flash cache's misses): the interrupts (audio render,
-key scan, USB) must stay below fixed instruction rates calibrated from the old 80% and 82% limits (D-142).
+key scan, USB) must stay below fixed instruction rates calibrated from the old 80% and 82% limits (D-142), counted over
+14 whole audio periods (D-201).
 
   factory/cpu.py [APP]      (after tools/build.py APP; APP's PRESETS encoder must step through the sounds,
                              starting on Basic's second, as hello does)
@@ -19,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EMU = ROOT / "third_party" / "fm1-emu" / "target" / "release" / "fm1-live"
-BUDGET = 110_839_900                   # main at the old 80% line; exact derivation in D-142
-BUDGET_USB = 116_344_716               # main at the old 82% USB line; exact derivation in D-142
+BUDGET = 110_809_185                   # the old 80% line (D-142), measured over whole audio periods (D-201)
+BUDGET_USB = 116_344_716               # the old 82% USB line (D-142); whole periods read it at 117,991,179: the stricter kept (D-201)
 app = sys.argv[1] if len(sys.argv) > 1 else "hello"
 out = ROOT / "build" / app
 sounds = [ln.split("\t") for ln in subprocess.run([str(out / "app-host"), "--list-sounds"], capture_output=True,
@@ -38,13 +39,18 @@ work = ROOT / "work" / "cpu"
 CLICK_MS = 8                           # an encoder click reaches the app every ~7 ms on the FM-1: the keys wait for them all
 
 
+WHOLE = 14                             # audio periods measured (128 frames each at 44.1 kHz: 40.6 ms), D-201
+
+
 def interrupt_rate(result):
-    """Convert the exact 40 ms emulator window to interrupt instructions per second."""
-    counts = re.search(r"^FM1_ISR_WINDOW (\d+) (\d+)$", result.stdout, re.MULTILINE)
+    """The interrupts' instructions per second over WHOLE whole audio periods (FM1_ISR_WHOLE, D-201): from the first
+    half of the audio buffer that starts in the last 40 ms, for their exact length in cycles, so where the window falls
+    among the audio interrupts does not move the number (a 40 ms window cut them anywhere: +-1.5 %)."""
+    counts = re.search(r"^FM1_ISR_WHOLE (\d+) (\d+) (\d+) (\d+)$", result.stdout, re.MULTILINE)
     if result.returncode or not counts:
         return None
-    interrupts, total = map(int, counts.groups())
-    return interrupts * 25 if 0 <= interrupts <= total and total > 0 else None
+    interrupts, total, cycles, hz = map(int, counts.groups())
+    return interrupts * hz / cycles if 0 <= interrupts <= total and total > 0 and cycles > 0 else None
 
 
 def rate_label(rate):
@@ -59,7 +65,7 @@ def load(i, held=CHORD, usb=False):
     # not retry the USB once a second (a 25 ms wait the model skips, which made one window in 25 look busier: D-091);
     # with usb the computer also records the FM-1's USB audio as it plays (D-130): its own pass, under BUDGET_USB (D-131)
     r = subprocess.run([str(EMU), "--usb", "--fwsc", str(out / f"{app}.fwsc"), "--shot", str(2000 + late)], cwd=work,
-                       env=dict(os.environ, FM1_STRICT="1", FM1_BENCH_KEYS=keys,
+                       env=dict(os.environ, FM1_STRICT="1", FM1_ISR_WHOLE=str(WHOLE), FM1_BENCH_KEYS=keys,
                                 **({"FM1_USB_WAV": str(work / f"usb{i}-{len(held)}.raw")} if usb else {})),
                        capture_output=True, text=True)   # usb: a computer recording the FM-1 over USB (D-130, D-131)
     (work / f"usb{i}-{len(held)}.raw").unlink(missing_ok=True)   # what the computer recorded: not kept
@@ -84,7 +90,7 @@ if app == "companion":                 # R-399 (ST-97): a drums track's four eff
     for r in range(9):                 # the eight keys struck again every 100 ms, so all eight sound through the window
         ev += [f"{3000 + 100 * r + 5 * i}:{k}@100" for i, k in enumerate(KEYS8)] + [f"{3060 + 100 * r + 5 * i}:{k}^" for i, k in enumerate(KEYS8)]
     rr = subprocess.run([str(EMU), "--usb", "--fwsc", str(out / f"{app}.fwsc"), "--shot", "3800"], cwd=work,
-                        env=dict(os.environ, FM1_STRICT="1", FM1_BENCH_KEYS=",".join(sorted(ev, key=lambda e: int(e.split(":")[0]))),
+                        env=dict(os.environ, FM1_STRICT="1", FM1_ISR_WHOLE=str(WHOLE), FM1_BENCH_KEYS=",".join(sorted(ev, key=lambda e: int(e.split(":")[0]))),
                                  FM1_USB_WAV=str(work / "usb-drums-fx.raw")),
                         capture_output=True, text=True)
     (work / "usb-drums-fx.raw").unlink(missing_ok=True)
@@ -100,7 +106,7 @@ if app == "companion":                 # R-497 (ST-103): MIX open (its meters on
     ev += ["2050:e0:+1"] + [f"{2150 + 10 * i}:{n}@100" for i, n in enumerate(["C4", "E4", "G4", "B4"])]
     ev += ["2200:m912D64", "2210:m924C64", "2220:m924F64", "2230:m992A64"]
     rr = subprocess.run([str(EMU), "--usb", "--fwsc", str(out / f"{app}.fwsc"), "--shot", "2900"], cwd=work,
-                        env=dict(os.environ, FM1_STRICT="1", FM1_BENCH_KEYS=",".join(ev),
+                        env=dict(os.environ, FM1_STRICT="1", FM1_ISR_WHOLE=str(WHOLE), FM1_BENCH_KEYS=",".join(ev),
                                  FM1_USB_WAV=str(work / "usb-mix-pan.raw")),
                         capture_output=True, text=True)
     (work / "usb-mix-pan.raw").unlink(missing_ok=True)

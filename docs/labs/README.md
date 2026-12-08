@@ -18,6 +18,7 @@ owner approved in D-072). Older drafts were not kept.
 | `arp-lab.html` | ARP on every track | D-088 |
 | `sequencer-lab.html`, `sequencer-study.html` | SONG, SEQUENCE, STEPS, MOTION | D-081..D-083 (MOTION open) |
 | `sound-browser-lab.html` | the Sound Browser | D-087 |
+| `kursaal-lab.html` (+ `kursaal-bg-32.png`, the owner's sketch) | Vibe: the Kursaal scene lit by the music: the doors (track, MIX), patterns by feeling, lamps, windows, water, bus, sky, moon, chord in the stars, knob in the water, SCENE ONLY | v13, played with the owner 2026-12-06, issue #94: ST-107 (D-191) |
 | `mixer-lab.html` | MIX on GLO: TRACK, VOLUMES, CUSTOM (EDIT + knob assigns), dB with meter, pan, mute/solo (hold), keys mixer or play (SELECT), PLAY and REC, three songs | v5, issue #53: three stories (basic mixer, PAN, the sound's parameters) |
 | `sound-edit-lab.html` | sound editing and FX pages (v3: OSC FILTER ENV LFO MOD; FX PERFORM DELAY REVERB DIRT) | **next** (D-072 navigation) |
 | `sampler-lab.html` | the sampler | v11: the DRUMS track as a mini MPC: sampler, kit and pad FX, ENV (16 levels, notes, chords pads), HOLD key; D-121, issue #22 |

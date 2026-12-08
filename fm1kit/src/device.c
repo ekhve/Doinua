@@ -170,13 +170,14 @@ void fm1_alnk0_irq(void)
         }
         {   /* SPEAKER off while the computer records (API 59, D-195): the FM-1's own output fades out over a half */
             static int32_t sg = 256;
-            int32_t to = !kit__usb_speaker() && kit_usb_recording() ? 0 : 256;
+            int32_t to = kit__hush || (!kit__usb_speaker() && kit_usb_recording()) ? 0 : 256;   /* D-203: a take saving */
             if (sg != 256 || to != 256)
                 for (i = 0; i < HALF_FRAMES; i++) {
                     int32_t gi = sg + (((to - sg) * (int32_t)i) >> 7);   /* HALF_FRAMES = 128 */
                     o[2u * i] = (o[2u * i] >> 8) * gi;         /* a fade: 16 bits are plenty */
                     o[2u * i + 1u] = (o[2u * i + 1u] >> 8) * gi;
                 }
+            { static int z; z = kit__hush && !sg && !to ? z + 1 : 0; kit__hushed = z >= 2; }   /* D-203 */
             sg = to;
         }
         fm1_audio_ack_half();
@@ -208,13 +209,59 @@ static uint32_t lcd_sum(int y)
                                                                      multiplies are slow, and this runs every pass) */
     return h;
 }
+static int lcd_lent;                            /* rows that hold a take (#102): the panel keeps what it showed there */
+void kit__screen_lend(int rows)
+{
+    int y;
+    if (!rows)                                  /* back: those rows go to the panel again, whatever they hold */
+        for (y = 0; y < lcd_lent; y++) lcd_row_known[y] = 0;
+    lcd_lent = rows;
+}
+/* A run of rows to the panel on a normal app frame (D-197): the next row is byte-swapped, a word at a time, while the
+ * DMA sends the one before, so the wire is the only wait (fm1_lcd_blit swaps a row, then waits for it). The same panel
+ * commands, SPI clock (BAUD 4, Felucca's and Dinghy's) and one 480-byte DMA a row, CS high after each, as fm1_lcd_blit. The
+ * fault and UBOOT screens keep fm1_lcd_blit. */
+static uint32_t lcd_rowbuf[2][KIT_W / 2] __attribute__((section(".pool")));
+static void lcd_swap_row(uint32_t *d, const uint16_t *src)
+{
+    const uint32_t *w = (const uint32_t *)src;
+    int i;
+    for (i = 0; i < KIT_W / 2; i++) {
+        uint32_t v = w[i];
+        d[i] = ((v & 0x00FF00FFu) << 8) | ((v >> 8) & 0x00FF00FFu);
+    }
+}
+static void lcd_between(void)                  /* between strips: what must not wait for the screen */
+{
+    if (lcd_poll_input) input_poll(kit_ms());
+    midi_poll();
+    kit__player_poll(kit_ms());
+    kit__seq_poll(kit_ms());
+}
+static void (*lcd_sending)(int sent);           /* API 60 (D-198): the app's work between rows */
+void kit_on_sending(void (*fn)(int sent)) { lcd_sending = fn; }
+static int lcd_rows_fast(int a, int n)
+{
+    int r, b = 0;
+    if (fm1_lcd_window(0, (uint32_t)a, KIT_W, (uint32_t)n)) return -1;
+    lcd_swap_row(lcd_rowbuf[0], fb + a * KIT_W);
+    for (r = 0; r < n; r++, b ^= 1) {
+        fm1_lcd_send_data(lcd_rowbuf[b], KIT_W * 2u);
+        if (r + 1 < n) lcd_swap_row(lcd_rowbuf[b ^ 1], fb + (a + r + 1) * KIT_W);
+        else lcd_between();                     /* the polls while the run's last row is on the wire */
+        if (lcd_sending) lcd_sending(a + r);    /* rows above the one on the wire are on the panel */
+        if (fm1_lcd_done()) return -1;          /* wait, CS high (each row as fm1_lcd_blit sends it) */
+    }
+    return 0;
+}
 static void lcd_flush(void)
 {
     int y0 = kit__dirty_y0, y1 = kit__dirty_y1, y = 0;
-    if (y1 < y0)
-        return;
     kit__dirty_y0 = KIT_H;
     kit__dirty_y1 = -1;
+    if (y0 < lcd_lent) y0 = lcd_lent;
+    if (y1 < y0)
+        return;
     for (y = y0; y <= y1; ) {
         int a, n;
         uint32_t h = lcd_sum(y);
@@ -226,11 +273,9 @@ static void lcd_flush(void)
             lcd_row_sum[y] = h;
             lcd_row_known[y] = 1;
         }
+        if (lcd_poll_input) { lcd_rows_fast(a, y - a); continue; }   /* D-197: the polls run during its last row */
         fm1_lcd_blit(0, (uint32_t)a, KIT_W, (uint32_t)(y - a), fb + a * KIT_W, (uint32_t)((KIT_H - a) * KIT_W));
-        if (lcd_poll_input) input_poll(kit_ms());
-        midi_poll();                            /* between strips: what must not wait for the screen */
-        kit__player_poll(kit_ms());
-        kit__seq_poll(kit_ms());
+        lcd_between();
     }
     fm1_wdt_feed();
 }
@@ -368,11 +413,13 @@ int kit__smp_erase(int sector)
     audio_silence();
     return fl_erase4k(KIT_SMP_LO + (uint32_t)sector * 0x1000u, &took) ? -1 : 0;
 }
-int kit__smp_write(int off, const void *src, int n)   /* while a take records: no silence (a page is well under a half buffer) */
+int kit__smp_write(int off, const void *src, int n)
 {
     if (off < 0 || n < 0 || (uint32_t)off + (uint32_t)n > KIT_SMP_HI - KIT_SMP_LO) return -1;
+    audio_silence();                            /* #102: a page is 1.5 to 3 ms with the interrupts off (UC25HQ80 tPP) */
     return fl_write(KIT_SMP_LO + (uint32_t)off, src, (uint32_t)n) ? -1 : 0;
 }
+int kit__smp_save(int off, const void *src, int n) { return kit__smp_write(off, src, n); }   /* a take, after it ends */
 
 /* ---- bank: KIT_BANK_SECTORS sectors from KIT_BANK_LO (API 31) ---- */
 typedef char kit_bank_fits[(KIT_BANK_HI - KIT_BANK_LO == KIT_BANK_SECTORS * 0x1000u) ? 1 : -1];

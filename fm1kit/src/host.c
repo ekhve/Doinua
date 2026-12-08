@@ -18,6 +18,9 @@
 
 static uint16_t fb[KIT_W * KIT_H];
 uint16_t *kit__fb = fb;
+static uint16_t panel[KIT_W * KIT_H];           /* while a take holds the screen's first rows (#102): what the panel shows */
+static int lent;
+void kit__screen_lend(int rows) { if (rows) memcpy(panel, fb, sizeof panel); lent = rows; }
 
 static uint32_t now_ms_;
 static int pot = 900;                   /* where the emulator's MASTER pot rests (fm1-emu periph.rs) */
@@ -34,6 +37,7 @@ static long in_len, in_at = -1;
 static long rec_from = -1, rec_to = -1;         /* --usb-rec A:B (ms): a computer records the FM-1 then (API 59) */
 static FILE *usbwav;                            /* what the computer gets: DIR/usb.wav, with --usb-rec */
 const uint8_t *kit__smp_base(void) { return smpf; }
+void kit_on_sending(void (*fn)(int sent)) { (void)fn; }   /* API 60 (D-198): the host's screen is drawn at once */
 int kit__smp_erase(int sector) { if (sector < 0 || sector >= 65) return -1; memset(smpf + sector * 4096, 0xFF, 4096); return 0; }
 int kit__smp_write(int off, const void *src, int n)
 {
@@ -42,6 +46,7 @@ int kit__smp_write(int off, const void *src, int n)
     for (i = 0; i < n; i++) smpf[off + i] &= ((const uint8_t *)src)[i];
     return 0;
 }
+int kit__smp_save(int off, const void *src, int n) { return kit__smp_write(off, src, n); }
 
 static int kit__flash_read_any(int sector, int off, uint8_t *dst, int n)
 {
@@ -220,7 +225,7 @@ static void write_ppm(const char *path)
     if (!f) { perror(path); exit(1); }
     fprintf(f, "P6\n%d %d\n255\n", KIT_W, KIT_H);
     for (i = 0; i < KIT_W * KIT_H; i++) {
-        uint16_t c = fb[i];
+        uint16_t c = i < lent * KIT_W ? panel[i] : fb[i];   /* the panel keeps a take's rows as they were (#102) */
         unsigned char rgb[3] = { (unsigned char)((c >> 11) * 255 / 31), (unsigned char)(((c >> 5) & 63) * 255 / 63),
                                  (unsigned char)((c & 31) * 255 / 31) };
         fwrite(rgb, 1, 3, f);
@@ -371,13 +376,14 @@ int main(int argc, char **argv)
                 blk[i] = (int16_t)(blk[i] / 2);
             {   /* SPEAKER off while the computer records (API 59): the FM-1's own output fades out, as device.c */
                 static int32_t sg = 256;
-                int32_t to = !kit__usb_speaker() && kit_usb_recording() ? 0 : 256;
+                int32_t to = kit__hush || (!kit__usb_speaker() && kit_usb_recording()) ? 0 : 256;   /* D-203: a take saving */
                 if (sg != 256 || to != 256)
                     for (i = 0; i < KIT_BLOCK; i++) {
                         int32_t gi = sg + (to - sg) * i / KIT_BLOCK;
                         blk[2 * i] = (int16_t)(blk[2 * i] * gi >> 8);
                         blk[2 * i + 1] = (int16_t)(blk[2 * i + 1] * gi >> 8);
                     }
+                { static int z; z = kit__hush && !sg && !to ? z + 1 : 0; kit__hushed = z >= 2; }   /* D-203 */
                 sg = to;
             }
             fwrite(blk, 2, 2 * KIT_BLOCK, wav);
