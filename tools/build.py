@@ -29,6 +29,7 @@ CFLAGS = ["-Os", "-ffunction-sections", "-fno-builtin", "-Wall", "-Wno-unused-fu
 # allocation (D-193): JieLi clang 4.0.1 has it on, and in smp.c it kept a value in r3 across kit_smp_write, which
 # fl_write uses as scratch, so a take ran its ring past its end and the FM-1 reset (#96).
 APP_CFLAGS = CFLAGS + ["-mllvm", "-enable-ipra=false"]
+APP_OZ = ["-Oz" if f == "-Os" else f for f in APP_CFLAGS]   # D-208: the app (screens, pages) for size; fm1kit, audio included, stays -Os
 # The Juno and BS2 engines compute in single-precision float on the AC79 FPU.
 # (-mcpu=r3 -mfprev1, the SDK's flags; without them clang emits soft-float calls this link has no library for).
 # The FPU is used on the audio path alone, so no other code's float state can be disturbed.
@@ -107,7 +108,8 @@ def build_app(app, out, gen, tc, defines=()):
         objs.append(o)
     for src in [KIT / "src" / "device.c"] + [KIT / "src" / f for f in PORTABLE] + [ROOT / "apps" / app / "app.c"]:
         o = obj / (src.stem + ".o")
-        cc(tc, *APP_CFLAGS, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *inc, "-c", src, "-o", o)
+        fl = APP_OZ if src.name == "app.c" else APP_CFLAGS   # the app's own code for size (D-208)
+        cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *inc, "-c", src, "-o", o)
         objs.append(o)
     elf = out / f"{app}.elf"
     # --gc-sections (D-145, the owner 2026-12-04): kit functions an app never calls are left out, as in the loader;
