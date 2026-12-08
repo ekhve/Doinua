@@ -719,6 +719,8 @@ static void u_frame(uint32_t now)
     int i, moved = 0;
     if (!U.on) { u_enter(); moved = 1; }
     for (i = 0; i < 4; i++) if (U.off_at[i] && (int32_t)(now - U.off_at[i]) >= 0) { kit_track_note_off(U_BELL, U.off_n[i]); U.off_at[i] = 0; }
+    /* U.t, the animations' clock, is U.q's last step: a run starts with U.t = U.q x U_STEP - U_STEP, whether a frame
+     * came between the step and the key or not (otherwise the legs and wings were a step apart between FM-1s) */
     while (U.q < now / U_STEP) {                /* step by step to now: the same states on every FM-1 */
         int j, k = 0;
         for (j = 0; j < U.npq; j++)             /* the keys played in this step, first */

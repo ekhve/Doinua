@@ -1129,6 +1129,12 @@ Feature: The chord pads and the progressions (ST-80)
     When C4 is pressed, then D4 with C#4 held
     Then D major sounds, then Em7, and the screen draws every key with its chord or colour
 
+  @D-161 @ST-80 @approved:owner @auto
+  Scenario: Adjacent chord pad roots rise across the keyboard
+    Given F major on HELP Pads with Root voicing at Oct 0
+    When the first eight white pads are played from left to right
+    Then the roots sound Bb3, C4, D4, E4, F4, G4, A4 and Bb4 in order
+
   @D-076 @ST-80 @approved:owner @auto
   Scenario: PROGRESSION opens a numbered menu
     When K2 PROGRESSION is turned on Pads
@@ -1273,6 +1279,18 @@ Feature: The effects bus (ST-69)
     Given a track with its original effects
     When DUB, SPACE, and DIRT are applied in turn
     Then their audible effects are added while the base settings stay available
+
+  @D-166 @ST-69 @auto @gate:unit
+  Scenario: DUB time sweeps continuously during a held tone
+    Given a sustained tone and DUB with echo on
+    When Y is advanced repeatedly
+    Then adjacent-sample changes stay below twice the peak of the held-Y signal in the test fixture
+
+  @D-162 @ST-69 @auto @gate:unit
+  Scenario: PERFORM bypass transitions stay continuous
+    Given a sustained tone with WAH or SPACE bypassed
+    When the effect moves to its first active step
+    Then the dry and processed paths crossfade without a hard sample edge
 
   @D-106 @ST-69 @auto @gate:unit
   Scenario: WAH emphasizes its sweep band
@@ -1619,6 +1637,29 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Given the sampler's TAKE page
     When K1 is turned up and K2 is turned
     Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
+
+  @D-205 @auto
+  Scenario: A MY KIT key's change is kept at once, and a kit change asks first on a track with notes
+    Given a drums track on MY KIT 1
+    When a key's level is turned down, and PRESETS goes to another kit and back
+    Then the key plays as quietly as it was left
+    Given a drums track with notes
+    When PRESETS turns with no key held
+    Then the screen asks "Change the kit?" and the kit stays
+    When HOME is pressed
+    Then the kit is as it was
+    When PRESETS turns and PLAY is pressed
+    Then the chosen kit plays the notes, and each note keeps the feel it had
+
+  @D-203 @gate:unit @auto
+  Scenario: A take records at once, and is saved with the sound muted after it ends
+    Given TAKE shows
+    When REC is tapped
+    Then the take records without the flash being erased or written
+    When REC is tapped again
+    Then the FM-1's sound fades out before the flash is erased or written
+    And only the sectors the take needs are erased
+    And the sound comes back once the take is saved
 
   @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
   Scenario: The take goes into SAMPLE, and CHOP cuts it as you choose
@@ -2009,3 +2050,98 @@ Feature: Clean Punch (ST-94)
     Given Clean Punch is selected in the Sound Browser's Bass group
     When C3 is played, D3 overlaps it, and D3 is released
     Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+
+  @ST-108 @UC-21 @D-195 @approved:owner @auto
+  Scenario: SPEAKER off keeps the FM-1 silent while a computer records it
+    (The owner, 2026-12-07: "It is actually very loud when i record from usb ... if i do it in public for instance.")
+    Given GLO USB AUDIO with K4 SPEAKER off
+    When a computer records the FM-1 over USB and C4 is played
+    Then the FM-1 is silent and the computer gets C4
+    And with SPEAKER on the FM-1 plays C4 and the computer gets it at the same level
+    And once the recording ends the FM-1 plays again
+
+  @ST-108 @UC-21 @D-195 @approved:owner @auto
+  Scenario: MASTER sets how loud the monitored input is heard
+    Given GLO USB AUDIO with MONITOR on and a tone coming in over USB
+    When MASTER turns down from 900 to 450
+    Then the tone is heard at about half its level
+
+  @ST-108 @UC-21 @D-195 @approved:owner @manual
+  Scenario: Record over USB on an FM-1 with SPEAKER off
+    Given SPEAKER is off and the FM-1 is connected to a computer or phone
+    When the recording app records the FM-1
+    Then the speaker and the headphone jack are silent, with no pop
+    And the recording has the FM-1's mix at the level it has with SPEAKER on
+    When the app stops recording
+    Then the FM-1 plays again, with no pop
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: SCL held on a track page shows the Vibe scene and the keys still play
+    (Kursaal Lab v13: Track door, WITH INFO, Happy)
+    Given the CHORDS page with a song playing
+    When SCL is held for 500 ms
+    Then the Vibe scene shows the owner's Kursaal sketch with SCL lit
+    And the keys still play the chords
+    And the sound's waveform is among the Kursaal's patterns
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: SCL held on MIX shows the Vibe scene and the mutes still work
+    (Kursaal Lab v13: MIX door, Happy, DRUMS muted)
+    Given the MIX page with a song playing
+    When SCL is held for 500 ms and the DRUMS mute key is tapped
+    Then the Vibe scene shows and the drums go silent
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: SCL or HOME leaves Vibe to the page it came from, and EDIT opens its page
+    Given the Vibe scene opened from the CHORDS page
+    When SCL is tapped
+    Then the CHORDS page shows as it was left
+    And from the Vibe scene HOME also returns to the CHORDS page, and EDIT opens the CHORDS EDIT page
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: A tap on SCL still steps the pages
+    Given the MIX page
+    When SCL is tapped and released before 500 ms
+    Then MIX steps from TRACK to VOLUMES and the Vibe scene does not show
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: The lamps follow the kick and the snare, and the notes when the drums are silent
+    (Kursaal Lab v13: MIX door, Happy; then DRUMS muted)
+    Given the Vibe scene with the drums playing
+    Then lamps 1, 3 and 5 brighten on the kick and lamps 2 and 4 on the snare
+    And with the drums muted a played note brightens a lamp
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: With info the moon, the chord in the stars and a turned knob show
+    (Kursaal Lab v13: WITH INFO, Melancholic, Neo-soul, K1 turned)
+    Given the Vibe scene WITH INFO and a loop of Am and Dm9 playing
+    Then the moon crosses the sky once a loop
+    And the chord's name and notes show in the stars
+    And while K1 turns its name and value show in the water until 1 s after the last turn
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: SCENE ONLY hides the info and is kept after power-off
+    (Kursaal Lab v13: INFO off)
+    Given GLO SYSTEM with VIBE set to SCENE ONLY
+    When the FM-1 is switched off and on and the Vibe scene opens
+    Then it shows without the moon, the chord or the knob's value
+
+  @ST-107 @UC-24 @D-191 @approved:owner @gate:vibe_fps @auto
+  Scenario: The Vibe scene keeps its frame rate while a song plays
+    Given the Vibe scene on fm1-emu
+    Then it redraws at least 10 times a second with one sound playing
+    And at least 6 times a second while the four-track song plays
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: The Vibe scene follows the feeling of the music
+    (Kursaal Lab v13: the Lullaby, Dance and Dreamy songs)
+    Given the Vibe scene
+    When a calm song plays the Kursaal blooms in warm colours, and when an intense one plays it rises in cool colours
+    And after 8 bars the pattern fades to the next one of the feeling
+    And the side, the windows, the water and the bus follow the music
+
+  @ST-107 @UC-24 @D-191 @approved:owner @manual
+  Scenario: Play over the Vibe scene on an FM-1
+    Given the latest firmware on the owner's FM-1
+    When the owner opens Vibe from a track page and from MIX and plays along for a while
+    Then the scene is alive with the music, the keys and knobs respond as on the page, and the sound does not glitch

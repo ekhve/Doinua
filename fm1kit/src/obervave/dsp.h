@@ -24,7 +24,9 @@ static const uint16_t SVF_G[137] = {
     2781, 2998, 3241, 3515, 3827, 4185, 4601, 5094, 5688, 6422,
     7355, 8590, 10315, 12918, 17344, 25861, 25861,
 };
-static const int16_t TANH_Q15[257] = {
+/* the one tanh table in the image (D-206): felucca-engines' TANH_Q15 is the same 257 values, and engines.c reads this */
+#define TANH_Q15 kit__tanh_q15
+const int16_t kit__tanh_q15[257] = {
     0, 255, 511, 767, 1023, 1279, 1534, 1790, 2045, 2300,
     2554, 2809, 3062, 3316, 3569, 3822, 4074, 4326, 4577, 4828,
     5078, 5328, 5577, 5825, 6072, 6319, 6565, 6811, 7055, 7299,

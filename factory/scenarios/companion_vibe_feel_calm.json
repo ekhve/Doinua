@@ -1,0 +1,34 @@
+{
+  "scenario": "The Vibe scene follows the feeling of the music",
+  "name": "companion (ST-107): the 1-bar song in C major (CHORDS Am Dm9, no drums); SCL held: the Kursaal warm (its red over its blue); in the 4th bar the bus halfway over the bridge, gone 2 bars later",
+  "app": "companion",
+  "ms": 23433,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1060:e2:+1,1100:SCL,1160:SCL^,1200:SCL,1260:SCL^,1300:e2:-2,1400:HOME,1460:HOME^,1550:e2:-1,1700:REC,1760:REC^,1900:PLAY,1930:A3@100,1930:C4@100,1930:E4@100,1960:PLAY^,3153:A3^,3153:C4^,3153:E4^,3263:D4@100,3263:F4@100,3263:A4@100,3263:C5@100,3263:E5@100,4486:D4^,4486:F4^,4486:A4^,4486:C5^,4486:E5^,4496:REC,4541:REC^,4866:SCL,5566:SCL^",
+  "checks": [
+    {
+      "type": "region",
+      "at": 13566,
+      "rect": [
+        100,
+        72,
+        90,
+        36
+      ],
+      "stat": "warm",
+      "min": 0
+    },
+    {
+      "type": "region_ratio",
+      "a": 23233,
+      "b": 17899,
+      "rect": [
+        116,
+        134,
+        30,
+        5
+      ],
+      "stat": "mean",
+      "max": 0.7
+    }
+  ]
+}

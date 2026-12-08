@@ -115,8 +115,15 @@ int kit__smp_erase(int sector);
 int kit__smp_write(int off, const void *src, int n);
 void kit__audio_input(const int16_t *in, int n);   /* the input, mono, 44.1 kHz, from the audio interrupt */
 void kit__smp_poll(void);                        /* the main loop */
+extern int kit__fb_top;                         /* drawing reaches rows from here: a take holds the screen above (#102) */
+void kit__screen_lend(int rows);                /* the backend: rows 0..rows-1 hold a take, not on the panel (0: back) */
+extern volatile int kit__hush, kit__hushed;   /* D-203: smp.c asks the sound out while a take saves; the backend fades it
+                                                 out and says so after two silent audio blocks (the fade has played) */
+int kit__smp_save(int off, const void *src, int n);   /* the backend: a take's page to the flash, the sound paused */
 int kit__ima_decode(kit_ima_t *s, int nib);
 uint32_t kit__usb_in_gain(void);                /* API 48: the computer's audio's gain now, Q12 (0: not heard) */
+uint32_t kit__usb_speaker(void);               /* API 59: SPEAKER (1 on) */
+int32_t kit__master_gain(void);                 /* MASTER x kit_volume as the last render took it, 0..1023 (API 59) */
 uint32_t kit__usb_in_level(void);               /* IN LEVEL (Q12, 4096 = 0 dB): the take and the meter (#98) */
 
 /* the effects bus (fxbus.c, D-093) */

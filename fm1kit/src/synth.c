@@ -6,6 +6,7 @@
  * only; portable. The backend calls kit__synth_render from its audio interrupt; the note functions run in the main
  * loop and take the backend's lock around voice changes. factory/unit/test_synth_tracks.c checks the allocator. */
 #include "kit_internal.h"
+#define KIT_SINE_HERE                /* the one KIT_SINE in the image (D-202) */
 #include "kit_tables.h"         /* generated: KIT_SINE, KIT_NOTE_INC */
 
 #define ONE (1 << 30)           /* envelope full scale */
@@ -1269,6 +1270,8 @@ static int dfx_color_on(int t) { return dfx[t].tape || dfx[t].lofi || dfx[t].dri
 
 /* MASTER's bottom 3 % is silence (D-139): on an FM-1 the knob turned fully down does not read 0, and the sound went on */
 #define KIT_POT_SILENT 31
+static volatile int32_t master_gain = 1023;
+int32_t kit__master_gain(void) { return master_gain; }   /* API 59: the monitored input follows MASTER too (#63) */
 KIT_HOT static void synth_render(int16_t *out, int n, int st)
 {
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK];
@@ -1280,6 +1283,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
     /* Above the mute region, 1023 / (1023 - 31) is exactly 33 / 32. */
     if (pot >= 0) pot = pot <= KIT_POT_SILENT ? 0 : (pot - KIT_POT_SILENT) * 33 >> 5;
     gain = (int32_t)vol * (pot < 0 ? 1023 : pot) / 100;   /* 0..1023 */
+    master_gain = gain;
     int b, i, j;
     /* Track controls are set outside the audio render. Reuse their routing for every block and voice. */
     for (i = 0; i < KIT_NTRACKS; i++) {
@@ -1391,16 +1395,23 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             rv_sent = (uint8_t)(sent || rv_tail);
         }
         {
-            const int32_t *sd = kit__fx_side();     /* the panned tracks' (L - R) / 2 (API 58, D-190) */
-            for (j = 0; j < KIT_BLOCK; j++) {
-                int32_t s = (mix[j] >> 1) * gain >> 10;       /* headroom: two full voices before the clip */
-                if (st) {
-                    int32_t l = s, r = s;
-                    if (sd) { l = ((mix[j] + sd[j]) >> 1) * gain >> 10; r = ((mix[j] - sd[j]) >> 1) * gain >> 10; }
-                    out[2 * (b + j)] = (int16_t)(l > 32767 ? 32767 : l < -32768 ? -32768 : l);
-                    out[2 * (b + j) + 1] = (int16_t)(r > 32767 ? 32767 : r < -32768 ? -32768 : r);
-                } else
-                    out[b + j] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
+            const int32_t *sd = st ? kit__fx_side() : 0;    /* the panned tracks' (L - R) / 2 (API 58, D-190) */
+            int16_t *dst = out + (st ? 2 * b : b);
+            /* The output format and presence of a side channel are fixed for the block. */
+            if (!st) {
+                for (j = 0; j < KIT_BLOCK; j++)
+                    *dst++ = sat16((mix[j] >> 1) * gain >> 10);  /* headroom for two full voices */
+            } else if (sd) {
+                for (j = 0; j < KIT_BLOCK; j++) {
+                    *dst++ = sat16(((mix[j] + sd[j]) >> 1) * gain >> 10);
+                    *dst++ = sat16(((mix[j] - sd[j]) >> 1) * gain >> 10);
+                }
+            } else {
+                for (j = 0; j < KIT_BLOCK; j++) {
+                    int16_t sample = sat16((mix[j] >> 1) * gain >> 10);
+                    *dst++ = sample;
+                    *dst++ = sample;
+                }
             }
         }
     }

@@ -1,0 +1,74 @@
+{
+  "scenario": "The lamps follow the kick and the snare, and the notes when the drums are silent",
+  "name": "companion (ST-107): the 1-bar song (DRUMS) plays; on MIX the Kursaal: lamp 1 brighter just after the kicks (1, 3) than after the snares (2, 4), lamp 2 the other way; DRUMS muted, SELECT: the play keys; C4 brightens lamp 1 (60 % 5)",
+  "app": "companion",
+  "ms": 16366,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1160:SCL^,1200:SCL,1260:SCL^,1300:e2:-2,1400:HOME,1460:HOME^,1550:e2:-1,1600:e1:+3,1700:REC,1760:REC^,1900:PLAY,1930:F3@100,1960:PLAY^,1990:F3^,2596:G3@100,2656:G3^,3263:F3@100,3323:F3^,3930:G3@100,3990:G3^,4496:REC,4541:REC^,4766:GLO,4826:GLO^,5066:SCL,5766:SCL^,13166:B3@100,13226:B3^,13366:e0:+1,15566:C4@100,15626:C4^",
+  "checks": [
+    {
+      "type": "region_ratio",
+      "a": 10716,
+      "b": 10050,
+      "rect": [
+        51,
+        125,
+        13,
+        7
+      ],
+      "stat": "mean",
+      "min": 1.3
+    },
+    {
+      "type": "region_ratio",
+      "a": 12050,
+      "b": 11383,
+      "rect": [
+        51,
+        125,
+        13,
+        7
+      ],
+      "stat": "mean",
+      "min": 1.3
+    },
+    {
+      "type": "region_ratio",
+      "a": 10050,
+      "b": 10716,
+      "rect": [
+        94,
+        125,
+        13,
+        7
+      ],
+      "stat": "mean",
+      "min": 1.3
+    },
+    {
+      "type": "region_ratio",
+      "a": 11383,
+      "b": 12050,
+      "rect": [
+        94,
+        125,
+        13,
+        7
+      ],
+      "stat": "mean",
+      "min": 1.3
+    },
+    {
+      "type": "region_ratio",
+      "a": 15266,
+      "b": 15716,
+      "rect": [
+        51,
+        113,
+        13,
+        13
+      ],
+      "stat": "mean",
+      "min": 1.2
+    }
+  ]
+}

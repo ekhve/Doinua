@@ -76,13 +76,13 @@ static uint16_t ph_mask(const int *pcs, int n)
     return m;
 }
 
-/* a chord voiced on the keys (the lab's voice and fitKeys): the root from A3 up, the rest stacked above it, then the
- * voicing; moved by octaves, the highest notes folded down, until every note is a key */
-static int ph_voice(const int *pcs, int n, int voicing, uint8_t *out)
+/* Stack the chord above the chosen root and apply its voicing. Shapes fit the panel's range.
+ * Pads keep their register and fold down only notes above the MIDI range. */
+static int ph_voice_from(const int *pcs, int n, int voicing, int root, int fit, uint8_t *out)
 {
-    int v[KIT_CHORD_MAX + 1], i, j, m = 0, lo = kb_low(), hi = kb_low() + KIT_NKEYS - 1;
+    int v[KIT_CHORD_MAX + 1], i, j, m = 0;
     if (n > KIT_CHORD_MAX) n = KIT_CHORD_MAX;
-    v[m++] = 57 + pmod(pcs[0] - 57, 12);
+    v[m++] = root;
     for (i = 1; i < n; i++) {
         int x = v[0] + pmod(pcs[i] - pcs[0], 12);
         while (x <= v[m - 1]) x += 12;
@@ -94,13 +94,23 @@ static int ph_voice(const int *pcs, int n, int voicing, uint8_t *out)
     }
     if (voicing == KIT_VOICE_OPEN && m > 2) v[0] -= 12;
     if (voicing == KIT_VOICE_WIDE) { v[0] -= 12; for (i = 2; i < m; i++) v[i] += 12; }
-    for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (v[j] < v[i]) { int t = v[i]; v[i] = v[j]; v[j] = t; }
-    while (v[m - 1] > hi && v[0] - 12 >= lo) for (i = 0; i < m; i++) v[i] -= 12;
-    while (v[0] < lo) for (i = 0; i < m; i++) v[i] += 12;
-    for (i = 0; i < m; i++) while (v[i] > hi) v[i] -= 12;
+    if (fit) {
+        int lo = kb_low(), hi = lo + KIT_NKEYS - 1;
+        for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (v[j] < v[i]) { int t = v[i]; v[i] = v[j]; v[j] = t; }
+        while (v[m - 1] > hi && v[0] - 12 >= lo) for (i = 0; i < m; i++) v[i] -= 12;
+        while (v[0] < lo) for (i = 0; i < m; i++) v[i] += 12;
+        for (i = 0; i < m; i++) while (v[i] > hi) v[i] -= 12;
+    } else {
+        for (i = 0; i < m; i++) while (v[i] > 127) v[i] -= 12;
+    }
     for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (v[j] < v[i]) { int t = v[i]; v[i] = v[j]; v[j] = t; }
     for (i = 0, j = 0; i < m; i++) if (!j || v[i] != out[j - 1]) out[j++] = (uint8_t)v[i];
     return j;
+}
+
+static int ph_voice(const int *pcs, int n, int voicing, uint8_t *out)
+{
+    return ph_voice_from(pcs, n, voicing, 57 + pmod(pcs[0] - 57, 12), 1, out);
 }
 
 /* the progressions on Shapes and Pads (ST-80, R-257, R-259): None, Mine, Follow bass and Follow melody, then our styles'
@@ -377,15 +387,23 @@ static int ph_held_colour(void)                 /* the black key held pressed la
 /* play a chord from a key: voiced on the keys, then in the pad's octave; the way FEEL says */
 static void ph_play(int key, const ph_chord_t *c, int vel)
 {
-    int pcs[8], n, deg, i;
+    int pcs[8], n, deg, i, offset = ph_pad_oct[track];
     uint8_t v[KIT_CHORD_MAX];
     kit_vchord_t *now = &pads[track].now;
     chord_release();
     n = ph_chord_pcs(c, pcs, &deg);
-    n = ph_voice(pcs, n, pads[track].voicing, v);
+    if (deg >= 0) {
+        /* Put the tonic at the centre C pad's register and walk up the scale from it. */
+        int tonic = pads[track].tonic;
+        int root = 57 + pmod(tonic - 57, 12) + (ph_scale(deg, 0) - tonic) + 12 * octave + offset;
+        n = ph_voice_from(pcs, n, pads[track].voicing, root, 0, v);
+        offset = 0;
+    } else {
+        n = ph_voice(pcs, n, pads[track].voicing, v);
+    }
     now->n = 0;
     for (i = 0; i < n; i++) {
-        int x = v[i] + ph_pad_oct[track];
+        int x = v[i] + offset;
         if (x >= 0 && x < 128) now->notes[now->n++] = (uint8_t)x;
     }
     now->root = (uint8_t)pmod(pcs[0], 12);

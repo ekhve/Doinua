@@ -1,0 +1,40 @@
+{
+  "scenario": "A MY KIT key's change is kept at once, and a kit change asks first on a track with notes",
+  "name": "companion, DRUMS 1-bar loop at 90 BPM (#117, D-205): a kick and a hat recorded; stopped; PRESETS: \"Change the kit?\" and the kit stays; HOME: no, the kit as it was; PRESETS twice: asks for the kit two on; PLAY: yes, that kit plays the notes",
+  "app": "companion",
+  "ms": 8200,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1150:HOME^,1200:e1:+3,1250:e4:+2,1300:REC,1350:REC^,1400:PLAY,1450:PLAY^,2087:F3@100,2200:F3^,2733:F#3@100,2850:F#3^,3900:REC,3950:REC^,4200:PLAY,4250:PLAY^,4600:e6:+1,5000:HOME,5050:HOME^,5400:e6:+1,5600:e6:+1,6000:PLAY,6050:PLAY^,6400:PLAY,6450:PLAY^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 4500
+    },
+    {
+      "type": "screen",
+      "at": 4800
+    },
+    {
+      "type": "same_screen",
+      "a": 4500,
+      "b": 5300
+    },
+    {
+      "type": "screen",
+      "at": 5300
+    },
+    {
+      "type": "screen",
+      "at": 5800
+    },
+    {
+      "type": "screen",
+      "at": 6300
+    },
+    {
+      "type": "sound",
+      "from": 6400,
+      "to": 8100,
+      "rms": 100
+    }
+  ]
+}
