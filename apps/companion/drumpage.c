@@ -491,6 +491,8 @@ static int dr_event(const kit_event_t *e)
             d->kit = (int8_t)(i / KIT_DRUM_PADS);
             d->src = (int8_t)(i % KIT_DRUM_PADS);
             if (d->kit == dr_kit(track) && d->src == held) d->kit = -1;   /* back to the kit's own */
+            d->sslot = -1; d->slen = 0;         /* #116: the slice leaves the key, and its trim with it */
+            d->lo = d->hi = 0; d->lpred = 0; d->lidx = 0; d->rev = 0; d->gq = 256;
             dr_apply(track, held);
             rl_apply(track);                    /* its drum's part of the feel */
             dr_last[track] = held;
