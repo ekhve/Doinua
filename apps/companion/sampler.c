@@ -23,6 +23,7 @@ static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
 static int sm_arm_shown;                        /* D-203: the frame saying it records is drawn (the screen's top keeps it) */
 static int sm_page = -1, sm_ask, sm_put, sm_put_each, sm_put_to = 1, sm_put_key = -1, sm_arming;
 static int sm_put_done = -1, sm_put_kit;           /* #98: the key just stored on (as the lab), the MY KIT HOME then plays */
+static int sm_heard;                            /* PUT played a MY KIT key (#114): the track's kit before it, + 1 */
 static uint8_t sm_rpk[220];                     /* #98: the take's wave as it comes in, a column's loudest, 0..255 */
 static int sm_rcol, sm_hold;                     /* the columns drawn; the input's peak held 1.5 s (too loud, too quiet) */
 static uint32_t sm_hold_at;
@@ -130,6 +131,7 @@ static void sm_view(int32_t *from, int32_t *to)   /* what CHOP shows: the take, 
 static void sm_play(int k)                      /* a slice, on the key it sits on (CHOP's keys play the SAMPLE kit's) */
 {
     if (!sm.len || k < 0 || k >= sm.n) return;
+    if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE);   /* PUT may have the MY KIT on the track (#114) */
     if (sm.zoom && k != sm.cur) sm_peaks_ok = 0;   /* zoomed: the view follows the slice, so its wave is drawn again (#98) */
     sm.cur = (uint8_t)k;
     sm.used = 1;
@@ -137,6 +139,10 @@ static void sm_play(int k)                      /* a slice, on the key it sits o
     kit_track_note_on(track, KIT_DRUM_LO + k, 100);
     kit_track_note_off(track, KIT_DRUM_LO + k);
     dirty = 1;
+}
+static int sm_dot(int i)                        /* the key holds one of your slices in the MY KIT PUT goes to (#114, the lab's dot) */
+{
+    return dr_mykit[sm_put_to - 1].used && dr_is_sample(&dr_mykit[sm_put_to - 1].pads[i]);
 }
 static void sm_keys(int y, int h, int from, int n)   /* PUT's keys, F3 to G5, as the lab's strip: from..from+n-1 lit (#98) */
 {
@@ -147,12 +153,14 @@ static void sm_keys(int y, int h, int from, int n)   /* PUT's keys, F3 to G5, as
             int lit = from >= 0 && i >= from && i < from + n, x0 = 10 + wi * 220 / 16, x1 = 10 + (wi + 1) * 220 / 16;
             kit_rect(x0, y, x1 - x0 - 1, h, lit ? KIT_RGB(239, 91, 91) : KIT_RGB(42, 49, 61));
             kit_text((x0 + x1) / 2, y + h - 13, kit_note_name(KIT_DRUM_LO + i, KIT_NAMES_LETTERS), KIT_FONT_TINY, KIT_ALIGN_CENTER, lit ? DE_INK : DE_DIM);
+            if (sm_dot(i)) kit_circle((x0 + x1) / 2, y + h - 20, 2, DE_INK);
             wi++;
         }
     for (i = 0, wi = 0; i < KIT_DRUM_PADS; i++) {
         if (WHITE[(KIT_DRUM_LO + i) % 12]) { wi++; continue; }
         {   int lit = from >= 0 && i >= from && i < from + n;
-            kit_rect(10 + wi * 220 / 16 - ww * 32 / 100, y, ww * 64 / 100, h * 58 / 100, lit ? KIT_RGB(163, 80, 143) : KIT_RGB(14, 18, 25)); }
+            kit_rect(10 + wi * 220 / 16 - ww * 32 / 100, y, ww * 64 / 100, h * 58 / 100, lit ? KIT_RGB(163, 80, 143) : KIT_RGB(14, 18, 25));
+            if (sm_dot(i)) kit_circle(10 + wi * 220 / 16, y + h * 58 / 100 - 8, 2, DE_INK); }
     }
 }
 static void sm_play_whole(void)                  /* PLAY on TAKE (#98): the whole take, on the last key while it is chopped */
@@ -184,9 +192,10 @@ static void sm_close(void)
 {
     sm_page = -1; sm_ask = 0; sm_askclear = 0; sm_askkey = 0; sm_put = 0; sm_put_key = -1; sm_put_done = -1;
     kit_usb_audio_sampling(0);
-    if (sm_put_kit && is_drums() && dr_my[track] != sm_put_kit) dr_load_kit(track, sm_put_kit);   /* the owner (#98): "I want my
-                                                    kit with the samples i PUT on it" */
-    sm_put_kit = 0;
+    if (sm_put_kit) { if (is_drums() && dr_my[track] != sm_put_kit) dr_load_kit(track, sm_put_kit); }   /* the owner (#98): "I want
+                                                    my kit with the samples i PUT on it" */
+    else if (sm_heard && is_drums() && dr_my[track] != sm_heard - 1) dr_load_kit(track, sm_heard - 1);   /* only heard: as it was */
+    sm_put_kit = 0; sm_heard = 0;
     if (kit_take_state() == KIT_TAKE_ARMED || kit_take_state() == KIT_TAKE_RECORDING) kit_take_stop();
     dirty = 1;
 }
@@ -407,7 +416,14 @@ static int sm_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_REC) { sm_put = !sm_put; sm_put_key = -1; sm_put_done = -1; dirty = 1; return 1; }   /* R-418 */
     if (e->type == KIT_EV_KEY_DOWN) {
         if (!sm_put) { sm_play(e->id); return 1; }   /* R-413 */
-        if (sm_put_key != e->id) { sm_put_key = e->id; sm_put_done = -1; dirty = 1; return 1; }   /* the key shown, not played (R-420) */
+        if (sm_put_key != e->id) {              /* the key shown, and what it has now heard (R-420, #114) */
+            sm_put_key = e->id; sm_put_done = -1; dirty = 1;
+            if (!sm_heard) sm_heard = dr_my[track] + 1;
+            if (dr_my[track] != sm_put_to) dr_load_kit(track, sm_put_to);
+            kit_track_note_on(track, KIT_DRUM_LO + e->id, e->vel);
+            kit_track_note_off(track, KIT_DRUM_LO + e->id);
+            return 1;
+        }
         {   /* pressed again: copied (R-419, R-421) */
             int ok = 1, k;
             if (sm_put_each) { for (k = 0; k < sm.n && e->id + k < KIT_DRUM_PADS && ok; k++) ok = sm_copy(k, sm_put_to, e->id + k); }

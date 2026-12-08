@@ -76,7 +76,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
   <h1>Sampler Lab</h1>
   <p class="lead">Version 12 (2026-11-27): on PLAY a hit starts where it plays (its left edge on the grid line) and is as long as it was held. Version 11 (2026-11-26): the FX are the kit's and each pad's (PUNCH, COLOR, DELAY, REVERB), KIT sounds by kit (K3), HOLD key (sustain), ENV from anywhere: NOTES (16 LEVELS first) and CHORDS (the CHORDS track's pads). Version 10: ENV has three pages, NOTES (a small MELODY), CHORDS (a small CHORDS, with progressions) and VELOCITY; a loop's tempo is found and fits the song by speed or by slices. Version 9: LEVELS keys play their own notes (C is C) with MELODY's help lights. Version 8: a take shows its <b>note</b> or its <b>key</b> (and can set the song's key); <b>TUNE</b> shows the note a pad sounds and snaps it in tune. Version 7: <b>ENV</b> plays a pad across the keys (LEVELS: tune, scale, chords, velocity, in the song's key); GRID now places hits as you record, FEEL moves them afterwards. From v6: the top line as on the other tracks (DRUMS PLAY, the kit, the
   tempo); the bar's rows share the screen; GRID off … 1/32; velocity; SOUND with ATTACK, HOLD, DECAY; the track's FX as PUNCH
-  (COMP, CLIP), DIRT and SPACE (DELAY and REVERB together); CHOP's put mode silent. Press <b>Start sound</b>, then try the
+  (COMP, CLIP), DIRT and SPACE (DELAY and REVERB together); CHOP's put mode plays what a key has now, and dots mark your slices (#114). Press <b>Start sound</b>, then try the
   <a href="#scen">usage scenarios</a>.</p>
 
   <div class="phone" role="group" aria-label="Your phone, playing into the FM-1 over USB">
@@ -203,7 +203,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
         <li>Phone: <i>808 kick</i>. PRESETS to MY KIT 2. <b>Tab</b> (LFO): TAKE. <b>2</b>: IN LEVEL. <b>Enter</b>: armed, it records on
         sound; <b>Enter</b>: stop.</li>
         <li><b>Tab</b>: CHOP, K4 SLICES 1. <b>Enter</b>: put mode (red). Press <b>a</b>: <i>F3 · KICK: press again to store</i>; press
-        <b>a</b> again: <i>Stored on F3</i>. Nothing sounds; SELECT plays the slice.</li>
+        <b>a</b> again: <i>Stored on F3</i>. The first press plays what F3 has now, so you can search for what to replace; keys with a dot hold one of your slices; SELECT plays the slice (#114).</li>
       </ol>
       <h4>8. Chop a break</h4><ol>
         <li>Phone: <i>Drum break</i>. TAKE, two bars. CHOP: K4 <i>hits</i>. The keys play the slices. <b>=</b> split, <b>−</b> merge.</li>
@@ -231,7 +231,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
     </ol><h3>From v6</h3><ol>
       <li><b>SOUND</b>: TUNE (a note, or semitones for a drum), ATTACK, HOLD (fine steps, full, key), DECAY.</li>
       <li><b>FX</b> for the whole kit, always there: PUNCH (COMP, SPEED, CLIP, SHAPE), COLOR (TAPE, LOFI, DRIVE, CRUSH, they add up), SPACE (DELAY time, FEEDBACK, REVERB type, SIZE). <b>PAD FX</b>: each pad's sends to PUNCH, COLOR, DELAY, REVERB (10, 10, 0, 0 at first); each effect runs once (as the effects bus does, D-093). KIT: sounds grouped by kit (K3).</li>
-      <li><b>CHOP put mode</b>: silent; SELECT plays; K4 PUT one or each.</li>
+      <li><b>CHOP put mode</b>: a key plays what it has now (#114), a dot marks your slices; SELECT plays the slice; K4 PUT one or each.</li>
     </ol></div>
 
     <div class="card"><h3>The drum map</h3>
@@ -728,7 +728,7 @@ function press(i, v = 100) {
     if (st.place) {
       const p = st.place;
       if (p.key === i) { if (placeAt(i, p.all)) { p.key = -1; p.done = i; } return; }
-      p.key = i; p.done = -1; return;
+      p.key = i; p.done = -1; playKey(i, 0, v, 0, true, 0, i); return;   // #114: you hear what the key has now
     }
     if (take && i < st.chop.sl.length) { st.chop.cur = i; const [a, b] = st.chop.sl[i]; playRaw(take.d, a, b); }
     return;

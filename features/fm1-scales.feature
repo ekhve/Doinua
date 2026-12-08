@@ -1705,16 +1705,25 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then it is joined to the slice before it
     And SELECT chooses the next slice and plays it
 
-  @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
+  @ST-99 @UC-21 @D-132 @D-133 @D-214 @approved:owner @auto
   Scenario: A slice goes on a key of MY KIT 1 or 2 with two presses
     Given CHOP with one slice, K1 on MY KIT 2
     When REC is tapped and F3 is pressed
-    Then nothing sounds and the screen says F3 · KICK: press again to store
+    Then F3 of MY KIT 2 sounds as it is now and the screen says F3 · KICK: press again to store
     When F3 is pressed again
     Then F3 of MY KIT 2 plays the slice and the screen says Stored on F3; the SAMPLE kit is unchanged
     When K4 PUT is on each and F4 is pressed twice
     Then each slice is on MY KIT 2's keys from F4 up
     And a kit past 7 s stays as it was and says it is full
+
+  @ST-99 @UC-21 @D-214 @approved:owner @auto
+  Scenario: PUT marks your slices and plays the key you select
+    Given CHOP's put mode on MY KIT 2, with a slice put on F4
+    Then F4 has a dot and the keys without a slice have none
+    When F3 is pressed
+    Then F3 plays the kit sound it has now, and nothing is stored
+    When F4 is pressed
+    Then F4 plays its slice, and the screen says press F4 again to store
 
   @ST-99 @UC-14 @D-132 @D-133 @approved:owner @auto
   Scenario: A kit is saved as MY KIT 1 or 2, and SAMPLE follows them
