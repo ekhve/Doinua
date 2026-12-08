@@ -33,7 +33,9 @@ PASSES = [("one sound", OPEN + "," + CHORD, 3000, 6000, 10),
 
 
 def symbol(name):
-    for ln in subprocess.run(["llvm-nm", str(out / f"{app}.elf")], capture_output=True, text=True, check=True).stdout.splitlines():
+    # the JieLi toolchain's nm (as tools/build.py finds the toolchain): CI has no llvm-nm
+    tc = Path(os.environ.get("JIELI_TOOLCHAIN", Path.home() / ".jieli" / "toolchain"))
+    for ln in subprocess.run([str(tc / "pi32v2" / "bin" / "nm"), str(out / f"{app}.elf")], capture_output=True, text=True, check=True).stdout.splitlines():
         f = ln.split()
         if len(f) == 3 and f[2] == name:
             return int(f[0], 16)
