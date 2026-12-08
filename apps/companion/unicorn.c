@@ -330,7 +330,7 @@ static void u_press_now(int note)
     if (U.listen) return;                       /* PLAY runs the song: the keys wait */
     if (!U.running && !u_len()) { if (note != U_UNDO) u_bell(note); return; }   /* a MY SONG not taught: the key just sings */
     if (note == U_UNDO) return;
-    if (!U.running) { U.running = 1; U.learned = 0; u_reset(); U.q = kit_ms() / U_STEP; u_bell(note); U.lastn = 60; u_pad(60); return; }   /* any key starts it, on a step */
+    if (!U.running) { U.running = 1; U.learned = 0; u_reset(); U.q = kit_ms() / U_STEP; U.t = U.q * U_STEP - U_STEP; u_bell(note); U.lastn = 60; u_pad(60); return; }   /* any key starts it, on a step */
     if (U.fly) { u_bell(note); return; }        /* flying: the keys just sing */
     f = u_next();
     p = u_poop_ahead();
@@ -682,7 +682,7 @@ static int u_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY && !U.teach) {   /* PLAY: the unicorn runs the song by itself, or stops */
         if (U.listen) { U.listen = 0; return 1; }
         if (!u_len()) return 1;
-        if (!U.running) { U.running = 1; U.learned = 0; u_reset(); U.q = kit_ms() / U_STEP; U.lastn = 60; u_pad(60); }
+        if (!U.running) { U.running = 1; U.learned = 0; u_reset(); U.q = kit_ms() / U_STEP; U.t = U.q * U_STEP - U_STEP; U.lastn = 60; u_pad(60); }
         U.listen = 1; U.npq = 0;
         return 1;
     }
@@ -708,6 +708,8 @@ static void u_frame(uint32_t now)
     int i, moved = 0;
     if (!U.on) { u_enter(); moved = 1; }
     for (i = 0; i < 4; i++) if (U.off_at[i] && (int32_t)(now - U.off_at[i]) >= 0) { kit_track_note_off(U_BELL, U.off_n[i]); U.off_at[i] = 0; }
+    /* U.t, the animations' clock, is U.q's last step: a run starts with U.t = U.q x U_STEP - U_STEP, whether a frame
+     * came between the step and the key or not (otherwise the legs and wings were a step apart between FM-1s) */
     while (U.q < now / U_STEP) {                /* step by step to now: the same states on every FM-1 */
         int j, k = 0;
         for (j = 0; j < U.npq; j++)             /* the keys played in this step, first */

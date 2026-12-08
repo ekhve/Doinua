@@ -124,7 +124,7 @@ typedef struct {
     uint8_t scr_off;        /* 0 never, then SCR_MIN[] minutes */
     int8_t tune;            /* cents, -50..50 */
     uint8_t role[KIT_NTRACKS];  /* each track's template (D-046): ROLE_* */
-    uint8_t explain;        /* 1: a knob explains its value (ST-43, D-052); off unless chosen (D-072) */
+    uint8_t explain;        /* bit 0: a knob explains its value (ST-43, D-052); off unless chosen (D-072). Bit 1: VIBE SCENE ONLY (D-199) */
     uint8_t my_len[MY_SONGS];               /* the taught songs: how many notes (0: not taught) */
     uint8_t my_song[MY_SONGS][MY_SONG_MAX]; /* and the notes, F3..G5 */
     uint8_t train_stars;    /* the stars the train has won at Star Station (ST-55) */
@@ -887,6 +887,7 @@ static int sb_open;
 static int ar_event(const kit_event_t *e);
 static void ar_frame(uint32_t now);
 static int ar_page(void);
+static int vibe_event(const kit_event_t *e);   /* Vibe (ST-107): vibe.c */
 static void ar_close_page(void);
 static void ar_draw(void);
 static void ar_lights(void);
@@ -1059,7 +1060,8 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), CLICK, MIDI, 
     } else if (song_sub == SUB_SYSTEM) {
         if (id == KIT_ENC_KNOB1) { v = set.scr_off; clampi(&v, d, 0, 5); set.scr_off = (uint8_t)v; }
         if (id == KIT_ENC_KNOB2) { v = set.tune; clampi(&v, d, -50, 50); set.tune = (int8_t)v; kit_tune(v); }
-        if (id == KIT_ENC_KNOB3) { v = set.explain; clampi(&v, d, 0, 1); set.explain = (uint8_t)v; }
+        if (id == KIT_ENC_KNOB3) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 2) | v); }
+        if (id == KIT_ENC_KNOB4) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 1) | v << 1); }   /* VIBE (R-607, D-199) */
     } else if (song_sub == SUB_USB) {          /* K1 OUT: the mix (4 tracks later); K2 MONITOR; K3 IN LEVEL (R-404) */
         if (id == KIT_ENC_KNOB2) { v = usb_set.mon; clampi(&v, d, 0, 2); usb_set.mon = (uint8_t)v; }
         if (id == KIT_ENC_KNOB3) { v = usb_set.lvl; clampi(&v, d, -12, 24); usb_set.lvl = (int8_t)v; }
@@ -1177,6 +1179,7 @@ void app_event(const kit_event_t *e)
     }
     if (e->type == KIT_EV_KEY_UP && st_key_up(e->id)) return;
     if (eat && panel) return;
+    if (vibe_event(e)) return;                  /* Vibe: SCL held, and leaving it (ST-107) */
     if (e->type == KIT_EV_ENC) exp_knob(e->id);  /* explain the card once the page shows its new value (ST-43) */
     if (preset_panel_event(e))
         return;
@@ -1826,7 +1829,8 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         if (set.tune > 0) d = cat(d, "+");
         cat(cat_int(d, set.tune), " ct");
         card(1, "TUNE", v, set.tune != 0);
-        card(2, "EXPLAIN", set.explain ? "On" : "Off", set.explain);
+        card(2, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);
+        card(3, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
         d = cat(s, "A4 = ");
         d = cat_int(d, hz10 / 10);
         d = cat(d, ".");
@@ -2476,6 +2480,7 @@ static void keyboard_lights(void)
 
 #include "help.h"
 #include "mixer.c"                              /* MIX (ST-102) */
+#include "vibe.c"                               /* Vibe (ST-107) */
 
 static int help_id(void)                        /* the screen on show, as app_frame draws it */
 {
@@ -2523,7 +2528,14 @@ static void draw_help(void)                     /* GLO held: the help of the scr
         kit_text(8, 52 + i * 18, h->lines[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
 }
 
+static void app_frame_page(uint32_t now_ms);
 void app_frame(uint32_t now_ms)
+{
+    app_frame_page(now_ms);
+    vibe_frame(now_ms);                         /* Vibe over the page (ST-107) */
+}
+
+static void app_frame_page(uint32_t now_ms)
 {
     preset_workflow_poll();
     preset_panel_frame();
@@ -2646,8 +2658,8 @@ void app_frame(uint32_t now_ms)
         int px = 6 + kit_seq_tick() * 228 / (song.bars * KIT_TICKS_PER_BAR);
         if (px != tl_px) { tl_px = px; dirty = 1; }
     }
-    if (!dirty && !help && mix_open && !asleep && mode == MODE_PRODUCER) mix_frame(now_ms);   /* the meters (R-478) */
-    if (!dirty && !help && !song_page && !mix_open && !asleep && !sound_fx_open() && !sound_edit_open() && kit_seq_playing() && !(sq_view >= 0 && mode == MODE_PRODUCER)
+    if (!dirty && !help && mix_open && !asleep && !vb_on && mode == MODE_PRODUCER) mix_frame(now_ms);   /* the meters (R-478) */
+    if (!dirty && !help && !song_page && !mix_open && !asleep && !vb_on && !sound_fx_open() && !sound_edit_open() && kit_seq_playing() && !(sq_view >= 0 && mode == MODE_PRODUCER)
         && !(mode == MODE_PRODUCER && !pd && (is_play() || is_ideas() || is_auto()))) {   /* only the playhead moved: redraw the loop's line (the chords' pages have none, as the lab, D-084) */
         int px = TL_X0 + kit_seq_tick() * (TL_X1 - TL_X0) / (song.bars * KIT_TICKS_PER_BAR);
         if (px != tl_px) draw_timeline();
@@ -2657,7 +2669,7 @@ void app_frame(uint32_t now_ms)
     dirty = 0;
     if (is_bass()) bass_levels();
     if (is_melody()) mel_levels();
-    if (!startup_visible) {
+    if (!startup_visible && !vb_on) {           /* under Vibe the page is not drawn, its lights are (ST-107) */
         if (asleep) ;                               /* dark: nothing drawn, the lights go on */
         else if (help) draw_help();
         else if (song_page && song_sub != SUB_SONG) draw_sub();

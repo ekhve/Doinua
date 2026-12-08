@@ -1984,3 +1984,74 @@ Feature: Clean Punch (ST-94)
     And the recording has the FM-1's mix at the level it has with SPEAKER on
     When the app stops recording
     Then the FM-1 plays again, with no pop
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: SCL held on a track page shows the Vibe scene and the keys still play
+    (Kursaal Lab v13: Track door, WITH INFO, Happy)
+    Given the CHORDS page with a song playing
+    When SCL is held for 500 ms
+    Then the Vibe scene shows the owner's Kursaal sketch with SCL lit
+    And the keys still play the chords
+    And the sound's waveform is among the Kursaal's patterns
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: SCL held on MIX shows the Vibe scene and the mutes still work
+    (Kursaal Lab v13: MIX door, Happy, DRUMS muted)
+    Given the MIX page with a song playing
+    When SCL is held for 500 ms and the DRUMS mute key is tapped
+    Then the Vibe scene shows and the drums go silent
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: SCL or HOME leaves Vibe to the page it came from, and EDIT opens its page
+    Given the Vibe scene opened from the CHORDS page
+    When SCL is tapped
+    Then the CHORDS page shows as it was left
+    And from the Vibe scene HOME also returns to the CHORDS page, and EDIT opens the CHORDS EDIT page
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: A tap on SCL still steps the pages
+    Given the MIX page
+    When SCL is tapped and released before 500 ms
+    Then MIX steps from TRACK to VOLUMES and the Vibe scene does not show
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: The lamps follow the kick and the snare, and the notes when the drums are silent
+    (Kursaal Lab v13: MIX door, Happy; then DRUMS muted)
+    Given the Vibe scene with the drums playing
+    Then lamps 1, 3 and 5 brighten on the kick and lamps 2 and 4 on the snare
+    And with the drums muted a played note brightens a lamp
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: With info the moon, the chord in the stars and a turned knob show
+    (Kursaal Lab v13: WITH INFO, Melancholic, Neo-soul, K1 turned)
+    Given the Vibe scene WITH INFO and a loop of Am and Dm9 playing
+    Then the moon crosses the sky once a loop
+    And the chord's name and notes show in the stars
+    And while K1 turns its name and value show in the water until 1 s after the last turn
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: SCENE ONLY hides the info and is kept after power-off
+    (Kursaal Lab v13: INFO off)
+    Given GLO SYSTEM with VIBE set to SCENE ONLY
+    When the FM-1 is switched off and on and the Vibe scene opens
+    Then it shows without the moon, the chord or the knob's value
+
+  @ST-107 @UC-24 @D-191 @approved:owner @gate:vibe_fps @auto
+  Scenario: The Vibe scene keeps its frame rate while a song plays
+    Given the Vibe scene on fm1-emu
+    Then it redraws at least 10 times a second with one sound playing
+    And at least 6 times a second while the four-track song plays
+
+  @ST-107 @UC-24 @D-191 @approved:owner @auto
+  Scenario: The Vibe scene follows the feeling of the music
+    (Kursaal Lab v13: the Lullaby, Dance and Dreamy songs)
+    Given the Vibe scene
+    When a calm song plays the Kursaal blooms in warm colours, and when an intense one plays it rises in cool colours
+    And after 8 bars the pattern fades to the next one of the feeling
+    And the side, the windows, the water and the bus follow the music
+
+  @ST-107 @UC-24 @D-191 @approved:owner @manual
+  Scenario: Play over the Vibe scene on an FM-1
+    Given the latest firmware on the owner's FM-1
+    When the owner opens Vibe from a track page and from MIX and plays along for a while
+    Then the scene is alive with the music, the keys and knobs respond as on the page, and the sound does not glitch

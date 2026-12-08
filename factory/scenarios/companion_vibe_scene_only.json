@@ -1,0 +1,80 @@
+{
+  "scenario": "SCENE ONLY hides the info and is kept after power-off",
+  "name": "companion (ST-107): the 1-bar song; GLO SYSTEM K4 VIBE: SCENE ONLY; after a power cycle, PLAY and the Kursaal from CHORDS: no moon in the sky, no chord in the stars, no band in the water when K1 turns",
+  "app": "companion",
+  "ms": 14399,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1160:SCL^,1200:SCL,1260:SCL^,1300:e2:-2,1400:HOME,1460:HOME^,1550:e2:-1,1700:REC,1760:REC^,1900:PLAY,1930:A3@100,1930:C4@100,1930:E4@100,1960:PLAY^,3153:A3^,3153:C4^,3153:E4^,3263:D4@100,3263:F4@100,3263:A4@100,3263:C5@100,3263:E5@100,4486:D4^,4486:F4^,4486:A4^,4486:C5^,4486:E5^,4496:REC,4541:REC^,4866:e1:+3,6733:REC,6793:REC^,7263:F3@100,7323:F3^,7929:G3@100,7989:G3^,8596:F3@100,8656:F3^,9263:G3@100,9323:G3^,9829:REC,9874:REC^,10099:GLO,10159:GLO^,10199:GLO,10259:GLO^,10399:SCL,10459:SCL^,10549:SCL,10609:SCL^,10699:SCL,10759:SCL^,10849:SCL,10909:SCL^,11199:e5:+1,11399:PLAY,11459:PLAY^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 11599
+    }
+  ],
+  "reboot": {
+    "ms": 8333,
+    "keys": "1000:PLAY,1060:PLAY^,1400:SCL,2100:SCL^,7133:e2:+1",
+    "checks": [
+      {
+        "type": "region",
+        "at": 2700,
+        "rect": [
+          100,
+          72,
+          90,
+          36
+        ],
+        "stat": "mean",
+        "min": 60
+      },
+      {
+        "type": "region",
+        "at": 4666,
+        "rect": [
+          78,
+          0,
+          22,
+          26
+        ],
+        "stat": "max",
+        "max": 215
+      },
+      {
+        "type": "region",
+        "at": 5733,
+        "rect": [
+          182,
+          0,
+          22,
+          26
+        ],
+        "stat": "max",
+        "max": 215
+      },
+      {
+        "type": "region",
+        "at": 6733,
+        "rect": [
+          28,
+          32,
+          24,
+          10
+        ],
+        "stat": "max",
+        "max": 215
+      },
+      {
+        "type": "region_ratio",
+        "a": 7033,
+        "b": 7433,
+        "rect": [
+          0,
+          212,
+          240,
+          24
+        ],
+        "stat": "mean",
+        "min": 0.9
+      }
+    ]
+  }
+}

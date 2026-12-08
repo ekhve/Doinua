@@ -6,6 +6,7 @@
  * only; portable. The backend calls kit__synth_render from its audio interrupt; the note functions run in the main
  * loop and take the backend's lock around voice changes. factory/unit/test_synth_tracks.c checks the allocator. */
 #include "kit_internal.h"
+#define KIT_SINE_HERE                /* the one KIT_SINE in the image (D-202) */
 #include "kit_tables.h"         /* generated: KIT_SINE, KIT_NOTE_INC */
 
 #define ONE (1 << 30)           /* envelope full scale */

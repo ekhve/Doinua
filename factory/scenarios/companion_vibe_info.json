@@ -1,0 +1,96 @@
+{
+  "scenario": "With info the moon, the chord in the stars and a turned knob show",
+  "name": "companion (ST-107): the 1-bar song (CHORDS Am Dm9, DRUMS) plays; the Kursaal from CHORDS, WITH INFO: the moon over x 89 at beat 2.5 and over x 191 at beat 4.1; the chord's name in the ring of stars; K1 turned: a band in the water with its name and value, gone 2 s later",
+  "app": "companion",
+  "ms": 20466,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1160:SCL^,1200:SCL,1260:SCL^,1300:e2:-2,1400:HOME,1460:HOME^,1550:e2:-1,1700:REC,1760:REC^,1900:PLAY,1930:A3@100,1930:C4@100,1930:E4@100,1960:PLAY^,3153:A3^,3153:C4^,3153:E4^,3263:D4@100,3263:F4@100,3263:A4@100,3263:C5@100,3263:E5@100,4486:D4^,4486:F4^,4486:A4^,4486:C5^,4486:E5^,4496:REC,4541:REC^,4866:e1:+3,6733:REC,6793:REC^,7263:F3@100,7323:F3^,7929:G3@100,7989:G3^,8596:F3@100,8656:F3^,9263:G3@100,9323:G3^,9829:REC,9874:REC^,10099:e1:-3,10499:SCL,11199:SCL^,17866:e2:+1",
+  "checks": [
+    {
+      "type": "region",
+      "at": 13566,
+      "rect": [
+        78,
+        0,
+        22,
+        26
+      ],
+      "stat": "max",
+      "min": 235
+    },
+    {
+      "type": "region",
+      "at": 14633,
+      "rect": [
+        182,
+        0,
+        22,
+        26
+      ],
+      "stat": "max",
+      "min": 235
+    },
+    {
+      "type": "region_ratio",
+      "a": 14633,
+      "b": 13566,
+      "rect": [
+        78,
+        0,
+        42,
+        24
+      ],
+      "stat": "max",
+      "min": 1.15
+    },
+    {
+      "type": "region_ratio",
+      "a": 13566,
+      "b": 14633,
+      "rect": [
+        170,
+        0,
+        50,
+        24
+      ],
+      "stat": "max",
+      "min": 1.15
+    },
+    {
+      "type": "region",
+      "at": 15633,
+      "rect": [
+        28,
+        32,
+        24,
+        10
+      ],
+      "stat": "max",
+      "min": 200
+    },
+    {
+      "type": "region",
+      "at": 16966,
+      "rect": [
+        28,
+        32,
+        24,
+        10
+      ],
+      "stat": "max",
+      "min": 200
+    },
+    {
+      "type": "region_ratio",
+      "a": 20166,
+      "b": 18166,
+      "rect": [
+        0,
+        212,
+        240,
+        24
+      ],
+      "stat": "mean",
+      "max": 0.8
+    }
+  ]
+}

@@ -39,3 +39,7 @@ echo "== scenarios (host simulator and emulated firmware)"
 python3 "$ROOT/factory/run.py" --no-build
 echo "== cpu (every sound, 8 voices, cycle-modelled)"
 for a in $APPS; do python3 "$ROOT/factory/cpu.py" "$a"; done
+echo "== vibe frame rate (the Vibe scene, cycle-modelled, R-609)"
+for a in $APPS; do
+    if [ -f "$ROOT/apps/$a/vibe.c" ]; then python3 "$ROOT/factory/vibe_fps.py" "$a"; fi
+done

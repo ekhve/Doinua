@@ -1,0 +1,43 @@
+{
+  "scenario": "SCL held on MIX shows the Vibe scene and the mutes still work",
+  "name": "companion (ST-107): the 1-bar song (DRUMS) plays; on MIX SCL held 700 ms: the Kursaal; B3 tapped mutes DRUMS: silence",
+  "app": "companion",
+  "ms": 8766,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1160:SCL^,1200:SCL,1260:SCL^,1300:e2:-2,1400:HOME,1460:HOME^,1550:e2:-1,1600:e1:+3,1700:REC,1760:REC^,1900:PLAY,1930:F3@100,1960:PLAY^,1990:F3^,2596:G3@100,2656:G3^,3263:F3@100,3323:F3^,3930:G3@100,3990:G3^,4496:REC,4541:REC^,4766:GLO,4826:GLO^,5066:SCL,5766:SCL^,7266:B3@100,7326:B3^",
+  "checks": [
+    {
+      "type": "region",
+      "at": 5466,
+      "rect": [
+        100,
+        72,
+        90,
+        36
+      ],
+      "stat": "mean",
+      "max": 40
+    },
+    {
+      "type": "region",
+      "at": 6666,
+      "rect": [
+        100,
+        72,
+        90,
+        36
+      ],
+      "stat": "mean",
+      "min": 60
+    },
+    {
+      "type": "sound",
+      "from": 5899,
+      "to": 6049
+    },
+    {
+      "type": "silence",
+      "from": 7766.666666666666,
+      "to": 8666.666666666666
+    }
+  ]
+}

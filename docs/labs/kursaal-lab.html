@@ -1,0 +1,363 @@
+<title>Kursaal Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday, a design lab for one FM-1 screen
+   IDEA the María Cristina bridge at night: the page is the river bank, the FM-1 screen is the view
+   PICTURE the live 240x240 visualizer, drawn as the firmware would, beside the owner's sketch
+   COLOUR night blue ground, warm lamp amber, Kursaal cyan and violet as accents
+   TYPE Archivo 800 titles + Inter text
+   LAYOUT laptop: screen left, sketch and controls right; phone: title, screen, controls, sketch */
+:root{color-scheme:dark;--bg:#0a0f22;--bg2:#121a36;--line:#26305a;--ink:#eef0fa;--muted:#a6adc8;--amber:#ffb54a;--cyan:#4fd8ff;--violet:#9a7bff;--dev:#1b1d24;--btn:#2b2f3b}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,4.4vw,48px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:700 24px/1.15 Archivo,sans-serif;letter-spacing:-.01em;margin:0 0 10px}
+.lead{color:var(--muted);max-width:70ch;margin:0 0 18px}
+.first{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:28px;align-items:start}
+.dev{background:var(--dev);border:1px solid #333744;border-radius:18px;padding:18px}
+canvas#scr{display:block;width:100%;aspect-ratio:1;background:#000;border-radius:6px;image-rendering:pixelated}
+.now{font-size:14px;color:var(--muted);margin:10px 2px 12px;min-height:44px}
+.now b{color:var(--ink);font-weight:600}
+.knobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kn{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:#23262f;border-radius:10px;overflow:hidden}
+.kn button{height:44px;border:0;background:var(--btn);color:var(--ink);font:600 18px Inter,sans-serif;cursor:pointer}
+.kn button:hover{background:#3a3f4e}
+.kn div{text-align:center;line-height:1.15;padding:4px}
+.kn small{display:block;font-size:13px;color:var(--muted)}
+.kn span{font:700 15px Archivo,sans-serif}
+.side{display:grid;gap:18px}
+.sketch{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:16px;align-items:start}
+.sketch img{width:100%;border-radius:6px;display:block}
+.sketch p{margin:0;font-size:15px;color:var(--muted)}
+.sketch p b{color:var(--ink)}
+.grp h3{font:600 14px Inter,sans-serif;color:var(--muted);margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.tg{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.tg[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#1a1206}
+.tg:focus-visible,.kn button:focus-visible,.key:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.keys{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.key{height:64px;border-radius:0 0 8px 8px;border:0;background:#dfe3ee;color:#333;font:600 13px Inter,sans-serif;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;cursor:pointer;user-select:none;touch-action:manipulation}
+.key.on{background:var(--amber)}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.cols p,.cols li{color:var(--muted);font-size:15px}
+.cols ul{padding-left:18px;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td:first-child{font-weight:600;white-space:nowrap}
+.ask{background:var(--bg2);border-top:1px solid var(--line)}
+.ask ol{margin:0;padding-left:20px;max-width:80ch}
+.ask li{margin-bottom:8px}
+details summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:44px;display:flex;align-items:center}
+details .row{margin-top:6px}
+.knobs.one{grid-template-columns:minmax(0,1fr);max-width:320px}
+.cols ol li{color:var(--muted);font-size:15px}
+@media(max-width:900px){.first{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.sketch{grid-template-columns:minmax(0,1fr)}.knobs{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band"><div class="wrap">
+<h1>Kursaal lab</h1>
+<p class="lead">Vibe: you play, the Kursaal answers. Your sketch is the background and the music sets everything else: pick a song and listen, or play the keys. The light on the cube, the colours, the houses' windows, the lamps and the river all follow its feeling, and the cube's pattern changes as the song goes on.</p>
+<div class="first">
+ <div class="dev">
+  <canvas id="scr" width="240" height="240" aria-label="The visualizer: the Kursaal at night, lit by the music"></canvas>
+  <p class="now" id="now"></p>
+  <p class="hint">In Vibe the keys, knobs and ALGORITHM keep playing the sound as always; only the screen becomes the scene.</p>
+ </div>
+ <div class="side">
+  <div class="grp"><h3>Pick a song to hear it</h3><div class="row" id="songs"></div></div>
+  <div class="grp"><h3>Turn a knob (the melody's sound): its name and value show in the water</h3><div class="knobs" id="kk"></div></div>
+  <div class="grp"><h3>Mute tracks, as on MIX</h3><div class="row" id="mutes"></div></div>
+  <div class="grp"><h3>Try</h3><div id="opts" style="display:grid;gap:8px"></div></div>
+  <div class="grp"><h3>Play along (keys A S D F G H J K)</h3><div class="keys" id="keys"></div>
+   <p class="hint">With the song stopped, the keys alone set the feeling: a vibe mode for playing.</p></div>
+  <div class="sketch"><img src="kursaal-pulse-target.gif" alt="The owner's sketch: the Kursaal from the María Cristina bridge at night">
+   <p><b>Your sketch</b>, kept as it is (32 colours, about 18 KB of the 32 KB free). Only the cube, the windows, the lamps and the water change its pixels.</p></div>
+  <details class="grp"><summary>Lab only: hold one pattern, or change how much it reacts</summary><div class="row" id="hold"></div>
+   <div class="knobs one" style="margin-top:10px"><div class="kn"><button id="rdn" aria-label="React less">−</button><div><small>REACT</small><span id="rv">NORMAL</span></div><button id="rup" aria-label="React more">+</button></div></div></details>
+ </div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+ <div><h2>The feeling</h2><div class="scroll"><table>
+  <thead><tr><th>Feeling</th><th>The cube's patterns, in turn</th></tr></thead><tbody id="moods"></tbody></table></div>
+  <p>Energy comes from the tempo, how busy the parts are and the drums; brightness from major or minor. The pattern moves on every 8 bars and fades over two seconds.</p></div>
+ <div><h2>What reacts</h2><div class="scroll"><table><tbody>
+  <tr><td>Kick</td><td>Lamps 1, 3, 5 bloom; a low pulse at the cube's foot; the dots in the water flash</td></tr>
+  <tr><td>Snare</td><td>Lamps 2 and 4 bloom: the lamps alternate; the hi-hat makes them flicker. With no drums (or drums muted) the lamps follow any note</td></tr>
+  <tr><td>The loop</td><td>The moon crosses the sky once a loop, coming in from the left and leaving on the right; over four loops it waxes to full and wanes again; a bus crosses the bridge, behind the lamps, every 8 bars</td></tr>
+  <tr><td>Notes</td><td>A ring of 12 stars, one a note name: what you play lights, the chord is drawn between its notes, its name under it</td></tr>
+  <tr><td>Bass</td><td>The water swirls; RISE lifts its low bars</td></tr>
+  <tr><td>Chords</td><td>Colours warm or cool; windows switch; a shooting star</td></tr>
+  <tr><td>Melody</td><td>The ribbon moves on; sparks in the sky; a window and a rising light in the water</td></tr>
+  <tr><td>Live keys</td><td>A cyan sweep across the cube</td></tr></tbody></table></div></div>
+ <div><h2>On the FM-1</h2>
+  <p>The sound runs in the audio interrupt and keeps its share; the screen uses what is left. With a full song the picture gets fewer frames a second, the sound does not suffer. I would measure it on the emulator: per frame about 12,000 cube pixels, 15,000 water pixels and the windows; the sky never changes.</p>
+  <p>If it is too slow: water at half the frame rate, the cube in 2×2 blocks.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+ <div><h2>Where it lives: Vibe</h2><p>Your choice: a mode for just playing. The keys, the four knobs, ALGORITHM and the rest work as on the page you came from; the screen shows the scene instead of that page. No knob belongs to the scene: the pattern, the colours and the speed come from what you play and the song.</p>
+  <p>Later, maybe: listening over USB, wind-down, rest.</p></div>
+ <div><h2>Contrast</h2><p>A small screen needs bold light: the water and the cube go through a contrast curve (a 256-entry table, cheap on the FM-1), the sky is a little darker, the dots are bigger with a halo, and the lamps always glow.</p></div>
+ <div><h2>What to tell me</h2><ol>
+  <li>Does each song look like it feels? Try muting tracks.</li>
+  <li>The chord in the stars, with long chords (Neo-soul)?</li>
+  <li>The Track door: does SCOPE on the Kursaal work for one synth?</li>
+  <li>The moon: right now?</li></ol></div>
+</div></section>
+
+<script>
+{
+const cv=document.getElementById('scr'),X=cv.getContext('2d'),W=240;
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>v<a?a:v>b?b:v,mixc=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+function hash(x,y){let h=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295}
+// ---------- your sketch, and where its parts are (240x240)
+const FX0=80,FX1=207,SX1=240,WY=158,LAMPS=[[57,120],[100,122],[148,122],[191,124],[226,122]];
+const topF=x=>lerp(66,39,(x-FX0)/(FX1-FX0))+1,botF=x=>lerp(126,117,(x-FX0)/(FX1-FX0)),topS=x=>lerp(39,49,(x-FX1)/(SX1-FX1))+1;
+const house=(x,y,l)=>x>=220&&y>=79||x>=230&&y>=64||x>=200&&y>=100&&l<.36;
+const nearLamp=(x,y,r)=>LAMPS.some(([lx,ly])=>(x-lx)**2+(y-ly)**2<r||Math.abs(x-lx)<2&&y>ly);
+let SK=null,SKL,SM,SU,SV,SWM,SWN=0;
+{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=W;const g=c.getContext('2d');g.drawImage(im,0,0,W,W);
+ let d;try{d=g.getImageData(0,0,W,W).data}catch(e){return}
+ SKL=new Float32Array(W*W);SM=new Uint8Array(W*W);SU=new Float32Array(W*W);SV=new Float32Array(W*W);SWM=new Int16Array(W*W).fill(-1);
+ for(let y=0;y<W;y++)for(let x=0;x<W;x++){const i=y*W+x;SKL[i]=(d[i*4]*.3+d[i*4+1]*.55+d[i*4+2]*.15)/255;
+  const xl=lerp(79.5,75,cl((y-65)/61,0,1));if(x<Math.floor(xl)||y>130)continue;const side=x>=FX1,top=side?topS(x):topF(x),bot=side?117:botF(x);
+  if(y<top||y>=bot||house(x,y,SKL[i])||nearLamp(x,y,20))continue;
+  SM[i]=side?2:1;SU[i]=side?(x-FX1)/(SX1-FX1):cl((x-xl)/(FX1-xl),0,1);SV[i]=(y-top)/(bot-top)}
+ const isW=i=>{const x=i%W,y=i/W|0;return x>=198&&y>=60&&y<=150&&!SM[i]&&!nearLamp(x,y,70)&&SKL[i]>.5&&d[i*4]>d[i*4+2]+30};
+ for(let i=0;i<W*W;i++){if(SWM[i]>=0||!isW(i))continue;const id=SWN++,st=[i];SWM[i]=id;
+  while(st.length){const j=st.pop();for(const k of [j-1,j+1,j-W,j+W])if(k>=0&&k<W*W&&SWM[k]<0&&isW(k)){SWM[k]=id;st.push(k)}}}
+ for(let i=0;i<W*W;i++)if(SWM[i]>=40)SWM[i]=-1;SWN=Math.min(SWN,40);POST=[];for(const [lx,ly] of LAMPS)for(let y=ly+3;y<146;y++)for(let x=lx-2;x<=lx+2;x++){const i=y*W+x;if(SKL[i]<.3)POST.push([x,y,d[i*4],d[i*4+1],d[i*4+2]])}
+ SK=d};im.src='kursaal-bg-32.png'}
+let POST=[],busAt=-99;
+// ---------- state
+const WARM=[[255,200,80],[255,124,40],[170,90,230]],COOL=[[70,220,255],[50,110,255],[150,85,255]];
+let P=WARM.map(c=>c.slice());
+const env={kick:0,snare:0,bass:0,live:0},lampE=[0,0,0,0,0];
+let sweep={c:2,s:0},ribS=0,ribV=0,bars=new Array(10).fill(.1),sparks=[],streaks=[],cons=[],glints=[],trails=[];
+const stars=[];for(let i=0;i<16;i++)stars.push({x:rnd()*W|0,y:rnd()*60|0,p:rnd()*6});
+const dots=[];for(let i=0;i<95;i++)dots.push({x:rnd()*W,y:WY+8+rnd()*(W-WY-8),z:rnd(),ph:rnd()*6,e:0});
+const WS=[];for(let i=0;i<40;i++)WS.push({on:hash(i,1)<.7,lv:.8,e:0,tv:false});
+let modeA=5,modeB=5,fade=1,hold=0,react=1,rot=0,lastMood='',bpm=118,feel={E:.5,V:.3},tf=0,hist=[],chordV=0,lastMel=-9,beats=0,barIn=0;
+const MODES=['AUTO','BLOOM','WAVE','RIBBON','RISE','SOFT','SCOPE'];
+let door=0,info=2,loopM=0;const KK=[['CUTOFF',60],['RESO',20],['ATTACK',5],['RELEASE',30]];let kl={n:'',v:0,l:0};const tm={d:false,b:false,c:false,m:false},litN=new Float32Array(12),WV=new Float32Array(64);let voices=[];
+const MF_T={Calm:[6,1,5],Dreamy:[6,3,5],Happy:[6,3,1],Melancholic:[6,2,1],Joyful:[6,4,3],Intense:[6,4,2]};
+const NAMES=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const drumsOn=()=>playing&&G.k.length>0&&!tm.d;
+const MF={Calm:[1,5,3],Dreamy:[3,5,1],Happy:[3,1,2],Melancholic:[2,1,5],Joyful:[4,3,2],Intense:[4,2,3]};
+function mood(){const E=feel.E,V=feel.V;return E>.6?(V>=0?'Joyful':'Intense'):E>.35?(V>=0?'Happy':'Melancholic'):(V>=0?'Calm':'Dreamy')}
+// ---------- the songs
+const SONGS=[
+ {n:'Lullaby',bpm:72,minor:false,p:'cm',k:[],s:[],h:[],mel:2,wave:'triangle',att:.12},
+ {n:'Happy',bpm:118,minor:false,p:'kbcm',k:[0,8,10],s:[4,12],h:[0,2,4,6,8,10,12,14],mel:1,wave:'square',att:.01},
+ {n:'Melancholic',bpm:80,minor:true,p:'kbcm',k:[0,10],s:[8],h:[0,4,8,12],mel:1,wave:'triangle',att:.03},
+ {n:'Neo-soul',bpm:84,minor:true,p:'kbcm',k:[0,7,10],s:[4,12],h:[0,2,4,6,8,10,12,14],mel:1,wave:'triangle',att:.04,
+  key:{root:62,sc:[0,2,3,5,7,9,10],name:'D dorian'},ch:[{n:'Dm9',deg:0,min:true,notes:[50,53,57,60,64]},{n:'G13',deg:3,min:false,notes:[55,59,65,69,76]},{n:'Cmaj9',deg:6,min:false,notes:[48,52,55,59,62]},{n:'A7#9',deg:4,min:false,notes:[57,61,67,72]}]},
+ {n:'Dance (for the guided mode)',bpm:128,minor:true,p:'kbc',k:[0,4,8,12],s:[4,12],h:[2,6,10,14],mel:1,wave:'sawtooth',att:.01},
+ {n:'Dreamy',bpm:64,minor:true,p:'cm',k:[],s:[],h:[],mel:2,wave:'sine',att:.3}];
+let G=SONGS[1],song=1,playing=true,mute=true;
+const SCALE={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]},PROG={maj:[0,4,5,3],min:[0,5,2,6]};
+const MEL=[[0,4],[3,2],[6,0],[8,4],[10,5],[12,7],[14,4],[16,2],[19,4],[22,0],[24,2],[27,4],[30,1]];
+const deg2semi=(d,sc)=>Math.floor(d/7)*12+sc[((d%7)+7)%7];
+const keyInfo=()=>G.key?{...G.key,pr:[0,3,6,4]}:G.minor?{root:57,sc:SCALE.min,pr:PROG.min,name:'A minor'}:{root:60,sc:SCALE.maj,pr:PROG.maj,name:'C major'};
+let A=null,M=null,NB=null,step=0,bar=0,next=0,chord={deg:0,min:false,notes:[60,64,67]};
+function audio(){if(A)return;try{A=new (window.AudioContext||window.webkitAudioContext)();M=A.createGain();M.gain.value=.5;M.connect(A.destination);
+ NB=A.createBuffer(1,A.sampleRate*.5,A.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}catch(e){A=null}}
+const now=()=>A?A.currentTime:performance.now()/1000,hz=m=>440*Math.pow(2,(m-69)/12),on=()=>A&&!mute;
+function tone(type,f,t,dur,vol,cut,att){if(!on())return;const o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t);let n=o;
+ if(cut){const fl=A.createBiquadFilter();fl.frequency.value=cut;o.connect(fl);n=fl}n.connect(g);g.connect(M);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(att||.01));g.gain.exponentialRampToValueAtTime(.001,t+dur);o.start(t);o.stop(t+dur+.05)}
+function noise(t,dur,vol,type,f){if(!on())return;const s=A.createBufferSource(),fl=A.createBiquadFilter(),g=A.createGain();s.buffer=NB;fl.type=type;fl.frequency.value=f;
+ s.connect(fl);fl.connect(g);g.connect(M);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.start(t);s.stop(t+dur+.02)}
+function kickS(t){if(!on())return;const o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+ g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(M);o.start(t);o.stop(t+.35)}
+const Q=[],at=(t,f)=>Q.push({t,f});
+function sched(t){const k=keyInfo(),sd=60/bpm/4,s=step%16,p=G.p;
+ if(s===0){bar++;barIn++;const d=k.pr[bar%4],third=deg2semi(d+2,k.sc)-deg2semi(d,k.sc);
+  chord=G.ch?{...G.ch[bar%G.ch.length]}:{deg:d,min:third===3,notes:[0,2,4].map(i=>k.root+deg2semi(d+i,k.sc))};
+  if(bar%8===4)at(t,()=>busAt=now());
+  if(p.includes('c')&&!tm.c){chord.notes.forEach(n=>tone('triangle',hz(n),t,sd*16,.06,1800,G.att*4));const c=chord;at(t,()=>onChord(c))}
+  if(bar%(feel.E>.6?2:4)===0)at(t,onPhrase);if(bar%8===0)at(t,()=>rot++)}
+ if(p.includes('k')&&!tm.d&&G.k.includes(s)){kickS(t);at(t,onKick)}
+ if(!tm.d&&G.s.includes(s)){noise(t,.16,.32,'bandpass',1800);at(t,onSnare)}
+ if(!tm.d&&G.h.includes(s)){noise(t,.04,.07,'highpass',7000);at(t,onHat)}
+ if(p.includes('b')&&!tm.b&&[0,3,6,8,10,13].includes(s)){const n=36+chord.notes[0]%12+(s===10?12:0);tone('sawtooth',hz(n),t,.22,.2,420);at(t,()=>{env.bass=1;hist.push(now());bars[0]=bars[1]=bars[2]=Math.max(bars[2],.7)})}
+ if(p.includes('m')&&!tm.m){const ms=step%32;MEL.forEach(([st,dg],j)=>{if(st!==ms||j%G.mel)return;const n=k.root+12+deg2semi(chord.deg+dg,k.sc);tone(G.wave,hz(n),t,(G.mel>1?.9:.3)*(.4+KK[3][1]/50),.05,200+KK[0][1]*40,G.att+KK[2][1]/200);at(t,()=>{hist.push(now());onNote(n,false)})})}
+ step++}
+// ---------- events
+function nWin(){return SWN||1}
+function onKick(){env.kick=1;hist.push(now());beats++;[0,2,4].forEach(j=>lampE[j]=1);for(let i=0;i<10;i++)bars[i]=Math.max(bars[i],.35+hash(i,step)*.6);
+ if(feel.E>.6){WS[beats%nWin()].e=1}for(let i=0;i<5;i++)spawnGlint()}
+function onHat(){lampE.forEach((e,j)=>lampE[j]=Math.max(e,.2))}
+function onSnare(){env.snare=1;hist.push(now());[1,3].forEach(j=>lampE[j]=1);bars[4]=bars[5]=Math.max(bars[5],.8)}
+function onChord(c){chordV=chordV*.5+(c.min?-.5:.5);for(let i=0;i<WS.length;i++){WS[i].on=hash(i,bar)<(feel.V>=0?.78:.42);WS[i].tv=feel.V<0&&hash(i,bar+9)<.3}
+ if(!drumsOn())lampE.forEach((e,j)=>lampE[j]=Math.max(e,.5));if(G.p.includes('c')&&!tm.c)c.notes.forEach(n=>voices.push({f:hz(n),e:.6,d:.5}));streaks.push({x:20+hash(bar,1)*120,y:6+hash(bar,2)*24,l:1})}
+function onPhrase(){sweep={c:-.35,s:.85};const pts=[],x0=12+hash(bar,5)*50,y0=8+hash(bar,6)*18;for(let i=0;i<4;i++)pts.push([x0+i*9+hash(i,bar)*6,y0+hash(bar,i)*12]);cons.push({pts,l:1})}
+function onNote(n,live){lastMel=now();litN[n%12]=1;voices.push({f:hz(n),e:1,d:.25});if(!drumsOn())lampE[n%5]=Math.max(lampE[n%5],.9);ribV+=.55;bars[n%10]=1;sparks.push({x:8+((n*37)%60)+(n%2?130:0),y:6+((n*13)%26),l:1,c:live?[120,230,255]:[255,230,170]});
+ WS[(n*7)%nWin()].e=1;const x=10+((n*29)%220);trails.push({x,y:W-2,l:1,c:live?[140,235,255]:P[n%3].slice()});
+ for(const d of dots)if(Math.abs(d.x-x)<14)d.e=1;
+ if(live){env.live=1;hist.push(now());sweep={c:-.35,s:1.25}}}
+function spawnGlint(){for(let k=0;k<8;k++){const x=rnd()*W|0,y=WY+(rnd()*(W-WY)|0);if(SK&&SKL[y*W+x]>.42){glints.push({x,y,l:1});return}}}
+// ---------- the cube's patterns: [intensity, colour 0..1, or <=-1 for the cyan sweep]
+function fac(m,u,v,t){
+ if(m===1){let s=0,mm=0;for(let i=0;i<3;i++){const bx=.5+.45*Math.sin(t*.13*(i+1)+i*2.1),by=.5+.4*Math.sin(t*.17*(i+1.3)+i);
+   const f=Math.exp(-(((u-bx)*1.5)**2+(v-by)**2)/.09);s+=f;mm+=f*i/2}return [.2+.85*Math.min(s,1.2),s?mm/s:.5]}
+ if(m===2){const c=((t*.22)%1.6)-.3,d=u+.22*Math.sin(v*3.2+t*.8)-c,b=Math.exp(-(d*d)/.012);return [.16+b*1.1+.08*Math.sin(u*9+t),-1-b]}
+ if(m===3){let best=0,bi=0;for(let i=0;i<26;i++){const s=ribS-i*.07,d=1+Math.sin(s)**2,px=.5+.42*Math.cos(s)/d,py=.5+.8*Math.sin(s)*Math.cos(s)/d;
+   const e=Math.exp(-(((u-px)*2)**2+(v-py)**2)/.012)*(1-i/26);if(e>best){best=e;bi=i}}return [.14+best*1.15,bi/26]}
+ if(m===4){const i=Math.min(9,u*10|0),fr=u*10-i,h=bars[i];if(fr<.1||fr>.9)return [.07,i/9];const y=1-v;return y<h?[.5+.7*(y/h),i/9]:[.08,i/9]}
+ if(m===6){const i=Math.min(63,u*64|0),yv=.5-.36*WV[i],dd=v-yv;return [.1+1.35*Math.exp(-dd*dd/.0035)+(Math.abs(v-.5)<.012?.12:0),.25+.5*u]}
+ return [.22+.12*Math.sin(u*3+t*.35)+.1*Math.sin(v*4-t*.25+u*2),.5+.5*Math.sin(u*2+t*.1)]}
+function pal(m){if(m<=-1){const b=-1-m;return mixc(mixc(P[1],COOL[0],.6),[150,240,255],Math.min(1,b))}
+ return m<.5?mixc(P[0],P[1],m*2):mixc(P[1],P[2],(m-.5)*2)}
+function autoMode(){if(!playing&&now()-lastMel>3)return 5;const md=mood();if(md!==lastMood){lastMood=md;rot=0}const l=(door?MF_T:MF)[md];return l[rot%l.length]}
+// ---------- frame
+const SC=new Uint8Array(256),SW=new Uint8Array(256);for(let i=0;i<256;i++){const v=i/255,s=v*v*(3-2*v);SC[i]=Math.round(255*cl(lerp(v,s,.6)*1.05,0,1));const w=s*s*(3-2*s);SW[i]=Math.round(255*cl(lerp(v,w,.75)*1.15,0,1))}
+const GU=64,GV=40,cells=new Float32Array(GU*GV*3),side=new Float32Array(GV*3),avg=new Float32Array(W*3);
+let last=performance.now()/1000;
+function frame(){const t=performance.now()/1000,dt=Math.min(.05,t-last);last=t;
+ if(playing){if(next<now())next=now()+.02;while(next<now()+.08){sched(next);next+=60/bpm/4}}
+ const tn=now();for(let i=Q.length-1;i>=0;i--)if(Q[i].t<=tn){Q[i].f();Q.splice(i,1)}
+ hist=hist.filter(h=>tn-h<3);const dens=Math.min(1,hist.length/3/8);if(!G.p.includes('c')||!playing)chordV*=Math.pow(.5,dt);
+ const eT=playing?cl((bpm-60)/80*.4+dens*.45+(drumsOn()?.15:0)+env.live*.2,0,1):cl(dens*.9+env.live*.2,0,1);
+ const vT=cl(chordV*.4+(G.minor?-.55:.45),-1,1);
+ feel.E+=(eT-feel.E)*Math.min(1,dt/1.5);feel.V+=(vT-feel.V)*Math.min(1,dt/2);
+ tf+=dt*(.35+1.3*feel.E)*react;
+ for(const k in env)env[k]*=Math.pow(k==='live'?.1:.03,dt);
+ for(let j=0;j<5;j++)lampE[j]*=Math.pow(.12,dt);
+ for(let i=0;i<12;i++)litN[i]*=Math.pow(.25,dt);
+ for(const v of voices)v.e*=Math.pow(.02,dt*v.d*4);voices=voices.filter(v=>v.e>.02).slice(-8);
+ {let sum=0;for(const v of voices)sum+=v.e;for(let i=0;i<64;i++){const u=i/64;let y=0;for(const v of voices)y+=v.e*Math.sin(6.283*(1+Math.log2(v.f/55)*.9)*u-tf*3*(1+v.f/880));WV[i]=sum?y/Math.max(1,sum):.04*Math.sin(u*20+tf*4)}}
+ ribS+=dt*(.4+.9*feel.E+ribV)*react;ribV*=Math.pow(.1,dt);
+ for(let i=0;i<10;i++)bars[i]=Math.max(.08+.03*Math.sin(t*2+i),bars[i]-dt*.9);
+ const w=(feel.V+1)/2;for(let i=0;i<3;i++)P[i]=mixc(P[i],mixc(COOL[i],WARM[i],w),Math.min(1,dt*1.2));
+ sweep.c+=dt*1.1;
+ for(const q of WS){q.e*=Math.pow(.15,dt);q.lv+=((q.on?1:.12)-q.lv)*Math.min(1,dt*2)}
+ if(rnd()<dt*(3+25*feel.E)*react)spawnGlint();
+ const want=hold||autoMode();if(want!==modeB){modeA=modeB;modeB=want;fade=0}fade=Math.min(1,fade+dt/2);
+ if(SK)draw(t,dt);nowText();requestAnimationFrame(frame)}
+function draw(t,dt){
+ const R=react;
+ for(let gu=0;gu<GU;gu++){const u=(gu+.5)/GU;for(let gv=0;gv<GV;gv++){const v=(gv+.5)/GV;
+  let [I,m]=fac(modeB,u,v,tf);if(fade<1){const [I2,m2]=fac(modeA,u,v,tf);I=lerp(I2,I,fade);if(m>=0&&m2>=0)m=lerp(m2,m,fade)}
+  I+=env.kick*.35*v*v*R;I*=1+env.bass*.25*R;I=.28+I*.95;if(v>.31&&v<.35||v>.64&&v<.68)I*=.85;
+  const c=pal(m),k=I*1.3,sw=sweep.s*Math.exp(-((u+.2*Math.sin(v*3.2+t)-sweep.c)**2)/.01),o=(gu*GV+gv)*3;
+  cells[o]=cl(c[0]*k+sw*90,0,255);cells[o+1]=cl(c[1]*k+sw*210,0,255);cells[o+2]=cl(c[2]*k+sw*255,0,255)}}
+ for(let gv=0;gv<GV;gv++){let r=0,g=0,b=0;for(let gu=GU-6;gu<GU;gu++){const o=(gu*GV+gv)*3;r+=cells[o];g+=cells[o+1];b+=cells[o+2]}side[gv*3]=r/6*.55;side[gv*3+1]=g/6*.55;side[gv*3+2]=b/6*.55}
+ avg.fill(0);for(let x=FX0;x<SX1;x++){const gu=Math.min(GU-1,((x-FX0)/(FX1-FX0)*GU)|0);let r=0,g=0,b=0;for(let gv=0;gv<GV;gv++){const o=(gu*GV+gv)*3;r+=cells[o];g+=cells[o+1];b+=cells[o+2]}avg[x*3]=r/GV;avg[x*3+1]=g/GV;avg[x*3+2]=b/GV}
+ const img=X.createImageData(W,W),d=img.data,thr=.45-env.bass*.14-env.live*.1,amp=(.5+env.kick*1.2+env.bass*.8)*R;
+ for(let y=0;y<W;y++){const water=y>=WY,yy=y&~1,wob=water?Math.sin(yy*.45+tf*2)*amp:0,f=water?1-(y-WY)/(W-WY)*.4:0;
+  for(let x=0;x<W;x++){const o=(y*W+x)*4;
+   if(water){const sx=cl(Math.round(x+wob),0,W-1),i=y*W+sx,l=SKL[i];
+    const n=.5+.5*(Math.sin(sx*.23+yy*1.9+tf*1.4)*.6+Math.sin(sx*.05-yy*.7+tf*.6)*.4),st=n<thr?0:(n-thr)/(1-thr);
+    const a=.9+.6*st*(.5+env.bass+env.kick*.5),tn=Math.max(0,l-.28)*st*f*2;
+    let lr=0;for(let j=0;j<5;j++){const dd=Math.abs(sx-LAMPS[j][0]);if(dd<6)lr+=(1-dd/6)*(.35+lampE[j])*st*170*f}
+    d[o]=SW[cl(SK[i*4]*a+avg[sx*3]*tn+lr,0,255)|0];d[o+1]=SW[cl(SK[i*4+1]*a+avg[sx*3+1]*tn+lr*.7,0,255)|0];d[o+2]=SW[cl(SK[i*4+2]*a+avg[sx*3+2]*tn+lr*.3,0,255)|0];d[o+3]=255;continue}
+   const i=y*W+x,mk=SM[i];
+   if(mk){let c0,c1,c2;if(mk===1){const c=((Math.min(GU-1,SU[i]*GU|0))*GV+Math.min(GV-1,SV[i]*GV|0))*3;c0=cells[c];c1=cells[c+1];c2=cells[c+2]}
+    else{const c=Math.min(GV-1,SV[i]*GV|0)*3;c0=side[c];c1=side[c+1];c2=side[c+2]}
+    const l=.4+1.5*SKL[i],s=.85;
+    d[o]=SC[cl(SK[i*4]*(1-s)+c0*l*s,0,255)|0];d[o+1]=SC[cl(SK[i*4+1]*(1-s)+c1*l*s,0,255)|0];d[o+2]=SC[cl(SK[i*4+2]*(1-s)+c2*l*s,0,255)|0];d[o+3]=255;continue}
+   const wi=SWM[i];if(wi>=0){const q=WS[wi],a=q.lv+q.e*.9;
+    if(q.tv){const fl=.55+.45*Math.sin(t*13+wi*3)*Math.sin(t*7+wi);d[o]=SK[i*4]*.25;d[o+1]=SK[i*4+1]*.3+90*fl;d[o+2]=SK[i*4+2]*.3+190*fl}
+    else{d[o]=cl(SK[i*4]*a+q.e*50,0,255);d[o+1]=cl(SK[i*4+1]*a+q.e*35,0,255);d[o+2]=cl(SK[i*4+2]*a,0,255)}d[o+3]=255;continue}
+   const dk=y<130?.82:1;d[o]=SK[i*4]*dk;d[o+1]=SK[i*4+1]*dk;d[o+2]=SK[i*4+2]*dk;d[o+3]=255}}
+ X.putImageData(img,0,0);
+ // the sky
+ for(const s of stars){const a=.3+.4*Math.sin(t*1.7+s.p);X.fillStyle=`rgba(255,255,255,${a.toFixed(2)})`;X.fillRect(s.x,s.y,1,1)}
+ for(const c of cons){c.l-=dt/3;if(c.l<=0)continue;X.strokeStyle=`rgba(190,210,255,${(c.l*.6).toFixed(2)})`;X.beginPath();c.pts.forEach((p,i)=>i?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.stroke();
+  X.fillStyle=`rgba(255,255,255,${c.l.toFixed(2)})`;c.pts.forEach(p=>X.fillRect(p[0]|0,p[1]|0,1,1))}
+ for(const s of sparks){s.l-=dt/1.6;s.y-=dt*3;if(s.l<=0)continue;const c=s.c;X.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${s.l.toFixed(2)})`;X.fillRect(s.x|0,s.y|0,1,1);
+  X.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${(s.l*.4).toFixed(2)})`;X.fillRect((s.x|0)-1,s.y|0,3,1);X.fillRect(s.x|0,(s.y|0)-1,1,3)}
+ for(const s of streaks){s.l-=dt/.8;s.x+=dt*60;s.y+=dt*20;if(s.l<=0)continue;X.strokeStyle=`rgba(230,235,255,${(s.l*.8).toFixed(2)})`;X.beginPath();X.moveTo(s.x,s.y);X.lineTo(s.x-8,s.y-3);X.stroke()}
+ infoLayer(t,dt);
+ // the water: glowing dots drifting under the reflections
+ const sp=(.3+1.5*feel.E)*R;
+ for(const p of dots){p.x+=(Math.sin(p.y*.06+tf*.7+p.ph)*6+4*p.z+env.bass*Math.cos(tf*3+p.ph)*14)*dt*sp;p.y-=(1.5+5*p.z)*dt*sp*.5;p.e*=Math.pow(.2,dt);
+  if(p.y<WY+6){p.y=W-1;p.x=rnd()*W}if(p.x<0)p.x+=W;if(p.x>=W)p.x-=W;
+  const c=P[(p.ph*10|0)%3],a=Math.min(1,.5+.5*p.z+env.kick*.5*R+p.e);X.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a.toFixed(2)})`;
+  const s=p.z>.35?2:1;X.fillRect(p.x|0,p.y|0,s,s);if(p.e>.3||p.z>.85){X.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(.25+p.e*.35).toFixed(2)})`;X.fillRect((p.x|0)-1,(p.y|0)-1,s+2,s+2)}}
+ for(const r of trails){r.l-=dt/2.2;r.y-=dt*45*sp;if(r.l<=0||r.y<WY+4){r.l=0;continue}const c=r.c;X.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${r.l.toFixed(2)})`;X.fillRect(r.x-1,(r.y|0)-1,4,4);X.fillStyle='rgba(255,255,255,'+r.l.toFixed(2)+')';X.fillRect(r.x,r.y|0,2,2);X.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${r.l.toFixed(2)})`;
+  X.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(r.l*.35).toFixed(2)})`;X.fillRect(r.x,(r.y|0)+2,2,4)}
+ if(info&&kl.l>0){kl.l=Math.max(0,kl.l-dt/1.6);const a=Math.min(1,kl.l*2.5),y=212;X.globalAlpha=a;X.fillStyle='rgba(4,8,28,.72)';X.fillRect(0,y,W,24);
+  X.font='800 13px Archivo,Inter,sans-serif';X.fillStyle='#fff';X.fillText(kl.n,10,y+16);X.textAlign='right';X.fillText(String(kl.v),W-10,y+16);X.textAlign='left';
+  const bx=92,bw=W-140;X.fillStyle='rgba(255,255,255,.22)';X.fillRect(bx,y+10,bw,4);X.fillStyle=`rgb(${P[0][0]|0},${P[0][1]|0},${P[0][2]|0})`;X.fillRect(bx,y+10,bw*kl.v/100,4);X.globalAlpha=1}
+ for(const g of glints){g.l-=dt/.4;if(g.l<=0)continue;X.fillStyle=`rgba(255,255,255,${g.l.toFixed(2)})`;X.fillRect(g.x,g.y,1,1);if(g.l>.4){X.fillStyle=`rgba(255,255,255,${(g.l*.6).toFixed(2)})`;X.fillRect(g.x-1,g.y,3,1);X.fillRect(g.x,g.y-1,1,3)}}
+ // the lamps: always clear, blooming on kick (1, 3, 5) and snare (2, 4)
+ X.globalCompositeOperation='lighter';
+ LAMPS.forEach(([x,y],j)=>{const e=lampE[j]*Math.min(1.3,R),r=6+e*12,gr=X.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(255,180,80,${Math.min(1,.3+.7*e).toFixed(2)})`);gr.addColorStop(1,'rgba(255,140,40,0)');
+  X.fillStyle=gr;X.fillRect(x-r,y-r,2*r,2*r);X.fillStyle=`rgba(255,248,220,${Math.min(1,.55+.45*e).toFixed(2)})`;X.fillRect(x-1,y-1,3,3)});
+ X.globalCompositeOperation='source-over';
+ sparks=sparks.filter(s=>s.l>0);streaks=streaks.filter(s=>s.l>0);cons=cons.filter(c=>c.l>0);glints=glints.filter(g=>g.l>0);trails=trails.filter(r=>r.l>0)}
+// ---------- what the scene tells: the loop, the notes
+function infoLayer(t,dt){if(!info)return;
+ const p=playing?(step%64)/64:(tf*.05)%1;
+ const bus=q=>{const x=-40+q*(W+80),y=127-(env.kick>.6?1:0),xi=x|0;
+  X.fillStyle='#0f2148';X.fillRect(xi,y,36,13);X.fillStyle='#3a4560';X.fillRect(xi,y,36,2);X.fillStyle='#091530';X.fillRect(xi,y+10,36,3);
+  for(let k=0;k<7;k++){X.fillStyle=`rgba(200,${150+(k*13)%30},90,.75)`;X.fillRect(xi+2+k*4,y+3,3,4)}
+  X.fillStyle='#3d5878';X.fillRect(xi+31,y+3,5,6);X.fillStyle='#0b0d14';X.fillRect(xi+5,y+13,5,2);X.fillRect(xi+25,y+13,5,2);
+  X.globalCompositeOperation='lighter';const g=X.createLinearGradient(x+36,0,x+64,0);g.addColorStop(0,'rgba(255,240,180,.45)');g.addColorStop(1,'rgba(255,240,180,0)');X.fillStyle=g;X.fillRect(xi+36,y+7,28,5);
+  X.fillStyle='rgba(255,90,60,.95)';X.fillRect(xi,y+7,1,3);X.globalCompositeOperation='source-over';
+  for(const [px,py,r,g2,b] of POST)if(px>=xi-1&&px<=xi+64&&py>=y&&py<=y+15){X.fillStyle=`rgb(${r},${g2},${b})`;X.fillRect(px,py,1,1)}};
+ const moon=q=>{const x=-10+q*260,y=11-Math.sin(Math.PI*q)*5,lp=playing?Math.floor(step/64):Math.floor(tf*.05),f=((lp%4)+q)/4,ph=Math.PI*(.35+1.3*f),lit=(1-Math.cos(ph))/2,R6=6;
+  if(lit>.02){const g=X.createRadialGradient(x,y,0,x,y,22);g.addColorStop(0,`rgba(255,248,215,${(.7*lit).toFixed(2)})`);g.addColorStop(.35,`rgba(255,248,215,${(.22*lit).toFixed(2)})`);g.addColorStop(1,'rgba(255,248,215,0)');X.fillStyle=g;X.fillRect(x-22,y-22,44,44)}
+  for(let dy=-R6;dy<=R6;dy++){const ny=dy/R6,w=Math.sqrt(Math.max(0,1-ny*ny));for(let dx=-R6;dx<=R6;dx++){const nx=dx/R6;if(nx*nx+ny*ny>1)continue;
+   const on=ph<Math.PI?nx>w*Math.cos(ph):nx<w*Math.cos(ph-Math.PI);X.fillStyle=on?((dx===-2&&dy===-2||dx===2&&dy===1)?'#cdc8af':'#fffbe8'):'rgba(150,160,200,.13)';X.fillRect((x|0)+dx,(y|0)+dy,1,1)}}
+  if(rnd()<dt*8*lit)glints.push({x:(x|0)+((rnd()*7)|0)-3,y:WY+8+((rnd()*60)|0),l:1})};
+ if(loopM<=1)moon(p);
+ if(loopM!==1){const q=(now()-busAt)/(8*60/bpm);if(q>=0&&q<1)bus(q)}
+ if(loopM===2){const x=-10+p*(W+20),y=222+Math.sin(tf*2)*3,c=P[0];X.globalCompositeOperation='lighter';X.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},.35)`;X.fillRect((x|0)-4,(y|0)-3,13,7);
+  X.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},.95)`;X.fillRect(x|0,(y|0)-1,6,3);X.fillRect((x|0)-2,(y|0)-2,2,1);X.fillRect((x|0)-2,(y|0)+1,2,1);
+  X.fillStyle='#fff';X.fillRect((x|0)+4,(y|0)-1,1,1);X.globalCompositeOperation='source-over';if(rnd()<dt*3)glints.push({x:(x|0)+6,y:(y|0)-4,l:.8})}
+ if(info<2)return;
+ const cx=40,cy=42,r=32,pos=i=>{const a=-Math.PI/2+i*Math.PI/6;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r]};
+ const cp=playing&&G.p.includes('c')&&!tm.c?[...new Set(chord.notes.map(n=>n%12))].sort((a,b)=>a-b):[];
+ if(cp.length){const c=P[0];X.strokeStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},.38)`;X.beginPath();cp.forEach((i,k)=>{const [x,y]=pos(i);k?X.lineTo(x,y):X.moveTo(x,y)});X.closePath();X.stroke()}
+ if(!cp.length&&Math.max(...litN)<.3)return;
+ for(let i=0;i<12;i++){const [x,y]=pos(i),a=Math.min(1,.22+litN[i]+(cp.includes(i)?.35:0));X.fillStyle=`rgba(255,255,255,${a.toFixed(2)})`;X.fillRect((x|0)-1,(y|0)-1,2,2);
+  if(a>.6){const c=litN[i]>.3?[140,235,255]:P[0];X.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${(a*.7).toFixed(2)})`;X.fillRect((x|0)-2,(y|0)-1,4,2);X.fillRect((x|0)-1,(y|0)-2,2,4)}}
+ if(cp.length){const nm=chord.n||NAMES[chord.notes[0]%12]+(chord.min?'m':'');X.font=`800 ${nm.length>4?14:17}px Archivo,Inter,sans-serif`;X.textAlign='center';X.lineWidth=3;X.strokeStyle='rgba(5,8,25,.85)';X.strokeText(nm,cx,cy+6);X.fillStyle='#fff';X.fillText(nm,cx,cy+6);X.textAlign='left';X.lineWidth=1}}
+// ---------- page
+const $=id=>document.getElementById(id);
+$('songs').innerHTML=SONGS.map((g,i)=>`<button class="tg" data-s="${i}" aria-pressed="false">${g.n}</button>`).join('')+'<button class="tg" data-s="-1" aria-pressed="false">Stop</button><button class="tg" id="mute" aria-pressed="false">Mute</button>';
+function marks(){[...$('songs').querySelectorAll('[data-s]')].forEach(c=>c.setAttribute('aria-pressed',+c.dataset.s===(playing?song:-1)&&!mute||(!playing&&c.dataset.s==='-1')));$('mute').setAttribute('aria-pressed',mute)}
+$('songs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='mute'){mute=!mute;marks();return}
+ const i=+b.dataset.s;audio();if(A&&A.state==='suspended')A.resume();Q.length=0;next=now()+.06;
+ if(i<0){playing=false}else{song=i;G=SONGS[i];bpm=G.bpm;playing=true;mute=false;step=0;bar=0}marks()});
+$('kk').innerHTML=KK.map(([n,v],i)=>`<div class="kn"><button data-q="${i}" data-d="-8" aria-label="${n} down">−</button><div><small>K${i+1}</small><span>${n}</span></div><button data-q="${i}" data-d="8" aria-label="${n} up">+</button></div>`).join('');
+$('kk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=KK[+b.dataset.q];k[1]=cl(k[1]+(+b.dataset.d),0,100);kl={n:k[0],v:k[1],l:1}});
+const MU=[['d','Drums'],['b','Bass'],['c','Chords'],['m','Melody']];
+$('mutes').innerHTML=MU.map(([k,n])=>`<button class="tg" data-m="${k}" aria-pressed="false">${n}</button>`).join('');
+$('mutes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.m;tm[k]=!tm[k];b.setAttribute('aria-pressed',tm[k]);b.textContent=MU.find(m=>m[0]===k)[1]+(tm[k]?' muted':'')});
+const OPT=[['Door',['MIX: the song, mute and solo','Track: one synth, you play'],v=>door=v,()=>door],['INFO',['Off','Some: the loop','All: the loop and the chord'],v=>info=v,()=>info],['The loop',['The moon, a bus every 8 bars','The moon alone','A fish, a bus every 8 bars'],v=>loopM=v,()=>loopM]];
+$('opts').innerHTML=OPT.map(([h,vs],i)=>`<div class="row" data-o="${i}" role="group" aria-label="${h}">${vs.map((v,j)=>`<button class="tg" data-v="${j}">${v}</button>`).join('')}</div>`).join('');
+const optMarks=()=>[...$('opts').children].forEach((r,i)=>[...r.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===OPT[i][3]())));
+$('opts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;OPT[+b.parentNode.dataset.o][2](+b.dataset.v);optMarks()});optMarks();
+const RS=['SOFT','NORMAL','STRONG'],RV=[.6,1,1.5];let ri=1;
+const setR=d=>{ri=cl(ri+d,0,2);react=RV[ri];$('rv').textContent=RS[ri]};$('rdn').onclick=()=>setR(-1);$('rup').onclick=()=>setR(1);
+$('hold').innerHTML=MODES.map((m,i)=>`<button class="tg" data-h="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
+$('hold').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hold=+b.dataset.h;[...$('hold').children].forEach((c,i)=>c.setAttribute('aria-pressed',i===hold))});
+$('moods').innerHTML=Object.entries(MF).map(([m,l])=>`<tr><td>${m}</td><td>${l.map(i=>MODES[i]).join(' → ')}</td></tr>`).join('');
+const KEYS='ASDFGHJK';
+$('keys').innerHTML=[...KEYS].map((c,i)=>`<button class="key" data-i="${i}" aria-label="Note ${i+1}">${c}</button>`).join('');
+function live(i){const k=keyInfo(),n=k.root+12+deg2semi(i,k.sc);audio();if(A&&A.state==='suspended')A.resume();if(mute&&!playing)mute=false;tone(G.wave,hz(n),now(),.5*(.4+KK[3][1]/50),.08,200+KK[0][1]*40,G.att+KK[2][1]/200);onNote(n,true);
+ const el=$('keys').children[i];el.classList.add('on');setTimeout(()=>el.classList.remove('on'),160)}
+$('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('.key');if(b){e.preventDefault();live(+b.dataset.i)}});
+document.addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const i=KEYS.indexOf(e.key.toUpperCase());if(i>=0)live(i)});
+let lastNow='';
+function nowText(){const k=keyInfo(),l=MF[mood()],nb=8-(barIn%8);
+ const s=`${playing?`<b>${G.n}</b>${mute?' (muted: pick it to hear it)':''}, ${bpm} BPM, ${k.name}`:'<b>Stopped</b>: play the keys'} · feeling <b>${mood()}</b> (energy ${Math.round(feel.E*100)} %, ${feel.V>=0?'bright':'dark'}) → <b>${MODES[modeB]}</b>${hold?' (held)':''} · ${door?'Track':'MIX'} door`;
+ if(s!==lastNow){$('now').innerHTML=s;lastNow=s}}
+marks();requestAnimationFrame(frame);
+}
+</script>
