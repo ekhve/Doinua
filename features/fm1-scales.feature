@@ -1638,6 +1638,12 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K1 is turned up and K2 is turned
     Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
 
+  @D-210 @auto
+  Scenario: A key keeps its role name until a slice is put on it, then it is named SLICE
+    Given a drums track on MY KIT 2, its keys named by their role (KICK, HAT ...)
+    When a slice is put on F4 and F4 is played
+    Then the screen names F4 SLICE
+
   @D-205 @auto
   Scenario: A MY KIT key's change is kept at once, and a kit change asks first on a track with notes
     Given a drums track on MY KIT 1

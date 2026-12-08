@@ -157,10 +157,13 @@ static int dr_custom(int t)                     /* a key plays another sound tha
     return 0;
 }
 static int dr_src_kit(int t, int p) { return dr_pads[t][p].kit < 0 ? dr_kit(t) : dr_pads[t][p].kit; }
-static const char *dr_name(int t, int p) { return kit_drum_name(dr_src_kit(t, p), dr_pads[t][p].src); }
+static const char *dr_name(int t, int p)        /* a key a slice was put on is named SLICE (#118, the owner 2026-12-08) */
+{
+    return dr_is_sample(&dr_pads[t][p]) ? "SLICE" : kit_drum_name(dr_src_kit(t, p), dr_pads[t][p].src);
+}
 /* the drum map v2 (D-121, R-364): F3..E4 hold the 12 sounds AUTO and IDEAS play; their keys are named by their role */
 static const char *const DR_ROLE[12] = { "KICK", "HAT", "SNARE", "OPEN HAT", "CLAP", "SHAKER", "RIM", "TOM 1", "GHOST", "TOM 2", "PERC", "TOM 3" };
-static const char *dr_title(int t, int p) { return p >= 0 && p < 12 ? DR_ROLE[p] : dr_name(t, p); }
+static const char *dr_title(int t, int p) { return p >= 0 && p < 12 && !dr_is_sample(&dr_pads[t][p]) ? DR_ROLE[p] : dr_name(t, p); }   /* its role until a slice is put on it */
 static const char *dr_kit_title(int t)
 {
     static const char *const MY[DR_NMY] = { "MY KIT 1", "MY KIT 2" };
