@@ -301,6 +301,22 @@ static void ev_chord_label(int d, char *out)    /* degree d's chord, short: "Fm"
     else if (t3 == 3 && t5 == 6) cat(q, "dim");
     else if (t3 == 3) cat(q, "m");
 }
+/* #120: a scale's name short enough for its dial: "pentatonic" as "pent.", "dominant" as "dom." (Minor pent.) */
+static void ev_scale_short(char *out, const char *n)
+{
+    static const char *const LONG[2] = { "pentatonic", "dominant" }, *const SHORT[2] = { "pent.", "dom." };
+    int k, m;
+    while (*out) out++;
+    while (*n) {
+        for (k = 0; k < 2; k++) {
+            for (m = 0; LONG[k][m] && n[m] == LONG[k][m]; m++) ;
+            if (!LONG[k][m]) break;
+        }
+        if (k < 2) { const char *s = SHORT[k]; while (*s) *out++ = *s++; n += m; }
+        else *out++ = *n++;
+    }
+    *out = 0;
+}
 static void draw_env(void)
 {
     static const char *const LB[2][4] = { { "MODE", "KEY", "SCALE", "SOUNDS" }, { "CHORD", "PROGRESS.", "VOICING", "SCALE" } };
@@ -368,7 +384,7 @@ static void draw_env(void)
         if (ev_mode == EV_LEVELS) { cat(val[1], ev_tune ? "tune" : "velocity"); pct[1] = ev_tune * 100; on[2] = 0; }
         else {
             cat(val[1], kit_note_name(pads[track].tonic + 60, KIT_NAMES_LETTERS)); pct[1] = pads[track].tonic * 100 / 11;
-            cat(val[2], KIT_SCALES[ev_scale].name); pct[2] = ev_scale * 100 / (KIT_NSCALES - 1);
+            ev_scale_short(val[2], KIT_SCALES[ev_scale].name); pct[2] = ev_scale * 100 / (KIT_NSCALES - 1);
         }
         q = cat_int(cat(val[3], kit_note_name(ev_rootnote(), KIT_NAMES_LETTERS)), kit_octave(ev_rootnote()));
         pct[3] = ev_rootnote() * 100 / 127;

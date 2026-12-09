@@ -1,0 +1,24 @@
+{
+  "scenario": "A key keeps its role name until a slice is put on it, then it is named SLICE",
+  "name": "companion (#118, R-623, D-210): a slice put on F4 of MY KIT 2; HOME: DRUMS; F4 played: the screen names F4 SLICE",
+  "app": "companion",
+  "ms": 11800,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,10500:HOME,10550:HOME^,11200:F4@100,11400:F4^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 11205,
+      "to": 11265
+    },
+    {
+      "type": "screen",
+      "at": 11600
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "scenario": "A full MY KIT asks to be cleared, and once cleared takes slices again",
+  "name": "companion (#129): a 2-bar take put whole on F4 of MY KIT 1 (5.3 s of 7.06 s); put again on G4: full, it asks to clear MY KIT 1; PLAY: cleared; G4 twice: stored; HOME: on DRUMS F4 is its kit sound again (named by it, not SLICE), G4 the slice, still sounding 180 ms in",
+  "app": "companion",
+  "ms": 14600,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,8000:REC,8050:REC^,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,9500:G4@100,9600:G4^,10000:G4@100,10100:G4^,10600:PLAY,10650:PLAY^,11400:G4@100,11500:G4^,12000:G4@100,12100:G4^,12600:HOME,12650:HOME^,13200:F4@100,13300:F4^,13800:G4@100,13900:G4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 9300
+    },
+    {
+      "type": "screen",
+      "at": 10400
+    },
+    {
+      "type": "screen",
+      "at": 11000
+    },
+    {
+      "type": "screen",
+      "at": 12400
+    },
+    {
+      "type": "sound",
+      "from": 13205,
+      "to": 13265
+    },
+    {
+      "type": "screen",
+      "at": 13500
+    },
+    {
+      "type": "sound",
+      "from": 13985,
+      "to": 14045,
+      "rms": 200
+    },
+    {
+      "type": "screen",
+      "at": 14300
+    }
+  ]
+}

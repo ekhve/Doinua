@@ -1,9 +1,9 @@
 {
   "scenario": "EDIT builds the kit from every sound, grouped by kit",
-  "name": "companion, DRUMS EDIT (ST-96): EDIT opens KIT on the snare (G3); PRESETS gives it the next sound (snare2, settings back to the defaults); K3 the same key's sound in the next kit (808); EDIT again: SOUND, TRIM, PAD FX in turn; HOME back to PLAY",
+  "name": "companion, DRUMS EDIT (ST-96, #121 R-634, R-636): EDIT opens KIT on the snare (G3); PRESETS opens the drum sound list as the sound browser and gives it the next sound (snare2, settings back to the defaults); K1 GROUP: the next kit (808); EDIT again: SOUND, TRIM, PAD FX in turn; HOME back to PLAY",
   "app": "companion",
   "ms": 4600,
-  "keys": "900:e1:+3,1000:G3@100,1100:G3^,1300:EDIT,1350:EDIT^,1600:e6:+1,1900:e4:+1,2300:EDIT,2350:EDIT^,2700:EDIT,2750:EDIT^,3100:EDIT,3150:EDIT^,3500:HOME,3550:HOME^",
+  "keys": "900:e1:+3,1000:G3@100,1100:G3^,1300:EDIT,1350:EDIT^,1600:e6:+1,1900:e2:+1,2300:EDIT,2350:EDIT^,2700:EDIT,2750:EDIT^,3100:EDIT,3150:EDIT^,3500:HOME,3550:HOME^",
   "checks": [
     {
       "type": "sound",

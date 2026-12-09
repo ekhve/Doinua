@@ -1,6 +1,6 @@
 {
   "scenario": "A slice goes on a key of MY KIT 1 or 2 with two presses",
-  "name": "companion, put (ST-99, R-418..R-423): a take chopped in 4; CHOP, REC: put mode; K1 to MY KIT 2; F4 pressed: nothing sounds, the screen says F4, press again; F4 again: stored; SELECT: slice 2 plays; G4 twice: stored there; the SAMPLE kit unchanged; HOME: DRUMS on MY KIT 2 (#98), F4 plays the slice; after power-off it still does",
+  "name": "companion, put (ST-99, R-418..R-423): a take chopped in 4; CHOP, REC: put mode; K1 to MY KIT 2; F4 pressed: it plays what MY KIT 2 has there now (R-420, D-214), the screen says F4, press again; F4 again: stored; SELECT: slice 2 plays; G4 twice: stored there; the SAMPLE kit unchanged; HOME: DRUMS on MY KIT 2 (#98), F4 plays the slice; after power-off it still does",
   "app": "companion",
   "ms": 13000,
   "input": {
@@ -16,9 +16,9 @@
       "at": 8300
     },
     {
-      "type": "silence",
-      "from": 8420,
-      "to": 8800
+      "type": "sound",
+      "from": 8405,
+      "to": 8600
     },
     {
       "type": "screen",

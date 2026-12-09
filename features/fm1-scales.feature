@@ -1565,26 +1565,37 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
     Then the top of the page shows GRID 1/16 and FEEL MPC 66
 
-  @D-124 @ST-96 @UC-14 @approved:owner @auto
+  @D-124 @ST-96 @UC-14 @approved:owner @auto @D-215
   Scenario: EDIT builds the kit from every sound, grouped by kit
     Given MY KIT 2, F4 played last, EDIT tapped
     Then the KIT page shows
     When PRESETS turns
-    Then F4 plays the next sound of the list, and its settings are the defaults
-    When K3 turns
-    Then F4 plays the first sound of the next kit in the list
+    Then the drum sound list opens over the page as the sound browser, and F4 plays the next sound of the list, its settings the defaults
+    When K1 turns
+    Then F4 plays a sound of the next kit in the list
     When EDIT is tapped three times
     Then SOUND, TRIM and PAD FX show in turn
 
-  @D-124 @ST-96 @UC-21 @approved:owner @auto
-  Scenario: SOUND shapes a key with tune, attack, hold and decay, and mute groups
-    Given EDIT SOUND on the snare
-    When K3 HOLD and K4 DECAY turn down
-    Then the snare is shorter, and no sound plays while the knobs turn
-    When SELECT sets the open hat and the hat to group A, and the open hat then the hat are played
-    Then the hat stops the open hat within 10 ms
-    When HOLD is set to key on a sung note and its key is held for 2 s
-    Then it sounds for 2 s and then fades over its DECAY
+  @D-124 @D-215 @ST-96 @UC-21 @approved:owner @auto
+  Scenario: TRIM fades a key with ATTACK and DECAY, and SOUND plays it ONE SHOT or NOTE ON
+    Given EDIT TRIM on the snare, a kit sound
+    Then START and END show as not used
+    When K4 DECAY turns down
+    Then the snare is shorter, and no sound plays while the knob turns
+    When the crash plays ONE SHOT with DECAY FULL
+    Then it rings on
+    When K4 PLAY on SOUND is NOTE ON and SELECT sets MUTE GROUP A, and the crash is held for 500 ms
+    Then it sounds while held and is silent soon after it is let go
+
+  @D-215 @ST-96 @UC-21 @approved:owner @auto
+  Scenario: A held key's PRESETS opens the drum sound list, as the sound browser
+    Given DRUMS PLAY and the snare held
+    When PRESETS turns
+    Then the drum sound list opens over the page, the kits as groups, and the snare plays the next sound of its kit
+    When K1 turns
+    Then it plays a sound of the next kit
+    When nothing turns for 2 s
+    Then the list closes, and HOME closes it at once
 
   @ST-96 @UC-13 @D-127 @approved:owner @auto
   Scenario: GRID places notes as they are recorded, and FEEL moves them afterwards
@@ -1638,6 +1649,28 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K1 is turned up and K2 is turned
     Then the IN LEVEL card over K1 shows the new level and the START card over K2 changes from "on sound" to "at once"
 
+  @D-212 @auto
+  Scenario: A slice taken off a MY KIT key gives its space back when the kit needs it
+    Given four slices on F4, F#4, G4 and G#4 of MY KIT 1, 5.3 s of its 7.06 s
+    When F4, F#4 and G#4 are each held while PRESETS turns
+    Then they play kit sounds
+    When the four slices are put again from A4
+    Then they are stored without a question, and G4 plays its slice as before
+
+  @D-211 @auto
+  Scenario: A full MY KIT asks to be cleared, and once cleared takes slices again
+    Given a 5.3 s take put whole on F4 of MY KIT 1 (7.06 s)
+    When it is put on G4 too
+    Then the screen says MY KIT 1 is full and asks "Clear its samples?" (PLAY: yes, HOME: no)
+    When PLAY is pressed
+    Then MY KIT 1 is clear, F4 plays its kit sound again, and the take can be put on G4
+
+  @D-210 @auto
+  Scenario: A key keeps its role name until a slice is put on it, then it is named SLICE
+    Given a drums track on MY KIT 2, its keys named by their role (KICK, HAT ...)
+    When a slice is put on F4 and F4 is played
+    Then the screen names F4 SLICE
+
   @D-205 @auto
   Scenario: A MY KIT key's change is kept at once, and a kit change asks first on a track with notes
     Given a drums track on MY KIT 1
@@ -1683,16 +1716,25 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then it is joined to the slice before it
     And SELECT chooses the next slice and plays it
 
-  @ST-99 @UC-21 @D-132 @D-133 @approved:owner @auto
+  @ST-99 @UC-21 @D-132 @D-133 @D-214 @approved:owner @auto
   Scenario: A slice goes on a key of MY KIT 1 or 2 with two presses
     Given CHOP with one slice, K1 on MY KIT 2
     When REC is tapped and F3 is pressed
-    Then nothing sounds and the screen says F3 · KICK: press again to store
+    Then F3 of MY KIT 2 sounds as it is now and the screen says F3 · KICK: press again to store
     When F3 is pressed again
     Then F3 of MY KIT 2 plays the slice and the screen says Stored on F3; the SAMPLE kit is unchanged
     When K4 PUT is on each and F4 is pressed twice
     Then each slice is on MY KIT 2's keys from F4 up
     And a kit past 7 s stays as it was and says it is full
+
+  @ST-99 @UC-21 @D-214 @approved:owner @auto
+  Scenario: PUT marks your slices and plays the key you select
+    Given CHOP's put mode on MY KIT 2, with a slice put on F4
+    Then F4 has a dot and the keys without a slice have none
+    When F3 is pressed
+    Then F3 plays the kit sound it has now, and nothing is stored
+    When F4 is pressed
+    Then F4 plays its slice, and the screen says press F4 again to store
 
   @ST-99 @UC-14 @D-132 @D-133 @approved:owner @auto
   Scenario: A kit is saved as MY KIT 1 or 2, and SAMPLE follows them
@@ -1701,12 +1743,12 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then PRESETS reaches MY KIT 1, MY KIT 2 and SAMPLE after the built-in kits, MY KIT 2 with the changed snare
     And after power-off MY KIT 2 still has it
 
-  @ST-99 @UC-21 @D-135 @approved:owner @auto
+  @ST-99 @UC-21 @D-135 @D-215 @approved:owner @auto
   Scenario: TRIM shortens a sample and makes it as loud as it goes
-    Given a quiet hat sample on EDIT TRIM
-    When K4 GAIN turns up
+    Given a quiet hat sample on EDIT SOUND
+    When K2 GAIN turns up
     Then it stops at MAX with the hat's peak at 0 dBFS
-    When K2 END turns down
+    When K2 END turns down on EDIT TRIM
     Then the hat is shorter, and once its take is gone END cannot go past what was kept
 
   @ST-101 @UC-22 @approved:owner @auto
