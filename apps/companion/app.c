@@ -1001,7 +1001,7 @@ typedef struct { int8_t vol[KIT_NTRACKS]; uint8_t sends[KIT_NTRACKS][4]; uint8_t
 #define MIX_REC_V1 28                            /* ST-102's record, before the pans (ST-103): its pans are the centre */
 static mix_rec_t mix_loaded;
 static int mix_have_loaded;
-/* NEW SONG on GLO SYSTEM (ST-105, D-189): songsave.c; the page draws its state */
+/* NEW SONG on GLO TRACKS (ST-105, D-189, D-216): songsave.c; the page draws its state */
 static int ns_undo;                             /* 1: the song before it is in sg_buf; SAVE held brings it back */
 static uint32_t ns_msg_until;                   /* "The song is back" */
 static int ns_event(const kit_event_t *e);
@@ -1138,7 +1138,7 @@ static int mode_event(const kit_event_t *e)
         dirty = 1;
         return 0;
     }
-    if (song_page && song_sub == SUB_SYSTEM && ns_event(e)) return 1;   /* SAVE held: NEW SONG, again: undo (ST-105) */
+    if (song_page && song_sub == SUB_TRACKS && ns_event(e)) return 1;   /* SAVE held: NEW SONG, again: undo (ST-105) */
     if (song_page && e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SCL) {   /* the sub-pages (D-045) */
         wrap(&song_sub, 1, NSUBS);
         dirty = 1;
@@ -1772,9 +1772,13 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
             kit_round_rect(4, 160, 232, 22, 6, ACC_D);
             ctext(120, 171, s, KIT_FONT_TINY, FG);
             kit_text(8, 188, "The notes stay. Any other button: no", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
+        } else if (ns_undo || ns_msg_until) {   /* NEW SONG (ST-105, R-502..R-508, D-216) */
+            kit_round_rect(4, 156, 232, 22, 6, ACC_D);
+            ctext(120, 167, ns_undo ? "New song. SAVE held: the old one back" : "The song is back", KIT_FONT_TINY, FG);
+            if (ns_undo) kit_text(8, 182, "Leave TRACKS to keep the new song", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
         } else {
             kit_text(8, 162, "K1-K4: each track's template", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-            kit_text(8, 180, "The help hears every track's notes", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
+            kit_text(8, 180, "SAVE held: a new song, the notes go", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         }
         {                                       /* the voices and the CPU they take (D-047) */
             int vu = kit_voices_used(), ld = kit_voices_load();
@@ -1845,15 +1849,6 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         row(76, "Tuning", s, set.tune != 0);
         row(98, "Screen", set.scr_off ? "dark when nothing is played" : "always on", 0);
         row(120, "Wakes it", set.wake ? "a key, a knob, a MIDI note" : "a key or a knob", 0);
-        if (ns_undo || ns_msg_until) {           /* NEW SONG (ST-105, R-502..R-507) */
-            kit_round_rect(4, 150, 232, 22, 6, ACC_D);
-            ctext(120, 161, ns_undo ? "New song. SAVE held: the old one back" : "The song is back", KIT_FONT_TINY, FG);
-            if (ns_undo) kit_text(8, 180, "Leave SYSTEM to keep the new song", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
-        } else {
-            row(150, "New song", "hold SAVE", 0);
-            kit_text(8, 168, "Clears the notes of every sequence", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
-            kit_text(8, 182, "The sounds, tempo, key and MIX stay", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
-        }
     }
     sub_tabs();
 }

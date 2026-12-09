@@ -1,9 +1,9 @@
 {
-  "scenario": "Until SYSTEM is left, the song before the new one is the one kept",
-  "name": "companion (ST-105): C4 recorded on CHORDS; GLO SYSTEM, SAVE held: a new song, SYSTEM still showing; after a power cycle PLAY plays C4",
+  "scenario": "Until TRACKS is left, the song before the new one is the one kept",
+  "name": "companion (ST-105, D-216): C4 recorded on CHORDS; GLO TRACKS, SAVE held: a new song, TRACKS still showing; after a power cycle PLAY plays C4",
   "app": "companion",
   "ms": 9500,
-  "keys": "1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:C4@100,2000:C4^,2900:REC,2950:REC^,3000:GLO,3016:GLO^,3032:GLO,3050:GLO^,3100:SCL,3150:SCL^,3200:SCL,3250:SCL^,3270:e2:-2,3300:SCL,3350:SCL^,3400:SCL,3450:SCL^,3500:SAVE,4200:SAVE^",
+  "keys": "1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:C4@100,2000:C4^,2900:REC,2950:REC^,3000:GLO,3016:GLO^,3032:GLO,3050:GLO^,3100:SCL,3150:SCL^,3200:SCL,3230:SCL^,3250:e2:-2,3280:SCL,3300:SCL^,3320:SCL,3340:SCL^,3360:SCL,3380:SCL^,3400:SCL,3420:SCL^,3440:SCL,3460:SCL^,3500:SAVE,4200:SAVE^",
   "checks": [],
   "reboot": {
     "ms": 2800,
