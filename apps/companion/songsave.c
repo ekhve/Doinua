@@ -252,10 +252,10 @@ static void song_keep(uint32_t now)
     kit_bank_save(sg_buf, sg_len);
 }
 
-/* NEW SONG (ST-105, D-189): on GLO SYSTEM, SAVE held clears the notes of every sequence and the song's order (R-502,
+/* NEW SONG (ST-105, D-189, D-216): on GLO TRACKS, SAVE held clears the notes of every sequence and the song's order (R-502,
  * R-503); the sounds, templates, tempo, key and MIX stay (R-504). The song before it stays in sg_buf, and in the bank,
- * while SYSTEM shows: SAVE held again brings it back (R-505); leaving SYSTEM keeps the new one (R-506). */
-static int ns_held;                             /* SAVE went down on SYSTEM and has not acted yet */
+ * while TRACKS shows: SAVE held again brings it back (R-505); leaving TRACKS keeps the new one (R-506). */
+static int ns_held;                             /* SAVE went down on TRACKS and has not acted yet */
 static uint32_t ns_at;
 
 static void ns_clear(void)                      /* every sequence's notes gone, nothing sounding, the undo steps too */
@@ -297,7 +297,7 @@ static void ns_back(void)
     kit_log("companion: new song undone");
 }
 
-static int ns_event(const kit_event_t *e)       /* SYSTEM's SAVE: down starts the hold; up ends it */
+static int ns_event(const kit_event_t *e)       /* TRACKS' SAVE: down starts the hold; up ends it */
 {
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SAVE) { ns_held = 1; ns_at = kit_ms(); return 1; }
     if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_SAVE) { ns_held = 0; return 1; }
@@ -306,7 +306,7 @@ static int ns_event(const kit_event_t *e)       /* SYSTEM's SAVE: down starts th
 
 static void ns_frame(uint32_t now)
 {
-    if (ns_undo && !(song_page && song_sub == SUB_SYSTEM && !mix_open)) ns_undo = 0;   /* SYSTEM left: kept (R-506) */
+    if (ns_undo && !(song_page && song_sub == SUB_TRACKS && !mix_open)) ns_undo = 0;   /* TRACKS left: kept (R-506) */
     if (ns_held && kit_btn_held(KIT_BTN_SAVE) && now - ns_at >= HOLD_MS) {
         ns_held = 0;
         if (ns_undo) ns_back(); else ns_new();

@@ -1,9 +1,9 @@
 {
-  "scenario": "SAVE held again on SYSTEM brings the old song back",
-  "name": "companion (ST-105): C4 recorded on CHORDS; GLO SYSTEM, SAVE held: a new song; SAVE held again: the song is back; HOME, PLAY: C4 plays",
+  "scenario": "SAVE held again on TRACKS brings the old song back",
+  "name": "companion (ST-105, D-216): C4 recorded on CHORDS; GLO TRACKS, SAVE held: a new song; SAVE held again: the song is back; HOME, PLAY: C4 plays",
   "app": "companion",
   "ms": 6800,
-  "keys": "1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:C4@100,2000:C4^,2900:REC,2950:REC^,3000:GLO,3016:GLO^,3032:GLO,3050:GLO^,3100:SCL,3150:SCL^,3200:SCL,3250:SCL^,3270:e2:-2,3300:SCL,3350:SCL^,3400:SCL,3450:SCL^,3500:SAVE,4200:SAVE^,4400:SAVE,5100:SAVE^,5400:HOME,5450:HOME^,5600:PLAY,5650:PLAY^",
+  "keys": "1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:C4@100,2000:C4^,2900:REC,2950:REC^,3000:GLO,3016:GLO^,3032:GLO,3050:GLO^,3100:SCL,3150:SCL^,3200:SCL,3230:SCL^,3250:e2:-2,3280:SCL,3300:SCL^,3320:SCL,3340:SCL^,3360:SCL,3380:SCL^,3400:SCL,3420:SCL^,3440:SCL,3460:SCL^,3500:SAVE,4200:SAVE^,4400:SAVE,5100:SAVE^,5400:HOME,5450:HOME^,5600:PLAY,5650:PLAY^",
   "checks": [
     {
       "type": "screen",
