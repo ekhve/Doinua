@@ -316,6 +316,13 @@ void kit__light_set(int id, int level)
     irq_restore(k);
 }
 
+void kit_light_tune(int mid_n, int dim_ns)     /* the light-test build only */
+{
+    fm1__mid_n = (uint8_t)(mid_n < 1 ? 1 : mid_n > 16 ? 16 : mid_n);
+    fm1__mid_ph = 0;
+    fm1_led_dim_ns((uint32_t)(dim_ns < 0 ? 0 : dim_ns));
+}
+
 /* ---- USB serial: kit_log ---- */
 static void put(char c)
 {

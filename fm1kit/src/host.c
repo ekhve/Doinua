@@ -108,6 +108,7 @@ int kit__pot(void) { return pot; }
 int kit_usb_audio_connected(void) { return kit_usb_recording(); }   /* API 48: no USB on the PC, but --usb-rec */
 int kit_usb_recording(void) { return rec_from >= 0 && (long)now_ms_ >= rec_from && (long)now_ms_ < rec_to; }   /* API 59 */
 uint32_t kit_ms(void) { return now_ms_; }
+void kit_light_tune(int mid_n, int dim_ns) { (void)mid_n; (void)dim_ns; }   /* the light-test build only */
 void kit__light_set(int id, int level) { if (id >= 0 && id < 41) lights[id] = (uint8_t)level; }
 void kit_log(const char *s)
 {

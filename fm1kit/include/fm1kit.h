@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 62
+#define FM1KIT_API 62   /* + kit_light_tune: the light-test build only (not merged) */
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -116,6 +116,8 @@ enum { KIT_LIGHT_OFF = 0, KIT_LIGHT_DIM, KIT_LIGHT_ON, KIT_LIGHT_BREATH,
 void kit_key_light(int key, int level);   /* the LED of piano key 0..26 */
 void kit_btn_light(int btn, int level);   /* the LED of a button */
 void kit_lights_off(void);
+/* the light-test build only: HALF lit 1 frame in mid_n (1..16; 1 = as ON), the dim glow dim_ns a frame (500..4000) */
+void kit_light_tune(int mid_n, int dim_ns);
 
 /* ------------------------------------------------------------------------- sound --- */
 /* A sound is an engine and one of its presets. Engine 0, "Basic", is the kit's own: clean tones for
