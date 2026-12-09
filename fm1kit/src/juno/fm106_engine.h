@@ -51,6 +51,7 @@ typedef struct {
     /* 6 Polyphonic Voices */
     fm106_voice_t voice[FM106_NUM_VOICES];
     uint32_t age_counter;
+    float panel_glide_coef;      /* Companion portamento coefficient, zero when off */
     uint8_t round_robin_next;
 
     /* Voice Mode & Allocation (Mono/Poly I/Poly II from Juno-106) */
@@ -368,6 +369,7 @@ static void fm106_load_preset(fm106_engine_t *e, uint32_t idx)
 static void fm106_engine_init(fm106_engine_t *e)
 {
     e->age_counter = 0;
+    e->panel_glide_coef = 0.0f;
     e->round_robin_next = 0;
     e->voice_mode = FM106_MODE_POLY1;
     e->mono_stack_len = 0;
@@ -466,7 +468,9 @@ static void fm106_note_on(fm106_engine_t *e, uint32_t note, uint32_t vel)
             v->seq_accent = 0;
             v->age = ++e->age_counter;
             v->base_inc = fm106_calc_unison_inc(note, 0, e->dco_range, i);
-            v->curr_inc = v->base_inc;
+            if (was_sounding && e->panel_glide_coef && v->curr_inc)
+                v->gliding = v->curr_inc != v->base_inc;
+            else v->curr_inc = v->base_inc;
             if (!was_sounding) {
                 fm106_dco_reset(&v->dco);
                 v->vca_slew = 0;
@@ -689,7 +693,9 @@ static void fm106_note_off(fm106_engine_t *e, uint32_t note)
                 for (uint32_t i = 0; i < FM106_NUM_VOICES; i++) {
                     e->voice[i].note = prev_note;
                     e->voice[i].base_inc = fm106_calc_unison_inc(prev_note, 0, e->dco_range, i);
-                    if (!e->voice[i].gliding) e->voice[i].curr_inc = e->voice[i].base_inc;
+                    if (e->panel_glide_coef && e->voice[i].curr_inc)
+                        e->voice[i].gliding = e->voice[i].curr_inc != e->voice[i].base_inc;
+                    else if (!e->voice[i].gliding) e->voice[i].curr_inc = e->voice[i].base_inc;
                 }
             } else {
                 e->mono_note = -1;
@@ -1413,6 +1419,7 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
     /* When DCO LFO depth is 0 and not gliding, eff_inc and 1/eff_inc are invariant across the block */
     uint32_t base_inc = v->base_inc;
     uint8_t gliding = v->gliding;
+    const float glide_coef = e->panel_glide_coef ? e->panel_glide_coef : 0.00055f;
     float glide_inc = gliding ? (float)(v->curr_inc ? v->curr_inc : base_inc) : 0.0f;
     float target_inc = (float)base_inc;
     uint32_t static_inc = base_inc;
@@ -1434,7 +1441,7 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
         float inv_inc;
         if (gliding || dco_lfo > 0) {
             if (gliding) {
-                glide_inc += (target_inc - glide_inc) * 0.00055f;
+                glide_inc += (target_inc - glide_inc) * glide_coef;
                 eff_inc = (uint32_t)glide_inc;
             } else {
                 eff_inc = base_inc;

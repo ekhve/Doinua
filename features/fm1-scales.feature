@@ -1868,6 +1868,61 @@ Feature: INIT sound presets (D-150)
     When I open A.ENV and reduce its sustain while holding C4
     Then the held note becomes quieter
 
+Feature: Native bass and VA Sound Edit (D-179)
+
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Haze exposes playable glide on VOICE
+    Given Haze selected on MELODY and Sound Edit open
+    When I switch to VOICE and increase glide
+    Then successive notes can glide into pitch
+
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Acid Slide exposes native filter envelopes and glide
+    Given Acid Slide selected and Sound Edit open
+    Then FILTER, F.ENV, A.ENV and VOICE are available
+    When I alter the native glide time and play overlapping notes
+    Then the next note reaches its pitch at the edited rate
+
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Neon Pad exposes OberVave filter envelopes and voice controls
+    Given Neon Pad selected and Sound Edit open
+    When I lower cutoff while holding a note
+    Then the held note becomes quieter
+    When I select VOICE and choose UNISON
+    Then the unison voice count and detune controls are available alongside native glide
+
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Init Analog opens its native oscillator and filter controls
+    Given Init Analog is selected from PRESETS and INIT
+    When I open Sound Edit
+    Then the oscillator and filter parameters are available
+    When I lower the cutoff on a held note
+    Then its level drops
+
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Juno VOICE sets DCO glide and keeps it in a USER preset
+    Given Init Juno selected on MELODY
+    When I set glide on VOICE and play notes in succession
+    Then the next note glides to its pitch
+    When I save the edit and recall the USER preset after a restart
+    Then its glide is still audible
+
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Bass Something 2 edits oscillator levels on a held note
+    Given Init Bass Something 2 selected and OSC MIX open
+    When I lower oscillator 1 to zero on a held note
+    Then the sound becomes silent
+    When I raise oscillator 1 with the note still held
+    Then the sound returns at the same pitch
+
+  @D-179 @ST-46 @UC-07 @approved:agent @auto
+  Scenario: Bass Something 2 changes oscillator tuning on a held note
+    Given Init Bass Something 2 selected and OSC 1 open
+    When I raise the footage from 8 feet to 4 feet with C4 held
+    Then the sound rises by an octave
+    When I raise tuning by two semitones
+    Then the sound reaches D5
+
 Feature: User preset saving (D-119)
 
   @D-119 @auto

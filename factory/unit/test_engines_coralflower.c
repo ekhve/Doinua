@@ -10,6 +10,8 @@ uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t key) { (void)key; }
 int kit__track_pitch(int track) { (void)track; return 0; }
 #include "kit_sine_here.h"
+void kit_track_voice(int t, int mode, int ms, int slide)
+{ (void)t; (void)mode; (void)ms; (void)slide; }
 
 int main(void)
 {
@@ -111,6 +113,17 @@ int main(void)
         }
     }
     assert(open_peak > 2 * closed_peak && open_peak > 100);
+    uint8_t bands[KIT_SPECTRUM_BANDS];
+    kit_track_spectrum(0);
+    for (unsigned i = 0; i < 4; ++i) {
+        int32_t mix[256] = {0};
+        kit__eng_render_part(0, mix, 256);
+    }
+    assert(kit_track_spectrum_read(bands));
+    unsigned energy = 0;
+    for (unsigned i = 0; i < KIT_SPECTRUM_BANDS; ++i) energy += bands[i];
+    assert(energy > 0);
+    kit_track_spectrum(-1);
     kit__eng_select(0, engine, KIT__INIT_PRESET);
     assert(kit_track_filter_of(0, &readback) && readback.cutoff == 127 && readback.amount == 64);
     uint8_t amp[4], contour[4];

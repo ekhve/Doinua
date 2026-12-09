@@ -1493,6 +1493,62 @@
    "preset": "Init VA"
   },
   {
+   "group": "Init",
+   "name": "Init Bass Something 2",
+   "from": "Doinua",
+   "engine": "Bass Something 2",
+   "preset": "Init Bass Something 2"
+  },
+  {
+   "group": "Init",
+   "name": "Init OberVave",
+   "from": "Doinua",
+   "engine": "OberVave",
+   "preset": "Init OberVave"
+  },
+  {
+   "group": "Init",
+   "name": "Init Analog",
+   "from": "Doinua",
+   "engine": "Analog",
+   "preset": "Init Analog"
+  },
+  {
+   "group": "Init",
+   "name": "Init Phase",
+   "from": "Doinua",
+   "engine": "Phase",
+   "preset": "Init Phase"
+  },
+  {
+   "group": "Init",
+   "name": "Init Lo-fi",
+   "from": "Doinua",
+   "engine": "Lo-fi",
+   "preset": "Init Lo-fi"
+  },
+  {
+   "group": "Init",
+   "name": "Init Trio",
+   "from": "Doinua",
+   "engine": "Trio",
+   "preset": "Init Trio"
+  },
+  {
+   "group": "Init",
+   "name": "Init Organ Wheel",
+   "from": "Doinua",
+   "engine": "Organ wheel",
+   "preset": "Init Organ Wheel"
+  },
+  {
+   "group": "Init",
+   "name": "Init Noise",
+   "from": "Doinua",
+   "engine": "Noise",
+   "preset": "Init Noise"
+  },
+  {
    "group": "Drums",
    "name": "USER",
    "from": "Ours",

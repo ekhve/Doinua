@@ -1,0 +1,15 @@
+{
+  "scenario": "Init Analog opens its native oscillator and filter controls",
+  "name": "companion, ST-46: edit the Analog cutoff while holding C4",
+  "app": "companion",
+  "ms": 6800,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+6,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100,3450:e0:+1,3850:e2:-32,5500:C4^",
+  "checks": [
+    {"type": "pitch", "from": 3100, "to": 3360, "note": "C4"},
+    {"type": "level_ratio", "a": [3100, 3360], "b": [4100, 4350], "ratio": 0.072, "tol": 0.3},
+    {"type": "screen", "at": 2200},
+    {"type": "screen", "at": 2700},
+    {"type": "screen", "at": 3650},
+    {"type": "screen", "at": 4400}
+  ]
+}

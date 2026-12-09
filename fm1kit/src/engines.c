@@ -74,6 +74,7 @@ const char *kit__juno_preset_name(int p);
 void kit__juno_select(int t, int p);
 int kit__juno_on(int t);
 void kit__juno_note_on(int t, int note, int vel);
+void kit__juno_note_glide(int t, int note, int vel, int from16);
 void kit__juno_note_off(int t, int note);
 void kit__juno_all_off(int t);
 int kit__juno_nactive(int t);
@@ -168,6 +169,8 @@ int kit_track_envelope_of(int pt, int kind, uint8_t values[4])
 {
     if (kind != KIT_ENV_FILTER && kind != KIT_ENV_AMP) return 0;
     if (kit__juno_on(pt)) return kit__juno_envelope_of(pt, values);
+    if (kit__bs2_on(pt)) return kit__bs2_envelope_of(pt, kind, values);
+    if (kit__obv_on(pt)) return kit__obv_envelope_of(pt, kind, values);
     if (okp(pt) && values && part[pt].cur == &ENG_CF_VA) {
         const int8_t *env = kit_va[pt].patch + VA_ENV(kind == KIT_ENV_FILTER, 0);
         values[0] = env[VE_ATK]; values[1] = env[VE_DEC]; values[2] = env[VE_SUS]; values[3] = env[VE_REL];
@@ -188,6 +191,8 @@ int kit_track_envelope(int pt, int kind, int control, int value)
     uint32_t lock;
     if ((unsigned)control > KIT_ENV_RELEASE || (kind != KIT_ENV_FILTER && kind != KIT_ENV_AMP)) return 0;
     if (kit__juno_on(pt)) return kit__juno_envelope(pt, control, clamp(value, 0, 127));
+    if (kit__bs2_on(pt)) return kit__bs2_envelope(pt, kind, control, value);
+    if (kit__obv_on(pt)) return kit__obv_envelope(pt, kind, control, value);
     if (okp(pt) && part[pt].cur == &ENG_CF_VA) {
         static const uint8_t va_controls[] = { VE_ATK, VE_DEC, VE_SUS, VE_REL };
         lock = kit__lock();
@@ -213,6 +218,8 @@ int kit_track_envelope_stage_ms(int pt, int control, int time_dial)
 {
     if (control != KIT_ENV_ATTACK && control != KIT_ENV_DECAY && control != KIT_ENV_RELEASE) return 0;
     if (kit__juno_on(pt)) return kit__juno_envelope_ms(control, clamp(time_dial, 0, 127));
+    if (kit__bs2_on(pt)) return kit__bs2_envelope_ms(control, clamp(time_dial, 0, 127));
+    if (kit__obv_on(pt)) return kit__obv_envelope_ms(control, clamp(time_dial, 0, 127));
     if (okp(pt) && part[pt].cur == &ENG_CF_VA) {
         /* VA uses the same nominal time for a linear ramp and a 99% exponential transition. */
         uint32_t step = cf_va_env_lin[clamp(time_dial, 0, 127)];
@@ -226,6 +233,8 @@ int kit_track_filter_of(int pt, kit_sound_filter_t *filter)
 {
     const int16_t *p;
     if (kit__juno_on(pt)) return kit__juno_filter_of(pt, filter);
+    if (kit__bs2_on(pt)) return kit__bs2_filter_of(pt, filter);
+    if (kit__obv_on(pt)) return kit__obv_filter_of(pt, filter);
     if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
         const int8_t *patch = kit_va[pt].patch;
         *filter = (kit_sound_filter_t){patch[VA_CUT], patch[VA_RES], patch[VA_FENV] + 64, patch[VA_FKTRK]};
@@ -242,6 +251,8 @@ int kit_track_filter(int pt, const kit_sound_filter_t *filter)
     uint32_t k;
     int16_t *p;
     if (kit__juno_on(pt)) return kit__juno_filter(pt, filter);
+    if (kit__bs2_on(pt)) return kit__bs2_filter(pt, filter);
+    if (kit__obv_on(pt)) return kit__obv_filter(pt, filter);
     if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
         int8_t *patch = kit_va[pt].patch;
         k = kit__lock();
@@ -412,8 +423,65 @@ static const engine_t *engine_of(int i)
     return i >= 0 && i < NENGS ? ENGS[i].e : 0;
 }
 
+const char *kit_native_page(int e, int page)
+{
+    if (e < 1 || e > ENG_I_FMINI || (unsigned)page > 1) return 0;
+    return ENGS[e - 1].e->page_title[page];
+}
+
+int kit_native_value_valid(int e, int control, int value)
+{
+    if (!kit_native_page(e, 0) || (unsigned)control >= 8) return 0;
+    const param_desc_t *d = &ENGS[e - 1].e->edit[control];
+    return value >= d->min && value <= d->max;
+}
+
+int kit_track_native_of(int t, int control, kit_native_control_t *out)
+{
+    if (!okp(t) || !out || (unsigned)control >= 8) return 0;
+    const engine_t *engine = part[t].cur;
+    if (!engine || fmx[t] || engine == &ENG_CF_VA) return 0;
+    const param_desc_t *d = engine->desc ? engine->desc(&trk[t], control) : 0;
+    if (!d) d = &engine->edit[control];
+    int format = d->fmt == F_ENUM ? KIT_NATIVE_ENUM : d->fmt == F_PCT ? KIT_NATIVE_PERCENT :
+                 d->fmt == F_CUTOFF ? KIT_NATIVE_CUTOFF : KIT_NATIVE_INT;
+    const char *unit = d->fmt == F_SEMI ? "st" : d->unit;
+    *out = (kit_native_control_t){d->label, unit, d->names, trk[t].p[P_E0 + control], d->min, d->max, format};
+    return 1;
+}
+
+int kit_track_native(int t, int control, int value)
+{
+    kit_native_control_t d;
+    uint32_t lock;
+    if (!kit_track_native_of(t, control, &d)) return 0;
+    lock = kit__lock();
+    trk[t].p[P_E0 + control] = clamp(value, d.min, d.max);
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit_native_cutoff_hz(int dial)
+{
+    /* Felucca's nominal log cutoff range is 30 Hz to 16 kHz. */
+    unsigned pitch = 358 + clamp(dial, 0, 127) * 1740 / 127;
+    return ((pitch_inc(pitch - 192) >> 15) * KIT_FS + 32768u) >> 16;
+}
+
+/* Dry, single-layer starting sounds. Factory presets retain their existing IDs. */
+static const preset_t legacy_init[] = {
+    {"Init Analog", {3, 0, 0, 0, 127, 0, 0, 0}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Phase", {0, 0, 0, 30, 0, 0, 0, 0}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Lo-fi", {0, 0, 32, 0, 0, 0, 0, 100}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Trio", {0, 0, 0, 0, 0, 64, 0, 64}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Organ Wheel", {1, 0, 0, 0, 0, 0, 0, 0}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+    {"Init Noise", {NZ_ANLG, 64, 70, 0, 100, 0, 32, 0}, {1, 64, 100, 30}, 0, 0, FX(0, 0, 0, 0)},
+};
+_Static_assert(NELEM(legacy_init) == ENG_I_FMINI, "an INIT patch for each legacy engine");
+
 static const preset_t *engine_preset(int i, int p)
 {
+    if (p == KIT__INIT_PRESET && (unsigned)i < NELEM(legacy_init)) return &legacy_init[i];
     if (i == ENG_I_FMINI && p == KIT__INIT_PRESET) return &fmini_init_preset;
     if (i == ENG_I_CF_VA && p == KIT__INIT_PRESET) return &va_init_preset;
     const engine_t *engine = engine_of(i);
@@ -598,7 +666,7 @@ int kit__eng_note_glide(int pt, int note, int vel, int from16, int glide_ms, int
 {
     if (okp(pt) && kit__obv_on(pt)) { kit__obv_note_on(pt, note, vel); return 1; }
     if (okp(pt) && kit__bs2_on(pt)) { kit__bs2_note_on(pt, note, vel); return 1; }
-    if (okp(pt) && kit__juno_on(pt)) { kit__juno_note_on(pt, note, vel); return 1; }   /* (the Juno glides and stacks its own way) */
+    if (okp(pt) && kit__juno_on(pt)) { kit__juno_note_glide(pt, note, vel, from16); return 1; }
     track_t *t;
     voice_t *v;
     uint32_t i;

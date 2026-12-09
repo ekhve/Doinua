@@ -14,6 +14,8 @@ uint32_t kit__lock(void) { return 0; }             /* the bus's lock (fxbus.c, D
 void kit__unlock(uint32_t k) { (void)k; }
 int kit__track_pitch(int track) { (void)track; return 0; }
 #include "kit_sine_here.h"
+void kit_track_voice(int t, int mode, int ms, int slide)
+{ (void)t; (void)mode; (void)ms; (void)slide; }
 
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while (0)
@@ -148,6 +150,23 @@ static void check_init_juno(void)
     render(1200, &rms, &peak);
     CHECK(rms > 200 && peak < 60000, "Init Juno is audible below the clip margin (%.0f, %d)", rms, peak);
     kit__eng_all_off(0);
+    kit__eng_select(1, E, KIT__INIT_PRESET);
+    CHECK(kit_track_juno_mode_of(0) == KIT_JUNO_POLY_I, "Init Juno uses Poly I");
+    CHECK(!kit_track_juno_mode(0, KIT_JUNO_NMODES), "unknown Juno mode is rejected");
+    CHECK(kit_track_juno_mode(0, KIT_JUNO_MONO), "switch to the native mono mode");
+    kit__eng_note_on(0, 60, 100);
+    kit__eng_note_on(0, 67, 100);
+    CHECK(!kit__eng_has(0, 60) && kit__eng_has(0, 67), "Mono follows the latest key");
+    kit__eng_note_off(0, 67);
+    CHECK(kit__eng_has(0, 60), "Mono returns to the held key");
+    CHECK(kit_track_juno_mode(0, KIT_JUNO_POLY_II), "switch to native Poly II");
+    CHECK(!kit__eng_has(0, 60), "changing allocation releases the previous mono gate");
+    kit__eng_note_on(0, 60, 100);
+    kit__eng_note_on(0, 67, 100);
+    CHECK(kit__eng_has(0, 60) && kit__eng_has(0, 67), "Poly II holds both notes");
+    CHECK(kit_track_juno_mode_of(1) == KIT_JUNO_POLY_I, "editing a track leaves the other on Poly I");
+    kit__eng_select(0, E, KIT__INIT_PRESET);
+    CHECK(kit_track_juno_mode_of(0) == KIT_JUNO_POLY_I, "reselecting restores the preset's mode");
 }
 
 static void check_basic_bass(void)
