@@ -23,7 +23,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: mkdir -p _site && python3 tools/board.py docs/BOARD.md _site/index.html
+      # The site's root is kept for the installer and other pages; the board lives at /project/.
+      - run: |
+          mkdir -p _site/project
+          python3 tools/board.py docs/BOARD.md _site/project/index.html
+          printf '<!doctype html><meta charset="utf-8"><title>Doinua</title><p><a href="project/">Doinua: the project board</a></p>\n' > _site/index.html
       - uses: actions/upload-pages-artifact@v3
       - id: deployment
         uses: actions/deploy-pages@v4
