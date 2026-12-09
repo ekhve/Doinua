@@ -1,0 +1,37 @@
+{
+  "scenario": "PUT marks your slices and plays the key you select",
+  "name": "companion, PUT (#114, R-420, R-627, D-214): a take chopped in 4; CHOP, put mode on MY KIT 2; F4 twice: slice 1 stored there; the keys show a dot on F4 only; F3 once: its kit sound (KICK) plays, nothing stored; F4 once: its slice plays, 'Press F4 again to store'",
+  "app": "companion",
+  "ms": 11600,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,9800:F3@100,9900:F3^,10600:F4@100,10700:F4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 9600
+    },
+    {
+      "type": "sound",
+      "from": 9805,
+      "to": 10000
+    },
+    {
+      "type": "screen",
+      "at": 10300
+    },
+    {
+      "type": "sound",
+      "from": 10605,
+      "to": 10800
+    },
+    {
+      "type": "screen",
+      "at": 11100
+    }
+  ]
+}

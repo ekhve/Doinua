@@ -1,0 +1,48 @@
+{
+  "scenario": "PRESETS changes the kit; a held key and PRESETS change that key's sound",
+  "name": "companion (#116, R-379): a slice put on F4 of MY KIT 2 plays and still sounds 120 ms in; F4 held and PRESETS +1: the slice leaves F4, which takes the next sound of any kit (hat2, a short hat) and names it; F4 again plays the hat, over by 120 ms",
+  "app": "companion",
+  "ms": 13800,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,10500:HOME,10550:HOME^,11200:F4@100,11400:F4^,11800:F4@100,11900:e6:+1,12300:F4^,12800:F4@100,13000:F4^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 11205,
+      "to": 11265
+    },
+    {
+      "type": "sound",
+      "from": 11325,
+      "to": 11400
+    },
+    {
+      "type": "screen",
+      "at": 11600
+    },
+    {
+      "type": "screen",
+      "at": 12200
+    },
+    {
+      "type": "sound",
+      "from": 12805,
+      "to": 12865,
+      "rms": 20
+    },
+    {
+      "type": "silence",
+      "from": 12925,
+      "to": 13000
+    },
+    {
+      "type": "screen",
+      "at": 13400
+    }
+  ]
+}

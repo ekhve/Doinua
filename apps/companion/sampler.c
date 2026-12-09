@@ -23,9 +23,11 @@ static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
 static int sm_arm_shown;                        /* D-203: the frame saying it records is drawn (the screen's top keeps it) */
 static int sm_page = -1, sm_ask, sm_put, sm_put_each, sm_put_to = 1, sm_put_key = -1, sm_arming;
 static int sm_put_done = -1, sm_put_kit;           /* #98: the key just stored on (as the lab), the MY KIT HOME then plays */
+static int sm_heard;                            /* PUT played a MY KIT key (#114): the track's kit before it, + 1 */
 static uint8_t sm_rpk[220];                     /* #98: the take's wave as it comes in, a column's loudest, 0..255 */
 static int sm_rcol, sm_hold;                     /* the columns drawn; the input's peak held 1.5 s (too loud, too quiet) */
 static uint32_t sm_hold_at;
+static int sm_askclear;                         /* #129: MY KIT n is full; clear it? (0: not asking) */
 static int sm_fit, sm_askbeat, sm_beat_key, sm_beat_n;   /* FIT: off, speed, slices (R-446, R-447); the beat to write */
 static const char *const SM_FIT[3] = { "off", "speed", "slices" };
 static void undo_push(int t);                   /* reclayer.c */
@@ -94,7 +96,7 @@ static void sm_kit_pads(int t)                  /* the SAMPLE kit: slice k on th
             d->sslot = KIT_SMP_SAMPLE; d->sstart = sm.st[p]; d->slen = sm_end(p) - sm.st[p];
             d->spred = st[p].pred; d->sidx = st[p].idx;
             d->lo = 0; d->hi = sm.len; d->lpred = 0; d->lidx = 0;   /* TRIM may reach the whole take (R-427) */
-            d->hold = DR_HOLD_FULL;
+            d->hold = 0; d->dec = DR_DEC_FULL;
         } else { d->sslot = KIT_SMP_SAMPLE; d->sstart = 0; d->slen = 0; d->level = 0; }   /* no slice: a silent key */
         dr_apply(t, p);
     }
@@ -129,6 +131,7 @@ static void sm_view(int32_t *from, int32_t *to)   /* what CHOP shows: the take, 
 static void sm_play(int k)                      /* a slice, on the key it sits on (CHOP's keys play the SAMPLE kit's) */
 {
     if (!sm.len || k < 0 || k >= sm.n) return;
+    if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE);   /* PUT may have the MY KIT on the track (#114) */
     if (sm.zoom && k != sm.cur) sm_peaks_ok = 0;   /* zoomed: the view follows the slice, so its wave is drawn again (#98) */
     sm.cur = (uint8_t)k;
     sm.used = 1;
@@ -136,6 +139,10 @@ static void sm_play(int k)                      /* a slice, on the key it sits o
     kit_track_note_on(track, KIT_DRUM_LO + k, 100);
     kit_track_note_off(track, KIT_DRUM_LO + k);
     dirty = 1;
+}
+static int sm_dot(int i)                        /* the key holds one of your slices in the MY KIT PUT goes to (#114, the lab's dot) */
+{
+    return dr_mykit[sm_put_to - 1].used && dr_is_sample(&dr_mykit[sm_put_to - 1].pads[i]);
 }
 static void sm_keys(int y, int h, int from, int n)   /* PUT's keys, F3 to G5, as the lab's strip: from..from+n-1 lit (#98) */
 {
@@ -146,12 +153,14 @@ static void sm_keys(int y, int h, int from, int n)   /* PUT's keys, F3 to G5, as
             int lit = from >= 0 && i >= from && i < from + n, x0 = 10 + wi * 220 / 16, x1 = 10 + (wi + 1) * 220 / 16;
             kit_rect(x0, y, x1 - x0 - 1, h, lit ? KIT_RGB(239, 91, 91) : KIT_RGB(42, 49, 61));
             kit_text((x0 + x1) / 2, y + h - 13, kit_note_name(KIT_DRUM_LO + i, KIT_NAMES_LETTERS), KIT_FONT_TINY, KIT_ALIGN_CENTER, lit ? DE_INK : DE_DIM);
+            if (sm_dot(i)) kit_circle((x0 + x1) / 2, y + h - 20, 2, DE_INK);
             wi++;
         }
     for (i = 0, wi = 0; i < KIT_DRUM_PADS; i++) {
         if (WHITE[(KIT_DRUM_LO + i) % 12]) { wi++; continue; }
         {   int lit = from >= 0 && i >= from && i < from + n;
-            kit_rect(10 + wi * 220 / 16 - ww * 32 / 100, y, ww * 64 / 100, h * 58 / 100, lit ? KIT_RGB(163, 80, 143) : KIT_RGB(14, 18, 25)); }
+            kit_rect(10 + wi * 220 / 16 - ww * 32 / 100, y, ww * 64 / 100, h * 58 / 100, lit ? KIT_RGB(163, 80, 143) : KIT_RGB(14, 18, 25));
+            if (sm_dot(i)) kit_circle(10 + wi * 220 / 16, y + h * 58 / 100 - 8, 2, DE_INK); }
     }
 }
 static void sm_play_whole(void)                  /* PLAY on TAKE (#98): the whole take, on the last key while it is chopped */
@@ -164,7 +173,7 @@ static void sm_play_whole(void)                  /* PLAY on TAKE (#98): the whol
     d->kit = -1; d->src = (int8_t)p; d->grp = 0;
     d->sslot = KIT_SMP_SAMPLE; d->sstart = 0; d->slen = sm.len; d->spred = 0; d->sidx = 0;
     d->lo = 0; d->hi = sm.len; d->lpred = 0; d->lidx = 0;
-    d->hold = DR_HOLD_FULL;
+    d->hold = 0; d->dec = DR_DEC_FULL;
     dr_apply(track, p);
     kit_track_note_on(track, KIT_DRUM_LO + p, 100);
     kit_track_note_off(track, KIT_DRUM_LO + p);
@@ -181,13 +190,97 @@ static void sm_open(int page)
 }
 static void sm_close(void)
 {
-    sm_page = -1; sm_ask = 0; sm_askkey = 0; sm_put = 0; sm_put_key = -1; sm_put_done = -1;
+    sm_page = -1; sm_ask = 0; sm_askclear = 0; sm_askkey = 0; sm_put = 0; sm_put_key = -1; sm_put_done = -1;
     kit_usb_audio_sampling(0);
-    if (sm_put_kit && is_drums() && dr_my[track] != sm_put_kit) dr_load_kit(track, sm_put_kit);   /* the owner (#98): "I want my
-                                                    kit with the samples i PUT on it" */
-    sm_put_kit = 0;
+    if (sm_put_kit) { if (is_drums() && dr_my[track] != sm_put_kit) dr_load_kit(track, sm_put_kit); }   /* the owner (#98): "I want
+                                                    my kit with the samples i PUT on it" */
+    else if (sm_heard && is_drums() && dr_my[track] != sm_heard - 1) dr_load_kit(track, sm_heard - 1);   /* only heard: as it was */
+    sm_put_kit = 0; sm_heard = 0;
     if (kit_take_state() == KIT_TAKE_ARMED || kit_take_state() == KIT_TAKE_RECORDING) kit_take_stop();
     dirty = 1;
+}
+
+/* #129 step 2 (D-212): a full MY KIT packs the slices still on keys to its start, and the rest is free again. Every
+ * drums key (MY KIT n's and each track's) that holds a part of the slot is a range of bytes (its TRIM reach, lo..hi);
+ * the ranges, merged, move down in order, a 4 KB sector at a time: the sector's new bytes are gathered in the screen's
+ * first rows (they come from that sector or later ones, not yet erased), the sector is erased and written. The screen
+ * is drawn again after. */
+static dr_pad_t *sm_pad_at(int i)               /* the drums keys, MY KIT 1-2's and each track's, as one list */
+{
+    if (i < DR_NMY * KIT_DRUM_PADS) return &dr_mykit[i / KIT_DRUM_PADS].pads[i % KIT_DRUM_PADS];
+    i -= DR_NMY * KIT_DRUM_PADS;
+    return i < KIT_NTRACKS * KIT_DRUM_PADS ? &dr_pads[i / KIT_DRUM_PADS][i % KIT_DRUM_PADS] : 0;
+}
+#define SM_NPADS ((DR_NMY + KIT_NTRACKS) * KIT_DRUM_PADS)
+static void sm_range(const dr_pad_t *d, int32_t *b0, int32_t *b1)
+{
+    int32_t lo = d->hi > d->lo ? d->lo : d->sstart, hi = d->hi > d->lo ? d->hi : d->sstart + d->slen;
+    *b0 = lo >> 1; *b1 = (hi + 1) >> 1;
+}
+static int sm_seg(int slot, int32_t pos, int32_t *s, int32_t *e)   /* the next merged range from pos; 0: none */
+{
+    int i, more = 1;
+    int32_t b0, b1;
+    *s = -1;
+    for (i = 0; i < SM_NPADS; i++) {
+        dr_pad_t *d = sm_pad_at(i);
+        if (d->sslot != slot || d->slen <= 0) continue;
+        sm_range(d, &b0, &b1);
+        if (b1 > pos && (*s < 0 || (b0 > pos ? b0 : pos) < *s)) *s = b0 > pos ? b0 : pos;
+    }
+    if (*s < 0) return 0;
+    *e = *s;
+    while (more) {
+        more = 0;
+        for (i = 0; i < SM_NPADS; i++) {
+            dr_pad_t *d = sm_pad_at(i);
+            if (d->sslot != slot || d->slen <= 0) continue;
+            sm_range(d, &b0, &b1);
+            if (b0 <= *e && b1 > *e) { *e = b1; more = 1; }
+        }
+    }
+    return 1;
+}
+static uint8_t *sm_buf(int i) { return (uint8_t *)kit_row(i / (KIT_W * 2)) + i % (KIT_W * 2); }   /* 4 KB in the screen's rows */
+static int sm_pack(int n)                       /* the bytes used after packing */
+{
+    int slot = n == 1 ? KIT_SMP_KIT1 : KIT_SMP_KIT2, i, k, t;
+    int32_t s, e, pos, dst, used = 0, old = sm.fill[n - 1], first = -1;
+    const uint8_t *src = kit_smp_data(slot);
+    for (pos = 0; sm_seg(slot, pos, &s, &e); pos = e) { if (first < 0 && s != used) first = used; used += e - s; }
+    if (first < 0 || !src) return old;          /* nothing to win */
+    for (k = first / 4096; k * 4096 < old; k++) {
+        int32_t from = k * 4096, to = from + 4096 < used ? from + 4096 : used;
+        if (from < used) {                      /* gather the sector's new bytes */
+            for (dst = 0, pos = 0; sm_seg(slot, pos, &s, &e); dst += e - s, pos = e) {
+                int32_t a = dst > from ? dst : from, b = dst + (e - s) < to ? dst + (e - s) : to, x;
+                for (x = a; x < b; x++) *sm_buf((int)(x - from)) = src[s + (x - dst)];
+            }
+        }
+        kit_smp_erase_sector(slot, k);
+        for (i = 0; from + i < to; i += 256) {
+            uint8_t w[256];
+            int m = to - from - i < 256 ? (int)(to - from - i) : 256, j;
+            for (j = 0; j < m; j++) w[j] = *sm_buf(i + j);
+            kit_smp_write(slot, (int)(from + i), w, m);
+        }
+    }
+    for (dst = 0, pos = 0; sm_seg(slot, pos, &s, &e); dst += e - s) {   /* the keys follow their bytes */
+        int32_t mv = (s - dst) * 2;
+        for (i = 0; i < SM_NPADS; i++) {
+            dr_pad_t *d = sm_pad_at(i);
+            int32_t b0, b1;
+            if (d->sslot != slot || d->slen <= 0) continue;
+            sm_range(d, &b0, &b1);
+            if (b0 >= s && b0 < e) { d->sstart -= mv; if (d->hi > d->lo) { d->lo -= mv; d->hi -= mv; } }
+        }
+        pos = dst + (e - s);                    /* the moved keys now end here: the next range is past it */
+        if (pos < e) pos = e;
+    }
+    for (t = 0; t < KIT_NTRACKS; t++) for (k = 0; k < KIT_DRUM_PADS; k++) if (dr_pads[t][k].sslot == slot) dr_send(t, k);
+    sm.fill[n - 1] = used;
+    dirty = 1;                                  /* the screen's rows held the bytes */
+    return used;
 }
 
 /* a slice copied onto a key of MY KIT n (R-419, R-421, R-423): its ADPCM appended to that kit's slot */
@@ -198,7 +291,7 @@ static int sm_copy(int k, int n, int key)
     kit_ima_t st;
     dr_pad_t *d;
     if (sm.fill[n - 1] < 0) { kit_smp_erase(slot); sm.fill[n - 1] = 0; }   /* the slot's first use: erased */
-    if (sm.fill[n - 1] + nbytes > cap) return 0;   /* full: the kit stays as it was */
+    if (sm.fill[n - 1] + nbytes > cap && sm_pack(n) + nbytes > cap) return 0;   /* full, even packed: the kit stays as it was */
     at = sm.fill[n - 1];
     {
         uint8_t buf[256];
@@ -227,12 +320,28 @@ static int sm_copy(int k, int n, int key)
         d->tune = (int8_t)tn; c -= tn * 100;
         d->fine = (int8_t)(c < -50 ? -50 : c > 50 ? 50 : c);
     }
-    d->level = 8; d->hold = DR_HOLD_FULL;
+    d->level = 8; d->hold = 0; d->dec = DR_DEC_FULL;
     {
         int t;
         for (t = 0; t < KIT_NTRACKS; t++) if (dr_my[t] == n) { dr_pads[t][key] = *d; if (d->kit == dr_kit(t)) dr_pads[t][key].kit = -1; dr_apply(t, key); }
     }
     return 1;
+}
+
+static void sm_clear(int n)                     /* #129: MY KIT n's samples erased; its slice keys get their kit sound again */
+{
+    int slot = n == 1 ? KIT_SMP_KIT1 : KIT_SMP_KIT2, p, t;
+    kit_smp_erase(slot);                        /* the sound stops a moment (fm1kit API 49) */
+    sm.fill[n - 1] = 0;
+    for (p = 0; p < KIT_DRUM_PADS; p++) {
+        dr_pad_t *d = &dr_mykit[n - 1].pads[p];
+        if (d->sslot != slot) continue;
+        dr_reset(d, p);
+        d->kit = (int8_t)dr_mykit[n - 1].base; d->src = (int8_t)p;
+        for (t = 0; t < KIT_NTRACKS; t++)
+            if (dr_my[t] == n) { dr_pads[t][p] = *d; if (d->kit == dr_kit(t)) dr_pads[t][p].kit = -1; dr_send(t, p); }
+    }
+    sm_say(n == 1 ? "MY KIT 1 is clear" : "MY KIT 2 is clear");
 }
 
 static int sm_event(const kit_event_t *e)
@@ -253,6 +362,11 @@ static int sm_event(const kit_event_t *e)
         if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY) { kit_song_lock_key(&song, sm_key % 12, sm_key >= 12); update_key(); }
         if (e->type == KIT_EV_BTN_DOWN || e->type == KIT_EV_ENC) { sm_askkey = 0; dirty = 1; return 1; }
         if (e->type == KIT_EV_KEY_DOWN) return 1;
+    }
+    if (sm_askclear) {                          /* #129: PLAY clears the full MY KIT; anything else keeps it */
+        if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY) sm_clear(sm_askclear);
+        if (e->type == KIT_EV_BTN_DOWN || e->type == KIT_EV_ENC) { sm_askclear = 0; dirty = 1; return 1; }
+        if (e->type == KIT_EV_KEY_DOWN || e->type == KIT_EV_KEY_UP || e->type == KIT_EV_BTN_UP) return 1;
     }
     if (sm_askbeat) {                           /* the loop as a beat, its first bar at the song's tempo? PLAY: yes (R-447) */
         if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY) {
@@ -302,13 +416,20 @@ static int sm_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_REC) { sm_put = !sm_put; sm_put_key = -1; sm_put_done = -1; dirty = 1; return 1; }   /* R-418 */
     if (e->type == KIT_EV_KEY_DOWN) {
         if (!sm_put) { sm_play(e->id); return 1; }   /* R-413 */
-        if (sm_put_key != e->id) { sm_put_key = e->id; sm_put_done = -1; dirty = 1; return 1; }   /* the key shown, not played (R-420) */
+        if (sm_put_key != e->id) {              /* the key shown, and what it has now heard (R-420, #114) */
+            sm_put_key = e->id; sm_put_done = -1; dirty = 1;
+            if (!sm_heard) sm_heard = dr_my[track] + 1;
+            if (dr_my[track] != sm_put_to) dr_load_kit(track, sm_put_to);
+            kit_track_note_on(track, KIT_DRUM_LO + e->id, e->vel);
+            kit_track_note_off(track, KIT_DRUM_LO + e->id);
+            return 1;
+        }
         {   /* pressed again: copied (R-419, R-421) */
             int ok = 1, k;
             if (sm_put_each) { for (k = 0; k < sm.n && e->id + k < KIT_DRUM_PADS && ok; k++) ok = sm_copy(k, sm_put_to, e->id + k); }
             else ok = sm_copy(sm.cur, sm_put_to, e->id);
             if (ok) { sm_put_done = e->id; sm_put_kit = sm_put_to; dirty = 1; }   /* "Stored on F4", as the lab (#98) */
-            else sm_say(sm_put_to == 1 ? "MY KIT 1 is full" : "MY KIT 2 is full");
+            else { sm_askclear = sm_put_to; sm_msg_until = 0; dirty = 1; }   /* full: clear it? (#129) */
             if (sm_put_each && sm_fit == 2 && sm_bpm && k > 0) {   /* FIT slices: write the loop as a beat? (R-447) */
                 sm_askbeat = 1; sm_beat_key = e->id; sm_beat_n = ok ? k : k - 1; sm_msg_until = 0;
             }
@@ -543,7 +664,7 @@ static void draw_sampler(void)
             char *q;
             q = sm_put_each ? cat(cat_int(cat(s, "ALL "), sm.n), " SLICES -> ") : cat(cat_int(cat(s, "SLICE "), sm.cur + 1), " -> ");
             if (k >= 0) { q = cat_int(cat(q, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note)); if (k < 12) cat(cat(q, " "), DR_ROLE[k]); }
-            if (k >= 0 && !sm_askbeat && !sm_msg_until) {   /* the owner (#98): the pop-up only once a key is pressed; one pop-up at a time */
+            if (k >= 0 && !sm_askbeat && !sm_askclear && !sm_msg_until) {   /* the owner (#98): the pop-up only once a key is pressed; one pop-up at a time */
                 kit_round_rect(20, 104, 200, 44, 8, col);
                 kit_round_rect(21, 105, 198, 42, 7, DE_BG);
                 kit_text(120, 110, s, KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
@@ -576,6 +697,14 @@ static void draw_sampler(void)
     for (i = 0; i < 4 && !(sm_put && sm_page == SMP_CHOP && sm.len); i++) {   /* PUT: the keys instead (#98) */
         const char *lb = sm_put && sm_page == SMP_CHOP && PUTLB[i][0] ? PUTLB[i] : LB[sm_page][i];
         if (lb[0]) fx_dial(30 + i * 60, lb, val[i], pct[i], on[i] ? DE_KNOB_COL[i] : DE_DIM);
+    }
+    if (sm_askclear) {                          /* #129: as the beat's question */
+        kit_round_rect(15, 39, 210, 98, 9, col);
+        kit_round_rect(16, 40, 208, 96, 8, KIT_RGB(10, 13, 19));
+        kit_text(120, 52, sm_askclear == 1 ? "MY KIT 1 is full" : "MY KIT 2 is full", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
+        kit_text(120, 76, "Clear its samples?", KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
+        kit_text(120, 96, "Its keys get their kit sounds", KIT_FONT_TINY, KIT_ALIGN_CENTER, DE_DIM);
+        kit_text(120, 116, "PLAY: yes, HOME: no", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
     }
     if (sm_askbeat) {                           /* R-447, as the lab: the take's tempo to the song's, PLAY or HOME */
         char *q;
