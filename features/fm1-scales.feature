@@ -1829,7 +1829,7 @@ Feature: Playing while the screen is busy (D-140, the owner's first test on an F
 
 Feature: Companion startup (D-125)
 
-  @D-125 @UC-07 @approved:owner @auto
+  @D-125 @D-213 @UC-07 @approved:owner @auto
   Scenario: Startup shows the Doinua artwork and proceeds to the first page
     Given Companion is starting
     Then the Doinua artwork and firmware build revision are visible
