@@ -1044,9 +1044,9 @@ function keyHead(y) {
 }
 function envLine(x, d, X0, Y0, W, H) {   // ATTACK and DECAY drawn as straight lines over the sound as heard (NOTE ON: full while held)
   const L = d.length / SR / Math.pow(2, x.tune / 12), at = Math.min(L, ATTS[x.att] / 1000), de = DECS[x.dec] / 1000, Y = v => Y0 + H - v * H, Xt = t => X0 + W * Math.min(1, t / L);
-  g.strokeStyle = C.fg; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X0, Y(at ? 0 : 1)); g.lineTo(Xt(at), Y(1));   // from the bottom left: ATTACK up to full
+  g.strokeStyle = C.fg; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X0, Y(0)); g.lineTo(Xt(at), Y(1));   // from the bottom left: ATTACK up to full
   if (x.play === 0 && isFinite(de)) {
-    if (x.from === 0) { const f0 = Math.max(at, L - de), lv = f0 > at ? 1 : Math.max(0, 1 - (at - (L - de)) / de); g.lineTo(Xt(f0), Y(lv)); g.lineTo(X0 + W, Y(0)); }   // END: full, then straight down to 0 at the end
+    if (x.from === 0) { const f0 = Math.max(at, L - de); g.lineTo(Xt(f0), Y(1)); g.lineTo(X0 + W, Y(0)); }   // END: full, then straight down to 0 at the end
     else { g.lineTo(Xt(at + de), Y(0)); g.lineTo(X0 + W, Y(0)); }
   } else g.lineTo(X0 + W, Y(1));
   g.stroke();

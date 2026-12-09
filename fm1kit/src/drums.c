@@ -267,6 +267,7 @@ typedef struct {
     int32_t rblk;
     uint32_t abase;
     uint32_t oatt, ohold, odec, opos, orel;     /* orel: where the release started (0: not yet) */
+    uint32_t olen;                              /* API 64: how long it sounds, in samples at 44.1 kHz (DECAY FROM END) */
     uint8_t group, okey, ofull;
 } dvoice_t;
 static dvoice_t dv[KIT_NVOICES];
@@ -320,6 +321,7 @@ static void drum_start_common(dvoice_t *d, uint32_t len, int tune, int decay, in
     d->pinc = hz_q16(SEMI[tune + 12], dr_pitch) >> 1;   /* 22 050 Hz at 44 100: half a sample a sample; ENV's pitch */
     d->penv = 32767;
     d->pdec = decay < 64 ? decay_mul(len * 1000u / 22050u * (uint32_t)decay / 64u) : 65535;
+    d->olen = (len << 8) / ((d->pinc >> 8) ? (d->pinc >> 8) : 1);   /* len 22 050 Hz samples at pinc (Q16 a 44.1 kHz sample), 32-bit only */
     d->tenv = d->nenv = d->menv = 0;
     d->bursts = 0;
     d->choke = 0;
@@ -412,6 +414,12 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
     }
     d->slot = p.slot;
     d->choke = p.slot == SL_HATO;
+    {   /* API 64: where it has fallen 80 dB (kit_drum_len_ms at this DECAY), for DECAY FROM END */
+        uint32_t m = r->tlen;
+        if (r->nlen > m) m = r->nlen;
+        if (r->mlen > m) m = r->mlen;
+        d->olen = m * df / 4096u * (KIT_FS / 1000u);
+    }
 }
 
 static int drum_is_hat(int key) { int s = pad_of(0, key).slot; return s == SL_HATC || s == SL_HATO; }
@@ -428,8 +436,13 @@ static void drum_shape(int i, int level, int vel_sens, int vel, int att, int hol
     d->oatt = ms_smp((uint32_t)att);
     d->ofull = hold == KIT_DRUM_HOLD_FULL;
     d->okey = hold == KIT_DRUM_HOLD_KEY;
-    d->ohold = d->ofull || d->okey ? 0 : ms_smp((uint32_t)hold);
+    d->ohold = d->ofull || d->okey || hold == KIT_DRUM_HOLD_END ? 0 : ms_smp((uint32_t)hold);
     d->odec = ms_smp((uint32_t)dec);
+    if (hold == KIT_DRUM_HOLD_END) {            /* API 64: full until the decay, which ends where the sound ends */
+        uint32_t room = d->olen > d->oatt ? d->olen - d->oatt : 0;
+        if (d->odec > room) d->odec = room;     /* shorter than ATTACK + DECAY: it fades from the end of ATTACK */
+        d->ohold = room - d->odec;
+    }
     if (d->odec < 1) d->odec = 1;
     d->opos = 0;
     d->orel = 0;

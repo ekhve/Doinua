@@ -1,0 +1,39 @@
+{
+  "scenario": "DECAY FROM END fades a key out where it ends, START from its ATTACK",
+  "name": "companion, DRUMS EDIT TRIM (D-242, R-640..R-645): on the crash (G5), K4 DECAY 300 ms; DECAY FROM END (the default) rings on and fades at its end; SELECT: DECAY FROM START, it is silent 300 ms after it starts",
+  "app": "companion",
+  "ms": 5200,
+  "keys": "900:e1:+3,1000:G5@100,1100:G5^,1300:EDIT,1350:EDIT^,1500:EDIT,1550:EDIT^,1700:EDIT,1750:EDIT^,1900:e5:-34,2600:G5@100,2650:G5^,3700:e0:+1,4200:G5@100,4250:G5^",
+  "checks": [
+    {
+      "type": "silence",
+      "from": 1900,
+      "to": 2500
+    },
+    {
+      "type": "screen",
+      "at": 2400
+    },
+    {
+      "type": "sound",
+      "from": 2960,
+      "to": 3060,
+      "rms": 60
+    },
+    {
+      "type": "screen",
+      "at": 4000
+    },
+    {
+      "type": "sound",
+      "from": 4210,
+      "to": 4300,
+      "rms": 60
+    },
+    {
+      "type": "silence",
+      "from": 4560,
+      "to": 4800
+    }
+  ]
+}

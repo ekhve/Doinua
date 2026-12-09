@@ -1580,12 +1580,21 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
   Scenario: TRIM fades a key with ATTACK and DECAY, and SOUND plays it ONE SHOT or NOTE ON
     Given EDIT TRIM on the snare, a kit sound
     Then START and END show as not used
-    When K4 DECAY turns down
+    When SELECT sets DECAY FROM START and K4 DECAY turns down
     Then the snare is shorter, and no sound plays while the knob turns
     When the crash plays ONE SHOT with DECAY FULL
     Then it rings on
     When K4 PLAY on SOUND is NOTE ON and SELECT sets MUTE GROUP A, and the crash is held for 500 ms
     Then it sounds while held and is silent soon after it is let go
+
+  @D-242 @ST-96 @UC-21 @approved:owner @auto
+  Scenario: DECAY FROM END fades a key out where it ends, START from its ATTACK
+    Given EDIT TRIM on the crash, a sound that rings on, with K4 DECAY at 300 ms
+    Then it shows DECAY FROM END, and the line stays full and falls to silence where the sound ends
+    When the crash plays
+    Then it still sounds 400 ms later
+    When SELECT sets DECAY FROM START and the crash plays
+    Then the line falls from the start, and it is silent 400 ms later
 
   @D-215 @ST-96 @UC-21 @approved:owner @auto
   Scenario: A held key's PRESETS opens the drum sound list, as the sound browser
