@@ -228,6 +228,41 @@ int kit_track_engine(int track);
 int kit_track_preset(int track);
 /* Native filter controls of the active sound, 0..127. Return 0 for unsupported tracks. */
 typedef struct { uint8_t cutoff, resonance, amount, keytrack; } kit_sound_filter_t;
+/* API 59: BS2's native portamento dial (0 off, 1..127). Getter returns -1 on other engines. */
+int kit_track_bs2_glide_of(int track);
+int kit_track_bs2_glide(int track, int dial);
+int kit_bs2_glide_ms(int dial);
+/* Bass Something 2 oscillator 1, oscillator 2, sub and noise levels (0..127). */
+/* Bass Something 2 oscillator settings. Footage 0..3 corresponds to 16', 8', 4', 2'. */
+enum { KIT_BS2_SAW, KIT_BS2_SQUARE, KIT_BS2_SINE, KIT_BS2_TRIANGLE, KIT_BS2_PULSE, KIT_BS2_WAVE_COUNT };
+typedef struct { uint8_t wave, footage; int8_t semitones, cents; } kit_bs2_osc_t;
+int kit_track_bs2_osc_of(int track, int oscillator, kit_bs2_osc_t *osc);
+int kit_track_bs2_osc(int track, int oscillator, const kit_bs2_osc_t *osc);
+int kit_track_bs2_levels_of(int track, uint8_t levels[4]);
+int kit_track_bs2_levels(int track, const uint8_t levels[4]);
+/* Juno allocation and native DCO portamento. Mode getter returns -1 on other engines. */
+enum { KIT_JUNO_MONO, KIT_JUNO_POLY_I, KIT_JUNO_POLY_II, KIT_JUNO_NMODES };
+int kit_track_juno_mode_of(int track);
+int kit_track_juno_mode(int track, int mode);
+int kit_track_juno_glide(int track, int ms);
+/* OberVave's native voice stacking and portamento dial. Times indicate 99% of the transition. */
+enum { KIT_OBV_POLY, KIT_OBV_DUAL, KIT_OBV_UNISON, KIT_OBV_MONO };
+typedef struct { uint8_t mode, glide, unison, detune; } kit_obv_voice_t;
+int kit_track_obv_voice_of(int track, kit_obv_voice_t *voice);
+int kit_track_obv_voice(int track, const kit_obv_voice_t *voice);
+int kit_obv_glide_ms(int dial);
+/* The native two-page controls on the six Felucca engines, in engine units. */
+enum { KIT_NATIVE_INT, KIT_NATIVE_PERCENT, KIT_NATIVE_CUTOFF, KIT_NATIVE_ENUM };
+typedef struct {
+    const char *label, *unit;
+    const char *const *names;
+    int value, min, max, format;
+} kit_native_control_t;
+const char *kit_native_page(int engine, int page);
+int kit_native_value_valid(int engine, int control, int value);
+int kit_track_native_of(int track, int control, kit_native_control_t *control_value);
+int kit_track_native(int track, int control, int value);
+int kit_native_cutoff_hz(int dial);
 int kit_track_filter_of(int track, kit_sound_filter_t *filter);
 int kit_track_filter(int track, const kit_sound_filter_t *filter);
 /* Selected FMini or Juno-106 track's spectrum before the shared effects. A negative track disables capture. */

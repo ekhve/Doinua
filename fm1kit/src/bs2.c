@@ -21,9 +21,17 @@ static const patch_t clean_punch = {
     .glide = 46, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE },
 };
 
+static const patch_t bs2_init = {
+    .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 90,
+    .filter = FLT_LP24, .cutoff = 100,
+    .amp_d = 35, .amp_s = 100, .amp_r = 35,
+    .env_trig = {ENVT_AUTOGLIDE, ENVT_AUTOGLIDE}
+};
+
 int kit__bs2_npresets(void) { return BS2_N + 1; }
 const char *kit__bs2_preset_name(int p)
 {
+    if (p == KIT__INIT_PRESET) return "Init Bass Something 2";
     if (p == BS2_N) return "Clean Punch";
     return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
 }
@@ -33,7 +41,9 @@ void kit__bs2_select(int t, int p)
     patch_t patch = {0};
     char name[17];
     enabled[t] = 0;
-    if (p == BS2_N) {
+    if (p == KIT__INIT_PRESET) {
+        patch = bs2_init;
+    } else if (p == BS2_N) {
         patch = clean_punch;
     } else {
         if (p < 0 || p >= BS2_N) return;
@@ -43,7 +53,138 @@ void kit__bs2_select(int t, int p)
     enabled[t] = 1;
 }
 
-int kit__bs2_on(int t) { return enabled[t]; }
+int kit__bs2_on(int t) { return (unsigned)t < KIT_NTRACKS && enabled[t]; }
+
+static int dial7(int value)
+{
+    return value < 0 ? 0 : value > 127 ? 127 : value;
+}
+
+int kit_track_bs2_glide_of(int t)
+{
+    return kit__bs2_on(t) ? tracks[t].patch.glide : -1;
+}
+
+int kit_track_bs2_glide(int t, int dial)
+{
+    uint32_t lock;
+    if (!kit__bs2_on(t)) return 0;
+    lock = kit__lock();
+    tracks[t].patch.glide = dial7(dial);
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit_bs2_glide_ms(int dial)
+{
+    return (int)(glide_time(dial7(dial)) * 1000.f + 0.5f);
+}
+
+int kit_track_bs2_osc_of(int t, int oscillator, kit_bs2_osc_t *osc)
+{
+    if (!kit__bs2_on(t) || !osc || (unsigned)oscillator >= 2) return 0;
+    const patch_t *p = &tracks[t].patch;
+    *osc = oscillator ? (kit_bs2_osc_t){p->wave2, p->range2, p->coarse2, p->fine2} :
+                        (kit_bs2_osc_t){p->wave1, p->range1, p->coarse1, p->fine1};
+    return 1;
+}
+
+int kit_track_bs2_osc(int t, int oscillator, const kit_bs2_osc_t *osc)
+{
+    if (!kit__bs2_on(t) || !osc || (unsigned)oscillator >= 2) return 0;
+    uint32_t lock = kit__lock();
+    bs2_track_t *state = &tracks[t];
+    patch_t *p = &state->patch;
+    int wave = bs2_clamp(osc->wave, 0, NWAVES - 1);
+    int range = bs2_clamp(osc->footage, 0, NRANGE - 1);
+    int coarse = bs2_clamp(osc->semitones, -12, 12);
+    int fine = bs2_clamp(osc->cents, -100, 100);
+    if (oscillator) {
+        p->wave2 = state->step.wave2 = wave;
+        p->range2 = range; p->coarse2 = coarse; p->fine2 = fine;
+    } else {
+        p->wave1 = state->step.wave = wave;
+        p->range1 = range; p->coarse1 = coarse; p->fine1 = fine;
+    }
+    state->remaining = 0;
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit_track_bs2_levels_of(int t, uint8_t levels[4])
+{
+    if (!kit__bs2_on(t) || !levels) return 0;
+    const patch_t *p = &tracks[t].patch;
+    levels[0] = p->lvl1; levels[1] = p->lvl2;
+    levels[2] = p->lvl_sub; levels[3] = p->noise;
+    return 1;
+}
+
+int kit_track_bs2_levels(int t, const uint8_t levels[4])
+{
+    if (!kit__bs2_on(t) || !levels) return 0;
+    uint32_t lock = kit__lock();
+    patch_t *p = &tracks[t].patch;
+    p->lvl1 = dial7(levels[0]); p->lvl2 = dial7(levels[1]);
+    p->lvl_sub = dial7(levels[2]); p->noise = dial7(levels[3]);
+    bs2_update_levels(&tracks[t]);
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit__bs2_filter_of(int t, kit_sound_filter_t *filter)
+{
+    const patch_t *p = &tracks[t].patch;
+    if (!filter) return 0;
+    *filter = (kit_sound_filter_t){p->cutoff, p->reso, p->menv_cut + 64, (p->key_trk * 127 + 3) / 7};
+    return 1;
+}
+
+int kit__bs2_filter(int t, const kit_sound_filter_t *filter)
+{
+    patch_t *p = &tracks[t].patch;
+    uint32_t lock;
+    if (!filter) return 0;
+    lock = kit__lock();
+    p->cutoff = dial7(filter->cutoff);
+    p->reso = dial7(filter->resonance);
+    p->menv_cut = dial7(filter->amount ? filter->amount : 1) - 64;
+    p->key_trk = (dial7(filter->keytrack) * 7 + 63) / 127;
+    kit__unlock(lock);
+    return 1;
+}
+
+static uint8_t *bs2_envelope_control(patch_t *p, int kind, int control)
+{
+    uint8_t *amp[] = {&p->amp_a, &p->amp_d, &p->amp_s, &p->amp_r};
+    uint8_t *mod[] = {&p->menv_a, &p->menv_d, &p->menv_s, &p->menv_r};
+    return kind == KIT_ENV_AMP ? amp[control] : mod[control];
+}
+
+int kit__bs2_envelope_of(int t, int kind, uint8_t values[4])
+{
+    if (!values) return 0;
+    for (int i = 0; i < 4; ++i)
+        values[i] = *bs2_envelope_control(&tracks[t].patch, kind, i);
+    return 1;
+}
+
+int kit__bs2_envelope(int t, int kind, int control, int value)
+{
+    uint32_t lock = kit__lock();
+    *bs2_envelope_control(&tracks[t].patch, kind, control) = dial7(value);
+    bs2_update_envelopes(&tracks[t]);
+    kit__unlock(lock);
+    return 1;
+}
+
+int kit__bs2_envelope_ms(int control, int dial)
+{
+    float secs = control == KIT_ENV_ATTACK ? att_time(dial) :
+                 control == KIT_ENV_DECAY ? dec_time(dial) : rel_time(dial);
+    return (int)(secs * 1000.f + 0.5f);
+}
+
 void kit__bs2_note_on(int t, int note, int vel) { bs2_key_down(&tracks[t], note, vel); }
 void kit__bs2_note_off(int t, int note) { bs2_key_up(&tracks[t], note); }
 void kit__bs2_all_off(int t) { bs2_key_up(&tracks[t], tracks[t].held); }

@@ -321,6 +321,17 @@ static void u_teach_save(void)
     u_reset(); u_key();
 }
 
+static void u_start(void)
+{
+    U.running = 1;
+    U.learned = 0;
+    u_reset();
+    U.q = kit_ms() / U_STEP;
+    /* Input and rendering can run in either order at a step boundary. Start
+     * from the same completed step before drawing or advancing the song. */
+    U.t = U.q ? (U.q - 1) * U_STEP : 0;
+}
+
 static void u_press_now(int note)
 {
     U.idle = 0; U.sleep = 0;                    /* a key: awake */
@@ -330,7 +341,7 @@ static void u_press_now(int note)
     if (U.listen) return;                       /* PLAY runs the song: the keys wait */
     if (!U.running && !u_len()) { if (note != U_UNDO) u_bell(note); return; }   /* a MY SONG not taught: the key just sings */
     if (note == U_UNDO) return;
-    if (!U.running) { U.running = 1; U.learned = 0; u_reset(); U.q = kit_ms() / U_STEP; U.t = U.q * U_STEP - U_STEP; u_bell(note); U.lastn = 60; u_pad(60); return; }   /* any key starts it, on a step */
+    if (!U.running) { u_start(); u_bell(note); U.lastn = 60; u_pad(60); return; }   /* any key starts it, on a step */
     if (U.fly) { u_bell(note); return; }        /* flying: the keys just sing */
     f = u_next();
     p = u_poop_ahead();
@@ -682,7 +693,7 @@ static int u_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY && !U.teach) {   /* PLAY: the unicorn runs the song by itself, or stops */
         if (U.listen) { U.listen = 0; return 1; }
         if (!u_len()) return 1;
-        if (!U.running) { U.running = 1; U.learned = 0; u_reset(); U.q = kit_ms() / U_STEP; U.t = U.q * U_STEP - U_STEP; U.lastn = 60; u_pad(60); }
+        if (!U.running) { u_start(); U.lastn = 60; u_pad(60); }
         U.listen = 1; U.npq = 0;
         return 1;
     }

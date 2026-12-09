@@ -8,6 +8,8 @@ uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t key) { (void)key; }
 int kit__track_pitch(int t) { (void)t; return 0; }
 #include "kit_sine_here.h"
+void kit_track_voice(int t, int mode, int ms, int slide)
+{ (void)t; (void)mode; (void)ms; (void)slide; }
 
 int main(void)
 {
@@ -23,6 +25,7 @@ int main(void)
     for (int i = 0; i < SB_NALL; ++i) {
         const sb_entry_t *entry = &SB_ALL[i];
         if (strcmp(SB_ENGINE[entry->engine], kit__eng_name(engine))) continue;
+        if (entry->group == SB_INIT) continue;
         if (!strcmp(entry->preset, "Clean Punch")) {
             /* The browser groups sounds by category. The saved engine ID is independent. */
             assert(!strcmp(SB_GROUP[entry->group], "Bass"));

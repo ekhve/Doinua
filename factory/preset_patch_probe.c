@@ -15,7 +15,10 @@ static uint8_t sed_osc_edits[KIT_NTRACKS], sed_env_edits[KIT_NTRACKS], fx_mod[KI
 static int mod_applies, selections;
 
 typedef struct {
-    int engine, base, voice, glide, slide, bend, sends[4];
+    int engine, base, voice, juno_mode, glide, slide, bend, bs2_glide, sends[4];
+    kit_obv_voice_t obv_voice;
+    kit_bs2_osc_t bs2_osc[2];
+    uint8_t bs2_levels[4];
     kit_dirt_t dirt;
     kit_sound_filter_t filter;
     kit_sound_osc_t osc;
@@ -25,13 +28,20 @@ typedef struct {
 
 static track_t tracks[KIT_NTRACKS];
 static const track_t factory_patch = {
-    .bend = 2, .osc = {KIT_OSC_TRI, KIT_OSC_SINE, 71, 15},
+    .bend = 2, .juno_mode = KIT_JUNO_POLY_I, .bs2_glide = 46, .osc = {KIT_OSC_TRI, KIT_OSC_SINE, 71, 15},
     .levels = {50, 66}, .envelopes = {{4, 20, 34, 255}, {6, 10, 30, 255}}
 };
 
 int kit_engine_count(void) { return KIT_ENGINE_CF_VA + 1; }
 int kit_preset_count(int e) { (void)e; return 4; }
 int kit_init_preset(int e) { return e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO ? 255 : -1; }
+const char *kit_native_page(int engine, int page) { (void)engine; (void)page; return 0; }
+int kit_native_value_valid(int engine, int control, int value)
+{ (void)engine; (void)control; (void)value; return 0; }
+int kit_track_native_of(int t, int control, kit_native_control_t *value)
+{ (void)t; (void)control; (void)value; return 0; }
+int kit_track_native(int t, int control, int value)
+{ (void)t; (void)control; (void)value; return 0; }
 int kit_track_engine(int t) { return tracks[t].engine; }
 int kit_track_preset(int t) { return tracks[t].base; }
 void kit_track_sound_local(int t, int e, int p) { tracks[t] = factory_patch; tracks[t].engine = e; tracks[t].base = p; ++selections; }
@@ -46,7 +56,18 @@ void kit_track_dirt(int t, const kit_dirt_t *d) { tracks[t].dirt = *d; }
 int kit_track_filter_of(int t, kit_sound_filter_t *f) { *f = tracks[t].filter; return 1; }
 int kit_track_filter(int t, const kit_sound_filter_t *f) { tracks[t].filter = *f; return 1; }
 int kit_track_voice_mode(int t) { return tracks[t].voice; }
+int kit_track_juno_mode_of(int t) { return tracks[t].juno_mode; }
+int kit_track_juno_mode(int t, int mode) { tracks[t].juno_mode = mode; return 1; }
+int kit_track_juno_glide(int t, int ms) { tracks[t].glide = ms; return 1; }
 int kit_track_glide_ms(int t) { return tracks[t].glide; }
+int kit_track_bs2_osc_of(int t, int i, kit_bs2_osc_t *osc) { *osc = tracks[t].bs2_osc[i]; return 1; }
+int kit_track_bs2_osc(int t, int i, const kit_bs2_osc_t *osc) { tracks[t].bs2_osc[i] = *osc; return 1; }
+int kit_track_bs2_levels_of(int t, uint8_t levels[4]) { memcpy(levels, tracks[t].bs2_levels, 4); return 1; }
+int kit_track_bs2_levels(int t, const uint8_t levels[4]) { memcpy(tracks[t].bs2_levels, levels, 4); return 1; }
+int kit_track_bs2_glide_of(int t) { return tracks[t].bs2_glide; }
+int kit_track_bs2_glide(int t, int glide) { tracks[t].bs2_glide = glide; return 1; }
+int kit_track_obv_voice_of(int t, kit_obv_voice_t *voice) { *voice = tracks[t].obv_voice; return 1; }
+int kit_track_obv_voice(int t, const kit_obv_voice_t *voice) { tracks[t].obv_voice = *voice; return 1; }
 int kit_track_slide(int t) { return tracks[t].slide; }
 int kit_track_bend_range_of(int t) { return tracks[t].bend; }
 void kit_track_voice(int t, int v, int g, int s) { tracks[t].voice = v; tracks[t].glide = g; tracks[t].slide = s; }
@@ -138,11 +159,69 @@ int main(void)
     tracks[0].filter.cutoff = 58;
     assert(preset_patch_capture(0, &preset) && preset_patch_recall(1, &preset));
     assert(tracks[1].base == kit_init_preset(KIT_ENGINE_JUNO) && tracks[1].filter.cutoff == 58);
+    kit_track_juno_glide(0, 905);
+    kit_track_juno_mode(0, KIT_JUNO_POLY_II);
+    assert(preset_patch_capture(0, &preset) && preset_patch_recall(1, &preset));
+    assert(tracks[1].glide == 905 && tracks[1].juno_mode == KIT_JUNO_POLY_II);
+    malformed = preset;
+    malformed.data[malformed.data_len - 1] = KIT_JUNO_NMODES;
+    assert(!preset_patch_recall(1, &malformed));
+    malformed.data_len--;
+    assert(preset_patch_recall(1, &malformed) && tracks[1].glide == 905 && tracks[1].juno_mode == KIT_JUNO_POLY_I);
+    malformed.data_len -= 2;
+    assert(preset_patch_recall(1, &malformed) && tracks[1].glide == 0 && tracks[1].juno_mode == KIT_JUNO_POLY_I);
     malformed = preset;
     malformed.base--;
     assert(!preset_patch_recall(1, &malformed));
     kit_track_sound_local(0, KIT_ENGINE_CF_VA, 0);
-    assert(preset_patch_capture(0, &preset) && preset.data_len == 8 && preset_patch_recall(1, &preset));
+    kit_track_voice(0, KIT_VMODE_POLY, 1280, KIT_SLIDE_LEGATO);
+    kit_track_bend_range(0, 7);
+    assert(preset_patch_capture(0, &preset) && preset.data_len == 17 && preset_patch_recall(1, &preset));
+    assert(tracks[1].glide == 1280 && tracks[1].slide == KIT_SLIDE_LEGATO && tracks[1].bend == 7);
+    for (n = 8; n <= 13; n += n == 8 ? 4 : 1) {
+        malformed = preset;
+        malformed.data_len = n;
+        assert(preset_patch_recall(1, &malformed));
+        assert(tracks[1].glide == 0 && tracks[1].bend == 2);
+    }
+    malformed = preset;
+    malformed.data_len--;
+    assert(!preset_patch_recall(1, &malformed));
+
+    kit_track_sound_local(0, KIT_ENGINE_BS2, 1);
+    kit_track_bs2_glide(0, 127);
+    const uint8_t levels[] = {42, 48, 96, 7};
+    kit_track_bs2_levels(0, levels);
+    const kit_bs2_osc_t osc2 = {KIT_BS2_TRIANGLE, 2, -12, 100};
+    kit_track_bs2_osc(0, 1, &osc2);
+    tracks[0].filter = (kit_sound_filter_t){70, 32, 90, 127};
+    kit_track_envelope(0, KIT_ENV_AMP, KIT_ENV_SUSTAIN, 34);
+    sed_env_edits[0] = preset_env_bit(KIT_ENGINE_BS2, KIT_ENV_AMP, KIT_ENV_SUSTAIN);
+    assert(preset_patch_capture(0, &preset) && preset.data_len == 27 && preset_patch_recall(1, &preset));
+    assert(tracks[1].bs2_glide == 127 && tracks[1].filter.cutoff == 70);
+    assert(!memcmp(tracks[1].bs2_levels, levels, 4));
+    assert(!memcmp(&tracks[1].bs2_osc[1], &osc2, sizeof osc2));
+    malformed = preset;
+    malformed.data_len -= 8;
+    assert(preset_patch_recall(1, &malformed));
+    assert(!memcmp(tracks[1].bs2_levels, levels, 4) && tracks[1].bs2_osc[1].semitones == 0);
+    malformed.data_len -= 4;
+    assert(preset_patch_recall(1, &malformed));
+    assert(tracks[1].bs2_glide == 127 && tracks[1].bs2_levels[0] == 0);
+    malformed = preset;
+    malformed.data_len = 8;
+    assert(preset_patch_recall(1, &malformed) && tracks[1].bs2_glide == 46);
+    malformed = preset;
+    malformed.data[malformed.data_len - 1] = 201;
+    assert(!preset_patch_recall(1, &malformed));
+    kit_track_sound_local(0, KIT_ENGINE_OBERVAVE, 1);
+    kit_track_obv_voice(0, &(kit_obv_voice_t){KIT_OBV_UNISON, 68, 5, 95});
+    assert(preset_patch_capture(0, &preset) && preset_patch_recall(1, &preset));
+    assert(tracks[1].obv_voice.mode == KIT_OBV_UNISON && tracks[1].obv_voice.glide == 68);
+    assert(tracks[1].obv_voice.unison == 5 && tracks[1].obv_voice.detune == 95);
+    malformed = preset;
+    malformed.data_len = 8;
+    assert(preset_patch_recall(1, &malformed));
     kit_track_sound_local(0, KIT_ENGINE_DRUMS, 0);
     assert(!preset_patch_capture(0, &preset));
     puts("PASS: track capture, recall, full payload, and invalid records rejected before selection.");

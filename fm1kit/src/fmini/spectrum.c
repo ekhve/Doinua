@@ -12,7 +12,7 @@ static const uint8_t spectrum_edges[KIT_SPECTRUM_BANDS + 1] = {
 void kit_track_spectrum(int pt)
 {
     uint32_t lock;
-    int target = okp(pt) && (fmx[pt] || kit__juno_on(pt)) ? pt : -1;
+    int target = okp(pt) && (fmx[pt] || kit__juno_on(pt) || part[pt].cur == &ENG_CF_VA) ? pt : -1;
     if (target == spectrum_track) return;
     lock = kit__lock();
     spectrum_track = target;
