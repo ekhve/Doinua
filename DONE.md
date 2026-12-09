@@ -124,6 +124,8 @@ The gates a machine cannot reach. Ask them out loud before calling something don
 - each new screen was put next to its lab or mock-up in the same state and matches it (D-084); what cannot match is
   listed in the PR;
 - the PR lists what needs the owner: screens to approve, tests on a real FM-1, a play test.
+- after the merge, a retrospective is posted on the PR, and each of its "next time" items is proposed for
+  `docs/WAY_OF_WORKING.md` section 9 or dropped with a reason.
 
 **A release** is an increment ready to ship: new features or fixes, merged on `main`. It is done when, in addition:
 - every screen it shows is approved (`factory/approved/`);
