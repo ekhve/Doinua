@@ -7,9 +7,9 @@
  * picked track, which plays and records as its own page does. Volumes, sends and CUSTOM go with the song; mutes and
  * solos do not (R-490, R-491). Included by app.c after the pages it closes. */
 
-enum { MXV_TRACK = 0, MXV_VOLUMES, MXV_CUSTOM, MXV_N };
+enum { MXV_VOLUMES = 0, MXV_TRACK, MXV_CUSTOM, MXV_N };   /* VOLUMES first (D-217) */
 enum { MXP_VOL = 0, MXP_REVERB, MXP_DELAY, MXP_CHORUS, MXP_DRIVE, MXP_PAN, MXP_N };   /* PAN: ST-103 */
-static const char *const MXV_NAME[MXV_N] = { "TRACK", "VOLUMES", "CUSTOM" };
+static const char *const MXV_NAME[MXV_N] = { "VOLUMES", "TRACK", "CUSTOM" };
 static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORUS", "DRIVE", "PAN" };
 static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
 static const uint8_t MX_TRACKP[4] = { MXP_VOL, MXP_REVERB, MXP_DELAY, MXP_PAN };   /* TRACK's K1..K4 (R-471, R-494) */
@@ -116,7 +116,7 @@ static void mix_show(int from_track)            /* GLO: MIX, over the track's pa
     pend_track = -1;
     rl_close();
     song_page = 0;
-    if (from_track) mix_view = MXV_TRACK;       /* R-468 */
+    if (from_track) mix_view = MXV_VOLUMES;     /* R-468, D-217 */
     if (!mix_open) { int t; for (t = 0; t < KIT_NTRACKS; t++) mix_lvl[t] = KIT_VOL_OFF; }
     mix_open = 1;
     mix_slot = -1;

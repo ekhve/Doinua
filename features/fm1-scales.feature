@@ -1944,10 +1944,10 @@ Feature: User preset saving (D-119)
 Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the owner 2026-12-05)
 
   @D-182 @UC-23 @auto
-  Scenario: GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track
+  Scenario: GLO opens MIX on the VOLUMES view, then the song page, then MIX again, and HOME goes back to the track
     Given the song plays on the MELODY track's page
     When GLO is tapped
-    Then MIX shows its TRACK view on MELODY
+    Then MIX shows its VOLUMES view with MELODY picked
     When GLO is tapped again
     Then the song page shows
     When GLO is tapped again
@@ -1956,14 +1956,14 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
     Then the MELODY track's page shows
 
   @D-182 @UC-23 @auto
-  Scenario: SCL steps TRACK, VOLUMES and CUSTOM, and K1 to K4 follow the view
-    Given MIX on the TRACK view of BASS
-    When K2 turns up
-    Then BASS's reverb send goes up
-    When ALGORITHM turns to DRUMS and SCL is tapped
-    Then the VOLUMES view shows the four volumes on K1 to K4
+  Scenario: SCL steps VOLUMES, TRACK and CUSTOM, and K1 to K4 follow the view
+    Given MIX on the VOLUMES view, which shows the four volumes on K1 to K4
     When K4 turns down 6 clicks
     Then the DRUMS volume shows -6 dB
+    When SCL is tapped
+    Then the TRACK view shows the picked track
+    When K2 turns up
+    Then that track's reverb send goes up
     When SCL is tapped
     Then the CUSTOM view shows four boxes, each a track and a parameter
 

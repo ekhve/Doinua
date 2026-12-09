@@ -3,7 +3,7 @@
   "name": "companion (ST-102): MIX, CHORDS at -6 dB and its reverb 20 % up, CUSTOM K1 VOLUME, CHORDS muted; after a power cycle MIX shows the same volume, send and CUSTOM, and CHORDS not muted",
   "app": "companion",
   "ms": 5000,
-  "keys": "900:GLO,950:GLO^,1000:e2:-6,1100:e3:+4,1200:SCL,1250:SCL^,1300:SCL,1350:SCL^,1400:EDIT,1450:e2:+1,1500:EDIT^,1600:F3@100,1650:F3^",
+  "keys": "900:GLO,950:GLO^,960:SCL,980:SCL^,1000:e2:-6,1100:e3:+4,1200:SCL,1250:SCL^,1400:EDIT,1450:e2:+1,1500:EDIT^,1600:F3@100,1650:F3^",
   "checks": [
     {
       "type": "screen",

@@ -109,7 +109,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <script>
 const TR = ["CHORDS", "BASS", "MELODY", "DRUMS"], COL = ["#4d8dff", "#3ccf7a", "#f2b84b", "#ef6a6a"];
-const VIEWS = ["TRACK", "VOLUMES", "CUSTOM"];
+const VIEWS = ["VOLUMES", "TRACK", "CUSTOM"];   // VOLUMES first (the owner, 2026-12-09, D-217)
 /* the parameters, and the story each comes in: 1 the basic mixer, 2 PAN (measured first), 3 the sound's own (CUTOFF...) */
 const PARAMS = [["VOLUME", "vol", 1], ["REVERB", "reverb", 1], ["DELAY", "delay", 1], ["CHORUS", "chorus", 1], ["DRIVE", "drive", 1],
   ["PAN", "pan", 2], ["CUTOFF", "cutoff", 3], ["RESO", "res", 3]];
@@ -273,8 +273,8 @@ function keyUp(n) {
 
 /* ---- what K1-K4 do now ---- */
 function kmap() {   /* [label, key, track] for K1..K4 */
-  if (S.view === 0) return [["VOLUME", "vol", S.sel], ["REVERB", "reverb", S.sel], ["DELAY", "delay", S.sel], S.k4 === "pan" ? ["PAN", "pan", S.sel] : ["DRIVE", "drive", S.sel]];
-  if (S.view === 1) return TR.map((n, t) => [n, "vol", t]);
+  if (S.view === 1) return [["VOLUME", "vol", S.sel], ["REVERB", "reverb", S.sel], ["DELAY", "delay", S.sel], S.k4 === "pan" ? ["PAN", "pan", S.sel] : ["DRIVE", "drive", S.sel]];
+  if (S.view === 0) return TR.map((n, t) => [n, "vol", t]);
   return SG().cust.map(([t, k]) => [PNAME[k], k, t]);
 }
 function setv(key, t, d) { const [lo, hi, st] = RANGE[key], v = SG().v[key]; v[t] = Math.max(lo, Math.min(hi, v[t] + d * st)); apply(); }
@@ -326,14 +326,14 @@ function draw() {
     return;
   }
   const v = SG().v, view = S.view;
-  header("MIX", VIEWS[view], view === 0 ? COL[t] : view === 1 ? "#e8ecf2" : "#c792ea");
+  header("MIX", VIEWS[view], view === 1 ? COL[t] : view === 0 ? "#e8ecf2" : "#c792ea");
   /* the four boxes: what K1-K4 do now */
   kmap().forEach(([lab, key, tt], i) => {
-    const x = 8 + i * 57, w = 53, val = v[key][tt], [lo, hi] = RANGE[key], ac2 = view ? COL[tt] : COL[t];
+    const x = 8 + i * 57, w = 53, val = v[key][tt], [lo, hi] = RANGE[key], ac2 = view !== 1 ? COL[tt] : COL[t];
     g.fillStyle = "#151a23"; rr(x, 29, w, 44, 5); g.fill();
     if (view === 2) { if (S.edit && S.slot === i) { g.strokeStyle = "#c792ea"; g.lineWidth = 1.5; rr(x + .5, 29.5, w - 1, 43, 5); g.stroke(); }
       T(TR[tt], x + 5, 31, 6.5, heard(tt) ? COL[tt] : "#5b6270", 700); T(lab, x + 5, 38.5, 7, "#9aa3b1", 700); }
-    else T(lab, x + 5, 32, 7.5, view ? (heard(tt) ? COL[tt] : "#5b6270") : "#9aa3b1", 700);
+    else T(lab, x + 5, 32, 7.5, view !== 1 ? (heard(tt) ? COL[tt] : "#5b6270") : "#9aa3b1", 700);
     const vy = view === 2 ? 47 : 43, vs = view === 2 ? 13 : 15;
     T(fmt(key, val), x + 5, vy, vs, "#e8ecf2", 700); if (unit(key)) { g.font = `700 ${vs}px Inter`; T(unit(key), x + 7 + g.measureText(fmt(key, val)).width, vy + 5, 7.5, "#9aa3b1", 600); }
     g.fillStyle = "#262d3a"; g.fillRect(x + 5, 66, w - 10, 3); g.fillStyle = view === 2 ? COL[tt] : ac2;

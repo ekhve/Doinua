@@ -3,7 +3,7 @@
   "name": "companion (ST-102): MIX; G3 tapped mutes BASS; BASS picked, its sends at 0, the play keys: BASS is silent; D4 tapped solos BASS: it plays though muted; CHORDS, not solo, is silent; D4 held: the solo is off while held and back on its release",
   "app": "companion",
   "ms": 4000,
-  "keys": "900:GLO,950:GLO^,1000:G3@100,1050:G3^,1100:e1:+1,1150:e3:-20,1170:e4:-20,1200:e0:+1,1300:C4@100,1600:C4^,1700:e0:-1,1800:D4@100,1850:D4^,1900:e0:+1,2000:C4@100,2300:C4^,2350:e1:-1,2400:C4@100,2700:C4^,2800:e0:-1,2900:D4@100,3500:D4^",
+  "keys": "900:GLO,950:GLO^,960:SCL,980:SCL^,1000:G3@100,1050:G3^,1100:e1:+1,1150:e3:-20,1170:e4:-20,1200:e0:+1,1300:C4@100,1600:C4^,1700:e0:-1,1800:D4@100,1850:D4^,1900:e0:+1,2000:C4@100,2300:C4^,2350:e1:-1,2400:C4@100,2700:C4^,2800:e0:-1,2900:D4@100,3500:D4^",
   "checks": [
     {
       "type": "silence",
