@@ -1,0 +1,37 @@
+{
+  "scenario": "A slice taken off a MY KIT key gives its space back when the kit needs it",
+  "name": "companion (#129 step 2, R-626, D-212): a take chopped in 4, all put on MY KIT 1 from F4 (5.3 s of 7.06 s); G4 played; F4, F#4 and G#4 held, PRESETS and K1 GROUP (#121) give kit sounds; the 4 slices put again from A4 fit: the kit packed G4's slice to its start; G4 plays as before, A4 plays",
+  "app": "companion",
+  "ms": 17600,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e5:+1,8400:F4@100,8500:F4^,8900:F4@100,9000:F4^,9400:HOME,9450:HOME^,10000:G4@100,10600:G4^,11000:F4@100,11100:e6:+1,11150:e2:+1,11300:F4^,11600:F#4@100,11700:e6:+1,11750:e2:+1,11900:F#4^,12200:G#4@100,12300:e6:+1,12350:e2:+1,12500:G#4^,13000:LFO,13050:LFO^,13300:LFO,13350:LFO^,13600:REC,13650:REC^,13900:A4@100,14000:A4^,14400:A4@100,14500:A4^,15000:HOME,15050:HOME^,15600:G4@100,16200:G4^,16600:A4@100,17000:A4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 14700
+    },
+    {
+      "type": "level_ratio",
+      "a": [
+        10000,
+        10500
+      ],
+      "b": [
+        15600,
+        16100
+      ],
+      "ratio": 1.0,
+      "tol": 0.05
+    },
+    {
+      "type": "sound",
+      "from": 16600,
+      "to": 16900
+    }
+  ]
+}
