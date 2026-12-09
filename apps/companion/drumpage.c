@@ -332,7 +332,8 @@ static int dr_fx_event(const kit_event_t *e)    /* the FX pages' events, while t
     dirty = 1;
     return 1;
 }
-static void dr_edit_tap(void) { dr_fxp = -1; dr_ed = dr_ed < 0 ? DE_KIT : (dr_ed + 1) % DE_N; dirty = 1; }
+static int dl_key;
+static void dr_edit_tap(void) { dr_fxp = -1; dl_key = -1; dr_ed = dr_ed < 0 ? DE_KIT : (dr_ed + 1) % DE_N; dirty = 1; }
 static void dr_new_sound(int key, int kit, int src)   /* R-379..R-381: a new sound on a key, its settings the defaults */
 {
     dr_pad_t *d = &dr_pads[track][key];
@@ -456,7 +457,7 @@ static int dr_edit_event(const kit_event_t *e)
         if (e->type == KIT_EV_ENC) return 1;
     }
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_HOME && dl_key >= 0) { dl_key = -1; home_long = 1; dirty = 1; return 1; }   /* HOME: the list first */
-    if (e->type == KIT_EV_BTN_DOWN && (e->id == KIT_BTN_HOME || e->id == KIT_BTN_SCL)) { dr_ed = -1; dirty = 1; return 1; }
+    if (e->type == KIT_EV_BTN_DOWN && (e->id == KIT_BTN_HOME || e->id == KIT_BTN_SCL)) { dr_ed = -1; dl_key = -1; dirty = 1; return 1; }
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_FX) { dr_ed = -1; dr_fxp = DF_PUNCH; dirty = 1; return 1; }
     if (e->type == KIT_EV_KEY_DOWN) { dr_last[track] = e->id; dr_hit(e->id, e->vel); dirty = 1; return 1; }
     if (e->type == KIT_EV_KEY_UP) { kit_seq_note_off(track, KIT_DRUM_LO + e->id); kit_midi_note_off(channel_of(track), KIT_DRUM_LO + e->id); return 1; }
