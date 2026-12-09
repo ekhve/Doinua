@@ -1,0 +1,11 @@
+{
+  "scenario": "SWING reads off when it is straight",
+  "name": "companion, MELODY, SEQ to SEQUENCE: SWING reads off (50 %, straight); K2 one step: 54 %",
+  "app": "companion",
+  "ms": 2200,
+  "keys": "900:e1:+2,950:SEQ,1000:SEQ^,1050:SEQ,1100:SEQ^,1600:e3:+1",
+  "checks": [
+    {"type": "screen", "at": 1400},
+    {"type": "screen", "at": 1900}
+  ]
+}
