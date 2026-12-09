@@ -1,0 +1,29 @@
+name: Board
+# D-219: docs/BOARD.md drawn as a page on GitHub Pages, on every push to main that changes it.
+on:
+  push:
+    branches: [main]
+    paths: [docs/BOARD.md, tools/board.py, .github/workflows/board.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: mkdir -p _site && python3 tools/board.py docs/BOARD.md _site/index.html
+      - uses: actions/upload-pages-artifact@v3
+      - id: deployment
+        uses: actions/deploy-pages@v4
