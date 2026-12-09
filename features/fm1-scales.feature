@@ -2030,30 +2030,30 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
     When a volume turns quickly, and the mute and solo keys are tapped
     Then nothing clicks
 
-Feature: A new song (ST-105, D-189; approved by the owner 2026-12-06)
+Feature: A new song (ST-105, D-189; approved by the owner 2026-12-06; on TRACKS, D-216, the owner 2026-12-09)
 
-  @D-189 @UC-04 @auto
-  Scenario: On SYSTEM, SAVE held starts a new song: the notes go, the sounds stay
+  @D-189 @D-216 @UC-04 @auto
+  Scenario: On TRACKS, SAVE held starts a new song: the notes go, the sounds stay
     Given C4 recorded on CHORDS
-    When GLO is tapped twice, SCL steps to SYSTEM and SAVE is held
-    Then SYSTEM says the new song can be undone with SAVE held
+    When GLO is tapped twice, SCL steps to TRACKS and SAVE is held
+    Then TRACKS says the new song can be undone with SAVE held
     And PLAY plays nothing, and C4 still plays CHORDS' sound
 
-  @D-189 @UC-04 @auto
-  Scenario: SAVE held again on SYSTEM brings the old song back
-    Given a new song started on SYSTEM
-    When SAVE is held again before SYSTEM is left
-    Then SYSTEM says the song is back, and PLAY plays the C4 again
+  @D-189 @D-216 @UC-04 @auto
+  Scenario: SAVE held again on TRACKS brings the old song back
+    Given a new song started on TRACKS
+    When SAVE is held again before TRACKS is left
+    Then TRACKS says the song is back, and PLAY plays the C4 again
 
-  @D-189 @UC-04 @auto
-  Scenario: A new song is kept once SYSTEM is left
-    Given a new song started on SYSTEM
+  @D-189 @D-216 @UC-04 @auto
+  Scenario: A new song is kept once TRACKS is left
+    Given a new song started on TRACKS
     When HOME is tapped and the FM-1 is switched off and on
     Then PLAY plays nothing
 
-  @D-189 @UC-04 @auto
-  Scenario: Until SYSTEM is left, the song before the new one is the one kept
-    Given a new song started on SYSTEM, which still shows
+  @D-189 @D-216 @UC-04 @auto
+  Scenario: Until TRACKS is left, the song before the new one is the one kept
+    Given a new song started on TRACKS, which still shows
     When the FM-1 is switched off and on
     Then PLAY plays the C4 of the song before it
 

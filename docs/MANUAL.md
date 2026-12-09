@@ -38,7 +38,7 @@ when it is switched off.
 
 | Page | Knobs |
 |---|---|
-| **TRACKS** | K1 to K4: each track's template, **CHORDS**, **BASS**, **MELODY** or **DRUMS**. Two tracks may share one (MELODY 1, MELODY 2). A track that has notes asks first: SAVE changes it, any other button keeps it; the notes stay. The help on every track listens to the other tracks' notes, whatever their template. At the bottom: the voices in use (up to 12) and the CPU they take |
+| **TRACKS** | K1 to K4: each track's template, **CHORDS**, **BASS**, **MELODY** or **DRUMS**. Two tracks may share one (MELODY 1, MELODY 2). A track that has notes asks first: SAVE changes it, any other button keeps it; the notes stay. **SAVE held**: a new song (below). The help on every track listens to the other tracks' notes, whatever their template. At the bottom: the voices in use (up to 12) and the CPU they take |
 | **CLICK** | K1 **CLICK**: Off, **Rec** (only while REC is on), **On** (always while the song plays). Fresh settings start at On. Changes made here or in the REC layer are kept after power-off. K2 **LEVEL** 1–10 (turning it plays a click). K3 **COUNT-IN**: Off, 1 or 2 bars: On track and step pages, arm REC, then press PLAY to count in and record. The beats left show in red and PLAY breathes. PLAY with REC off starts immediately. PLAY during the count-in cancels it. The click is never recorded |
 | **MIDI** | K1 **TRACK**, K2 its **CHANNEL** (1–16; the list shows all four). K3 **IN**: **Channels** (each channel plays its track), **This track** (every channel plays the track on screen), **Follow** (each channel plays its track, and the screen goes to it). K4 **WAKE**: Panel (only a key or a knob wakes the screen) or +MIDI (a MIDI note too). What you play goes out on these channels |
 | **SYSTEM** | K1 **SCREEN OFF**: Never, 1, 5, 15, 30 or 60 minutes with nothing played, then the screen goes dark; the sound, the song, MIDI and the lights go on. The key, button or knob that wakes it does nothing else; a MIDI note that wakes it plays. K2 **TUNE**: −50 to +50 cents (A4 between 427 and 453 Hz); the drums do not change. K3 **EXPLAIN**: On (turning a knob shows, for under two seconds, what its new value does) or Off (as it starts) |
@@ -649,9 +649,9 @@ Switch the FM-1 off and on and your song is there: every sequence, the song's or
 FEEL, the drums' pads and each track's settings (ST-89). The song is kept **about 3 seconds after you press STOP**, with
 no key held; while it plays, keeping waits. So stop the song and wait a moment before you switch off.
 
-**A new song** (GLO twice, SCL to SYSTEM): hold **SAVE** and the notes of every sequence are gone, the song stops and its
+**A new song** (GLO twice, SCL to TRACKS): hold **SAVE** and the notes of every sequence are gone, the song stops and its
 order is sequence 1 alone. The sounds, templates, tempo, key and MIX stay. Changed your mind? Hold **SAVE** again before
-you leave SYSTEM and the song is back. The new song is kept once you leave SYSTEM; until then the old one is.
+you leave TRACKS and the song is back. The new song is kept once you leave TRACKS; until then the old one is.
 
 There is one song. Another FM-1 firmware (Felucca, FM-106, OberVave or fmini-1) uses the same flash for its own
 projects: running one of them may overwrite the kept song. Their projects are never touched by this firmware.
