@@ -3,7 +3,7 @@
   "name": "companion (ST-103): MIX on CHORDS, play keys, REVERB and DELAY to 0; K4 to L50: C4 only on the left; K4 to R20: the left at 0.6 of the right; the strip says R20",
   "app": "companion",
   "ms": 4000,
-  "keys": "900:GLO,950:GLO^,1000:e0:+1,1100:e3:-20,1300:e4:-20,1500:e5:-25,1900:C4@100,2600:C4^,2700:e5:+35,3100:C4@100,3800:C4^",
+  "keys": "900:GLO,950:GLO^,960:SCL,980:SCL^,1000:e0:+1,1100:e3:-20,1300:e4:-20,1500:e5:-25,1900:C4@100,2600:C4^,2700:e5:+35,3100:C4@100,3800:C4^",
   "checks": [
     {
       "type": "balance",
