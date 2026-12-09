@@ -266,3 +266,74 @@ A dark factory runs with the lights off: no people on the floor. **This one is d
   (palette, type sizes, layout limits) would let a gate pre-check screens before the owner approves them.
 
 The aim is not to remove the owner: it is that the owner spends their time only on what needs a person.
+
+## 9. Lessons from the retrospectives (binding for every agent)
+
+Collected from the retrospectives on PRs #16 to #134 (2026-12-03 to 2026-12-09). Each line is an instruction; the
+PRs it came from are in brackets. A new lesson joins this list only through a PR the owner reviews (section 9.6).
+
+### 9.1 Before the long run
+
+1. **Scenarios first, full check last.** Build once, run the affected scenarios (`python3 factory/run.py <files>`),
+   put every changed frame next to its lab and its approved reference in one sheet, and fix what differs. Only then
+   start `factory/check.sh`; run it once, on the final integrated candidate. (#16, #60, #65, #134)
+2. **Run `factory/reqlint.py` and `factory/trace.py` before the first full check.** (#90)
+3. **Run `factory/cpu.py` early** when a change touches the engines, `smp.c`, `synth.c`, `drums.c` or anything the
+   audio interrupt runs. Leave the audio interrupt's code alone in app work; code it runs every block is `KIT_HOT`.
+   Main runs about 1 % under the budget and code layout alone moves a sound by up to 1.5 % (D-196). (#42, #74, #78,
+   #103)
+4. **A CPU failure is bisected, not guessed:** one sound, measured on main, on the branch and with each changed file
+   alone, with a probe that reproduces CI exactly. (#42, #103)
+5. **Hash the host renders of every affected sound before and after an engine change**: bit-exact needs no
+   listening check. (#111; its script was never committed, so the next engine change adds one to `factory/`.)
+6. **A new symbol in portable code: link every unit test** before the full run. (#115)
+7. **Flash: look for duplicate tables in the size map before trimming code**, and check the vibe frame rate after any
+   compiler-flag change (`-Oz` cost a frame a second). (#106, #127, #128)
+8. **A new gate uses only the tools `tools/build.py` already finds**, and a new CPU measure is a whole number of audio
+   periods long. (#106, #112)
+
+### 9.2 The machine
+
+9. **One full check at a time**, in the background with a 2-hour limit. **Delete `work/` in every worktree after
+   each check** and look at the free disk before starting one: a full disk has killed three runs. (#70, #74, #97)
+10. **Rebuild the emulator in every worktree when `factory/patches/` changes** (`tools/setup.sh`): an old emulator
+    reads every sound as "missing measurement". (#42, #112)
+11. **Keep each stage's log** and note where the run got to before the CPU sweeps, so a reset does not lose the
+    evidence. (#72)
+
+### 9.3 Scenarios
+
+12. **Walk the lab's usage scenario step by step** in a factory scenario before showing screens: every item, not
+    only the first. (#101)
+13. **Power-cycle and flash-write scenarios get 8 s on the emulator** from the start: its flash writes land later.
+    (#88, #91)
+14. **A silence check turns the click off** first (REC keeps it armed). (#90)
+15. **A story that changes a global key converts the existing scripts with a tool kept in the repo.** (#88)
+16. **What the emulator cannot reach** (USB audio in, flash timing) gets a unit test that pins the order, and a test
+    build with readouts for the owner's FM-1. Measure lateness against the deadline, not only missed blocks. (#101,
+    #115)
+
+### 9.4 Screens and approval
+
+17. **When a new dial or label lands on approved screens, list every affected screen in the PR up front.** (#79)
+18. **Keep help lines with margin** before showing them. (#79)
+19. **Stacked branches that change the same screens become one PR before approval**, so the owner approves the final
+    screens once, not each step. (#134)
+20. **The Approve screens workflow takes scenario names separated by spaces.** (#90, #91)
+
+### 9.5 Branches and merging
+
+21. **Merge a small fix as soon as its screens are approved**, before a large PR lands; otherwise stack it on the open
+    story branch. (#80, #89)
+22. **Generated files are regenerated, never hand-merged**: on a conflict in `docs/TRACEABILITY.md`, take main's and
+    run `factory/trace.py --write`. (#80, #89, #97)
+23. **Merge main into the branch right before the final full check**, and check that main has not moved before
+    merging. (#92)
+24. **A PR whose CI fails at startup gets main merged in at once.** (#109)
+25. **A draft PR is marked ready for review before merging.** (#97)
+
+### 9.6 The retrospective
+
+26. After each merge, the merging agent posts a short retrospective on the PR: what went well, what was hard, and
+    **next time**. Each "next time" becomes a proposed line in this section (in a PR the owner reviews) or is dropped
+    with its reason in the retrospective.

@@ -38,6 +38,9 @@ host and fm1-emu. Review changed frames against the lab and existing references 
 long performance checks. Full Factory runs the scenario gate ahead of its CPU sweeps. Passing
 Factory requires both, and changed screens follow the owner approval process.
 
+**Lessons from the retrospectives** (`docs/WAY_OF_WORKING.md` section 9) are binding for every agent: read them before
+starting a story, and after each merge post a retrospective whose "next time" items become proposed lines there.
+
 The way of working (agreed with the owner, 2026-11-08) is in `docs/WAY_OF_WORKING.md`: concepts and mock-ups explore;
 stories (`docs/STORIES.md`), use cases (`docs/USE_CASES.md`), approved Gherkin scenarios and EARS rules are what is
 agreed; `DONE.md` holds the increment and release checklists.
@@ -46,6 +49,10 @@ agreed; `DONE.md` holds the increment and release checklists.
 **Factory status** issue (the ordered backlog and what needs the owner), works top first, and labels anything that
 needs the owner `needs-you`: decisions, screens to approve, tests on a real FM-1, play tests. The owner
 follows it on the project board and is consulted as a stakeholder for design.
+
+**The board** (D-219): `docs/BOARD.md`, drawn on GitHub Pages, is the owner's view: In progress, In review (you), Backlog,
+Later, Done, each card with Description, Benefit and Acceptance. Move your cards in the PR that does the work (into In
+progress when you start, In review when it needs the owner, Done at merge), and keep its order the backlog's order.
 
 **Merging** is the factory lead's (the owner, 2026-11-06: "I rather you do the updates and merges"): it merges its own
 PRs, in stack order, once `factory/check.sh` and CI pass on the PR's head. Still the owner's before merge: anything
