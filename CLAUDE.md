@@ -38,6 +38,9 @@ host and fm1-emu. Review changed frames against the lab and existing references 
 long performance checks. Full Factory runs the scenario gate ahead of its CPU sweeps. Passing
 Factory requires both, and changed screens follow the owner approval process.
 
+**Lessons from the retrospectives** (`docs/WAY_OF_WORKING.md` section 9) are binding for every agent: read them before
+starting a story, and after each merge post a retrospective whose "next time" items become proposed lines there.
+
 The way of working (agreed with the owner, 2026-11-08) is in `docs/WAY_OF_WORKING.md`: concepts and mock-ups explore;
 stories (`docs/STORIES.md`), use cases (`docs/USE_CASES.md`), approved Gherkin scenarios and EARS rules are what is
 agreed; `DONE.md` holds the increment and release checklists.
