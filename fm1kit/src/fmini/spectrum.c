@@ -101,6 +101,26 @@ int kit_track_spectrum_read(uint8_t bands[KIT_SPECTRUM_BANDS])
     return 1;
 }
 
+static unsigned exp2_q16(int oct_q8)            /* 2^(oct_q8 / 256) in Q16, for -16..15 octaves (32-bit only) */
+{
+    static const uint32_t S12[13] = { 65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072 };
+    int o = oct_q8 >> 8, f = (oct_q8 & 255) * 12, s = f >> 8;
+    uint32_t r = S12[s] + (uint32_t)((S12[s + 1] - S12[s]) * (uint32_t)(f & 255) >> 8);
+    return o >= 0 ? r << o : r >> -o;
+}
+
+int kit_track_cutoff_hz(int pt, int cutoff)
+{
+    int c = clamp(cutoff, 0, 127);
+    if (!okp(pt)) return 0;
+    if (kit__juno_on(pt)) return (int)(kit__juno_cutoff_bin(c) * 11025u >> 16);   /* bins of 11025 / 256 Hz, Q8 */
+    if (kit__bs2_on(pt)) return (int)((40u * exp2_q16(c * 2253 / 127) + 32768u) >> 16);   /* 40 Hz x 2^(c 8.8 / 127) */
+    if (kit__obv_on(pt)) return (int)((440u * exp2_q16((c - 61) * 64 / 3) + 32768u) >> 16);   /* the dial + 8 is a MIDI note */
+    if (part[pt].cur == &ENG_CF_VA) return kit_native_cutoff_hz(c);   /* 30 Hz to 16 kHz, as Felucca's */
+    if (fmx[pt]) return (int)(((pitch_inc((uint32_t)clamp(FMINI_CUT[c], 0, 2047)) >> 16) * (uint32_t)KIT_FS) >> 16);
+    return 0;
+}
+
 int kit_track_spectrum_position(int pt, int cutoff)
 {
     unsigned i, bin_q8;
