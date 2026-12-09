@@ -1,6 +1,6 @@
 {
-  "scenario": "GLO opens MIX on the TRACK view, then the song page, then MIX again, and HOME goes back to the track",
-  "name": "companion (ST-102): GLO on the chords' page shows MIX on TRACK; GLO again the song page; GLO there MIX again; HOME the chords' page",
+  "scenario": "GLO opens MIX on the VOLUMES view, then the song page, then MIX again, and HOME goes back to the track",
+  "name": "companion (ST-102): GLO on the chords' page shows MIX on VOLUMES; GLO again the song page; GLO there MIX again; HOME the chords' page",
   "app": "companion",
   "ms": 2200,
   "keys": "900:GLO,950:GLO^,1200:GLO,1250:GLO^,1500:GLO,1550:GLO^,1800:HOME,1850:HOME^",
