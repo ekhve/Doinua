@@ -507,7 +507,8 @@ static void sq_seq_draw(void)                   /* the lab's SEQUENCE: QUANTIZE,
     kit_clear(BG);
     sq_top("SEQUENCE");
     sq_card(0, "QUANTIZE", SQ_QN[sq_q[track]]);
-    cat(cat_int(v, SQ_SW[sq_sw[track]]), "%");
+    if (sq_sw[track]) cat(cat_int(v, SQ_SW[sq_sw[track]]), "%");
+    else cat(v, "off");                         /* 50 %: straight (R-639, D-241) */
     sq_card(1, "SWING", v);
     cat(cat_int(v, sq_str[track] * 10), "%");
     sq_card(2, "STRENGTH", v);
