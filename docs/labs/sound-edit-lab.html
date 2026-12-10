@@ -144,7 +144,7 @@ const P = {
   lrate: { n: "RATE", f: (v) => (0.1 * Math.pow(200, v)).toFixed(1) + " Hz" }, ldep: { n: "DEPTH", f: pct }, ltgt: { n: "TARGET", f: (v) => pick(LTGT, v) }, lwave: { n: "WAVE", f: (v) => pick(WAVES, v) },
   m1t: { n: "MOD > 1", f: (v) => pick(MTGT, v) }, m1a: { n: "AMOUNT 1", f: bip }, m2t: { n: "MOD > 2", f: (v) => pick(MTGT, v) }, m2a: { n: "AMOUNT 2", f: bip },
   bend: { n: "BEND", f: (v) => { const x = Math.round((v - 0.5) * 2 * (1 + Math.round(S.brange * 11)) * 10) / 10; return (x > 0 ? "+" : "") + x + " st"; } },
-  mod: { n: "MOD", f: pct }, x: { n: "X", f: pct }, y: { n: "Y", f: pct },
+  mod: { n: "MOD", f: pct }, x: { get n() { return PAIRS[pair].x; }, f: pct }, y: { get n() { return PAIRS[pair].y; }, f: pct },
   dtime: { n: "TIME", f: (v) => Math.round((0.03 + v * 0.97) * 1000) + " ms" }, dfb: { n: "FEEDBACK", f: pct }, dsend: { n: "SEND", f: pct }, dtone: { n: "TONE", f: pct },
   rsize: { n: "SIZE", f: (v) => (0.4 + v * 4).toFixed(1) + " s" }, rsend: { n: "SEND", f: pct }, rdamp: { n: "DAMP", f: pct }, rwidth: { n: "PRE-DELAY", f: (v) => Math.round(v * 120) + " ms" },
   jrange: { n: "RANGE", f: (v) => pick(["16'", "8'", "4'"], v) }, jwave: { n: "WAVE", f: (v) => pick(["SAW", "PULSE", "SAW+PULSE"], v) },
@@ -175,8 +175,8 @@ const JUNO_EDIT = [
 let eng = "lab", EDIT = LAB_EDIT;
 const FX = [
   { id: "PERFORM", k: ["bend", "mod", "x", "y"], col: "#ff6b9a" },
-  { id: "DELAY", k: ["dtime", "dfb", "dsend", "dtone"], col: "#6fd6ff" },
-  { id: "REVERB", k: ["rsize", "rsend", "rdamp", "rwidth"], col: "#9ad0ff" },
+  { id: "DELAY", k: ["dtime", "dfb", "dsend", "dtone"], col: "#6fd6ff", shared: [0, 1, 3] },
+  { id: "REVERB", k: ["rsize", "rsend", "rdamp", "rwidth"], col: "#9ad0ff", shared: [0, 2, 3] },
   { id: "DIRT", k: ["drive", "crush", "tone", "dmix"], col: "#ff7a59" },
 ];
 const PAIRS = [
@@ -184,6 +184,8 @@ const PAIRS = [
   { n: "SPACE", x: "REVERB", y: "DARK" }, { n: "DIRT", x: "DRIVE", y: "CRUSH" }, { n: "WOBBLE", x: "SPEED", y: "DEPTH" },
 ];
 const KC = ["#ff6b6b", "#ffd166", "#6fd6ff", "#c79bff"];
+// a knob every track shares (the DELAY and REVERB bus) in one grey; this track's own knobs in their colours (D-244)
+const SHARED = "#b0b8cc", GHOST = "#2c425e";
 const BASE = { w1: .1, w2: .1, det: .3, mix: .5, kbd: .3, fa: .5, fd: .55, fs: .5, fr: .55, aa: .3, ad: .5, as: .85, ar: .55, mode: .1, glide: 0, slide: .1, brange: .1,
   lrate: .45, ldep: 0, ltgt: .1, lwave: .9, m1t: .05, m1a: .75, m2t: .2, m2a: .5, bend: .5, mod: 0, x: .5, y: .3,
   jrange: .5, jwave: .9, jpwm: .4, jpwmby: .25, jsub: .5, jnoise: 0, jhpf: .4, jchorus: .4, jmode: .5, jbend: .09, jbvcf: 0,
@@ -470,7 +472,6 @@ function drawEnv(x, y, w, h, kind, col) {
   g.lineTo(sx(A + D + 0.6), sy(Sus));
   for (let i = 1; i <= 40; i++) { const t = R * i / 40; g.lineTo(sx(A + D + 0.6 + t), sy(Sus * Math.exp(-t / (R / 3)))); }
   g.strokeStyle = col; g.lineWidth = 2; g.stroke();
-  [[A, "A"], [A + D, "D"], [A + D + 0.6, "S"], [total, "R"]].forEach(([t, l]) => txt(l, sx(t) - 3, y + 3, 10, DIM, "left", 600));
   const v = (mono && (mono.tr == null || ac.currentTime - mono.tr < 3)) ? mono : voices.slice(-1)[0];
   if (v && ac) { const now = ac.currentTime, lv = envNow(v, kind, now);
     let t = v.tr == null ? Math.min(now - v.t0, A + D + 0.6) : A + D + 0.6 + Math.min(now - v.tr, R);
@@ -514,13 +515,12 @@ function drawSub(x, y, w, h, col) {
   g.beginPath(); for (let i = 0; i <= 120; i++) { const f = 20 * Math.pow(1000, i / 120), px = x + 4 + (w - 8) * i / 120;
     let db = 0; if (hp === 0) db = 6 / (1 + Math.pow(f / fc, 2)); else if (hp > 1) db = 10 * Math.log10(Math.pow(f / fc, 4) / (1 + Math.pow(f / fc, 4)));
     const py = by - bh / 2 - Math.max(-bh / 2, Math.min(bh / 2, db * bh / 24)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
-  g.strokeStyle = DIM; g.lineWidth = 1.5; g.stroke(); txt("HPF", x + w - 8, by - bh - 2, 9, DIM, "right", 700);
+  g.strokeStyle = DIM; g.lineWidth = 1.5; g.stroke();
 }
 function drawVoice(x, y, w, h, col) {
   graphBox(x, y, w, h);
   const J = eng === "juno", m = J ? pick(JMODES, S.jmode) : pick(MODES, S.mode), gl = glideS(S.glide), sl = pick(SLIDES, S.slide);
-  if (!J) { txt(m, x + 6, y + 5, 13, col, "left", 800);   // the Juno's VOICE: no words, the knobs say it
-    txt(gl === 0 ? "no glide" : "glide " + fmtT(gl) + ", " + (sl === "ALWAYS" ? "every note slides" : "slides while you hold"), x + 6, y + 21, 10, DIM, "left", 600); }
+  // no words on any drawing: only knobs and sound (the owner, 2026-12-10)
   // two chords' notes sliding to the next (poly), or one note (mono)
   const lines = m.startsWith("POLY") ? [[0, 3], [4, 5], [7, 9]] : [[0, 7]];
   lines.forEach(([a, b]) => { const y0 = y + h - 10 - a * 6, y1 = y + h - 10 - b * 6; g.beginPath();
@@ -536,27 +536,50 @@ function drawLfo(x, y, w, h, col) {
   g.strokeStyle = col; g.lineWidth = 2; g.stroke();
   const px = x + 4 + (w - 8) * (lfoPh / 3), py = y + h / 2 - waveOf(tp, lfoPh) * (h / 2 - 8) * Math.max(0.08, dep);
   g.fillStyle = INK; g.beginPath(); g.arc(px, py, 3.5, 0, 7); g.fill();
-  txt("to " + pick(LTGT, e.ltgt), x + 6, y + 4, 10, DIM, "left", 700);
+}
+// MOD (D-244): no words. Left, the mod wheel as on PERFORM; right, one picture a route of what it does at wheel x amount
+// (bright), over what it does with the wheel full (faint); a negative amount moves it the other way. Integer maths, as
+// the FM-1 draws it (sed_mod_curve): u 0..100 across, d -100..100, the answer -100..100 up.
+const tr = Math.trunc;
+function sine100(ph) { ph %= 100; return tr((ph < 50 ? 1 : -1) * 4 * (ph % 50) * (50 - ph % 50) / 25); }
+function modCurve(t, u, d) {
+  let c, x, k, y, l;
+  switch (t) {
+    case 0: return tr(sine100(u * 4) * d / 100);                                         // VIBRATO: the pitch wobbles
+    case 1: c = 50 + tr(d * 35 / 100); return u <= c ? 40 : Math.max(-90, 40 - (u - c) * 4);   // CUTOFF: the corner moves
+    case 2: y = u <= 60 ? 30 : 30 - (u - 60) * 4; k = 12 - Math.abs(u - 60); if (k > 0) y += tr(d * k * 6 / 120); return Math.max(-95, Math.min(95, y)); // RESO: the peak
+    case 3: return tr(sine100(tr(u * (300 + 2 * d) / 100)) * 60 / 100);                 // LFO RATE: faster, slower
+    case 4: x = u * 2 - 100;                                                               // DRIVE: the curve bends
+      if (d >= 0) { k = 4 * d; y = tr(x * (100 + k) / (100 + tr(k * Math.abs(x) / 100))); } else y = tr(x * (100 + tr(d * 6 / 10)) / 100);
+      return tr(y * 80 / 100);
+    case 5: k = u - 6; if (k < 0 || k % 22 >= 3 || tr(k / 22) >= 4) return -90;          // DELAY: the echoes
+      l = 50 + tr(d / 2); for (c = 0; c < tr(k / 22); c++) l = tr(l * 6 / 10); return -90 + tr(l * 18 / 10);
+    default: if (u < 6) return -90; l = 50 + tr(d / 2); x = 100 - u; return -90 + tr(l * 18 * x * x * x / 10000000); // REVERB: the tail
+  }
+}
+function modPic(t, d, x0, y0, w, h, c, thick) {
+  const cy = y0 + tr(h / 2);
+  g.beginPath(); for (let u = 0; u <= 100; u++) { const px = x0 + 3 + tr(u * (w - 6) / 100) + .5, py = cy - tr(modCurve(t, u, d) * (tr(h / 2) - 4) / 100) + .5; u ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokeStyle = c; g.lineWidth = thick; g.stroke();
 }
 function drawMod(x, y, w, h, col) {
-  graphBox(x, y, w, h);
-  txt("THE MOD WHEEL MOVES", x + 6, y + 5, 10, DIM, "left", 700);
-  const lv = modLevel();
-  g.fillStyle = "#2a2f40"; g.fillRect(x + 6, y + 20, w - 12, 6); g.fillStyle = col; g.fillRect(x + 6, y + 20, (w - 12) * lv, 6);
-  [["m1t", "m1a", 0], ["m2t", "m2a", 1]].forEach(([tt, aa, r]) => { const ry = y + 40 + r * 44, a = S[aa] * 2 - 1;
-    txt(pick(MTGT, S[tt]), x + 6, ry, 13, INK, "left", 800);
-    const cx = x + w / 2 + 20, bw = (w / 2 - 30);
-    g.fillStyle = "#2a2f40"; g.fillRect(cx - bw / 2 - 20, ry + 18, bw + 40, 6); g.fillStyle = col; const z = cx - 20 + bw / 2 - bw / 2;
-    g.fillRect(Math.min(z, z + a * (bw / 2 + 20)), ry + 18, Math.abs(a * (bw / 2 + 20)), 6); g.fillStyle = INK; g.fillRect(z - 1, ry + 15, 2, 12);
-    txt("now " + Math.round(a * lv * 100) + "%", x + w - 6, ry, 10, DIM, "right", 600); });
+  const lv = Math.round(modLevel() * 127), f = tr(lv * 122 / 127);
+  g.fillStyle = "#2a2f40"; g.fillRect(16, 34, 40, 122); g.fillStyle = "#ffd166"; g.fillRect(16, 156 - f, 40, f);
+  [["m1t", "m1a"], ["m2t", "m2a"]].forEach(([tt, aa], r) => {
+    const t = Math.min(MTGT.length - 1, Math.floor(S[tt] * MTGT.length)), amt = Math.round((S[aa] * 2 - 1) * 127), by = 34 + r * 63;
+    graphBox(64, by, 170, 59);
+    modPic(t, tr(amt * 100 / 127), 64, by, 170, 59, "#464e68", 1);
+    modPic(t, tr(tr(lv * amt / 127) * 100 / 127), 64, by, 170, 59, col, 2);
+  });
 }
 function drawPerform(col) {
-  const bx = 8, by = 40;
-  txt("BEND", bx, by, 10, DIM, "left", 700); g.fillStyle = "#2a2f40"; g.fillRect(bx, by + 14, 90, 8); g.fillStyle = "#ff6b6b"; const c = bx + 45, bw = (S.bend - .5) * 90; g.fillRect(Math.min(c, c + bw), by + 14, Math.abs(bw), 8); g.fillStyle = INK; g.fillRect(c - 1, by + 11, 2, 14);
-  txt("MOD", bx, by + 32, 10, DIM, "left", 700); g.fillStyle = "#2a2f40"; g.fillRect(bx, by + 46, 90, 8); g.fillStyle = "#ffd166"; g.fillRect(bx, by + 46, 90 * S.mod, 8);
-  txt(PAIRS[pair].n, bx, by + 66, 16, col, "left", 800);
-  txt("X " + PAIRS[pair].x, bx, by + 84, 10, "#6fd6ff", "left", 700); txt("Y " + PAIRS[pair].y, bx, by + 96, 10, "#c79bff", "left", 700);
-  txt("SELECT: another pair", bx, by + 108, 9, DIM, "left", 600);
+  // no words (D-244): the two wheels as a keyboard has them, BEND sprung from the middle, MOD from the bottom; the knobs name them
+  const wy = 34, wh = 122, ww = 40;
+  [[16, "#ff6b6b", 1], [64, "#ffd166", 0]].forEach(([wx, c, bend]) => {
+    g.fillStyle = "#2a2f40"; g.fillRect(wx, wy, ww, wh); g.fillStyle = c;
+    if (bend) { const mid = wy + wh / 2, d = (S.bend - .5) * wh; g.fillRect(wx, Math.min(mid, mid - d), ww, Math.abs(d)); g.fillStyle = INK; g.fillRect(wx - 3, mid - 1, ww + 6, 2); }
+    else { const f = S.mod * wh; g.fillRect(wx, wy + wh - f, ww, f); }
+  });
   const sx = 112, sy = 34, ss = 122; graphBox(sx, sy, ss, ss);
   g.strokeStyle = GRID; g.beginPath(); g.moveTo(sx + ss / 2, sy); g.lineTo(sx + ss / 2, sy + ss); g.moveTo(sx, sy + ss / 2); g.lineTo(sx + ss, sy + ss / 2); g.stroke();
   const px = sx + 4 + (ss - 8) * S.x, py = sy + ss - 4 - (ss - 8) * S.y;
@@ -565,18 +588,21 @@ function drawPerform(col) {
 function drawDelay(x, y, w, h, col) {
   graphBox(x, y, w, h);
   const e = eff(), tm = 0.03 + e.dtime * 0.97, span = 3;
+  // the echoes the room would give at full SEND, faint, so there is a picture at SEND 0 too; then this track's SEND (D-244)
+  for (let k = 1; k * tm < span && k < 30; k++) { const px = x + 6 + (w - 12) * (k * tm) / span, bh = (h - 16) * Math.pow(e.dfb * 0.9, k - 1);
+    g.fillStyle = GHOST; g.fillRect(px, y + h - 4 - bh, 4, bh); }
   for (let k = 0; k * tm < span && k < 30; k++) { const amp = k === 0 ? 1 : e.dsend * Math.pow(e.dfb * 0.9, k - 1); const px = x + 6 + (w - 12) * (k * tm) / span, bh = (h - 16) * amp;
     g.fillStyle = k ? col : INK; g.globalAlpha = k ? 0.4 + 0.6 * e.dtone : 1; g.fillRect(px, y + h - 4 - bh, 4, bh); g.globalAlpha = 1; }
-  txt("the note, then its echoes over 3 s", x + 6, y + 4, 10, DIM, "left", 600);
 }
 function drawReverb(x, y, w, h, col) {
   graphBox(x, y, w, h);
   const e = eff(), len = 0.4 + e.rsize * 4, span = 5, pre = e.rwidth * 0.12;
-  g.fillStyle = col; g.globalAlpha = 0.25 + 0.75 * (1 - e.rdamp * 0.6);
+  // the room's whole tail at full SEND, faint, then filled to this track's SEND (D-244)
+  [[1, GHOST, 1], [e.rsend, col, 0.25 + 0.75 * (1 - e.rdamp * 0.6)]].forEach(([send, c, alpha]) => {
+  g.fillStyle = c; g.globalAlpha = alpha;
   g.beginPath(); g.moveTo(x + 6 + (w - 12) * pre / span, y + h - 4);
-  for (let i = 0; i <= 100; i++) { const t = pre + len * i / 100, px = x + 6 + (w - 12) * Math.min(t, span) / span, py = y + h - 4 - (h - 20) * e.rsend * Math.pow(1 - i / 100, 3); g.lineTo(px, py); }
-  g.lineTo(x + 6 + (w - 12) * Math.min(pre + len, span) / span, y + h - 4); g.closePath(); g.fill(); g.globalAlpha = 1;
-  txt("the room's tail over 5 s", x + 6, y + 4, 10, DIM, "left", 600);
+  for (let i = 0; i <= 100; i++) { const t = pre + len * i / 100, px = x + 6 + (w - 12) * Math.min(t, span) / span, py = y + h - 4 - (h - 20) * send * Math.pow(1 - i / 100, 3); g.lineTo(px, py); }
+  g.lineTo(x + 6 + (w - 12) * Math.min(pre + len, span) / span, y + h - 4); g.closePath(); g.fill(); g.globalAlpha = 1; });
 }
 function drawDirt(x, y, w, h, col) {
   graphBox(x, y, w, h);
@@ -585,9 +611,8 @@ function drawDirt(x, y, w, h, col) {
   g.beginPath(); for (let i = 0; i <= 200; i++) { const xi = i / 200 * 2 - 1; let yv = k ? Math.tanh(xi * (1 + k)) / Math.tanh(1 + k) : xi; if (q) yv = Math.round(yv * Math.min(q, 16)) / Math.min(q, 16);
     const px = x + 4 + (w - 8) * i / 200, py = y + h / 2 - yv * (h / 2 - 6); i ? g.lineTo(px, py) : g.moveTo(px, py); }
   g.strokeStyle = col; g.lineWidth = 2; g.stroke();
-  txt("in > out: how the wave is bent", x + 6, y + 4, 10, DIM, "left", 600);
 }
-function knobRow(keys) {
+function knobRow(keys, shared) {
   keys.forEach((k, i) => {
     const cx = 30 + i * 60, cy = 196, v = S[k];
     const start = 0.75 * Math.PI, end = start + 1.5 * Math.PI, an = start + (end - start) * v;
@@ -596,7 +621,7 @@ function knobRow(keys) {
     g.lineWidth = 2;
     g.strokeStyle = GRID; g.beginPath(); g.arc(cx, cy, 20, start, end); g.stroke();
     if (v > 0) {
-      g.strokeStyle = KC[i]; g.beginPath(); g.arc(cx, cy, 20, start, an); g.stroke();
+      g.strokeStyle = shared && shared.includes(i) ? SHARED : KC[i]; g.beginPath(); g.arc(cx, cy, 20, start, an); g.stroke();
     }
     const dx = Math.cos(an), dy = Math.sin(an);
     g.strokeStyle = INK; g.lineWidth = 1; g.beginPath();
@@ -617,7 +642,7 @@ function draw() {
        OSC: () => drawOsc(4, gy, 232, gh, p.col), FILTER: () => drawFilter(4, gy, 232, gh, p.col), "F.ENV": () => drawEnv(4, gy, 232, gh, "f", p.col), "A.ENV": () => drawEnv(4, gy, 232, gh, "a", p.col),
        VOICE: () => drawVoice(4, gy, 232, gh, p.col), LFO: () => drawLfo(4, gy, 232, gh, p.col), MOD: () => drawMod(4, gy, 232, gh, p.col),
        PERFORM: () => drawPerform(p.col), DELAY: () => drawDelay(4, gy, 232, gh, p.col), REVERB: () => drawReverb(4, gy, 232, gh, p.col), DIRT: () => drawDirt(4, gy, 232, gh, p.col) })[p.id]();
-    knobRow(p.k);
+    knobRow(p.k, p.shared);
   }
   document.querySelectorAll("#pagelist span").forEach((s) => s.classList.toggle("on", !!p && s.textContent === p.id));
   document.getElementById("b-edit").classList.toggle("lit", !!view && view.g === "edit");

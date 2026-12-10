@@ -75,6 +75,7 @@ static int sed_glide_step(int ms)
 }
 
 static int sound_edit_open(void) { return sed_page >= 0; }
+static int sed_mod_shown(void) { return sed_page == SED_MOD; }
 
 static void sound_mod_apply(int t, int value)
 {
@@ -603,7 +604,6 @@ static void sed_draw_filter(const kit_sound_filter_t *filter, kit_color_t color)
  * log1p(6 t) time axis; the stage letters where each one ends. */
 static void sed_draw_env(const uint8_t env[4], const int times[4], kit_color_t color)
 {
-    static const char *const stage[] = { "A", "D", "S", "R" };
     static const uint8_t fall[21] = { 255, 220, 189, 163, 140, 121, 104, 89, 77, 66, 57, 49, 42, 36, 31, 27, 23, 20, 17, 15, 13 };
     const int bottom = 150, height = 112;
     int A = times[KIT_ENV_ATTACK], D = times[KIT_ENV_DECAY], R = times[KIT_ENV_RELEASE], sus = env[KIT_ENV_SUSTAIN];
@@ -626,7 +626,6 @@ static void sed_draw_env(const uint8_t env[4], const int times[4], kit_color_t c
         if (i) { kit_line(lx, ly, x, y, color); kit_line(lx, ly + 1, x, y + 1, color); }
         lx = x; ly = y;
     }
-    for (i = 0; i < 4; i++) kit_text(SED_ENV_X(ends[i]) - 3, 37, stage[i], KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     if (sed_motion_live && stage_now && level_now > 0) {   /* where the sound is now */
         int ms = A * level_now / 127, j, best = 256;   /* attack; else the decay or release step nearest the level */
         if (stage_now == 2 && level_now <= sus + 2) ms = A + D + 300;
@@ -690,26 +689,14 @@ static void sed_draw_juno(int sub_page, kit_color_t color)
             if (i) kit_line(8 + 224 * (i - 1) / 120, last, 8 + 224 * i / 120, y, FX_DIM);
             last = y;
         }
-        kit_text(228, 122, "HPF", KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_DIM);
     }
 }
 
-static void sed_draw_voice(const char *mode, int n, int glide, int slide, int native_glide, kit_color_t color)
+static void sed_draw_voice(int n, int glide, kit_color_t color)   /* no words: only knobs and sound (D-244) */
 {
     static const uint8_t fall[] = { 100, 73, 51, 35, 23, 14, 7, 3, 0 };
     int i;
     int span = glide ? 10 + glide * 150 / (glide + 250) : 0;
-    char line[40];
-    if (mode) {                                 /* the Juno's: no words, the knobs say it (the owner, 2026-12-10) */
-        kit_text(10, 40, mode, KIT_FONT_SMALL, KIT_ALIGN_LEFT, color);
-        if (!glide) cat(line, "no glide");        /* the lab's words (D-218) */
-        else {
-            char *q = cat(line, "glide ");
-            sed_time_text(q, glide);
-            cat(line + sed_len(line), !native_glide && slide == KIT_SLIDE_LEGATO ? ", slides while you hold" : ", every note slides");
-        }
-        kit_text(10, 57, line, KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
-    }
     for (i = 0; i < n; i++) {
         int from = 138 - i * 19, rise = n == 1 ? 40 : i == 1 ? 7 : 15;
         int j, x = 65, y = from;
@@ -738,7 +725,6 @@ static void sed_draw_lfo(const kit_sound_lfo_t *lfo, kit_color_t color)
 {
     static const uint8_t wave[] = { KIT_OSC_SINE, KIT_OSC_TRI, KIT_OSC_SAW, KIT_OSC_SQR };
     int x, last = 98, span = 4 + lfo->depth * 44 / 127;
-    kit_text(10, 39, sed_lfo_targets[lfo->target], KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     kit_line(10, 98, 230, 98, FX_GRID);
     for (x = 0; x <= 220; x++) {
         int y = 98 - sed_wave(x * 300 / 220 % 100, wave[lfo->wave]) * span / 100;
@@ -752,21 +738,65 @@ static void sed_draw_lfo(const kit_sound_lfo_t *lfo, kit_color_t color)
     }
 }
 
+/* MOD (D-244): no words. Left, the mod wheel as on PERFORM; right, one picture a route of what it does at wheel x amount
+ * (bright), over what it does with the wheel full (faint); a negative amount moves it the other way. As the lab's
+ * modCurve: u 0..100 across, d -100..100, the answer -100..100 up. */
+static int sed_sine(int phase) { phase %= 100; return (phase < 50 ? 1 : -1) * 4 * (phase % 50) * (50 - phase % 50) / 25; }
+
+static int sed_mod_curve(int target, int u, int d)
+{
+    int c, x, k, y, l;
+    switch (target) {
+    case SED_VIBRATO: return sed_sine(u * 4) * d / 100;
+    case SED_CUTOFF: c = 50 + d * 35 / 100; y = 40 - (u - c) * 4; return u <= c ? 40 : y < -90 ? -90 : y;
+    case SED_RESO:
+        y = u <= 60 ? 30 : 30 - (u - 60) * 4;
+        k = 12 - (u < 60 ? 60 - u : u - 60);
+        if (k > 0) y += d * k * 6 / 120;
+        return y < -95 ? -95 : y > 95 ? 95 : y;
+    case SED_RATE: return sed_sine(u * (300 + 2 * d) / 100) * 60 / 100;
+    case SED_DRIVE:
+        x = u * 2 - 100;
+        if (d >= 0) { k = 4 * d; y = x * (100 + k) / (100 + k * (x < 0 ? -x : x) / 100); }
+        else y = x * (100 + d * 6 / 10) / 100;
+        return y * 80 / 100;
+    case SED_DELAY:
+        k = u - 6;
+        if (k < 0 || k % 22 >= 3 || k / 22 >= 4) return -90;
+        l = 50 + d / 2;
+        for (c = 0; c < k / 22; c++) l = l * 6 / 10;
+        return -90 + l * 18 / 10;
+    default:
+        if (u < 6) return -90;
+        l = 50 + d / 2;
+        x = 100 - u;
+        return -90 + l * 18 * x * x * x / 10000000;
+    }
+}
+
+static void sed_mod_picture(int target, int d, int y0, kit_color_t color, int thick)
+{
+    int u, prev = 0;
+    for (u = 0; u <= 100; u++) {
+        int y = y0 + 29 - sed_mod_curve(target, u, d) * 25 / 100, x = 67 + u * 164 / 100;
+        if (u) {
+            kit_line(67 + (u - 1) * 164 / 100, prev, x, y, color);
+            if (thick) kit_line(67 + (u - 1) * 164 / 100, prev + 1, x, y + 1, color);
+        }
+        prev = y;
+    }
+}
+
 static void sed_draw_mod(const sed_mod_t *mod, kit_color_t color)
 {
-    int i, level = fx_mod[track];
-    kit_text(10, 39, "MOD WHEEL", KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
-    kit_rect(10, 53, 220, 6, FX_GRID);
-    if (level) kit_rect(10, 53, level * 220 / 127, 6, color);
+    int i, level = fx_mod[track], f = level * 122 / 127;
+    kit_rect(16, 34, 40, 122, FX_GRID);
+    if (f) kit_rect(16, 156 - f, 40, f, KIT_RGB(255, 209, 102));
     for (i = 0; i < 2; i++) {
-        int y = 70 + i * 40, span = mod->amount[i] * 62 / 127;
-        char value[12];
-        kit_text(10, y, sed_mod_targets[mod->target[i]], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FX_INK);
-        kit_rect(91, y + 16, 124, 5, FX_GRID);
-        if (span) kit_rect(span < 0 ? 153 + span : 153, y + 16, span < 0 ? -span : span, 5, color);
-        kit_rect(152, y + 14, 2, 9, FX_INK);
-        cat(cat_int(value, mod->amount[i] * level * 100 / (127 * 127)), "%");
-        kit_text(230, y, value, KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_DIM);
+        int y0 = 34 + i * 63, amount = mod->amount[i];
+        kit_rect_outline(64, y0, 170, 59, 1, FX_GRID);
+        sed_mod_picture(mod->target[i], amount * 100 / 127, y0, KIT_RGB(70, 78, 104), 0);
+        sed_mod_picture(mod->target[i], level * amount / 127 * 100 / 127, y0, color, 1);
     }
 }
 
@@ -954,7 +984,7 @@ static void sound_edit_draw(void)
         supported = dial >= 0;
         glide = kit_bs2_glide_ms(dial);
         values[1] = fx_percent(dial, 127);
-        sed_draw_voice(sed_modes[KIT_VMODE_MONO], 1, glide, 0, 1, color);
+        sed_draw_voice(1, glide, color);
     } else if (juno_voice) {
         voice_mode = kit_track_juno_mode_of(track);
         supported = voice_mode >= 0;
@@ -965,7 +995,7 @@ static void sound_edit_draw(void)
         bend = kit_track_bend_range_of(track);
         values[2] = fx_percent(bend - 1, 11);
         values[3] = fx_percent(kit_track_juno_param_of(track, KIT_JUNO_BEND_CUT), 127);
-        sed_draw_voice(0, voice_mode == KIT_JUNO_MONO ? 1 : 3, glide, 0, 1, color);
+        sed_draw_voice(voice_mode == KIT_JUNO_MONO ? 1 : 3, glide, color);
     } else if (obv_voice) {
         supported = kit_track_obv_voice_of(track, &obv);
         glide = kit_obv_glide_ms(obv.glide);
@@ -973,7 +1003,7 @@ static void sound_edit_draw(void)
         values[1] = fx_percent(obv.glide, 127);
         values[2] = fx_percent(obv.unison - 1, 5);
         values[3] = fx_percent(obv.detune, 127);
-        sed_draw_voice(obv_modes[obv.mode], obv.mode == KIT_OBV_MONO ? 1 : 3, glide, 0, 1, color);
+        sed_draw_voice(obv.mode == KIT_OBV_MONO ? 1 : 3, glide, color);
     } else if (voice) {
         supported = sed_voice_supported();
         if (supported) {
@@ -985,7 +1015,7 @@ static void sound_edit_draw(void)
             values[1] = fx_percent(sed_glide_step(glide), (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1);
             values[2] = slide == KIT_SLIDE_LEGATO ? 100 : 0;
             values[3] = fx_percent(bend - 1, 11);
-            sed_draw_voice(sed_modes[voice_mode], voice_mode == KIT_VMODE_POLY ? 3 : 1, glide, slide, 0, color);
+            sed_draw_voice(voice_mode == KIT_VMODE_POLY ? 3 : 1, glide, color);
         }
     } else if (envelope) {
         supported = kit_track_envelope_of(track, sed_page == SED_FENV ? KIT_ENV_FILTER : KIT_ENV_AMP, env);
