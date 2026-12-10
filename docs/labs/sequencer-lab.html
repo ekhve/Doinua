@@ -89,7 +89,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
     </ul></div>
     <div class="card"><h3>SEQUENCE</h3><ul>
       <li>SELECT picks the sequence, ALGORITHM the track. REC while playing records as played; velocity from where you press the key.</li>
-      <li>K1 <b>QUANTIZE</b> (off, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/64), K2 <b>SWING</b> (50–75%), K3 <b>STRENGTH</b> (how far notes move), K4 <b>LENGTH</b>. The grid lines show the quantize; a faint line shows where each note was played. Nothing is lost: turn it back and the timing is yours again.</li>
+      <li>K1 <b>QUANTIZE</b> (off, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/64), K2 <b>SWING</b> (off, then 54–75%: 50% is straight, D-241), K3 <b>STRENGTH</b> (how far notes move), K4 <b>LENGTH</b>. The grid lines show the quantize; a faint line shows where each note was played. Nothing is lost: turn it back and the timing is yours again.</li>
       <li>SAVE held: undo the last take. EDIT + REC: clear the track (SAVE held brings it back). EDIT + key while playing: erase that note as it passes.</li>
     </ul></div>
     <div class="card"><h3>STEPS</h3><ul>
@@ -426,7 +426,7 @@ function knobDefs() {
       const u = [...Array(16).keys()].filter(used); if (!u.length) return; const k = u.indexOf(b.s); b.s = u[((k < 0 ? 0 : k) + d + u.length) % u.length]; } }];
   if (st.view === 1) return [
     { n: "QUANTIZE", v: () => QUANTS[st.q[st.trk]][0], turn: d => { st.q[st.trk] = Math.max(0, Math.min(QUANTS.length - 1, st.q[st.trk] + d)); } },
-    { n: "SWING", v: () => Math.round(50 + st.swing[st.trk] * 25) + "%", turn: d => { st.swing[st.trk] = Math.max(0, Math.min(1, st.swing[st.trk] + d * .08)); } },
+    { n: "SWING", v: () => st.swing[st.trk] ? Math.round(50 + st.swing[st.trk] * 25) + "%" : "off", turn: d => { st.swing[st.trk] = Math.max(0, Math.min(1, st.swing[st.trk] + d * .08)); } },
     { n: "STRENGTH", v: () => Math.round(st.str[st.trk] * 100) + "%", turn: d => { st.str[st.trk] = Math.max(0, Math.min(1, st.str[st.trk] + d * .1)); } },
     { n: "LENGTH", v: () => s.bars + " bar" + (s.bars > 1 ? "s" : ""), turn: d => { s.bars = Math.max(1, Math.min(8, s.bars + d)); } }];
   if (st.view === 2) { const at = () => s.tracks[st.trk].filter(inCell);

@@ -600,16 +600,16 @@ Feature: The melody track
     When SCALE turns
     Then the explanation says HELP is Free, so the scale does nothing now
 
-  @D-050 @ST-26 @UC-11 @approved:owner @auto
+  @D-050 @D-240 @ST-26 @UC-11 @approved:owner @auto
   Scenario: The melody starts on the key's pentatonic
     Given a song in C major and a melody track on PLAY with HELP Key
-    Then the keys of C D E G A glow, C breathing
+    Then the keys of C D E G A light at half, C in full
 
-  @D-050 @ST-26 @UC-11 @approved:owner @auto
+  @D-050 @D-240 @ST-26 @UC-11 @approved:owner @auto
   Scenario: HELP Chord lights the chord now and colours the note played
     Given chords C G Am F recorded, the song playing, a melody track with HELP Chord
     When the Am sounds
-    Then A C E light full and the scale's other notes dim
+    Then A C E light full and the scale's other notes at half
     When E is played
     Then its name shows in green
     When F# is played
@@ -1182,6 +1182,13 @@ Feature: The sequencer: SEQUENCE (ST-86)
     Then the notes play on the grid and then as played again
     When SAVE is held
     Then the take is gone
+
+  @D-241 @ST-86 @approved:owner @auto
+  Scenario: SWING reads off when it is straight
+    Given a melody track on SEQUENCE
+    Then SWING reads off
+    When K2 turns one step
+    Then SWING reads 54 %
 
 Feature: The sequencer: STEPS (ST-87)
   @D-083 @ST-87 @approved:owner @auto

@@ -2019,8 +2019,12 @@ static void bass_levels(void)
 
 static void bass_lights(void)
 {
-    int k;
-    for (k = 0; k < KIT_NKEYS; k++) kit_key_light(k, bass_lv[k]);
+    int k, bright = is_melody() && mels[track].page == MEL_PLAY;   /* D-240: the melody's PLAY lights brighter (R-108, R-638) */
+    for (k = 0; k < KIT_NKEYS; k++) {
+        int lv = bass_lv[k];                    /* the screen's piano keeps its colours; the keys' lights go up a level */
+        if (bright) lv = lv == KIT_LIGHT_DIM ? KIT_LIGHT_HALF : lv == KIT_LIGHT_BREATH ? KIT_LIGHT_ON : lv;
+        kit_key_light(k, lv);
+    }
 }
 
 static int key_x(int key)                        /* the screen piano's centre for a key */

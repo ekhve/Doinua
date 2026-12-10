@@ -245,7 +245,7 @@ chord show its name too.
 
 | Knob | Does |
 |---|---|
-| **K1 HELP** | **Free** (only what you play lights) · **Key** (the scale dim, its tonic breathing; the key's pentatonic first) · **Chord** (while the song plays, the chord sounding lights full over the dim scale; the note you play is named green in the chord, amber outside the scale) · **Whites** (the white keys play the scale) |
+| **K1 HELP** | **Free** (only what you play lights) · **Key** (the scale at half light, its tonic full; the key's pentatonic first) · **Chord** (while the song plays, the chord sounding lights full over the scale at half light; the note you play is named green in the chord, amber outside the scale) · **Whites** (the white keys play the scale) |
 | **K2 SCALE** | The scales for your chords, best first: each says **fits**, or which of the chords' notes it **lacks** (up to two). Without chords: the key's own, its pentatonic first |
 | **K3 OUTSIDE** | A note outside the scale **play**s, or is **mute** |
 | **K4 PLUS** | **off** · **3rd** or **6th** (a second voice above, in the key; the screen shows it, "+E") · **oct** · **echo** (two softer repeats, a dotted eighth apart) |
@@ -490,7 +490,7 @@ top line says which sequence (SEQ 1). Play and record as on the track's own page
 | Control | Does |
 |---|---|
 | **K1 QUANTIZE** | off, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/64: the notes play on that grid; what you played is kept |
-| **K2 SWING** | 50 % (straight) to 75 % |
+| **K2 SWING** | **off** (straight), then 54 % to 75 % (66 %: the MPC's heavy swing) |
 | **K3 STRENGTH** | how far the notes move toward the grid: 0 % as played, 100 % on it |
 | **K4 LENGTH** | the sequence's bars, 1 to 8 |
 | **SAVE held** | undoes the last take (or clear, or erase) |

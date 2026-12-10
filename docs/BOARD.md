@@ -10,18 +10,6 @@ Nothing right now: the next work waits on your screens and the light test (In re
 
 ## In review (you)
 
-### [#147](https://github.com/ekhve/Doinua/pull/147) Drum DECAY: screens and wording
-- **Description:** Six TRIM screens (DECAY FROM END and START) and the requirements R-630, R-640..R-645.
-- **Benefit:** Unblocks the merge.
-- **Acceptance:** Approved, or changes asked.
-- **Who:** Owner
-
-### [#146](https://github.com/ekhve/Doinua/pull/146) SWING off and brighter melody LEDs: screens
-- **Description:** SWING starts off (50 % reads "off"); the SEQUENCE screen and the SWING off screen.
-- **Benefit:** Beats start straight, as you expect.
-- **Acceptance:** The two screens approved.
-- **Who:** Owner
-
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
 - **Benefit:** The melody keys light as brightly as you want.
@@ -146,6 +134,18 @@ Nothing right now: the next work waits on your screens and the light test (In re
 - **Acceptance:** A short note with what we could reuse.
 
 ## Done
+
+### [#147](https://github.com/ekhve/Doinua/pull/147) Drum DECAY in fine steps, FROM END or START
+- **Description:** DECAY steps by 5 ms, then 25 ms, then 100 ms up to 3 s. A key fades out where it ends (END) or right after its ATTACK (START); SELECT on TRIM switches. Old songs keep their sound.
+- **Benefit:** Turning DECAY down no longer cuts a sound short, and you shape drums as on an MPC.
+- **Acceptance:** Screens and wording approved 2026-12-10. Merged 2026-12-10.
+- **Who:** Claude
+
+### [#146](https://github.com/ekhve/Doinua/pull/146) SWING off and brighter melody LEDs
+- **Description:** SWING at 50 % reads "off"; the melody's PLAY lights a level brighter.
+- **Benefit:** Beats start straight, and the scale is easier to see.
+- **Acceptance:** Screens approved 2026-12-10. Merged 2026-12-10.
+- **Who:** Claude
 
 ### [#140](https://github.com/ekhve/Doinua/pull/140) Sound Edit drawn as the lab
 - **Description:** The OSC, FILTER, envelope and VOICE pages look like the Sound Lab. The filter curve comes from the engine's real cutoff, shown in Hz.
