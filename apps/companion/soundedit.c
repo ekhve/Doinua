@@ -427,7 +427,7 @@ static int sed_wave(int phase, int wave)
     switch (wave) {
     case KIT_OSC_TRI: return 2 * tri - 100;
     case KIT_OSC_SHARK: return phase < 75 ? 8 * phase / 3 - 100 : 700 - 8 * phase;
-    case KIT_OSC_SAW: return 2 * phase - 100;
+    case KIT_OSC_SAW: return 100 - 2 * phase;      /* falling, as the lab's waveOf */
     case KIT_OSC_SQR: return phase < 50 ? 100 : -100;
     case KIT_OSC_WIDE: return phase < 70 ? 100 : -100;
     case KIT_OSC_NARROW: return phase < 20 ? 100 : -100;
@@ -435,88 +435,173 @@ static int sed_wave(int phase, int wave)
     }
 }
 
-static void sed_draw_osc(const kit_sound_osc_t *osc)
+/* D-218: OSC and FILTER drawn as the Sound Lab draws them (docs/labs/sound-edit-lab.html: drawOsc, drawFilter), in
+ * 32-bit integers (the FPU is the audio path's alone). */
+static kit_color_t sed_blend(int r, int g, int b, int pct)   /* the colour at pct % over the page's background */
 {
-    int x, voice;
+    return KIT_RGB((r * pct + 14 * (100 - pct)) / 100, (g * pct + 16 * (100 - pct)) / 100, (b * pct + 23 * (100 - pct)) / 100);
+}
+
+static int sed_log2_q8(uint32_t x)              /* log2(x) x 256, x >= 1 */
+{
+    static const uint16_t frac[17] = { 0, 22, 44, 63, 82, 100, 118, 134, 150, 165, 179, 193, 207, 220, 232, 244, 256 };
+    int e = 31 - __builtin_clz(x | 1u), i, f;
+    uint32_t m = e >= 8 ? x >> (e - 8) : x << (8 - e);   /* 256..511 */
+    i = (int)(m - 256) >> 4; f = (int)(m - 256) & 15;
+    return e * 256 + frac[i] + ((frac[i + 1] - frac[i]) * f >> 4);
+}
+
+static uint32_t sed_exp2_q16(int oct_q8)        /* 2^(oct_q8 / 256) x 65536, for -16..14 octaves */
+{
+    static const uint32_t S12[13] = { 65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072 };
+    int o = oct_q8 >> 8, f = (oct_q8 & 255) * 12, st = f >> 8;
+    uint32_t r = S12[st] + ((S12[st + 1] - S12[st]) * (uint32_t)(f & 255) >> 8);
+    return o >= 0 ? r << o : r >> -o;
+}
+
+static void sed_hz_text(char *value, int hz)    /* as the lab: 410 Hz, 15.9 kHz */
+{
+    if (hz < 1000) { cat(cat_int(value, hz), " Hz"); return; }
+    hz = (hz + 50) / 100;
+    cat(cat_int(cat(cat_int(value, hz / 10), "."), hz % 10), " kHz");
+}
+
+/* Two waves, the second at MIX and detuned, each fainter and smaller the less of it there is (the lab's drawOsc). */
+static void sed_plot_waves(int wave1, int lvl1, int wave2, int lvl2, int detune_ct)   /* levels 0..127 */
+{
+    int i, voice;
     for (voice = 0; voice < 2; voice++) {
-        int wave = voice ? osc->wave2 : osc->wave1;
-        int level = voice ? osc->mix : 127 - osc->mix;
-        int last = 94;
-        kit_color_t color = voice ? KIT_RGB(199, 155, 255) : FX_CYAN;
-        for (x = 0; x <= 220; x++) {
-            int y = 94 - sed_wave(x * 200 / 220 % 100, wave) * (10 + level / 4) / 100;
-            if (x) kit_line(9 + x, last, 10 + x, y, color);
+        int lvl = voice ? lvl2 : lvl1, last = 94;
+        int amp = 54 * (32 + 3 * lvl * 32 / 127) / 128;   /* (h / 2 - 6) x (0.25 + 0.75 level) */
+        int alpha = 35 + 65 * lvl / 127;
+        kit_color_t c = voice ? sed_blend(191, 227, 255, alpha) : sed_blend(111, 183, 255, alpha);
+        for (i = 0; i <= 200; i++) {
+            int ph = i * 2 * (voice ? 10000 + detune_ct * 6 : 10000) / 200;   /* two cycles, x 10000 */
+            int y = 94 - sed_wave(ph / 100 % 100, voice ? wave2 : wave1) * amp / 100;
+            int x = 8 + 224 * i / 200;
+            if (i) kit_line(8 + 224 * (i - 1) / 200, last, x, y, c);
             last = y;
         }
     }
 }
 
-/* The live sound is behind the nominal cutoff and resonance curve. */
-static void sed_draw_filter(const kit_sound_filter_t *filter, kit_color_t color)
+static void sed_draw_osc(const kit_sound_osc_t *osc)
 {
-    int x, last = 80, cutoff = kit_track_spectrum_position(track, filter->cutoff) * 220 / 100;
-    for (x = 0; x < KIT_SPECTRUM_BANDS; x++) {
-        int left = 10 + x * 220 / KIT_SPECTRUM_BANDS;
-        int right = 10 + (x + 1) * 220 / KIT_SPECTRUM_BANDS;
-        int height = sed_spectrum[x] * 101 / 100;
-        if (height) kit_rect(left, 150 - height, right - left - 1, height, KIT_RGB(52, 65, 88));
+    sed_plot_waves(osc->wave1, 127 - osc->mix, osc->wave2, osc->mix, osc->detune);
+}
+
+/* The lab's filter is WebAudio's biquad at 44.1 kHz: the analog response at tan(pi f / fs) / tan(pi fc / fs). This
+ * is log2 of that warp, Q8, without the constant: log2 f + log2(tan x / x), x = pi f / 44100, table from 2 kHz. */
+static int sed_warp_q8(int l)
+{
+    static const uint16_t corr[29] = { 3, 3, 4, 4, 5, 6, 8, 9, 11, 13, 15, 18, 22, 26, 31, 38, 46, 55, 67, 82, 100, 124,
+                                       156, 198, 257, 347, 502, 903, 1916 };
+    int k, f;
+    if (l < 11 * 256) return l;
+    k = (l - 11 * 256) >> 5; f = (l - 11 * 256) & 31;
+    if (k >= 28) return l + corr[28];
+    return l + corr[k] + ((corr[k + 1] - corr[k]) * f >> 5);
+}
+
+/* A 12 dB low-pass at cutoff hz, Q = 0.6 + 22 x resonance dB, on 20 Hz .. 20 kHz (log), 0 dB at 35 % down, 60 dB the
+ * box's height; the live sound's spectrum behind it (the lab's drawFilter). */
+static void sed_draw_lowpass(int hz, int res127, kit_color_t color)
+{
+    int i, last = 76, lfc, q8 = (int)(sed_exp2_q16(26 + res127 * 935 / 127) >> 8);   /* WebAudio's lowpass Q is in dB: 10^(Q / 20) */
+    uint32_t qq = (uint32_t)(q8 * q8) >> 10;
+    if (hz > 21000) hz = 21000;
+    lfc = sed_warp_q8(sed_log2_q8((uint32_t)(hz > 1 ? hz : 1)));
+    if (sed_spectrum_track == track) {
+        for (i = 0; i < KIT_SPECTRUM_BANDS; i++) {   /* bands of 11025 / 256 Hz bins: their edges on the same axis */
+            static const uint8_t edges[KIT_SPECTRUM_BANDS + 1] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 17, 20, 24, 29, 34, 41, 49, 59, 70, 83, 99, 118, 129 };
+            int l0 = sed_log2_q8(edges[i] * 11025u / 256), l1 = sed_log2_q8(edges[i + 1] * 11025u / 256);
+            int x0 = 6 + 228 * (l0 - 1106) / 2552, x1 = 6 + 228 * (l1 - 1106) / 2552;
+            int hgt = sed_spectrum[i] * 114 / 100;
+            if (hgt > 114) hgt = 114;
+            if (hgt && x1 > x0) kit_rect(x0, 152 - hgt, x1 - x0, hgt, KIT_RGB(44, 52, 74));
+        }
     }
-    for (x = 0; x <= 220; x++) {
-        int distance = x - cutoff;
-        int y = 80 + (distance > 0 ? distance * 2 : 0);
-        int peak = distance < 0 ? -distance : distance;
-        if (peak < 16) y -= filter->resonance * (16 - peak) / 64;
-        if (y > 150) y = 150;
-        if (x) kit_line(9 + x, last, 10 + x, y, color);
+    for (i = 0; i <= 114; i++) {
+        int lu = sed_warp_q8(1106 + 2552 * i / 114) - lfc, db, y;   /* octaves from the cutoff, Q8; log2(20) .. log2(20000) */
+        if (lu <= -3 * 256) db = 0;
+        else if (lu >= 3 * 256) db = -(lu * 3083 >> 8);    /* -12.04 dB an octave */
+        else {
+            int u2 = (int)(sed_exp2_q16(2 * lu) >> 8), a = 256 - u2;   /* (f / fc)^2, Q8 */
+            uint32_t amag = (uint32_t)(a * a) + ((uint32_t)u2 << 14) / qq;   /* (1 - u2)^2 + u2 / Q^2, Q16 */
+            db = -((sed_log2_q8(amag ? amag : 1) - 4096) * 771 >> 8);   /* -10 log10, Q8 dB */
+        }
+        y = 76 - db / 128;                         /* 120 px for 60 dB */
+        if (y < 36) y = 36;
+        if (y > 152) y = 152;
+        if (i) { kit_line(6 + 228 * (i - 1) / 114, last, 6 + 228 * i / 114, y, color); kit_line(6 + 228 * (i - 1) / 114, last + 1, 6 + 228 * i / 114, y + 1, color); }
         last = y;
     }
 }
 
+static void sed_draw_filter(const kit_sound_filter_t *filter, kit_color_t color)
+{
+    sed_draw_lowpass(kit_track_cutoff_hz(track, filter->cutoff), filter->resonance, color);
+}
+
+/* The lab's drawEnv: a straight attack, decay and release falling as exp(-3 t / stage), sustain held 0.6 s, on a
+ * log1p(6 t) time axis; the stage letters where each one ends. */
 static void sed_draw_env(const uint8_t env[4], const int times[4], kit_color_t color)
 {
     static const char *const stage[] = { "A", "D", "S", "R" };
-    static const uint8_t fall[] = { 127, 99, 77, 59, 46, 35, 27, 20, 15, 11, 8, 5, 3, 2, 1, 0 };
-    const int bottom = 148, top = 59;
-    int i, j, start = 11, width[4], total = 0, x = start, y = bottom, marker_x = -1;
-    int levels[] = { 0, 127, env[KIT_ENV_SUSTAIN], env[KIT_ENV_SUSTAIN], 0 };
+    static const uint8_t fall[21] = { 255, 220, 189, 163, 140, 121, 104, 89, 77, 66, 57, 49, 42, 36, 31, 27, 23, 20, 17, 15, 13 };
+    const int bottom = 150, height = 112;
+    int A = times[KIT_ENV_ATTACK], D = times[KIT_ENV_DECAY], R = times[KIT_ENV_RELEASE], sus = env[KIT_ENV_SUSTAIN];
+    int ends[4], i, x, y, lx = 0, ly = 0, total, l0 = sed_log2_q8(1000), lt;
     int stage_now = sed_page == SED_FENV ? sed_motion.filter_stage : sed_motion.amp_stage;
     int level_now = sed_page == SED_FENV ? sed_motion.filter_level : sed_motion.amp_level;
-    int segment = stage_now == 3 ? 3 : stage_now == 2 ? (level_now <= levels[2] + 2 ? 2 : 1) : 0;
-    for (i = 0; i < 4; i++) {
-        int ms = i == KIT_ENV_SUSTAIN ? 600 : times[i];
-        width[i] = 20 + ms * 90 / (ms + 500);
-        total += width[i];
+    ends[0] = A; ends[1] = A + D; ends[2] = A + D + 600; ends[3] = A + D + 600 + R;
+    total = ends[3];
+    lt = sed_log2_q8((uint32_t)(1000 + 6 * total)) - l0;
+    if (lt < 1) lt = 1;
+#define SED_ENV_X(ms) (8 + 224 * (sed_log2_q8((uint32_t)(1000 + 6 * (ms))) - l0) / lt)
+#define SED_ENV_Y(l) (bottom - height * (l) / 127)
+    for (i = 0; i <= 61; i++) {                     /* 20 steps a stage, 0..20 attack, 21..40 decay, 41 sustain, 42..61 release */
+        int ms, lvl;
+        if (i <= 20) { ms = A * i / 20; lvl = 127 * i / 20; }
+        else if (i <= 40) { ms = A + D * (i - 20) / 20; lvl = sus + (127 - sus) * fall[i - 20] / 255; }
+        else if (i == 41) { ms = ends[2]; lvl = sus; }
+        else { ms = ends[2] + R * (i - 41) / 20; lvl = sus * fall[i - 41] / 255; }
+        x = SED_ENV_X(ms); y = SED_ENV_Y(lvl);
+        if (i) { kit_line(lx, ly, x, y, color); kit_line(lx, ly + 1, x, y + 1, color); }
+        lx = x; ly = y;
     }
-    for (i = 0; i < 4; i++) {
-        int span = width[i] * 218 / total, from = x;
-        int nearest = 128;
-        kit_text(from + span - 1, 39, stage[i], KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_DIM);
-        for (j = 0; j <= 15; j++) {
-            int level = levels[i + 1] + (levels[i] - levels[i + 1]) * fall[j] / 127;
-            int px = from + j * span / 15, py = bottom - level * (bottom - top) / 127;
-            if (j) kit_line(x, y, px, py, color);
-            if (sed_motion_live && stage_now && level_now > 0 && i == segment) {
-                int diff = level_now - level;
-                if (diff < 0) diff = -diff;
-                if (diff < nearest) {
-                    nearest = diff;
-                    marker_x = i == 2 ? from + span / 2 : px;
-                }
+    for (i = 0; i < 4; i++) kit_text(SED_ENV_X(ends[i]) - 3, 37, stage[i], KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
+    if (sed_motion_live && stage_now && level_now > 0) {   /* where the sound is now */
+        int ms = A * level_now / 127, j, best = 256;   /* attack; else the decay or release step nearest the level */
+        if (stage_now == 2 && level_now <= sus + 2) ms = A + D + 300;
+        else if (stage_now >= 2)
+            for (j = 0; j <= 20; j++) {
+                int lvl = stage_now == 3 ? sus * fall[j] / 255 : sus + (127 - sus) * fall[j] / 255;
+                int diff = lvl > level_now ? lvl - level_now : level_now - lvl;
+                if (diff < best) { best = diff; ms = (stage_now == 3 ? ends[2] + R * j / 20 : A + D * j / 20); }
             }
-            x = px; y = py;
-        }
+        kit_circle(SED_ENV_X(ms), SED_ENV_Y(level_now), 3, FX_INK);
     }
-    if (marker_x >= 0) kit_circle(marker_x, bottom - level_now * (bottom - top) / 127, 3, FX_INK);
+#undef SED_ENV_X
+#undef SED_ENV_Y
 }
 
+static void sed_time_text(char *value, int ms);
+static int sed_len(const char *a);
 static void sed_draw_voice(const char *mode, int n, int glide, int slide, int native_glide, kit_color_t color)
 {
     static const uint8_t fall[] = { 100, 73, 51, 35, 23, 14, 7, 3, 0 };
     int i;
     int span = glide ? 10 + glide * 150 / (glide + 250) : 0;
+    char line[40];
     kit_text(10, 40, mode, KIT_FONT_SMALL, KIT_ALIGN_LEFT, color);
-    kit_text(10, 57, !glide ? "No glide" : native_glide ? "Native glide" : slide == KIT_SLIDE_LEGATO ? "While held" : "Always",
-             KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
+    if (!glide) cat(line, "no glide");            /* the lab's words (D-218) */
+    else {
+        char *q = cat(line, "glide ");
+        sed_time_text(q, glide);
+        cat(line + sed_len(line), !native_glide && slide == KIT_SLIDE_LEGATO ? ", slides while you hold" : ", every note slides");
+    }
+    kit_text(10, 57, line, KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     for (i = 0; i < n; i++) {
         int from = 138 - i * 19, rise = n == 1 ? 40 : i == 1 ? 7 : 15;
         int j, x = 65, y = from;
@@ -577,6 +662,32 @@ static void sed_draw_mod(const sed_mod_t *mod, kit_color_t color)
     }
 }
 
+static int sed_len(const char *a) { int n = 0; while (a[n]) n++; return n; }
+static int sed_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+
+static int sed_native_wave(const char *n)       /* a native wave's name as one the lab draws */
+{
+    if (sed_eq(n, "SIN")) return KIT_OSC_SINE;
+    if (sed_eq(n, "TRI")) return KIT_OSC_TRI;
+    if (sed_eq(n, "SQR") || sed_eq(n, "SUB")) return KIT_OSC_SQR;
+    if (sed_eq(n, "PWM")) return KIT_OSC_WIDE;
+    return KIT_OSC_SAW;                         /* SAW, SYNC */
+}
+
+static const char *sed_native_label(const char *l)   /* the lab's knob names where they mean the same */
+{
+    static const char *const from[] = { "CUT", "RES", "DRV", "KTR", "DTN", "NOIS" };
+    static const char *const to[] = { "CUTOFF", "RESO", "DRIVE", "KEY TRK", "DETUNE", "NOISE" };
+    int i;
+    for (i = 0; i < 6; i++) if (sed_eq(l, from[i])) return to[i];
+    return l;
+}
+
+static const char *sed_native_title(const char *t)   /* the lab's page names */
+{
+    return t && sed_eq(t, "FLT") ? "FILTER" : t;
+}
+
 static void sound_edit_draw(void)
 {
     static const char *const names[] = { "", "", "OSC", "FILTER", "F.ENV", "A.ENV", "VOICE", "LFO", "MOD", "OSC MIX", "OSC 1", "OSC 2" };
@@ -611,7 +722,7 @@ static void sound_edit_draw(void)
     static const char *const *const page_labels[] = { 0, 0, osc_labels, filter_labels, env_labels, env_labels, voice_labels, lfo_labels, mod_labels, bs2_labels, bs2_tune_labels, bs2_tune_labels };
     const char *const *labels = obv_voice ? obv_labels : page_labels[sed_page];
     int native = sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2;
-    const char *page = native ? kit_native_page(engine, sed_page) :
+    const char *page = native ? sed_native_title(kit_native_page(engine, sed_page)) :
                        sed_page == SED_AENV && engine == KIT_ENGINE_JUNO ? "ENV" : names[sed_page];
     kit_color_t color = page_colors[sed_page];
     char user_name[PRESET_NAME_MAX + 1];
@@ -635,21 +746,35 @@ static void sound_edit_draw(void)
     }
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
     if (native) {
+        int cut = -1, res = 0, wave = -1, mix = -1, dtn = 0;
+        for (i = 0; i < 4; ++i) {                 /* what the lab can draw: a filter, or a wave and its detuned copy (D-218) */
+            kit_native_control_t c;
+            if (!kit_track_native_of(track, sed_page * 4 + i, &c)) continue;
+            if (c.format == KIT_NATIVE_CUTOFF) cut = c.value;
+            else if (sed_eq(c.label, "RES") && c.max > c.min) res = (c.value - c.min) * 127 / (c.max - c.min);
+            else if (sed_eq(c.label, "WAVE") && c.format == KIT_NATIVE_ENUM) wave = sed_native_wave(c.names[c.value]);
+            else if (sed_eq(c.label, "MIX") && c.max > c.min) mix = (c.value - c.min) * 127 / (c.max - c.min);
+            else if (sed_eq(c.label, "DTN")) dtn = c.value;
+        }
+        if (cut >= 0) sed_draw_lowpass(kit_native_cutoff_hz(cut), res, color);
+        else if (wave >= 0 && mix >= 0) sed_plot_waves(wave, 127 - mix, wave, mix, dtn);
         for (i = 0; i < 4; ++i) {
             kit_native_control_t c;
             if (!kit_track_native_of(track, sed_page * 4 + i, &c)) continue;
             int dial = fx_percent(c.value - c.min, c.max - c.min);
             if (c.format == KIT_NATIVE_ENUM) sb_fit(value, c.names[c.value], 56, KIT_FONT_TINY);
             else if (c.format == KIT_NATIVE_PERCENT) cat(cat_int(value, dial), "%");
-            else if (c.format == KIT_NATIVE_CUTOFF) cat(cat_int(value, kit_native_cutoff_hz(c.value)), " Hz");
+            else if (c.format == KIT_NATIVE_CUTOFF) sed_hz_text(value, kit_native_cutoff_hz(c.value));
             else {
                 char *out = cat_int(value, c.value);
                 if (c.unit) cat(cat(out, " "), c.unit);
             }
-            int height = dial * 95 / 100;
-            kit_rect(13 + i * 60, 49, 34, 96, FX_GRID);
-            if (height) kit_rect(13 + i * 60, 145 - height, 34, height, knob_colors[i]);
-            fx_dial(30 + i * 60, c.label, value, dial, knob_colors[i]);
+            if (cut < 0 && (wave < 0 || mix < 0)) {   /* no lab drawing for this page yet: the levels */
+                int height = dial * 95 / 100;
+                kit_rect(13 + i * 60, 49, 34, 96, FX_GRID);
+                if (height) kit_rect(13 + i * 60, 145 - height, 34, height, knob_colors[i]);
+            }
+            fx_dial(30 + i * 60, sed_native_label(c.label), value, dial, knob_colors[i]);
         }
         return;
     }
@@ -672,12 +797,12 @@ static void sound_edit_draw(void)
     }
     if (sed_page == SED_BS2_LEVELS) {
         uint8_t levels[4];
+        kit_bs2_osc_t o1, o2;
         if (!kit_track_bs2_levels_of(track, levels)) return;
+        if (kit_track_bs2_osc_of(track, 0, &o1) && kit_track_bs2_osc_of(track, 1, &o2))   /* the two waves, as the lab's OSC */
+            sed_plot_waves(bs2_plot_waves[o1.wave], levels[0], bs2_plot_waves[o2.wave], levels[1], o2.cents - o1.cents);
         for (i = 0; i < 4; ++i) {
             int dial = fx_percent(levels[i], 127);
-            int height = dial * 95 / 100;
-            kit_rect(13 + i * 60, 49, 34, 96, FX_GRID);
-            if (height) kit_rect(13 + i * 60, 145 - height, 34, height, knob_colors[i]);
             cat(cat_int(value, dial), "%");
             fx_dial(30 + i * 60, labels[i], value, dial, knob_colors[i]);
         }
@@ -755,13 +880,7 @@ static void sound_edit_draw(void)
             values[1] = fx_percent(filter.resonance, 127);
             values[2] = fx_percent(filter.amount, 127);
             values[3] = fx_percent(filter.keytrack, 127);
-            if (engine == KIT_ENGINE_BS2 || engine == KIT_ENGINE_OBERVAVE) {
-                int position = 10 + filter.cutoff * 220 / 127;
-                kit_text(120, 55, "FILTER CUTOFF", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, FX_DIM);
-                kit_line(10, 106, 230, 106, FX_GRID);
-                kit_line(10, 106, position, 106, color);
-                kit_circle(position, 106, 4, FX_INK);
-            } else sed_draw_filter(&filter, color);
+            sed_draw_filter(&filter, color);   /* every engine, as the lab (D-218) */
         }
     } else {
         supported = kit_track_osc_of(track, &osc);
@@ -782,6 +901,8 @@ static void sound_edit_draw(void)
         else if (sed_page == SED_OSC && i < 2) cat(value, sed_waves[i ? osc.wave2 : osc.wave1]);
         else if (sed_page == SED_OSC && i == 2) cat(cat_int(value, osc.detune), " ct");
         else if (envelope && i != KIT_ENV_SUSTAIN) sed_time_text(value, times[i]);
+        else if (sed_page == SED_FILTER && i == 0 && kit_track_cutoff_hz(track, filter.cutoff))
+            sed_hz_text(value, kit_track_cutoff_hz(track, filter.cutoff));   /* CUTOFF in Hz, as the lab (D-218) */
         else if (sed_page == SED_FILTER && i == 2 && (engine == KIT_ENGINE_CF_VA || engine == KIT_ENGINE_BS2 || engine == KIT_ENGINE_OBERVAVE)) {
             int amount = (int)filter.amount - 64;
             int percent = amount * 100 / (amount < 0 ? 64 : 63);
