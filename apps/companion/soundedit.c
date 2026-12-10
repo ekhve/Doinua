@@ -603,7 +603,6 @@ static void sed_draw_filter(const kit_sound_filter_t *filter, kit_color_t color)
  * log1p(6 t) time axis; the stage letters where each one ends. */
 static void sed_draw_env(const uint8_t env[4], const int times[4], kit_color_t color)
 {
-    static const char *const stage[] = { "A", "D", "S", "R" };
     static const uint8_t fall[21] = { 255, 220, 189, 163, 140, 121, 104, 89, 77, 66, 57, 49, 42, 36, 31, 27, 23, 20, 17, 15, 13 };
     const int bottom = 150, height = 112;
     int A = times[KIT_ENV_ATTACK], D = times[KIT_ENV_DECAY], R = times[KIT_ENV_RELEASE], sus = env[KIT_ENV_SUSTAIN];
@@ -626,7 +625,6 @@ static void sed_draw_env(const uint8_t env[4], const int times[4], kit_color_t c
         if (i) { kit_line(lx, ly, x, y, color); kit_line(lx, ly + 1, x, y + 1, color); }
         lx = x; ly = y;
     }
-    for (i = 0; i < 4; i++) kit_text(SED_ENV_X(ends[i]) - 3, 37, stage[i], KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     if (sed_motion_live && stage_now && level_now > 0) {   /* where the sound is now */
         int ms = A * level_now / 127, j, best = 256;   /* attack; else the decay or release step nearest the level */
         if (stage_now == 2 && level_now <= sus + 2) ms = A + D + 300;
@@ -690,26 +688,14 @@ static void sed_draw_juno(int sub_page, kit_color_t color)
             if (i) kit_line(8 + 224 * (i - 1) / 120, last, 8 + 224 * i / 120, y, FX_DIM);
             last = y;
         }
-        kit_text(228, 122, "HPF", KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_DIM);
     }
 }
 
-static void sed_draw_voice(const char *mode, int n, int glide, int slide, int native_glide, kit_color_t color)
+static void sed_draw_voice(int n, int glide, kit_color_t color)   /* no words: only knobs and sound (D-244) */
 {
     static const uint8_t fall[] = { 100, 73, 51, 35, 23, 14, 7, 3, 0 };
     int i;
     int span = glide ? 10 + glide * 150 / (glide + 250) : 0;
-    char line[40];
-    if (mode) {                                 /* the Juno's: no words, the knobs say it (the owner, 2026-12-10) */
-        kit_text(10, 40, mode, KIT_FONT_SMALL, KIT_ALIGN_LEFT, color);
-        if (!glide) cat(line, "no glide");        /* the lab's words (D-218) */
-        else {
-            char *q = cat(line, "glide ");
-            sed_time_text(q, glide);
-            cat(line + sed_len(line), !native_glide && slide == KIT_SLIDE_LEGATO ? ", slides while you hold" : ", every note slides");
-        }
-        kit_text(10, 57, line, KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
-    }
     for (i = 0; i < n; i++) {
         int from = 138 - i * 19, rise = n == 1 ? 40 : i == 1 ? 7 : 15;
         int j, x = 65, y = from;
@@ -738,7 +724,6 @@ static void sed_draw_lfo(const kit_sound_lfo_t *lfo, kit_color_t color)
 {
     static const uint8_t wave[] = { KIT_OSC_SINE, KIT_OSC_TRI, KIT_OSC_SAW, KIT_OSC_SQR };
     int x, last = 98, span = 4 + lfo->depth * 44 / 127;
-    kit_text(10, 39, sed_lfo_targets[lfo->target], KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     kit_line(10, 98, 230, 98, FX_GRID);
     for (x = 0; x <= 220; x++) {
         int y = 98 - sed_wave(x * 300 / 220 % 100, wave[lfo->wave]) * span / 100;
@@ -755,18 +740,13 @@ static void sed_draw_lfo(const kit_sound_lfo_t *lfo, kit_color_t color)
 static void sed_draw_mod(const sed_mod_t *mod, kit_color_t color)
 {
     int i, level = fx_mod[track];
-    kit_text(10, 39, "MOD WHEEL", KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     kit_rect(10, 53, 220, 6, FX_GRID);
     if (level) kit_rect(10, 53, level * 220 / 127, 6, color);
     for (i = 0; i < 2; i++) {
         int y = 70 + i * 40, span = mod->amount[i] * 62 / 127;
-        char value[12];
-        kit_text(10, y, sed_mod_targets[mod->target[i]], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FX_INK);
         kit_rect(91, y + 16, 124, 5, FX_GRID);
         if (span) kit_rect(span < 0 ? 153 + span : 153, y + 16, span < 0 ? -span : span, 5, color);
         kit_rect(152, y + 14, 2, 9, FX_INK);
-        cat(cat_int(value, mod->amount[i] * level * 100 / (127 * 127)), "%");
-        kit_text(230, y, value, KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_DIM);
     }
 }
 
@@ -954,7 +934,7 @@ static void sound_edit_draw(void)
         supported = dial >= 0;
         glide = kit_bs2_glide_ms(dial);
         values[1] = fx_percent(dial, 127);
-        sed_draw_voice(sed_modes[KIT_VMODE_MONO], 1, glide, 0, 1, color);
+        sed_draw_voice(1, glide, color);
     } else if (juno_voice) {
         voice_mode = kit_track_juno_mode_of(track);
         supported = voice_mode >= 0;
@@ -965,7 +945,7 @@ static void sound_edit_draw(void)
         bend = kit_track_bend_range_of(track);
         values[2] = fx_percent(bend - 1, 11);
         values[3] = fx_percent(kit_track_juno_param_of(track, KIT_JUNO_BEND_CUT), 127);
-        sed_draw_voice(0, voice_mode == KIT_JUNO_MONO ? 1 : 3, glide, 0, 1, color);
+        sed_draw_voice(voice_mode == KIT_JUNO_MONO ? 1 : 3, glide, color);
     } else if (obv_voice) {
         supported = kit_track_obv_voice_of(track, &obv);
         glide = kit_obv_glide_ms(obv.glide);
@@ -973,7 +953,7 @@ static void sound_edit_draw(void)
         values[1] = fx_percent(obv.glide, 127);
         values[2] = fx_percent(obv.unison - 1, 5);
         values[3] = fx_percent(obv.detune, 127);
-        sed_draw_voice(obv_modes[obv.mode], obv.mode == KIT_OBV_MONO ? 1 : 3, glide, 0, 1, color);
+        sed_draw_voice(obv.mode == KIT_OBV_MONO ? 1 : 3, glide, color);
     } else if (voice) {
         supported = sed_voice_supported();
         if (supported) {
@@ -985,7 +965,7 @@ static void sound_edit_draw(void)
             values[1] = fx_percent(sed_glide_step(glide), (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1);
             values[2] = slide == KIT_SLIDE_LEGATO ? 100 : 0;
             values[3] = fx_percent(bend - 1, 11);
-            sed_draw_voice(sed_modes[voice_mode], voice_mode == KIT_VMODE_POLY ? 3 : 1, glide, slide, 0, color);
+            sed_draw_voice(voice_mode == KIT_VMODE_POLY ? 3 : 1, glide, color);
         }
     } else if (envelope) {
         supported = kit_track_envelope_of(track, sed_page == SED_FENV ? KIT_ENV_FILTER : KIT_ENV_AMP, env);

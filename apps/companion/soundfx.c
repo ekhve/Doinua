@@ -311,7 +311,6 @@ static void fx_draw_delay(int delay_ms, int feedback, int send, int tone)
 {
     int i, level = 100;
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
-    kit_text(10, 38, "Note and echoes over 3 s", KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     for (i = 0; i < 30 && i * delay_ms < 3000 && level > 0; i++) {
         kit_rect(10 + 220 * i * delay_ms / 3000, 150 - level, 4, level,
                  i == 0 ? FX_INK : tone < 64 ? KIT_RGB(54, 132, 156) : FX_CYAN);
@@ -349,7 +348,6 @@ static void fx_draw_reverb(int tail_ms, int send, int damp, int pre_ms)
     int level, offset = pre_ms * 220 / 5000;
     kit_color_t color = KIT_RGB(154 - damp, 208 - damp, 255 - damp);
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
-    kit_text(10, 38, "Room tail over 5 s", KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     for (x = 0; x < w; x++) {
         int remaining = (w - x) * 100 / w;
         level = send * remaining * remaining * remaining / 1000000;
@@ -368,7 +366,6 @@ static void fx_draw_dirt(void)
         if (i) kit_line(8 + 2 * i, prev, 10 + 2 * i, y, FX_ORANGE);
         prev = y;
     }
-    kit_text(10, 38, "INPUT TO OUTPUT", KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
 }
 
 static void sound_fx_draw(void)
