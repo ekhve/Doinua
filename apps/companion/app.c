@@ -238,10 +238,14 @@ static void sound_mod_reset(int t);
 static void pick_sound(int t)
 {
     int e, p;
+    char line[72];
     sound_of(snd[t], &e, &p);
     ar_load_preset(t, e, p);
     kit_track_sound(t, e, p);
     sound_mod_reset(t);
+    /* the sound now on the track, for the CPU gate to check it measures what it names (D-245) */
+    cat(cat(cat(cat(cat_int(cat(line, "companion: sound "), t), "\t"), kit_engine_name(e)), "\t"), kit_preset_name(e, p));
+    kit_log(line);
 }
 
 static int channel_of(int t) { return set.ch[t]; }

@@ -8,7 +8,11 @@ key scan, USB) must stay below fixed instruction rates calibrated from the old 8
   factory/cpu.py [APP]      (after tools/build.py APP; APP's PRESETS encoder must step through the sounds,
                              starting on Basic's second, as hello does)
 
-Two passes: every sound with eight keys held; then four tracks at once (D-029): every sound on track 0 with four
+Each sound is chosen as a player does, one PRESETS click at a time (D-245: a turn of N clicks in one event reaches
+the app as a few, so the sounds were never reached): in the companion through the Sound Browser, whose first click
+opens it on the track's group, then every sound a child can pick there, and each drums kit on the drums track; the
+sounds come from a run on the host that logs each one chosen, and each choice is checked on the host before it is
+measured, so a label is the sound measured. Two passes: every sound with eight keys held; then four tracks at once (D-029): every sound on track 0 with four
 keys held, and over MIDI the bass, two melody notes and a hi-hat (hello: channels 2, 3 and 10), eight voices in
 four parts, so each part's per-block work is counted too."""
 import os
@@ -24,9 +28,52 @@ BUDGET = 110_809_185                   # the old 80% line (D-142), measured over
 BUDGET_USB = 116_344_716               # the old 82% USB line (D-142); whole periods read it at 117,991,179: the stricter kept (D-201)
 app = sys.argv[1] if len(sys.argv) > 1 else "hello"
 out = ROOT / "build" / app
-sounds = [ln.split("\t") for ln in subprocess.run([str(out / "app-host"), "--list-sounds"], capture_output=True,
-                                                    text=True, check=True).stdout.splitlines()]
 START = 1                              # hello starts on Basic: Piano (index 1)
+CLICK = 12                             # ms between two PRESETS clicks, each its own event (D-245)
+
+
+def clicks(n, at=900):
+    """n PRESETS clicks (negative: back), one event each, from `at` ms."""
+    return [f"{at + CLICK * k}:e6:{'+1' if n > 0 else '-1'}" for k in range(abs(n))]
+
+
+def host_sounds(keys, ms):
+    """The sounds the app logged as chosen (D-245): [(ms, track, engine, preset)], from a run on the host."""
+    d = ROOT / "work" / "cpu" / "host"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "log.txt").unlink(missing_ok=True)
+    subprocess.run([str(out / "app-host"), "--ms", str(ms), "--keys", ",".join(keys), "--out", str(d)],
+                   capture_output=True, check=True)
+    got = []
+    for ln in (d / "log.txt").read_text().splitlines():
+        m = re.match(r"^(\d+) companion: sound (\d+)\t([^\t]*)\t(.*)$", ln)
+        if m:
+            got.append((int(m.group(1)), int(m.group(2)), m.group(3), m.group(4)))
+    return got
+
+
+def walk(prefix, track, n):
+    """Every sound PRESETS reaches on `track` after `prefix` (keys before 1000 ms), one click at a time, until it comes
+    round again, each choice checked on the host (the last sound chosen on the track is the one named):
+    [(select keys, engine, preset)]."""
+    got = [g for g in host_sounds(prefix + clicks(n, 1000), 1000 + CLICK * n + 500) if g[1] == track]
+    found = [g[2:] for g in got if g[0] < 1000][-1:] + [g[2:] for g in got if g[0] >= 1000]
+    found = found[:found.index(found[0], 1)] if found.count(found[0]) > 1 else found
+    sounds = [(prefix + clicks(k, 1000), en, pn) for k, (en, pn) in enumerate(found)]
+    for sel, en, pn in sounds:
+        last = [g[2:] for g in host_sounds(sel, int(sel[-1].split(":")[0]) + 200) if g[1] == track]
+        if not last or last[-1] != (en, pn):
+            sys.exit(f"cpu: {en}: {pn} not reached by {','.join(sel)} (got {last[-1] if last else 'nothing'})")
+    return sounds
+
+
+if app == "companion":                 # the Sound Browser on track 0 (its first click opens it), the kits on the drums track
+    sounds = walk(["900:e6:+1"], 0, 200) + walk(["900:e1:+3"], 3, 20)
+    if len(sounds) < 100:
+        sys.exit(f"cpu: only {len(sounds)} sounds reached in the Sound Browser")
+else:                                  # hello: PRESETS steps through every engine's presets from Basic: Piano
+    sounds = [(clicks(i - START), *ln.split("\t")[2:4]) for i, ln in enumerate(subprocess.run(
+        [str(out / "app-host"), "--list-sounds"], capture_output=True, text=True, check=True).stdout.splitlines())]
 CHORD = ",".join(f"{1200 + 10 * i}:{n}@100" for i, n in enumerate(["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"]))
 MIX = ",".join([f"{1200 + 10 * i}:{n}@100" for i, n in enumerate(["C4", "E4", "G4", "B4"])]
                + ["1250:m912D64", "1260:m924C64", "1270:m924F64", "1280:m992A64"])
@@ -34,9 +81,6 @@ MIX = ",".join([f"{1200 + 10 * i}:{n}@100" for i, n in enumerate(["C4", "E4", "G
 TWELVE = CHORD + ",1300:m912D64,1310:m924C64,1320:m924F64,1330:m992A64"
 work = ROOT / "work" / "cpu"
 (work / "work").mkdir(parents=True, exist_ok=True)
-
-
-CLICK_MS = 8                           # an encoder click reaches the app every ~7 ms on the FM-1: the keys wait for them all
 
 
 WHOLE = 14                             # audio periods measured (128 frames each at 44.1 kHz: 40.6 ms), D-201
@@ -58,9 +102,9 @@ def rate_label(rate):
 
 
 def load(i, held=CHORD, usb=False):
-    late = abs(i - START) * CLICK_MS    # the keys go down once the sound is chosen, the window as long after them (D-091)
-    keys = ",".join(([f"900:e6:{i - START:+d}"] if i != START else [])
-                    + [f"{int(t) + late}:{k}" for t, k in (e.split(":", 1) for e in held.split(","))])
+    sel = sounds[i][0]
+    late = max((int(e.split(":")[0]) for e in sel), default=900) - 900   # the keys go down once the sound is chosen,
+    keys = ",".join(sel + [f"{int(t) + late}:{k}" for t, k in (e.split(":", 1) for e in held.split(","))])   # the window as long after them (D-091)
     # --usb: a cable in, as when the FM-1 is played from a computer: USB's interrupts are counted, and the firmware does
     # not retry the USB once a second (a 25 ms wait the model skips, which made one window in 25 look busier: D-091);
     # with usb the computer also records the FM-1's USB audio as it plays (D-130): its own pass, under BUDGET_USB (D-131)
@@ -114,15 +158,19 @@ if app == "companion":                 # R-497 (ST-103): MIX open (its meters on
     ok = rate is not None and rate < BUDGET
     fails += not ok
     print(f"  {'ok  ' if ok else 'FAIL'} MIX open, four tracks panned with their sends, eight voices in four parts: {rate_label(rate)}")
+with open(work / "rates.tsv", "w") as f:   # every sound's rate in each workload, for the profile (#104)
+    f.write("engine\tpreset\t8 voices\tfour tracks\ttwelve voices\t8 voices over USB\n")
+    for k, (_, en, pn) in enumerate(sounds):
+        f.write("\t".join([en, pn] + ["" if g[k] is None else f"{g[k]:.0f}" for g in (loads, mixes, twelves, usbs)]) + "\n")
 for what, got, budget in (("8 voices", loads, BUDGET), ("four tracks", mixes, BUDGET), ("twelve voices", twelves, BUDGET),
                           ("8 voices, recorded over USB", usbs, BUDGET_USB)):
-    for (e, p, en, pn), rate in zip(sounds, got):
+    for (_, en, pn), rate in zip(sounds, got):
         ok = rate is not None and rate < budget
         fails += not ok
         if not ok or rate * 100 >= budget * 80:
             print(f"  {'ok  ' if ok else 'FAIL'} {en}: {pn}: {rate_label(rate)}, {what}")
     worst = max((rate for rate in got if rate is not None), default=None)
-    peak = ": ".join(sounds[got.index(worst)][2:4]) if worst is not None else "no preset measured"
+    peak = ": ".join(sounds[got.index(worst)][1:3]) if worst is not None else "no preset measured"
     print(f"  {what}: peak {peak}, {rate_label(worst)} (budget {rate_label(budget)})")
 print(f"{'PASS' if not fails else 'FAIL'}: cpu, {len(sounds)} sounds across all four workloads; {fails} failures")
 sys.exit(1 if fails else 0)
