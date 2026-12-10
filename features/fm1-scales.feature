@@ -1527,7 +1527,7 @@ Feature: FMini factory arpeggios (ST-77)
     When C4 is held
     Then the track plays the factory's up-down pattern across its three octaves
 
-  @D-243 @ST-46 @auto
+  @D-243 @ST-46 @approved:owner @auto
   Scenario: Juno EDIT DCO and SUB set the DCO, its sub, noise, HPF and chorus
     Given Init Juno on the melody track
     When I press EDIT
@@ -1539,7 +1539,7 @@ Feature: FMini factory arpeggios (ST-77)
     When SELECT shows SUB and K1 to K4 set SUB 60%, NOISE 31%, HPF MORE CUT and CHORUS I+II
     Then SUB draws the sum with its sub and noise, the HPF's curve under it, and C4 still sounds
 
-  @D-243 @ST-46 @auto
+  @D-243 @ST-46 @approved:owner @auto
   Scenario: Juno pitch bend follows the BEND range and moves the cutoff by BEND CUT
     Given Init Juno on the melody track, its cutoff turned down
     When VOICE sets BEND to 5 st, C4 is held and a full bend up comes on MIDI channel 3
@@ -1549,7 +1549,7 @@ Feature: FMini factory arpeggios (ST-77)
     When the bend goes back
     Then it sounds C4
 
-  @D-243 @ST-46 @auto
+  @D-243 @ST-46 @approved:owner @auto
   Scenario: A Juno saved in USER keeps its DCO, SUB and VOICE settings
     Given Init Juno with RANGE 16', CHORUS I+II and BEND 5 st saved in USER
     When the FM-1 starts again and the USER sound plays C4
