@@ -1,0 +1,165 @@
+# Doinua board
+
+The owner's view of the work (D-219). Each card: what it is, why it matters, and what done means at a high level; the
+full definition of done is `DONE.md`. Claude and Codex move their own cards in the PR that does the work; the page
+is redrawn on every merge to main. Order inside a column is priority, top first.
+
+## In progress
+
+### [#140](https://github.com/ekhve/Doinua/pull/140) Sound Edit drawn as the lab
+- **Description:** The OSC, FILTER, envelope and VOICE pages look like the Sound Lab. The filter curve comes from the engine's real cutoff, shown in Hz.
+- **Benefit:** What you see is what you hear, and the screen matches the lab you design with.
+- **Acceptance:** Screens match the lab (approved 2026-12-09). The full check and CI pass, then merge.
+- **Who:** Claude
+
+## In review (you)
+
+### FM-1 test of main 3247074
+- **Description:** Flash the latest main build and play it: the sampler, Sound Edit, drum EDIT, keeping and clearing MY KIT, NEW SONG on TRACKS, MIX on VOLUMES.
+- **Benefit:** Real hardware finds what the emulator can't.
+- **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
+- **Who:** Owner
+
+### [#132](https://github.com/ekhve/Doinua/issues/132) Filter and EQ: your answers
+- **Description:** Where a filter and EQ go (per track, per drum key) and what kind (DJ filter or a type with CUTOFF).
+- **Benefit:** Unblocks the filter/EQ story.
+- **Acceptance:** The questions on the issue are answered.
+- **Who:** Owner
+
+### CPU headroom (D-196)
+- **Description:** Main runs about 1 % under the CPU budget. If that keeps blocking merges: raise the budget, or make the audio cheaper (#104 measures it).
+- **Benefit:** Features stop tripping the CPU gate without adding real work.
+- **Acceptance:** A decision when it next blocks.
+- **Who:** Owner
+
+### Sampled piano and drum-kit samples
+- **Description:** A sampled piano (about 40–80 KB of flash): yes or no. Samples for the drum kits, when you have them.
+- **Benefit:** Better sounds on the FM-1.
+- **Acceptance:** A yes or no; the samples.
+- **Who:** Owner
+
+## Backlog
+
+### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit
+- **Description:** The controls not reachable yet: Juno, OBV and VA OSC and LFO; SLIDE and BEND on Juno, OBV and BS2; the native engines' envelopes and LFO; lab drawings for every native page.
+- **Benefit:** Every sound can be tweaked, so INIT patches and saved sounds make full sense.
+- **Acceptance:** Each engine's pages drawn as the lab, every control audible and kept with the sound, and screens approved.
+
+### [#10](https://github.com/ekhve/Doinua/issues/10) An INIT sound for each engine
+- **Description:** "Init Mini", "Init Juno" and so on in PRESETS: a plain starting patch for each engine.
+- **Benefit:** You design a sound from a predictable start.
+- **Acceptance:** One INIT per engine loads with all its controls editable, and choosing it again reloads it.
+
+### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds
+- **Description:** SAVE in Sound Edit keeps an edited sound under a name, overwriting or as a new one.
+- **Benefit:** A sound you made comes back on another track or another day.
+- **Acceptance:** Saved sounds are listed with the user presets, survive a reboot and recall exactly. Cancel changes nothing.
+
+### [#104](https://github.com/ekhve/Doinua/issues/104) Performance profile
+- **Description:** Measure what each part costs on the FM-1: engines, effects, drums, mixer, USB audio, screen, sequencer.
+- **Benefit:** We choose where to make it faster with numbers, before more features go in.
+- **Acceptance:** A report you read, and a decision on what to optimise.
+
+### [#124](https://github.com/ekhve/Doinua/issues/124) A quick drums page
+- **Description:** The drums track shows its pads with short names and a progress bar. Its sequencer opens on request.
+- **Benefit:** The drums page stays fast, and the sequencer is one press away.
+- **Acceptance:** The frame cost measured first, then the page as agreed, with screens approved.
+
+### Sequences and songs
+- **Description:** More than one sequence per song, and a song built from them.
+- **Benefit:** Whole songs, not one loop.
+- **Acceptance:** To be shaped into stories with you.
+
+### [#126](https://github.com/ekhve/Doinua/issues/126) BETA switch
+- **Description:** IDEAS and AUTO are off unless a GLOBAL BETA switch is on.
+- **Benefit:** The release ships the tested core first.
+- **Acceptance:** Off by default; while off, nothing reaches IDEAS or AUTO. The switch is kept, and songs are unchanged.
+
+### [#84](https://github.com/ekhve/Doinua/issues/84) Sound parameters in CUSTOM
+- **Description:** CUSTOM's knobs reach the sound itself: CUTOFF and RESO, and the drums' PUNCH and COLOR.
+- **Benefit:** One page holds the moves you perform with.
+- **Acceptance:** As in the story's requirements, with screens approved.
+
+### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
+- **Description:** A small battery icon while the battery is low.
+- **Benefit:** The FM-1 doesn't die mid-session without warning.
+- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares.
+
+### The first release
+- **Description:** Versioning, the release checklist in DONE.md, and a tagged release.
+- **Benefit:** A build others can install.
+- **Acceptance:** DONE.md's release checklist complete.
+
+### [#77](https://github.com/ekhve/Doinua/issues/77) Other languages (low)
+- **Description:** Basque, then Spanish, then Swedish.
+- **Benefit:** Children read the screens and the help in their own language.
+- **Acceptance:** Every screen and help page in the chosen language, and the choice kept.
+
+## Later
+
+### [#143](https://github.com/ekhve/Doinua/issues/143) Reset a MY KIT directly
+- **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.
+- **Benefit:** Starting a kit over is one obvious action.
+- **Acceptance:** The gesture and confirmation you choose, and the kit fresh afterwards.
+
+### [#142](https://github.com/ekhve/Doinua/issues/142) A granular engine from samples
+- **Description:** Play your own recordings, such as your voice, as clouds of small grains.
+- **Benefit:** Pads, textures and strange voices from anything you sample.
+- **Acceptance:** Controls and engine shape agreed (lab first), within the CPU and flash budgets.
+
+### [#107](https://github.com/ekhve/Doinua/issues/107) Shared LFO, pitch bend and mod wheel
+- **Description:** An LFO for engines without one, and pitch bend and mod wheel routed to every engine that can respond.
+- **Benefit:** Movement and expression on every sound.
+- **Acceptance:** Audible on each engine, with saved sounds unchanged.
+
+### [#132](https://github.com/ekhve/Doinua/issues/132) Filter and EQ
+- **Description:** A filter (low pass, high pass) and a simple EQ where sounds have none.
+- **Benefit:** Shape a drum, a sample or a whole track, as on any groovebox.
+- **Acceptance:** After your answers on the issue.
+
+### [#130](https://github.com/ekhve/Doinua/issues/130) More presets
+- **Description:** More factory sounds, once Sound Edit decides what a preset holds.
+- **Benefit:** More to start from.
+- **Acceptance:** To shape after #9 and #10.
+
+### [#131](https://github.com/ekhve/Doinua/issues/131) A studio variant
+- **Description:** A build without games and guided mode, with more sample time.
+- **Benefit:** About 7 to 9 s more sampling for those who don't need the games.
+- **Acceptance:** Measured first. The flash layout is your call (ask first).
+
+### Loom 8 study
+- **Description:** Read how the Loom 8 firmware is built for efficiency.
+- **Benefit:** Ideas for a faster audio path.
+- **Acceptance:** A short note with what we could reuse.
+
+## Done
+
+### [#139](https://github.com/ekhve/Doinua/pull/139) MIX opens on VOLUMES
+- **Description:** MIX views in the order VOLUMES, TRACK, CUSTOM.
+- **Benefit:** All the levels at hand first.
+- **Acceptance:** Merged 2026-12-09.
+
+### [#138](https://github.com/ekhve/Doinua/pull/138) NEW SONG on TRACKS
+- **Description:** SAVE held on TRACKS starts a new song, and holding it again brings the old one back.
+- **Benefit:** A new song where you choose the tracks.
+- **Acceptance:** Merged 2026-12-09.
+
+### [#136](https://github.com/ekhve/Doinua/pull/136) Lessons from the retrospectives
+- **Description:** 26 lessons in the way of working, binding for Claude and Codex.
+- **Benefit:** The same mistakes don't come back.
+- **Acceptance:** Merged 2026-12-09.
+
+### [#135](https://github.com/ekhve/Doinua/pull/135) Startup in 1.5 s
+- **Description:** A shorter start screen.
+- **Benefit:** Playing sooner.
+- **Acceptance:** Merged 2026-12-09.
+
+### [#134](https://github.com/ekhve/Doinua/pull/134) Sampler fixes and drum EDIT as an MPC
+- **Description:** Sampler fixes, clearing MY KIT, PUT dots, and drum EDIT with KIT, SOUND, TRIM and mute groups.
+- **Benefit:** Building a kit from samples works as on an MPC.
+- **Acceptance:** Merged 2026-12-09.
+
+### [#97](https://github.com/ekhve/Doinua/pull/97) Sound Edit
+- **Description:** Live sound controls for every pitched engine.
+- **Benefit:** Shape a sound on the FM-1.
+- **Acceptance:** Merged 2026-12-09.
