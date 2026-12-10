@@ -437,18 +437,21 @@ void kit_tune(int cents)
     tune16 = cents >= 0 ? (cents * 16 + 50) / 100 : -((-cents * 16 + 50) / 100);
 }
 
-/* ---- the reverb (API 24, D-060): a small Freeverb (four damped combs, two allpasses; Jezar's public-domain design)
- * on the whole mix, worked at half the rate (22 050 Hz: half the work and memory, and the tail darker), its output
- * eased back up between the pairs. 3.3 KB of delay lines. Off (level 0) it costs nothing. ---- */
-#define RV_NC 4
-#define RV_NA 2
-static const uint16_t RV_CLEN[RV_NC] = { 558, 594, 638, 678 };   /* Freeverb's 1116 1188 1277 1356, halved */
-static const uint16_t RV_ALEN[RV_NA] = { 278, 220 };             /* its 556 441, halved */
-static int16_t rv_c0[558], rv_c1[594], rv_c2[638], rv_c3[678], rv_a0[278], rv_a1[220];
-static int16_t *const RV_C[RV_NC] = { rv_c0, rv_c1, rv_c2, rv_c3 };
-static int16_t *const RV_A[RV_NA] = { rv_a0, rv_a1 };
-static uint16_t rv_ci[RV_NC], rv_ai[RV_NA];
-static int32_t rv_lp[RV_NC], rv_prev;
+/* ---- the reverb (API 24, D-060; D-243): four allpasses diffuse the input (Dattorro's plate), then a feedback delay
+ * network of four damped lines mixed by a Hadamard matrix each pass, so the echoes multiply and no line rings on its
+ * own (the old four parallel combs rang as a metallic box on a snare, #149). On the whole mix or its sends, worked at
+ * half the rate (22 050 Hz: half the work and memory, the tail darker), eased back up between the pairs. 7.3 KB of
+ * delay lines. Off (level 0) it costs nothing. ---- */
+#define RV_NL 4
+#define RV_ND 4
+static const uint16_t RV_LLEN[RV_NL] = { 601, 691, 797, 907 };   /* primes, 27..41 ms: their echoes never line up */
+static const uint16_t RV_DLEN[RV_ND] = { 103, 79, 281, 199 };    /* Dattorro's 142 107 379 277 at 22 050 Hz, primes */
+static const int16_t RV_DG[RV_ND] = { 24576, 24576, 20480, 20480 };   /* 0.75 0.75 0.625 0.625, Q15 */
+static int16_t rv_l0[601], rv_l1[691], rv_l2[797], rv_l3[907], rv_d0[103], rv_d1[79], rv_d2[281], rv_d3[199];
+static int16_t *const RV_L[RV_NL] = { rv_l0, rv_l1, rv_l2, rv_l3 };
+static int16_t *const RV_D[RV_ND] = { rv_d0, rv_d1, rv_d2, rv_d3 };
+static uint16_t rv_li[RV_NL], rv_di[RV_ND];
+static int32_t rv_lp[RV_NL], rv_prev;
 static volatile uint8_t rv_level, rv_room = 85;  /* the wet share 0..100; the combs' feedback, % */
 static uint8_t rv_sent;                         /* the sends fed it last block (D-093) */
 static uint32_t rv_tail;                        /* samples of its tail still to run after the sends stop */
@@ -506,8 +509,8 @@ int kit_reverb_tail_ms_of(void) { return rv_tail_ms; }
 static void rv_clear(void)
 {
     int i, j;
-    for (i = 0; i < RV_NC; i++) { for (j = 0; j < RV_CLEN[i]; j++) RV_C[i][j] = 0; rv_ci[i] = 0; rv_lp[i] = 0; }
-    for (i = 0; i < RV_NA; i++) { for (j = 0; j < RV_ALEN[i]; j++) RV_A[i][j] = 0; rv_ai[i] = 0; }
+    for (i = 0; i < RV_NL; i++) { for (j = 0; j < RV_LLEN[i]; j++) RV_L[i][j] = 0; rv_li[i] = 0; rv_lp[i] = 0; }
+    for (i = 0; i < RV_ND; i++) { for (j = 0; j < RV_DLEN[i]; j++) RV_D[i][j] = 0; rv_di[i] = 0; }
     rv_prev = 0;
     rv_pre_write = rv_pre_count = 0;
 }
@@ -521,14 +524,14 @@ static void rv_block(int32_t *mix, const int32_t *send)
     int whole_mix_level = rv_level;
     int32_t previous = rv_prev;
     int j, i;
-    if (damp < 1638) damp = 1638;               /* a dark room still lets the combs decay */
+    if (damp < 1638) damp = 1638;               /* a dark room still lets the lines decay */
     for (j = 0; j < KIT_BLOCK; j += 2) {
         int32_t in, out = 0, y;
         if (!send) in = mix[j] + mix[j + 1];
         else if (whole_mix_level)
             in = (mix[j] + mix[j + 1]) / 100 * whole_mix_level + send[j] + send[j + 1];
         else in = send[j] + send[j + 1];
-        in >>= 4;                             /* the combs add up */
+        in >>= 4;                             /* the lines add up */
         if (pre) {
             uint32_t w = rv_pre_write;
             y = pre <= rv_pre_count ? rv_pre[(w - pre) & (RV_PRE_LEN - 1u)] : 0;
@@ -537,26 +540,36 @@ static void rv_block(int32_t *mix, const int32_t *send)
             if (rv_pre_count < RV_PRE_LEN) rv_pre_count++;
             in = y;
         }
-        for (i = 0; i < RV_NC; i++) {
-            int16_t *b = RV_C[i];
-            unsigned index = rv_ci[i];
-            int32_t low = rv_lp[i];
-            y = b[index];
-            low += q15z((y - low) * damp);
-            rv_lp[i] = low;
-            b[index] = sat16(in + q15z(low * fb));
-            rv_ci[i] = index + 1 < RV_CLEN[i] ? index + 1 : 0;
-            out += y;
+        for (i = 0; i < RV_ND; i++) {        /* diffusion: in -> allpass -> allpass ... (Schroeder's form) */
+            int16_t *d = RV_D[i];
+            unsigned index = rv_di[i];
+            int32_t z = d[index], v = in - (z * RV_DG[i] >> 15);
+            v = sat16(v);
+            d[index] = (int16_t)v;
+            rv_di[i] = (uint16_t)(index + 1 < RV_DLEN[i] ? index + 1 : 0);
+            in = z + (v * RV_DG[i] >> 15);
         }
-        for (i = 0; i < RV_NA; i++) {
-            int16_t *b = RV_A[i];
-            unsigned index = rv_ai[i];
-            y = b[index];
-            b[index] = sat16(out + (y >> 1));
-            rv_ai[i] = index + 1 < RV_ALEN[i] ? index + 1 : 0;
-            out = y - out;
+        {
+            int32_t ln[RV_NL], h0, h1, h2, h3;
+            for (i = 0; i < RV_NL; i++) {       /* each line, damped */
+                int32_t z = RV_L[i][rv_li[i]], low = rv_lp[i];
+                low += q15z((z - low) * damp);
+                rv_lp[i] = low;
+                ln[i] = low;
+            }
+            out = RV_L[0][rv_li[0]] - RV_L[1][rv_li[1]] + RV_L[2][rv_li[2]] - RV_L[3][rv_li[3]];
+            h0 = (ln[0] + ln[1] + ln[2] + ln[3]) >> 1;   /* the Hadamard mix: each line feeds all four, energy kept */
+            h1 = (ln[0] - ln[1] + ln[2] - ln[3]) >> 1;
+            h2 = (ln[0] + ln[1] - ln[2] - ln[3]) >> 1;
+            h3 = (ln[0] - ln[1] - ln[2] + ln[3]) >> 1;
+            ln[0] = h0; ln[1] = h1; ln[2] = h2; ln[3] = h3;
+            for (i = 0; i < RV_NL; i++) {
+                unsigned index = rv_li[i];
+                RV_L[i][index] = sat16(in + q15z(ln[i] * fb));
+                rv_li[i] = (uint16_t)(index + 1 < RV_LLEN[i] ? index + 1 : 0);
+            }
         }
-        out = (out * wet) >> 8;
+        out = (out * wet) >> 7;                 /* x 2: as loud as the old combs' tail for the same send (D-243) */
         mix[j] += (previous + out) >> 1;        /* back to 44 100 Hz: halfway, then the new one */
         mix[j + 1] += out;
         previous = out;
