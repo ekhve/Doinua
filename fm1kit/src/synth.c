@@ -799,6 +799,8 @@ int kit__track_pitch(int t)                     /* the bend, and the vibrato at 
     return p;
 }
 
+int kit__track_bend_raw(int t) { return okt(t) ? bend_raw[t] : 0; }   /* the wheel as it came, -8192..8191 */
+
 static uint32_t pitch_scale_step(uint32_t inc, int p)
 {
     uint32_t m = PITCH_MUL[p + 48];

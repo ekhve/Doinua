@@ -1,0 +1,14 @@
+{
+  "scenario": "Juno EDIT DCO and SUB set the DCO, its sub, noise, HPF and chorus",
+  "name": "companion, #141: Init Juno's EDIT opens on DCO; RANGE 16' plays C4 an octave down (C3); WAVE SAW+PULSE, PWM 50%; SUB 60%, NOISE 31%, HPF MORE CUT, CHORUS I+II",
+  "app": "companion",
+  "ms": 6200,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+1,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2700:e2:-1,3000:C4@100,3700:C4^,3900:e3:+2,4000:e4:+16,4400:e0:+1,4600:e2:+19,4700:e3:+10,4800:e4:+2,4900:e5:+3,5300:C4@100,5900:C4^",
+  "checks": [
+    {"type": "screen", "at": 2550},
+    {"type": "pitch", "from": 3200, "to": 3600, "note": "C3"},
+    {"type": "screen", "at": 4250},
+    {"type": "screen", "at": 5200},
+    {"type": "sound", "from": 5400, "to": 5800}
+  ]
+}

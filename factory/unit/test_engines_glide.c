@@ -11,6 +11,7 @@
 uint32_t kit__lock(void) { return 0; }             /* the bus's lock (fxbus.c, D-093) */
 void kit__unlock(uint32_t k) { (void)k; }
 int kit__track_pitch(int track) { (void)track; return 0; }   /* synth.c's bend and vibrato: none here */
+int kit__track_bend_raw(int track) { (void)track; return 0; }
 #include "kit_sine_here.h"
 void kit_track_voice(int t, int mode, int ms, int slide)
 { (void)t; (void)mode; (void)ms; (void)slide; }

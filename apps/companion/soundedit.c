@@ -3,7 +3,7 @@
 #include "presetenv.c"
 #include "presetosc.c"
 
-enum { SED_NATIVE1, SED_NATIVE2, SED_OSC, SED_FILTER, SED_FENV, SED_AENV, SED_VOICE, SED_LFO, SED_MOD, SED_BS2_LEVELS, SED_BS2_OSC1, SED_BS2_OSC2, SED_NPAGES };
+enum { SED_NATIVE1, SED_NATIVE2, SED_OSC, SED_JUNO_DCO, SED_JUNO_SUB, SED_FILTER, SED_FENV, SED_AENV, SED_VOICE, SED_LFO, SED_MOD, SED_BS2_LEVELS, SED_BS2_OSC1, SED_BS2_OSC2, SED_NPAGES };
 enum { SED_VIBRATO, SED_CUTOFF, SED_RESO, SED_RATE, SED_DRIVE, SED_DELAY, SED_REVERB, SED_NMOD };
 typedef struct { uint8_t target[2]; int8_t amount[2]; } sed_mod_t;
 static const sed_mod_t sed_mod_default = {{SED_VIBRATO, SED_CUTOFF}, {127, 0}};
@@ -37,8 +37,9 @@ static int sed_voice_supported(void)
 static unsigned sed_pages(void)
 {
     switch (kit_track_engine(track)) {
-    case KIT_ENGINE_FMINI: return ((1u << (SED_MOD + 1)) - 1u) & ~3u;
-    case KIT_ENGINE_JUNO: return (1u << SED_FILTER) | (1u << SED_AENV) | (1u << SED_VOICE);
+    case KIT_ENGINE_FMINI: return ((1u << (SED_MOD + 1)) - 1u) & ~(3u | (1u << SED_JUNO_DCO) | (1u << SED_JUNO_SUB));
+    case KIT_ENGINE_JUNO: return (1u << SED_JUNO_DCO) | (1u << SED_JUNO_SUB) | (1u << SED_FILTER) | (1u << SED_AENV) |
+                                 (1u << SED_VOICE);
     case KIT_ENGINE_OBERVAVE: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE);
     case KIT_ENGINE_CF_VA: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE);
     case KIT_ENGINE_BS2: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) |
@@ -214,6 +215,54 @@ static void sed_adjust_native(int knob, int delta)
     kit_track_native(track, control, c.value);
 }
 
+/* The Juno's DCO and SUB pages (D-243), as the lab's JUNO_EDIT: a knob's value 0..max, some made of two switches */
+enum { SJ_RANGE, SJ_WAVE, SJ_PWM, SJ_PWM_BY, SJ_SUB, SJ_NOISE, SJ_HPF, SJ_CHORUS };
+static const char *const sed_juno_labels[] = { "RANGE", "WAVE", "PWM", "PWM BY", "SUB", "NOISE", "HPF", "CHORUS" };
+static const char *const sed_juno_names[][4] = {
+    { "16'", "8'", "4'" }, { "SAW", "PULSE", "SAW+PULSE" }, { 0 }, { "MANUAL", "LFO" },
+    { 0 }, { 0 }, { "BASS +", "FLAT", "LOW CUT", "MORE CUT" }, { "OFF", "I", "II", "I+II" } };
+static const uint8_t sed_juno_max[] = { 2, 2, 127, 1, 127, 127, 3, 3 };
+
+static int sed_juno_get(int control)
+{
+    int t = track;
+    switch (control) {
+    case SJ_RANGE: return kit_track_juno_param_of(t, KIT_JUNO_RANGE);
+    case SJ_WAVE: return kit_track_juno_param_of(t, KIT_JUNO_PULSE) > 0 ? 1 + (kit_track_juno_param_of(t, KIT_JUNO_SAW) > 0) : 0;
+    case SJ_PWM: return kit_track_juno_param_of(t, KIT_JUNO_PWM);
+    case SJ_PWM_BY: return kit_track_juno_param_of(t, KIT_JUNO_PWM_MANUAL) == 0;
+    case SJ_SUB: return kit_track_juno_param_of(t, KIT_JUNO_SUB_ON) > 0 ? kit_track_juno_param_of(t, KIT_JUNO_SUB) : 0;
+    case SJ_NOISE: return kit_track_juno_param_of(t, KIT_JUNO_NOISE);
+    case SJ_HPF: return kit_track_juno_param_of(t, KIT_JUNO_HPF);
+    default: return (kit_track_juno_param_of(t, KIT_JUNO_CHORUS_I) > 0) + 2 * (kit_track_juno_param_of(t, KIT_JUNO_CHORUS_II) > 0);
+    }
+}
+
+static void sed_adjust_juno(int knob, int delta)
+{
+    int control = (sed_page - SED_JUNO_DCO) * 4 + knob, value = sed_juno_get(control), max = sed_juno_max[control];
+    clampi(&value, max == 127 ? delta * 4 : delta, 0, max);
+    switch (control) {
+    case SJ_RANGE: kit_track_juno_param(track, KIT_JUNO_RANGE, value); break;
+    case SJ_WAVE:
+        kit_track_juno_param(track, KIT_JUNO_SAW, value != 1);
+        kit_track_juno_param(track, KIT_JUNO_PULSE, value >= 1);
+        break;
+    case SJ_PWM: kit_track_juno_param(track, KIT_JUNO_PWM, value); break;
+    case SJ_PWM_BY: kit_track_juno_param(track, KIT_JUNO_PWM_MANUAL, !value); break;
+    case SJ_SUB:
+        kit_track_juno_param(track, KIT_JUNO_SUB, value);
+        kit_track_juno_param(track, KIT_JUNO_SUB_ON, value > 0);
+        break;
+    case SJ_NOISE: kit_track_juno_param(track, KIT_JUNO_NOISE, value); break;
+    case SJ_HPF: kit_track_juno_param(track, KIT_JUNO_HPF, value); break;
+    default:
+        kit_track_juno_param(track, KIT_JUNO_CHORUS_I, value & 1);
+        kit_track_juno_param(track, KIT_JUNO_CHORUS_II, value >> 1);
+        break;
+    }
+}
+
 static void sed_adjust_bs2_osc(int knob, int delta)
 {
     kit_bs2_osc_t osc;
@@ -322,6 +371,12 @@ static void sed_adjust_voice(int knob, int delta)
             int step = sed_glide_step(kit_track_glide_ms(track));
             clampi(&step, delta, 0, (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1);
             kit_track_juno_glide(track, sed_glide_times[step]);
+        } else if (knob == 2) {
+            kit_track_bend_range(track, kit_track_bend_range_of(track) + delta);
+        } else {
+            int cut = kit_track_juno_param_of(track, KIT_JUNO_BEND_CUT);
+            clampi(&cut, delta * 4, 0, 127);
+            kit_track_juno_param(track, KIT_JUNO_BEND_CUT, cut);
         }
         return;
     }
@@ -412,6 +467,7 @@ static int sound_edit_event(const kit_event_t *e)
         else if (sed_page == SED_OSC) sed_adjust_osc(knob, e->delta);
         else if (sed_page == SED_BS2_OSC1 || sed_page == SED_BS2_OSC2) sed_adjust_bs2_osc(knob, e->delta);
         else if (sed_page == SED_BS2_LEVELS) sed_adjust_bs2_levels(knob, e->delta);
+        else if (sed_page == SED_JUNO_DCO || sed_page == SED_JUNO_SUB) sed_adjust_juno(knob, e->delta);
         else if (sed_page == SED_VOICE) sed_adjust_voice(knob, e->delta);
         else if (sed_page == SED_LFO) sed_adjust_lfo(knob, e->delta);
         else if (sed_page == SED_MOD) sed_adjust_mod(knob, e->delta);
@@ -588,20 +644,72 @@ static void sed_draw_env(const uint8_t env[4], const int times[4], kit_color_t c
 
 static void sed_time_text(char *value, int ms);
 static int sed_len(const char *a);
+/* The lab's drawDco and drawSub (D-243): what the DCO sums, a cycle and a half at 8' (3 at 16', 0.75 at 4'); SUB adds the
+ * sub an octave down and the noise over 3 cycles, and the HPF's curve under it, 20 Hz .. 20 kHz, +-12 dB. No words. */
+static int sed_juno_wave(int ph, int pw, int parts, int sub, int noise, uint32_t *seed)   /* ph x 1000 a cycle; 1000ths */
+{
+    int p = ph % 1000, wave = sed_juno_get(SJ_WAVE), y = 0, n = 0;
+    if (wave != 1) { y += 127 * (1000 - 2 * p); n += 127; }
+    if (wave) { y += 127 * (p < pw ? 1000 : -1000); n += 127; }
+    if (parts && sub >= 3) { y += sub * ((ph / 2) % 1000 < 500 ? 1000 : -1000); n += sub; }
+    if (parts && noise >= 3) {
+        *seed = *seed * 1103515245u + 12345u;
+        y += noise * ((int)((*seed >> 16) % 2001u) - 1000); n += noise;
+    }
+    return n ? y / n : 0;
+}
+
+static void sed_draw_juno(int sub_page, kit_color_t color)
+{
+    static const uint16_t cycles[] = { 3000, 1500, 750 };
+    int pw = 500 - sed_juno_get(SJ_PWM) * 450 / 127, sub = sed_juno_get(SJ_SUB), noise = sed_juno_get(SJ_NOISE);
+    int i, last = 0, top = 40, half = sub_page ? 37 : 54, amp = sub_page ? 34 : 50;
+    int span = sub_page ? 3000 : cycles[sed_juno_get(SJ_RANGE)];
+    uint32_t seed = 1;
+    for (i = 0; i <= 240; ++i) {
+        int y = top + half - sed_juno_wave(i * span / 240, pw, sub_page, sub, noise, &seed) * amp / 1000;
+        if (i) kit_line(8 + 224 * (i - 1) / 240, last, 8 + 224 * i / 240, y, color);
+        last = y;
+    }
+    if (sub_page) {                             /* the HPF: 0 bass boost (+6 dB under 120 Hz), 1 flat, 2 and 3 cut at 240, 720 Hz */
+        int hp = sed_juno_get(SJ_HPF), mid = 137;
+        static const uint16_t fc[] = { 120, 1, 240, 720 };
+        int lfc = sed_log2_q8(fc[hp]);
+        for (i = 0; i <= 120; ++i) {
+            int lf = sed_log2_q8(20) + i * 2551 / 120;   /* log2(1000) x 256 = 2551 */
+            int lr = lf - lfc, db = 0, y;                /* db in 1/100 dB */
+            if (hp == 0) {
+                int o = 2 * lr > 14 * 256 ? 14 * 256 : 2 * lr;
+                db = (int)(600u * 65536u / (65536u + sed_exp2_q16(o)));
+            } else if (hp > 1) {
+                if (-4 * lr > 13 * 256) db = -1200;
+                else db = -(sed_log2_q8(65536u + sed_exp2_q16(-4 * lr)) - 16 * 256) * 301 / 256;
+            }
+            if (db < -1200) db = -1200;
+            y = mid - db * 11 / 1200;
+            if (i) kit_line(8 + 224 * (i - 1) / 120, last, 8 + 224 * i / 120, y, FX_DIM);
+            last = y;
+        }
+        kit_text(228, 122, "HPF", KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_DIM);
+    }
+}
+
 static void sed_draw_voice(const char *mode, int n, int glide, int slide, int native_glide, kit_color_t color)
 {
     static const uint8_t fall[] = { 100, 73, 51, 35, 23, 14, 7, 3, 0 };
     int i;
     int span = glide ? 10 + glide * 150 / (glide + 250) : 0;
     char line[40];
-    kit_text(10, 40, mode, KIT_FONT_SMALL, KIT_ALIGN_LEFT, color);
-    if (!glide) cat(line, "no glide");            /* the lab's words (D-218) */
-    else {
-        char *q = cat(line, "glide ");
-        sed_time_text(q, glide);
-        cat(line + sed_len(line), !native_glide && slide == KIT_SLIDE_LEGATO ? ", slides while you hold" : ", every note slides");
+    if (mode) {                                 /* the Juno's: no words, the knobs say it (the owner, 2026-12-10) */
+        kit_text(10, 40, mode, KIT_FONT_SMALL, KIT_ALIGN_LEFT, color);
+        if (!glide) cat(line, "no glide");        /* the lab's words (D-218) */
+        else {
+            char *q = cat(line, "glide ");
+            sed_time_text(q, glide);
+            cat(line + sed_len(line), !native_glide && slide == KIT_SLIDE_LEGATO ? ", slides while you hold" : ", every note slides");
+        }
+        kit_text(10, 57, line, KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     }
-    kit_text(10, 57, line, KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);
     for (i = 0; i < n; i++) {
         int from = 138 - i * 19, rise = n == 1 ? 40 : i == 1 ? 7 : 15;
         int j, x = 65, y = from;
@@ -690,7 +798,7 @@ static const char *sed_native_title(const char *t)   /* the lab's page names */
 
 static void sound_edit_draw(void)
 {
-    static const char *const names[] = { "", "", "OSC", "FILTER", "F.ENV", "A.ENV", "VOICE", "LFO", "MOD", "OSC MIX", "OSC 1", "OSC 2" };
+    static const char *const names[] = { "", "", "OSC", "DCO", "SUB", "FILTER", "F.ENV", "A.ENV", "VOICE", "LFO", "MOD", "OSC MIX", "OSC 1", "OSC 2" };
     static const char *const bs2_tune_labels[] = { "WAVE", "RANGE", "TUNE", "FINE" };
     static const char *const bs2_waves[] = { "SAW", "SQR", "SIN", "TRI", "PULSE" };
     static const char *const bs2_ranges[] = { "16'", "8'", "4'", "2'" };
@@ -706,7 +814,7 @@ static void sound_edit_draw(void)
     static const char *const lfo_labels[] = { "RATE", "DEPTH", "TARGET", "WAVE" };
     static const char *const mod_labels[] = { "MOD > 1", "AMOUNT 1", "MOD > 2", "AMOUNT 2" };
     static const kit_color_t knob_colors[] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), FX_CYAN, KIT_RGB(199, 155, 255) };
-    static const kit_color_t page_colors[] = { FX_CYAN, KIT_RGB(255, 179, 71), KIT_RGB(111, 183, 255), KIT_RGB(255, 179, 71), KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138), KIT_RGB(199, 155, 255), FX_CYAN, KIT_RGB(255, 158, 203), FX_CYAN, FX_CYAN, KIT_RGB(199, 155, 255) };
+    static const kit_color_t page_colors[] = { FX_CYAN, KIT_RGB(255, 179, 71), KIT_RGB(111, 183, 255), KIT_RGB(111, 183, 255), FX_ROOM, KIT_RGB(255, 179, 71), KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138), KIT_RGB(199, 155, 255), FX_CYAN, KIT_RGB(255, 158, 203), FX_CYAN, FX_CYAN, KIT_RGB(199, 155, 255) };
     kit_sound_osc_t osc;
     kit_sound_filter_t filter;
     kit_sound_lfo_t lfo;
@@ -719,8 +827,9 @@ static void sound_edit_draw(void)
     int obv_voice = voice && engine == KIT_ENGINE_OBERVAVE;
     int juno_voice = voice && engine == KIT_ENGINE_JUNO;
     char title[32], value[16];
-    static const char *const *const page_labels[] = { 0, 0, osc_labels, filter_labels, env_labels, env_labels, voice_labels, lfo_labels, mod_labels, bs2_labels, bs2_tune_labels, bs2_tune_labels };
-    const char *const *labels = obv_voice ? obv_labels : page_labels[sed_page];
+    static const char *const *const page_labels[] = { 0, 0, osc_labels, sed_juno_labels, sed_juno_labels + 4, filter_labels, env_labels, env_labels, voice_labels, lfo_labels, mod_labels, bs2_labels, bs2_tune_labels, bs2_tune_labels };
+    static const char *const juno_voice_labels[] = { "MODE", "GLIDE", "BEND", "BEND CUT" };
+    const char *const *labels = obv_voice ? obv_labels : juno_voice ? juno_voice_labels : page_labels[sed_page];
     int native = sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2;
     const char *page = native ? sed_native_title(kit_native_page(engine, sed_page)) :
                        sed_page == SED_AENV && engine == KIT_ENGINE_JUNO ? "ENV" : names[sed_page];
@@ -808,6 +917,19 @@ static void sound_edit_draw(void)
         }
         return;
     }
+    if (sed_page == SED_JUNO_DCO || sed_page == SED_JUNO_SUB) {
+        int base = (sed_page - SED_JUNO_DCO) * 4;
+        if (kit_track_juno_mode_of(track) < 0) return;
+        sed_draw_juno(sed_page == SED_JUNO_SUB, color);
+        for (i = 0; i < 4; ++i) {
+            int control = base + i, v = sed_juno_get(control), max = sed_juno_max[control];
+            if (max != 127) cat(value, sed_juno_names[control][v]);
+            else if (control != SJ_PWM && !v) cat(value, "OFF");
+            else cat(cat_int(value, fx_percent(v, 127)), "%");
+            fx_dial(30 + i * 60, labels[i], value, fx_percent(v, max), knob_colors[i]);
+        }
+        return;
+    }
     if (sed_page == SED_MOD) {
         const sed_mod_t *mod = &sed_mod[track];
         supported = kit_track_engine(track) == KIT_ENGINE_FMINI;
@@ -840,7 +962,10 @@ static void sound_edit_draw(void)
         glide = kit_track_glide_ms(track);
         values[0] = fx_percent(voice_mode, KIT_JUNO_POLY_II);
         values[1] = fx_percent(sed_glide_step(glide), (int)(sizeof sed_glide_times / sizeof sed_glide_times[0]) - 1);
-        sed_draw_voice(juno_modes[voice_mode], voice_mode == KIT_JUNO_MONO ? 1 : 3, glide, 0, 1, color);
+        bend = kit_track_bend_range_of(track);
+        values[2] = fx_percent(bend - 1, 11);
+        values[3] = fx_percent(kit_track_juno_param_of(track, KIT_JUNO_BEND_CUT), 127);
+        sed_draw_voice(0, voice_mode == KIT_JUNO_MONO ? 1 : 3, glide, 0, 1, color);
     } else if (obv_voice) {
         supported = kit_track_obv_voice_of(track, &obv);
         glide = kit_obv_glide_ms(obv.glide);
@@ -869,9 +994,7 @@ static void sound_edit_draw(void)
                 values[i] = fx_percent(env[i], 127);
                 if (i != KIT_ENV_SUSTAIN) times[i] = kit_track_envelope_stage_ms(track, i, env[i]);
             }
-            sed_draw_env(env, times, color);
-            if (kit_track_engine(track) == KIT_ENGINE_JUNO)
-                kit_text(120, 50, "SHARED ADSR", KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
+            sed_draw_env(env, times, color);   /* the Juno's one ADSR: no words, as the lab (the owner, 2026-12-10) */
         }
     } else if (sed_page == SED_FILTER) {
         supported = kit_track_filter_of(track, &filter);
@@ -894,7 +1017,6 @@ static void sound_edit_draw(void)
     }
     for (i = 0; i < 4; i++) {
         if (bs2_voice && i != 1) continue;
-        if (juno_voice && i > 1) continue;
         if (obv_voice && ((i == 2 && obv.mode != KIT_OBV_UNISON) ||
                           (i == 3 && obv.mode != KIT_OBV_UNISON && obv.mode != KIT_OBV_DUAL))) continue;
         if (!supported) cat(value, "--");
@@ -936,6 +1058,8 @@ static void sound_edit_draw(void)
             if (i == 0) cat(value, juno_voice ? juno_modes[voice_mode] : sed_modes[voice_mode]);
             else if (i == 1 && glide) sed_time_text(value, glide);
             else if (i == 1) cat(value, "OFF");
+            else if (juno_voice && i == 3) cat(cat_int(value, values[3]), "%");
+            else if (juno_voice) cat(cat_int(value, bend), " st");
             else if (i == 2) cat(value, slide == KIT_SLIDE_LEGATO ? "LEGATO" : "ALWAYS");
             else cat(cat_int(value, bend), " st");
         }

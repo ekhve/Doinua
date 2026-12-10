@@ -1,0 +1,14 @@
+{
+  "scenario": "Juno pitch bend follows the BEND range and moves the cutoff by BEND CUT",
+  "name": "companion, #141: Init Juno on MIDI channel 3, cutoff down; VOICE BEND 5 st: a full bend up turns a held C4 into F4; BEND CUT 100% under the bend opens the cutoff (about twice as loud); the bend back plays C4",
+  "app": "companion",
+  "ms": 5400,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1700:e6:+1,1950:HOME,2020:HOME^,2250:EDIT,2320:EDIT^,2450:e0:+2,2550:e2:-17,2700:e0:+2,2800:e4:+3,3000:C4@100,3300:me27f7f,3900:e5:+32,4600:me20040,5100:C4^",
+  "checks": [
+    {"type": "screen", "at": 2950},
+    {"type": "pitch", "from": 3500, "to": 3800, "note": "F4"},
+    {"type": "level_ratio", "a": [3500, 3800], "b": [4100, 4400], "ratio": 1.95, "tol": 0.1},
+    {"type": "screen", "at": 4500},
+    {"type": "pitch", "from": 4800, "to": 5000, "note": "C4"}
+  ]
+}

@@ -3,7 +3,7 @@
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_TRACK_FX_BYTES = 7 };
 typedef struct {
-    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *native, *juno_glide, *juno_mode, *bs2_levels, *bs2_osc;
+    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
 
@@ -38,6 +38,38 @@ static int preset_patch_range(const uint8_t *at, unsigned n, unsigned max)
     if (!at) return 0;
     for (i = 0; i < n; ++i) if (at[i] > max) return 0;
     return 1;
+}
+
+/* The Juno's DCO and SUB pages, BEND and BEND CUT (D-243): the switches in a byte (saw, pulse, PWM by hand, sub on,
+ * chorus I, chorus II, then RANGE in bits 6..7), PWM, SUB, NOISE, HPF, BEND CUT, the bend range. */
+enum { PRESET_JUNO_PANEL = 7 };
+static const uint8_t preset_juno_switches[] = { KIT_JUNO_SAW, KIT_JUNO_PULSE, KIT_JUNO_PWM_MANUAL, KIT_JUNO_SUB_ON,
+                                                KIT_JUNO_CHORUS_I, KIT_JUNO_CHORUS_II };
+static const uint8_t preset_juno_levels[] = { KIT_JUNO_PWM, KIT_JUNO_SUB, KIT_JUNO_NOISE, KIT_JUNO_HPF, KIT_JUNO_BEND_CUT };
+
+static int preset_juno_valid(const uint8_t *p)
+{
+    return p && (p[0] >> 6) <= 2 && preset_patch_range(p + 1, 5, 127) && p[4] <= 3 && p[6] >= 1 && p[6] <= 12;
+}
+
+static uint8_t *preset_juno_write(int t, uint8_t *p)
+{
+    unsigned i, bits = (unsigned)kit_track_juno_param_of(t, KIT_JUNO_RANGE) << 6;
+    for (i = 0; i < sizeof preset_juno_switches; ++i)
+        if (kit_track_juno_param_of(t, preset_juno_switches[i]) > 0) bits |= 1u << i;
+    *p++ = (uint8_t)bits;
+    for (i = 0; i < sizeof preset_juno_levels; ++i) *p++ = (uint8_t)kit_track_juno_param_of(t, preset_juno_levels[i]);
+    *p++ = (uint8_t)kit_track_bend_range_of(t);
+    return p;
+}
+
+static void preset_juno_restore(int t, const uint8_t *p)
+{
+    unsigned i;
+    kit_track_juno_param(t, KIT_JUNO_RANGE, p[0] >> 6);
+    for (i = 0; i < sizeof preset_juno_switches; ++i) kit_track_juno_param(t, preset_juno_switches[i], (p[0] >> i) & 1);
+    for (i = 0; i < sizeof preset_juno_levels; ++i) kit_track_juno_param(t, preset_juno_levels[i], p[1 + i]);
+    kit_track_bend_range(t, p[6]);
 }
 
 static int preset_native_tail(int engine)
@@ -134,6 +166,10 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
             view->juno_mode = preset_patch_take(&p, end, 1);
             if (!preset_patch_range(view->juno_mode, 1, KIT_JUNO_POLY_II)) return 0;
         }
+        if (p != end) {
+            view->juno_panel = preset_patch_take(&p, end, PRESET_JUNO_PANEL);
+            if (!preset_juno_valid(view->juno_panel)) return 0;
+        }
     }
     return p == end;
 }
@@ -203,6 +239,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         unsigned glide = kit_track_glide_ms(t);
         *p++ = (uint8_t)glide; *p++ = (uint8_t)(glide >> 8);
         *p++ = kit_track_juno_mode_of(t);
+        p = preset_juno_write(t, p);
     }
     item->data_len = p - item->data;
     return preset_patch_open(item, &check);
@@ -226,6 +263,7 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
     }
     if ((p = view.juno_glide)) kit_track_juno_glide(t, p[0] + 256 * p[1]);
     if (view.juno_mode) kit_track_juno_mode(t, *view.juno_mode);
+    if (view.juno_panel) preset_juno_restore(t, view.juno_panel);
     if (view.bs2_glide) kit_track_bs2_glide(t, *view.bs2_glide);
     if (view.bs2_levels) kit_track_bs2_levels(t, view.bs2_levels);
     if ((p = view.bs2_osc))
