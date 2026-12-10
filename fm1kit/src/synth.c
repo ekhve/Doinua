@@ -451,6 +451,34 @@ static int16_t rv_l0[601], rv_l1[691], rv_l2[797], rv_l3[907], rv_d0[103], rv_d1
 static int16_t *const RV_L[RV_NL] = { rv_l0, rv_l1, rv_l2, rv_l3 };
 static int16_t *const RV_D[RV_ND] = { rv_d0, rv_d1, rv_d2, rv_d3 };
 static uint16_t rv_li[RV_NL], rv_di[RV_ND];
+static const uint16_t RV_FB[26][RV_NL] = {   /* the feedback 70..95 % (rv_room) a line, fb^(length / 617): each line
+    * loses as much a second as the old combs (617 their mean length) did, so the tail lasts as long as before */
+    { 23151, 21977, 20671, 19397 },
+    { 23473, 22329, 21053, 19806 },
+    { 23795, 22681, 21437, 20217 },
+    { 24117, 23035, 21822, 20632 },
+    { 24438, 23388, 22209, 21048 },
+    { 24760, 23743, 22598, 21468 },
+    { 25082, 24097, 22988, 21890 },
+    { 25403, 24453, 23379, 22315 },
+    { 25724, 24809, 23772, 22742 },
+    { 26045, 25165, 24166, 23172 },
+    { 26367, 25522, 24562, 23604 },
+    { 26688, 25880, 24960, 24039 },
+    { 27008, 26238, 25358, 24477 },
+    { 27329, 26596, 25758, 24917 },
+    { 27650, 26956, 26160, 25359 },
+    { 27970, 27315, 26563, 25804 },
+    { 28291, 27675, 26967, 26252 },
+    { 28611, 28036, 27373, 26702 },
+    { 28932, 28397, 27780, 27154 },
+    { 29252, 28759, 28189, 27609 },
+    { 29572, 29121, 28599, 28066 },
+    { 29892, 29483, 29010, 28526 },
+    { 30212, 29847, 29422, 28988 },
+    { 30532, 30210, 29836, 29452 },
+    { 30851, 30574, 30251, 29919 },
+    { 31171, 30939, 30667, 30388 } };
 static int32_t rv_lp[RV_NL], rv_prev;
 static volatile uint8_t rv_level, rv_room = 85;  /* the wet share 0..100; the combs' feedback, % */
 static uint8_t rv_sent;                         /* the sends fed it last block (D-093) */
@@ -518,7 +546,8 @@ static void rv_clear(void)
  * kit_reverb's level, as before */
 static void rv_block(int32_t *mix, const int32_t *send)
 {
-    int32_t fb = (int32_t)rv_room * 32768 / 100, wet = send ? 768 : (int32_t)rv_level * 3 * 256 / 100;   /* wet: Q8, up to x 3 */
+    const uint16_t *fb = RV_FB[rv_room < 70 ? 0 : rv_room > 95 ? 25 : rv_room - 70];
+    int32_t wet = send ? 768 : (int32_t)rv_level * 3 * 256 / 100;   /* wet: Q8, up to x 3 */
     int32_t damp = (100 - rv_shape.damp) * 32768 / 100;
     uint32_t pre = (uint32_t)rv_shape.pre_ms * 2205u / 100u;
     int whole_mix_level = rv_level;
@@ -565,7 +594,7 @@ static void rv_block(int32_t *mix, const int32_t *send)
             ln[0] = h0; ln[1] = h1; ln[2] = h2; ln[3] = h3;
             for (i = 0; i < RV_NL; i++) {
                 unsigned index = rv_li[i];
-                RV_L[i][index] = sat16(in + q15z(ln[i] * fb));
+                RV_L[i][index] = sat16(in + q15z(ln[i] * fb[i]));
                 rv_li[i] = (uint16_t)(index + 1 < RV_LLEN[i] ? index + 1 : 0);
             }
         }
