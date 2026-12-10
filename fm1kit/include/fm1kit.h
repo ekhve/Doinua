@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 63
+#define FM1KIT_API 64
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -184,6 +184,7 @@ void kit_drum_pad_sends(int track, int pad, int punch, int color, int delay);
 int kit_delay_time_for(int ms);                 /* API 47: the bus's DELAY TIME (0..127) nearest ms, for its type */
 #define KIT_DRUM_HOLD_FULL 0xFFFF
 #define KIT_DRUM_HOLD_KEY 0xFFFE
+#define KIT_DRUM_HOLD_END 0xFFFD   /* API 64 (D-242): DECAY FROM END, the decay ends where the sound ends (an MPC's Decay Mode END) */
 void kit_drum_pad_shape(int track, int pad, int level, int vel, int attack_ms, int hold_ms, int decay_ms, int group, int reverb);                 /* API 44: the key (pad) a kit sound is on in the drum map (0 kick1, 4 snare1, 12 hat1 ...) */
 void kit_drum_pad_set(int track, int pad, int kit, int src, int tune, int decay);   /* pad plays kit's (-1: the track's
                                                  * kit's) sound src, tune -12..12 semitones, decay 16..255 x/64 */

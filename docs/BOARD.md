@@ -6,24 +6,20 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#140](https://github.com/ekhve/Doinua/pull/140) Sound Edit drawn as the lab
-- **Description:** The OSC, FILTER, envelope and VOICE pages look like the Sound Lab. The filter curve comes from the engine's real cutoff, shown in Hz.
-- **Benefit:** What you see is what you hear, and the screen matches the lab you design with.
-- **Acceptance:** Screens match the lab (approved 2026-12-09). The full check and CI pass, then merge.
-- **Who:** Claude
+Nothing right now: the next work waits on your screens and the light test (In review). Next from the Backlog: #141.
 
 ## In review (you)
+
+### LED levels from the light test
+- **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
+- **Benefit:** The melody keys light as brightly as you want.
+- **Acceptance:** Your levels; then they go in the firmware.
+- **Who:** Owner
 
 ### FM-1 test of main 3247074
 - **Description:** Flash the latest main build and play it: the sampler, Sound Edit, drum EDIT, keeping and clearing MY KIT, NEW SONG on TRACKS, MIX on VOLUMES.
 - **Benefit:** Real hardware finds what the emulator can't.
 - **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
-- **Who:** Owner
-
-### [#132](https://github.com/ekhve/Doinua/issues/132) Filter and EQ: your answers
-- **Description:** Where a filter and EQ go (per track, per drum key) and what kind (DJ filter or a type with CUTOFF).
-- **Benefit:** Unblocks the filter/EQ story.
-- **Acceptance:** The questions on the issue are answered.
 - **Who:** Owner
 
 ### CPU headroom (D-196)
@@ -54,6 +50,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** SAVE in Sound Edit keeps an edited sound under a name, overwriting or as a new one.
 - **Benefit:** A sound you made comes back on another track or another day.
 - **Acceptance:** Saved sounds are listed with the user presets, survive a reboot and recall exactly. Cancel changes nothing.
+
+### [#145](https://github.com/ekhve/Doinua/issues/145) Stutter with four tracks and samples
+- **Description:** With 4 tracks and samples, the loop bar glitches and notes shift with the page shown.
+- **Benefit:** Timing holds however busy the song is.
+- **Acceptance:** Measured in #104, then fixed; notes land on time on every page.
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Performance profile
 - **Description:** Measure what each part costs on the FM-1: engines, effects, drums, mixer, USB audio, screen, sequencer.
@@ -133,6 +134,24 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** A short note with what we could reuse.
 
 ## Done
+
+### [#147](https://github.com/ekhve/Doinua/pull/147) Drum DECAY in fine steps, FROM END or START
+- **Description:** DECAY steps by 5 ms, then 25 ms, then 100 ms up to 3 s. A key fades out where it ends (END) or right after its ATTACK (START); SELECT on TRIM switches. Old songs keep their sound.
+- **Benefit:** Turning DECAY down no longer cuts a sound short, and you shape drums as on an MPC.
+- **Acceptance:** Screens and wording approved 2026-12-10. Merged 2026-12-10.
+- **Who:** Claude
+
+### [#146](https://github.com/ekhve/Doinua/pull/146) SWING off and brighter melody LEDs
+- **Description:** SWING at 50 % reads "off"; the melody's PLAY lights a level brighter.
+- **Benefit:** Beats start straight, and the scale is easier to see.
+- **Acceptance:** Screens approved 2026-12-10. Merged 2026-12-10.
+- **Who:** Claude
+
+### [#140](https://github.com/ekhve/Doinua/pull/140) Sound Edit drawn as the lab
+- **Description:** The OSC, FILTER, envelope and VOICE pages look like the Sound Lab. The filter curve comes from the engine's real cutoff, shown in Hz.
+- **Benefit:** What you see is what you hear, and the screen matches the lab you design with.
+- **Acceptance:** Screens match the lab (approved 2026-12-09). Merged 2026-12-10.
+- **Who:** Claude
 
 ### [#139](https://github.com/ekhve/Doinua/pull/139) MIX opens on VOLUMES
 - **Description:** MIX views in the order VOLUMES, TRACK, CUSTOM.

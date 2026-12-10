@@ -112,7 +112,7 @@ void kit_drum_pad_shape(int t, int pad, int level, int vel, int attack_ms, int h
     tr_shape[t][pad].level = (uint8_t)(level < 0 ? 0 : level > 10 ? 10 : level);
     tr_shape[t][pad].vel = (uint8_t)(vel < 0 ? 0 : vel > 10 ? 10 : vel);
     tr_shape[t][pad].att = (uint16_t)(attack_ms < 0 ? 0 : attack_ms > 2000 ? 2000 : attack_ms);
-    tr_shape[t][pad].hold = (uint16_t)(hold_ms == KIT_DRUM_HOLD_FULL || hold_ms == KIT_DRUM_HOLD_KEY ? hold_ms : hold_ms < 0 ? 0 : hold_ms > 5000 ? 5000 : hold_ms);
+    tr_shape[t][pad].hold = (uint16_t)(hold_ms == KIT_DRUM_HOLD_FULL || hold_ms == KIT_DRUM_HOLD_KEY || hold_ms == KIT_DRUM_HOLD_END ? hold_ms : hold_ms < 0 ? 0 : hold_ms > 5000 ? 5000 : hold_ms);
     tr_shape[t][pad].dec = (uint16_t)(decay_ms < 1 ? 1 : decay_ms > 5000 ? 5000 : decay_ms);
     tr_shape[t][pad].group = (uint8_t)(group < 0 ? 0 : group > 4 ? 4 : group);
     tr_shape[t][pad].reverb = (uint8_t)(reverb < 0 ? 0 : reverb > 127 ? 127 : reverb);

@@ -96,7 +96,7 @@ static void sm_kit_pads(int t)                  /* the SAMPLE kit: slice k on th
             d->sslot = KIT_SMP_SAMPLE; d->sstart = sm.st[p]; d->slen = sm_end(p) - sm.st[p];
             d->spred = st[p].pred; d->sidx = st[p].idx;
             d->lo = 0; d->hi = sm.len; d->lpred = 0; d->lidx = 0;   /* TRIM may reach the whole take (R-427) */
-            d->hold = 0; d->dec = DR_DEC_FULL;
+            d->hold = 0; d->dec = DR_DEC_FULL; d->dfrom = DR_FROM_END;
         } else { d->sslot = KIT_SMP_SAMPLE; d->sstart = 0; d->slen = 0; d->level = 0; }   /* no slice: a silent key */
         dr_apply(t, p);
     }
@@ -173,7 +173,7 @@ static void sm_play_whole(void)                  /* PLAY on TAKE (#98): the whol
     d->kit = -1; d->src = (int8_t)p; d->grp = 0;
     d->sslot = KIT_SMP_SAMPLE; d->sstart = 0; d->slen = sm.len; d->spred = 0; d->sidx = 0;
     d->lo = 0; d->hi = sm.len; d->lpred = 0; d->lidx = 0;
-    d->hold = 0; d->dec = DR_DEC_FULL;
+    d->hold = 0; d->dec = DR_DEC_FULL; d->dfrom = DR_FROM_END;
     dr_apply(track, p);
     kit_track_note_on(track, KIT_DRUM_LO + p, 100);
     kit_track_note_off(track, KIT_DRUM_LO + p);
@@ -320,7 +320,7 @@ static int sm_copy(int k, int n, int key)
         d->tune = (int8_t)tn; c -= tn * 100;
         d->fine = (int8_t)(c < -50 ? -50 : c > 50 ? 50 : c);
     }
-    d->level = 8; d->hold = 0; d->dec = DR_DEC_FULL;
+    d->level = 8; d->hold = 0; d->dec = DR_DEC_FULL; d->dfrom = DR_FROM_END;
     {
         int t;
         for (t = 0; t < KIT_NTRACKS; t++) if (dr_my[t] == n) { dr_pads[t][key] = *d; if (d->kit == dr_kit(t)) dr_pads[t][key].kit = -1; dr_apply(t, key); }

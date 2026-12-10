@@ -74,7 +74,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
 
 <div class="wrap">
   <h1>Sampler Lab</h1>
-  <p class="lead">Version 13 (2026-12-08, #121): drum keys shape as an MPC's samples: TRIM is START, END, ATTACK, DECAY (DECAY ends at FULL); SOUND is TUNE, GAIN, REVERSE, PLAY (ONE SHOT or NOTE ON); HOLD goes; SELECT is the MUTE GROUP; PRESETS opens the sound list as the sound browser (kits as groups, K1 GROUP), on EDIT KIT and with a held key. Version 12 (2026-11-27): on PLAY a hit starts where it plays (its left edge on the grid line) and is as long as it was held. Version 11 (2026-11-26): the FX are the kit's and each pad's (PUNCH, COLOR, DELAY, REVERB), KIT sounds by kit (K3), HOLD key (sustain), ENV from anywhere: NOTES (16 LEVELS first) and CHORDS (the CHORDS track's pads). Version 10: ENV has three pages, NOTES (a small MELODY), CHORDS (a small CHORDS, with progressions) and VELOCITY; a loop's tempo is found and fits the song by speed or by slices. Version 9: LEVELS keys play their own notes (C is C) with MELODY's help lights. Version 8: a take shows its <b>note</b> or its <b>key</b> (and can set the song's key); <b>TUNE</b> shows the note a pad sounds and snaps it in tune. Version 7: <b>ENV</b> plays a pad across the keys (LEVELS: tune, scale, chords, velocity, in the song's key); GRID now places hits as you record, FEEL moves them afterwards. From v6: the top line as on the other tracks (DRUMS PLAY, the kit, the
+  <p class="lead">Version 14 (2026-12-09, owner feedback): DECAY in fine steps (5 ms to 3 s) and DECAY FROM on SELECT in TRIM, END by default (an MPC's Decay Mode: the fade ends where the sound ends) or START. Version 13 (2026-12-08, #121): drum keys shape as an MPC's samples: TRIM is START, END, ATTACK, DECAY (DECAY ends at FULL); SOUND is TUNE, GAIN, REVERSE, PLAY (ONE SHOT or NOTE ON); HOLD goes; SELECT is the MUTE GROUP; PRESETS opens the sound list as the sound browser (kits as groups, K1 GROUP), on EDIT KIT and with a held key. Version 12 (2026-11-27): on PLAY a hit starts where it plays (its left edge on the grid line) and is as long as it was held. Version 11 (2026-11-26): the FX are the kit's and each pad's (PUNCH, COLOR, DELAY, REVERB), KIT sounds by kit (K3), HOLD key (sustain), ENV from anywhere: NOTES (16 LEVELS first) and CHORDS (the CHORDS track's pads). Version 10: ENV has three pages, NOTES (a small MELODY), CHORDS (a small CHORDS, with progressions) and VELOCITY; a loop's tempo is found and fits the song by speed or by slices. Version 9: LEVELS keys play their own notes (C is C) with MELODY's help lights. Version 8: a take shows its <b>note</b> or its <b>key</b> (and can set the song's key); <b>TUNE</b> shows the note a pad sounds and snaps it in tune. Version 7: <b>ENV</b> plays a pad across the keys (LEVELS: tune, scale, chords, velocity, in the song's key); GRID now places hits as you record, FEEL moves them afterwards. From v6: the top line as on the other tracks (DRUMS PLAY, the kit, the
   tempo); the bar's rows share the screen; GRID off … 1/32; velocity; SOUND with ATTACK, HOLD, DECAY; the track's FX as PUNCH
   (COMP, CLIP), DIRT and SPACE (DELAY and REVERB together); CHOP's put mode plays what a key has now, and dots mark your slices (#114). Press <b>Start sound</b>, then try the
   <a href="#scen">usage scenarios</a>.</p>
@@ -145,7 +145,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
         <li>Hold <b>Backspace</b>: the save panel; <b>1</b> picks MY KIT 1–3; hold again: saved.</li>
       </ol>
       <h4>4. Shape a sound (EDIT → SOUND, TRIM)</h4><ol>
-        <li><b>TRIM</b>: K1 START and K2 END (a sample's), K3 ATTACK, K4 DECAY: a straight fade from the end of ATTACK, up to FULL (no fade).</li>
+        <li><b>TRIM</b>: K1 START and K2 END (a sample's), K3 ATTACK, K4 DECAY: a straight fade to silence, 5 ms to 3 s, up to FULL (no fade). SELECT: DECAY FROM END (the fade ends where the sound ends, as an MPC: the default) or START (it begins after ATTACK).</li>
         <li><b>SOUND</b>: K1 TUNE (a note: the first turn snaps it in tune; a drum: semitones), K2 GAIN up to MAX and K3 REVERSE (a sample's),
         K4 PLAY: <i>ONE SHOT</i> or <i>NOTE ON</i>. SELECT: MUTE GROUP (keys of one group cut each other).</li>
         <li><b>NOTE ON</b>: the sound lasts while you hold the key (up to its END), then fades with DECAY: play only part of a long sample.
@@ -364,9 +364,11 @@ function onsets(d, s, e) {
 // ------------------------------------------------------------------ the model
 // a key: { syn: [kit, sound] } or { smp: { d, a0, a1, lo, hi, take } }, plus its settings
 const ATTS = [0, 1, 2, 5, 10, 20, 50, 100];                       // ms
-const DECS = [5, 10, 20, 40, 80, 150, 300, 600, 1200, Infinity];    // ms, a straight fade to silence (#121: ONE SHOT from the end of ATTACK, NOTE ON from the release); FULL: no fade
+const DECS = [];                                                  // v14: fine steps, 5 ms to 3 s (every v13 step is still there); FULL: no fade
+for (let v = 5; v <= 100; v += 5) DECS.push(v); for (let v = 125; v <= 500; v += 25) DECS.push(v); for (let v = 600; v <= 3000; v += 100) DECS.push(v); DECS.push(Infinity);
+const FROMS = ["END", "START"];                                     // v14, DECAY FROM (as an MPC): END, the fade finishes where the sound ends; START, it begins after ATTACK (v13)
 const DFULL = DECS.length - 1, PLAYS = ["ONE SHOT", "NOTE ON"];     // #121, D-215: no HOLD; PLAY on SOUND
-const fresh = i => ({ tune: 0, att: 0, play: 0, dec: DFULL, lvl: 8, vel: 7, grp: HATKEY(i) ? 1 : 0, rev: false, gain: 0, pp: 10, pc: 10, dly: 0, rvb: 0 });   // pp, pc: how much of the track's PUNCH and COLOR; dly, rvb: sends
+const fresh = i => ({ tune: 0, att: 0, play: 0, dec: DFULL, from: 0, lvl: 8, vel: 7, grp: HATKEY(i) ? 1 : 0, rev: false, gain: 0, pp: 10, pc: 10, dly: 0, rvb: 0 });   // pp, pc: how much of the track's PUNCH and COLOR; dly, rvb: sends
 const mkKey = (k, i) => ({ ...fresh(i), syn: [k, OLD[i]] });
 const cloneKey = x => ({ ...x, smp: x.smp ? { ...x.smp } : undefined, syn: x.syn ? [...x.syn] : undefined });
 const kits = SYN.map((n, k) => ({ name: n, built: true, keys: Array.from({ length: NK }, (_, i) => mkKey(k, i)) }));
@@ -455,7 +457,9 @@ function playKey(i, at = 0, v = 100, semi = 0, choke = true, gm = 0, hk = -1) { 
   if (x.grp && choke) { groups[x.grp].forEach(v => { try { v.g.gain.cancelScheduledValues(T); v.g.gain.setTargetAtTime(0, T, .006); v.s.stop(T + .04); } catch (e) {} }); groups[x.grp] = []; }
   const lv = x.lvl / 10 * (gm || (1 - x.vel / 10 * (1 - v / 127))), at0 = ATTS[x.att] / 1000, sus = x.play === 1, de = isFinite(DECS[x.dec]) ? DECS[x.dec] / 1000 : .005;
   g.gain.setValueAtTime(at0 ? 0 : lv, T); if (at0) g.gain.linearRampToValueAtTime(lv, T + at0);
-  if (!sus && x.dec !== DFULL) { g.gain.setValueAtTime(lv, T + at0 + .0005); g.gain.linearRampToValueAtTime(0, T + at0 + de); }   // ONE SHOT: DECAY from the end of ATTACK (R-630)
+  if (!sus && x.dec !== DFULL) {                                    // ONE SHOT: DECAY FROM END (the fade ends where the sound ends) or START (from the end of ATTACK, R-630)
+    const Lp = d.length / SR / s.playbackRate.value, f0 = x.from === 0 ? Math.max(at0, Lp - de) : at0, f1 = x.from === 0 ? Lp : at0 + de;
+    g.gain.setValueAtTime(lv, T + f0 + .0005); g.gain.linearRampToValueAtTime(0, T + f1); }
   s.connect(g);
   const route = (amt, to) => { if (amt <= 0) return; const q = ac.createGain(); q.gain.value = amt; g.connect(q); q.connect(to); };
   route(1, bus); route(x.pp / 10 * .8, bP); route(x.pc / 10 * .8, bC); route(x.dly / 10, dlyIn); route(x.rvb / 10, rvbIn);     // the dry sound, then four sends
@@ -902,6 +906,7 @@ function sel(d) {
   if (st.page === "levels") { if (LVTABS[LV.tab] === "CHORDS") LV.step = Math.max(0, LV.step + d); return; }
   if (st.page === "take" && take && take.key && !st.rec) { st.askKey = true; return; }
   if (editing() && EDITTABS[st.tab] === "SOUND") { const x = key(st.sel); x.grp = (x.grp + d + 5) % 5; touch(); }
+  if (editing() && EDITTABS[st.tab] === "TRIM") { const x = key(st.sel); x.from = 1 - x.from; touch(); }   // v14: DECAY FROM END / START
 }
 function oct(d) {
   if (st.page === "levels") { LV.oct = clampI(LV.oct + d, -3, 3); return; }
@@ -1037,10 +1042,13 @@ function keyHead(y) {
   T(keyNote(i) + " · " + (isAuto(i) ? ROLE[i] : soundName(x)), 6, y, 13, C.fg, 700);
   if (isAuto(i)) { T("★ AUTO", 234, y, 8, GCOL[GROUP(i)], 700, "right"); T(soundName(x), 6, y + 15, 8, x.smp ? C.acc : C.mute, 600); }
 }
-function envLine(x, d, X0, Y0, W, H) {   // ATTACK and DECAY drawn as straight lines over the sound (NOTE ON: full while held)
-  const L = d.length / SR, at = ATTS[x.att] / 1000, de = DECS[x.dec] / 1000, Y = v => Y0 + H - v * H, Xt = t => X0 + W * Math.min(1, t / L);
-  g.strokeStyle = C.fg; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X0, Y(at ? 0 : 1)); g.lineTo(Xt(at), Y(1));
-  if (x.play === 0 && isFinite(de)) { g.lineTo(Xt(at + de), Y(0)); g.lineTo(X0 + W, Y(0)); } else g.lineTo(X0 + W, Y(1));
+function envLine(x, d, X0, Y0, W, H) {   // ATTACK and DECAY drawn as straight lines over the sound as heard (NOTE ON: full while held)
+  const L = d.length / SR / Math.pow(2, x.tune / 12), at = Math.min(L, ATTS[x.att] / 1000), de = DECS[x.dec] / 1000, Y = v => Y0 + H - v * H, Xt = t => X0 + W * Math.min(1, t / L);
+  g.strokeStyle = C.fg; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X0, Y(0)); g.lineTo(Xt(at), Y(1));   // from the bottom left: ATTACK up to full
+  if (x.play === 0 && isFinite(de)) {
+    if (x.from === 0) { const f0 = Math.max(at, L - de); g.lineTo(Xt(f0), Y(1)); g.lineTo(X0 + W, Y(0)); }   // END: full, then straight down to 0 at the end
+    else { g.lineTo(Xt(at + de), Y(0)); g.lineTo(X0 + W, Y(0)); }
+  } else g.lineTo(X0 + W, Y(1));
   g.stroke();
 }
 function level10(x, y, w, v) { g.fillStyle = C.grid; rr(x, y, w, 5, 2); g.fill(); g.fillStyle = C.acc; rr(x, y, Math.max(2, w * v / 10), 5, 2); g.fill(); }
@@ -1128,6 +1136,8 @@ function draw() {
     if (tab === "TRIM") {   // #121 (R-628): what part plays and how it fades in and out; START and END only on a sample (R-635)
       const dv = isFinite(DECS[x.dec]) ? DECS[x.dec] + " ms" : "FULL";
       g.fillStyle = C.card; rr(6, 62, 228, 100, 5); g.fill();
+      T("DECAY FROM " + FROMS[x.from] + " (SELECT)", 6, 174, 9, x.play === 0 ? C.fg : C.mute, 700);
+      T(x.play === 1 ? "NOTE ON: DECAY after the key is let go" : x.from === 0 ? "the fade ends where the sound ends" : "the fade starts after ATTACK", 6, 188, 7.5, C.mute, 600);
       if (!x.smp) { const d = render(x); wave(d, 0, d.length, 10, 66, 220, 92, "#6f7a8c", x.lvl / 8); envLine(x, d, 10, 66, 220, 92); knobRow(KNOBS.TRIM, ["-", "-", ATTS[x.att] + " ms", dv]); }
       else {
         const m = x.smp, X = v => 6 + (v - m.lo) / (m.hi - m.lo) * 228, gl = Math.pow(10, x.gain / 20);
@@ -1227,7 +1237,7 @@ const HINT = {
   ideas: "IDEAS, as built (on the new drum map). SCL: next.", auto: "AUTO, as built (on the new drum map). SCL: next.",
   KIT: "EDIT · KIT: touch a key; PRESETS: its sound, from every sound you have. K1 LEVEL, K2 VELOCITY (fixed, or how much it follows how hard you play). SAVE held: save the kit.",
   SOUND: "EDIT · SOUND: K1 TUNE, K2 ATTACK, K3 HOLD, K4 DECAY (in ms, straight lines). SELECT: mute group.",
-  TRIM: "EDIT · TRIM (your samples): K1 START, K2 END, K3 REVERSE, K4 GAIN up to MAX.",
+  TRIM: "EDIT · TRIM: K1 START, K2 END (a sample's), K3 ATTACK, K4 DECAY (5 ms to 3 s, FULL). SELECT: DECAY FROM END (the fade ends with the sound) or START (after ATTACK).",
   "PAD FX": "EDIT · PAD FX: K1 DIRT (this pad), K2 DELAY, K3 REVERB (sends), K4 TRACK FX (how much of the track's COMP, CLIP and DIRT).",
   fx: "FX: the track's effects. PUNCH (COMP, CLIP), DIRT (type, amount), SPACE (DELAY, FEEDBACK, REVERB). FX again: next. HOME: back.",
   take: "LFO · TAKE: the input and its level. K2 IN LEVEL. REC: arm (starts on sound), REC: stop. PLAY: hear it. LFO: CHOP.",

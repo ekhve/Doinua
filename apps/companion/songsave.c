@@ -166,7 +166,8 @@ static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from 
             int t, q;
             sg_copy(dr_pads, (int)sizeof dr_pads, d, len);
             for (t = 0; t < KIT_NTRACKS; t++)   /* fine (D-149) was padding in older songs */
-                for (q = 0; q < KIT_DRUM_PADS; q++) if (!dr_is_sample(&dr_pads[t][q]) || dr_pads[t][q].fine < -50 || dr_pads[t][q].fine > 50) dr_pads[t][q].fine = 0;
+                for (q = 0; q < KIT_DRUM_PADS; q++) { if (!dr_is_sample(&dr_pads[t][q]) || dr_pads[t][q].fine < -50 || dr_pads[t][q].fine > 50) dr_pads[t][q].fine = 0;
+                                                    dr_norm(&dr_pads[t][q]); }   /* D-242: DECAY's old steps */
         }
         else if (tag == SG_DRTRACKS) sg_copy(drt, (int)sizeof drt, d, len);
         else if (tag == SG_PAGES) sg_copy(pages, (int)sizeof pages, d, len);
@@ -175,7 +176,8 @@ static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from 
             int m, q;
             sg_copy(dr_mykit, (int)sizeof dr_mykit, d, len);
             for (m = 0; m < DR_NMY; m++)
-                for (q = 0; q < KIT_DRUM_PADS; q++) if (!dr_is_sample(&dr_mykit[m].pads[q]) || dr_mykit[m].pads[q].fine < -50 || dr_mykit[m].pads[q].fine > 50) dr_mykit[m].pads[q].fine = 0;
+                for (q = 0; q < KIT_DRUM_PADS; q++) { if (!dr_is_sample(&dr_mykit[m].pads[q]) || dr_mykit[m].pads[q].fine < -50 || dr_mykit[m].pads[q].fine > 50) dr_mykit[m].pads[q].fine = 0;
+                                                    dr_norm(&dr_mykit[m].pads[q]); }
         }
         else if (tag == SG_DRMY) sg_copy(dr_my, (int)sizeof dr_my, d, len);
         else if (tag == SG_DRFEEL) sg_copy(dr_feelg, (int)sizeof dr_feelg, d, len);
