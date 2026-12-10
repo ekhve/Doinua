@@ -498,20 +498,16 @@ function junoWave(ph, pw, parts) {
 function curPw() { const v = (mono && mono.tr == null) ? mono : voices.find((x) => x.tr == null); return v && v.juno ? pwNow(v) : 0.5 - S.jpwm * 0.45; }
 function drawDco(x, y, w, h, col) {
   graphBox(x, y, w, h);
-  const pw = curPw(), wv = pick(["SAW", "PULSE", "SAW + PULSE"], S.jwave), by = pick(["by hand", "by the LFO", "by the ENV"], S.jpwmby);
-  txt(pick(["16'", "8'", "4'"], S.jrange) + "  " + wv, x + 6, y + 5, 13, col, "left", 800);
-  txt(Math.floor(S.jwave * 3) === 0 ? "the pulse is off" : "pulse width " + Math.round(pw * 100) + " %" + (S.jpwm < 0.02 ? "" : ", moved " + by), x + 6, y + 21, 10, DIM, "left", 600);
-  const cyc = [3, 1.5, 0.75][Math.min(2, Math.floor(S.jrange * 3))], top = y + 38, hh = h - 44;
+  // no words: the knobs say it (the owner, 2026-12-10)
+  const pw = curPw(), cyc = [3, 1.5, 0.75][Math.min(2, Math.floor(S.jrange * 3))], top = y + 6, hh = h - 12;
   g.beginPath(); for (let i = 0; i <= 240; i++) { const px = x + 4 + (w - 8) * i / 240, py = top + hh / 2 - junoWave(i / 240 * cyc, pw, { saw: 1, pulse: 1 }) * (hh / 2 - 4); i ? g.lineTo(px, py) : g.moveTo(px, py); }
   g.strokeStyle = col; g.lineWidth = 2; g.stroke();
 }
 function drawSub(x, y, w, h, col) {
   graphBox(x, y, w, h);
-  const ch = pick(["no chorus", "chorus I", "chorus II", "chorus I + II"], S.jchorus), hp = Math.min(3, Math.floor(S.jhpf * 4));
-  txt((S.jsub < 0.02 ? "no sub" : "sub " + pct(S.jsub)) + ", " + (S.jnoise < 0.02 ? "no noise" : "noise " + pct(S.jnoise)), x + 6, y + 5, 12, col, "left", 800);
-  txt(ch + ", " + ["the bass lifted", "the lows kept", "the lows cut", "more of the lows cut"][hp], x + 6, y + 21, 10, DIM, "left", 600);
-  // the sum with its sub and noise, then the HPF's curve under it (20 Hz .. 20 kHz)
-  const pw = curPw(), top = y + 36, hh = 50;
+  const hp = Math.min(3, Math.floor(S.jhpf * 4));
+  // the sum with its sub and noise, then the HPF's curve under it (20 Hz .. 20 kHz); no words: the knobs say it
+  const pw = curPw(), top = y + 6, hh = 74;
   g.beginPath(); for (let i = 0; i <= 240; i++) { const px = x + 4 + (w - 8) * i / 240, py = top + hh / 2 - junoWave(i / 240 * 3, pw, { saw: 1, pulse: 1, sub: 1, noise: 1 }) * (hh / 2 - 3); i ? g.lineTo(px, py) : g.moveTo(px, py); }
   g.strokeStyle = col; g.lineWidth = 2; g.stroke();
   const by = y + h - 6, bh = 22, fc = [120, 0, 240, 720][hp];
@@ -523,9 +519,8 @@ function drawSub(x, y, w, h, col) {
 function drawVoice(x, y, w, h, col) {
   graphBox(x, y, w, h);
   const J = eng === "juno", m = J ? pick(JMODES, S.jmode) : pick(MODES, S.mode), gl = glideS(S.glide), sl = pick(SLIDES, S.slide);
-  txt(m, x + 6, y + 5, 13, col, "left", 800);
-  txt(J ? (gl === 0 ? "no glide" : "glide " + fmtT(gl)) + ", bend " + Math.round(S.jbend * 12) + " st" + (S.jbvcf < 0.02 ? "" : ", filter " + pct(S.jbvcf))
-        : gl === 0 ? "no glide" : "glide " + fmtT(gl) + ", " + (sl === "ALWAYS" ? "every note slides" : "slides while you hold"), x + 6, y + 21, 10, DIM, "left", 600);
+  if (!J) { txt(m, x + 6, y + 5, 13, col, "left", 800);   // the Juno's VOICE: no words, the knobs say it
+    txt(gl === 0 ? "no glide" : "glide " + fmtT(gl) + ", " + (sl === "ALWAYS" ? "every note slides" : "slides while you hold"), x + 6, y + 21, 10, DIM, "left", 600); }
   // two chords' notes sliding to the next (poly), or one note (mono)
   const lines = m.startsWith("POLY") ? [[0, 3], [4, 5], [7, 9]] : [[0, 7]];
   lines.forEach(([a, b]) => { const y0 = y + h - 10 - a * 6, y1 = y + h - 10 - b * 6; g.beginPath();
