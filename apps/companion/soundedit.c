@@ -75,6 +75,7 @@ static int sed_glide_step(int ms)
 }
 
 static int sound_edit_open(void) { return sed_page >= 0; }
+static int sed_mod_shown(void) { return sed_page == SED_MOD; }
 
 static void sound_mod_apply(int t, int value)
 {
@@ -737,16 +738,65 @@ static void sed_draw_lfo(const kit_sound_lfo_t *lfo, kit_color_t color)
     }
 }
 
+/* MOD (D-244): no words. Left, the mod wheel as on PERFORM; right, one picture a route of what it does at wheel x amount
+ * (bright), over what it does with the wheel full (faint); a negative amount moves it the other way. As the lab's
+ * modCurve: u 0..100 across, d -100..100, the answer -100..100 up. */
+static int sed_sine(int phase) { phase %= 100; return (phase < 50 ? 1 : -1) * 4 * (phase % 50) * (50 - phase % 50) / 25; }
+
+static int sed_mod_curve(int target, int u, int d)
+{
+    int c, x, k, y, l;
+    switch (target) {
+    case SED_VIBRATO: return sed_sine(u * 4) * d / 100;
+    case SED_CUTOFF: c = 50 + d * 35 / 100; y = 40 - (u - c) * 4; return u <= c ? 40 : y < -90 ? -90 : y;
+    case SED_RESO:
+        y = u <= 60 ? 30 : 30 - (u - 60) * 4;
+        k = 12 - (u < 60 ? 60 - u : u - 60);
+        if (k > 0) y += d * k * 6 / 120;
+        return y < -95 ? -95 : y > 95 ? 95 : y;
+    case SED_RATE: return sed_sine(u * (300 + 2 * d) / 100) * 60 / 100;
+    case SED_DRIVE:
+        x = u * 2 - 100;
+        if (d >= 0) { k = 4 * d; y = x * (100 + k) / (100 + k * (x < 0 ? -x : x) / 100); }
+        else y = x * (100 + d * 6 / 10) / 100;
+        return y * 80 / 100;
+    case SED_DELAY:
+        k = u - 6;
+        if (k < 0 || k % 22 >= 3 || k / 22 >= 4) return -90;
+        l = 50 + d / 2;
+        for (c = 0; c < k / 22; c++) l = l * 6 / 10;
+        return -90 + l * 18 / 10;
+    default:
+        if (u < 6) return -90;
+        l = 50 + d / 2;
+        x = 100 - u;
+        return -90 + l * 18 * x * x * x / 10000000;
+    }
+}
+
+static void sed_mod_picture(int target, int d, int y0, kit_color_t color, int thick)
+{
+    int u, prev = 0;
+    for (u = 0; u <= 100; u++) {
+        int y = y0 + 29 - sed_mod_curve(target, u, d) * 25 / 100, x = 67 + u * 164 / 100;
+        if (u) {
+            kit_line(67 + (u - 1) * 164 / 100, prev, x, y, color);
+            if (thick) kit_line(67 + (u - 1) * 164 / 100, prev + 1, x, y + 1, color);
+        }
+        prev = y;
+    }
+}
+
 static void sed_draw_mod(const sed_mod_t *mod, kit_color_t color)
 {
-    int i, level = fx_mod[track];
-    kit_rect(10, 53, 220, 6, FX_GRID);
-    if (level) kit_rect(10, 53, level * 220 / 127, 6, color);
+    int i, level = fx_mod[track], f = level * 122 / 127;
+    kit_rect(16, 34, 40, 122, FX_GRID);
+    if (f) kit_rect(16, 156 - f, 40, f, KIT_RGB(255, 209, 102));
     for (i = 0; i < 2; i++) {
-        int y = 70 + i * 40, span = mod->amount[i] * 62 / 127;
-        kit_rect(91, y + 16, 124, 5, FX_GRID);
-        if (span) kit_rect(span < 0 ? 153 + span : 153, y + 16, span < 0 ? -span : span, 5, color);
-        kit_rect(152, y + 14, 2, 9, FX_INK);
+        int y0 = 34 + i * 63, amount = mod->amount[i];
+        kit_rect_outline(64, y0, 170, 59, 1, FX_GRID);
+        sed_mod_picture(mod->target[i], amount * 100 / 127, y0, KIT_RGB(70, 78, 104), 0);
+        sed_mod_picture(mod->target[i], level * amount / 127 * 100 / 127, y0, color, 1);
     }
 }
 

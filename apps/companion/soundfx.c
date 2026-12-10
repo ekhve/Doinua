@@ -18,6 +18,8 @@ static const char *const fx_pair_knobs[][2] = {   /* PERFORM's X and Y knobs, by
 #define FX_CYAN KIT_RGB(111, 214, 255)
 #define FX_ROOM KIT_RGB(154, 208, 255)
 #define FX_ORANGE KIT_RGB(255, 122, 89)
+#define FX_GHOST KIT_RGB(44, 66, 94)          /* DELAY and REVERB at full SEND, under the track's own (D-244) */
+#define FX_SHARED KIT_RGB(176, 184, 204)      /* a knob every track shares: the DELAY and REVERB bus (D-244) */
 
 static int sound_fx_open(void) { return fx_page != FXP_NONE; }
 
@@ -29,11 +31,13 @@ static void sound_fx_bend(int t, int value)
     if (sound_fx_open() && t == track) dirty = 1;
 }
 
+static int sed_mod_shown(void);     /* soundedit.c */
+
 static void sound_fx_mod(int t, int value)
 {
     fx_mod[t] = value;
     sound_mod_apply(t, value);
-    if (sound_fx_open() && t == track) dirty = 1;
+    if ((sound_fx_open() || sed_mod_shown()) && t == track) dirty = 1;     /* EDIT MOD draws the wheel too */
 }
 
 static void sound_fx_close(void)
@@ -307,6 +311,12 @@ static void fx_draw_delay(int delay_ms, int feedback, int send, int tone)
 {
     int i, level = 100;
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
+    /* The echoes at full SEND, faint, so SEND 0 still shows the delay; then this track's SEND (D-244). */
+    for (i = 1; i < 30 && i * delay_ms < 3000 && level > 0; i++) {
+        kit_rect(10 + 220 * i * delay_ms / 3000, 150 - level, 4, level, FX_GHOST);
+        level = level * feedback * 9 / 1000;
+    }
+    level = 100;
     for (i = 0; i < 30 && i * delay_ms < 3000 && level > 0; i++) {
         kit_rect(10 + 220 * i * delay_ms / 3000, 150 - level, 4, level,
                  i == 0 ? FX_INK : tone < 64 ? KIT_RGB(54, 132, 156) : FX_CYAN);
@@ -342,6 +352,8 @@ static void fx_draw_reverb(int tail_ms, int send, int damp, int pre_ms)
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
     for (x = 0; x < w; x++) {
         int remaining = (w - x) * 100 / w;
+        level = 100 * remaining * remaining * remaining / 1000000;     /* the whole tail, faint (D-244) */
+        if (level) kit_rect(10 + offset + x, 150 - level, 1, level, FX_GHOST);
         level = send * remaining * remaining * remaining / 1000000;
         if (level) kit_rect(10 + offset + x, 150 - level, 1, level, color);
     }
@@ -373,7 +385,7 @@ static void sound_fx_draw(void)
     kit_fx_t bus;
     kit_reverb_shape_t room;
     kit_dirt_t dirt;
-    int i, v[4], ms = kit_delay_ms_of(), tail = kit_reverb_tail_ms_of();
+    int i, shared, v[4], ms = kit_delay_ms_of(), tail = kit_reverb_tail_ms_of();
     int perform = fx_page == FXP_PERFORM, reverb = fx_page == FXP_REVERB, dirt_page = fx_page == FXP_DIRT;
     int tone = kit_delay_tone_of();
     const char *const *labels = page_labels[fx_page - 1];
@@ -447,6 +459,9 @@ static void sound_fx_draw(void)
         }
         else if (v[i] < 0) cat(value, "--");
         else cat(cat_int(value, v[i]), "%");
-        fx_dial(30 + i * 60, perform && i > 1 ? fx_pair_knobs[fx_pair][i - 2] : labels[i], value, v[i] < 0 ? 0 : v[i], v[i] < 0 ? FX_DIM : knob_col[i]);
+        /* DELAY's TIME, FEEDBACK, TONE and REVERB's SIZE, DAMP, PRE-DELAY are every track's: grey; SEND is this track's */
+        shared = (fx_page == FXP_DELAY && i != 2) || (reverb && i != 1);
+        fx_dial(30 + i * 60, perform && i > 1 ? fx_pair_knobs[fx_pair][i - 2] : labels[i], value, v[i] < 0 ? 0 : v[i],
+                v[i] < 0 ? FX_DIM : shared ? FX_SHARED : knob_col[i]);
     }
 }
