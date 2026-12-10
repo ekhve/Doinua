@@ -1356,7 +1356,7 @@ static void fm106_arp_enable(fm106_engine_t *e, int on)
 /* Render single voice for n frames into sum[] (accumulate == 0 overwrites sum[],
  * accumulate != 0 adds into sum[]). Placed in .ram_text on target so CPU0 and CPU1
  * execute concurrently from zero-wait-state internal RAMTEXT without XIP flash stalls. */
-static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi, int32_t *sum, uint32_t n, int accumulate)
+static FM106_VOICE_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi, int32_t *sum, uint32_t n, int accumulate)
 {
     fm106_voice_t *v = &e->voice[vi];
     if (v->adsr.stage == FM106_ENV_IDLE && !v->gate && v->vca_slew <= 10) {

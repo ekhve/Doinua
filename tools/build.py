@@ -135,7 +135,7 @@ def build_app(app, out, gen, tc, defines=()):
     obj.mkdir(parents=True, exist_ok=True)
     inc = [f"-I{out / 'gen'}", f"-I{BSP / 'chip'}", f"-I{BSP / 'boards' / 'fm1'}", f"-I{KIT / 'include'}", f"-I{KIT / 'src'}", f"-I{gen}", f"-I{ENGINES / 'src'}"]
     objs = []
-    for s in ("crt0.S", "fm1_vec.S", "fm1_isr.S"):
+    for s in ("crt0.S", "fm1_vec.S", "fm1_isr.S", "fm1_cpu1.S"):   # fm1_cpu1.S: the second core's entry and stacks (D-247)
         o = obj / (s.replace(".S", ".o"))
         cc(tc, "-c", BSP / "chip" / s, "-o", o)
         objs.append(o)

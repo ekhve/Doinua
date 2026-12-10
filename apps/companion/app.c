@@ -1885,6 +1885,7 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         kit_text(160, 142, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
         kit_text(166, 142, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
                                                 /* new hash never moves the name (volatile_rect 164..239) */
+        row(164, "Cores", kit_cores() == 2 ? "two, the sound on both" : "one: the second stopped", kit_cores() != 2);   /* D-247 */
     }
     sub_tabs();
 }

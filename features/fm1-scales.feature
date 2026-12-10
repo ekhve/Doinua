@@ -543,6 +543,13 @@ Feature: The settings behind the song page
     When a key is pressed again
     Then it plays
 
+  @D-247 @UC-09 @approved:agent @auto
+  Scenario: SYSTEM shows the cores: when the second core fails, the sound goes on with one and SYSTEM says so
+    Given a Juno sound and a second core that misreads what it loads
+    When a chord of four notes is played
+    Then the chord sounds
+    And SYSTEM shows Cores: one
+
 Feature: Track templates and voices
   Each track picks a template on GLO's TRACKS page (ST-36, D-046); the help listens to the notes of the other tracks.
   Up to twelve voices within a CPU budget, taken fairly, and a dot when one is taken (ST-37, D-047). Agreed with the

@@ -59,7 +59,10 @@ A scenario (JSON):
                                            does not model USB audio in (D-130), so such a scenario runs on the host alone
     "usb_rec": [2000, 5000]                optional (API 59): a computer records the FM-1 from 2000 to 5000 ms (host
                                            alone); a check with "out": "usb" (silence, sound, level_ratio, ...) looks at
-                                           what the computer gets instead of what the FM-1 plays }
+                                           what the computer gets instead of what the FM-1 plays
+    "one_core": true                       optional (D-247): the second core fails: the emulator misreads every word
+                                           it loads (--flaky-core1 1), so its first job is refused and the FM-1 goes on
+                                           with one core; the host, which has no second core, says one (--one-core) }
 Exit status 0 only when every check on every target passed. Results: work/factory/<scenario>/."""
 import argparse
 import json
@@ -159,6 +162,8 @@ def run_host(sc, out, store=None):
         cmd += ["--input", f"{out / 'input.raw'}@{sc['input'].get('at', 0)}"]
     if sc.get("usb_rec"):
         cmd += ["--usb-rec", f"{sc['usb_rec'][0]}:{sc['usb_rec'][1]}"]
+    if sc.get("one_core"):
+        cmd += ["--one-core"]
     if snaps:
         cmd += ["--snap", ",".join(str(s) for s in sorted(set(snaps)))]
     if store:
@@ -212,6 +217,8 @@ def run_emu(sc, out, store=None):
             install(fwsc, store)
         tag.write_text(sc["app"])
         cmd += ["--flash", str(store)]
+    if sc.get("one_core"):      # the second core misreads (D-247)
+        cmd += ["--flaky-core1", "1", "--seed", "1"]
     r = subprocess.run(cmd, env=env, capture_output=True, text=True)
     if r.returncode:
         sys.stderr.write(r.stdout + r.stderr)

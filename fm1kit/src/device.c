@@ -18,6 +18,11 @@
 #endif
 #define FELUCCA_ID FM1KIT_PRODUCT       /* the identity the installer sees, == the package's --product */
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")
+/* the second core (D-247): felucca-bsp's chip/fm1_cpu1.h (Melodee's, as fm1-base and LOOM-8 run it), a worker for a
+ * part of the render. With the fallback: a misread, a fault, a late job or a start it does not answer holds it, and
+ * the FM-1 plays on one core until it is switched off (no restart) */
+#define FM1_CPU1 1
+#define FM1_CPU1_FALLBACK 1
 /* the only flash this firmware may write: the update's staging area (ota.c) and fm1kit's store (kit_store_*,
  * store.c: four candidate 4 KiB sectors in the BSP's extended data area XDATA0, 0x93000..0x96FFF, D-022). Never
  * the stock firmware's VM, BTIF and USR areas (0xE7000..0xFBFFF) or key_mac, as Felucca and Optimist keep them;
@@ -39,6 +44,13 @@
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_irq.h"
+#include "fm1_cpu1.h"
+#if __has_include("build_version.h")              /* (the companion's: tools/build.py) */
+#include "build_version.h"
+#endif
+#ifndef DOINUA_BUILD_VERSION
+#define DOINUA_BUILD_VERSION "0"
+#endif
 #include "fm1_guard.h"
 #include "fm1_timer.h"
 /* velocity: the keys' carbon pills, read by the scan (felucca-bsp fm1_input.h "Analog rows", as fm1-velocity, CS-1
@@ -586,9 +598,26 @@ static void input_poll(uint32_t now)
     }
 }
 
+static uint32_t build_id(void)                  /* the build's revision (build_version.h) as a number: a new build
+                                                 * lifts the one-core bar an earlier one set (fm1_cpu1_bar_build) */
+{
+    const char *v = DOINUA_BUILD_VERSION;
+    uint32_t id = 0;
+    for (; *v; v++) id = id << 4 | (uint32_t)(*v <= '9' ? *v - '0' : (*v | 32) - 'a' + 10) & 15u;
+    return id;
+}
 static void app_main(void)
 {
     uint32_t last_frame = 0, oct_held_since = 0, oct_held = 0, i;
+    for (i = 0; i < 3u; i++) {                  /* M-VAVE's own supplies before anything loads them (D-247): VDC14 1.60 V,
+                                                 * SYSVDD (the core and the RAM) 1.38 V, as its firmware sets them and
+                                                 * fm1-base and X0X do; at the boot loader's (1.40 V, 1.26 V) some FM-1s
+                                                 * read flash and RAM wrong under load (felucca-bsp fm1_sys.h). Read back */
+        fm1_vdc14_raise(7);
+        fm1_sysvdd_raise(15);
+        if (fm1_vdc14() == 7u && fm1_sysvdd() == 15u)
+            break;
+    }
     {
         uint32_t id = fl_jedec();
         flash_ok = id == 0x856014u || id == 0xB36014u;   /* the two 1 MiB parts FM-1s ship with */
@@ -607,6 +636,9 @@ static void app_main(void)
     for (i = 0; i < 2u * HALF_WORDS; i++)
         abuf[i] = 0;
     kit__synth_init();
+    fm1_cpu1_bar_build(build_id());             /* the second core: at power-on, before the audio and the timers, with
+                                                 * the interrupts off (the start that works: Melodee's, X0X's) */
+    (void)fm1_cpu1_start();                     /* (-1: one core; fm1_cpu1_gave_up says why, kit_cores shows it) */
     kit__audio_rc = fm1_audio_init_checked(abuf, 2u * HALF_WORDS, HALF_WORDS, FM1_AUDIO_RATE, isr_alnk0, 3);
     usb_start();
     fm1_uart1_midi_init(uart_ring, UART_RING);  /* (before TIMER5: it writes port H) */
@@ -703,6 +735,8 @@ static void app_main(void)
 void fm1_cstart(void)
 {
     uint32_t *s, *d;
+    fm1_cpu1_stop();                            /* a second core a reset left running would read the RAM cleared below:
+                                                 * held (registers only; fm1-base's start, D-247) */
     fm1_time_init();
     fm1_wdt_arm(0x0D);
     if (guard.magic != 0x464B4954u || guard.pending > 1u || guard.failed > 1u) {   /* "FKIT"; they only hold 0, 1 */
@@ -732,3 +766,9 @@ void fm1_cstart(void)
     for (;;)
         ;
 }
+
+/* ---- the second core (D-247): a job of the render, run while CPU0 does its own share (kit_internal.h) ---- */
+int kit__core2_on(void) { return fm1_cpu1_on; }
+int kit__core2_run(kit_job_fn fn, uint32_t arg) { return fm1_cpu1_on && fm1_cpu1_run(fn, arg); }
+int kit__core2_wait(void) { return fm1_cpu1_wait(); }
+int kit_cores(void) { return fm1_cpu1_on ? 2 : 1; }

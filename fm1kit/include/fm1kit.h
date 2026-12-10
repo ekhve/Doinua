@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 66
+#define FM1KIT_API 67
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -462,6 +462,9 @@ void kit_seq_record(int track);                              /* record into trac
  * kit_seq_hold(1) before, kit_seq_hold(0) after (they nest). Meanwhile the player waits; it plays what is due a block
  * (0.7 ms) later. kit_song_* and kit_seq_* hold it themselves. */
 void kit_seq_hold(int on);
+/* API 67 (D-247): the cores the sound runs on, 2, or 1 after the second core was given up (on some FM-1s it reads
+ * the RAM wrong now and then: it is then held until the FM-1 is switched off, and the render runs on one) */
+int kit_cores(void);
 void kit_seq_note_on(int track, int note, int vel);          /* play a note, and record it when armed */
 void kit_seq_note_off(int track, int note);
 /* GRID and FEEL (API 22, D-051): how a track's notes are placed as the song plays; what is recorded is not changed, so
