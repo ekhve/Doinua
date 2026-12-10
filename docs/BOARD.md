@@ -6,6 +6,24 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#157](https://github.com/ekhve/Doinua/pull/157) Notes on time on every page (#145)
+- **Description:** The song player runs in the audio interrupt, every 0.73 ms, as X0X and LOOM-8 do (D-246). Notes came up to 35 ms late on Vibe, 24 ms browsing sounds, 15 ms on SONG; now within 1 ms on every page.
+- **Benefit:** The loop no longer stutters or shifts with the page shown, however busy the song is.
+- **Acceptance:** Full check passed; merging when CI is green. A listen on your FM-1 confirms it.
+- **Who:** Claude
+
+### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160), Juno 109.1 to 105.7 M of 110.8 M); FMini next. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): Juno's voices split over the two, 109.1 to 74.9 M; supply rails raised as M-VAVE's firmware does; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says "Cores: one".
+- **Benefit:** Room for more voices, engines and effects without clicks.
+- **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores waits for Studio's flash room ([#158](https://github.com/ekhve/Doinua/issues/158)), then needs your safety review, the SYSTEM screen and a test on your FM-1.
+- **Who:** Claude
+
+### [#158](https://github.com/ekhve/Doinua/issues/158) Studio and Learn variants
+- **Description:** Two firmwares from one variability model (D-248, feature-based, ISO/IEC 26580): **Studio** for adults (all engines, sampler, Sound Edit, both cores; no games or lessons) and **Learn** for kids and new people (games, lessons, guided play, the Prophet engine for pads and simple engines; the sampler and Sound Edit while they fit). No full build. Same flash layout and saved data in both; each variant splits the same sample area its own way.
+- **Benefit:** About 70 to 90 KB of room in Studio for engines and both cores; room for more games in Learn.
+- **Acceptance:** Both variants build from the model, pass their gates as `docs/VERIFICATION.md` says, and switching between them keeps songs, kits and samples.
+- **Who:** Claude
+
 ### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit
 - **Description:** Every engine shows all of its controls in Sound Edit, drawn as the Sound Lab draws them.
 - **Benefit:** You can tweak any sound fully, before INIT sounds and saving.
@@ -13,6 +31,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude
 
 ## In review (you)
+
+### [#159](https://github.com/ekhve/Doinua/pull/159) How we verify, with two variants
+- **Description:** `docs/VERIFICATION.md` (D-249): music parts tested once, in Studio; games and lessons in Learn when they change; the cheap per-variant checks (build, flash, safety and update, a smoke set) always for both; a change runs what its files can break; everything for both before a release.
+- **Benefit:** Checks take about as long as now, not twice as long.
+- **Acceptance:** Your read of sections 3 and 4 (what no longer runs on every change).
+- **Who:** Owner
 
 ### PUNCH for kit sounds and samples
 - **Description:** Every drum key starts sending full PUNCH, so with samples on the track you turn each one down by hand. Suggestion: kit sounds start at full and samples at 0, plus setting a send for all keys at once on EDIT KIT.
@@ -30,12 +54,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** Flash the latest main build and play it: the sampler, Sound Edit, drum EDIT, keeping and clearing MY KIT, NEW SONG on TRACKS, MIX on VOLUMES.
 - **Benefit:** Real hardware finds what the emulator can't.
 - **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
-- **Who:** Owner
-
-### CPU headroom (D-196)
-- **Description:** Main runs about 1 % under the CPU budget. If that keeps blocking merges: raise the budget, or make the audio cheaper (#104 measures it).
-- **Benefit:** Features stop tripping the CPU gate without adding real work.
-- **Acceptance:** A decision when it next blocks.
 - **Who:** Owner
 
 ### Sampled piano and drum-kit samples
@@ -60,16 +78,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** SAVE in Sound Edit keeps an edited sound under a name, overwriting or as a new one.
 - **Benefit:** A sound you made comes back on another track or another day.
 - **Acceptance:** Saved sounds are listed with the user presets, survive a reboot and recall exactly. Cancel changes nothing.
-
-### [#145](https://github.com/ekhve/Doinua/issues/145) Stutter with four tracks and samples
-- **Description:** With 4 tracks and samples, the loop bar glitches and notes shift with the page shown.
-- **Benefit:** Timing holds however busy the song is.
-- **Acceptance:** Measured in #104, then fixed; notes land on time on every page.
-
-### [#104](https://github.com/ekhve/Doinua/issues/104) Performance profile
-- **Description:** Measure what each part costs on the FM-1: engines, effects, drums, mixer, USB audio, screen, sequencer.
-- **Benefit:** We choose where to make it faster with numbers, before more features go in.
-- **Acceptance:** A report you read, and a decision on what to optimise.
 
 ### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
 - **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
@@ -138,17 +146,31 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** More to start from.
 - **Acceptance:** To shape after #9 and #10.
 
-### [#131](https://github.com/ekhve/Doinua/issues/131) A studio variant
-- **Description:** A build without games and guided mode, with more sample time.
-- **Benefit:** About 7 to 9 s more sampling for those who don't need the games.
-- **Acceptance:** Measured first. The flash layout is your call (ask first).
+## Done
 
 ### Loom 8 study
-- **Description:** Read how the Loom 8 firmware is built for efficiency.
-- **Benefit:** Ideas for a faster audio path.
-- **Acceptance:** A short note with what we could reuse.
+- **Description:** How LOOM-8 is built for speed: its sequencer runs in the audio interrupt and its voices are split over both cores. Both ideas are now ours (D-246 in #157, D-247).
+- **Benefit:** Notes on time on every page, and about a third less CPU for Juno.
+- **Acceptance:** Used in D-246 and D-247.
+- **Who:** Claude
 
-## Done
+### [#156](https://github.com/ekhve/Doinua/pull/156) The CPU gate plays sounds as a player does
+- **Description:** Each sound is chosen through the browser as a player would, and the gate checks it really played that sound (D-245).
+- **Benefit:** The CPU budget is measured on what you hear.
+- **Acceptance:** Merged 2026-12-10.
+- **Who:** Claude
+
+### [#154](https://github.com/ekhve/Doinua/pull/154) Sound Edit and FX drawings without words
+- **Description:** Only knobs and pictures on the Sound Edit and FX drawings; PERFORM as two wheels and the X/Y pad (D-244).
+- **Benefit:** Cleaner pages, read at a glance.
+- **Acceptance:** Screens approved; merged 2026-12-10.
+- **Who:** Claude
+
+### [#153](https://github.com/ekhve/Doinua/pull/153) Juno's DCO and SUB pages, BEND and BEND CUT
+- **Description:** Sound Edit shows the Juno's DCO and SUB pages; BEND and BEND CUT; the Juno follows the pitch wheel (#141 phase 1).
+- **Benefit:** Juno sounds are editable like the original's panel.
+- **Acceptance:** Screens approved; merged 2026-12-10.
+- **Who:** Claude
 
 ### [#147](https://github.com/ekhve/Doinua/pull/147) Drum DECAY in fine steps, FROM END or START
 - **Description:** DECAY steps by 5 ms, then 25 ms, then 100 ms up to 3 s. A key fades out where it ends (END) or right after its ATTACK (START); SELECT on TRIM switches. Old songs keep their sound.
