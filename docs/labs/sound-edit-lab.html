@@ -144,7 +144,7 @@ const P = {
   lrate: { n: "RATE", f: (v) => (0.1 * Math.pow(200, v)).toFixed(1) + " Hz" }, ldep: { n: "DEPTH", f: pct }, ltgt: { n: "TARGET", f: (v) => pick(LTGT, v) }, lwave: { n: "WAVE", f: (v) => pick(WAVES, v) },
   m1t: { n: "MOD > 1", f: (v) => pick(MTGT, v) }, m1a: { n: "AMOUNT 1", f: bip }, m2t: { n: "MOD > 2", f: (v) => pick(MTGT, v) }, m2a: { n: "AMOUNT 2", f: bip },
   bend: { n: "BEND", f: (v) => { const x = Math.round((v - 0.5) * 2 * (1 + Math.round(S.brange * 11)) * 10) / 10; return (x > 0 ? "+" : "") + x + " st"; } },
-  mod: { n: "MOD", f: pct }, x: { n: "X", f: pct }, y: { n: "Y", f: pct },
+  mod: { n: "MOD", f: pct }, x: { get n() { return PAIRS[pair].x; }, f: pct }, y: { get n() { return PAIRS[pair].y; }, f: pct },
   dtime: { n: "TIME", f: (v) => Math.round((0.03 + v * 0.97) * 1000) + " ms" }, dfb: { n: "FEEDBACK", f: pct }, dsend: { n: "SEND", f: pct }, dtone: { n: "TONE", f: pct },
   rsize: { n: "SIZE", f: (v) => (0.4 + v * 4).toFixed(1) + " s" }, rsend: { n: "SEND", f: pct }, rdamp: { n: "DAMP", f: pct }, rwidth: { n: "PRE-DELAY", f: (v) => Math.round(v * 120) + " ms" },
   jrange: { n: "RANGE", f: (v) => pick(["16'", "8'", "4'"], v) }, jwave: { n: "WAVE", f: (v) => pick(["SAW", "PULSE", "SAW+PULSE"], v) },
@@ -545,12 +545,13 @@ function drawMod(x, y, w, h, col) {
     g.fillRect(Math.min(z, z + a * (bw / 2 + 20)), ry + 18, Math.abs(a * (bw / 2 + 20)), 6); g.fillStyle = INK; g.fillRect(z - 1, ry + 15, 2, 12); });
 }
 function drawPerform(col) {
-  const bx = 8, by = 40;
-  txt("BEND", bx, by, 10, DIM, "left", 700); g.fillStyle = "#2a2f40"; g.fillRect(bx, by + 14, 90, 8); g.fillStyle = "#ff6b6b"; const c = bx + 45, bw = (S.bend - .5) * 90; g.fillRect(Math.min(c, c + bw), by + 14, Math.abs(bw), 8); g.fillStyle = INK; g.fillRect(c - 1, by + 11, 2, 14);
-  txt("MOD", bx, by + 32, 10, DIM, "left", 700); g.fillStyle = "#2a2f40"; g.fillRect(bx, by + 46, 90, 8); g.fillStyle = "#ffd166"; g.fillRect(bx, by + 46, 90 * S.mod, 8);
-  txt(PAIRS[pair].n, bx, by + 66, 16, col, "left", 800);
-  txt("X " + PAIRS[pair].x, bx, by + 84, 10, "#6fd6ff", "left", 700); txt("Y " + PAIRS[pair].y, bx, by + 96, 10, "#c79bff", "left", 700);
-  txt("SELECT: another pair", bx, by + 108, 9, DIM, "left", 600);
+  // no words (D-244): the two wheels as a keyboard has them, BEND sprung from the middle, MOD from the bottom; the knobs name them
+  const wy = 34, wh = 122, ww = 40;
+  [[16, "#ff6b6b", 1], [64, "#ffd166", 0]].forEach(([wx, c, bend]) => {
+    g.fillStyle = "#2a2f40"; g.fillRect(wx, wy, ww, wh); g.fillStyle = c;
+    if (bend) { const mid = wy + wh / 2, d = (S.bend - .5) * wh; g.fillRect(wx, Math.min(mid, mid - d), ww, Math.abs(d)); g.fillStyle = INK; g.fillRect(wx - 3, mid - 1, ww + 6, 2); }
+    else { const f = S.mod * wh; g.fillRect(wx, wy + wh - f, ww, f); }
+  });
   const sx = 112, sy = 34, ss = 122; graphBox(sx, sy, ss, ss);
   g.strokeStyle = GRID; g.beginPath(); g.moveTo(sx + ss / 2, sy); g.lineTo(sx + ss / 2, sy + ss); g.moveTo(sx, sy + ss / 2); g.lineTo(sx + ss, sy + ss / 2); g.stroke();
   const px = sx + 4 + (ss - 8) * S.x, py = sy + ss - 4 - (ss - 8) * S.y;
