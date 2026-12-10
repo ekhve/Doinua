@@ -112,8 +112,10 @@ static void undo_pop(void)
     rl_copy(redo[nredo].notes, song.notes[t], song.count[t]);
     nredo++;
     kit_track_notes_off(t);
+    kit_seq_hold(1);                            /* (the player plays in the interrupt: D-246) */
     song.count[t] = undo[nundo].count;
     rl_copy(song.notes[t], undo[nundo].notes, undo[nundo].count);
+    kit_seq_hold(0);
     if (armed) rec_snap_begin();                /* still recording: a new pass from here */
     undo_msg = "The last change is undone";
     undo_until = kit_ms() + 1500;
@@ -128,8 +130,10 @@ static void redo_pop(void)                      /* two SAVE taps after an undo: 
     t = redo[nredo].track;
     undo_push_keep(t);
     kit_track_notes_off(t);
+    kit_seq_hold(1);
     song.count[t] = redo[nredo].count;
     rl_copy(song.notes[t], redo[nredo].notes, redo[nredo].count);
+    kit_seq_hold(0);
     if (armed) rec_snap_begin();
     undo_msg = "Redone";
     undo_until = kit_ms() + 1500;
@@ -218,9 +222,11 @@ static void erase_poll(void)                    /* EDIT + keys: the track's note
         if (!hit) continue;
         if (!erase_snap) { if (!(rec_snap == track && undo_same(track))) undo_push(track); else nredo = 0; erase_snap = 1; }   /* the pass's snapshot is before it */
         kit_track_note_off(track, song.notes[track][i].note);
+        kit_seq_hold(1);                        /* (D-246) */
         for (k = i; k < n - 1; k++) song.notes[track][k] = song.notes[track][k + 1];   /* (no memmove on the FM-1) */
         n--; i--;
         song.count[track] = (uint8_t)n;
+        kit_seq_hold(0);
         dirty = 1;
     }
     erase_from = tick;

@@ -11,6 +11,7 @@
  *     from the top on the next beat, and STOP cancels it */
 #include <stdio.h>
 #include <string.h>
+volatile unsigned char kit__main_busy;   /* (synth.c's, D-246) */
 #include "kit_internal.h"
 
 static uint32_t now;
@@ -31,7 +32,7 @@ void app_event(const kit_event_t *e) { if (e->type == KIT_EV_SEQ_BAR && nbars < 
 
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while (0)
-static void run(uint32_t ms, uint32_t every) { uint32_t end = now + ms; while (now < end) { now += every; kit__seq_poll(now); } }
+static void run(uint32_t ms, uint32_t every) { uint32_t end = now + ms; while (now < end) { now += every; kit__seq_poll(now); kit__seq_main(); } }   /* (the bar events: from the main loop, D-246) */
 static long find(int on, int note, int k)        /* the time of the k-th (0..) on/off of note, or -1 */
 {
     int i;
@@ -127,12 +128,12 @@ int main(void)
     CHECK(find(1, 60, 0) >= 0, "following: Start plays tick 0");
     run(5000, 7);
     CHECK(find(0, 60, 0) < 0 && kit_seq_tick() == 0, "following: with no clock the song waits (tick %d)", kit_seq_tick());
-    for (i = 0; i < 24; i++) { now += 3; kit__seq_clock(now); }
+    for (i = 0; i < 24; i++) { now += 3; kit__seq_clock(now); kit__seq_poll(now); }   /* (the render plays to it, D-246) */
     CHECK(kit_seq_tick() == 24 && find(0, 60, 0) >= 0, "following: 24 clocks are 24 ticks, a beat, at any pace (tick %d)", kit_seq_tick());
-    for (i = 0; i < 168; i++) { now += 3; kit__seq_clock(now); }
+    for (i = 0; i < 168; i++) { now += 3; kit__seq_clock(now); kit__seq_poll(now); }   /* (the render plays to it, D-246) */
     CHECK(find(1, 60, 1) >= 0 && kit_seq_tick() == 0, "following: 192 clocks go round the loop, its first note again");
     CHECK(nf8 == 0, "following: no clock goes out (%d)", nf8);
-    for (i = 0; i < 30; i++) { now += 25; kit__seq_clock(now); }
+    for (i = 0; i < 30; i++) { now += 25; kit__seq_clock(now); kit__seq_poll(now); }
     kit_seq_stop();
     kit_seq_resume(&song);
     CHECK(kit_seq_tick() == 30, "Continue resumes where it stopped (tick %d)", kit_seq_tick());

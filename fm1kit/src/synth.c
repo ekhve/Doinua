@@ -281,7 +281,7 @@ static void sound_fx(int t, int shared_fx)
     kit_track_sends(t, sends[0], sends[1], sends[2], sends[3]);
 }
 
-static void track_sound(int t, int e, int p, int shared_fx)
+static void track_sound_(int t, int e, int p, int shared_fx)
 {
     uint32_t k;
     int i;
@@ -311,6 +311,12 @@ static void track_sound(int t, int e, int p, int shared_fx)
     }
     if (e == KIT_ENGINE_JUNO) kit_track_voice(t, KIT_VMODE_POLY, 0, KIT_SLIDE_ALWAYS);
     sound_fx(t, shared_fx);
+}
+static void track_sound(int t, int e, int p, int shared_fx)
+{
+    KIT_MAIN_IN();
+    track_sound_(t, e, p, shared_fx);
+    KIT_MAIN_OUT();
 }
 void kit_track_sound(int t, int e, int p) { track_sound(t, e, p, 1); }
 void kit_track_sound_local(int t, int e, int p) { track_sound(t, e, p, 0); }
@@ -573,7 +579,7 @@ static uint32_t sfx_n, sfx_len, sfx_ph, sfx_ph2, sfx_ph3, sfx_fl, sfx_noise = 22
 static int32_t sfx_amp, sfx_lp, sfx_lp2;
 #define HZ_INC 97391u                           /* 1 Hz: 2^32 / 44100 */
 
-void kit_sfx(int id, int level)
+static void kit_sfx_(int id, int level)
 {
     uint32_t k;
     if (id < 0 || id >= KIT_NSFX || level < 1) return;
@@ -587,6 +593,12 @@ void kit_sfx(int id, int level)
             : id == KIT_SFX_HOWL ? KIT_FS * 7 / 5 : KIT_FS / 8;
     sfx_amp = level * 2600;                     /* level 10: about 0.8 of full scale */
     kit__unlock(k);
+}
+void kit_sfx(int id, int level)
+{
+    KIT_MAIN_IN();
+    kit_sfx_(id, level);
+    KIT_MAIN_OUT();
 }
 
 static void sfx_block(int32_t *mix)
@@ -737,7 +749,7 @@ static void sfx_block(int32_t *mix)
     if (sfx_n >= sfx_len) sfx_id = 0xFF;
 }
 
-void kit_click(int accent, int level)
+static void kit_click_(int accent, int level)
 {
     uint32_t k;
     if (level < 1) return;
@@ -747,6 +759,12 @@ void kit_click(int accent, int level)
     click_ph = 0;
     click_amp = level * 1600;                   /* level 10: about half of full scale */
     kit__unlock(k);
+}
+void kit_click(int accent, int level)
+{
+    KIT_MAIN_IN();
+    kit_click_(accent, level);
+    KIT_MAIN_OUT();
 }
 #define LFO_INC 262u                            /* 5.5 Hz: 65536 * 5.5 * KIT_BLOCK / KIT_FS */
 /* 2^(k / 192) in Q15 for k = -48..48 (1/16 semitones: the bend, the vibrato and the tune together) */
@@ -827,12 +845,18 @@ static uint32_t synth_now, tr_last_on[KIT_NTRACKS];  /* samples rendered; the la
 #define CHORD_WINDOW (KIT_FS / 25)                   /* notes within 40 ms of each other are one chord */
 static int new_chord(int t) { return !ncurc[t] || synth_now - tr_last_on[t] > CHORD_WINDOW; }
 
-void kit_track_voice(int t, int mode, int glide_ms, int slide)
+static void kit_track_voice_(int t, int mode, int glide_ms, int slide)
 {
     if (!okt(t)) return;
     tr_vmode[t] = (uint8_t)(mode < 0 || mode > KIT_VMODE_LEGATO ? KIT_VMODE_POLY : mode);
     tr_glide[t] = (uint16_t)(glide_ms < 0 ? 0 : glide_ms > 2000 ? 2000 : glide_ms);
     tr_slide[t] = (uint8_t)(slide == KIT_SLIDE_LEGATO);
+}
+void kit_track_voice(int t, int mode, int glide_ms, int slide)
+{
+    KIT_MAIN_IN();
+    kit_track_voice_(t, mode, glide_ms, slide);
+    KIT_MAIN_OUT();
 }
 int kit_track_voice_mode(int t) { return okt(t) ? tr_vmode[t] : KIT_VMODE_POLY; }
 int kit_track_glide_ms(int t) { return okt(t) ? tr_glide[t] : 0; }
@@ -899,7 +923,7 @@ static voice_t *basic_mono(int t)                 /* the track's sounding Basic 
     return v;
 }
 
-void kit_track_note_on(int t, int note, int vel)
+static void kit_track_note_on_(int t, int note, int vel)
 {
     int from = -1, mono = 0, legato = 0;
     voice_t *v = 0;
@@ -1004,8 +1028,14 @@ void kit_track_note_on(int t, int note, int vel)
     v->active = 1;
     kit__unlock(k);
 }
+void kit_track_note_on(int t, int note, int vel)
+{
+    KIT_MAIN_IN();
+    kit_track_note_on_(t, note, vel);
+    KIT_MAIN_OUT();
+}
 
-void kit_track_note_off(int t, int note)
+static void kit_track_note_off_(int t, int note)
 {
     uint32_t k;
     int i;
@@ -1042,8 +1072,14 @@ void kit_track_note_off(int t, int note)
         }
     kit__unlock(k);
 }
+void kit_track_note_off(int t, int note)
+{
+    KIT_MAIN_IN();
+    kit_track_note_off_(t, note);
+    KIT_MAIN_OUT();
+}
 
-void kit_track_notes_off(int t)
+static void kit_track_notes_off_(int t)
 {
     uint32_t k;
     int i;
@@ -1062,14 +1098,26 @@ void kit_track_notes_off(int t)
         }
     kit__unlock(k);
 }
+void kit_track_notes_off(int t)
+{
+    KIT_MAIN_IN();
+    kit_track_notes_off_(t);
+    KIT_MAIN_OUT();
+}
 
 void kit_note_on(int note, int vel) { kit_track_note_on(0, note, vel); }
 void kit_note_off(int note) { kit_track_note_off(0, note); }
-void kit_all_notes_off(void)
+static void kit_all_notes_off_(void)
 {
     int t;
     for (t = 0; t < KIT_NTRACKS; t++)
         kit_track_notes_off(t);
+}
+void kit_all_notes_off(void)
+{
+    KIT_MAIN_IN();
+    kit_all_notes_off_();
+    KIT_MAIN_OUT();
 }
 
 static inline int32_t sine(uint32_t ph)
@@ -1099,7 +1147,7 @@ static int32_t env_next(voice_t *v, const inst_t *in, int inst)
     return e;
 }
 
-void kit_track_sustain(int t, int on)
+static void kit_track_sustain_(int t, int on)
 {
     int n;
     if (!okt(t) || sus_on[t] == (on != 0))
@@ -1112,6 +1160,12 @@ void kit_track_sustain(int t, int on)
             sus_held[t][n >> 5] &= ~(1u << (n & 31));
             kit_track_note_off(t, n);
         }
+}
+void kit_track_sustain(int t, int on)
+{
+    KIT_MAIN_IN();
+    kit_track_sustain_(t, on);
+    KIT_MAIN_OUT();
 }
 
 /* ---- the FX (D-055): a compressor worked out once a block, a soft clip from a table, one-pole filters ---- */
@@ -1274,6 +1328,9 @@ static int dfx_color_on(int t) { return dfx[t].tape || dfx[t].lofi || dfx[t].dri
 #define KIT_POT_SILENT 31
 static volatile int32_t master_gain = 1023;
 int32_t kit__master_gain(void) { return master_gain; }   /* API 59: the monitored input follows MASTER too (#63) */
+volatile uint8_t kit__main_busy;                 /* D-246: the main loop is changing the voices or the song */
+static uint32_t render_ms;                       /* the time of the render that follows (kit__render_at) */
+void kit__render_at(uint32_t ms) { render_ms = ms; }
 KIT_HOT static void synth_render(int16_t *out, int n, int st)
 {
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK];
@@ -1295,6 +1352,8 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         color[i] = (uint8_t)dfx_color_on(i);
     }
     for (b = 0; b < n; b += KIT_BLOCK) {
+        if (!kit__main_busy)                     /* the song player (D-246): its notes start in this block */
+            kit__seq_poll(render_ms + (uint32_t)b * 1000u / KIT_FS);
         synth_now += KIT_BLOCK;
         for (j = 0; j < KIT_NTRACKS; j++)
             if (mod_depth[j]) lfo_ph[j] = (uint16_t)(lfo_ph[j] + LFO_INC);

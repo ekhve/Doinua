@@ -143,6 +143,7 @@ void fm1_alnk0_irq(void)
         uint32_t half = fm1_audio_free_half(), i;
         int32_t *o = &abuf[half * HALF_WORDS];
         uac_render_start();                     /* USB audio (API 48): the computer's half of the exchange */
+        kit__render_at(kit_ms());               /* (the song player's time: D-246) */
         kit__synth_render_st(st, (int)HALF_FRAMES);
         for (i = 0; i < 2u * HALF_FRAMES; i++)
             o[i] = (int32_t)st[i] * (1 << OUT_SHIFT);
@@ -236,7 +237,7 @@ static void lcd_between(void)                  /* between strips: what must not 
     if (lcd_poll_input) input_poll(kit_ms());
     midi_poll();
     kit__player_poll(kit_ms());
-    kit__seq_poll(kit_ms());
+    kit__seq_main();
 }
 static void (*lcd_sending)(int sent);           /* API 60 (D-198): the app's work between rows */
 void kit_on_sending(void (*fn)(int sent)) { lcd_sending = fn; }
@@ -672,7 +673,7 @@ static void app_main(void)
         input_poll(kit_ms());
         midi_poll();
         kit__player_poll(kit_ms());             /* the player's next note (player.c) */
-        kit__seq_poll(kit_ms());                /* the song player (seq.c) */
+        kit__seq_main();                        /* the song player's bar events (it plays in the interrupt: D-246) */
         kit__store_poll(now);                   /* a queued record, written when it is due (store.c) */
         kit__bank_poll(now);                    /* and the song (bank.c) */
         kit__smp_poll();                        /* a take's ADPCM to the flash (smp.c) */
@@ -683,11 +684,18 @@ static void app_main(void)
             *(volatile uint32_t *)0 = 1;
 #endif
         if (now - last_frame >= 10u) {          /* ~100 frames a second at most */
+            uint32_t t0, t1, t2;
             last_frame = now;
+            t0 = kit_ms();
             app_frame(now);
+            t1 = kit_ms();
             lcd_poll_input = 1;
             lcd_flush();
             lcd_poll_input = 0;
+            t2 = kit_ms();
+            kit__timing.frames++;                  /* (factory/page_timing.py, D-246) */
+            if (t1 - t0 > kit__timing.draw_max) kit__timing.draw_max = t1 - t0;
+            if (t2 - t1 > kit__timing.flush_max) kit__timing.flush_max = t2 - t1;
         }
     }
 }

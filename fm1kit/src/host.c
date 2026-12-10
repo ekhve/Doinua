@@ -333,7 +333,7 @@ int main(int argc, char **argv)
     while (now_ms_ < total_ms) {
         while (a < nacts && acts[a].t <= now_ms_) apply(&acts[a++]);
         kit__player_poll(now_ms_);
-        kit__seq_poll(now_ms_);
+        kit__seq_main();                         /* (the song player itself runs in the render: D-246) */
         kit__store_poll(now_ms_);
         kit__bank_poll(now_ms_);
         kit__smp_poll();
@@ -352,6 +352,7 @@ int main(int argc, char **argv)
                 write_leds(path);
             }
         while ((uint64_t)samples * 1000u < (uint64_t)(now_ms_ + 1) * KIT_FS) {
+            kit__render_at((uint32_t)((uint64_t)samples * 1000u / KIT_FS));
             kit__synth_render_st(blk, KIT_BLOCK);
             if (usbwav) {   /* the computer's copy, before the input joins it (device.c uac_tap), at the same ceiling */
                 int16_t ub[2 * KIT_BLOCK];
