@@ -148,10 +148,10 @@ const P = {
   dtime: { n: "TIME", f: (v) => Math.round((0.03 + v * 0.97) * 1000) + " ms" }, dfb: { n: "FEEDBACK", f: pct }, dsend: { n: "SEND", f: pct }, dtone: { n: "TONE", f: pct },
   rsize: { n: "SIZE", f: (v) => (0.4 + v * 4).toFixed(1) + " s" }, rsend: { n: "SEND", f: pct }, rdamp: { n: "DAMP", f: pct }, rwidth: { n: "PRE-DELAY", f: (v) => Math.round(v * 120) + " ms" },
   jrange: { n: "RANGE", f: (v) => pick(["16'", "8'", "4'"], v) }, jwave: { n: "WAVE", f: (v) => pick(["SAW", "PULSE", "SAW+PULSE"], v) },
-  jpwm: { n: "PWM", f: pct }, jpwmby: { n: "PWM BY", f: (v) => pick(["MANUAL", "LFO", "ENV"], v) },
+  jpwm: { n: "PWM", f: pct }, jpwmby: { n: "PWM BY", f: (v) => pick(["MANUAL", "LFO"], v) },
   jsub: { n: "SUB", f: (v) => v < 0.02 ? "OFF" : pct(v) }, jnoise: { n: "NOISE", f: (v) => v < 0.02 ? "OFF" : pct(v) },
   jhpf: { n: "HPF", f: (v) => pick(JHPF, v) }, jchorus: { n: "CHORUS", f: (v) => pick(["OFF", "I", "II", "I+II"], v) },
-  jmode: { n: "MODE", f: (v) => pick(JMODES, v) }, jbend: { n: "BEND", f: (v) => Math.round(v * 12) + " st" },
+  jmode: { n: "MODE", f: (v) => pick(JMODES, v) }, jbend: { n: "BEND", f: (v) => (1 + Math.round(v * 11)) + " st" },
   jbvcf: { n: "BEND CUT", f: pct },
   drive: { n: "DRIVE", f: pct }, crush: { n: "CRUSH", f: (v) => v < 0.02 ? "OFF" : (16 - Math.round(v * 13)) + " bit" }, tone: { n: "TONE", f: pct }, dmix: { n: "MIX", f: pct },
 };
@@ -186,7 +186,7 @@ const PAIRS = [
 const KC = ["#ff6b6b", "#ffd166", "#6fd6ff", "#c79bff"];
 const BASE = { w1: .1, w2: .1, det: .3, mix: .5, kbd: .3, fa: .5, fd: .55, fs: .5, fr: .55, aa: .3, ad: .5, as: .85, ar: .55, mode: .1, glide: 0, slide: .1, brange: .1,
   lrate: .45, ldep: 0, ltgt: .1, lwave: .9, m1t: .05, m1a: .75, m2t: .2, m2a: .5, bend: .5, mod: 0, x: .5, y: .3,
-  jrange: .5, jwave: .9, jpwm: .4, jpwmby: .1, jsub: .5, jnoise: 0, jhpf: .4, jchorus: .4, jmode: .5, jbend: .17, jbvcf: 0,
+  jrange: .5, jwave: .9, jpwm: .4, jpwmby: .25, jsub: .5, jnoise: 0, jhpf: .4, jchorus: .4, jmode: .5, jbend: .09, jbvcf: 0,
   dtime: .35, dfb: .35, dsend: 0, dtone: .6, rsize: .35, rsend: .15, rdamp: .5, rwidth: .1, drive: 0, crush: 0, tone: .8, dmix: 1 };
 const PRESETS = [
   { name: "WARM PAD", s: { cut: .52, res: .18, famt: .62, fa: .55, aa: .62, as: .85, ar: .66, glide: .35, slide: .1, rsend: .35 } },
@@ -198,10 +198,10 @@ const PRESETS = [
 ];
 // the Juno's: a few of the FM-1's 28 Juno sounds, set by ear on these pages
 const JUNO_PRESETS = [
-  { name: "JUNO STRINGS", s: { jwave: .9, jpwm: .55, jpwmby: .5, jsub: 0, jhpf: .6, jchorus: .4, cut: .62, res: .05, famt: .5, aa: .45, ad: .5, as: .85, ar: .55, rsend: .3 } },
+  { name: "JUNO STRINGS", s: { jwave: .9, jpwm: .55, jpwmby: .75, jsub: 0, jhpf: .6, jchorus: .4, cut: .62, res: .05, famt: .5, aa: .45, ad: .5, as: .85, ar: .55, rsend: .3 } },
   { name: "JUNO BASS", s: { jrange: .1, jwave: .1, jsub: .8, jhpf: .1, jchorus: 0, cut: .34, res: .35, famt: .78, kbd: .5, aa: 0, ad: .35, as: .2, ar: .2, jmode: .1, glide: .25, rsend: 0 } },
   { name: "JUNO BRASS", s: { jwave: .1, jsub: .3, jchorus: .4, cut: .42, res: .1, famt: .82, aa: .3, ad: .45, as: .6, ar: .35, rsend: .15 } },
-  { name: "JUNO HOOVER", s: { jwave: .9, jpwm: .7, jpwmby: .5, jsub: .6, jchorus: .9, cut: .6, res: .2, famt: .6, jmode: .1, glide: .45, jbend: .5, rsend: .2 } },
+  { name: "JUNO HOOVER", s: { jwave: .9, jpwm: .7, jpwmby: .75, jsub: .6, jchorus: .9, cut: .6, res: .2, famt: .6, jmode: .1, glide: .45, jbend: .5, rsend: .2 } },
 ];
 let pi = 0, S = {}, pair = 0;
 const presets = () => eng === "juno" ? JUNO_PRESETS : PRESETS;
@@ -284,7 +284,7 @@ function applyGlobal() {
   ramp(toPitch.gain, (tg === "PITCH" ? dep * 80 : 0) + e.vib * 60); ramp(toCut.gain, tg === "CUTOFF" ? dep * 3600 : 0);
   ramp(toVol.gain, tg === "VOLUME" ? dep * 0.5 : 0); ramp(toPan.gain, tg === "PAN" ? dep : 0);
   const bendAmt = (S.bend - 0.5) * 2 + bendW;
-  ramp(pitchCS.offset, bendAmt * (eng === "juno" ? Math.round(S.jbend * 12) : 1 + Math.round(S.brange * 11)) * 100, 0.01);
+  ramp(pitchCS.offset, bendAmt * (eng === "juno" ? 1 + Math.round(S.jbend * 11) : 1 + Math.round(S.brange * 11)) * 100, 0.01);
   // WAH: a band-pass that sweeps, its sharpness on Y
   if (PAIRS[pair].n === "WAH" && S.x > 0.01) { wah.type = "bandpass"; ramp(wah.frequency, 250 * Math.pow(2, S.x * 4.5)); ramp(wah.Q, 0.7 + S.y * 14); }
   else { wah.type = "lowpass"; ramp(wah.frequency, 20000); ramp(wah.Q, 0.5); }
@@ -316,10 +316,10 @@ const pwCache = {};
 function pulseWave(w) { const k = Math.round(w * 100); if (pwCache[k]) return pwCache[k]; const n = 64, re = new Float32Array(n), im = new Float32Array(n);
   for (let i = 1; i < n; i++) { re[i] = 2 * Math.sin(Math.PI * i * k / 100) / (Math.PI * i); } return (pwCache[k] = ac.createPeriodicWave(re, im)); }
 const rangeMul = () => eng === "juno" ? [0.5, 1, 2][Math.min(2, Math.floor(S.jrange * 3))] : 1;
-function pwNow(v) {                             // the pulse's width now: PWM moves it by hand, by the LFO (the preset's, about 4 Hz) or by the envelope
-  const by = Math.min(2, Math.floor(S.jpwmby * 3)), d = S.jpwm * 0.45;
+function pwNow(v) {                             // the pulse's width now: PWM sets it by hand or the LFO (the preset's, about 4 Hz) moves it, as FM-106 does
+  const by = Math.min(1, Math.floor(S.jpwmby * 2)), d = S.jpwm * 0.45;
   if (by === 0 || !ac) return 0.5 - d;
-  const m = by === 1 ? 0.5 + 0.5 * Math.sin(2 * Math.PI * 4 * ac.currentTime) : envNow(v, "a", ac.currentTime);
+  const m = 0.5 + 0.5 * Math.sin(2 * Math.PI * 4 * ac.currentTime);
   return 0.5 - d * m;
 }
 function makeVoice(note, fromNote) {
@@ -650,7 +650,7 @@ function turn(i, d) {
   }
   if (!p) return;
   const k = p.k[i];
-  if (STEPPED.has(k)) { const n = { w1: 4, w2: 4, mode: 3, slide: 2, ltgt: 4, lwave: 4, m1t: MTGT.length, m2t: MTGT.length, jrange: 3, jwave: 3, jpwmby: 3, jhpf: 4, jchorus: 4, jmode: 3 }[k], cur = Math.min(n - 1, Math.floor(S[k] * n)); S[k] = (Math.max(0, Math.min(n - 1, cur + Math.sign(d))) + 0.5) / n; }
+  if (STEPPED.has(k)) { const n = { w1: 4, w2: 4, mode: 3, slide: 2, ltgt: 4, lwave: 4, m1t: MTGT.length, m2t: MTGT.length, jrange: 3, jwave: 3, jpwmby: 2, jhpf: 4, jchorus: 4, jmode: 3 }[k], cur = Math.min(n - 1, Math.floor(S[k] * n)); S[k] = (Math.max(0, Math.min(n - 1, cur + Math.sign(d))) + 0.5) / n; }
   else S[k] = clamp(S[k] + d);
   if (k === "bend") bendIdle = performance.now();
   if (PAIRS[pair].n === "FILTER") { if (k === "x") S.cut = S.x; if (k === "y") S.res = S.y; if (k === "cut") S.x = S.cut; if (k === "res") S.y = S.res; }
