@@ -6,9 +6,19 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-Nothing right now: the next work waits on your screens and the light test (In review). Next from the Backlog: #141.
+### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit
+- **Description:** Every engine shows all of its controls in Sound Edit, drawn as the Sound Lab draws them.
+- **Benefit:** You can tweak any sound fully, before INIT sounds and saving.
+- **Acceptance:** Every engine's controls reachable and drawn as the lab; screens approved.
+- **Who:** Claude
 
 ## In review (you)
+
+### PUNCH for kit sounds and samples
+- **Description:** Every drum key starts sending full PUNCH, so with samples on the track you turn each one down by hand. Suggestion: kit sounds start at full and samples at 0, plus setting a send for all keys at once on EDIT KIT.
+- **Benefit:** One drums track holds a kit and your samples, and each gets the effects it should.
+- **Acceptance:** Your yes, or another way.
+- **Who:** Owner
 
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
@@ -61,15 +71,20 @@ Nothing right now: the next work waits on your screens and the light test (In re
 - **Benefit:** We choose where to make it faster with numbers, before more features go in.
 - **Acceptance:** A report you read, and a decision on what to optimise.
 
+### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
+- **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
+- **Benefit:** Drums and sounds sit in a real space.
+- **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
+
 ### [#124](https://github.com/ekhve/Doinua/issues/124) A quick drums page
 - **Description:** The drums track shows its pads with short names and a progress bar. Its sequencer opens on request.
 - **Benefit:** The drums page stays fast, and the sequencer is one press away.
 - **Acceptance:** The frame cost measured first, then the page as agreed, with screens approved.
 
 ### Sequences and songs
-- **Description:** More than one sequence per song, and a song built from them.
-- **Benefit:** Whole songs, not one loop.
-- **Acceptance:** To be shaped into stories with you.
+- **Description:** More than one sequence per song, and a song built from them. First: [#148](https://github.com/ekhve/Doinua/issues/148), a piano down the left of the sequencer for the melody, bass and chords tracks, then block tools (copy, move).
+- **Benefit:** Whole songs, not one loop, and you see the notes you recorded.
+- **Acceptance:** To be shaped into stories with you; #148 drawn in the sequencer lab first.
 
 ### [#126](https://github.com/ekhve/Doinua/issues/126) BETA switch
 - **Description:** IDEAS and AUTO are off unless a GLOBAL BETA switch is on.
