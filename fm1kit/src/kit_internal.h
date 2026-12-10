@@ -79,6 +79,7 @@ void kit__midi_send(uint8_t status, uint8_t d1, uint8_t d2);
 void kit__midi_send_rt(uint8_t b);                 /* one real-time byte out (USB) */
 void kit__seq_clock(uint32_t now_ms);              /* a MIDI clock (F8) came in */
 int kit__track_pitch(int track);
+int kit__track_bend_raw(int track);
 extern int kit__bg;                                /* 1 while the song player starts notes (D-047: live notes keep theirs) */
 int kit__eng_preset_mono(int eng, int preset);
 /* juno.c (D-090): FM-106's Juno-106, one a track (engines.c routes a track that plays it here) */

@@ -68,6 +68,7 @@ void kit__juno_select(int t, int p)             /* p < 0: the track plays no Jun
     fm106_engine_init(&jn[t]);
     if (p == KIT__INIT_PRESET) fm106_load_patch(&jn[t], (uint32_t)p, &jn_init);
     else fm106_load_preset(&jn[t], (uint32_t)p);
+    jn[t].bender_dco = 0;                       /* the kit bends the DCOs by its BEND range (jn_render); the bender moves VCF only */
     jn_preset[t] = (uint8_t)p;
     jn_on[t] = 1;
 }
@@ -207,6 +208,38 @@ int kit_track_juno_glide(int t, int ms)
     return 1;
 }
 
+/* the panel's FM-106 parameters Sound Edit reaches (D-243): the index, its largest value */
+static int jn_param_max(int param)
+{
+    switch (param) {
+    case KIT_JUNO_BEND_CUT: case KIT_JUNO_PWM: case KIT_JUNO_SUB: case KIT_JUNO_NOISE: return 127;
+    case KIT_JUNO_HPF: return 3;
+    case KIT_JUNO_RANGE: return 2;
+    case KIT_JUNO_PULSE: case KIT_JUNO_SAW: case KIT_JUNO_SUB_ON: case KIT_JUNO_CHORUS_I: case KIT_JUNO_CHORUS_II:
+    case KIT_JUNO_PWM_MANUAL: return 1;
+    default: return -1;
+    }
+}
+
+int kit_track_juno_param_of(int t, int param)
+{
+    if (!kit__juno_on(t) || jn_param_max(param) < 0) return -1;
+    return fm106_param_get(&jn[t], (uint8_t)param);
+}
+
+int kit_track_juno_param(int t, int param, int value)
+{
+    int max = jn_param_max(param);
+    uint32_t lock;
+    if (!kit__juno_on(t) || max < 0) return 0;
+    if (value < 0) value = 0;
+    if (value > max) value = max;
+    lock = kit__lock();
+    fm106_param_set(&jn[t], (uint8_t)param, (uint8_t)value);
+    kit__unlock(lock);
+    return 1;
+}
+
 void kit__juno_note_glide(int t, int note, int vel, int from16)
 {
     fm106_engine_t *e = &jn[t];
@@ -324,12 +357,25 @@ static void jn_lfo(fm106_engine_t *e, uint32_t n)
     e->lfo_val = g_lfo_buf[n - 1];
 }
 
+/* the track's pitch (1/16 semitones: the bend, the MOD wheel's vibrato, TUNE) as a factor: 2^(p/192), within 0.02 cent */
+static float jn_pitch_mul(int p)
+{
+    int o = p >= 0 ? p / 192 : -((191 - p) / 192);
+    float x = (float)(p - o * 192) * (1.0f / 192.0f);
+    float m = 1.0f + x * (0.69293157f + x * (0.24170964f + x * (0.05166722f + x * 0.0136766f)));
+    for (; o > 0; --o) m *= 2.0f;
+    for (; o < 0; ++o) m *= 0.5f;
+    return m;
+}
 static void jn_render(int t, int32_t *mix, int n)
 {
     fm106_engine_t *e = &jn[t];
     uint32_t i, vi, any = 0;
     int capture = kit__spectrum_wants(t);
     float vca_scale;
+    int pb = kit__track_pitch(t);
+    e->pitch_bend_val = (int16_t)kit__track_bend_raw(t);   /* BEND CUT (p[1]) follows the wheel */
+    e->pitch_mul = pb ? jn_pitch_mul(pb) : 0.0f;
     jn_lfo(e, (uint32_t)n);
     for (vi = 0; vi < FM106_NUM_VOICES && !any; vi++) any = jn_sounding(&e->voice[vi]);
     if (!any) {                                 /* silent: once the chorus's and HPF's tails are out (~0.1 s), nothing to do */

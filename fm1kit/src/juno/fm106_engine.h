@@ -129,6 +129,7 @@ typedef struct {
     int8_t octave_shift;        /* -2 .. +2 */
     int8_t pitch_bend;          /* semitones (-12..+12) */
     int16_t pitch_bend_val;     /* -8192 .. +8191 from MIDI pitch wheel */
+    float pitch_mul;            /* fm1kit: the track's bend, vibrato and TUNE as a pitch factor; 0: none (juno.c) */
     uint8_t bender_dco;         /* 0..127 */
     uint8_t bender_vcf;         /* 0..127 */
     uint8_t hold_pedal;         /* 0 or 1 */
@@ -1418,6 +1419,7 @@ static FM106_RAM_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t vi,
 
     /* When DCO LFO depth is 0 and not gliding, eff_inc and 1/eff_inc are invariant across the block */
     uint32_t base_inc = v->base_inc;
+    if (e->pitch_mul != 0.0f) base_inc = (uint32_t)((float)base_inc * e->pitch_mul);   /* fm1kit: the track's pitch */
     uint8_t gliding = v->gliding;
     const float glide_coef = e->panel_glide_coef ? e->panel_glide_coef : 0.00055f;
     float glide_inc = gliding ? (float)(v->curr_inc ? v->curr_inc : base_inc) : 0.0f;
