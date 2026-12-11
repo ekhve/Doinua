@@ -4,6 +4,7 @@
  * factory scenario runs here (milliseconds) and in the emulator (the real firmware).
  *
  *   app-host ... --store FILE        the store and the bank (kit_store_*, kit_bank_*) from FILE at the start, back to it at the end
+ *   app-host ... --one-core          kit_cores() says 1: the FM-1 after its second core was given up (D-247)
  *   app-host --list-sounds          every sound: engine, preset, their names (tab-separated)
  *   app-host --ms 3000 --keys '500:C4@100,900:C4^,1200:PLAY,1300:PLAY^,1500:e2:+3,0:pot:900' \
  *            --out DIR --snap 400,1000
@@ -31,6 +32,7 @@ static uint8_t in_vel[KIT_NKEYS];
 static FILE *logf, *midif;
 static uint8_t flash[KIT_STORE_SECTORS + KIT_BANK_SECTORS][4096];  /* the store's sectors, then the bank's (--store FILE keeps them) */
 static const char *store_path;
+static int host_one_core;                      /* --one-core: kit_cores says 1 (D-247) */
 static uint8_t smpf[65 * 4096];                 /* the sample slots (API 49), kept after the store and bank in --store FILE */
 static int16_t *in_pcm;                         /* --input FILE: raw s16le mono 44.1 kHz, the input (as USB audio in) */
 static long in_len, in_at = -1;
@@ -262,6 +264,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--keys") && i + 1 < argc) parse_script(argv[++i]);
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--store") && i + 1 < argc) store_path = argv[++i];
+        else if (!strcmp(argv[i], "--one-core")) host_one_core = 1;
         else if (!strcmp(argv[i], "--usb-rec") && i + 1 < argc) {   /* A:B ms: a computer records the FM-1 (API 59) */
             char *c = strchr(argv[++i], ':');
             rec_from = atol(argv[i]); rec_to = c ? atol(c + 1) : 1L << 30;
@@ -410,3 +413,11 @@ int main(int argc, char **argv)
     }
     return 0;
 }
+
+/* the second core (D-247): none here, the jobs run on the one (the same samples); kit_cores says what the FM-1 says:
+ * 1 for an app on one core, 2 for one with app_cores = 2 unless --one-core (its fallback, as fm1-emu --flaky-core1) */
+int kit__core2_on(void) { return 0; }
+int kit__core2_run(kit_job_fn fn, uint32_t arg) { (void)fn; (void)arg; return 0; }
+int kit__core2_wait(void) { return 0; }
+int kit_cores(void) { return *(const volatile int *)&app_cores < 2 || host_one_core ? 1 : 2; }
+__attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */

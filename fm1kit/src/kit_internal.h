@@ -63,6 +63,13 @@ void kit__player_poll(uint32_t now_ms);
 extern volatile uint8_t kit__main_busy;
 #define KIT_MAIN_IN() do { kit__main_busy++; __asm__ volatile("" ::: "memory"); } while (0)
 #define KIT_MAIN_OUT() do { __asm__ volatile("" ::: "memory"); kit__main_busy--; } while (0)
+/* D-247: the second core. kit__core2_run hands it fn(arg) (1) or not (0: do it yourself); kit__core2_wait waits for
+ * it (0) or says it was given up and the job dropped (-1: do it yourself). The host has no second core: run is 0. A
+ * job writes only its own buffers and its own voices; what it reads is set before it is handed over */
+typedef void (*kit_job_fn)(uint32_t);
+int kit__core2_on(void);                          /* it runs: worth splitting a render for it */
+int kit__core2_run(kit_job_fn fn, uint32_t arg);
+int kit__core2_wait(void);
 void kit__render_at(uint32_t ms);                 /* the backend: the time (kit_ms) of the render that follows */
 void kit__seq_main(void);                         /* the main loop, every pass: the player's bar events to the app */
 /* timing, read from RAM by factory/page_timing.py (D-246): the song player's notes against their exact times, the

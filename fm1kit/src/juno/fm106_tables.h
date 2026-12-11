@@ -3,6 +3,14 @@
 #pragma once
 #include <stdint.h>
 
+/* D-247: the voice render runs from RAM on the FM-1 (both cores call it; out of line it would run from the flash
+ * cache, about 3 % slower). The host build has no such section. */
+#if defined(__PI32V2__) && !defined(FM1_IRQ_TARGET)
+#define FM106_VOICE_FUNC __attribute__((section(".ram_text"), noinline))
+#else
+#define FM106_VOICE_FUNC FM106_RAM_FUNC
+#endif
+
 #ifdef FM1_IRQ_TARGET
 #define FM106_RAM_FUNC __attribute__((section(".ram_text"), noinline))
 #define FM106_HOT_DATA __attribute__((section(".data.hot"), aligned(4)))

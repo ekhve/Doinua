@@ -112,19 +112,23 @@
   "second_core": {
    "name": "The sound on both cores (D-247)",
    "switch": "SECOND_CORE",
-   "files": []
+   "files": [],
+   "scenarios": [
+    "companion_cores_*.json"
+   ]
   }
  },
  "variants": {
   "studio": {
    "name": "Studio",
-   "for": "adults: every engine, the sampler, Sound Edit; no games or lessons",
+   "for": "adults: every engine, the sound on both cores, the sampler, Sound Edit; no games or lessons",
    "reference": true,
    "features": [
     "core",
     "sampler",
     "sound_edit",
-    "vibe"
+    "vibe",
+    "second_core"
    ],
    "sample_slots": [
     19,

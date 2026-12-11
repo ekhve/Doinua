@@ -1,0 +1,12 @@
+{
+  "scenario": "SYSTEM shows the cores: when the second core fails, the sound goes on with one and SYSTEM says so",
+  "name": "companion, D-247: Init Juno on a second core that misreads everything: a four-note chord still sounds (the first job is refused, CPU0 renders it and goes on alone); GLO > SYSTEM then says Cores: one",
+  "app": "companion",
+  "ms": 5200,
+  "one_core": true,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+1,2100:HOME,2170:HOME^,2400:C4@100,2410:E4@100,2420:G4@100,2430:B4@100,3300:C4^,3300:E4^,3300:G4^,3300:B4^,3800:GLO,3816:GLO^,3832:GLO,3850:GLO^,3900:SCL,3950:SCL^,3965:SCL,3980:SCL^,4000:SCL,4050:SCL^,4100:SCL,4150:SCL^",
+  "checks": [
+    {"type": "sound", "from": 2500, "to": 3200},
+    {"type": "screen", "at": 5000, "volatile_rect": [164, 141, 76, 16]}
+  ]
+}

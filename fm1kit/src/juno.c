@@ -373,6 +373,28 @@ static float jn_pitch_mul(int p)
     for (; o < 0; ++o) m *= 0.5f;
     return m;
 }
+/* the second core's share (D-247): the voices in jn_job.mask into jn_mix1, with their own scratch; it reads the
+ * engine's settings and the LFO block (set before it is handed over) and writes only those voices */
+static struct { fm106_engine_t *e; uint32_t mask, n; } jn_job;
+static int32_t jn_tmp1[KIT_BLOCK], jn_mix1[KIT_BLOCK];   /* (the render calls a block at a time: the RAM is full) */
+/* the voice render lives in RAM (FM106_VOICE_FUNC): out of reach of a direct call from flash, so through a pointer,
+ * as the engine's own two-core build does (g_render_voice_fn) */
+static void (*const volatile jn_voice)(fm106_engine_t *, uint32_t, int32_t *, uint32_t, int) = fm106_render_voice_ex;
+static void jn_voices(uint32_t arg)
+{
+    fm106_engine_t *e = jn_job.e;
+    uint32_t vi, i, n = jn_job.n, first = 1;
+    (void)arg;
+    for (vi = 0; vi < FM106_NUM_VOICES; vi++)
+        if (jn_job.mask >> vi & 1u) {
+            fm106_voice_t *v = &e->voice[vi];
+            int32_t vel = v->vel ? v->vel : 100;
+            jn_voice(e, vi, jn_tmp1, n, 0);
+            if (first) for (i = 0; i < n; i++) jn_mix1[i] = (jn_tmp1[i] >> 7) * vel;
+            else for (i = 0; i < n; i++) jn_mix1[i] += (jn_tmp1[i] >> 7) * vel;
+            first = 0;
+        }
+}
 static void jn_render(int t, int32_t *mix, int n)
 {
     fm106_engine_t *e = &jn[t];
@@ -392,20 +414,44 @@ static void jn_render(int t, int32_t *mix, int n)
         jn_quiet[t] = (uint16_t)(jn_quiet[t] + (uint32_t)n);
     } else
         jn_quiet[t] = 0;
-    any = 0;
-    for (vi = 0; vi < FM106_NUM_VOICES; vi++) {  /* each voice at its velocity */
-        fm106_voice_t *v = &e->voice[vi];
-        int32_t vel;
-        if (!jn_sounding(v)) { v->vca_slew = 0; continue; }
-        fm106_render_voice_ex(e, vi, jn_tmp, (uint32_t)n, 0);
-        vel = v->vel ? v->vel : 100;
-        if (any) {
-            for (i = 0; i < (uint32_t)n; i++) g_mix0[i] += (jn_tmp[i] >> 7) * vel;
-        } else {
-            /* The first voice initializes the mix. The post stage uses zero when no voice sounds. */
-            for (i = 0; i < (uint32_t)n; i++) g_mix0[i] = (jn_tmp[i] >> 7) * vel;
+    {   /* the sounding voices: the second half of them on the second core (D-247), the rest here, each at its
+         * velocity; the two sums are added (integers: the same samples as one core in any order) */
+        uint32_t sounding = 0, k = 0, half, n2 = 0, handed;
+        for (vi = 0; vi < FM106_NUM_VOICES; vi++) {
+            if (jn_sounding(&e->voice[vi])) { sounding |= 1u << vi; k++; }
+            else e->voice[vi].vca_slew = 0;
         }
-        any = 1;
+        half = k >= 2u && n <= KIT_BLOCK && kit__core2_on() ? (k + 1u) / 2u : 0u;   /* (one voice: not worth the
+                                                 * hand-over; one core: all here, as before) */
+        jn_job.mask = 0;
+        for (vi = FM106_NUM_VOICES; vi-- > 0 && n2 < half;)
+            if (sounding >> vi & 1u) { jn_job.mask |= 1u << vi; n2++; }
+        jn_job.e = e;
+        jn_job.n = (uint32_t)n;
+        handed = jn_job.mask && kit__core2_run(jn_voices, 0);
+        any = 0;
+        for (vi = 0; vi < FM106_NUM_VOICES; vi++)
+            if ((sounding & ~jn_job.mask) >> vi & 1u) {
+                fm106_voice_t *v = &e->voice[vi];
+                int32_t vel = v->vel ? v->vel : 100;
+                jn_voice(e, vi, jn_tmp, (uint32_t)n, 0);
+                if (any) {
+                    for (i = 0; i < (uint32_t)n; i++) g_mix0[i] += (jn_tmp[i] >> 7) * vel;
+                } else {
+                    /* The first voice initializes the mix. The post stage uses zero when no voice sounds. */
+                    for (i = 0; i < (uint32_t)n; i++) g_mix0[i] = (jn_tmp[i] >> 7) * vel;
+                }
+                any = 1;
+            }
+        if (jn_job.mask) {
+            if (!handed || kit__core2_wait() != 0)
+                jn_voices(0);                   /* not handed over, or dropped (one core from now on): here */
+            if (any)
+                for (i = 0; i < (uint32_t)n; i++) g_mix0[i] += jn_mix1[i];
+            else
+                for (i = 0; i < (uint32_t)n; i++) g_mix0[i] = jn_mix1[i];
+            any = 1;
+        }
     }
     vca_scale = (float)FM106_VCA_LAW[e->vca_level > 127u ? 127u : e->vca_level] * (1.0f / 4096.0f);
     for (i = 0; i < (uint32_t)n; i++) {         /* FM-106's post: headroom, HPF, VCA, the BBD chorus (mono here) */
