@@ -76,6 +76,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** A sound you made comes back on another track or another day.
 - **Acceptance:** Saved sounds are listed with the user presets, survive a reboot and recall exactly. Cancel changes nothing.
 
+### [#166](https://github.com/ekhve/Doinua/issues/166) More tracks: 6 or 8 on Studio (explore)
+- **Description:** After the engine wiring and both cores. A study first: what LOOM-8 does for its 8 tracks, and our measured CPU, RAM and flash for 6 and 8. Voices cost CPU, not tracks. RAM is the likely limit (84 of 98 KB used, the memory pool nearly full). The pages need a bank idea, drawn in a lab first. Older songs must still open.
+- **Benefit:** Fuller songs: two synth parts, a lead, a bass, the drums and a loop at once.
+- **Acceptance:** The study and a recommendation (6 or 8, how the pages show them, what it costs); then requirements and scenarios you approve.
+
 ### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
 - **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
 - **Benefit:** Drums and sounds sit in a real space.
