@@ -32,7 +32,7 @@
 #include "fm1kit.h"
 #include "build_version.h"
 #include "app_assets.h"   /* generated: the user kit from kits/user/ (D-056), when there is one */
-/* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN */
+/* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN; only Studio has the second core */
 #ifndef FM1_FEAT_GUIDED
 #define FM1_FEAT_GUIDED 1
 #endif
@@ -41,6 +41,12 @@
 #endif
 #ifndef FM1_FEAT_EXPLAIN
 #define FM1_FEAT_EXPLAIN 1
+#endif
+#ifndef FM1_FEAT_SECOND_CORE
+#define FM1_FEAT_SECOND_CORE 0
+#endif
+#if FM1_FEAT_SECOND_CORE
+const int app_cores = 2;                        /* the sound on both cores (D-247): Studio */
 #endif
 #ifndef FM1_VARIANT_NAME
 #define FM1_VARIANT_NAME "Learn"
@@ -1885,7 +1891,7 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         kit_text(160, 142, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
         kit_text(166, 142, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
                                                 /* new hash never moves the name (volatile_rect 164..239) */
-        row(164, "Cores", kit_cores() == 2 ? "two, the sound on both" : "one: the second stopped", kit_cores() != 2);   /* D-247 */
+        if (FM1_FEAT_SECOND_CORE) row(164, "Cores", kit_cores() == 2 ? "two, the sound on both" : "one: the second stopped", kit_cores() != 2);   /* D-247 */
     }
     sub_tabs();
 }

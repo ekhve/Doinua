@@ -638,7 +638,9 @@ static void app_main(void)
     kit__synth_init();
     fm1_cpu1_bar_build(build_id());             /* the second core: at power-on, before the audio and the timers, with
                                                  * the interrupts off (the start that works: Melodee's, X0X's) */
-    (void)fm1_cpu1_start();                     /* (-1: one core; fm1_cpu1_gave_up says why, kit_cores shows it) */
+    if (*(const volatile int *)&app_cores > 1)  /* the app's choice (fm1kit.h, a variant's: D-248); read through
+                                                 * volatile: the compiler would fold the weak default 1 below */
+        (void)fm1_cpu1_start();                 /* (-1: one core; fm1_cpu1_gave_up says why, kit_cores shows it) */
     kit__audio_rc = fm1_audio_init_checked(abuf, 2u * HALF_WORDS, HALF_WORDS, FM1_AUDIO_RATE, isr_alnk0, 3);
     usb_start();
     fm1_uart1_midi_init(uart_ring, UART_RING);  /* (before TIMER5: it writes port H) */
@@ -772,3 +774,4 @@ int kit__core2_on(void) { return fm1_cpu1_on; }
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { return fm1_cpu1_on && fm1_cpu1_run(fn, arg); }
 int kit__core2_wait(void) { return fm1_cpu1_wait(); }
 int kit_cores(void) { return fm1_cpu1_on ? 2 : 1; }
+__attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */

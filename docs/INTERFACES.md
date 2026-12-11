@@ -171,7 +171,7 @@ What every backend implements; the portable core calls nothing else.
 | Song player | `kit__seq_poll(now)` called by the backend | Each main-loop pass, after the player | Each 1 ms step |
 | Player | `kit__player_poll(now)` called by the backend | Each main-loop pass, before the store | Each 1 ms step |
 | Services | `kit__lock/unlock`, `kit__pot`, `kit_ms`, `kit_log` | IRQs off; MASTER from the scan; TIMER5 ms; USB serial | No-ops; 900; script time; `log.txt` |
-| Second core (D-247) | `kit_cores`, `kit__core2_on/run/wait` | felucca-bsp `fm1_cpu1`: 2 until it falls back, then 1 | 2 (1 with `--one-core`); no jobs, all on one |
+| Second core (D-247) | `kit_cores`, `kit__core2_on/run/wait` | felucca-bsp `fm1_cpu1`: 2 until it falls back, then 1 | the app's `app_cores` (1 by default; 2 in Studio, 1 with `--one-core`); no jobs, all on one |
 
 ## IF-03 — Hardware (felucca-bsp 78cf51b, used by `device.c` only)
 

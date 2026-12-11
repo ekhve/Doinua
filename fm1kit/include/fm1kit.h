@@ -23,6 +23,10 @@ typedef struct kit_event kit_event_t;
 void app_init(void);
 void app_event(const kit_event_t *e);
 void app_frame(uint32_t now_ms);
+/* API 67 (D-247): an app that wants the sound on both cores also defines `const int app_cores = 2;`. Without it the
+ * kit renders on one (a weak default of 1): the second core is started at power-on, before app_init, so it is the
+ * build's choice, not a setting */
+extern const int app_cores;
 
 /* ------------------------------------------------------------------------- input --- */
 #define KIT_NKEYS 27            /* piano keys: 0 = F3 .. 26 = G5 (before octave shift) */
@@ -462,8 +466,9 @@ void kit_seq_record(int track);                              /* record into trac
  * kit_seq_hold(1) before, kit_seq_hold(0) after (they nest). Meanwhile the player waits; it plays what is due a block
  * (0.7 ms) later. kit_song_* and kit_seq_* hold it themselves. */
 void kit_seq_hold(int on);
-/* API 67 (D-247): the cores the sound runs on, 2, or 1 after the second core was given up (on some FM-1s it reads
- * the RAM wrong now and then: it is then held until the FM-1 is switched off, and the render runs on one) */
+/* API 67 (D-247): the cores the sound runs on: 2, or 1 in an app without app_cores = 2 or after the second core was
+ * given up (on some FM-1s it reads the RAM wrong now and then: it is then held until the FM-1 is switched off, and the
+ * render runs on one) */
 int kit_cores(void);
 void kit_seq_note_on(int track, int note, int vel);          /* play a note, and record it when armed */
 void kit_seq_note_off(int track, int note);

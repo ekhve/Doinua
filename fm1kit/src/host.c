@@ -414,9 +414,10 @@ int main(int argc, char **argv)
     return 0;
 }
 
-/* the second core (D-247): none here, the jobs run on the one (the same samples); kit_cores says 2 as the FM-1 does
- * unless --one-core (its fallback, as the emulator's --flaky-core1 makes it) */
+/* the second core (D-247): none here, the jobs run on the one (the same samples); kit_cores says what the FM-1 says:
+ * 1 for an app on one core, 2 for one with app_cores = 2 unless --one-core (its fallback, as fm1-emu --flaky-core1) */
 int kit__core2_on(void) { return 0; }
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { (void)fn; (void)arg; return 0; }
 int kit__core2_wait(void) { return 0; }
-int kit_cores(void) { return host_one_core ? 1 : 2; }
+int kit_cores(void) { return *(const volatile int *)&app_cores < 2 || host_one_core ? 1 : 2; }
+__attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */
