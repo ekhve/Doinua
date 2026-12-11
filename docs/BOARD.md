@@ -7,8 +7,8 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ## In progress
 
 ### Learn's engines (D-252)
-- **Description:** Learn leaves out the Juno-106 and OberVave, in its code and not only its menus (your choice, 2026-12-11). It keeps CoralFlower VA (pads, leads), Bass Something 2, FMini and the natives (Basic piano, Analog, Trio, Phase, FM, Drums). Learn keeps four tracks. Learn 562,204 to 525,532 B.
-- **Benefit:** About 38 KB of room in Learn for your drum kits and game sounds.
+- **Description:** Learn leaves out the Juno-106 and OberVave, in its code and not only its menus (your choice, 2026-12-11). It keeps CoralFlower VA (pads, leads), Bass Something 2, FMini and the natives (Basic piano, Analog, Trio, Phase, FM, Drums). Learn keeps four tracks. Learn 562,204 to 523,596 B; the two engines' preset names stay so a song with their sounds still names them.
+- **Benefit:** About 40 KB of room in Learn for your drum kits and game sounds.
 - **Acceptance:** Every gate passes on Studio and Learn; a song with a Juno sound plays as Basic on Learn and says so.
 - **Who:** Claude
 
