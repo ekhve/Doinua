@@ -46,6 +46,10 @@ A scenario (JSON):
                                            "dark": true, also that the screen is black (under 1% of pixels lit).
                                            "volatile_rect": [x, y, w, h] excludes a variable label from
                                            the approved reference only. The full host and device frames still match.
+                                           "live_rect": [x, y, w, h], "live_min": M (D-253) a part that shows the sound
+                                           live (a spectrum), drawn from the moment each target draws its frame: left
+                                           out of both comparisons, and on every target its mean brightness (as
+                                           "region") is at least M, so it is drawn. The rest of the frame matches
     ],
     "reboot": { "ms": ..., "keys": "...", "checks": [...] }   optional: a second run that starts with the store
                                            (host --store, emulator --flash) the first one left
@@ -415,11 +419,12 @@ def screen_checks(sc, results, out, approve):
             elif ref.exists():
                 want = np.asarray(Image.open(ref).convert("RGB"), dtype=np.int16)
                 different = np.abs(want - host).max(axis=2) > 8
-                if "volatile_rect" in c:
-                    x, y, w, h = c["volatile_rect"]
-                    mask = np.ones(different.shape, dtype=bool)
-                    mask[y:y + h, x:x + w] = False
-                    different = different[mask]
+                mask = np.ones(different.shape, dtype=bool)
+                for k in ("volatile_rect", "live_rect"):
+                    if k in c:
+                        x, y, w, h = c[k]
+                        mask[y:y + h, x:x + w] = False
+                different = different[mask]
                 diff = float(different.mean())
                 ok = diff <= 0.001
                 ok_all &= ok
@@ -433,10 +438,22 @@ def screen_checks(sc, results, out, approve):
                 ok = lit < 0.01
                 ok_all &= ok
                 lines.append(("ok" if ok else "FAIL", f"[{tg}] screen {at} dark: {lit * 100:.2f}% pixels lit"))
+        if "live_rect" in c:                    # the live part is drawn, on every target (D-253)
+            for tg in results:
+                v = region_stat(results[tg]["lcd"](at), c["live_rect"], "mean")
+                ok = v >= c["live_min"]
+                ok_all &= ok
+                lines.append(("ok" if ok else "FAIL", f"[{tg}] screen {at} live part: mean {v:.1f} in {c['live_rect']}, want {c['live_min']}.."))
         if host is not None and "emu" in results:
             dev = results["emu"]["lcd"](at)
             Image.fromarray(dev.astype(np.uint8)).save(out / f"screen_{at}_device.png")
-            diff = float((np.abs(dev - host).max(axis=2) > 8).mean())
+            different = np.abs(dev - host).max(axis=2) > 8
+            if "live_rect" in c:
+                x, y, w, h = c["live_rect"]
+                keep = np.ones(different.shape, dtype=bool)
+                keep[y:y + h, x:x + w] = False
+                different = different[keep]
+            diff = float(different.mean())
             ok = diff <= 0.005
             ok_all &= ok
             lines.append(("ok" if ok else "FAIL", f"screen {at}: device vs host, {diff * 100:.2f}% pixels differ"))

@@ -720,7 +720,9 @@ static void dr_bar(void)
             }
         }
     }
-    if (kit_seq_playing()) kit_rect(X0 + W * (kit_seq_tick() % KIT_TICKS_PER_BAR) / KIT_TICKS_PER_BAR, Y0, 2, AH, KIT_RGB(60, 207, 122));
+    if (kit_seq_playing())                      /* the playhead at its 1/16 step (D-253): the same picture whenever in the step
+                                                 * the page is drawn */
+        kit_rect(X0 + W * (kit_seq_tick() % KIT_TICKS_PER_BAR / (KIT_TICKS_PER_BAR / 16)) / 16, Y0, 2, AH, KIT_RGB(60, 207, 122));
 }
 static void draw_drums(void)
 {
