@@ -1,5 +1,5 @@
 {
- "scenario": "The kit's FX page keeps its page bar while the song plays",
+ "scenario": "The kit's effects run once, and each pad sends to them",
  "name": "companion, #179: drums FX COLOR with the song playing; LOFI and DRIVE up one by one; the COLOR segment of the page bar stays lit (no song line over it)",
  "app": "companion",
  "ms": 3500,
