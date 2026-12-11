@@ -3,6 +3,7 @@
  * seconds, the card's name and new value and one line on what that value does; GLO, SYSTEM, K3 EXPLAIN switches them
  * off. The cards record what they show as they are drawn, so the explanation is always of what is on the screen. */
 
+#if FM1_FEAT_EXPLAIN                            /* the explanations are Learn's (D-248, #162); the cards' record is Vibe's too */
 /* what each card's value does: the value's own line first, else the card's */
 typedef struct { const char *label, *value, *text; } exp_line_t;
 static const exp_line_t EXP_LINES[] = {
@@ -101,6 +102,7 @@ static const exp_line_t EXP_LINES[] = {
     { "GHOSTS", "more", "More ghost notes, as a drummer adds them." },
 };
 #define EXP_NLINES ((int)(sizeof EXP_LINES / sizeof EXP_LINES[0]))
+#endif
 
 static char exp_lab[4][16], exp_val[4][16];     /* what each card shows */
 static uint8_t exp_grey[4];
@@ -120,6 +122,7 @@ static void exp_card(int i, const char *label, const char *value, int grey)
     exp_grey[i] = (uint8_t)grey;
 }
 
+#if FM1_FEAT_EXPLAIN
 static int exp_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
 static const char *exp_find(const char *label, const char *value)
@@ -207,3 +210,8 @@ static void exp_frame(uint32_t now)
 {
     if (exp_until && (int32_t)(now - exp_until) >= 0) { exp_until = 0; dirty = 1; }
 }
+#else
+static void exp_knob(int id) { (void)id; }
+static void exp_draw(uint32_t now) { (void)now; }
+static void exp_frame(uint32_t now) { (void)now; }
+#endif

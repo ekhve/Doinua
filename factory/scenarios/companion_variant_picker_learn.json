@@ -1,0 +1,21 @@
+{
+  "scenario": "Studio offers Producer only; Learn offers the three modes",
+  "name": "companion (Learn): HOME held opens the picker: Producer, Guided and Game; SELECT moves to Guided, then Game",
+  "app": "companion-learn",
+  "ms": 2600,
+  "keys": "1000:HOME,1700:HOME^,1800:e0:+1,2100:e0:+1",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600
+    },
+    {
+      "type": "screen",
+      "at": 2000
+    },
+    {
+      "type": "screen",
+      "at": 2400
+    }
+  ]
+}

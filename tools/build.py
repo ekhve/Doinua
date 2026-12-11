@@ -21,6 +21,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import variants  # noqa: E402  (the variability model, D-248)
+
+
+def src_app(build):
+    """The app folder a build name is made from: companion-learn is apps/companion as Learn (D-248)."""
+    return variants.resolve(build)[0]
+
 KIT = ROOT / "fm1kit"
 BSP = ROOT / "third_party" / "felucca-bsp"
 PRODUCT = "FM-1_1301"                     # the identity the installer sees (device.c FM1KIT_PRODUCT)
@@ -71,7 +79,7 @@ def generate(gen):
 def app_font(app, out):
     """the app's own HUGE characters (D-209): apps/<app>/font_huge.txt -> build/<app>/gen/kit_font_data.h, found before
     the shared one (build/gen), so the 96-pixel size carries only the glyphs that app draws"""
-    chars = ROOT / "apps" / app / "font_huge.txt"
+    chars = ROOT / "apps" / src_app(app) / "font_huge.txt"
     target = out / "gen" / "kit_font_data.h"
     if not chars.exists():
         target.unlink(missing_ok=True)
@@ -85,16 +93,19 @@ def app_font(app, out):
 def app_assets(app, out):
     """the app's images (D-028): apps/<app>/assets/*.png -> build/<app>/gen/app_assets.h"""
     target = out / "gen" / "app_assets.h"
-    print(run(sys.executable, ROOT / "tools" / "gen_images.py", ROOT / "apps" / app / "assets", target).strip())
+    print(run(sys.executable, ROOT / "tools" / "gen_images.py", ROOT / "apps" / src_app(app) / "assets", target).strip())
     return out / "gen"
 
 
 def build_host(app, out, gen):
     cc = os.environ.get("CC", "cc")
-    srcs = [KIT / "src" / f for f in PORTABLE] + [KIT / "src" / "host.c", ROOT / "apps" / app / "app.c"]
+    srcs = [KIT / "src" / f for f in PORTABLE] + [KIT / "src" / "host.c"]
     exe = out / "app-host"
-    run(cc, "-O2", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-std=gnu11", f"-I{out / 'gen'}",
-        f"-I{KIT / 'include'}", f"-I{KIT / 'src'}", f"-I{gen}", f"-I{ENGINES / 'src'}", *srcs, "-o", exe)
+    flags = ["-O2", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-std=gnu11", f"-I{out / 'gen'}",
+             f"-I{KIT / 'include'}", f"-I{KIT / 'src'}", f"-I{gen}", f"-I{ENGINES / 'src'}"]
+    appo = out / "app-host-app.o"               # the variant's switches reach the app's code only (D-249)
+    run(cc, *flags, *variants.defines(app), "-c", ROOT / "apps" / src_app(app) / "app.c", "-o", appo)
+    run(cc, *flags, *srcs, appo, "-o", exe)
     print(f"host     {exe}")
 
 
@@ -120,10 +131,11 @@ def build_app(app, out, gen, tc, defines=()):
         o = obj / (s.replace(".S", ".o"))
         cc(tc, "-c", BSP / "chip" / s, "-o", o)
         objs.append(o)
-    for src in [KIT / "src" / "device.c"] + [KIT / "src" / f for f in PORTABLE] + [ROOT / "apps" / app / "app.c"]:
+    for src in [KIT / "src" / "device.c"] + [KIT / "src" / f for f in PORTABLE] + [ROOT / "apps" / src_app(app) / "app.c"]:
         o = obj / (src.stem + ".o")
         fl = APP_APP if src.name == "app.c" else APP_CFLAGS   # the app's own code for size (D-208)
-        cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *inc, "-c", src, "-o", o)
+        var = variants.defines(app) if src.name == "app.c" else []   # the variant's switches: the app's code only (D-249)
+        cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *var, *inc, "-c", src, "-o", o)
         objs.append(o)
     elf = out / f"{app}.elf"
     # --gc-sections (D-145, the owner 2026-12-04): kit functions an app never calls are left out, as in the loader;
@@ -217,8 +229,13 @@ def package(app, out, binp, ota):
     fwsc = out / f"{app}.fwsc"
     run(sys.executable, BSP / "tools" / "fm1pkg.py", binp, ota, fwsc, "--product", PRODUCT, "--sdk", sdk)
     print(f"package  {fwsc}  {fwsc.stat().st_size} B, identity {PRODUCT}")
-    if app == "companion":                      # the product, under its name (D-128): the same bytes the gates test
-        named = out / "Doinua.fwsc"
+    _, var = variants.resolve(app)
+    if src_app(app) == "companion" and var and not out.name.endswith("-testfault"):
+        # the product, under its name (D-128): the same bytes the gates test; one a variant (D-248, D-250)
+        rev = re.search(r'"(.+)"', (out / "gen" / "build_version.h").read_text()).group(1)
+        for old in out.glob("Doinua*.fwsc"):
+            old.unlink()
+        named = out / f"Doinua-{variants.model()['variants'][var]['name']}-{rev}.fwsc"
         named.write_bytes(fwsc.read_bytes())
         print(f"package  {named}  (the same file, the product's name)")
     return fwsc
@@ -231,8 +248,8 @@ def main():
     ap.add_argument("--test-fault", type=int, metavar="MS",
                     help="factory only: a firmware that faults MS ms after boot, into build/APP-testfault/ (never shipped)")
     a = ap.parse_args()
-    if not (ROOT / "apps" / a.app / "app.c").exists():
-        raise SystemExit(f"build: no apps/{a.app}/app.c")
+    if not (ROOT / "apps" / src_app(a.app) / "app.c").exists():
+        raise SystemExit(f"build: no apps/{a.app}/app.c (nor a variant of an app, variants/features.json)")
     if not (BSP / "chip").exists():
         raise SystemExit("build: third_party/felucca-bsp is empty (git submodule update --init)")
     out = ROOT / "build" / (a.app + ("-testfault" if a.test_fault else ""))
@@ -241,7 +258,7 @@ def main():
     generate(gen)
     app_font(a.app, out)
     app_assets(a.app, out)
-    if a.app == "companion":
+    if src_app(a.app) == "companion":
         revision = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=ROOT,
                                   capture_output=True, text=True).stdout.strip()
         if not re.fullmatch(r"[0-9a-f]{8,40}", revision):

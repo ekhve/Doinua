@@ -61,7 +61,9 @@ jobs:
           for p in sorted(Path("factory/scenarios").glob("*.json")):
               sc = json.loads(p.read_text())
               ats = [c["at"] for c in sc.get("checks", []) if c["type"] == "screen"]
-              ats += [c["at"] for c in sc.get("reboot", {}).get("checks", []) if c["type"] == "screen"]
+              rbs = sc.get("reboot", [])
+              for rb in rbs if isinstance(rbs, list) else [rbs]:
+                  ats += [c["at"] for c in rb.get("checks", []) if c["type"] == "screen"]
               if not ats:
                   continue
               if want == ["new"]:

@@ -1,0 +1,22 @@
+{
+  "scenario": "Studio offers Producer only; Learn offers the three modes",
+  "name": "companion (Studio): HOME held opens the picker: Producer alone; SELECT turned has nowhere to go; HOME, HOME stays in Producer",
+  "app": "companion",
+  "ms": 3200,
+  "keys": "1000:HOME,1700:HOME^,1800:e0:+1,1900:e0:+1,2400:HOME,2450:HOME^,2600:HOME,2650:HOME^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600
+    },
+    {
+      "type": "same_screen",
+      "a": 1600,
+      "b": 2200
+    },
+    {
+      "type": "screen",
+      "at": 3100
+    }
+  ]
+}

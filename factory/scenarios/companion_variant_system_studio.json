@@ -1,0 +1,20 @@
+{
+  "scenario": "SYSTEM names the variant",
+  "name": "companion (Studio): GLO > SYSTEM shows the build: \"Studio\" and the version",
+  "app": "companion",
+  "ms": 1700,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:SCL,1050:SCL^,1065:SCL,1080:SCL^,1100:SCL,1150:SCL^,1200:SCL,1250:SCL^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600,
+      "volatile_rect": [
+        172,
+        141,
+        66,
+        16
+      ],
+      "_volatile": "the version digits (they change with each commit); the variant name is checked"
+    }
+  ]
+}

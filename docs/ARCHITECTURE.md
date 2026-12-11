@@ -245,6 +245,13 @@ flowchart LR
 `tools/build.py` stops on: an image over the app area, RAM or pool over their regions, a loader whose hash differs
 from `factory/loader.sha256`, SDK files that are not the tested ones.
 
+**Variants (D-248, D-250).** `variants/features.json` is the variability model: the companion's features (Producer,
+the sampler, Sound Edit and Vibe in every variant; Guided, Game and EXPLAIN switched) and its two variants, Studio
+(`build/companion/`, the reference) and Learn (`build/companion-learn/`). `tools/variants.py` turns a build name into
+`FM1_FEAT_<SWITCH>=0/1` and `FM1_VARIANT_NAME` for the app's code only; fm1kit is compiled the same for both. A
+switched feature is left out at its boundary (its `#include` in `app.c`, its row in the mode picker, its card), never
+inside shared code. Both variants use the same flash layout, sample area and save format.
+
 ## 6. The factory
 
 ```mermaid

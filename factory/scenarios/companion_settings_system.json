@@ -15,7 +15,14 @@
     },
     {
       "type": "screen",
-      "at": 2400
+      "at": 2400,
+      "volatile_rect": [
+        172,
+        141,
+        66,
+        16
+      ],
+      "_volatile": "the version digits on SYSTEM's Build row (R-657): they change with each commit; the variant name is checked"
     },
     {
       "type": "screen",
