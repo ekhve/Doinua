@@ -1449,6 +1449,7 @@ void app_event(const kit_event_t *e)
 #define TL_X0 8
 #define TL_X1 232
 static int tl_px = -1;                          /* where the playhead was drawn */
+static int tl_shown;                            /* the page on screen has the loop's line (#179) */
 
 /* text centred on (x, cy) */
 static int ctext(int x, int cy, const char *s, int font, kit_color_t c)
@@ -1466,6 +1467,7 @@ static void key_name(char *d)       /* "C maj", "A min" */
 static void draw_timeline(void)
 {
     int i, len = song.bars * KIT_TICKS_PER_BAR, w = TL_X1 - TL_X0;
+    tl_shown = 1;
     kit_rect(0, TL_Y - 4, KIT_W, 9, BG);
     kit_rect(TL_X0, TL_Y, w, 1, LINE);
     for (i = 0; i < song.count[track]; i++) {
@@ -2725,7 +2727,7 @@ static void app_frame_page(uint32_t now_ms)
         if (px != tl_px) { tl_px = px; dirty = 1; }
     }
     if (!dirty && !help && mix_open && !asleep && !vb_on && mode == MODE_PRODUCER) mix_frame(now_ms);   /* the meters (R-478) */
-    if (!dirty && !help && !song_page && !mix_open && !asleep && !vb_on && !sound_fx_open() && !sound_edit_open() && kit_seq_playing() && !(sq_view >= 0 && mode == MODE_PRODUCER)
+    if (!dirty && tl_shown && !help && !song_page && !mix_open && !asleep && !vb_on && !sound_fx_open() && !sound_edit_open() && kit_seq_playing() && !(sq_view >= 0 && mode == MODE_PRODUCER)
         && !(mode == MODE_PRODUCER && !pd && (is_play() || is_ideas() || is_auto()))) {   /* only the playhead moved: redraw the loop's line (the chords' pages have none, as the lab, D-084) */
         int px = TL_X0 + kit_seq_tick() * (TL_X1 - TL_X0) / (song.bars * KIT_TICKS_PER_BAR);
         if (px != tl_px) draw_timeline();
@@ -2733,6 +2735,7 @@ static void app_frame_page(uint32_t now_ms)
     if (!dirty)
         return;
     dirty = 0;
+    tl_shown = 0;                               /* until the page drawn now draws the line (top()) */
     if (is_bass()) bass_levels();
     if (is_melody()) mel_levels();
     if (!startup_visible && !vb_on) {           /* under Vibe the page is not drawn, its lights are (ST-107) */

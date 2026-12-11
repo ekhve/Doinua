@@ -1679,6 +1679,12 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then PAD FX shows PUNCH off
     And the CPU gate stays under 80 % with eight keys sending to the four effects
 
+  @ST-97 @auto
+  Scenario: The kit's FX page keeps its page bar while the song plays
+    Given the drums' FX COLOR page with the song playing
+    When LOFI and DRIVE turn up
+    Then the page bar shows COLOR lit, with no song line drawn over it (#179)
+
   @ST-98 @UC-21 @D-130 @manual @approved:owner
   Scenario: The FM-1 is a USB audio device both ways
     Given the FM-1 connected to a phone by USB
