@@ -7,12 +7,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ## In progress
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
-- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160), Juno 109.1 to 105.7 M of 110.8 M); FMini next. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): Juno's voices split over the two, 109.1 to 74.9 M; supply rails raised as M-VAVE's firmware does; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says "Cores: one".
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160), merged 2026-12-11: Juno 109.1 to 105.8 M of 110.8 M); FMini SPACE DRONE (108.5 M) next. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): Juno's voices split over the two, 109.1 to 74.9 M; supply rails raised as M-VAVE's firmware does; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says "Cores: one".
 - **Benefit:** Room for more voices, engines and effects without clicks.
 - **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores waits for Studio's flash room ([#158](https://github.com/ekhve/Doinua/issues/158)), then needs your safety review, the SYSTEM screen and a test on your FM-1.
 - **Who:** Claude
 
-### [#158](https://github.com/ekhve/Doinua/issues/158) Studio and Learn variants
+### [#162](https://github.com/ekhve/Doinua/issues/162) Studio and Learn variants
 - **Description:** Two firmwares from one variability model (D-248, feature-based, ISO/IEC 26580): **Studio** for adults (all engines, sampler, Sound Edit, both cores; no games or lessons) and **Learn** for kids and new people (games, lessons, guided play, the Prophet engine for pads and simple engines; the sampler and Sound Edit while they fit). No full build. Same flash layout and saved data in both; each variant splits the same sample area its own way.
 - **Benefit:** About 70 to 90 KB of room in Studio for engines and both cores; room for more games in Learn.
 - **Acceptance:** Both variants build from the model, pass their gates as `docs/VERIFICATION.md` says, and switching between them keeps songs, kits and samples.
@@ -25,6 +25,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude
 
 ## In review (you)
+
+### [#162](https://github.com/ekhve/Doinua/issues/162) Approve the Studio and Learn story
+- **Description:** Requirements R-652..R-658 and four scenarios: Studio's mode picker offers Producer only and Learn's all three; switching keeps songs, kits, samples and the lesson place; a sound the build lacks plays as Basic and says so; SYSTEM names the variant.
+- **Benefit:** The work can start as you want it.
+- **Acceptance:** Your approval, or changes.
+- **Who:** Owner
 
 ### [#159](https://github.com/ekhve/Doinua/pull/159) How we verify, with two variants
 - **Description:** `docs/VERIFICATION.md` (D-249): music parts tested once, in Studio; games and lessons in Learn when they change; the cheap per-variant checks (build, flash, safety and update, a smoke set) always for both; a change runs what its files can break; everything for both before a release.
