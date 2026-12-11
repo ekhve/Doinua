@@ -177,9 +177,9 @@ int kit_track_obv_voice(int t, const kit_obv_voice_t *voice)
 }
 
 /* API 68 (D-255): the controls the OberVave's own pages set (fm1kit.h), each with its range; -1 for any other number */
-_Static_assert(KIT_OBV_O1_WAVE == P_O1_WAVE && KIT_OBV_NOISE == P_NOISE && KIT_OBV_O2_SEMI == P_O2_SEMI &&
-               KIT_OBV_O2_FINE == P_O2_FINE && KIT_OBV_DRIVE == P_DRIVE && KIT_OBV_VINTAGE == P_VINTAGE &&
-               KIT_OBV_SPREAD == P_SPREAD && KIT_OBV_BEND == P_BEND, "fm1kit.h's OberVave numbers are the engine's");
+_Static_assert((int)KIT_OBV_O1_WAVE == (int)P_O1_WAVE && (int)KIT_OBV_NOISE == (int)P_NOISE && (int)KIT_OBV_O2_SEMI == (int)P_O2_SEMI &&
+               (int)KIT_OBV_O2_FINE == (int)P_O2_FINE && (int)KIT_OBV_DRIVE == (int)P_DRIVE && (int)KIT_OBV_VINTAGE == (int)P_VINTAGE &&
+               (int)KIT_OBV_SPREAD == (int)P_SPREAD && (int)KIT_OBV_BEND == (int)P_BEND, "fm1kit.h's OberVave numbers are the engine's");
 static int obv_param_max(int param)
 {
     switch (param) {
