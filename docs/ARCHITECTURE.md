@@ -250,7 +250,8 @@ the sampler, Sound Edit and Vibe in every variant; Guided, Game and EXPLAIN swit
 (`build/companion/`, the reference) and Learn (`build/companion-learn/`). `tools/variants.py` turns a build name into
 `FM1_FEAT_<SWITCH>=0/1` and `FM1_VARIANT_NAME` for the app's code only; fm1kit is compiled the same for both. A
 switched feature is left out at its boundary (its `#include` in `app.c`, its row in the mode picker, its card), never
-inside shared code. Both variants use the same flash layout, sample area and save format.
+inside shared code. Both variants use the same flash layout, sample area and save format. `docs/VARIANTS.md` (generated from the model) lists each feature with its variation point, the
+variants it is in, its files, scenarios and requirements, and the engines each variant leaves out.
 
 ## 6. The factory
 
