@@ -142,6 +142,8 @@ static const char *jn_name(int p)               /* as juno.c names it: the bank'
 int kit_track_obv_voice_of(int t, kit_obv_voice_t *voice) { (void)t; (void)voice; return 0; }   /* obervave.c's, */
 int kit_track_obv_voice(int t, const kit_obv_voice_t *voice) { (void)t; (void)voice; return 0; }   /* when it is */
 int kit_obv_glide_ms(int dial) { (void)dial; return 0; }                                         /* left out */
+int kit_track_obv_param_of(int t, int param) { (void)t; (void)param; return -1; }
+int kit_track_obv_param(int t, int param, int value) { (void)t; (void)param; (void)value; return 0; }
 #define kit__obv_preset_arp(p, a) ((void)(p), (void)(a), 0)
 #define kit__obv_select(t, p) ((void)(t), (void)(p))
 #endif

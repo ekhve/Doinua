@@ -3,7 +3,7 @@
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_TRACK_FX_BYTES = 7 };
 typedef struct {
-    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc;
+    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
 
@@ -70,6 +70,34 @@ static void preset_juno_restore(int t, const uint8_t *p)
     for (i = 0; i < sizeof preset_juno_switches; ++i) kit_track_juno_param(t, preset_juno_switches[i], (p[0] >> i) & 1);
     for (i = 0; i < sizeof preset_juno_levels; ++i) kit_track_juno_param(t, preset_juno_levels[i], p[1 + i]);
     kit_track_bend_range(t, p[6]);
+}
+
+/* OberVave's own pages (D-255), 14 bytes (a record holds 40): the two waves and SYNC in one byte (bits 0-1, 2-3, 4),
+ * then the other controls of OSC 1, OSC 2, SYNC and ANALOG in page order */
+enum { PRESET_OBV_PANEL = 14 };
+static const uint8_t preset_obv_rest[] = { KIT_OBV_O1_PW, KIT_OBV_O1_LEVEL, KIT_OBV_NOISE, KIT_OBV_O2_PW, KIT_OBV_O2_LEVEL,
+    KIT_OBV_O2_SEMI, KIT_OBV_XMOD, KIT_OBV_ENV_O2, KIT_OBV_O2_FINE, KIT_OBV_BEND, KIT_OBV_VINTAGE, KIT_OBV_SPREAD, KIT_OBV_DRIVE };
+static int preset_obv_valid(const uint8_t *p)
+{
+    return p && p[0] < 32 && preset_patch_range(p + 1, 13, 127) && p[6] <= 48 && p[10] >= 1 && p[10] <= 12;
+}
+static uint8_t *preset_obv_write(int t, uint8_t *p)
+{
+    unsigned i;
+    int bend = kit_track_obv_param_of(t, KIT_OBV_BEND);
+    *p++ = (uint8_t)(kit_track_obv_param_of(t, KIT_OBV_O1_WAVE) | kit_track_obv_param_of(t, KIT_OBV_O2_WAVE) << 2 |
+                     kit_track_obv_param_of(t, KIT_OBV_SYNC) << 4);
+    for (i = 0; i < sizeof preset_obv_rest; ++i)
+        *p++ = (uint8_t)(preset_obv_rest[i] == KIT_OBV_BEND ? (bend < 1 ? 1 : bend > 12 ? 12 : bend) : kit_track_obv_param_of(t, preset_obv_rest[i]));
+    return p;
+}
+static void preset_obv_restore(int t, const uint8_t *p)
+{
+    unsigned i;
+    kit_track_obv_param(t, KIT_OBV_O1_WAVE, p[0] & 3);
+    kit_track_obv_param(t, KIT_OBV_O2_WAVE, p[0] >> 2 & 3);
+    kit_track_obv_param(t, KIT_OBV_SYNC, p[0] >> 4 & 1);
+    for (i = 0; i < sizeof preset_obv_rest; ++i) kit_track_obv_param(t, preset_obv_rest[i], p[1 + i]);
 }
 
 static int preset_native_tail(int engine)
@@ -152,6 +180,10 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         view->obv_voice = preset_patch_take(&p, end, 4);
         const uint8_t *v = view->obv_voice;
         if (!preset_patch_range(v, 4, 127) || v[0] > KIT_OBV_MONO || v[2] < 1 || v[2] > 6) return 0;
+        if (p != end) {                         /* (records before D-255 end here) */
+            view->obv_panel = preset_patch_take(&p, end, PRESET_OBV_PANEL);
+            if (!preset_obv_valid(view->obv_panel)) return 0;
+        }
     }
     if (kit_native_page(engine, 0) && p != end) {
         view->native = preset_patch_take(&p, end, 8);
@@ -227,6 +259,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         kit_obv_voice_t voice;
         if (!kit_track_obv_voice_of(t, &voice)) return 0;
         *p++ = voice.mode; *p++ = voice.glide; *p++ = voice.unison; *p++ = voice.detune;
+        p = preset_obv_write(t, p);
     }
     if (kit_native_page(engine, 0)) {
         for (i = 0; i < 8; ++i) {
@@ -272,6 +305,7 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
             kit_track_bs2_osc(t, i, &osc);
         }
     if ((p = view.obv_voice)) kit_track_obv_voice(t, &(kit_obv_voice_t){p[0], p[1], p[2], p[3]});
+    if ((p = view.obv_panel)) preset_obv_restore(t, p);
     if ((p = view.lfo)) kit_track_lfo(t, &(kit_sound_lfo_t){p[0], p[1], p[2], p[3]});
     if ((p = view.mod)) {
         sed_mod[t] = (sed_mod_t){{p[0], p[1]}, {(int)p[2] - 127, (int)p[3] - 127}};

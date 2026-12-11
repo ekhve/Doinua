@@ -1563,6 +1563,27 @@ Feature: FMini factory arpeggios (ST-77)
     Then it sounds C3
     And EDIT shows RANGE 16', CHORUS I+II and BEND 5 st
 
+  @D-255 @ST-46 @auto
+  Scenario: OberVave EDIT OSC 1, OSC 2, SYNC and ANALOG set its oscillators, sync and bend
+    Given Init OberVave on the melody track
+    When I press EDIT
+    Then EDIT shows OSC 1, the first of OSC 1, OSC 2, SYNC, FILTER, F.ENV, A.ENV, VOICE and ANALOG
+    When OSC 2 sets WAVE SAW, a louder LEVEL and SEMI +12, OSC 1's WAVE OFF, and I play C4
+    Then it sounds C5
+    When SYNC sets SYNC ON with ENV>OSC2 and I play C4
+    Then it sounds
+    When ANALOG sets BEND to 5 st, C4 is held and a full bend up comes on MIDI channel 3
+    Then it sounds F5
+    When the bend goes back
+    Then it sounds C5
+
+  @D-255 @ST-46 @auto
+  Scenario: An OberVave saved in USER keeps its OSC, SYNC and ANALOG settings
+    Given Init OberVave with OSC 1 off, OSC 2 SAW at SEMI +12 and BEND 5 st saved in USER
+    When the FM-1 starts again and the USER sound plays C4
+    Then it sounds C5
+    And EDIT shows OSC 1 off and OSC 2 SAW at SEMI +12
+
   @D-117 @ST-46 @auto
   Scenario: Juno EDIT FILTER shares the active cutoff
     Given a Juno-106 sound on the selected track

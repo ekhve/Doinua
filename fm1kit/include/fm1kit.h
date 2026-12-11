@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 67
+#define FM1KIT_API 68
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -264,6 +264,15 @@ typedef struct { uint8_t mode, glide, unison, detune; } kit_obv_voice_t;
 int kit_track_obv_voice_of(int track, kit_obv_voice_t *voice);
 int kit_track_obv_voice(int track, const kit_obv_voice_t *voice);
 int kit_obv_glide_ms(int dial);
+/* API 68 (D-255): an OberVave sound's own controls, by its parameter numbers: the waves 0..3 (0 off, 1 SAW, 2 PULSE,
+ * 3 both), SYNC 0..1, SEMI 0..48 (24 = the same pitch as OSC 1), BEND 0..24 semitones, the rest 0..127 (ENV_O2 and
+ * FINE: 64 is none). -1 / 0 when the track is not playing an OberVave sound or the number is not one of these. */
+enum { KIT_OBV_O1_WAVE = 0, KIT_OBV_O1_PW = 1, KIT_OBV_O1_LEVEL = 2, KIT_OBV_NOISE = 3, KIT_OBV_O2_WAVE = 4,
+       KIT_OBV_O2_PW = 5, KIT_OBV_O2_LEVEL = 6, KIT_OBV_O2_SEMI = 7, KIT_OBV_SYNC = 8, KIT_OBV_XMOD = 9,
+       KIT_OBV_ENV_O2 = 10, KIT_OBV_O2_FINE = 11, KIT_OBV_DRIVE = 17, KIT_OBV_VINTAGE = 42, KIT_OBV_SPREAD = 43,
+       KIT_OBV_BEND = 44 };
+int kit_track_obv_param_of(int track, int param);
+int kit_track_obv_param(int track, int param, int value);
 /* The native two-page controls on the six Felucca engines, in engine units. */
 enum { KIT_NATIVE_INT, KIT_NATIVE_PERCENT, KIT_NATIVE_CUTOFF, KIT_NATIVE_ENUM };
 typedef struct {

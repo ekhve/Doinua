@@ -130,10 +130,14 @@ const MODES = ["POLY", "MONO", "MONO LEGATO"], SLIDES = ["ALWAYS", "LEGATO"], LT
 const JHPF = ["BASS +", "FLAT", "LOW CUT", "MORE CUT"], JMODES = ["MONO", "POLY I", "POLY II"];
 const MTGT = ["VIBRATO", "CUTOFF", "RESO", "LFO RATE", "DRIVE", "DELAY", "REVERB"];
 // OberVave (#141 phase 1): its knobs are 0..127 on the FM-1; here 0..1, shown as the FM-1 shows them
-const OWAVES = ["OFF", "SAW", "PULSE", "SAW+PULSE"], OMODES = ["POLY", "DUAL", "UNISON", "MONO"];
-const osemiOf = (v) => Math.round(v * 48) - 24, ofineOf = (v) => Math.round((v * 2 - 1) * 50), ouniOf = (v) => 1 + Math.round(v * 5);
-const obendOf = (v) => 1 + Math.round(v * 11), owave = (v) => Math.min(3, Math.floor(v * 4)), pwOf = (v) => 0.02 + v * 0.96;
-const pwPct = (v) => Math.round(pwOf(v) * 100) + "%", offPct = (v) => v < 0.02 ? "OFF" : Math.round(v * 100) + "%";
+const OWAVES = ["OFF", "SAW", "PULSE", "SAW+PLS"], OMODES = ["POLY", "DUAL", "UNISON", "MONO"];
+// the values as the engine has them: k = 0..127; PW the pulse's duty ((2k + 1) / 256), FINE (k - 64) x 25/32 cents,
+// ENV>OSC2 centred on 64 (up to 24 semitones each way); the integer maths is the FM-1's
+const k127 = (v) => Math.round(v * 127);
+const osemiOf = (v) => Math.round(v * 48) - 24, ofineOf = (v) => Math.trunc((k127(v) - 64) * 25 / 32), ouniOf = (v) => 1 + Math.round(v * 5);
+const obendOf = (v) => 1 + Math.round(v * 11), owave = (v) => Math.min(3, Math.floor(v * 4)), pwOf = (v) => (k127(v) * 2 + 1) / 256;
+const cpct = (v) => { const k = k127(v) - 64; return Math.trunc(k * 100 / (k < 0 ? 64 : 63)); }, oenvSemi = (v) => cpct(v) * 24 / 100;
+const pwPct = (v) => Math.trunc((k127(v) * 200 + 100 + 128) / 256) + "%", offPct = (v) => k127(v) === 0 ? "OFF" : Math.round(v * 100) + "%";
 const pick = (arr, v) => arr[Math.min(arr.length - 1, Math.floor(v * arr.length))];
 const t5 = (v) => 0.001 * Math.pow(5000, v);
 const fmtT = (s) => s < 1 ? Math.round(s * 1000) + " ms" : s.toFixed(2) + " s";
@@ -162,9 +166,10 @@ const P = {
   ow1: { n: "WAVE", f: (v) => pick(OWAVES, v) }, opw1: { n: "PW", f: pwPct }, ol1: { n: "LEVEL", f: offPct }, onz: { n: "NOISE", f: offPct },
   ow2: { n: "WAVE", f: (v) => pick(OWAVES, v) }, opw2: { n: "PW", f: pwPct }, ol2: { n: "LEVEL", f: offPct },
   osemi: { n: "SEMI", f: (v) => { const x = osemiOf(v); return (x > 0 ? "+" : "") + x + " st"; } },
-  osync: { n: "SYNC", f: (v) => pick(["OFF", "ON"], v) }, oxmod: { n: "XMOD", f: offPct }, oenv2: { n: "ENV>OSC2", f: bip },
+  osync: { n: "SYNC", f: (v) => pick(["OFF", "ON"], v) }, oxmod: { n: "XMOD", f: offPct }, oenv2: { n: "ENV>OSC2", f: (v) => { const x = cpct(v); return (x > 0 ? "+" : "") + x + "%"; } },
   ofine: { n: "FINE", f: (v) => { const x = ofineOf(v); return (x > 0 ? "+" : "") + x + " ct"; } },
-  omode: { n: "MODE", f: (v) => pick(OMODES, v) }, ouni: { n: "UNISON", f: (v) => ouniOf(v) + " voices" }, odet: { n: "DETUNE", f: pct },
+  omode: { n: "MODE", f: (v) => pick(OMODES, v) }, ouni: { n: "UNISON", f: (v) => String(ouniOf(v)), hide: () => pick(OMODES, S.omode) !== "UNISON" },
+  odet: { n: "DETUNE", f: pct, hide: () => pick(OMODES, S.omode) !== "UNISON" && pick(OMODES, S.omode) !== "DUAL" },
   obend: { n: "BEND", f: (v) => obendOf(v) + " st" }, ovint: { n: "VINTAGE", f: offPct }, ospread: { n: "SPREAD", f: pct }, odrive: { n: "DRIVE", f: offPct },
   drive: { n: "DRIVE", f: pct }, crush: { n: "CRUSH", f: (v) => v < 0.02 ? "OFF" : (16 - Math.round(v * 13)) + " bit" }, tone: { n: "TONE", f: pct }, dmix: { n: "MIX", f: pct },
 };
@@ -376,7 +381,7 @@ function obvWave(w, pw, ratio) {                // ratio 0: free running; else s
   const ks = Object.keys(obvCache); if (ks.length > 300) delete obvCache[ks[0]];
   return (obvCache[key] = ac.createPeriodicWave(re, im, { disableNormalization: true }));
 }
-const obvRatio = (v) => Math.pow(2, (osemiOf(S.osemi) + ofineOf(S.ofine) / 100 + (v && v.env ? (S.oenv2 * 2 - 1) * 24 * envNow(v, "f", ac.currentTime) : 0)) / 12);
+const obvRatio = (v) => Math.pow(2, (osemiOf(S.osemi) + ofineOf(S.ofine) / 100 + (v && v.env ? oenvSemi(S.oenv2) * envNow(v, "f", ac.currentTime) : 0)) / 12);
 function obvLevels(v) {
   const t = ac.currentTime, ramp = (prm, x) => prm.setTargetAtTime(x, t, 0.02), n = v.uni.length, k = 1 / Math.sqrt(n);
   const w1 = owave(S.ow1), w2 = owave(S.ow2), sync = S.osync >= 0.5;
@@ -433,7 +438,7 @@ function envOn(v) {
   v.a.gain.cancelScheduledValues(t); v.a.gain.setValueAtTime(v.a.gain.value, t); v.a.gain.linearRampToValueAtTime(1, t + A); v.a.gain.setTargetAtTime(S.as, t + A, D / 3);
   const amt = (S.famt * 2 - 1) * 4800;
   v.f.detune.cancelScheduledValues(t); v.f.detune.setValueAtTime(v.f.detune.value, t); v.f.detune.linearRampToValueAtTime(amt, t + FA); v.f.detune.setTargetAtTime(amt * F.fs, t + FA, FD / 3);
-  if (v.e2) { const o = v.e2.offset, a2 = (S.oenv2 * 2 - 1) * 2400; o.cancelScheduledValues(t); o.setValueAtTime(o.value, t); o.linearRampToValueAtTime(a2, t + FA); o.setTargetAtTime(a2 * F.fs, t + FA, FD / 3); }
+  if (v.e2) { const o = v.e2.offset, a2 = oenvSemi(S.oenv2) * 100; o.cancelScheduledValues(t); o.setValueAtTime(o.value, t); o.linearRampToValueAtTime(a2, t + FA); o.setTargetAtTime(a2 * F.fs, t + FA, FD / 3); }
   applyGlobal();
 }
 function envNow(v, which, t) {
@@ -618,11 +623,11 @@ function obvLine(x, y, w, h, fn, col, lw, alpha) {
   g.beginPath(); for (let i = 0; i <= 200; i++) { const px = x + 4 + (w - 8) * i / 200, py = y + h / 2 - fn(i / 200, i) * (h / 2 - 6); i ? g.lineTo(px, py) : g.moveTo(px, py); }
   g.strokeStyle = col; g.lineWidth = lw; g.globalAlpha = alpha == null ? 1 : alpha; g.stroke(); g.globalAlpha = 1;
 }
-const lvlScale = (l) => l < 0.02 ? 0 : 0.25 + 0.75 * l;
+const lvlScale = (l) => k127(l) === 0 ? 0 : 0.25 + 0.75 * k127(l) / 127;
 // OSC 1: two cycles of its wave at its PW, as tall as its LEVEL, with its NOISE on it
 function drawObvOsc1(x, y, w, h, col) {
   graphBox(x, y, w, h);
-  const w1 = owave(S.ow1), a = w1 ? lvlScale(S.ol1) : 0, nz = S.onz < 0.02 ? 0 : S.onz;
+  const w1 = owave(S.ow1), a = w1 ? lvlScale(S.ol1) : 0, nz = k127(S.onz) / 127;
   obvLine(x, y, w, h, (u, i) => Math.max(-1, Math.min(1, obvShape(w1, pwOf(S.opw1), u * 2) * a + pnoise(i) * nz * 0.5)), col, 2);
 }
 // OSC 2: the first, faint, and the second at its SEMI over the same time
@@ -636,7 +641,7 @@ function drawObvOsc2(x, y, w, h, col) {
 // ENV>OSC2 from the left (the note's start) to the right; XMOD bends its speed by the first
 function drawObvSync(x, y, w, h, col) {
   graphBox(x, y, w, h);
-  const w1 = owave(S.ow1) || 1, w2 = owave(S.ow2) || 1, sync = S.osync >= 0.5, env = (S.oenv2 * 2 - 1) * 24, xm = S.oxmod * S.oxmod * 1.5, cyc = 3;
+  const w1 = owave(S.ow1) || 1, w2 = owave(S.ow2) || 1, sync = S.osync >= 0.5, env = oenvSemi(S.oenv2), xm = S.oxmod * S.oxmod * 1.5, cyc = 3;
   if (sync) { g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); for (let c = 1; c < cyc; c++) { const px = x + 4 + (w - 8) * c / cyc + .5; g.moveTo(px, y + 4); g.lineTo(px, y + h - 4); } g.stroke(); }
   let ph2 = 0, last = 0;
   obvLine(x, y, w, h, (u) => {
@@ -656,7 +661,7 @@ function drawObvAnalog(x, y, w, h, col) {
   const lineAt = (k, bend, c, lw, alpha) => {
     const d = n > 1 ? (2 * k / (n - 1) - 1) : 0, off = d * (2 + S.odet * 10) * (0.4 + S.ospread);
     g.beginPath(); for (let i = 0; i <= 120; i++) { const u = i / 120, px = x + 4 + (w - 8) * u;
-      const wob = Math.sin(u * 9 + k * 2.1) * S.ovint * 4 + Math.sin(u * 23 + k) * S.ovint * 1.5;
+      const wob = (sine100(tr(i * 143 / 120) + k * 33) * 4 + sine100(tr(i * 366 / 120) + k * 16) * 3 / 2) * k127(S.ovint) / 127 / 100;
       const b = u < 0.6 ? 0 : Math.min(1, (u - 0.6) / 0.25) * bend * rng / 12 * span;
       const py = mid - off - wob - b; i ? g.lineTo(px, py) : g.moveTo(px, py); }
     g.strokeStyle = c; g.lineWidth = lw; g.globalAlpha = alpha; g.stroke(); g.globalAlpha = 1; };
@@ -750,6 +755,7 @@ function drawDirt(x, y, w, h, col) {
 }
 function knobRow(keys, shared) {
   keys.forEach((k, i) => {
+    if (P[k].hide && P[k].hide()) return;      // a knob that does nothing in this mode is not drawn (the FM-1: OberVave's UNISON, DETUNE)
     const cx = 30 + i * 60, cy = 196, v = S[k];
     const start = 0.75 * Math.PI, end = start + 1.5 * Math.PI, an = start + (end - start) * v;
     g.fillStyle = "#1f2736"; g.beginPath(); g.arc(cx, cy, 15, 0, 2 * Math.PI); g.fill();

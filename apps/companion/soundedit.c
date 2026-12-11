@@ -3,7 +3,9 @@
 #include "presetenv.c"
 #include "presetosc.c"
 
-enum { SED_NATIVE1, SED_NATIVE2, SED_OSC, SED_JUNO_DCO, SED_JUNO_SUB, SED_FILTER, SED_FENV, SED_AENV, SED_VOICE, SED_LFO, SED_MOD, SED_BS2_LEVELS, SED_BS2_OSC1, SED_BS2_OSC2, SED_NPAGES };
+/* the pages in the order they come (D-255: OberVave's OSC 1, OSC 2, SYNC before FILTER, ANALOG after VOICE, as the lab) */
+enum { SED_NATIVE1, SED_NATIVE2, SED_OSC, SED_JUNO_DCO, SED_JUNO_SUB, SED_OBV_OSC1, SED_OBV_OSC2, SED_OBV_SYNC, SED_FILTER,
+       SED_FENV, SED_AENV, SED_VOICE, SED_OBV_ANALOG, SED_LFO, SED_MOD, SED_BS2_LEVELS, SED_BS2_OSC1, SED_BS2_OSC2, SED_NPAGES };
 enum { SED_VIBRATO, SED_CUTOFF, SED_RESO, SED_RATE, SED_DRIVE, SED_DELAY, SED_REVERB, SED_NMOD };
 typedef struct { uint8_t target[2]; int8_t amount[2]; } sed_mod_t;
 static const sed_mod_t sed_mod_default = {{SED_VIBRATO, SED_CUTOFF}, {127, 0}};
@@ -37,10 +39,12 @@ static int sed_voice_supported(void)
 static unsigned sed_pages(void)
 {
     switch (kit_track_engine(track)) {
-    case KIT_ENGINE_FMINI: return ((1u << (SED_MOD + 1)) - 1u) & ~(3u | (1u << SED_JUNO_DCO) | (1u << SED_JUNO_SUB));
+    case KIT_ENGINE_FMINI: return (1u << SED_OSC) | (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE) |
+                                  (1u << SED_LFO) | (1u << SED_MOD);
     case KIT_ENGINE_JUNO: return (1u << SED_JUNO_DCO) | (1u << SED_JUNO_SUB) | (1u << SED_FILTER) | (1u << SED_AENV) |
                                  (1u << SED_VOICE);
-    case KIT_ENGINE_OBERVAVE: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE);
+    case KIT_ENGINE_OBERVAVE: return (1u << SED_OBV_OSC1) | (1u << SED_OBV_OSC2) | (1u << SED_OBV_SYNC) | (1u << SED_FILTER) |
+                                     (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE) | (1u << SED_OBV_ANALOG);
     case KIT_ENGINE_CF_VA: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE);
     case KIT_ENGINE_BS2: return (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) |
                                (1u << SED_VOICE) | (1u << SED_BS2_LEVELS) |
@@ -264,6 +268,45 @@ static void sed_adjust_juno(int knob, int delta)
     }
 }
 
+/* OberVave's own pages (D-255), as the lab's OBV_EDIT: four of its controls a page (fm1kit.h API 68) */
+static const uint8_t sed_obv_param[4][4] = {
+    { KIT_OBV_O1_WAVE, KIT_OBV_O1_PW, KIT_OBV_O1_LEVEL, KIT_OBV_NOISE },
+    { KIT_OBV_O2_WAVE, KIT_OBV_O2_PW, KIT_OBV_O2_LEVEL, KIT_OBV_O2_SEMI },
+    { KIT_OBV_SYNC, KIT_OBV_XMOD, KIT_OBV_ENV_O2, KIT_OBV_O2_FINE },
+    { KIT_OBV_BEND, KIT_OBV_VINTAGE, KIT_OBV_SPREAD, KIT_OBV_DRIVE } };
+static const char *const sed_obv_labels[] = { "WAVE", "PW", "LEVEL", "NOISE", "WAVE", "PW", "LEVEL", "SEMI",
+                                              "SYNC", "XMOD", "ENV>OSC2", "FINE", "BEND", "VINTAGE", "SPREAD", "DRIVE" };
+static const char *const sed_obv_waves[] = { "OFF", "SAW", "PULSE", "SAW+PLS" };   /* ("SAW+PULSE" is wider than a knob) */
+static int sed_obv_row(void) { return sed_page == SED_OBV_ANALOG ? 3 : sed_page - SED_OBV_OSC1; }
+static int sed_obv(int param) { return kit_track_obv_param_of(track, param); }
+static int sed_obv_max(int param, int *lo)     /* the knob's range: BEND 1..12 st, as the other engines' */
+{
+    *lo = param == KIT_OBV_BEND;
+    return param == KIT_OBV_O1_WAVE || param == KIT_OBV_O2_WAVE ? 3 : param == KIT_OBV_SYNC ? 1 :
+           param == KIT_OBV_O2_SEMI ? 48 : param == KIT_OBV_BEND ? 12 : 127;
+}
+
+static void sed_adjust_obv(int knob, int delta)
+{
+    int param = sed_obv_param[sed_obv_row()][knob], lo, hi = sed_obv_max(param, &lo), v = sed_obv(param);
+    if (v < 0) return;
+    clampi(&v, hi == 127 ? delta * 4 : delta, lo, hi);
+    kit_track_obv_param(track, param, v);
+}
+
+static void sed_obv_text(char *value, int param, int v)   /* as the lab's: the PW's duty, FINE in cents, ENV>OSC2 around 64 */
+{
+    if (param == KIT_OBV_O1_WAVE || param == KIT_OBV_O2_WAVE) cat(value, sed_obv_waves[v & 3]);
+    else if (param == KIT_OBV_SYNC) cat(value, v ? "ON" : "OFF");
+    else if (param == KIT_OBV_O1_PW || param == KIT_OBV_O2_PW) cat(cat_int(value, (v * 200 + 228) / 256), "%");
+    else if (param == KIT_OBV_O2_SEMI || param == KIT_OBV_O2_FINE || param == KIT_OBV_ENV_O2) {
+        int x = param == KIT_OBV_O2_SEMI ? v - 24 : param == KIT_OBV_O2_FINE ? (v - 64) * 25 / 32 : (v - 64) * 100 / (v < 64 ? 64 : 63);
+        cat(cat_int(x > 0 ? cat(value, "+") : value, x), param == KIT_OBV_O2_SEMI ? " st" : param == KIT_OBV_O2_FINE ? " ct" : "%");
+    } else if (param == KIT_OBV_BEND) cat(cat_int(value, v), " st");
+    else if (!v && param != KIT_OBV_SPREAD) cat(value, "OFF");
+    else cat(cat_int(value, fx_percent(v, 127)), "%");
+}
+
 static void sed_adjust_bs2_osc(int knob, int delta)
 {
     kit_bs2_osc_t osc;
@@ -469,6 +512,7 @@ static int sound_edit_event(const kit_event_t *e)
         else if (sed_page == SED_BS2_OSC1 || sed_page == SED_BS2_OSC2) sed_adjust_bs2_osc(knob, e->delta);
         else if (sed_page == SED_BS2_LEVELS) sed_adjust_bs2_levels(knob, e->delta);
         else if (sed_page == SED_JUNO_DCO || sed_page == SED_JUNO_SUB) sed_adjust_juno(knob, e->delta);
+        else if ((sed_page >= SED_OBV_OSC1 && sed_page <= SED_OBV_SYNC) || sed_page == SED_OBV_ANALOG) sed_adjust_obv(knob, e->delta);
         else if (sed_page == SED_VOICE) sed_adjust_voice(knob, e->delta);
         else if (sed_page == SED_LFO) sed_adjust_lfo(knob, e->delta);
         else if (sed_page == SED_MOD) sed_adjust_mod(knob, e->delta);
@@ -692,6 +736,91 @@ static void sed_draw_juno(int sub_page, kit_color_t color)
     }
 }
 
+static int sed_sine(int phase);
+/* OberVave's pages drawn as the lab draws them (drawObvOsc1, drawObvOsc2, drawObvSync, drawObvAnalog), in integers */
+static int sed_obv_shape(int w, int pw, int p)  /* -1000..1000; p and pw per mille: SAW falls, PULSE high for pw, both: the mean */
+{
+    int y = 0, n = 0;
+    p %= 1000;
+    if (p < 0) p += 1000;
+    if (w & 1) { y += 1000 - 2 * p; n++; }
+    if (w & 2) { y += p < pw ? 1000 : -1000; n++; }
+    return n ? y / n : 0;
+}
+static int sed_obv_pw(int param) { return (sed_obv(param) * 2 + 1) * 1000 / 256; }
+static int sed_obv_level(int param) { int k = sed_obv(param); return k > 0 ? 250 + 750 * k / 127 : 0; }   /* per mille */
+static int sed_pnoise(int i) { return (int)((((uint32_t)i * 1103515245u + 12345u) >> 16) & 255u) * 1000 / 128 - 1000; }
+
+static void sed_draw_obv(kit_color_t color)
+{
+    int i, last = 94, w1 = sed_obv(KIT_OBV_O1_WAVE), w2 = sed_obv(KIT_OBV_O2_WAVE), pw1 = sed_obv_pw(KIT_OBV_O1_PW);
+    int pw2 = sed_obv_pw(KIT_OBV_O2_PW), semi = sed_obv(KIT_OBV_O2_SEMI) - 24;
+    if (sed_page == SED_OBV_OSC1) {             /* two cycles of OSC 1 at its PW, as tall as its LEVEL, its NOISE on it */
+        int a = w1 ? sed_obv_level(KIT_OBV_O1_LEVEL) : 0, nz = sed_obv(KIT_OBV_NOISE);
+        for (i = 0; i <= 200; i++) {
+            int v = sed_obv_shape(w1, pw1, i * 10) * a / 1000 + sed_pnoise(i) * nz / 254, y;
+            v = v > 1000 ? 1000 : v < -1000 ? -1000 : v;
+            y = 94 - v * 54 / 1000;
+            if (i) kit_line(8 + 224 * (i - 1) / 200, last, 8 + 224 * i / 200, y, color);
+            last = y;
+        }
+    } else if (sed_page == SED_OBV_OSC2) {      /* OSC 1 faint, OSC 2 at its SEMI over the same time */
+        uint32_t r = sed_exp2_q16(semi * 256 / 12);
+        int pass, a;
+        for (pass = 0; pass < 2; pass++) {
+            if (!(pass ? w2 : w1)) continue;
+            a = sed_obv_level(pass ? KIT_OBV_O2_LEVEL : KIT_OBV_O1_LEVEL);
+            for (i = 0; i <= 200; i++) {
+                int ph = pass ? (int)((uint32_t)(i * 10) * (r >> 4) >> 12) : i * 10;
+                int y = 94 - sed_obv_shape(pass ? w2 : w1, pass ? pw2 : pw1, ph) * a / 1000 * 54 / 1000;
+                if (i) kit_line(8 + 224 * (i - 1) / 200, last, 8 + 224 * i / 200, y, pass ? color : FX_DIM);
+                last = y;
+            }
+        }
+    } else if (sed_page == SED_OBV_SYNC) {      /* OSC 2 as it sounds: restarted by OSC 1 with SYNC (the ticks), swept by
+                                                 * ENV>OSC2 from the note's start, its speed bent by OSC 1 with XMOD */
+        int sync = sed_obv(KIT_OBV_SYNC), e = sed_obv(KIT_OBV_ENV_O2) - 64, xm = sed_obv(KIT_OBV_XMOD);
+        int env100 = e * 2400 / (e < 0 ? 64 : 63), fine = (sed_obv(KIT_OBV_O2_FINE) - 64) * 25 / 32;
+        int xm1000 = xm * xm * 1500 / 16129;    /* (XMOD / 127)^2 x 1.5 */
+        uint32_t ph2 = 0, t, tl = 0;
+        if (!w1) w1 = 1;
+        if (!w2) w2 = 1;
+        if (sync)
+            for (i = 1; i < 3; i++) kit_line(8 + 224 * i / 3, 38, 8 + 224 * i / 3, 150, FX_GRID);
+        for (i = 0; i <= 200; i++) {
+            int s100 = semi * 100 + fine + env100 * (int)(sed_exp2_q16(-(i * 1108) / 200) >> 4) / 4096, y;
+            uint32_t r = sed_exp2_q16(s100 * 256 / 1200), dt;
+            t = (uint32_t)i * 3u * 65536u / 200u;
+            dt = t - tl;
+            ph2 += (uint32_t)((int)(dt * (r >> 8) >> 8) * (1000 + xm1000 * sed_obv_shape(w1, 500, (int)((t & 0xFFFFu) * 1000u >> 16)) / 1000) / 1000);
+            if (sync && i && (t >> 16) != (tl >> 16)) ph2 = (t & 0xFFFFu) * (r >> 8) >> 8;
+            tl = t;
+            y = 94 - sed_obv_shape(w2, pw2, (int)((ph2 & 0xFFFFu) * 1000u >> 16)) * 54 / 1000;
+            if (i) kit_line(8 + 224 * (i - 1) / 200, last, 8 + 224 * i / 200, y, color);
+            last = y;
+        }
+    } else {                                    /* ANALOG: the voices a note plays apart by DETUNE and SPREAD, wandering by
+                                                 * VINTAGE; at the right bent to the BEND range (faint: all of it; bright: the wheel) */
+        kit_obv_voice_t v;
+        int n, k, pass, rng = sed_obv(KIT_OBV_BEND), vint = sed_obv(KIT_OBV_VINTAGE), spread = sed_obv(KIT_OBV_SPREAD);
+        if (!kit_track_obv_voice_of(track, &v)) return;
+        n = v.mode == KIT_OBV_UNISON ? v.unison : v.mode == KIT_OBV_DUAL ? 2 : 1;
+        for (pass = 0; pass < 2; pass++)
+            for (k = 0; k < n; k++) {
+                int d1000 = n > 1 ? 2000 * k / (n - 1) - 1000 : 0, bend = pass ? fx_bend[track] : 8192;
+                int off = d1000 * (2000 + v.detune * 10000 / 127) / 1000 * (400 + spread * 1000 / 127) / 1000000;
+                for (i = 0; i <= 120; i++) {
+                    int wob = (sed_sine(i * 143 / 120 + k * 33) * 4 + sed_sine(i * 366 / 120 + k * 16) * 3 / 2) * vint / 127 / 100;
+                    int b = i < 72 ? 0 : (i - 72 >= 30 ? 1000 : (i - 72) * 1000 / 30), y;
+                    b = b * (bend / 8) / 1024 * rng / 12 * 52 / 1000;
+                    y = 94 - off - wob - b;
+                    if (i) kit_line(8 + 224 * (i - 1) / 120, last, 8 + 224 * i / 120, y, pass ? color : FX_GHOST);
+                    last = y;
+                }
+            }
+    }
+}
+
 static void sed_draw_voice(int n, int glide, kit_color_t color)   /* no words: only knobs and sound (D-244) */
 {
     static const uint8_t fall[] = { 100, 73, 51, 35, 23, 14, 7, 3, 0 };
@@ -828,7 +957,7 @@ static const char *sed_native_title(const char *t)   /* the lab's page names */
 
 static void sound_edit_draw(void)
 {
-    static const char *const names[] = { "", "", "OSC", "DCO", "SUB", "FILTER", "F.ENV", "A.ENV", "VOICE", "LFO", "MOD", "OSC MIX", "OSC 1", "OSC 2" };
+    static const char *const names[] = { "", "", "OSC", "DCO", "SUB", "OSC 1", "OSC 2", "SYNC", "FILTER", "F.ENV", "A.ENV", "VOICE", "ANALOG", "LFO", "MOD", "OSC MIX", "OSC 1", "OSC 2" };
     static const char *const bs2_tune_labels[] = { "WAVE", "RANGE", "TUNE", "FINE" };
     static const char *const bs2_waves[] = { "SAW", "SQR", "SIN", "TRI", "PULSE" };
     static const char *const bs2_ranges[] = { "16'", "8'", "4'", "2'" };
@@ -844,7 +973,9 @@ static void sound_edit_draw(void)
     static const char *const lfo_labels[] = { "RATE", "DEPTH", "TARGET", "WAVE" };
     static const char *const mod_labels[] = { "MOD > 1", "AMOUNT 1", "MOD > 2", "AMOUNT 2" };
     static const kit_color_t knob_colors[] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), FX_CYAN, KIT_RGB(199, 155, 255) };
-    static const kit_color_t page_colors[] = { FX_CYAN, KIT_RGB(255, 179, 71), KIT_RGB(111, 183, 255), KIT_RGB(111, 183, 255), FX_ROOM, KIT_RGB(255, 179, 71), KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138), KIT_RGB(199, 155, 255), FX_CYAN, KIT_RGB(255, 158, 203), FX_CYAN, FX_CYAN, KIT_RGB(199, 155, 255) };
+    static const kit_color_t page_colors[] = { FX_CYAN, KIT_RGB(255, 179, 71), KIT_RGB(111, 183, 255), KIT_RGB(111, 183, 255), FX_ROOM,
+        KIT_RGB(111, 183, 255), FX_ROOM, KIT_RGB(127, 227, 208), KIT_RGB(255, 179, 71), KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138),
+        KIT_RGB(199, 155, 255), KIT_RGB(255, 158, 203), FX_CYAN, KIT_RGB(255, 158, 203), FX_CYAN, FX_CYAN, KIT_RGB(199, 155, 255) };
     kit_sound_osc_t osc;
     kit_sound_filter_t filter;
     kit_sound_lfo_t lfo;
@@ -857,7 +988,9 @@ static void sound_edit_draw(void)
     int obv_voice = voice && engine == KIT_ENGINE_OBERVAVE;
     int juno_voice = voice && engine == KIT_ENGINE_JUNO;
     char title[32], value[16];
-    static const char *const *const page_labels[] = { 0, 0, osc_labels, sed_juno_labels, sed_juno_labels + 4, filter_labels, env_labels, env_labels, voice_labels, lfo_labels, mod_labels, bs2_labels, bs2_tune_labels, bs2_tune_labels };
+    static const char *const *const page_labels[] = { 0, 0, osc_labels, sed_juno_labels, sed_juno_labels + 4, sed_obv_labels, sed_obv_labels + 4,
+        sed_obv_labels + 8, filter_labels, env_labels, env_labels, voice_labels, sed_obv_labels + 12, lfo_labels, mod_labels, bs2_labels,
+        bs2_tune_labels, bs2_tune_labels };
     static const char *const juno_voice_labels[] = { "MODE", "GLIDE", "BEND", "BEND CUT" };
     const char *const *labels = obv_voice ? obv_labels : juno_voice ? juno_voice_labels : page_labels[sed_page];
     int native = sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2;
@@ -957,6 +1090,17 @@ static void sound_edit_draw(void)
             else if (control != SJ_PWM && !v) cat(value, "OFF");
             else cat(cat_int(value, fx_percent(v, 127)), "%");
             fx_dial(30 + i * 60, labels[i], value, fx_percent(v, max), knob_colors[i]);
+        }
+        return;
+    }
+    if ((sed_page >= SED_OBV_OSC1 && sed_page <= SED_OBV_SYNC) || sed_page == SED_OBV_ANALOG) {
+        const uint8_t *row = sed_obv_param[sed_obv_row()];
+        if (sed_obv(row[0]) < 0) return;
+        sed_draw_obv(color);
+        for (i = 0; i < 4; ++i) {
+            int lo, hi = sed_obv_max(row[i], &lo), v = sed_obv(row[i]);
+            sed_obv_text(value, row[i], v);
+            fx_dial(30 + i * 60, labels[i], value, fx_percent((v < lo ? lo : v) - lo, hi - lo), knob_colors[i]);
         }
         return;
     }
