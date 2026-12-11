@@ -2723,7 +2723,7 @@ static void app_frame_page(uint32_t now_ms)
         if (px != tl_px) { tl_px = px; dirty = 1; }
     }
     if (sq_view >= 0 && mode == MODE_PRODUCER && kit_seq_playing()) {   /* the sequencer's pages draw their own playhead (D-084) */
-        int px = 6 + kit_seq_tick() * 228 / (song.bars * KIT_TICKS_PER_BAR);
+        int px = 6 + kit_seq_tick() / 6 * 6 * 228 / (song.bars * KIT_TICKS_PER_BAR);   /* a 1/16 step at a time (#178) */
         if (px != tl_px) { tl_px = px; dirty = 1; }
     }
     if (!dirty && !help && mix_open && !asleep && !vb_on && mode == MODE_PRODUCER) mix_frame(now_ms);   /* the meters (R-478) */
