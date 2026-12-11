@@ -13,7 +13,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
-- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). It goes onto Studio right after the variants.
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). It goes onto Studio right after Learn's engines, then the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
 - **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores then needs your safety review (it touches the boot code), the SYSTEM screen and a test on your FM-1.
 - **Who:** Claude
@@ -34,20 +34,14 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
-### PUNCH for kit sounds and samples
-- **Description:** Every drum key starts sending full PUNCH, so with samples on the track you turn each one down by hand. Suggestion: kit sounds start at full and samples at 0, plus setting a send for all keys at once on EDIT KIT.
-- **Benefit:** One drums track holds a kit and your samples, and each gets the effects it should.
-- **Acceptance:** Your yes, or another way.
-- **Who:** Owner
-
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
 - **Benefit:** The melody keys light as brightly as you want.
 - **Acceptance:** Your levels; then they go in the firmware.
 - **Who:** Owner
 
-### FM-1 test of main 3247074
-- **Description:** Flash the latest main build and play it: the sampler, Sound Edit, drum EDIT, keeping and clearing MY KIT, NEW SONG on TRACKS, MIX on VOLUMES.
+### FM-1 test of Studio and Learn
+- **Description:** After both cores and the speed-ups: flash Studio, then Learn, and play them: the sampler, Sound Edit, drum EDIT, MY KIT, NEW SONG, MIX, the games and lessons on Learn. This is the stability pass before the INIT sounds (#10) and sound matching (#170).
 - **Benefit:** Real hardware finds what the emulator can't.
 - **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
 - **Who:** Owner
@@ -59,6 +53,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Owner
 
 ## Backlog
+
+### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
+- **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.
+- **Benefit:** Samples and kit sounds share a drums track, each with the effect it should have, and the whole kit moves in one turn.
+- **Acceptance:** The lab drawing first; requirements, scenarios and screens approved by you.
+- **Who:** Claude
 
 ### [#10](https://github.com/ekhve/Doinua/issues/10) An INIT sound for each engine
 - **Description:** "Init Mini", "Init Juno" and so on in PRESETS: a plain starting patch for each engine.
