@@ -1,0 +1,41 @@
+{
+ "scenario": "An OberVave saved in USER keeps its OSC, SYNC and ANALOG settings",
+ "name": "Doinua, #141: Init OberVave with OSC 1 off, OSC 2 SAW at SEMI +12 and BEND 5 st saved in USER; after power-off the USER sound plays C4 as C5 and EDIT shows them",
+ "app": "companion",
+ "ms": 8650,
+ "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+5,1950:HOME,2020:HOME^,2250:EDIT,2320:EDIT^,2450:e2:-1,2600:e0:+1,2700:e2:+1,2800:e4:+25,2950:e5:+12,3200:e0:+6,3350:e2:+3,3600:SAVE,3670:SAVE^,3900:e0:+1,4150:SAVE,4220:SAVE^,4750:SAVE,4820:SAVE^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 3500
+  },
+  {
+   "type": "screen",
+   "at": 7750
+  }
+ ],
+ "reboot": {
+  "ms": 5200,
+  "keys": "900:e1:+2,1100:e6:+1,1220:e2:+1,2000:C4@100,2640:C4^,2850:HOME,2920:HOME^,3200:EDIT,3270:EDIT^,3700:e0:+1,4200:e0:+6",
+  "checks": [
+   {
+    "type": "pitch",
+    "from": 2200,
+    "to": 2600,
+    "note": "C5"
+   },
+   {
+    "type": "screen",
+    "at": 3500
+   },
+   {
+    "type": "screen",
+    "at": 4000
+   },
+   {
+    "type": "screen",
+    "at": 4600
+   }
+  ]
+ }
+}
