@@ -59,7 +59,7 @@ What makes "verified in one, holds for the other" true, and is itself checked:
 - **Variation points only at feature boundaries.** A feature switch (`FM1_FEAT_*`) may include or leave out a
   feature's files, its menu entry and its engine table rows; it may not change how shared code behaves. A switch inside
   shared code needs its own decision and runs that code's scenarios in both variants.
-- **The same compiler flags for shared code** in both variants: `tools/build.py` gives the variant's switches to the app's code only, never to fm1kit (D-250).
+- **The same compiler flags for shared code** in both variants: `tools/build.py` gives the variant's switches to the app's code only (D-250). The one exception is the engines a variant leaves out (D-252): their mask reaches the kit's engine files and only removes whole engines.
 - **Per-variant evidence that is cheap always runs for both** (seconds, not hours): the build, the flash and RAM
   limits, `safety.py` (the update path and boot guard: a variant that cannot be updated is an S1), and a **smoke set**
   of scenarios tagged `@smoke` (boot, a note on each page the variant has, save and load, the update handshake). This

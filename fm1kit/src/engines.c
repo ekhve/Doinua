@@ -105,6 +105,47 @@ static uint32_t vage;
 static const fmini_x_t *fmx[NPART];             /* the part's extras while it plays FMINI, else 0 */
 static int okp(int pt) { return pt >= 0 && pt < NPART; }
 
+/* A variant's engines that are off (D-251, D-252; variants/features.json "engines_off"): the dispatcher never reaches
+ * them, so the linker's --gc-sections leaves their code and presets out of that build; their preset names stay (a song's
+ * sound this build lacks is named, R-656). Studio has every engine. */
+#ifndef FM1_ENGINE_OFF_MASK
+#define FM1_ENGINE_OFF_MASK 0u
+#endif
+#if FM1_ENGINE_OFF_MASK
+#include "kit_engine_names.h"                  /* the names alone, here: juno.c's and obervave.c's would keep their tables */
+#endif
+#if FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_JUNO)
+static const char *jn_name(int p)               /* as juno.c names it: the bank's number and the spaces after it off */
+{
+    static char nm[16];
+    const char *s;
+    int k = 0;
+    if (p == KIT__INIT_PRESET) return "Init Juno";
+    if (p < 0 || p >= (int)(sizeof JUNO_NAMES / sizeof JUNO_NAMES[0])) return "?";
+    s = JUNO_NAMES[p];
+    if (s[0] && s[1] && s[2] && s[3] == ' ') s += 4;
+    while (s[k] && k < 15) { nm[k] = s[k]; k++; }
+    while (k > 0 && nm[k - 1] == ' ') k--;
+    nm[k] = 0;
+    return nm;
+}
+#define kit__juno_npresets() ((int)(sizeof JUNO_NAMES / sizeof JUNO_NAMES[0]))
+#define kit__juno_preset_name(p) jn_name(p)
+#define kit__juno_on(t) 0
+#define kit__juno_select(t, p) ((void)(t), (void)(p))
+#endif
+#if FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_OBERVAVE)
+#define kit__obv_npresets() ((int)(sizeof OBV_NAMES / sizeof OBV_NAMES[0]))
+#define kit__obv_preset_name(p) ((p) == KIT__INIT_PRESET ? "Init OberVave" \
+                                 : (unsigned)(p) < sizeof OBV_NAMES / sizeof OBV_NAMES[0] ? OBV_NAMES[(p)] : "?")
+#define kit__obv_on(t) 0
+int kit_track_obv_voice_of(int t, kit_obv_voice_t *voice) { (void)t; (void)voice; return 0; }   /* obervave.c's, */
+int kit_track_obv_voice(int t, const kit_obv_voice_t *voice) { (void)t; (void)voice; return 0; }   /* when it is */
+int kit_obv_glide_ms(int dial) { (void)dial; return 0; }                                         /* left out */
+#define kit__obv_preset_arp(p, a) ((void)(p), (void)(a), 0)
+#define kit__obv_select(t, p) ((void)(t), (void)(p))
+#endif
+
 #include "fmini/spectrum.c"
 
 int kit_track_motion_of(int pt, kit_sound_motion_t *motion)
