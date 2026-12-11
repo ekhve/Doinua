@@ -6,14 +6,8 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### Learn's engines (D-252)
-- **Description:** Learn leaves out the Juno-106 and OberVave, in its code and not only its menus (your choice, 2026-12-11). It keeps CoralFlower VA (pads, leads), Bass Something 2, FMini and the natives (Basic piano, Analog, Trio, Phase, FM, Drums). Learn keeps four tracks. Learn 562,204 to 523,596 B; the two engines' preset names stay so a song with their sounds still names them.
-- **Benefit:** About 40 KB of room in Learn for your drum kits and game sounds.
-- **Acceptance:** Every gate passes on Studio and Learn; a song with a Juno sound plays as Basic on Learn and says so.
-- **Who:** Claude
-
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
-- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). It goes onto Studio right after Learn's engines, then the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). Now going onto Studio only (Learn stays on one core), checked on the emulator; then the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
 - **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores then needs your safety review (it touches the boot code), the SYSTEM screen and a test on your FM-1.
 - **Who:** Claude
@@ -161,6 +155,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#173](https://github.com/ekhve/Doinua/pull/173) Learn's engines (D-252)
+- **Description:** Learn leaves out the Juno-106 and OberVave, in its code and not only its menus (your choice, 2026-12-11). It keeps CoralFlower VA (pads, leads), Bass Something 2, FMini and the natives (Basic piano, Analog, Trio, Phase, FM, Drums). Learn keeps four tracks. Learn 562,204 to 523,596 B; the two engines' preset names stay so a song with their sounds still names them.
+- **Benefit:** About 40 KB of room in Learn for your drum kits and game sounds.
+- **Acceptance:** Every gate passed on Studio and Learn (1,325 checks; smoke on Learn 93); a song with a Juno sound plays as Basic on Learn and says so; merged 2026-12-11 (b696454).
+- **Who:** Claude
 
 ### [#165](https://github.com/ekhve/Doinua/pull/165) Studio and Learn (#162)
 - **Description:** Two firmwares from one model (`variants/features.json`): **Studio** (Producer, sampler, Sound Edit, Vibe) and **Learn** (adds the games, lessons, guided play and EXPLAIN). SYSTEM shows the build, with VIBE third and EXPLAIN last; a sound the build lacks plays as Basic and says so (D-251); `docs/VARIANTS.md` lists each feature with its variation point.
