@@ -1563,7 +1563,7 @@ Feature: FMini factory arpeggios (ST-77)
     Then it sounds C3
     And EDIT shows RANGE 16', CHORUS I+II and BEND 5 st
 
-  @D-255 @ST-46 @auto
+  @D-255 @ST-46 @approved:owner @auto
   Scenario: OberVave EDIT OSC 1, OSC 2, SYNC and ANALOG set its oscillators, sync and bend
     Given Init OberVave on the melody track
     When I press EDIT
@@ -1577,7 +1577,7 @@ Feature: FMini factory arpeggios (ST-77)
     When the bend goes back
     Then it sounds C5
 
-  @D-255 @ST-46 @auto
+  @D-255 @ST-46 @approved:owner @auto
   Scenario: An OberVave saved in USER keeps its OSC, SYNC and ANALOG settings
     Given Init OberVave with OSC 1 off, OSC 2 SAW at SEMI +12 and BEND 5 st saved in USER
     When the FM-1 starts again and the USER sound plays C4
