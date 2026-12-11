@@ -100,6 +100,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 14px var
       <div class="seg" id="engine" role="group" aria-label="The engine">
         <button type="button" data-e="lab">Lab synth</button>
         <button type="button" data-e="juno">Juno-106</button>
+        <button type="button" data-e="obv">OberVave</button>
       </div>
       <p class="muted" style="font-size:14px" id="enginenote"></p>
     </section>
@@ -128,6 +129,11 @@ const WAVES = ["SAW", "SQR", "TRI", "SIN"], WT = ["sawtooth", "square", "triangl
 const MODES = ["POLY", "MONO", "MONO LEGATO"], SLIDES = ["ALWAYS", "LEGATO"], LTGT = ["PITCH", "CUTOFF", "VOLUME", "PAN"];
 const JHPF = ["BASS +", "FLAT", "LOW CUT", "MORE CUT"], JMODES = ["MONO", "POLY I", "POLY II"];
 const MTGT = ["VIBRATO", "CUTOFF", "RESO", "LFO RATE", "DRIVE", "DELAY", "REVERB"];
+// OberVave (#141 phase 1): its knobs are 0..127 on the FM-1; here 0..1, shown as the FM-1 shows them
+const OWAVES = ["OFF", "SAW", "PULSE", "SAW+PULSE"], OMODES = ["POLY", "DUAL", "UNISON", "MONO"];
+const osemiOf = (v) => Math.round(v * 48) - 24, ofineOf = (v) => Math.round((v * 2 - 1) * 50), ouniOf = (v) => 1 + Math.round(v * 5);
+const obendOf = (v) => 1 + Math.round(v * 11), owave = (v) => Math.min(3, Math.floor(v * 4)), pwOf = (v) => 0.02 + v * 0.96;
+const pwPct = (v) => Math.round(pwOf(v) * 100) + "%", offPct = (v) => v < 0.02 ? "OFF" : Math.round(v * 100) + "%";
 const pick = (arr, v) => arr[Math.min(arr.length - 1, Math.floor(v * arr.length))];
 const t5 = (v) => 0.001 * Math.pow(5000, v);
 const fmtT = (s) => s < 1 ? Math.round(s * 1000) + " ms" : s.toFixed(2) + " s";
@@ -153,6 +159,13 @@ const P = {
   jhpf: { n: "HPF", f: (v) => pick(JHPF, v) }, jchorus: { n: "CHORUS", f: (v) => pick(["OFF", "I", "II", "I+II"], v) },
   jmode: { n: "MODE", f: (v) => pick(JMODES, v) }, jbend: { n: "BEND", f: (v) => (1 + Math.round(v * 11)) + " st" },
   jbvcf: { n: "BEND CUT", f: pct },
+  ow1: { n: "WAVE", f: (v) => pick(OWAVES, v) }, opw1: { n: "PW", f: pwPct }, ol1: { n: "LEVEL", f: offPct }, onz: { n: "NOISE", f: offPct },
+  ow2: { n: "WAVE", f: (v) => pick(OWAVES, v) }, opw2: { n: "PW", f: pwPct }, ol2: { n: "LEVEL", f: offPct },
+  osemi: { n: "SEMI", f: (v) => { const x = osemiOf(v); return (x > 0 ? "+" : "") + x + " st"; } },
+  osync: { n: "SYNC", f: (v) => pick(["OFF", "ON"], v) }, oxmod: { n: "XMOD", f: offPct }, oenv2: { n: "ENV>OSC2", f: bip },
+  ofine: { n: "FINE", f: (v) => { const x = ofineOf(v); return (x > 0 ? "+" : "") + x + " ct"; } },
+  omode: { n: "MODE", f: (v) => pick(OMODES, v) }, ouni: { n: "UNISON", f: (v) => ouniOf(v) + " voices" }, odet: { n: "DETUNE", f: pct },
+  obend: { n: "BEND", f: (v) => obendOf(v) + " st" }, ovint: { n: "VINTAGE", f: offPct }, ospread: { n: "SPREAD", f: pct }, odrive: { n: "DRIVE", f: offPct },
   drive: { n: "DRIVE", f: pct }, crush: { n: "CRUSH", f: (v) => v < 0.02 ? "OFF" : (16 - Math.round(v * 13)) + " bit" }, tone: { n: "TONE", f: pct }, dmix: { n: "MIX", f: pct },
 };
 const LAB_EDIT = [
@@ -172,6 +185,18 @@ const JUNO_EDIT = [
   { id: "ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
   { id: "VOICE", k: ["jmode", "glide", "jbend", "jbvcf"], col: "#c79bff" },
 ];
+// OberVave (#141, phase 1): its two oscillators and noise, SYNC and cross-mod, its filter and two envelopes, VOICE as the
+// FM-1 has it (MODE, GLIDE, UNISON, DETUNE), and ANALOG (how far BEND goes, VINTAGE drift, unison SPREAD, filter DRIVE)
+const OBV_EDIT = [
+  { id: "OSC 1", k: ["ow1", "opw1", "ol1", "onz"], col: "#6fb7ff" },
+  { id: "OSC 2", k: ["ow2", "opw2", "ol2", "osemi"], col: "#9ad0ff" },
+  { id: "SYNC", k: ["osync", "oxmod", "oenv2", "ofine"], col: "#7fe3d0" },
+  { id: "FILTER", k: ["cut", "res", "famt", "kbd"], col: "#ffb347" },
+  { id: "F.ENV", k: ["fa", "fd", "fs", "fr"], col: "#ffd166" },
+  { id: "A.ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
+  { id: "VOICE", k: ["omode", "glide", "ouni", "odet"], col: "#c79bff" },
+  { id: "ANALOG", k: ["obend", "ovint", "ospread", "odrive"], col: "#ff9ecb" },
+];
 let eng = "lab", EDIT = LAB_EDIT;
 const FX = [
   { id: "PERFORM", k: ["bend", "mod", "x", "y"], col: "#ff6b9a" },
@@ -189,6 +214,8 @@ const SHARED = "#b0b8cc", GHOST = "#2c425e";
 const BASE = { w1: .1, w2: .1, det: .3, mix: .5, kbd: .3, fa: .5, fd: .55, fs: .5, fr: .55, aa: .3, ad: .5, as: .85, ar: .55, mode: .1, glide: 0, slide: .1, brange: .1,
   lrate: .45, ldep: 0, ltgt: .1, lwave: .9, m1t: .05, m1a: .75, m2t: .2, m2a: .5, bend: .5, mod: 0, x: .5, y: .3,
   jrange: .5, jwave: .9, jpwm: .4, jpwmby: .25, jsub: .5, jnoise: 0, jhpf: .4, jchorus: .4, jmode: .5, jbend: .09, jbvcf: 0,
+  ow1: .3, opw1: .5, ol1: .7, onz: 0, ow2: .3, opw2: .5, ol2: 0, osemi: .5, osync: 0, oxmod: 0, oenv2: .5, ofine: .5,
+  omode: 0, ouni: .6, odet: .3, obend: .09, ovint: .2, ospread: .5, odrive: 0,
   dtime: .35, dfb: .35, dsend: 0, dtone: .6, rsize: .35, rsend: .15, rdamp: .5, rwidth: .1, drive: 0, crush: 0, tone: .8, dmix: 1 };
 const PRESETS = [
   { name: "WARM PAD", s: { cut: .52, res: .18, famt: .62, fa: .55, aa: .62, as: .85, ar: .66, glide: .35, slide: .1, rsend: .35 } },
@@ -205,8 +232,18 @@ const JUNO_PRESETS = [
   { name: "JUNO BRASS", s: { jwave: .1, jsub: .3, jchorus: .4, cut: .42, res: .1, famt: .82, aa: .3, ad: .45, as: .6, ar: .35, rsend: .15 } },
   { name: "JUNO HOOVER", s: { jwave: .9, jpwm: .7, jpwmby: .75, jsub: .6, jchorus: .9, cut: .6, res: .2, famt: .6, jmode: .1, glide: .45, jbend: .5, rsend: .2 } },
 ];
+// the OberVave's: a few of the FM-1's OberVave sounds, from their bank values (0..127 / 127)
+const q = (x) => Math.round(x / 127 * 1000) / 1000;
+const OBV_PRESETS = [
+  { name: "SYNC LEAD", s: { ow1: .3, opw1: q(64), ol1: 0, ow2: .3, opw2: q(64), ol2: q(120), osemi: 31 / 48, osync: .9, oenv2: q(104), ofine: q(70),
+    cut: q(90), res: q(10), famt: q(80), kbd: .5, fa: q(20), fd: q(80), fs: q(20), fr: q(60), aa: q(2), ad: q(70), as: q(100), ar: q(40), omode: .9, glide: q(20), obend: .09, ovint: q(30), ospread: q(60) } },
+  { name: "UNISON LD", s: { ow1: .3, ol1: q(110), ow2: .3, ol2: q(100), osemi: .5, ofine: q(67), cut: q(85), res: q(15), famt: q(90), fs: q(10), aa: q(5), ad: q(70), as: q(100), ar: q(50),
+    omode: .6, ouni: .6, odet: .45, ospread: .7, ovint: .3 } },
+  { name: "SEM BRASS", s: { ow1: .3, ol1: .75, ow2: .55, opw2: .35, ol2: .55, osemi: .5, ofine: .56, cut: .4, res: .12, famt: .75, fa: .3, fs: .55, aa: .25, ad: .4, ar: .35, omode: .1, ovint: .4, odrive: .25 } },
+  { name: "XMOD BELL", s: { ow1: .3, ol1: 0, ow2: .3, ol2: .8, osemi: 43 / 48, oxmod: .55, cut: .7, res: .1, famt: .55, fa: 0, fd: .4, fs: .1, aa: 0, ad: .55, as: 0, ar: .55, rsend: .3 } },
+];
 let pi = 0, S = {}, pair = 0;
-const presets = () => eng === "juno" ? JUNO_PRESETS : PRESETS;
+const presets = () => eng === "juno" ? JUNO_PRESETS : eng === "obv" ? OBV_PRESETS : PRESETS;
 function pairStart() {                          // where X and Y start when a pair is chosen
   const n = PAIRS[pair].n;
   if (n === "FILTER") { S.x = S.cut; S.y = S.res; } else if (n === "WOBBLE") { S.x = 0.5; S.y = 0; } else { S.x = 0; S.y = n === "DIRT" ? 0 : 0.5; }
@@ -267,6 +304,7 @@ function eff() {                               // the settings as they sound now
   e.lrate = clamp(S.lrate + modTo("LFO RATE") * 0.5); e.drive = clamp(S.drive + modTo("DRIVE"));
   e.dsend = clamp(S.dsend + modTo("DELAY")); e.rsend = clamp(S.rsend + modTo("REVERB"));
   e.vib = clamp(modTo("VIBRATO"));
+  if (eng === "obv") e.drive = Math.max(e.drive, S.odrive * 0.6);   // the OberVave's DRIVE: into its filter (here the lab's one shaper)
   // the pair holds where you left it, as a Kaoss pad does. FILTER is the filter's own cutoff and resonance (two views of
   // the same settings); the others start at nothing and only act once X (or WOBBLE's Y) moves off zero
   const p = PAIRS[pair].n, xOn = S.x > 0.01;
@@ -286,7 +324,7 @@ function applyGlobal() {
   ramp(toPitch.gain, (tg === "PITCH" ? dep * 80 : 0) + e.vib * 60); ramp(toCut.gain, tg === "CUTOFF" ? dep * 3600 : 0);
   ramp(toVol.gain, tg === "VOLUME" ? dep * 0.5 : 0); ramp(toPan.gain, tg === "PAN" ? dep : 0);
   const bendAmt = (S.bend - 0.5) * 2 + bendW;
-  ramp(pitchCS.offset, bendAmt * (eng === "juno" ? 1 + Math.round(S.jbend * 11) : 1 + Math.round(S.brange * 11)) * 100, 0.01);
+  ramp(pitchCS.offset, bendAmt * (eng === "juno" ? 1 + Math.round(S.jbend * 11) : eng === "obv" ? obendOf(S.obend) : 1 + Math.round(S.brange * 11)) * 100, 0.01);
   // WAH: a band-pass that sweeps, its sharpness on Y
   if (PAIRS[pair].n === "WAH" && S.x > 0.01) { wah.type = "bandpass"; ramp(wah.frequency, 250 * Math.pow(2, S.x * 4.5)); ramp(wah.Q, 0.7 + S.y * 14); }
   else { wah.type = "lowpass"; ramp(wah.frequency, 20000); ramp(wah.Q, 0.5); }
@@ -306,6 +344,7 @@ function applyGlobal() {
   const all = voices.concat(mono ? [mono] : []);
   for (const v of all) {
     ramp(v.f.frequency, cutHz(e, v.note), 0.015); ramp(v.f.Q, 0.6 + e.res * 22, 0.015);
+    if (v.obv) { obvLevels(v); continue; }
     if (v.juno) { const wv = Math.min(2, Math.floor(S.jwave * 3)); ramp(v.g1.gain, wv !== 1 ? 0.8 : 0); ramp(v.g2.gain, wv !== 0 ? 0.8 : 0);
       ramp(v.gs.gain, S.jsub < 0.02 ? 0 : S.jsub * 0.8); ramp(v.gn.gain, S.jnoise < 0.02 ? 0 : S.jnoise * 0.5); continue; }
     v.o1.type = WT[Math.min(3, Math.floor(S.w1 * 4))]; v.o2.type = WT[Math.min(3, Math.floor(S.w2 * 4))];
@@ -324,12 +363,53 @@ function pwNow(v) {                             // the pulse's width now: PWM se
   const m = 0.5 + 0.5 * Math.sin(2 * Math.PI * 4 * ac.currentTime);
   return 0.5 - d * m;
 }
+// ---- the OberVave in the lab: each oscillator SAW, PULSE (its PW) or both, as one PeriodicWave; with SYNC the second is
+// reset by the first, so what it plays is one period of the first holding the second at its ratio (recomputed as
+// ENV>OSC2 sweeps it); XMOD: the first moves the second's frequency; NOISE; UNISON/DUAL: detuned copies; VINTAGE drift
+const obvCache = {};
+function obvShape(w, pw, ph) { const p = ((ph % 1) + 1) % 1; let y = 0, n = 0; if (w & 1) { y += 1 - 2 * p; n++; } if (w & 2) { y += p < pw ? 1 : -1; n++; } return n ? y / n : 0; }
+function obvWave(w, pw, ratio) {                // ratio 0: free running; else synced to the first oscillator at that ratio
+  const key = w + ":" + Math.round(pw * 50) + ":" + Math.round(ratio * 200); if (obvCache[key]) return obvCache[key];
+  const N = 512, H = 80, re = new Float32Array(H), im = new Float32Array(H), x = new Float32Array(N);
+  for (let i = 0; i < N; i++) x[i] = obvShape(w, pw, ratio ? (i / N) * ratio : i / N);
+  for (let k = 1; k < H; k++) { let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = 2 * Math.PI * k * i / N; a += x[i] * Math.cos(t); b += x[i] * Math.sin(t); } re[k] = 2 * a / N; im[k] = 2 * b / N; }
+  const ks = Object.keys(obvCache); if (ks.length > 300) delete obvCache[ks[0]];
+  return (obvCache[key] = ac.createPeriodicWave(re, im, { disableNormalization: true }));
+}
+const obvRatio = (v) => Math.pow(2, (osemiOf(S.osemi) + ofineOf(S.ofine) / 100 + (v && v.env ? (S.oenv2 * 2 - 1) * 24 * envNow(v, "f", ac.currentTime) : 0)) / 12);
+function obvLevels(v) {
+  const t = ac.currentTime, ramp = (prm, x) => prm.setTargetAtTime(x, t, 0.02), n = v.uni.length, k = 1 / Math.sqrt(n);
+  const w1 = owave(S.ow1), w2 = owave(S.ow2), sync = S.osync >= 0.5;
+  ramp(v.g1.gain, w1 ? S.ol1 * S.ol1 * k : 0); ramp(v.g2.gain, w2 ? S.ol2 * S.ol2 * k : 0); ramp(v.gn.gain, S.onz * S.onz * 0.6);
+  ramp(v.xg.gain, S.oxmod * S.oxmod * hzOf(v.note) * 1.5); ramp(v.e2g.gain, sync ? 0 : 1);
+  v.ratio = sync ? obvRatio(v) : 0;
+  v.uni.forEach(([a, b, d]) => {
+    if (w1) a.setPeriodicWave(obvWave(w1, pwOf(S.opw1), 0)); if (w2) b.setPeriodicWave(obvWave(w2, pwOf(S.opw2), v.ratio));
+    const sp = d * S.odet * 30 * (0.4 + S.ospread);
+    ramp(a.detune, v.vint + sp); ramp(b.detune, v.vint + sp + (sync ? 0 : osemiOf(S.osemi) * 100 + ofineOf(S.ofine)));
+  });
+}
+function makeObv(v, note, fromNote) {
+  const m = pick(OMODES, S.omode), n = m === "UNISON" ? ouniOf(S.ouni) : m === "DUAL" ? 2 : 1;
+  v.obv = true; v.oscs = []; v.uni = []; v.vint = (Math.random() * 2 - 1) * S.ovint * 14;
+  v.e2 = ac.createConstantSource(); v.e2.offset.value = 0; v.e2g = ac.createGain(); v.e2.connect(v.e2g); v.e2.start();
+  v.xg = ac.createGain(); v.xg.gain.value = 0;
+  for (let i = 0; i < n; i++) {
+    const a = i ? ac.createOscillator() : v.o1, b = i ? ac.createOscillator() : v.o2;
+    a.connect(v.g1); b.connect(v.g2); v.e2g.connect(b.detune); v.xg.connect(b.frequency);
+    v.uni.push([a, b, n > 1 ? 2 * i / (n - 1) - 1 : 0]); v.oscs.push([a, 1], [b, 1]);
+  }
+  v.o1.connect(v.xg);
+  v.nz = ac.createBufferSource(); v.nz.buffer = noiseBuf; v.nz.loop = true; v.gn = ac.createGain(); v.gn.gain.value = 0; v.nz.connect(v.gn); v.gn.connect(v.f); v.nz.start();
+  obvLevels(v);
+}
 function makeVoice(note, fromNote) {
   const J = eng === "juno";
   const v = { note, juno: J, o1: ac.createOscillator(), o2: ac.createOscillator(), g1: ac.createGain(), g2: ac.createGain(), f: ac.createBiquadFilter(), a: ac.createGain() };
   const t = ac.currentTime, gl = glideS(S.glide), rm = rangeMul();
   v.oscs = [[v.o1, rm], [v.o2, rm]];
-  if (J) {                                      // saw, pulse, the sub a square an octave down, noise
+  if (eng === "obv") makeObv(v, note, fromNote);
+  else if (J) {                                      // saw, pulse, the sub a square an octave down, noise
     v.o1.type = "sawtooth"; v.o2.setPeriodicWave(pulseWave(0.5 - S.jpwm * 0.45)); v.pw = -1;
     v.so = ac.createOscillator(); v.so.type = "square"; v.gs = ac.createGain(); v.so.connect(v.gs); v.gs.connect(v.f); v.oscs.push([v.so, rm / 2]);
     v.nz = ac.createBufferSource(); v.nz.buffer = noiseBuf; v.nz.loop = true; v.gn = ac.createGain(); v.gn.gain.value = 0; v.nz.connect(v.gn); v.gn.connect(v.f); v.nz.start();
@@ -339,12 +419,13 @@ function makeVoice(note, fromNote) {
     else o.frequency.value = hzOf(note) * mul;
   }
   v.f.type = "lowpass"; v.a.gain.value = 0;
-  v.o1.connect(v.g1); v.o2.connect(v.g2); v.g1.connect(v.f); v.g2.connect(v.f); v.f.connect(v.a); v.a.connect(master);
+  if (!v.obv) { v.o1.connect(v.g1); v.o2.connect(v.g2); }
+  v.g1.connect(v.f); v.g2.connect(v.f); v.f.connect(v.a); v.a.connect(master);
   for (const [o] of v.oscs) { pitchCS.connect(o.detune); toPitch.connect(o.detune); o.start(); }
   toCut.connect(v.f.detune);
   return v;
 }
-function stopVoice(v) { for (const [o] of v.oscs) o.stop(); if (v.nz) v.nz.stop(); v.a.disconnect(); }
+function stopVoice(v) { for (const [o] of v.oscs) o.stop(); if (v.nz) v.nz.stop(); if (v.e2) v.e2.stop(); v.a.disconnect(); }
 const fenv = () => eng === "juno" ? { fa: S.aa, fd: S.ad, fs: S.as, fr: S.ar } : { fa: S.fa, fd: S.fd, fs: S.fs, fr: S.fr };   // the Juno: one ENV for both
 function envOn(v) {
   const F = fenv(), t = ac.currentTime, A = t5(S.aa), D = t5(S.ad), FA = t5(F.fa), FD = t5(F.fd);
@@ -352,6 +433,7 @@ function envOn(v) {
   v.a.gain.cancelScheduledValues(t); v.a.gain.setValueAtTime(v.a.gain.value, t); v.a.gain.linearRampToValueAtTime(1, t + A); v.a.gain.setTargetAtTime(S.as, t + A, D / 3);
   const amt = (S.famt * 2 - 1) * 4800;
   v.f.detune.cancelScheduledValues(t); v.f.detune.setValueAtTime(v.f.detune.value, t); v.f.detune.linearRampToValueAtTime(amt, t + FA); v.f.detune.setTargetAtTime(amt * F.fs, t + FA, FD / 3);
+  if (v.e2) { const o = v.e2.offset, a2 = (S.oenv2 * 2 - 1) * 2400; o.cancelScheduledValues(t); o.setValueAtTime(o.value, t); o.linearRampToValueAtTime(a2, t + FA); o.setTargetAtTime(a2 * F.fs, t + FA, FD / 3); }
   applyGlobal();
 }
 function envNow(v, which, t) {
@@ -366,6 +448,7 @@ function envOff(v) {
   v.tr = t;
   v.a.gain.cancelScheduledValues(t); v.a.gain.setValueAtTime(v.a.gain.value, t); v.a.gain.setTargetAtTime(0, t, R / 3);
   v.f.detune.cancelScheduledValues(t); v.f.detune.setValueAtTime(v.f.detune.value, t); v.f.detune.setTargetAtTime(0, t, FR / 3);
+  if (v.e2) { const o = v.e2.offset; o.cancelScheduledValues(t); o.setValueAtTime(o.value, t); o.setTargetAtTime(0, t, FR / 3); }
 }
 // the keys: a note, a chord, or the scale
 const CMAJ = [0, 2, 4, 5, 7, 9, 11], PENTA = [0, 3, 5, 7, 10];
@@ -387,7 +470,8 @@ function glideFrom(n) {
   if (!pool.length) return null;
   return pool.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a);
 }
-const curMode = () => eng === "juno" ? (Math.floor(S.jmode * 3) === 0 ? "MONO" : "POLY") : pick(MODES, S.mode);
+const curMode = () => eng === "juno" ? (Math.floor(S.jmode * 3) === 0 ? "MONO" : "POLY") :
+  eng === "obv" ? (pick(OMODES, S.omode) === "POLY" || pick(OMODES, S.omode) === "DUAL" ? "POLY" : "MONO") : pick(MODES, S.mode);
 function noteOn(n) {
   audio(); if (ac.state === "suspended") ac.resume();
   if (held.includes(n)) return;
@@ -519,13 +603,65 @@ function drawSub(x, y, w, h, col) {
 }
 function drawVoice(x, y, w, h, col) {
   graphBox(x, y, w, h);
-  const J = eng === "juno", m = J ? pick(JMODES, S.jmode) : pick(MODES, S.mode), gl = glideS(S.glide), sl = pick(SLIDES, S.slide);
+  const J = eng === "juno", m = J ? pick(JMODES, S.jmode) : eng === "obv" ? (curMode() === "POLY" ? "POLY" : "MONO") : pick(MODES, S.mode), gl = glideS(S.glide), sl = pick(SLIDES, S.slide);
   // no words on any drawing: only knobs and sound (the owner, 2026-12-10)
   // two chords' notes sliding to the next (poly), or one note (mono)
   const lines = m.startsWith("POLY") ? [[0, 3], [4, 5], [7, 9]] : [[0, 7]];
   lines.forEach(([a, b]) => { const y0 = y + h - 10 - a * 6, y1 = y + h - 10 - b * 6; g.beginPath();
     for (let i = 0; i <= 120; i++) { const tt = i / 120 * 1.2, px = x + 6 + (w - 12) * i / 120, py = tt < 0.3 ? y0 : (gl === 0 ? y1 : y1 + (y0 - y1) * Math.exp(-(tt - 0.3) / (gl / 3 + 1e-3))); i ? g.lineTo(px, py) : g.moveTo(px, py); }
     g.strokeStyle = col; g.lineWidth = 2; g.stroke(); });
+}
+// ---- the OberVave's pages: no words, the knobs say it. Integer-friendly pictures (the FM-1 draws them the same way):
+// the noise is a fixed pseudo-random row, so every frame of a page is the same picture
+const pnoise = (i) => (((i * 1103515245 + 12345) >>> 16) & 255) / 128 - 1;
+function obvLine(x, y, w, h, fn, col, lw, alpha) {
+  g.beginPath(); for (let i = 0; i <= 200; i++) { const px = x + 4 + (w - 8) * i / 200, py = y + h / 2 - fn(i / 200, i) * (h / 2 - 6); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokeStyle = col; g.lineWidth = lw; g.globalAlpha = alpha == null ? 1 : alpha; g.stroke(); g.globalAlpha = 1;
+}
+const lvlScale = (l) => l < 0.02 ? 0 : 0.25 + 0.75 * l;
+// OSC 1: two cycles of its wave at its PW, as tall as its LEVEL, with its NOISE on it
+function drawObvOsc1(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const w1 = owave(S.ow1), a = w1 ? lvlScale(S.ol1) : 0, nz = S.onz < 0.02 ? 0 : S.onz;
+  obvLine(x, y, w, h, (u, i) => Math.max(-1, Math.min(1, obvShape(w1, pwOf(S.opw1), u * 2) * a + pnoise(i) * nz * 0.5)), col, 2);
+}
+// OSC 2: the first, faint, and the second at its SEMI over the same time
+function drawObvOsc2(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const w1 = owave(S.ow1), w2 = owave(S.ow2), r = Math.pow(2, osemiOf(S.osemi) / 12);
+  if (w1) obvLine(x, y, w, h, (u) => obvShape(w1, pwOf(S.opw1), u * 2) * lvlScale(S.ol1), DIM, 1.5, 0.7);
+  if (w2) obvLine(x, y, w, h, (u) => obvShape(w2, pwOf(S.opw2), u * 2 * r) * lvlScale(S.ol2), col, 2);
+}
+// SYNC: the second as it sounds: with SYNC it starts again at each cycle of the first (thin ticks), its ratio swept by
+// ENV>OSC2 from the left (the note's start) to the right; XMOD bends its speed by the first
+function drawObvSync(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const w1 = owave(S.ow1) || 1, w2 = owave(S.ow2) || 1, sync = S.osync >= 0.5, env = (S.oenv2 * 2 - 1) * 24, xm = S.oxmod * S.oxmod * 1.5, cyc = 3;
+  if (sync) { g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); for (let c = 1; c < cyc; c++) { const px = x + 4 + (w - 8) * c / cyc + .5; g.moveTo(px, y + 4); g.lineTo(px, y + h - 4); } g.stroke(); }
+  let ph2 = 0, last = 0;
+  obvLine(x, y, w, h, (u) => {
+    const t = u * cyc, semi = osemiOf(S.osemi) + ofineOf(S.ofine) / 100 + env * Math.exp(-u * 3), r = Math.pow(2, semi / 12);
+    const dt = t - last; last = t;
+    ph2 += dt * r * (1 + xm * obvShape(w1, 0.5, t));
+    if (sync && Math.floor(t) !== Math.floor(t - dt)) ph2 = (t % 1) * r;
+    return obvShape(w2, pwOf(S.opw2), ph2);
+  }, col, 2);
+}
+// ANALOG: the voices a note plays (UNISON or DUAL), apart by DETUNE and SPREAD, wandering by VINTAGE; at the right the
+// pitch bent to the BEND range (faint: the full range; bright: where the wheel is)
+function drawObvAnalog(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const m = pick(OMODES, S.omode), n = m === "UNISON" ? ouniOf(S.ouni) : m === "DUAL" ? 2 : 1, rng = obendOf(S.obend), bendNow = (S.bend - 0.5) * 2 + bendW;
+  const mid = y + h / 2, span = (h / 2 - 8);
+  const lineAt = (k, bend, c, lw, alpha) => {
+    const d = n > 1 ? (2 * k / (n - 1) - 1) : 0, off = d * (2 + S.odet * 10) * (0.4 + S.ospread);
+    g.beginPath(); for (let i = 0; i <= 120; i++) { const u = i / 120, px = x + 4 + (w - 8) * u;
+      const wob = Math.sin(u * 9 + k * 2.1) * S.ovint * 4 + Math.sin(u * 23 + k) * S.ovint * 1.5;
+      const b = u < 0.6 ? 0 : Math.min(1, (u - 0.6) / 0.25) * bend * rng / 12 * span;
+      const py = mid - off - wob - b; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+    g.strokeStyle = c; g.lineWidth = lw; g.globalAlpha = alpha; g.stroke(); g.globalAlpha = 1; };
+  for (let k = 0; k < n; k++) lineAt(k, 1, GHOST, 1.5, 1);
+  for (let k = 0; k < n; k++) lineAt(k, bendNow, col, 2, 1);
 }
 let lfoPh = 0, lfoLast = performance.now();
 function drawLfo(x, y, w, h, col) {
@@ -641,6 +777,8 @@ function draw() {
     ({ DCO: () => drawDco(4, gy, 232, gh, p.col), SUB: () => drawSub(4, gy, 232, gh, p.col), ENV: () => drawEnv(4, gy, 232, gh, "a", p.col),
        OSC: () => drawOsc(4, gy, 232, gh, p.col), FILTER: () => drawFilter(4, gy, 232, gh, p.col), "F.ENV": () => drawEnv(4, gy, 232, gh, "f", p.col), "A.ENV": () => drawEnv(4, gy, 232, gh, "a", p.col),
        VOICE: () => drawVoice(4, gy, 232, gh, p.col), LFO: () => drawLfo(4, gy, 232, gh, p.col), MOD: () => drawMod(4, gy, 232, gh, p.col),
+       "OSC 1": () => drawObvOsc1(4, gy, 232, gh, p.col), "OSC 2": () => drawObvOsc2(4, gy, 232, gh, p.col), SYNC: () => drawObvSync(4, gy, 232, gh, p.col),
+       ANALOG: () => drawObvAnalog(4, gy, 232, gh, p.col),
        PERFORM: () => drawPerform(p.col), DELAY: () => drawDelay(4, gy, 232, gh, p.col), REVERB: () => drawReverb(4, gy, 232, gh, p.col), DIRT: () => drawDirt(4, gy, 232, gh, p.col) })[p.id]();
     knobRow(p.k, p.shared);
   }
@@ -652,6 +790,8 @@ function draw() {
 (function loop() {
   if (S.bend !== .5 && performance.now() - bendIdle > 180) { S.bend += (0.5 - S.bend) * 0.18; if (Math.abs(S.bend - .5) < 0.004) S.bend = .5; applyGlobal(); }   // BEND springs back
   if (ac) for (const v of voices.concat(mono ? [mono] : [])) if (v.juno) { const w = pwNow(v); if (Math.abs(w - v.pw) > 0.01) { v.pw = w; v.o2.setPeriodicWave(pulseWave(w)); } }
+  if (ac && S.osync >= 0.5) for (const v of voices.concat(mono ? [mono] : [])) if (v.obv && v.ratio) {
+    const r = obvRatio(v); if (Math.abs(r / v.ratio - 1) > 0.004) { v.ratio = r; const w2 = owave(S.ow2); if (w2) v.uni.forEach(([, b]) => b.setPeriodicWave(obvWave(w2, pwOf(S.opw2), r))); } }
   if (view) draw();
   requestAnimationFrame(loop);
 })();
@@ -695,17 +835,18 @@ const go = (g2, i) => { view = { g: g2, i }; draw(); saveView(); };
 document.getElementById("b-edit").onclick = () => go("edit", view && view.g === "edit" ? (view.i + 1) % EDIT.length : 0);
 document.getElementById("b-fx").onclick = () => go("fx", view && view.g === "fx" ? (view.i + 1) % FX.length : 0);
 const pageAt = (id) => EDIT.findIndex((q) => q.id === id);
-document.getElementById("b-env").onclick = () => eng === "juno" ? go("edit", pageAt("ENV")) : go("edit", view && view.g === "edit" && view.i === 2 ? 3 : 2);
+document.getElementById("b-env").onclick = () => { if (eng === "juno") return go("edit", pageAt("ENV")); const f = pageAt("F.ENV"); go("edit", view && view.g === "edit" && view.i === f ? f + 1 : f); };
 document.getElementById("b-lfo").onclick = () => { const i = pageAt("LFO"); if (i >= 0) go("edit", i); };   // the Juno's LFO page: phase 2
 document.getElementById("b-home").onclick = () => { view = null; draw(); saveView(); };
 const setPreset = (d) => { pi = (pi + d + presets().length) % presets().length; loadPreset(); lastSize = -1; applyGlobal(); draw(); };
 document.getElementById("b-prev").onclick = () => setPreset(-1); document.getElementById("b-next").onclick = () => setPreset(1);
 function pagelist() { document.getElementById("pagelist").innerHTML = EDIT.map((p) => "<span>" + p.id + "</span>").join("") + FX.map((p) => '<span class="fx">' + p.id + "</span>").join(""); }
 const ENGNOTE = { lab: "The lab's own synth: every page the Sound Edit has, the same for every engine.",
-  juno: "The Juno-106 as the FM-1 plays it (28 sounds): its DCO (RANGE, WAVE, PWM and what moves it), SUB (sub, noise, the HPF, the chorus), FILTER, one ENV for the filter and the volume, VOICE (MONO, POLY I, POLY II, glide, how far BEND moves the pitch and the filter). Its LFO and MOD pages come next (phase 2)." };
+  juno: "The Juno-106 as the FM-1 plays it (28 sounds): its DCO (RANGE, WAVE, PWM and what moves it), SUB (sub, noise, the HPF, the chorus), FILTER, one ENV for the filter and the volume, VOICE (MONO, POLY I, POLY II, glide, how far BEND moves the pitch and the filter). Its LFO and MOD pages come next (phase 2).",
+  obv: "OberVave as the FM-1 plays it: OSC 1 (wave SAW, PULSE or both, PW, level, noise), OSC 2 (the same, and SEMI), SYNC (hard sync, cross-mod, the filter envelope on OSC 2's pitch, FINE), FILTER, F.ENV, A.ENV, VOICE (POLY, DUAL, UNISON, MONO, glide, unison voices and detune), ANALOG (how far BEND goes, VINTAGE drift, unison SPREAD, the filter's DRIVE). Its LFO and MOD come in phase 2." };
 function setEngine(e2, keepPreset) {
   Object.keys(keyNotes).forEach((n) => keyOff(+n));
-  eng = e2; EDIT = eng === "juno" ? JUNO_EDIT : LAB_EDIT; if (!keepPreset) pi = 0;
+  eng = e2; EDIT = eng === "juno" ? JUNO_EDIT : eng === "obv" ? OBV_EDIT : LAB_EDIT; if (!keepPreset) pi = 0;
   if (pi >= presets().length) pi = 0;
   loadPreset(); lastSize = -1; applyGlobal();
   if (view && view.g === "edit" && view.i >= EDIT.length) view.i = 0;
@@ -755,7 +896,7 @@ function segs() { document.querySelectorAll("#kmode button").forEach((b) => b.cl
 // ---------- your notes ----------
 let db = null, NOTES = {};
 const pageName = () => { const p = curPage(); return p ? p.id : "PLAYSCREEN"; };
-const noteId = () => "v3-" + (eng === "juno" ? "JUNO-" : "") + pageName().replace(".", "");
+const noteId = () => "v3-" + (eng === "juno" ? "JUNO-" : eng === "obv" ? "OBV-" : "") + pageName().replace(".", "").replace(" ", "");
 function fillNote() { const t = document.getElementById("note"); if (document.activeElement !== t) t.value = (NOTES[noteId()] || {}).text || ""; }
 function saveView() { fillNote(); try { localStorage.setItem("sel-view3", JSON.stringify({ view, kmode, eng })); } catch (e) {} }
 document.getElementById("note").addEventListener("change", async (e) => {
@@ -766,7 +907,7 @@ document.getElementById("note").addEventListener("change", async (e) => {
   catch (err) { st.textContent = "Not saved: " + (err && err.message ? err.message : "try again"); }
 });
 let eng0 = "lab";
-try { const v = JSON.parse(localStorage.getItem("sel-view3") || "null"); if (v) { view = v.view || null; kmode = v.kmode || "notes"; eng0 = v.eng === "juno" ? "juno" : "lab"; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem("sel-view3") || "null"); if (v) { view = v.view || null; kmode = v.kmode || "notes"; eng0 = v.eng === "juno" || v.eng === "obv" ? v.eng : "lab"; } } catch (e) {}
 segs(); setEngine(eng0); fillNote();
 document.fonts && document.fonts.load("800 16px 'Inter Tight'").then(draw);
 (async () => {
