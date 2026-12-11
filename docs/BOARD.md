@@ -34,12 +34,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
-### [#170](https://github.com/ekhve/Doinua/issues/170) Where matching a sound you send goes
-- **Description:** You send a recording; a factory tool finds the closest engine and preset, and you judge by ear. Recommended: right after Learn's engines, before both cores; it does not touch the firmware.
-- **Benefit:** Presets of the sounds you like, quickly; Learn's preset list refilled.
-- **Acceptance:** Your choice of where in the backlog.
-- **Who:** Owner
-
 ### PUNCH for kit sounds and samples
 - **Description:** Every drum key starts sending full PUNCH, so with samples on the track you turn each one down by hand. Suggestion: kit sounds start at full and samples at 0, plus setting a send for all keys at once on EDIT KIT.
 - **Benefit:** One drums track holds a kit and your samples, and each gets the effects it should.
@@ -70,6 +64,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** "Init Mini", "Init Juno" and so on in PRESETS: a plain starting patch for each engine.
 - **Benefit:** You design a sound from a predictable start.
 - **Acceptance:** One INIT per engine loads with all its controls editable, and choosing it again reloads it.
+
+### [#170](https://github.com/ekhve/Doinua/issues/170) Match a sound you send
+- **Description:** You send a recording; a factory tool finds the closest engine and preset, and you judge by ear. Your order (2026-12-11): after the speed-ups, stability and the INIT sounds (#10).
+- **Benefit:** Presets of the sounds you like, quickly; Learn's preset list refilled.
+- **Acceptance:** Three of your sounds matched and judged by ear; the kept presets approved by you.
+- **Who:** Claude
 
 ### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds
 - **Description:** SAVE in Sound Edit keeps an edited sound under a name, overwriting or as a new one.
