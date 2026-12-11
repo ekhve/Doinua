@@ -6,36 +6,38 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
-- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160), merged 2026-12-11: Juno 109.1 to 105.8 M of 110.8 M); FMini SPACE DRONE (108.5 M) next. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): Juno's voices split over the two, 109.1 to 74.9 M; supply rails raised as M-VAVE's firmware does; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says "Cores: one".
-- **Benefit:** Room for more voices, engines and effects without clicks.
-- **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores waits for Studio's flash room ([#158](https://github.com/ekhve/Doinua/issues/158)), then needs your safety review, the SYSTEM screen and a test on your FM-1.
-- **Who:** Claude
-
 ### [#162](https://github.com/ekhve/Doinua/issues/162) Studio and Learn variants
-- **Description:** Two firmwares from one variability model (D-248, feature-based, ISO/IEC 26580): **Studio** for adults (all engines, sampler, Sound Edit, both cores; no games or lessons) and **Learn** for kids and new people (games, lessons, guided play, the Prophet engine for pads and simple engines; the sampler and Sound Edit while they fit). No full build. Same flash layout and saved data in both; each variant splits the same sample area its own way.
-- **Benefit:** About 70 to 90 KB of room in Studio for engines and both cores; room for more games in Learn.
-- **Acceptance:** Both variants build from the model, pass their gates as `docs/VERIFICATION.md` says, and switching between them keeps songs, kits and samples.
+- **Description:** Built (branch `variants`, PR next): the model `variants/features.json` (D-248, D-250), **Studio** 454,300 B (Producer only, no Guided, Game or EXPLAIN; about 110 KB under the flash gate) and **Learn** 562,204 B (the games, lessons, guided play and EXPLAIN). Packages `Doinua-Studio-<rev>.fwsc` and `Doinua-Learn-<rev>.fwsc`. SYSTEM shows the build. Games and lessons are tested on Learn, the rest on Studio, a smoke set on both; `check.sh --changed` runs only what a change needs (D-249).
+- **Benefit:** Room in Studio for both cores and the engine wiring; room for more games in Learn.
+- **Acceptance:** Every gate passed except three SYSTEM screens that changed on purpose (1,318 of 1,321 scenario checks; smoke on Learn 93 of 93; CPU and Vibe unchanged). Waits on your answer to [#163](https://github.com/ekhve/Doinua/issues/163), then your screen approvals and a test on your FM-1.
 - **Who:** Claude
 
-### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit
-- **Description:** Every engine shows all of its controls in Sound Edit, drawn as the Sound Lab draws them.
-- **Benefit:** You can tweak any sound fully, before INIT sounds and saving.
-- **Acceptance:** Every engine's controls reachable and drawn as the lab; screens approved.
+### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). It goes onto Studio right after the variants.
+- **Benefit:** Room for more voices, engines and effects without clicks.
+- **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores then needs your safety review (it touches the boot code), the SYSTEM screen and a test on your FM-1.
+- **Who:** Claude
+
+### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit (engine wiring)
+- **Description:** The order you chose (D-243): Juno, OberVave, CoralFlower VA, Bass Something 2, then the natives; pages first, LFO and MOD after a flash measurement; the lab draws each page first (rule 10). Where each engine stands:
+  - **Juno-106:** done ([#153](https://github.com/ekhve/Doinua/pull/153)): DCO, SUB, FILTER, ENV and VOICE with BEND and BEND CUT; follows the pitch wheel. Left: **LFO** and **MOD**.
+  - **OberVave:** next. Missing **OSC**, **LFO**, **SLIDE** and **BEND RANGE**, **MOD**; no live spectrum.
+  - **CoralFlower VA:** missing **OSC**, **LFO**, **MOD**.
+  - **Bass Something 2:** missing **LFO** and **MOD**; VOICE has GLIDE only (no MODE, SLIDE, BEND RANGE); no live spectrum.
+  - **FMini:** complete.
+  - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): only their eight controls and VOICE; the **envelopes**, **LFO** and **MOD** still come from the preset. Lab drawings missing for Phase, Lo-fi, Organ wheel, Noise MOVE and Trio OSC; Trio TONE always draws a low-pass.
+  - **Basic:** VOICE only (by design).
+  - **Live envelope dot:** FMini and Juno only so far.
+- **Benefit:** You can shape any sound fully, so INIT sounds ([#10](https://github.com/ekhve/Doinua/issues/10)) and saving ([#9](https://github.com/ekhve/Doinua/issues/9)) make full sense.
+- **Acceptance:** Per engine: the lab pages first, requirements and screens approved by you, every control audible and kept with the sound, CPU and flash gates green. Studio's ~110 KB room (#162) is what makes LFO and MOD on every engine fit.
 - **Who:** Claude
 
 ## In review (you)
 
-### [#162](https://github.com/ekhve/Doinua/issues/162) Approve the Studio and Learn story
-- **Description:** Requirements R-652..R-658 and four scenarios: Studio's mode picker offers Producer only and Learn's all three; switching keeps songs, kits, samples and the lesson place; a sound the build lacks plays as Basic and says so; SYSTEM names the variant.
-- **Benefit:** The work can start as you want it.
-- **Acceptance:** Your approval, or changes.
-- **Who:** Owner
-
-### [#159](https://github.com/ekhve/Doinua/pull/159) How we verify, with two variants
-- **Description:** `docs/VERIFICATION.md` (D-249): music parts tested once, in Studio; games and lessons in Learn when they change; the cheap per-variant checks (build, flash, safety and update, a smoke set) always for both; a change runs what its files can break; everything for both before a release.
-- **Benefit:** Checks take about as long as now, not twice as long.
-- **Acceptance:** Your read of sections 3 and 4 (what no longer runs on every change).
+### [#163](https://github.com/ekhve/Doinua/issues/163) Two variants scenarios that cannot run as approved
+- **Description:** (1) "lesson 2 done" in the switching scenario: only lesson 1 exists; recommended "lesson 1 at step 5", already checked and passing. (2) "a sound the build lacks": both builds have every engine today; recommended to build the fallback now and test it with a factory-only Learn without one engine (never shipped).
+- **Benefit:** The variants PR can open and merge.
+- **Acceptance:** Your choice on each.
 - **Who:** Owner
 
 ### PUNCH for kit sounds and samples
@@ -64,11 +66,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Backlog
 
-### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit
-- **Description:** The controls not reachable yet: Juno, OBV and VA OSC and LFO; SLIDE and BEND on Juno, OBV and BS2; the native engines' envelopes and LFO; lab drawings for every native page.
-- **Benefit:** Every sound can be tweaked, so INIT patches and saved sounds make full sense.
-- **Acceptance:** Each engine's pages drawn as the lab, every control audible and kept with the sound, and screens approved.
-
 ### [#10](https://github.com/ekhve/Doinua/issues/10) An INIT sound for each engine
 - **Description:** "Init Mini", "Init Juno" and so on in PRESETS: a plain starting patch for each engine.
 - **Benefit:** You design a sound from a predictable start.
@@ -78,6 +75,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** SAVE in Sound Edit keeps an edited sound under a name, overwriting or as a new one.
 - **Benefit:** A sound you made comes back on another track or another day.
 - **Acceptance:** Saved sounds are listed with the user presets, survive a reboot and recall exactly. Cancel changes nothing.
+
+### [#166](https://github.com/ekhve/Doinua/issues/166) More tracks: 6 or 8 on Studio (explore)
+- **Description:** After the engine wiring and both cores. A study first: what LOOM-8 does for its 8 tracks, and our measured CPU, RAM and flash for 6 and 8. Voices cost CPU, not tracks. RAM is the likely limit (84 of 98 KB used, the memory pool nearly full). The pages need a bank idea, drawn in a lab first. Older songs must still open.
+- **Benefit:** Fuller songs: two synth parts, a lead, a bass, the drums and a loop at once.
+- **Acceptance:** The study and a recommendation (6 or 8, how the pages show them, what it costs); then requirements and scenarios you approve.
 
 ### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
 - **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
@@ -147,6 +149,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#159](https://github.com/ekhve/Doinua/pull/159) How we verify, with two variants
+- **Description:** `docs/VERIFICATION.md` (D-249): music parts tested once, in Studio; games and lessons in Learn when they change; cheap per-variant checks always for both; everything for both before a release.
+- **Benefit:** Checks take about as long as with one firmware, not twice as long.
+- **Acceptance:** Approved by you; merged 2026-12-11 (53f7c42).
+- **Who:** Claude
 
 ### [#157](https://github.com/ekhve/Doinua/pull/157) Notes on time on every page (#145)
 - **Description:** The song player runs in the audio interrupt, every 0.73 ms, as X0X and LOOM-8 do (D-246). Notes came up to 35 ms late on Vibe, 24 ms browsing sounds, 15 ms on SONG; now within 1 ms on every page.
