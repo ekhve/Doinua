@@ -6,12 +6,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#157](https://github.com/ekhve/Doinua/pull/157) Notes on time on every page (#145)
-- **Description:** The song player runs in the audio interrupt, every 0.73 ms, as X0X and LOOM-8 do (D-246). Notes came up to 35 ms late on Vibe, 24 ms browsing sounds, 15 ms on SONG; now within 1 ms on every page.
-- **Benefit:** The loop no longer stutters or shifts with the page shown, however busy the song is.
-- **Acceptance:** Full check passed; merging when CI is green. A listen on your FM-1 confirms it.
-- **Who:** Claude
-
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160), Juno 109.1 to 105.7 M of 110.8 M); FMini next. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): Juno's voices split over the two, 109.1 to 74.9 M; supply rails raised as M-VAVE's firmware does; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says "Cores: one".
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -147,6 +141,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#157](https://github.com/ekhve/Doinua/pull/157) Notes on time on every page (#145)
+- **Description:** The song player runs in the audio interrupt, every 0.73 ms, as X0X and LOOM-8 do (D-246). Notes came up to 35 ms late on Vibe, 24 ms browsing sounds, 15 ms on SONG; now within 1 ms on every page.
+- **Benefit:** The loop no longer stutters or shifts with the page shown, however busy the song is.
+- **Acceptance:** Full check and CI passed; merged 2026-12-11 (8f7ef76). A listen on your FM-1 with a song playing confirms it.
+- **Who:** Claude
+
 
 ### Loom 8 study
 - **Description:** How LOOM-8 is built for speed: its sequencer runs in the audio interrupt and its voices are split over both cores. Both ideas are now ours (D-246 in #157, D-247).
