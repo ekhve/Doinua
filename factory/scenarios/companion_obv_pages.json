@@ -1,0 +1,48 @@
+{
+ "scenario": "OberVave EDIT OSC 1, OSC 2, SYNC and ANALOG set its oscillators, sync and bend",
+ "name": "companion, #141: Init OberVave's EDIT opens on OSC 1; OSC 2 SAW at SEMI +12 with OSC 1 off plays C4 as C5; SYNC ON with ENV>OSC2 sounds; ANALOG BEND 5 st: a full bend up turns C5 into F5, back to C5",
+ "app": "companion",
+ "ms": 7600,
+ "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+5,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2700:e0:+1,2800:e2:+1,2900:e4:+25,3000:e5:+12,3250:e0:-1,3350:e2:-1,3500:C4@100,4100:C4^,4300:e0:+2,4400:e2:+1,4500:e4:+10,4800:C4@100,5300:C4^,5500:e0:+5,5600:e2:+3,5900:C4@100,6200:me27f7f,6800:me20040,7300:C4^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 2550
+  },
+  {
+   "type": "screen",
+   "at": 3200
+  },
+  {
+   "type": "pitch",
+   "from": 3700,
+   "to": 4000,
+   "note": "C5"
+  },
+  {
+   "type": "screen",
+   "at": 4700
+  },
+  {
+   "type": "sound",
+   "from": 4900,
+   "to": 5200
+  },
+  {
+   "type": "screen",
+   "at": 5800
+  },
+  {
+   "type": "pitch",
+   "from": 6400,
+   "to": 6700,
+   "note": "F5"
+  },
+  {
+   "type": "pitch",
+   "from": 7000,
+   "to": 7250,
+   "note": "C5"
+  }
+ ]
+}

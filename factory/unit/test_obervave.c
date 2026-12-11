@@ -8,6 +8,7 @@
 
 uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t key) { (void)key; }
+int kit__track_bend_raw(int track) { (void)track; return 0; }   /* synth.c's wheel: none here */
 
 static void check_voice(int preset)
 {

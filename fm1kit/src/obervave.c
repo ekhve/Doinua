@@ -176,6 +176,40 @@ int kit_track_obv_voice(int t, const kit_obv_voice_t *voice)
     return 1;
 }
 
+/* API 68 (D-255): the controls the OberVave's own pages set (fm1kit.h), each with its range; -1 for any other number */
+_Static_assert((int)KIT_OBV_O1_WAVE == (int)P_O1_WAVE && (int)KIT_OBV_NOISE == (int)P_NOISE && (int)KIT_OBV_O2_SEMI == (int)P_O2_SEMI &&
+               (int)KIT_OBV_O2_FINE == (int)P_O2_FINE && (int)KIT_OBV_DRIVE == (int)P_DRIVE && (int)KIT_OBV_VINTAGE == (int)P_VINTAGE &&
+               (int)KIT_OBV_SPREAD == (int)P_SPREAD && (int)KIT_OBV_BEND == (int)P_BEND, "fm1kit.h's OberVave numbers are the engine's");
+static int obv_param_max(int param)
+{
+    switch (param) {
+    case P_O1_WAVE: case P_O2_WAVE: return 3;
+    case P_SYNC: return 1;
+    case P_O2_SEMI: return 48;
+    case P_BEND: return 24;
+    case P_O1_PW: case P_O1_LVL: case P_NOISE: case P_O2_PW: case P_O2_LVL: case P_XMOD: case P_ENV_O2:
+    case P_O2_FINE: case P_DRIVE: case P_VINTAGE: case P_SPREAD: return 127;
+    default: return -1;
+    }
+}
+
+int kit_track_obv_param_of(int t, int param)
+{
+    if (!kit__obv_on(t) || obv_param_max(param) < 0) return -1;
+    return tracks[t].params[param];
+}
+
+int kit_track_obv_param(int t, int param, int value)
+{
+    int max = obv_param_max(param);
+    uint32_t lock;
+    if (!kit__obv_on(t) || max < 0) return 0;
+    lock = kit__lock();
+    tracks[t].params[param] = (uint8_t)clampi(value, 0, max);
+    kit__unlock(lock);
+    return 1;
+}
+
 int kit_obv_glide_ms(int dial)
 {
     if (!OBV_IN) return 0;
@@ -315,7 +349,7 @@ void kit__obv_render(int track, int32_t *mix, int count)
     while (count-- > 0) {
         if (state->cursor == OBV_CONTROL_FRAMES) {
             int32_t stereo[2 * OBV_CONTROL_FRAMES] = {0};
-            obv_part_tick(&state->part, state->params, &state->random, 0);
+            obv_part_tick(&state->part, state->params, &state->random, kit__track_bend_raw(track));   /* the wheel, BEND semitones (D-255) */
             for (unsigned i = 0; i < OBV_VOICES; ++i) {
                 slot_t *slot = &voices[i];
                 if (slot->track != track || !alive(slot)) continue;
