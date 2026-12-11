@@ -23,3 +23,7 @@ __attribute__((constructor)) static void kit_sine_same(void)
             exit(1);
         }
 }
+/* the second core (D-247): an engine test has none, as the host; juno.c renders every voice on the one */
+int kit__core2_on(void) { return 0; }
+int kit__core2_run(kit_job_fn fn, uint32_t arg) { (void)fn; (void)arg; return 0; }
+int kit__core2_wait(void) { return 0; }
