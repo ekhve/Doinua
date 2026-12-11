@@ -1,0 +1,60 @@
+{
+  "scenario": "Switching between Studio and Learn keeps the songs, kits, samples and the lesson place",
+  "name": "companion: Learn: Guided to step 5, back to Producer; a take chopped and its slice put on F4 of MY KIT 1; F4 recorded on DRUMS; Studio after a power-off: F4 plays the slice, PLAY plays the song; Learn after another: Guided opens on step 5 of 14",
+  "app": "companion-learn",
+  "ms": 20000,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 6000
+  },
+  "keys": "900:HOME,1600:HOME^,1700:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^,2400:e0:+1,2500:e0:+1,2600:e0:+1,2700:e0:+1,3200:HOME,3900:HOME^,4000:e0:-1,4100:HOME,4150:HOME^,4300:HOME,4350:HOME^,4900:e1:+3,5200:LFO,5250:LFO^,5500:REC,5550:REC^,11400:REC,11450:REC^,11600:LFO,11650:LFO^,11800:e5:+2,12000:REC,12050:REC^,12400:F4@100,12500:F4^,13000:F4@100,13100:F4^,14500:HOME,14550:HOME^,15200:REC,15250:REC^,15400:PLAY,15450:PLAY^,15600:F4@100,15700:F4^,16200:REC,16250:REC^,16600:PLAY,16650:PLAY^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 3000
+    }
+  ],
+  "reboot": [
+    {
+      "app": "companion",
+      "ms": 4600,
+      "keys": "900:e1:+3,1500:F4@100,1700:F4^,3400:PLAY,3450:PLAY^",
+      "checks": [
+        {
+          "type": "silence",
+          "from": 1000,
+          "to": 1450
+        },
+        {
+          "type": "sound",
+          "from": 1505,
+          "to": 1700
+        },
+        {
+          "type": "silence",
+          "from": 3000,
+          "to": 3390
+        },
+        {
+          "type": "sound",
+          "from": 3550,
+          "to": 3750,
+          "rms": 800
+        }
+      ]
+    },
+    {
+      "app": "companion-learn",
+      "ms": 3000,
+      "keys": "900:HOME,1600:HOME^,1700:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^",
+      "checks": [
+        {
+          "type": "screen",
+          "at": 2600
+        }
+      ]
+    }
+  ]
+}

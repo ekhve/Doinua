@@ -59,7 +59,7 @@ What makes "verified in one, holds for the other" true, and is itself checked:
 - **Variation points only at feature boundaries.** A feature switch (`FM1_FEAT_*`) may include or leave out a
   feature's files, its menu entry and its engine table rows; it may not change how shared code behaves. A switch inside
   shared code needs its own decision and runs that code's scenarios in both variants.
-- **The same compiler flags for shared code** in both variants (the build checks it).
+- **The same compiler flags for shared code** in both variants: `tools/build.py` gives the variant's switches to the app's code only, never to fm1kit (D-250).
 - **Per-variant evidence that is cheap always runs for both** (seconds, not hours): the build, the flash and RAM
   limits, `safety.py` (the update path and boot guard: a variant that cannot be updated is an S1), and a **smoke set**
   of scenarios tagged `@smoke` (boot, a note on each page the variant has, save and load, the update handshake). This
@@ -88,8 +88,8 @@ Rules for the selection:
 - A file that belongs to no feature counts as shared.
 - A scenario that covers two features (a song that uses a game sound) belongs to both and runs when either changes.
 - `factory/check.sh` with no arguments still runs everything; the selection is `factory/check.sh --changed`.
-- CI on a PR runs the selection; CI on `main` after a merge runs everything for Studio, and Learn's part when any
-  Learn feature or shared code changed. A failure there stops the next merge until it is fixed.
+- The selection is for the agent's own runs, where the time goes. CI keeps running everything for every build on each
+  push (D-250), as the net under it; a failure there stops the next merge until it is fixed.
 
 ## 5. Before a release
 

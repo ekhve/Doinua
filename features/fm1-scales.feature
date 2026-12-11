@@ -362,7 +362,7 @@ Feature: The bass track
   PLAY (the keys play the bass an octave down, with HELP and one SCALE), IDEAS (a style's line falls onto its keys)
   and AUTO (a degree pad plays a pattern on its root).
 
-  @D-040 @UC-01 @approved:owner @auto
+  @D-040 @UC-01 @approved:owner @auto @smoke
   Scenario: The bass plays an octave down and lights the key; notes outside it play softly or not at all
     Given the song is empty, in C major, and ALGORITHM is on BASS (page PLAY, HELP Key)
     When A3 is played
@@ -419,7 +419,7 @@ Feature: Chord play
   FM-1 names the chord they make; a chord with no name shows its notes and the closest chord. Proposed by the agent from
   the owner's request of 2026-11-12, for the owner to confirm.
 
-  @D-042 @UC-08 @approved:agent @auto
+  @D-042 @UC-08 @approved:agent @auto @smoke
   Scenario: Held notes are named as a chord, and a note added names the new chord
     Given the companion app has started on CHORDS, PLAY, in C major (HELP Key)
     Then the key's notes glow dim
@@ -600,7 +600,7 @@ Feature: The melody track
     When SCALE turns
     Then the explanation says HELP is Free, so the scale does nothing now
 
-  @D-050 @D-240 @ST-26 @UC-11 @approved:owner @auto
+  @D-050 @D-240 @ST-26 @UC-11 @approved:owner @auto @smoke
   Scenario: The melody starts on the key's pentatonic
     Given a song in C major and a melody track on PLAY with HELP Key
     Then the keys of C D E G A light at half, C in full
@@ -690,7 +690,7 @@ Feature: Explanations
     Then no explanation shows
 
 Feature: The drums
-  @D-053 @ST-30 @UC-10 @approved:owner @gate:unit @auto
+  @D-053 @ST-30 @UC-10 @approved:owner @gate:unit @auto @smoke
   Scenario: Every key is its own drum sound, named on the screen
     Given a drums track on PLAY with the Dusty kit
     When each of the 27 keys is played
@@ -1209,7 +1209,7 @@ Feature: The sequencer: STEPS (ST-87)
     Then C4 plays in the same position in the following loop
 
 Feature: The song kept over power-off (ST-89)
-  @D-085 @ST-89 @approved:owner @auto
+  @D-085 @ST-89 @approved:owner @auto @smoke
   Scenario: The song is there after a power-off
     Given a song of three sequences
     When the FM-1 is switched off and on
@@ -1337,7 +1337,7 @@ Feature: The effects bus (ST-69)
     When K3 and K4 are turned
     Then FILTER shows the edited cutoff and resonance
 
-  @D-072 @D-110 @ST-46 @auto
+  @D-072 @D-110 @ST-46 @auto @smoke
   Scenario: EDIT opens the native FMini oscillator and filter
     Given an FMini sound is selected
     When EDIT opens OSC and SELECT moves to FILTER
@@ -1761,7 +1761,7 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then it is joined to the slice before it
     And SELECT chooses the next slice and plays it
 
-  @ST-99 @UC-21 @D-132 @D-133 @D-214 @approved:owner @auto
+  @ST-99 @UC-21 @D-132 @D-133 @D-214 @approved:owner @auto @smoke
   Scenario: A slice goes on a key of MY KIT 1 or 2 with two presses
     Given CHOP with one slice, K1 on MY KIT 2
     When REC is tapped and F3 is pressed
@@ -1874,7 +1874,7 @@ Feature: Playing while the screen is busy (D-140, the owner's first test on an F
 
 Feature: Companion startup (D-125)
 
-  @D-125 @D-213 @UC-07 @approved:owner @auto
+  @D-125 @D-213 @UC-07 @approved:owner @auto @smoke
   Scenario: Startup shows the Doinua artwork and proceeds to the first page
     Given Companion is starting
     Then the Doinua artwork and firmware build revision are visible
@@ -2232,3 +2232,34 @@ Feature: Clean Punch (ST-94)
     Given the latest firmware on the owner's FM-1
     When the owner opens Vibe from a track page and from MIX and plays along for a while
     Then the scene is alive with the music, the keys and knobs respond as on the page, and the sound does not glitch
+
+  # ST-120: Studio and Learn, two variants from one variability model (D-248, #162; verification D-249)
+  @ST-120 @UC-00 @D-248 @approved:owner @auto
+  Scenario: Studio offers Producer only; Learn offers the three modes
+    Given the Studio firmware
+    When the mode picker opens
+    Then it lists Producer only
+    Given the Learn firmware
+    When the mode picker opens
+    Then it lists Producer, Guided and Game
+
+  @ST-120 @UC-00 @D-248 @approved:owner @auto
+  Scenario: Switching between Studio and Learn keeps the songs, kits, samples and the lesson place
+    (changed by the owner, #163 1a: lesson 2 is not written yet)
+    Given a song, a sample on MY KIT 1 and Guided at lesson 1, step 5, saved by Learn
+    When the FM-1 restarts with Studio, and then with Learn again
+    Then Studio plays the song and the sample
+    And Learn's Guided is on lesson 1, step 5
+
+  @ST-120 @UC-23 @D-248 @D-251 @approved:owner @auto
+  Scenario: A song with a sound the build lacks plays with a Basic sound and says so
+    Given a song whose chords track uses a sound Learn does not have, saved by Studio
+    When the FM-1 starts with Learn and plays it
+    Then the chords track sounds with a Basic sound
+    And its name shows "not in this build"
+
+  @ST-120 @UC-25 @D-248 @approved:owner @auto
+  Scenario: SYSTEM names the variant
+    Given each variant
+    When GLO > SYSTEM opens
+    Then it shows "Studio" or "Learn" and the version

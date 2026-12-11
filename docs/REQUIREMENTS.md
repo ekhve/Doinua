@@ -761,6 +761,13 @@ implement all sounds".)
 | R-649 | While a track plays a Juno-106 sound, when a pitch bend comes for the track, the companion app shall bend the sound's pitch by up to the BEND range set on its VOICE page. | D-243, ST-46 | A | Approved (owner) | Juno pitch bend follows the BEND range and moves the cutoff by BEND CUT |
 | R-650 | While a Juno-106 sound is bent, the companion app shall move the sound's cutoff with the bend by the BEND CUT amount set on its VOICE page. | D-243, ST-46 | A | Approved (owner) | Juno pitch bend follows the BEND range and moves the cutoff by BEND CUT |
 | R-651 | When a Juno-106 sound is saved in USER, the companion app shall keep its DCO, SUB, BEND and BEND CUT settings with it. | D-243, ST-46 | A | Approved (owner) | A Juno saved in USER keeps its DCO, SUB and VOICE settings |
+| R-652 | The factory shall build each firmware variant from the variability model in `variants/`. | D-248, ST-120 | I | Approved (owner) | *(tools/variants.py reads `variants/features.json`; tools/build.py builds `companion` (Studio) and `companion-learn` (Learn) from it)* |
+| R-653 | Where the firmware is Studio, the mode picker shall offer Producer only. | D-248, ST-120, UC-23 | A | Approved (owner) | Studio offers Producer only; Learn offers the three modes |
+| R-654 | Where the firmware is Learn, the mode picker shall offer Producer, Guided and Game. | D-248, ST-120, UC-00 | A | Approved (owner) | Studio offers Producer only; Learn offers the three modes |
+| R-655 | When an FM-1 starts with a variant other than the one that saved its data, the FM-1 shall keep the songs, MY KITs, samples and settings it finds, including the parts the running variant does not use. | D-248, ST-120 | A | Approved (owner) | Switching between Studio and Learn keeps the songs, kits, samples and the lesson place |
+| R-656 | When a song uses a sound whose engine the running variant lacks, the FM-1 shall play that track with a Basic sound and show the sound's name with "not in this build". | D-248, ST-120, UC-23 | A | Approved (owner) | A song with a sound the build lacks plays with a Basic sound and says so |
+| R-657 | Where the firmware is Studio, GLO › SYSTEM shall show "Studio" and the version; where it is Learn, "Learn" and the version. | D-248, ST-120, UC-25 | A | Approved (owner) | SYSTEM names the variant |
+| R-658 | The factory shall check, for each variant, the build, the flash and RAM limits, the update path and the `@smoke` scenarios on every change. | D-248, D-249, ST-120 | I | Approved (owner) | *(factory/check.sh: both variants' build and safety gate, and the `@smoke` scenarios on each (docs/VERIFICATION.md))* |
 | R-620 | While a take records, the companion app shall draw the take's wave as it comes in, below the screen's rows that hold the take. | D-203, D-204 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-511 | While a track page or the mixer page shows, when SCL is held for 500 ms, the companion app shall show the Vibe scene. | UC-24, ST-107, D-191 | A | Approved (owner) | SCL held on a track page shows the Vibe scene and the keys still play |
 | R-512 | While the Vibe scene shows, when SCL or HOME is tapped, the companion app shall show the page Vibe was opened from. | UC-24, ST-107, D-191 | A | Approved (owner) | SCL or HOME leaves Vibe to the page it came from, and EDIT opens its page |
@@ -796,6 +803,9 @@ Terms used in requirements. A **subject** may stand before `shall` (reqlint R3);
 | **the firmware** | subject | This repository's firmware: fm1kit and an app, as one image |
 | **the hello app** | subject | `apps/hello`, the platform's demonstration app |
 | **the companion app** | subject | `apps/companion`, the product firmware (D-034) |
+| **the mode picker** | subject | The companion app's list of modes, opened by holding HOME (Producer, Guided, Game; R-653, R-654) |
+| **GLO › SYSTEM** | subject | The companion app's SYSTEM settings page (GLO, then SCL to SYSTEM) |
+| **the factory** | subject | `factory/check.sh` and the gates it runs (CLAUDE.md, docs/VERIFICATION.md) |
 | **the chord pad** | subject | The CHORDS track's AUTO page (called PAD until D-042) of the companion app (`apps/companion`, D-034): the key's chords on the white keys, colours on the black keys |
 | **the manual page** | subject | (Retired by ST-82, #108; its requirements are in REQUIREMENTS-RETIRED.md.) The CHORDS track's IDEAS page (called MANUAL until D-042) of the companion app (`apps/companion`, D-036): the knobs build a chord, the keys and the screen show it, you play it |
 | **the guided mode** | subject | The companion app's Guided mode (`apps/companion/guided.c`, D-068): lessons for a grown-up who never made a beat, a step at a time, on layout E |

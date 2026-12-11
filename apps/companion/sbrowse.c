@@ -35,7 +35,7 @@ static void sb_collect_users(void)
         preset_catalog_open(&reader, companion_settings_record,
                             companion_settings_record_size, sizeof set) != PRESET_VALID) return;
     while (preset_catalog_next(&reader, &item) == PRESET_VALID)
-        if (preset_workflow_available(&item)) sb_user_slots[sb_user_count++] = item.slot;
+        if (preset_workflow_available(&item) && engine_on(item.engine)) sb_user_slots[sb_user_count++] = item.slot;   /* D-251 */
 }
 
 static int sb_groups(void) { return SB_NGROUPS + (sb_user_count != 0); }
@@ -51,6 +51,7 @@ static void sb_init(void)                       /* each picked sound's engine an
         sb_snd[i] = -1;
         for (e = 0; e < kit_engine_count(); e++) {
             if (!sb_eq(kit_engine_name(e), SB_ENGINE[SB_ALL[i].engine])) continue;
+            if (!engine_on(e)) break;           /* not in this build (D-251): not listed */
             if (SB_ALL[i].group == SB_INIT) {
                 p = kit_init_preset(e);
                 if (p >= 0 && sb_eq(kit_preset_name(e, p), SB_ALL[i].preset)) sb_snd[i] = (int16_t)sound_index(e, p);

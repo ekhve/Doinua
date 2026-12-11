@@ -1,0 +1,176 @@
+{
+ "_doc": "The variability model (D-248, ISO/IEC 26580 feature-based): the features, what each is made of, and the variants built from them. tools/variants.py reads it; docs/VERIFICATION.md says how it decides what a change runs. A feature with a switch becomes -DFM1_FEAT_<SWITCH>=0/1 in the app's build. 'files' are globs from the repository's root; 'scenarios' are globs in factory/scenarios/. A file no feature claims counts as shared (everything runs). A variant's 'engines_off' are KIT_ENGINE_* names it leaves out; a 'factory_only' variant is built for a scenario and never packaged.",
+ "app": "companion",
+ "features": {
+  "core": {
+   "name": "Producer: the four tracks, the song, mixer, FX, MIDI, USB, saving",
+   "mandatory": true,
+   "files": [
+    "apps/companion/app.c",
+    "apps/companion/pad.c",
+    "apps/companion/manual.c",
+    "apps/companion/bass.c",
+    "apps/companion/melody.c",
+    "apps/companion/drumstyle.c",
+    "apps/companion/feel.c",
+    "apps/companion/settingsrecord.c",
+    "apps/companion/chordplay.c",
+    "apps/companion/chideas.c",
+    "apps/companion/chauto.c",
+    "apps/companion/seqsong.c",
+    "apps/companion/chdraw.c",
+    "apps/companion/drumpage.c",
+    "apps/companion/envpage.c",
+    "apps/companion/reclayer.c",
+    "apps/companion/arp.c",
+    "apps/companion/songsave.c",
+    "apps/companion/sbrowse.c",
+    "apps/companion/mixer.c",
+    "apps/companion/help.h"
+   ]
+  },
+  "sampler": {
+   "name": "The sampler: take, chop, put, MY KIT",
+   "mandatory": true,
+   "files": [
+    "apps/companion/sampler.c",
+    "fm1kit/src/smp.c"
+   ],
+   "scenarios": [
+    "companion_sampler*.json",
+    "companion_take*.json",
+    "companion_mykit*.json"
+   ]
+  },
+  "sound_edit": {
+   "name": "Sound Edit and the sound's effects",
+   "mandatory": true,
+   "files": [
+    "apps/companion/soundedit.c",
+    "apps/companion/soundfx.c",
+    "apps/companion/preset*.c"
+   ],
+   "scenarios": [
+    "companion_sound_*.json",
+    "companion_juno_*.json",
+    "companion_init_*.json"
+   ]
+  },
+  "vibe": {
+   "name": "The Vibe scene",
+   "mandatory": true,
+   "files": [
+    "apps/companion/vibe.c",
+    "apps/companion/kursaal_data.h"
+   ],
+   "scenarios": [
+    "companion_vibe*.json"
+   ]
+  },
+  "guided": {
+   "name": "Guided play: the lessons",
+   "switch": "GUIDED",
+   "files": [
+    "apps/companion/guided.c"
+   ],
+   "scenarios": [
+    "companion_guided*.json",
+    "companion_modes.json"
+   ]
+  },
+  "explain": {
+   "name": "EXPLAIN: a turned knob says what its value does",
+   "switch": "EXPLAIN",
+   "files": [
+    "apps/companion/explain.c"
+   ],
+   "scenarios": [
+    "companion_explain*.json"
+   ]
+  },
+  "game": {
+   "name": "The games: the train, the unicorn, Damatxo, Aldapa",
+   "switch": "GAME",
+   "files": [
+    "apps/companion/games.c",
+    "apps/companion/train.c",
+    "apps/companion/unicorn.c",
+    "apps/companion/damatxo.c",
+    "apps/companion/aldapa.c",
+    "apps/companion/assets/ald_*.png",
+    "apps/companion/assets/uni_*.png",
+    "apps/companion/assets/uf*.png"
+   ],
+   "scenarios": [
+    "companion_game*.json",
+    "companion_train*.json",
+    "companion_unicorn*.json",
+    "companion_damatxo*.json",
+    "companion_aldapa*.json"
+   ]
+  },
+  "second_core": {
+   "name": "The sound on both cores (D-247)",
+   "switch": "SECOND_CORE",
+   "files": []
+  }
+ },
+ "variants": {
+  "studio": {
+   "name": "Studio",
+   "for": "adults: every engine, the sampler, Sound Edit, both cores; no games or lessons",
+   "reference": true,
+   "features": [
+    "core",
+    "sampler",
+    "sound_edit",
+    "vibe"
+   ],
+   "sample_slots": [
+    19,
+    19,
+    27
+   ]
+  },
+  "learn": {
+   "name": "Learn",
+   "for": "children and new players: games, lessons and guided play, the sampler and Sound Edit while they fit",
+   "features": [
+    "core",
+    "sampler",
+    "sound_edit",
+    "vibe",
+    "guided",
+    "game",
+    "explain"
+   ],
+   "sample_slots": [
+    19,
+    19,
+    27
+   ]
+  },
+  "learntest": {
+   "name": "Learn",
+   "for": "the factory only, never shipped (D-251): Learn without the Juno-106, to check R-656 while every variant has every engine",
+   "factory_only": true,
+   "features": [
+    "core",
+    "sampler",
+    "sound_edit",
+    "vibe",
+    "guided",
+    "game",
+    "explain"
+   ],
+   "engines_off": [
+    "JUNO"
+   ],
+   "sample_slots": [
+    19,
+    19,
+    27
+   ]
+  }
+ }
+}

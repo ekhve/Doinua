@@ -34,7 +34,11 @@ static const help_t HELPS[HP_N] = {
     [HP_MIDI] = { "MIDI", { "K1 TRACK   K2 its CHANNEL", "K3 IN: channels, this track,", "  or follow the track played",
         "K4 WAKE: the panel, or +MIDI", "What you play goes out", "  on these channels", "SCL: the next page   GLO: back" } },
     [HP_SYSTEM] = { "System", { "K1 SCREEN OFF: never to 60 min", "K2 TUNE: -50 to +50 cents",
-        "K3 EXPLAIN: a turned knob says", "  what its new value does", "SCL: the next page   GLO: back" } },
+        "K3 VIBE: info, or the scene only",
+#if FM1_FEAT_EXPLAIN
+        "K4 EXPLAIN: a turned knob says", "  what its new value does",
+#endif
+        "SCL: the next page   GLO: back" } },
     [HP_USB] = { "USB audio", { "A sound card over the USB cable", "OUT: what you hear, to the phone",
         "K2 MONITOR: hear the phone:", "  off, sampling, on", "K3 IN LEVEL: -12 to +24 dB", "SCL: the next page   GLO: back" } },
     [HP_SQ_SONG] = { "Song blocks", { "White keys: the 16 sequences", "  stopped: add after the cursor",

@@ -32,6 +32,19 @@
 #include "fm1kit.h"
 #include "build_version.h"
 #include "app_assets.h"   /* generated: the user kit from kits/user/ (D-056), when there is one */
+/* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN */
+#ifndef FM1_FEAT_GUIDED
+#define FM1_FEAT_GUIDED 1
+#endif
+#ifndef FM1_FEAT_GAME
+#define FM1_FEAT_GAME 1
+#endif
+#ifndef FM1_FEAT_EXPLAIN
+#define FM1_FEAT_EXPLAIN 1
+#endif
+#ifndef FM1_VARIANT_NAME
+#define FM1_VARIANT_NAME "Learn"
+#endif
 #include "pad.c"
 #include "manual.c"
 #include "bass.c"
@@ -75,6 +88,14 @@ static int home_long, glo_long;
 static uint32_t home_at, glo_at;
 #define HOLD_MS 500                             /* a press this long is a hold */
 static int snd[KIT_NTRACKS];        /* each track's sound: an index over every engine's presets */
+#ifndef FM1_ENGINE_OFF_MASK
+#define FM1_ENGINE_OFF_MASK 0u              /* the engines this build leaves out (D-251; variants/features.json) */
+#endif
+static int engine_on(int e) { return e < 0 || e > 31 || !((FM1_ENGINE_OFF_MASK >> e) & 1u); }
+static uint16_t snd_gone[KIT_NTRACKS];      /* a loaded song's sound whose engine this build lacks: engine << 8 | preset (R-656) */
+#define SND_LACKS sound_index(KIT_ENGINE_BASIC, KIT_INST_PIANO)   /* what such a track plays */
+static int sound_index(int engine, int preset);
+static int snd_lacks(int t) { return snd_gone[t] && snd[t] == SND_LACKS; }   /* until another sound is chosen */
 static uint8_t preset_track_slot[KIT_NTRACKS]; /* current user preset identity, or zero for factory */
 static int last_note = -1, last_channel;   /* the last note played, and its MIDI channel (0: from the keys) */
 static uint32_t black_at[KIT_NKEYS], presses;   /* when each black key went down, for "the last one held" */
@@ -175,6 +196,7 @@ static const char *const MODE_NAMES[NMODES] = { "Producer", "Guided", "Game" };
 static const char *const MODE_DESC[NMODES] = { "Your own song, in any order", "Build a song step by step",
                                                "A unicorn, three dancers, a robin" };
 #define MODE_COL MODE_COLS[mode]
+static const uint8_t MODE_ON[NMODES] = { 1, FM1_FEAT_GUIDED, FM1_FEAT_GAME };   /* the modes this build has (R-653, R-654) */
 
 /* Keep the shared caption formatter out of line to save flash across the UI. */
 static __attribute__((noinline)) char *cat(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; return d; }
@@ -872,7 +894,9 @@ static void harm_sync(void)
 }
 
 static void rl_apply(int t);
+#if FM1_FEAT_GAME
 static int u_event(const kit_event_t *e);
+#endif
 static int game_event(const kit_event_t *e);
 static int dr_event(const kit_event_t *e);
 static int dr_ed;                               /* the drums' EDIT page (drumpage.c), -1: closed */
@@ -1070,8 +1094,8 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), CLICK, MIDI, 
     } else if (song_sub == SUB_SYSTEM) {
         if (id == KIT_ENC_KNOB1) { v = set.scr_off; clampi(&v, d, 0, 5); set.scr_off = (uint8_t)v; }
         if (id == KIT_ENC_KNOB2) { v = set.tune; clampi(&v, d, -50, 50); set.tune = (int8_t)v; kit_tune(v); }
-        if (id == KIT_ENC_KNOB3) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 2) | v); }
-        if (id == KIT_ENC_KNOB4) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 1) | v << 1); }   /* VIBE (R-607, D-199) */
+        if (id == KIT_ENC_KNOB3) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 1) | v << 1); }   /* VIBE (R-607, D-199) */
+        if (id == KIT_ENC_KNOB4 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 2) | v); }   /* EXPLAIN, last (the owner, 2026-12-11) */
     } else if (song_sub == SUB_USB) {          /* K1 OUT: the mix (4 tracks later); K2 MONITOR; K3 IN LEVEL (R-404) */
         if (id == KIT_ENC_KNOB2) { v = usb_set.mon; clampi(&v, d, 0, 2); usb_set.mon = (uint8_t)v; }
         if (id == KIT_ENC_KNOB3) { v = usb_set.lvl; clampi(&v, d, -12, 24); usb_set.lvl = (int8_t)v; }
@@ -1107,7 +1131,10 @@ static int mode_event(const kit_event_t *e)
     if (picker) {
         if ((e->type == KIT_EV_KEY_UP && mode == MODE_PRODUCER) || e->type == KIT_EV_MIDI_NOTE_OFF)
             return 0;                           /* a key let go still stops its note (R-244, HAZ-02) */
-        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_SELECT && !confirm) wrap(&pick, e->delta > 0 ? 1 : -1, NMODES);
+        if (e->type == KIT_EV_ENC && e->id == KIT_ENC_SELECT && !confirm) {
+            int n = NMODES;                     /* the next mode this build has (R-653, R-654) */
+            do wrap(&pick, e->delta > 0 ? 1 : -1, NMODES); while (!MODE_ON[pick] && --n > 0);
+        }
         else if (e->type == KIT_EV_BTN_DOWN) { if (confirm) confirm = 0; else picker = 0; }
         dirty = 1;
         return 1;
@@ -1766,7 +1793,8 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
             sound_of(snd[i], &e2, &p2);
             d = cat_int(s, song.count[i]);
             d = cat(d, song.count[i] == 1 ? " note  " : " notes  ");
-            cat(d, kit_preset_name(e2, p2));
+            if (snd_lacks(i)) cat(cat(s, kit_preset_name(snd_gone[i] >> 8, snd_gone[i] & 255)), " not in this build");   /* R-656 */
+            else cat(d, kit_preset_name(e2, p2));
             kit_text(228, y, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
         }
         if (pend_track >= 0) {
@@ -1844,8 +1872,8 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         if (set.tune > 0) d = cat(d, "+");
         cat(cat_int(d, set.tune), " ct");
         card(1, "TUNE", v, set.tune != 0);
-        card(2, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);
-        card(3, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
+        card(2, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
+        if (FM1_FEAT_EXPLAIN) card(3, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);   /* Learn only (D-248), last */
         d = cat(s, "A4 = ");
         d = cat_int(d, hz10 / 10);
         d = cat(d, ".");
@@ -1853,6 +1881,10 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         row(76, "Tuning", s, set.tune != 0);
         row(98, "Screen", set.scr_off ? "dark when nothing is played" : "always on", 0);
         row(120, "Wakes it", set.wake ? "a key, a knob, a MIDI note" : "a key or a knob", 0);
+        row(142, "Build", "", 0);               /* the variant and version (R-657): the name at a fixed */
+        kit_text(160, 142, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
+        kit_text(166, 142, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
+                                                /* new hash never moves the name (volatile_rect 164..239) */
     }
     sub_tabs();
 }
@@ -1930,7 +1962,9 @@ static void draw_picker(void)
     kit_text(8, 10, "Mode", KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, FG);
     kit_text(232, 18, "HOME", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MODE_COLS[pick]);
     for (i = 0; i < NMODES; i++) {
-        int y = 46 + i * 52;
+        int y = 46, j;
+        if (!MODE_ON[i]) continue;              /* only the modes this build has (R-653, R-654) */
+        for (j = 0; j < i; j++) y += MODE_ON[j] ? 52 : 0;
         kit_round_rect(8, y, 224, 46, 8, i == pick ? CARD2 : CARD);
         if (i == pick) kit_rect_outline(8, y, 224, 46, 2, MODE_COLS[i]);
         kit_circle(24, y + 23, 5, MODE_COLS[i]);
@@ -2476,12 +2510,27 @@ static void keyboard_lights(void)
 #include "sampler.c"
 #include "envpage.c"
 #include "reclayer.c"
+#if FM1_FEAT_GAME                               /* the games (D-248: Learn) */
 #include "unicorn.c"
 #include "damatxo.c"
 #include "aldapa.c"
 #include "train.c"
 #include "games.c"
+#else
+static int game_on(void) { return 0; }
+static void game_leave(void) {}
+static void game_frame(uint32_t now) { (void)now; }
+static int game_event(const kit_event_t *e) { (void)e; return 0; }
+#endif
+#if FM1_FEAT_GUIDED                             /* the lessons (D-248: Learn) */
 #include "guided.c"
+#else
+static struct { int on; } G;
+static void g_leave(void) {}
+static void guided_home_tap(void) {}
+static int guided_event(const kit_event_t *e) { (void)e; return 0; }
+static void guided_frame(uint32_t now) { (void)now; }
+#endif
 #include "arp.c"
 #include "songsave.c"
 #include "sbrowse.c"

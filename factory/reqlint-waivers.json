@@ -4,5 +4,29 @@
       "rule": "R7",
       "reason": "The owner's approved wording (CP-R10, 2026-11-07). 'The current screen' is the page shown when GLO goes down (the chord pad, or the keyboard page); the scenario checks both."
     }
+  ],
+  "R-653": [
+    {
+      "rule": "R1",
+      "reason": "The owner's approved wording (#162, 2026-12-10): EARS's optional-feature pattern ('Where <feature>, the <subject> shall'), which this lint does not list; the feature is the firmware variant (D-248)."
+    }
+  ],
+  "R-654": [
+    {
+      "rule": "R1",
+      "reason": "The owner's approved wording (#162, 2026-12-10): EARS's optional-feature pattern ('Where <feature>, the <subject> shall'), which this lint does not list; the feature is the firmware variant (D-248)."
+    }
+  ],
+  "R-657": [
+    {
+      "rule": "R1",
+      "reason": "The owner's approved wording (#162, 2026-12-10): EARS's optional-feature pattern ('Where <feature>, the <subject> shall'), which this lint does not list; the feature is the firmware variant (D-248)."
+    }
+  ],
+  "R-658": [
+    {
+      "rule": "R26",
+      "reason": "The owner's approved wording (#162, 2026-12-10): 'every change' is the point, each change to the repository runs these per-variant checks (D-249)."
+    }
   ]
 }
