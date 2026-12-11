@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "kit_internal.h"
+void kit__seq_poll(uint32_t now) { (void)now; }   /* (seq.c's: the song player in the render, D-246) */
 
 /* the backend */
 uint32_t kit__lock(void) { return 0; }

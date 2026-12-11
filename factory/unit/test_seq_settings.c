@@ -5,6 +5,7 @@
  *   - a new tempo while playing goes on from the same tick; a shorter song keeps the notes beyond its end, unplayed */
 #include <stdio.h>
 #include <string.h>
+volatile unsigned char kit__main_busy;   /* (synth.c's, D-246) */
 #include "kit_internal.h"
 #include "../../fm1kit/src/music.c"     /* the real kit_keys_for_notes and kit_tempo_clamp */
 

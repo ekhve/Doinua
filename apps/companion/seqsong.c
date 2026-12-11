@@ -247,7 +247,7 @@ static void sq_key_down(int key)
     for (k = 0; k < KIT_NKEYS; k++)             /* a lit sequence held */
         if (k != key && kit_key_held(k) && sq_white_index(k) >= 0 && sq_used(sq_white_index(k))) held = sq_white_index(k);
     if (!sq_used(s)) {                          /* a dark key: a held sequence copies itself there (R-277) */
-        if (held >= 0) { seqs[s] = seqs[held]; cat_int(cat(cat_int(sq_msgbuf, held + 1), " copied to "), s + 1); sq_say(sq_msgbuf); sq_add_key = -1; }
+        if (held >= 0) { kit_seq_hold(1); seqs[s] = seqs[held]; kit_seq_hold(0); cat_int(cat(cat_int(sq_msgbuf, held + 1), " copied to "), s + 1); sq_say(sq_msgbuf); sq_add_key = -1; }
         else sq_say("empty: record it on SEQUENCE");
         return;
     }
@@ -546,8 +546,10 @@ static int st_at_cursor(int t, int i)           /* note i of track t starts in t
 static void st_remove(int t, int i)
 {
     int k;
+    kit_seq_hold(1);                            /* (the player plays in the interrupt: D-246) */
     for (k = i + 1; k < song.count[t]; k++) song.notes[t][k - 1] = song.notes[t][k];
     song.count[t]--;
+    kit_seq_hold(0);
 }
 
 static void st_key_down(int key, int vel)

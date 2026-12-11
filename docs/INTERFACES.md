@@ -125,7 +125,7 @@ classDiagram
         kit_seq_play() kit_seq_stop() kit_seq_tick()
         kit_seq_follow() kit_seq_resume() kit_seq_clock_bpm() kit_seq_clock_out()
         kit_seq_metronome() kit_seq_count_in() kit_seq_counting()
-        kit_seq_record(track) kit_seq_note_on() kit_seq_note_off()
+        kit_seq_record(track) kit_seq_note_on() kit_seq_note_off() kit_seq_hold(on)
         KIT_EV_SEQ_BAR(bar)
         kit_song_key() kit_song_lock_key() kit_song_auto_key()
         kit_song_transpose() kit_song_set_tempo() kit_song_set_bars()

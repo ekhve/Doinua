@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 65
+#define FM1KIT_API 66
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -457,6 +457,11 @@ int kit_seq_playing(void);
 int kit_seq_tick_fine(void);                                 /* sixteenths of a song tick, -1 when stopped */
 int kit_seq_tick(void);                                      /* where the song is (ticks), -1 when stopped */
 void kit_seq_record(int track);                              /* record into track while playing; -1: no */
+/* API 66 (D-246): the song player plays in the audio interrupt. An app that changes a song's notes itself, more than
+ * one store at a time (shifting notes, copying a song, setting a count and its notes), holds the player around it:
+ * kit_seq_hold(1) before, kit_seq_hold(0) after (they nest). Meanwhile the player waits; it plays what is due a block
+ * (0.7 ms) later. kit_song_* and kit_seq_* hold it themselves. */
+void kit_seq_hold(int on);
 void kit_seq_note_on(int track, int note, int vel);          /* play a note, and record it when armed */
 void kit_seq_note_off(int track, int note);
 /* GRID and FEEL (API 22, D-051): how a track's notes are placed as the song plays; what is recorded is not changed, so
