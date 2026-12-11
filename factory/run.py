@@ -176,6 +176,24 @@ def host_lights(out, ms):
     return [LEVELS[v] for v in d["keys"]]
 
 
+DATA_LO, DATA_HI = 0x93000, 0xE0000   # the store, the song bank and the samples (fm1kit/src/device.c): what an update keeps
+
+
+def install(fwsc, store):
+    """Another build on the same FM-1 (D-250): the file is the whole flash chip, app included, so a fresh chip with the
+    new firmware gets the old one's data regions, as an update leaves them (it rewrites the app window only)."""
+    old = store.read_bytes()
+    store.unlink()
+    r = subprocess.run([str(EMU), "--fwsc", str(fwsc), "--bench", "1", "--flash", str(store)],
+                       env=dict(os.environ, FM1_FACTORY="1"), capture_output=True, text=True, cwd=store.parent)
+    if r.returncode or not store.exists():
+        sys.stderr.write(r.stdout + r.stderr)
+        raise SystemExit("emulator failed to install the next build")
+    new = bytearray(store.read_bytes())
+    new[DATA_LO:DATA_HI] = old[DATA_LO:DATA_HI]
+    store.write_bytes(bytes(new))
+
+
 def run_emu(sc, out, store=None):
     if not EMU.exists():
         raise SystemExit(f"no emulator at {EMU} (tools/setup.sh builds it)")
@@ -186,8 +204,13 @@ def run_emu(sc, out, store=None):
                FM1_BENCH_FRAMES=f"{out},{FRAME_MS}")
     if sc.get("lcd_timed"):     # the panel takes its real time over SPI, as on an FM-1 (D-140)
         env["FM1_LCD_TIMED"] = "1"
-    cmd = [str(EMU), "--fwsc", str(ROOT / "build" / sc["app"] / f"{sc['app']}.fwsc"), "--bench", str(sc["ms"])]
+    fwsc = ROOT / "build" / sc["app"] / f"{sc['app']}.fwsc"
+    cmd = [str(EMU), "--fwsc", str(fwsc), "--bench", str(sc["ms"])]
     if store:                   # the flash chip from this file and back to it: what was saved survives the reboot
+        tag = store.with_name(store.name + ".app")
+        if store.exists() and tag.exists() and tag.read_text() != sc["app"]:
+            install(fwsc, store)
+        tag.write_text(sc["app"])
         cmd += ["--flash", str(store)]
     r = subprocess.run(cmd, env=env, capture_output=True, text=True)
     if r.returncode:
@@ -467,8 +490,9 @@ def main():
                 print("  note: the panel's real SPI time is modelled by the emulator only: emu only")
         stores = {t: (out / f"store_{t}.bin" if len(phases) > 1 else None) for t in sc_targets}
         for f in stores.values():
-            if f is not None and f.exists():
-                f.unlink()
+            for g in ([f, f.with_name(f.name + ".app")] if f is not None else []):
+                if g.exists():
+                    g.unlink()
         for k, ph in enumerate(phases):
             pout = out if k == 0 else out / ("reboot" + (str(k) if k > 1 else ""))
             pout.mkdir(parents=True, exist_ok=True)

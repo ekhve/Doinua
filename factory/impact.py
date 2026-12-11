@@ -58,7 +58,7 @@ def plan(files):
     model = variants.model()
     builds = variants.all_builds()
     ref = variants.build_name(next(v for v, d in model["variants"].items() if d.get("reference")))
-    everything = {"why": [], "full": True, "builds": builds, "unit": True, "oracle": True,
+    everything = {"why": [], "full": True, "builds": builds + variants.test_builds(), "unit": True, "oracle": True,
                   "usb": builds, "scenarios": "all", "smoke": [], "cpu": [ref], "vibe": [ref]}
     if files is None:
         return dict(everything, why=["no base to compare with"])
@@ -129,8 +129,7 @@ def plan(files):
             out["scenarios"] = sorted(set(out["scenarios"]) | {str(p.relative_to(ROOT)) for p in SCEN.glob("*.json")
                                                                 if json.loads(p.read_text())["app"] == a})
     for s in (out["scenarios"] if out["scenarios"] != "all" else []):
-        b = json.loads((ROOT / s).read_text())["app"]
-        out["builds"] = sorted(set(out["builds"]) | {b})
+        out["builds"] = sorted(set(out["builds"]) | set(variants.scenario_apps(ROOT / s)))
     if not out["why"] and not out["scenarios"]:
         out["why"] = ["docs and the Gherkin only: L0"]
     return out

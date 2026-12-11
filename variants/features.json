@@ -1,5 +1,5 @@
 {
- "_doc": "The variability model (D-248, ISO/IEC 26580 feature-based): the features, what each is made of, and the variants built from them. tools/variants.py reads it; docs/VERIFICATION.md says how it decides what a change runs. A feature with a switch becomes -DFM1_FEAT_<SWITCH>=0/1 in the app's build. 'files' are globs from the repository's root; 'scenarios' are globs in factory/scenarios/. A file no feature claims counts as shared (everything runs).",
+ "_doc": "The variability model (D-248, ISO/IEC 26580 feature-based): the features, what each is made of, and the variants built from them. tools/variants.py reads it; docs/VERIFICATION.md says how it decides what a change runs. A feature with a switch becomes -DFM1_FEAT_<SWITCH>=0/1 in the app's build. 'files' are globs from the repository's root; 'scenarios' are globs in factory/scenarios/. A file no feature claims counts as shared (everything runs). A variant's 'engines_off' are KIT_ENGINE_* names it leaves out; a 'factory_only' variant is built for a scenario and never packaged.",
  "app": "companion",
  "features": {
   "core": {
@@ -143,6 +143,28 @@
     "guided",
     "game",
     "explain"
+   ],
+   "sample_slots": [
+    19,
+    19,
+    27
+   ]
+  },
+  "learntest": {
+   "name": "Learn",
+   "for": "the factory only, never shipped (D-251): Learn without the Juno-106, to check R-656 while every variant has every engine",
+   "factory_only": true,
+   "features": [
+    "core",
+    "sampler",
+    "sound_edit",
+    "vibe",
+    "guided",
+    "game",
+    "explain"
+   ],
+   "engines_off": [
+    "JUNO"
    ],
    "sample_slots": [
     19,

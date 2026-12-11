@@ -2245,12 +2245,13 @@ Feature: Clean Punch (ST-94)
 
   @ST-120 @UC-00 @D-248 @approved:owner @auto
   Scenario: Switching between Studio and Learn keeps the songs, kits, samples and the lesson place
-    Given a song, a sample on MY KIT 1 and lesson 2 done, saved by Learn
+    (changed by the owner, #163 1a: lesson 2 is not written yet)
+    Given a song, a sample on MY KIT 1 and Guided at lesson 1, step 5, saved by Learn
     When the FM-1 restarts with Studio, and then with Learn again
     Then Studio plays the song and the sample
-    And Learn is on lesson 2 with its star
+    And Learn's Guided is on lesson 1, step 5
 
-  @ST-120 @UC-23 @D-248 @approved:owner @auto
+  @ST-120 @UC-23 @D-248 @D-251 @approved:owner @auto
   Scenario: A song with a sound the build lacks plays with a Basic sound and says so
     Given a song whose chords track uses a sound Learn does not have, saved by Studio
     When the FM-1 starts with Learn and plays it

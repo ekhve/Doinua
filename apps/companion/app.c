@@ -88,6 +88,14 @@ static int home_long, glo_long;
 static uint32_t home_at, glo_at;
 #define HOLD_MS 500                             /* a press this long is a hold */
 static int snd[KIT_NTRACKS];        /* each track's sound: an index over every engine's presets */
+#ifndef FM1_ENGINE_OFF_MASK
+#define FM1_ENGINE_OFF_MASK 0u              /* the engines this build leaves out (D-251; variants/features.json) */
+#endif
+static int engine_on(int e) { return e < 0 || e > 31 || !((FM1_ENGINE_OFF_MASK >> e) & 1u); }
+static uint16_t snd_gone[KIT_NTRACKS];      /* a loaded song's sound whose engine this build lacks: engine << 8 | preset (R-656) */
+#define SND_LACKS sound_index(KIT_ENGINE_BASIC, KIT_INST_PIANO)   /* what such a track plays */
+static int sound_index(int engine, int preset);
+static int snd_lacks(int t) { return snd_gone[t] && snd[t] == SND_LACKS; }   /* until another sound is chosen */
 static uint8_t preset_track_slot[KIT_NTRACKS]; /* current user preset identity, or zero for factory */
 static int last_note = -1, last_channel;   /* the last note played, and its MIDI channel (0: from the keys) */
 static uint32_t black_at[KIT_NKEYS], presses;   /* when each black key went down, for "the last one held" */
@@ -1785,7 +1793,8 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
             sound_of(snd[i], &e2, &p2);
             d = cat_int(s, song.count[i]);
             d = cat(d, song.count[i] == 1 ? " note  " : " notes  ");
-            cat(d, kit_preset_name(e2, p2));
+            if (snd_lacks(i)) cat(cat(s, kit_preset_name(snd_gone[i] >> 8, snd_gone[i] & 255)), " not in this build");   /* R-656 */
+            else cat(d, kit_preset_name(e2, p2));
             kit_text(228, y, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
         }
         if (pend_track >= 0) {

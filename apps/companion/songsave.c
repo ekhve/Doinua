@@ -62,6 +62,7 @@ static int sg_build(void)                       /* the song into sg_buf; its len
     for (t = 0; t < KIT_NTRACKS; t++) {
         int e, p;
         sound_of(snd[t], &e, &p);
+        if (snd_lacks(t)) { e = snd_gone[t] >> 8; p = snd_gone[t] & 255; }   /* kept for the build that has it (R-655) */
         sg_u8(e); sg_u8(p); sg_u8(kit_track_level_of(t)); sg_u8(rl_grid[t]); sg_u8(rl_feel[t]);
     }
     sg_close(c);
@@ -152,8 +153,11 @@ static int sg_parse_(const uint8_t *b, int n)
         } else if (tag == SG_TRACKS && len >= KIT_NTRACKS * 5) {
             for (t = 0; t < KIT_NTRACKS; t++) {
                 int e = sg_rd8(&q), pr = sg_rd8(&q), lv = sg_rd8(&q), g = sg_rd8(&q), f = sg_rd8(&q);
-                if (e < kit_engine_count() && (pr < kit_preset_count(e) || pr == kit_init_preset(e)))
-                    snd[t] = sound_index(e, pr);
+                snd_gone[t] = 0;
+                if (e < kit_engine_count() && (pr < kit_preset_count(e) || pr == kit_init_preset(e))) {
+                    if (engine_on(e)) snd[t] = sound_index(e, pr);
+                    else { snd[t] = SND_LACKS; snd_gone[t] = (uint16_t)(e << 8 | pr); }   /* a Basic sound instead (R-656) */
+                }
                 kit_track_level(t, lv);
                 if (g < RL_NGRIDS) rl_grid[t] = (uint8_t)g;
                 if (f < RL_NFEELS) rl_feel[t] = (uint8_t)f;

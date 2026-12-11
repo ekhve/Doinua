@@ -7,6 +7,7 @@ A build name is an app (`companion`: its reference variant, Studio) or an app an
 
   tools/variants.py list                      the build names, reference first
   tools/variants.py all                       every build of every app (factory/check.sh)
+  tools/variants.py tests                     the factory-only builds, for the scenarios that name them
   tools/variants.py defines BUILD             the -D switches for that build
   tools/variants.py scenario FILE...          the build each scenario runs on"""
 import fnmatch
@@ -36,13 +37,26 @@ def resolve(build):
 def builds():
     m = model()
     ref = next(k for k, v in m["variants"].items() if v.get("reference"))
-    return [m["app"]] + [f"{m['app']}-{k}" for k in m["variants"] if k != ref]
+    return [m["app"]] + [f"{m['app']}-{k}" for k, v in m["variants"].items() if k != ref and not v.get("factory_only")]
 
 
 def all_builds():
     """Every build of every app: the model's variants, and each other app in apps/."""
     m = model()
     return builds() + sorted(p.name for p in (ROOT / "apps").iterdir() if p.is_dir() and p.name != m["app"])
+
+
+def test_builds():
+    """The factory-only builds (D-251): built for the scenarios that name them, never packaged."""
+    m = model()
+    return [f"{m['app']}-{k}" for k, v in m["variants"].items() if v.get("factory_only")]
+
+
+def scenario_apps(path):
+    """Every build a scenario runs on: its app and its reboots' (D-250)."""
+    sc = json.loads(Path(path).read_text())
+    rbs = sc.get("reboot", [])
+    return [sc["app"]] + [rb["app"] for rb in (rbs if isinstance(rbs, list) else [rbs]) if "app" in rb]
 
 
 def build_name(variant):
@@ -59,7 +73,15 @@ def defines(build):
     have = set(m["variants"][var]["features"])
     out = [f"-DFM1_FEAT_{f['switch']}={1 if k in have else 0}" for k, f in m["features"].items() if "switch" in f]
     out.append(f'-DFM1_VARIANT_NAME="{m["variants"][var]["name"]}"')
+    off = m["variants"][var].get("engines_off", [])
+    if off:                                         # the engines this build leaves out (D-251)
+        out.append("-DFM1_ENGINE_OFF_MASK=(" + "|".join(f"(1u<<KIT_ENGINE_{e})" for e in off) + ")")
     return out
+
+
+def factory_only(build):
+    app, var = resolve(build)
+    return bool(var and model()["variants"][var].get("factory_only"))
 
 
 def scenario_features(path):
@@ -88,6 +110,8 @@ if __name__ == "__main__":
         print("\n".join(builds()))
     elif cmd == "all":
         print("\n".join(all_builds()))
+    elif cmd == "tests":
+        print("\n".join(test_builds()))
     elif cmd == "defines":
         print(" ".join(defines(sys.argv[2])))
     elif cmd == "scenario":

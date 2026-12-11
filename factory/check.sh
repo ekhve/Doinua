@@ -10,6 +10,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export JIELI_TOOLCHAIN="${JIELI_TOOLCHAIN:-$HOME/.jieli/toolchain}"
 export AC79_SDK="${AC79_SDK:-$HOME/fw-AC79_AIoT_SDK}"
 IMPACT_FULL=1
+IMPACT_TESTS=""
 if [ "$1" = "--changed" ]; then
     shift
     python3 "$ROOT/factory/impact.py"
@@ -19,6 +20,7 @@ if [ "$IMPACT_FULL" = 1 ]; then
     APPS="$*"
     [ -n "$APPS" ] || APPS="$(python3 "$ROOT/tools/variants.py" all)"
     IMPACT_BUILDS="$APPS"; IMPACT_UNIT=1; IMPACT_ORACLE=1; IMPACT_USB="$APPS"; IMPACT_SCENARIOS=all
+    IMPACT_TESTS="$(python3 "$ROOT/tools/variants.py" tests)"   # factory-only builds a scenario reboots into (D-251)
     IMPACT_SMOKE_BUILDS=""; IMPACT_SMOKE=""; IMPACT_CPU=""; IMPACT_VIBE=""
     for a in $APPS; do      # the CPU sweep and Vibe on each app's reference variant (D-249: Studio's covers Learn's code)
         case "$a" in *-*) ;; *) IMPACT_CPU="$IMPACT_CPU $a"; IMPACT_VIBE="$IMPACT_VIBE $a" ;; esac
@@ -31,7 +33,7 @@ echo "== trace (requirements, scenarios, checks, decisions)"
 python3 "$ROOT/factory/trace.py"
 echo "== build"
 python3 "$ROOT/factory/userkit.py"            # the user kit (R-137, R-138): before the real build, which follows
-for a in $APPS; do python3 "$ROOT/tools/build.py" "$a"; done
+for a in $APPS $IMPACT_TESTS; do python3 "$ROOT/tools/build.py" "$a"; done
 if [ "$IMPACT_UNIT" = 1 ]; then
 echo "== unit tests (portable fm1kit code on the host)"
 mkdir -p "$ROOT/work/unit"

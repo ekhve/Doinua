@@ -230,7 +230,7 @@ def package(app, out, binp, ota):
     run(sys.executable, BSP / "tools" / "fm1pkg.py", binp, ota, fwsc, "--product", PRODUCT, "--sdk", sdk)
     print(f"package  {fwsc}  {fwsc.stat().st_size} B, identity {PRODUCT}")
     _, var = variants.resolve(app)
-    if src_app(app) == "companion" and var and not out.name.endswith("-testfault"):
+    if src_app(app) == "companion" and var and not out.name.endswith("-testfault") and not variants.factory_only(app):
         # the product, under its name (D-128): the same bytes the gates test; one a variant (D-248, D-250)
         rev = re.search(r'"(.+)"', (out / "gen" / "build_version.h").read_text()).group(1)
         for old in out.glob("Doinua*.fwsc"):
