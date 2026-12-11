@@ -94,6 +94,7 @@ learns (DONE.md DoD-4).
 ## Where things are
 
 - The API: `fm1kit/include/fm1kit.h`, explained in `docs/PLATFORM.md` (also the decision log, D-nnn).
+- How things are verified and what a change runs: `docs/VERIFICATION.md` (D-249).
 - Requirements `docs/REQUIREMENTS.md` (EARS, one `shall`), written by `docs/REQUIREMENTS-PLAYBOOK.md`; use cases
   `docs/USE_CASES.md`; hazards `docs/HAZARDS.md`; scenarios `features/fm1-scales.feature`; architecture and
   interfaces `docs/ARCHITECTURE.md`, `docs/INTERFACES.md`; the generated `docs/TRACEABILITY.md`.
