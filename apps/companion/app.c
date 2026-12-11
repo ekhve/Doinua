@@ -1881,7 +1881,10 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         row(76, "Tuning", s, set.tune != 0);
         row(98, "Screen", set.scr_off ? "dark when nothing is played" : "always on", 0);
         row(120, "Wakes it", set.wake ? "a key, a knob, a MIDI note" : "a key or a knob", 0);
-        row(142, "Build", FM1_VARIANT_NAME " " DOINUA_BUILD_VERSION, 0);   /* the variant and version (R-657) */
+        row(142, "Build", "", 0);               /* the variant and version (R-657): the name at a fixed */
+        kit_text(168, 142, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
+        kit_text(174, 142, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
+                                                /* new hash never moves the name (volatile_rect 172..237) */
     }
     sub_tabs();
 }
