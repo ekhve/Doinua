@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Explanations (ST-43, D-052), included by app.c after card() and before app_frame. Turning K1..K4 shows, for under two
- * seconds, the card's name and new value and one line on what that value does; GLO, SYSTEM, K3 EXPLAIN switches them
+ * seconds, the card's name and new value and one line on what that value does; GLO, SYSTEM, K4 EXPLAIN switches them
  * off. The cards record what they show as they are drawn, so the explanation is always of what is on the screen. */
 
 #if FM1_FEAT_EXPLAIN                            /* the explanations are Learn's (D-248, #162); the cards' record is Vibe's too */

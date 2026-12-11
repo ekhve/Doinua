@@ -8,12 +8,7 @@
     {
       "type": "screen",
       "at": 1600,
-      "volatile_rect": [
-        172,
-        141,
-        66,
-        16
-      ],
+      "volatile_rect": [164, 141, 76, 16],
       "_volatile": "the version digits (they change with each commit); the variant name is checked"
     }
   ]

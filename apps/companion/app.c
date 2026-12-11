@@ -1094,8 +1094,8 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), CLICK, MIDI, 
     } else if (song_sub == SUB_SYSTEM) {
         if (id == KIT_ENC_KNOB1) { v = set.scr_off; clampi(&v, d, 0, 5); set.scr_off = (uint8_t)v; }
         if (id == KIT_ENC_KNOB2) { v = set.tune; clampi(&v, d, -50, 50); set.tune = (int8_t)v; kit_tune(v); }
-        if (id == KIT_ENC_KNOB3 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 2) | v); }
-        if (id == KIT_ENC_KNOB4) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 1) | v << 1); }   /* VIBE (R-607, D-199) */
+        if (id == KIT_ENC_KNOB3) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 1) | v << 1); }   /* VIBE (R-607, D-199) */
+        if (id == KIT_ENC_KNOB4 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 2) | v); }   /* EXPLAIN, last (the owner, 2026-12-11) */
     } else if (song_sub == SUB_USB) {          /* K1 OUT: the mix (4 tracks later); K2 MONITOR; K3 IN LEVEL (R-404) */
         if (id == KIT_ENC_KNOB2) { v = usb_set.mon; clampi(&v, d, 0, 2); usb_set.mon = (uint8_t)v; }
         if (id == KIT_ENC_KNOB3) { v = usb_set.lvl; clampi(&v, d, -12, 24); usb_set.lvl = (int8_t)v; }
@@ -1872,8 +1872,8 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         if (set.tune > 0) d = cat(d, "+");
         cat(cat_int(d, set.tune), " ct");
         card(1, "TUNE", v, set.tune != 0);
-        if (FM1_FEAT_EXPLAIN) card(2, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);   /* Learn only (D-248) */
-        card(3, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
+        card(2, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
+        if (FM1_FEAT_EXPLAIN) card(3, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);   /* Learn only (D-248), last */
         d = cat(s, "A4 = ");
         d = cat_int(d, hz10 / 10);
         d = cat(d, ".");
@@ -1882,9 +1882,9 @@ static void draw_sub(void)                      /* CLICK, MIDI, SYSTEM (D-045) *
         row(98, "Screen", set.scr_off ? "dark when nothing is played" : "always on", 0);
         row(120, "Wakes it", set.wake ? "a key, a knob, a MIDI note" : "a key or a knob", 0);
         row(142, "Build", "", 0);               /* the variant and version (R-657): the name at a fixed */
-        kit_text(168, 142, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
-        kit_text(174, 142, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
-                                                /* new hash never moves the name (volatile_rect 172..237) */
+        kit_text(160, 142, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
+        kit_text(166, 142, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
+                                                /* new hash never moves the name (volatile_rect 164..239) */
     }
     sub_tabs();
 }
