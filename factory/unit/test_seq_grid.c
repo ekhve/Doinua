@@ -5,6 +5,7 @@
  * same every loop; a note pushed before the loop's start plays at the end of the loop before. */
 #include <stdio.h>
 #include <string.h>
+volatile unsigned char kit__main_busy;   /* (synth.c's, D-246) */
 #include "kit_internal.h"
 
 static uint32_t now;

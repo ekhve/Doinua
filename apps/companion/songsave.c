@@ -108,7 +108,7 @@ static void sg_copy(void *to, int size, const uint8_t *from, int n)
     for (i = 0; i < n; i++) d[i] = from[i];
 }
 
-static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from b */
+static int sg_parse_(const uint8_t *b, int n)
 {
     const uint8_t *p = b + 5, *end = b + n;
     int t, k;
@@ -204,6 +204,14 @@ static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from 
         p = de;
     }
     return 1;
+}
+static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from b */
+{
+    int r;
+    kit_seq_hold(1);                            /* (the player plays in the interrupt: D-246) */
+    r = sg_parse_(b, n);
+    kit_seq_hold(0);
+    return r;
 }
 
 static uint32_t sg_sum(const uint8_t *b, int n)  /* FNV-1a: has the record changed */

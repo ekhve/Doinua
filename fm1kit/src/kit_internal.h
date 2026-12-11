@@ -56,6 +56,23 @@ uint32_t kit__core_buttons(void);
 int kit__store_write(const void *src, int len);   /* now (tests, and kit__store_poll) */
 void kit__store_poll(uint32_t now_ms);            /* the main loop, every pass */
 void kit__player_poll(uint32_t now_ms);
+/* D-246: the song player runs in the audio interrupt (kit__seq_poll from the render, every KIT_BLOCK samples). What
+ * the main loop changes there (the voices, the song, the player's state) it changes between KIT_MAIN_IN and
+ * KIT_MAIN_OUT; a render that finds it inside leaves the player for the next block (0.7 ms), so the two never meet
+ * halfway through a change. One core runs both (the main loop and the interrupt): a compiler barrier is enough. */
+extern volatile uint8_t kit__main_busy;
+#define KIT_MAIN_IN() do { kit__main_busy++; __asm__ volatile("" ::: "memory"); } while (0)
+#define KIT_MAIN_OUT() do { __asm__ volatile("" ::: "memory"); kit__main_busy--; } while (0)
+void kit__render_at(uint32_t ms);                 /* the backend: the time (kit_ms) of the render that follows */
+void kit__seq_main(void);                         /* the main loop, every pass: the player's bar events to the app */
+/* timing, read from RAM by factory/page_timing.py (D-246): the song player's notes against their exact times, the
+ * longest gap between its polls while it plays, and the main loop's frames (the app's draw and the screen's send) */
+typedef struct {
+    uint32_t frames, draw_max, flush_max;        /* frames drawn; the longest app_frame and lcd_flush, ms */
+    uint32_t gap_max, late_max, late_sum, late_n; /* ms: the longest poll gap, the latest note, the notes' total lateness */
+    uint32_t last_poll;
+} kit__timing_t;
+extern kit__timing_t kit__timing;
 void kit__seq_poll(uint32_t now_ms);              /* the song player: the main loop, every pass */           /* the main loop, every pass */
 int kit__core_busy(void);                         /* a key or button is held */
 int kit__synth_active(void);                      /* a voice sounds */

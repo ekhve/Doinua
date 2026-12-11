@@ -3,10 +3,13 @@
  * never from an interrupt. Ticks are worked out from the loop's start each time, and the loop's start advances by
  * the loop's exact length (an integer part and a remainder), so the song never drifts however late a poll is or how
  * many times it loops. Recording keeps the tick a note was played at and how long it was held, as played: nothing
- * quantises it. factory/unit/test_seq.c checks it. */
+ * quantises it. factory/unit/test_seq.c checks it.
+ * D-246: kit__seq_poll runs in the audio interrupt (synth.c, every KIT_BLOCK samples); the calls below that change
+ * the song or the player run between KIT_MAIN_IN and KIT_MAIN_OUT, and the bar events reach the app from the main
+ * loop (kit__seq_main). */
 #include "kit_internal.h"
 
-void kit_song_init(kit_song_t *s, int bpm, int bars)
+static void kit_song_init_(kit_song_t *s, int bpm, int bars)
 {
     int t;
     s->key_auto = 1;
@@ -18,10 +21,16 @@ void kit_song_init(kit_song_t *s, int bpm, int bars)
         s->count[t] = 0;
     s->unpitched = 1u << KIT_TRACK_DRUMS;
 }
+void kit_song_init(kit_song_t *s, int bpm, int bars)
+{
+    KIT_MAIN_IN();
+    kit_song_init_(s, bpm, bars);
+    KIT_MAIN_OUT();
+}
 
 int kit_song_length(const kit_song_t *s) { return s->bars * KIT_TICKS_PER_BAR; }
 
-int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel)
+static int kit_song_add_(kit_song_t *s, int track, int start, int len, int note, int vel)
 {
     kit_song_note_t *v;
     int n, i;
@@ -45,6 +54,14 @@ int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel
     s->count[track] = (uint8_t)(n + 1);
     return 0;
 }
+int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel)
+{
+    int r;
+    KIT_MAIN_IN();
+    r = kit_song_add_(s, track, start, len, note, vel);
+    KIT_MAIN_OUT();
+    return r;
+}
 
 int kit_song_add_chord(kit_song_t *s, int track, int bar, const uint8_t *notes, int n, int vel)
 {
@@ -57,10 +74,16 @@ int kit_song_add_chord(kit_song_t *s, int track, int bar, const uint8_t *notes, 
     return 0;
 }
 
-void kit_song_clear(kit_song_t *s, int track)
+static void kit_song_clear_(kit_song_t *s, int track)
 {
     if (track >= 0 && track < KIT_NTRACKS)
         s->count[track] = 0;
+}
+void kit_song_clear(kit_song_t *s, int track)
+{
+    KIT_MAIN_IN();
+    kit_song_clear_(s, track);
+    KIT_MAIN_OUT();
 }
 
 /* ---- the song player ---- */
@@ -138,19 +161,31 @@ int kit_seq_place(const kit_song_t *s, int track, int i)
     return pos;
 }
 
-void kit_seq_quantize(int track, int fine, int strength_pct)
+static void kit_seq_quantize_(int track, int fine, int strength_pct)
 {
     if (track < 0 || track >= KIT_NTRACKS)
         return;
     grid[track] = (uint16_t)(fine < 0 ? 0 : fine > KIT_TICKS_PER_BAR * FINE ? KIT_TICKS_PER_BAR * FINE : fine);
     strength[track] = (uint8_t)(strength_pct < 0 ? 0 : strength_pct > 100 ? 100 : strength_pct);
 }
+void kit_seq_quantize(int track, int fine, int strength_pct)
+{
+    KIT_MAIN_IN();
+    kit_seq_quantize_(track, fine, strength_pct);
+    KIT_MAIN_OUT();
+}
 
 void kit_seq_grid(int track, int ticks) { kit_seq_quantize(track, ticks * FINE, 100); }
-void kit_seq_rec_grid(int track, int ticks)
+static void kit_seq_rec_grid_(int track, int ticks)
 {
     if (track >= 0 && track < KIT_NTRACKS)
         rgrid[track] = (uint8_t)(ticks < 0 ? 0 : ticks > KIT_TICKS_PER_BAR ? KIT_TICKS_PER_BAR : ticks);
+}
+void kit_seq_rec_grid(int track, int ticks)
+{
+    KIT_MAIN_IN();
+    kit_seq_rec_grid_(track, ticks);
+    KIT_MAIN_OUT();
 }
 
 static kit_feel_t feel_clamp(kit_feel_t f)
@@ -163,7 +198,7 @@ static kit_feel_t feel_clamp(kit_feel_t f)
     return f;
 }
 
-void kit_seq_feel(int track, const kit_feel_t *by_pc)
+static void kit_seq_feel_(int track, const kit_feel_t *by_pc)
 {
     int n;
     kit_feel_t straight = { 50, 0, 0 };
@@ -172,11 +207,23 @@ void kit_seq_feel(int track, const kit_feel_t *by_pc)
     for (n = 0; n < 128; n++)
         feel[track][n] = feel_clamp(by_pc ? by_pc[n % 12] : straight);
 }
+void kit_seq_feel(int track, const kit_feel_t *by_pc)
+{
+    KIT_MAIN_IN();
+    kit_seq_feel_(track, by_pc);
+    KIT_MAIN_OUT();
+}
 
-void kit_seq_feel_note(int track, int note, kit_feel_t f)
+static void kit_seq_feel_note_(int track, int note, kit_feel_t f)
 {
     if (track >= 0 && track < KIT_NTRACKS && note >= 0 && note < 128)
         feel[track][note] = feel_clamp(f);
+}
+void kit_seq_feel_note(int track, int note, kit_feel_t f)
+{
+    KIT_MAIN_IN();
+    kit_seq_feel_note_(track, note, f);
+    KIT_MAIN_OUT();
 }
 
 static void sound_off_all(void)
@@ -210,13 +257,25 @@ static void start_at(kit_song_t *s, int tick)   /* play from tick of the loop */
     kit__seq_poll(now);
 }
 
-void kit_seq_play(kit_song_t *s) { start_at(s, 0); }
-void kit_seq_next(kit_song_t *s) { if (playing) next_song = s; }
+static void kit_seq_play_(kit_song_t *s) { start_at(s, 0); }
+void kit_seq_play(kit_song_t *s)
+{
+    KIT_MAIN_IN();
+    kit_seq_play_(s);
+    KIT_MAIN_OUT();
+}
+static void kit_seq_next_(kit_song_t *s) { if (playing) next_song = s; }
+void kit_seq_next(kit_song_t *s)
+{
+    KIT_MAIN_IN();
+    kit_seq_next_(s);
+    KIT_MAIN_OUT();
+}
 kit_song_t *kit_seq_song(void) { return playing ? song : 0; }
 void kit_seq_metronome(int level) { met_level = level < 0 ? 0 : level > 10 ? 10 : level; }
 int kit_seq_counting(void) { return cnt_beats ? cnt_beats - cnt_done : 0; }
 
-void kit_seq_count_in(kit_song_t *s, int bars, int level)
+static void kit_seq_count_in_(kit_song_t *s, int bars, int level)
 {
     kit_seq_stop();
     cnt_song = s;
@@ -225,6 +284,12 @@ void kit_seq_count_in(kit_song_t *s, int bars, int level)
     cnt_level = level < 1 ? 1 : level > 10 ? 10 : level;
     cnt_start = kit_ms();
     kit__seq_poll(cnt_start);
+}
+void kit_seq_count_in(kit_song_t *s, int bars, int level)
+{
+    KIT_MAIN_IN();
+    kit_seq_count_in_(s, bars, level);
+    KIT_MAIN_OUT();
 }
 
 static void metro(int from, int to)             /* a click on each beat in ticks (from, to] */
@@ -236,19 +301,35 @@ static void metro(int from, int to)             /* a click on each beat in ticks
         if (t % KIT_TICKS_PER_BEAT == 0)
             kit_click(t % KIT_TICKS_PER_BAR == 0, met_level);
 }
-void kit_seq_resume(kit_song_t *s) { start_at(s, stop_tick); }
-void kit_seq_follow(int on) { follow = on != 0; }
+static void kit_seq_resume_(kit_song_t *s) { start_at(s, stop_tick); }
+void kit_seq_resume(kit_song_t *s)
+{
+    KIT_MAIN_IN();
+    kit_seq_resume_(s);
+    KIT_MAIN_OUT();
+}
+static void kit_seq_follow_(int on) { follow = on != 0; }
+void kit_seq_follow(int on)
+{
+    KIT_MAIN_IN();
+    kit_seq_follow_(on);
+    KIT_MAIN_OUT();
+}
 int kit_seq_following(void) { return follow; }
 void kit_seq_clock_out(int on) { clk_out = on != 0; }
 
-void kit__seq_clock(uint32_t now)
+static void kit__seq_clock_(uint32_t now)
 {
     clk_at[clk_n % 25] = now;
     clk_n++;
-    if (playing && follow) {
-        ext_pos++;
-        kit__seq_poll(now);
-    }
+    if (playing && follow)
+        ext_pos++;                              /* (the interrupt's next block plays to it) */
+}
+void kit__seq_clock(uint32_t now)
+{
+    KIT_MAIN_IN();
+    kit__seq_clock_(now);
+    KIT_MAIN_OUT();
 }
 
 int kit_seq_clock_bpm(void)
@@ -263,7 +344,7 @@ int kit_seq_clock_bpm(void)
     return beat ? (int)((60000u + beat / 2u) / beat) : 0;
 }
 
-void kit_seq_stop(void)
+static void kit_seq_stop_(void)
 {
     int i;
     cnt_beats = 0;                              /* a count-in stops too */
@@ -279,12 +360,27 @@ void kit_seq_stop(void)
     nheld = 0;
     playing = 0;
 }
+void kit_seq_stop(void)
+{
+    KIT_MAIN_IN();
+    kit_seq_stop_();
+    KIT_MAIN_OUT();
+}
 
 int kit_seq_playing(void) { return playing; }
 int kit_seq_tick_fine(void) { return playing ? (last_fine < 0 ? 0 : last_fine) : -1; }
 int kit_seq_tick(void) { return playing ? (last_tick < 0 ? 0 : last_tick) : -1; }
-void kit_seq_record(int track) { rec_track = track >= 0 && track < KIT_NTRACKS ? track : -1; }
+static void kit_seq_record_(int track) { rec_track = track >= 0 && track < KIT_NTRACKS ? track : -1; }
+void kit_seq_hold(int on) { if (on) KIT_MAIN_IN(); else KIT_MAIN_OUT(); }
+void kit_seq_record(int track)
+{
+    KIT_MAIN_IN();
+    kit_seq_record_(track);
+    KIT_MAIN_OUT();
+}
 
+kit__timing_t kit__timing;
+static uint32_t poll_now;                       /* the poll's time, for the notes' lateness (kit__timing) */
 static void start_notes(int from, int to)       /* the notes placed in fine places (from, to] of this loop */
 {
     int t, i, len = kit_song_length(song);
@@ -297,6 +393,13 @@ static void start_notes(int from, int to)       /* the notes placed in fine plac
             pos = kit_seq_place(song, t, i);
             if (pos <= from || pos > to)
                 continue;
+            if (!follow) {                      /* how late it starts: its exact time is pos x 1250 / (bpm x 8) ms */
+                int32_t late = (int32_t)(poll_now - loop_start - (uint32_t)pos * 1250u / ((uint32_t)song->bpm * 8u));
+                if (late < 0) late = 0;
+                if ((uint32_t)late > kit__timing.late_max) kit__timing.late_max = (uint32_t)late;
+                kit__timing.late_sum += (uint32_t)late;
+                kit__timing.late_n++;
+            }
             kit__bg = 1;                        /* the song's notes: live playing keeps its voices first (D-047) */
             kit_track_note_on(t, v->note, v->vel);
             kit__bg = 0;
@@ -322,6 +425,7 @@ static void stop_notes(int upto)                /* the notes due to stop at or b
         }
 }
 
+static volatile int16_t bar_pend = -1;           /* a bar reached in the interrupt, for the app (-1: none) */
 static void bar_event(int tick)
 {
     int bar = tick / KIT_TICKS_PER_BAR;
@@ -332,6 +436,21 @@ static void bar_event(int tick)
         e.vel = 0;
         e.delta = bar == 0;
         last_bar = bar;
+        bar_pend = (int16_t)(bar | (bar == 0 ? 0x4000 : 0));   /* (the app's, from the main loop: kit__seq_main) */
+        (void)e;
+    }
+}
+
+void kit__seq_main(void)
+{
+    int16_t b = bar_pend;
+    if (b >= 0) {
+        kit_event_t e;
+        bar_pend = -1;
+        e.type = KIT_EV_SEQ_BAR;
+        e.id = (uint8_t)(b & 0xFF);
+        e.vel = 0;
+        e.delta = (b & 0x4000) != 0;
         app_event(&e);
     }
 }
@@ -349,6 +468,13 @@ static void send_clocks(int upto)               /* clock out: a clock for each t
 void kit__seq_poll(uint32_t now)
 {
     int len, tick;
+    poll_now = now;
+    if (playing && !follow) {
+        if (kit__timing.last_poll && now - kit__timing.last_poll > kit__timing.gap_max)
+            kit__timing.gap_max = now - kit__timing.last_poll;
+        kit__timing.last_poll = now;
+    } else
+        kit__timing.last_poll = 0;
     if (cnt_beats) {                            /* counting in: a click a beat, then the song from the top */
         uint32_t beat = 60000u / cnt_song->bpm;
         while (cnt_done < cnt_beats && now - cnt_start >= (uint32_t)cnt_done * beat) {
@@ -444,7 +570,7 @@ void kit__seq_poll(uint32_t now)
 }
 
 /* ---- recording ---- */
-void kit_seq_note_on(int track, int note, int vel)
+static void kit_seq_note_on_(int track, int note, int vel)
 {
     kit_track_note_on(track, note, vel);
     if (playing && track == rec_track && nheld < 16) {
@@ -467,8 +593,14 @@ void kit_seq_note_on(int track, int note, int vel)
         nheld++;
     }
 }
+void kit_seq_note_on(int track, int note, int vel)
+{
+    KIT_MAIN_IN();
+    kit_seq_note_on_(track, note, vel);
+    KIT_MAIN_OUT();
+}
 
-void kit_seq_note_off(int track, int note)
+static void kit_seq_note_off_(int track, int note)
 {
     int i;
     kit_track_note_off(track, note);
@@ -485,6 +617,12 @@ void kit_seq_note_off(int track, int note)
             held[i] = held[--nheld];
             return;
         }
+}
+void kit_seq_note_off(int track, int note)
+{
+    KIT_MAIN_IN();
+    kit_seq_note_off_(track, note);
+    KIT_MAIN_OUT();
 }
 
 /* ---- the song's settings (D-032) ---- */
@@ -537,7 +675,7 @@ void kit_song_lock_key(kit_song_t *s, int tonic, int minor)
 
 void kit_song_auto_key(kit_song_t *s) { s->key_auto = 1; }
 
-void kit_song_transpose(kit_song_t *s, int semis)
+static void kit_song_transpose_(kit_song_t *s, int semis)
 {
     int t, i;
     for (t = 0; t < KIT_NTRACKS; t++) {
@@ -550,10 +688,22 @@ void kit_song_transpose(kit_song_t *s, int semis)
     }
     s->key_tonic = (uint8_t)((((s->key_tonic + semis) % 12) + 12) % 12);
 }
+void kit_song_transpose(kit_song_t *s, int semis)
+{
+    KIT_MAIN_IN();
+    kit_song_transpose_(s, semis);
+    KIT_MAIN_OUT();
+}
 
 void kit_song_set_tempo(kit_song_t *s, int bpm) { s->bpm = (uint8_t)kit_tempo_clamp(bpm); }
 
-void kit_song_set_bars(kit_song_t *s, int bars)
+static void kit_song_set_bars_(kit_song_t *s, int bars)
 {
     s->bars = (uint8_t)(bars < 1 ? 1 : bars > KIT_SONG_MAX_BARS ? KIT_SONG_MAX_BARS : bars);
+}
+void kit_song_set_bars(kit_song_t *s, int bars)
+{
+    KIT_MAIN_IN();
+    kit_song_set_bars_(s, bars);
+    KIT_MAIN_OUT();
 }
