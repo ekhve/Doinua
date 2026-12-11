@@ -6,14 +6,14 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#162](https://github.com/ekhve/Doinua/issues/162) Studio and Learn variants
-- **Description:** Built (branch `variants`, PR next): the model `variants/features.json` (D-248, D-250), **Studio** 454,300 B (Producer only, no Guided, Game or EXPLAIN; about 110 KB under the flash gate) and **Learn** 562,204 B (the games, lessons, guided play and EXPLAIN). Packages `Doinua-Studio-<rev>.fwsc` and `Doinua-Learn-<rev>.fwsc`. SYSTEM shows the build. Games and lessons are tested on Learn, the rest on Studio, a smoke set on both; `check.sh --changed` runs only what a change needs (D-249).
-- **Benefit:** Room in Studio for both cores and the engine wiring; room for more games in Learn.
-- **Acceptance:** Every gate passed except three SYSTEM screens that changed on purpose (1,318 of 1,321 scenario checks; smoke on Learn 93 of 93; CPU and Vibe unchanged). Waits on your answer to [#163](https://github.com/ekhve/Doinua/issues/163), then your screen approvals and a test on your FM-1.
+### Learn's engines (D-252)
+- **Description:** Learn leaves out the Juno-106 and OberVave, in its code and not only its menus (your choice, 2026-12-11). It keeps CoralFlower VA (pads, leads), Bass Something 2, FMini and the natives (Basic piano, Analog, Trio, Phase, FM, Drums). Learn keeps four tracks. Learn 562,204 to 523,596 B; the two engines' preset names stay so a song with their sounds still names them.
+- **Benefit:** About 40 KB of room in Learn for your drum kits and game sounds.
+- **Acceptance:** Every gate passes on Studio and Learn; a song with a Juno sound plays as Basic on Learn and says so.
 - **Who:** Claude
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
-- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). It goes onto Studio right after the variants.
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). It goes onto Studio right after Learn's engines, then the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
 - **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores then needs your safety review (it touches the boot code), the SYSTEM screen and a test on your FM-1.
 - **Who:** Claude
@@ -34,42 +34,42 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
-### [#163](https://github.com/ekhve/Doinua/issues/163) Two variants scenarios that cannot run as approved
-- **Description:** (1) "lesson 2 done" in the switching scenario: only lesson 1 exists; recommended "lesson 1 at step 5", already checked and passing. (2) "a sound the build lacks": both builds have every engine today; recommended to build the fallback now and test it with a factory-only Learn without one engine (never shipped).
-- **Benefit:** The variants PR can open and merge.
-- **Acceptance:** Your choice on each.
-- **Who:** Owner
-
-### PUNCH for kit sounds and samples
-- **Description:** Every drum key starts sending full PUNCH, so with samples on the track you turn each one down by hand. Suggestion: kit sounds start at full and samples at 0, plus setting a send for all keys at once on EDIT KIT.
-- **Benefit:** One drums track holds a kit and your samples, and each gets the effects it should.
-- **Acceptance:** Your yes, or another way.
-- **Who:** Owner
-
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
 - **Benefit:** The melody keys light as brightly as you want.
 - **Acceptance:** Your levels; then they go in the firmware.
 - **Who:** Owner
 
-### FM-1 test of main 3247074
-- **Description:** Flash the latest main build and play it: the sampler, Sound Edit, drum EDIT, keeping and clearing MY KIT, NEW SONG on TRACKS, MIX on VOLUMES.
+### FM-1 test of Studio and Learn
+- **Description:** After both cores and the speed-ups: flash Studio, then Learn, and play them: the sampler, Sound Edit, drum EDIT, MY KIT, NEW SONG, MIX, the games and lessons on Learn. This is the stability pass before the INIT sounds (#10) and sound matching (#170).
 - **Benefit:** Real hardware finds what the emulator can't.
 - **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
 - **Who:** Owner
 
-### Sampled piano and drum-kit samples
-- **Description:** A sampled piano (about 40–80 KB of flash): yes or no. Samples for the drum kits, when you have them.
-- **Benefit:** Better sounds on the FM-1.
-- **Acceptance:** A yes or no; the samples.
+### [#167](https://github.com/ekhve/Doinua/issues/167) Your drum kits
+- **Description:** The samples for the drum kits, when you have them; which kits go in Studio and which in Learn.
+- **Benefit:** The drums sound the way you want.
+- **Acceptance:** The samples; then the story.
 - **Who:** Owner
 
 ## Backlog
+
+### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
+- **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.
+- **Benefit:** Samples and kit sounds share a drums track, each with the effect it should have, and the whole kit moves in one turn.
+- **Acceptance:** The lab drawing first; requirements, scenarios and screens approved by you.
+- **Who:** Claude
 
 ### [#10](https://github.com/ekhve/Doinua/issues/10) An INIT sound for each engine
 - **Description:** "Init Mini", "Init Juno" and so on in PRESETS: a plain starting patch for each engine.
 - **Benefit:** You design a sound from a predictable start.
 - **Acceptance:** One INIT per engine loads with all its controls editable, and choosing it again reloads it.
+
+### [#170](https://github.com/ekhve/Doinua/issues/170) Match a sound you send
+- **Description:** You send a recording; a factory tool finds the closest engine and preset, and you judge by ear. Your order (2026-12-11): after the speed-ups, stability and the INIT sounds (#10).
+- **Benefit:** Presets of the sounds you like, quickly; Learn's preset list refilled.
+- **Acceptance:** Three of your sounds matched and judged by ear; the kept presets approved by you.
+- **Who:** Claude
 
 ### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds
 - **Description:** SAVE in Sound Edit keeps an edited sound under a name, overwriting or as a new one.
@@ -80,6 +80,18 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** After the engine wiring and both cores. A study first: what LOOM-8 does for its 8 tracks, and our measured CPU, RAM and flash for 6 and 8. Voices cost CPU, not tracks. RAM is the likely limit (84 of 98 KB used, the memory pool nearly full). The pages need a bank idea, drawn in a lab first. Older songs must still open.
 - **Benefit:** Fuller songs: two synth parts, a lead, a bass, the drums and a loop at once.
 - **Acceptance:** The study and a recommendation (6 or 8, how the pages show them, what it costs); then requirements and scenarios you approve.
+
+### [#168](https://github.com/ekhve/Doinua/issues/168) Better sounds in the Learn games
+- **Description:** Jump, miss, the song done and the cheer get sounds that feel like a game, within Learn's free flash.
+- **Benefit:** The games feel like games.
+- **Acceptance:** Requirements and scenarios approved by you; a play test.
+- **Who:** Claude
+
+### [#169](https://github.com/ekhve/Doinua/issues/169) A sampled piano on Studio (later)
+- **Description:** A space study first (notes, length, rate), after the engines, the drum kits and both cores.
+- **Benefit:** A real piano "for the fun of it".
+- **Acceptance:** The study, then requirements approved by you.
+- **Who:** Claude
 
 ### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
 - **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
@@ -149,6 +161,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#165](https://github.com/ekhve/Doinua/pull/165) Studio and Learn (#162)
+- **Description:** Two firmwares from one model (`variants/features.json`): **Studio** (Producer, sampler, Sound Edit, Vibe) and **Learn** (adds the games, lessons, guided play and EXPLAIN). SYSTEM shows the build, with VIBE third and EXPLAIN last; a sound the build lacks plays as Basic and says so (D-251); `docs/VARIANTS.md` lists each feature with its variation point.
+- **Benefit:** Room in Studio for both cores and the engine wiring; Learn for beginners.
+- **Acceptance:** Every gate passed (1,325 checks; smoke on Learn 93); your screens approved; merged 2026-12-11 (9de7e69).
+- **Who:** Claude
 
 ### [#159](https://github.com/ekhve/Doinua/pull/159) How we verify, with two variants
 - **Description:** `docs/VERIFICATION.md` (D-249): music parts tested once, in Studio; games and lessons in Learn when they change; cheap per-variant checks always for both; everything for both before a release.
