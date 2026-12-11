@@ -46,6 +46,11 @@ static const uint8_t obv_init[NPARAM] = {
     [P_MODE] = OBV_POLY, [P_UNI_N] = 4, [P_BEND] = 2
 };
 
+#ifndef FM1_ENGINE_OFF_MASK
+#define FM1_ENGINE_OFF_MASK 0u
+#endif
+#define OBV_IN (!(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_OBERVAVE)))   /* a variant without OberVave (D-252): every call
+                                                                           below folds to "not on"; the linker leaves it out */
 int kit__obv_npresets(void) { return (int)OBV_PRESETS; }
 const char *kit__obv_preset_name(int preset)
 {
@@ -56,8 +61,10 @@ const char *kit__obv_preset_name(int preset)
 static int alive(const slot_t *slot) { return slot->voice.ae.stage != E_IDLE; }
 int kit__obv_on(int track)
 {
+    if (!OBV_IN) return 0;
     return (unsigned)track < KIT_NTRACKS && tracks[track].enabled;
 }
+#define kit__obv_on(t) (OBV_IN && kit__obv_on(t))
 
 void kit__obv_select(int track, int preset)
 {
@@ -144,6 +151,7 @@ int kit__obv_envelope_ms(int control, int dial)
     return obv_transition_ms(ENV_ONE, ENV_ONE / 100, ENV_K_DEC[dial]);
 }
 
+#if OBV_IN                                      /* a variant without OberVave: engines.c answers these (D-252) */
 int kit_track_obv_voice_of(int t, kit_obv_voice_t *voice)
 {
     const uint8_t *p;
@@ -170,9 +178,11 @@ int kit_track_obv_voice(int t, const kit_obv_voice_t *voice)
 
 int kit_obv_glide_ms(int dial)
 {
+    if (!OBV_IN) return 0;
     return dial > 0 ? obv_transition_ms(ENV_ONE, ENV_ONE / 100,
                                         obv_glide_coefficient[clampi(dial, 1, 127)] << 8) : 0;
 }
+#endif
 
 static slot_t *oldest(int track, uint32_t first_new_age)
 {

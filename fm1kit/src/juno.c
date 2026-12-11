@@ -44,6 +44,11 @@ static int32_t jn_tmp[256];
 
 static int okj(int t) { return t >= 0 && t < JUNO_TRACKS; }
 
+#ifndef FM1_ENGINE_OFF_MASK
+#define FM1_ENGINE_OFF_MASK 0u
+#endif
+#define JN_IN (!(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_JUNO)))   /* a variant without the Juno (D-252): every call below
+                                                                       folds to "not on", so the linker leaves it all out */
 int kit__juno_npresets(void) { return JUNO_N; }
 const char *kit__juno_preset_name(int p)
 {
@@ -73,7 +78,8 @@ void kit__juno_select(int t, int p)             /* p < 0: the track plays no Jun
     jn_on[t] = 1;
 }
 
-int kit__juno_on(int t) { return okj(t) && jn_on[t]; }
+int kit__juno_on(int t) { return JN_IN && okj(t) && jn_on[t]; }
+#define kit__juno_on(t) (JN_IN && kit__juno_on(t))
 
 enum { JN_ENV_ATTACK = 16 };                   /* D, S and R follow in the native table */
 

@@ -65,6 +65,13 @@ def build_name(variant):
     return m["app"] if m["variants"][variant].get("reference") else f"{m['app']}-{variant}"
 
 
+def engine_defines(build):
+    """The engines a build leaves out, for the kit's engine dispatcher (engines.c) as well as the app (D-252)."""
+    app, var = resolve(build)
+    off = model()["variants"][var].get("engines_off", []) if var else []
+    return ["-DFM1_ENGINE_OFF_MASK=(" + "|".join(f"(1u<<KIT_ENGINE_{e})" for e in off) + ")"] if off else []
+
+
 def defines(build):
     """The feature switches of a build: every switched feature, 1 when the variant has it, else 0."""
     app, var = resolve(build)
@@ -74,10 +81,7 @@ def defines(build):
     have = set(m["variants"][var]["features"])
     out = [f"-DFM1_FEAT_{f['switch']}={1 if k in have else 0}" for k, f in m["features"].items() if "switch" in f]
     out.append(f'-DFM1_VARIANT_NAME="{m["variants"][var]["name"]}"')
-    off = m["variants"][var].get("engines_off", [])
-    if off:                                         # the engines this build leaves out (D-251)
-        out.append("-DFM1_ENGINE_OFF_MASK=(" + "|".join(f"(1u<<KIT_ENGINE_{e})" for e in off) + ")")
-    return out
+    return out + engine_defines(build)              # the engines this build leaves out (D-251)
 
 
 def factory_only(build):
@@ -133,8 +137,8 @@ def doc():
         vp = "mandatory" if f.get("mandatory") else f"`FM1_FEAT_{f['switch']}`"
         out.append(f"| {f['name']} | {vp} | " + " | ".join("yes" if k in v["features"] else "–"
                                                             for v in shipped.values()) + " |")
-    out += ["", "## Engines", "", "Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251). An engine "
-            "that is off is not offered; a song that uses it plays the Basic piano on that track and keeps the sound "
+    out += ["", "## Engines", "", "Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251, D-252). An "
+            "engine that is off is left out of that build's code and not offered; a song that uses it plays the Basic piano on that track and keeps the sound "
             "(R-656). Engines not named here are in every variant.", "",
             "| Variant | For | Engines left out |", "|---|---|---|"]
     for k, v in m["variants"].items():

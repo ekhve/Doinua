@@ -42,6 +42,7 @@ APP_APP = APP_CFLAGS + ["-mllvm", "-inline-threshold=15"]   # D-208: the app (sc
 # (-mcpu=r3 -mfprev1, the SDK's flags; without them clang emits soft-float calls this link has no library for).
 # The FPU is used on the audio path alone, so no other code's float state can be disturbed.
 FPU_FLAGS = {src: ["-mcpu=r3", "-mfprev1", "-ffp-contract=off"] for src in ("juno.c", "bs2.c", "device.c")}   # device.c: usb.c's audio input resampler (D-130)
+ENGINE_SRCS = ("engines.c", "juno.c", "obervave.c")   # the files a variant's "engines_off" reaches (D-252)
 PORTABLE = ["core.c", "gfx.c", "synth.c", "music.c", "engines.c", "store.c", "bank.c", "bs2.c", "obervave.c", "juno.c", "fxbus.c", "midi.c", "player.c", "image.c", "seq.c", "smp.c"]
 ENGINES = ROOT / "third_party" / "felucca-engines"
 APP_BASE = 0x02000120
@@ -69,6 +70,9 @@ def generate(gen):
     gen.mkdir(parents=True, exist_ok=True)
     if not (gen / "fe_tables.h").exists():
         print(run(sys.executable, ENGINES / "tools" / "gen_engine_tables.py", gen / "fe_tables.h").strip())
+    names, banks = gen / "kit_engine_names.h", [KIT / "src" / "juno" / "juno_bank.h", KIT / "src" / "obervave" / "bank.h"]
+    if not names.exists() or names.stat().st_mtime < max(p.stat().st_mtime for p in banks + [ROOT / "tools" / "gen_engine_names.py"]):
+        print(run(sys.executable, ROOT / "tools" / "gen_engine_names.py", names).strip())   # D-252
     for script, out in (("gen_font.py", "kit_font_data.h"), ("gen_tables.py", "kit_tables.h")):
         target = gen / out
         src = ROOT / "tools" / script
@@ -105,7 +109,11 @@ def build_host(app, out, gen):
              f"-I{KIT / 'include'}", f"-I{KIT / 'src'}", f"-I{gen}", f"-I{ENGINES / 'src'}"]
     appo = out / "app-host-app.o"               # the variant's switches reach the app's code only (D-249)
     run(cc, *flags, *variants.defines(app), "-c", ROOT / "apps" / src_app(app) / "app.c", "-o", appo)
-    run(cc, *flags, *srcs, appo, "-o", exe)
+    engo = []                                   # the kit's engines, with those the variant leaves out (D-252)
+    for f in ENGINE_SRCS:
+        engo.append(out / f"app-host-{f[:-2]}.o")
+        run(cc, *flags, *variants.engine_defines(app), "-c", KIT / "src" / f, "-o", engo[-1])
+    run(cc, *flags, *[f for f in srcs if f.name not in ENGINE_SRCS], appo, *engo, "-o", exe)
     print(f"host     {exe}")
 
 
@@ -134,7 +142,8 @@ def build_app(app, out, gen, tc, defines=()):
     for src in [KIT / "src" / "device.c"] + [KIT / "src" / f for f in PORTABLE] + [ROOT / "apps" / src_app(app) / "app.c"]:
         o = obj / (src.stem + ".o")
         fl = APP_APP if src.name == "app.c" else APP_CFLAGS   # the app's own code for size (D-208)
-        var = variants.defines(app) if src.name == "app.c" else []   # the variant's switches: the app's code only (D-249)
+        var = (variants.defines(app) if src.name == "app.c"      # the variant's switches: the app's code only (D-249),
+               else variants.engine_defines(app) if src.name in ENGINE_SRCS else [])   # and its engines (D-252)
         cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *var, *inc, "-c", src, "-o", o)
         objs.append(o)
     elf = out / f"{app}.elf"

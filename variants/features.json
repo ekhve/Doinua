@@ -118,7 +118,7 @@
  "variants": {
   "studio": {
    "name": "Studio",
-   "for": "adults: every engine, the sampler, Sound Edit, both cores; no games or lessons",
+   "for": "adults: every engine, the sampler, Sound Edit; no games or lessons",
    "reference": true,
    "features": [
     "core",
@@ -134,7 +134,7 @@
   },
   "learn": {
    "name": "Learn",
-   "for": "children and new players: games, lessons and guided play, the sampler and Sound Edit while they fit",
+   "for": "children and new players: games, lessons and guided play, the sampler and Sound Edit; the engines for playing (pads, bass, leads, keys) without the Juno-106 and OberVave (D-252)",
    "features": [
     "core",
     "sampler",
@@ -148,28 +148,10 @@
     19,
     19,
     27
-   ]
-  },
-  "learntest": {
-   "name": "Learn",
-   "for": "the factory only, never shipped (D-251): Learn without the Juno-106, to check R-656 while every variant has every engine",
-   "factory_only": true,
-   "features": [
-    "core",
-    "sampler",
-    "sound_edit",
-    "vibe",
-    "guided",
-    "game",
-    "explain"
    ],
    "engines_off": [
-    "JUNO"
-   ],
-   "sample_slots": [
-    19,
-    19,
-    27
+    "JUNO",
+    "OBERVAVE"
    ]
   }
  }
