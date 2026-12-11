@@ -7,9 +7,9 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ## In progress
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
-- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). Now going onto Studio only (Learn stays on one core), checked on the emulator; then the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
-- **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores then needs your safety review (it touches the boot code), the SYSTEM screen and a test on your FM-1.
+- **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores: your safety review and screens done; a test on your FM-1 with the builds.
 - **Who:** Claude
 
 ### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit (engine wiring)
@@ -155,6 +155,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#176](https://github.com/ekhve/Doinua/pull/176) Both cores on Studio (D-247)
+- **Description:** Studio renders the Juno's voices on both cores; if the second core misreads, it stops for good, the sound goes on with one, and SYSTEM says "Cores: one". Learn stays on one core. With it, D-253: the drums playhead on its 1/16 step, live spectra checked as drawn.
+- **Benefit:** The heaviest 8-voice sound went from 105.8 M to 99.8 M of the 110.8 M budget: room for more.
+- **Acceptance:** Every gate passed; your safety review and screens; merged 2026-12-11 (57dd976).
+- **Who:** Claude
 
 ### [#173](https://github.com/ekhve/Doinua/pull/173) Learn's engines (D-252)
 - **Description:** Learn leaves out the Juno-106 and OberVave, in its code and not only its menus (your choice, 2026-12-11). It keeps CoralFlower VA (pads, leads), Bass Something 2, FMini and the natives (Basic piano, Analog, Trio, Phase, FM, Drums). Learn keeps four tracks. Learn 562,204 to 523,596 B; the two engines' preset names stay so a song with their sounds still names them.

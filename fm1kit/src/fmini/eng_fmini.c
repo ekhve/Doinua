@@ -102,6 +102,7 @@ static int32_t fmini_nbuf[NPART][CTL];            /* the part's noise for this b
 static int32_t fmini_sm[NPART][3];                /* the smoothed CUTOFF, EMPH, CNTR knobs (Q16) */
 static uint8_t fmini_sm_ok;                       /* bit tr: fmini_sm[tr] follows the knobs (clear = snap to them) */
 static int32_t fmini_mn[NPART];                   /* the modulation noise of this block, +-16384 */
+static int16_t fmini_tanh[258];                   /* softclip's table and its last entry again (fmini_block fills it) */
 
 /* once a block and part, before its voices: the knobs' glide, the noise (one source for all the part's voices, white
  * or pink: Kellet's filter) and the modulation noise */
@@ -111,6 +112,9 @@ static void fmini_block(track_t *t)
     const uint8_t *g;
     if (tr >= NPART)
         return;
+    if (!fmini_tanh[256])                                   /* once: the ladder's tanh, one entry longer (fmini_pair) */
+        for (i = 0; i < 258u; i++)
+            fmini_tanh[i] = TANH_Q15[i < 256u ? i : 256u];
     for (i = 0; i < NVOICE && !t->v[i].active; i++)
         ;
     {   /* the knobs' steps glide: a one-pole per block, time constant 200 ms (238/65536 of the distance a block),
@@ -173,9 +177,15 @@ static inline int32_t fmini_shark(uint32_t ph)            /* a triangle that ris
 /* the differential pair: tanh with its bias, the bias's own offset taken away (the CA-72's pairs sit on a bias; its 2nd
  * harmonic at full level is -37 dB, the triangle's odd harmonics unchanged). pair_off = softclip(FMINI_PAIR_BIAS), once a block */
 #define FMINI_PAIR_BIAS 1500
-static inline int32_t pairb(int32_t x, int32_t pair_off)
-{
-    return softclip(x + FMINI_PAIR_BIAS) - pair_off;
+static inline __attribute__((always_inline)) int32_t pairb(int32_t x, int32_t pair_off)
+{   /* softclip(x + bias) - pair_off, the same samples: past the table's end (|z| >= 65536) softclip holds its last entry;
+     * here |z| is held at 65536, where the step reads the repeated entry times 0. A min, not a branch (ST-109) */
+    int32_t z = x + FMINI_PAIR_BIAS, a = z < 0 ? -z : z, y;
+    const int16_t *tp;
+    a = a < 65536 ? a : 65536;
+    tp = fmini_tanh + (a >> 8);
+    y = tp[0] + (((tp[1] - tp[0]) * (a & 255)) >> 8);
+    return (z < 0 ? -y : y) - pair_off;
 }
 
 /* one oscillator of the mix: mix[i] += its sample at level g (Q15); a loop per wave. keep = -1 adds to what the mix
@@ -321,6 +331,19 @@ static inline int32_t fmini_mulr(int32_t a, uint32_t k)
  * the contour up to 6.3 octaves through the CA-72's AMOUNT taper (FMINI_CNTR); EMPHASIS is the dial 0 .. 10 (FMINI_K) with the hardware's passband loss (FMINI_TRIM). With
  * the mixer silent and EMPHASIS past 8 the ladder sings a sine at the singing pitch, 1 V/oct over the keyboard.
  * Q formats: signals +-32768 (tanh(1)); the states Q8 (a quiet ladder at a low cutoff moves less than a LSB a sample); G Q16; the prediction's coefficients c Q14; k Q12. */
+/* the VCOs wander a few cents (temperature, the integrators): a slow random walk per oscillator, about +-2 cents.
+ * A step a block for each voice about to render, in the voices' order, before any renders (the part's noise is one
+ * generator): the render itself then draws nothing and can run on the second core (D-254) */
+static void fmini_drift(track_t *t, voice_t *v)
+{
+    uint32_t tr = (uint32_t)(t - trk) % NPART;
+    int32_t d1 = v->s[5], d2 = v->s[6];
+    d1 += (((int32_t)(noise32(&fmini_nst[tr]) >> 20) - 2048) >> 6) - (d1 >> 11);
+    d2 += (((int32_t)(noise32(&fmini_nst[tr]) >> 20) - 2048) >> 6) - (d2 >> 11);
+    v->s[5] = d1;
+    v->s[6] = d2;
+}
+
 static void fmini_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -349,12 +372,8 @@ static void fmini_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     /* oscillator pitches */
     p16 = m->pitch16 + vib + (sw & FS_MOSC ? (mod * 16) >> 14 : 0);    /* full depth: +-2 semitones */
     fine = m->fine + ((int32_t)g[FG_TUNE] - 64) * 237 / 64;   /* (the kit's TUNE is in the host's pitch) */
-    {   /* the VCOs wander a few cents (temperature, the integrators): a slow random walk per oscillator, about +-2 cents */
+    {   /* the VCOs' drift, a step a block (fmini_drift, before the render) */
         int32_t d1 = v->s[5], d2 = v->s[6];
-        d1 += (((int32_t)(noise32(&fmini_nst[tr]) >> 20) - 2048) >> 6) - (d1 >> 11);
-        d2 += (((int32_t)(noise32(&fmini_nst[tr]) >> 20) - 2048) >> 6) - (d2 >> 11);
-        v->s[5] = d1;
-        v->s[6] = d2;
         dr1 = d1 >> 8;
         dr2 = d2 >> 8;
         dr3 = (d1 - d2) >> 9;
