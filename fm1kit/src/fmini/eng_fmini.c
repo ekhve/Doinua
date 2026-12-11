@@ -331,6 +331,19 @@ static inline int32_t fmini_mulr(int32_t a, uint32_t k)
  * the contour up to 6.3 octaves through the CA-72's AMOUNT taper (FMINI_CNTR); EMPHASIS is the dial 0 .. 10 (FMINI_K) with the hardware's passband loss (FMINI_TRIM). With
  * the mixer silent and EMPHASIS past 8 the ladder sings a sine at the singing pitch, 1 V/oct over the keyboard.
  * Q formats: signals +-32768 (tanh(1)); the states Q8 (a quiet ladder at a low cutoff moves less than a LSB a sample); G Q16; the prediction's coefficients c Q14; k Q12. */
+/* the VCOs wander a few cents (temperature, the integrators): a slow random walk per oscillator, about +-2 cents.
+ * A step a block for each voice about to render, in the voices' order, before any renders (the part's noise is one
+ * generator): the render itself then draws nothing and can run on the second core (D-254) */
+static void fmini_drift(track_t *t, voice_t *v)
+{
+    uint32_t tr = (uint32_t)(t - trk) % NPART;
+    int32_t d1 = v->s[5], d2 = v->s[6];
+    d1 += (((int32_t)(noise32(&fmini_nst[tr]) >> 20) - 2048) >> 6) - (d1 >> 11);
+    d2 += (((int32_t)(noise32(&fmini_nst[tr]) >> 20) - 2048) >> 6) - (d2 >> 11);
+    v->s[5] = d1;
+    v->s[6] = d2;
+}
+
 static void fmini_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -359,12 +372,8 @@ static void fmini_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     /* oscillator pitches */
     p16 = m->pitch16 + vib + (sw & FS_MOSC ? (mod * 16) >> 14 : 0);    /* full depth: +-2 semitones */
     fine = m->fine + ((int32_t)g[FG_TUNE] - 64) * 237 / 64;   /* (the kit's TUNE is in the host's pitch) */
-    {   /* the VCOs wander a few cents (temperature, the integrators): a slow random walk per oscillator, about +-2 cents */
+    {   /* the VCOs' drift, a step a block (fmini_drift, before the render) */
         int32_t d1 = v->s[5], d2 = v->s[6];
-        d1 += (((int32_t)(noise32(&fmini_nst[tr]) >> 20) - 2048) >> 6) - (d1 >> 11);
-        d2 += (((int32_t)(noise32(&fmini_nst[tr]) >> 20) - 2048) >> 6) - (d2 >> 11);
-        v->s[5] = d1;
-        v->s[6] = d2;
         dr1 = d1 >> 8;
         dr2 = d2 >> 8;
         dr3 = (d1 - d2) >> 9;
