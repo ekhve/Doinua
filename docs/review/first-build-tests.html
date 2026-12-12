@@ -26,14 +26,14 @@
 <details>
   <summary>Before the first test run</summary>
   <ol>
-    <li>Use the build linked in the release handoff. Extract <code>build/companion/Doinua.fwsc</code> from its ZIP.</li>
-    <li>Back up your FM-1 and have the official M-VAVE firmware ready for recovery. Follow the <a href="https://github.com/ekhve/Doinua/blob/codex-first-build-tests/README.md#installing-on-a-real-fm-1">Doinua installation and recovery instructions</a>.</li>
-    <li>After installing, use the version on the startup screen to start a run. Check each case on the FM-1, record its result and notes, then download the results to send back with the handoff.</li>
+    <li>Download the artifact linked in the release handoff. For Studio, extract <code>build/companion/Doinua-Studio-&lt;rev&gt;.fwsc</code>. For Learn, extract <code>build/companion-learn/Doinua-Learn-&lt;rev&gt;.fwsc</code>. Use the edition and revision named in the handoff.</li>
+    <li>Back up your FM-1 and have the official M-VAVE firmware ready for recovery. Follow the <a href="https://github.com/ekhve/Doinua/blob/8b96d01aa0bb09e8520b4b5d7ed59e4599d19219/README.md#installing-on-a-real-fm-1-not-done-yet-read-this-first">Doinua installation and recovery instructions</a>.</li>
+    <li>After installing, use the edition and version in SYSTEM's Build row to start a separate run for each build. Check each case on the FM-1, record its result and notes, then download the results to send back with the handoff.</li>
   </ol>
   <p>Use a song and user presets set aside for testing. Some cases edit, save or erase those test items.</p>
 </details>
 <form id="new-run" class="row">
-  <label>Firmware version <br><input id="version" required maxlength="60" placeholder="Version or commit from the handoff"></label>
+  <label>Firmware version <br><input id="version" required maxlength="60" placeholder="Edition and version or commit"></label>
   <button>Start test run</button>
 </form>
 <div class="row">
@@ -58,6 +58,7 @@ const songTempoRef = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
 const performSmoothingRef = "9fdc971f28891a94cc6a56ac04ee56c3a117025e";
 const cleanPunchRef = "25f25ff9fadf25d3c3fad6d48ab74d6982519674";
 const samplerRef = "19fd2f8e4e442bb8f17c051c4d614ca186304a62";
+const variantRef = "8b96d01aa0bb09e8520b4b5d7ed59e4599d19219";
 const tests = [
   {
     id: "startup", group: "Playing", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
@@ -415,6 +416,35 @@ const tests = [
             "Restore your previous MIDI IN setting when finished."],
     see: "This track keeps CHORDS PLAY selected. Follow switches to BASS when channel 2 receives the note.",
     hear: "Channel 7 plays the CHORDS track in This track mode. In Follow mode the channel 2 note plays BASS, and the FM-1 keys then play the bass sound."
+  },
+  {
+    id: "build-studio", group: "Connections", title: "Confirm the Studio build",
+    scenario: "companion_variant_system_studio", sourceRef: variantRef,
+    image: "companion_variant_system_studio_1600.png", imageRef: variantRef,
+    steps: ["Use the linked Studio package. From Producer, tap GLO twice, then tap SCL until SYSTEM opens.",
+            "Read the Build row and compare the edition and version with the Studio package in the handoff."],
+    see: "The Build row says Studio and shows the installed version.",
+    hear: "No sound check is required for build identification."
+  },
+  {
+    id: "build-learn", group: "Connections", title: "Confirm the Learn build",
+    scenario: "companion_variant_system_learn", sourceRef: variantRef,
+    image: "companion_variant_system_learn_1600.png", imageRef: variantRef,
+    steps: ["Use the linked Learn package. From Producer, tap GLO twice, then tap SCL until SYSTEM opens.",
+            "Read the Build row and compare the edition and version with the Learn package in the handoff."],
+    see: "The Build row says Learn and shows the installed version.",
+    hear: "No sound check is required for build identification."
+  },
+  {
+    id: "variant-missing-engine", group: "Connections", title: "Keep a Studio sound when opening its song in Learn",
+    scenario: "companion_variant_missing_engine", sourceRef: variantRef,
+    image: "companion_variant_missing_engine_reboot_1600.png", imageRef: variantRef,
+    steps: ["Run this only if both packages for the same revision are in the handoff and you are testing a disposable song.",
+            "In Studio, set CHORDS to the Juno Combo Organ preset, record a C4 into an empty loop, and save the song.",
+            "Install Learn using the handoff instructions, open the same song, and inspect TRACKS. Play the loop.",
+            "Install the same Studio revision again. Open TRACKS, then play the loop again."],
+    see: "Learn reports that Combo Organ is unavailable. Back in Studio, TRACKS shows Combo Organ again.",
+    hear: "Learn plays the recorded C4 using Basic piano. Studio plays the same note using Combo Organ."
   },
   {
     id: "system-sleep-tune", group: "Connections", title: "Check tuning and screen wake", scenario: "companion_settings_system",
