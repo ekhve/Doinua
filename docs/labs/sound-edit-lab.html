@@ -102,6 +102,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 14px var
         <button type="button" data-e="juno">Juno-106</button>
         <button type="button" data-e="obv">OberVave</button>
         <button type="button" data-e="cf">CoralFlower VA</button>
+        <button type="button" data-e="bs2">Bass Something 2</button>
       </div>
       <p class="muted" style="font-size:14px" id="enginenote"></p>
     </section>
@@ -292,8 +293,40 @@ const CF_PRESETS = [
     cfe("a", 96, 100, 116, 104), cfe("f", 100, 105, 70, 104), { rsend: .45 }) },
   { name: "SYNTH BRASS", s: Object.assign(cfo(1, "SAW", 72, 0, -4), cfo(2, "SAW", 72, 0, 4), cff(52, 20, 40), cfe("a", 50, 80, 110, 70), cfe("f", 62, 85, 60, 80), { rsend: .2 }) },
 ];
+// Bass Something 2 (#141, phase 1): one note at a time. OSC MIX (the levels of OSC 1, OSC 2, SUB, NOISE) and OSC 1, OSC 2
+// (WAVE, RANGE, TUNE, FINE) as the FM-1 has them already; VOICE now with MODE (MONO: every note starts the envelopes
+// again; LEGATO: a note played while another is held does not), GLIDE, SLIDE (ALWAYS, or only between held notes) and
+// BEND RANGE (the wheel bends it). Its LFOs and MOD come in phase 2
+const BW = ["SAW", "SQR", "SIN", "TRI", "PULSE"], BR = ["16'", "8'", "4'", "2'"], BMODES = ["MONO", "LEGATO"];
+const bwOf = (v) => Math.min(4, Math.floor(v * 5)), brOf = (v) => Math.min(3, Math.floor(v * 4));
+const btOf = (v) => Math.round(v * 24) - 12, bfOf = (v) => Math.round(v * 40) * 5 - 100;
+for (const k of [1, 2]) {
+  P["bw" + k] = { n: "WAVE", f: (v) => BW[bwOf(v)] }; P["br" + k] = { n: "RANGE", f: (v) => BR[brOf(v)] };
+  P["bt" + k] = { n: "TUNE", f: (v) => btOf(v) + " st" }; P["bf" + k] = { n: "FINE", f: (v) => bfOf(v) + " ct" };
+}
+Object.assign(P, { bl1: { n: "OSC 1", f: (v) => Math.trunc(k127(v) * 100 / 127) + "%" }, bl2: { n: "OSC 2", f: (v) => Math.trunc(k127(v) * 100 / 127) + "%" },
+  bls: { n: "SUB", f: (v) => Math.trunc(k127(v) * 100 / 127) + "%" }, bln: { n: "NOISE", f: (v) => Math.trunc(k127(v) * 100 / 127) + "%" },
+  bmode: { n: "MODE", f: (v) => pick(BMODES, v) } });
+const BS2_EDIT = [
+  { id: "OSC MIX", k: ["bl1", "bl2", "bls", "bln"], col: "#6fd6ff" },
+  { id: "OSC 1", k: ["bw1", "br1", "bt1", "bf1"], col: "#6fd6ff", bs2: 0 },
+  { id: "OSC 2", k: ["bw2", "br2", "bt2", "bf2"], col: "#c79bff", bs2: 1 },
+  { id: "FILTER", k: ["cut", "res", "famt", "kbd"], col: "#ffb347" },
+  { id: "F.ENV", k: ["fa", "fd", "fs", "fr"], col: "#ffd166" },
+  { id: "A.ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
+  { id: "VOICE", k: ["bmode", "glide", "slide", "brange"], col: "#c79bff" },
+];
+const bwV = (w) => (BW.indexOf(w) + 0.5) / 5, brV = (r) => (BR.indexOf(r) + 0.5) / 4;
+Object.assign(BASE, { bw1: bwV("SAW"), br1: brV("8'"), bt1: .5, bf1: .5, bw2: bwV("SAW"), br2: brV("8'"), bt2: .5, bf2: .5,
+  bl1: q(90), bl2: 0, bls: 0, bln: 0, bmode: .75 });
+// its two sounds the lab can read (the bank's others are packed blobs): Init and Clean Punch (bs2.c)
+const BS2_PRESETS = [
+  { name: "INIT BS2", s: { cut: q(100), res: 0, famt: .5, aa: 0, ad: q(35), as: 1, ar: q(35), bmode: .75, slide: .9 } },
+  { name: "CLEAN PUNCH", s: { bw1: bwV("TRI"), br1: brV("4'"), bl1: q(18), bw2: bwV("SIN"), br2: brV("8'"), bl2: q(14), bls: q(114),
+    cut: q(55), res: 0, famt: .5, aa: q(9), ad: q(56), as: q(69), ar: q(46), glide: .45, bmode: .75, slide: .9, rsend: 0 } },
+];
 let pi = 0, S = {}, pair = 0;
-const presets = () => eng === "juno" ? JUNO_PRESETS : eng === "obv" ? OBV_PRESETS : eng === "cf" ? CF_PRESETS : PRESETS;
+const presets = () => eng === "juno" ? JUNO_PRESETS : eng === "obv" ? OBV_PRESETS : eng === "cf" ? CF_PRESETS : eng === "bs2" ? BS2_PRESETS : PRESETS;
 function pairStart() {                          // where X and Y start when a pair is chosen
   const n = PAIRS[pair].n;
   if (n === "FILTER") { S.x = S.cut; S.y = S.res; } else if (n === "WOBBLE") { S.x = 0.5; S.y = 0; } else { S.x = 0; S.y = n === "DIRT" ? 0 : 0.5; }
@@ -396,6 +429,7 @@ function applyGlobal() {
     ramp(v.f.frequency, cutHz(e, v.note), 0.015); ramp(v.f.Q, 0.6 + e.res * 22, 0.015);
     if (v.obv) { obvLevels(v); continue; }
     if (v.cf) { cfLevels(v); continue; }
+    if (v.bs2) { bs2Levels(v); continue; }
     if (v.juno) { const wv = Math.min(2, Math.floor(S.jwave * 3)); ramp(v.g1.gain, wv !== 1 ? 0.8 : 0); ramp(v.g2.gain, wv !== 0 ? 0.8 : 0);
       ramp(v.gs.gain, S.jsub < 0.02 ? 0 : S.jsub * 0.8); ramp(v.gn.gain, S.jnoise < 0.02 ? 0 : S.jnoise * 0.5); continue; }
     v.o1.type = WT[Math.min(3, Math.floor(S.w1 * 4))]; v.o2.type = WT[Math.min(3, Math.floor(S.w2 * 4))];
@@ -527,6 +561,24 @@ function makeCf(v) {
   v.g1.gain.value = 1; v.g2.gain.value = 0;
   cfLevels(v);
 }
+// ---- Bass Something 2 in the lab: OSC 1 and OSC 2 at their RANGE, TUNE and FINE, the SUB a sine an octave down, NOISE
+function bs2Shape(w, ph) { const p = ((ph % 1) + 1) % 1; return w === 0 ? 1 - 2 * p : w === 1 ? (p < .5 ? 1 : -1) : w === 2 ? Math.sin(2 * Math.PI * p) : w === 3 ? (p < .5 ? 4 * p - 1 : 3 - 4 * p) : (p < .7 ? 1 : -1); }
+const bs2Cache = {};
+function bs2Wave(w) { if (bs2Cache[w]) return bs2Cache[w]; const N = 256, H = 64, re = new Float32Array(H), im = new Float32Array(H);
+  for (let k = 1; k < H; k++) { let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = 2 * Math.PI * k * i / N, x = bs2Shape(w, i / N); a += x * Math.cos(t); b += x * Math.sin(t); } re[k] = 2 * a / N; im[k] = 2 * b / N; }
+  return (bs2Cache[w] = ac.createPeriodicWave(re, im, { disableNormalization: true })); }
+const bs2Cents = (k) => (brOf(S["br" + k]) - 1) * 1200 + btOf(S["bt" + k]) * 100 + bfOf(S["bf" + k]);
+function bs2Levels(v) {
+  const t = ac.currentTime, ramp = (prm, x) => prm.setTargetAtTime(x, t, 0.02), lv = (x) => { const l = k127(x) / 127; return l * l * 0.8; };
+  v.o1.setPeriodicWave(bs2Wave(bwOf(S.bw1))); v.o2.setPeriodicWave(bs2Wave(bwOf(S.bw2)));
+  ramp(v.o1.detune, bs2Cents(1)); ramp(v.o2.detune, bs2Cents(2));
+  ramp(v.g1.gain, lv(S.bl1)); ramp(v.g2.gain, lv(S.bl2)); ramp(v.gs.gain, lv(S.bls)); ramp(v.gn.gain, lv(S.bln) * 0.6);
+}
+function makeBs2(v) {
+  v.bs2 = true; v.so = ac.createOscillator(); v.so.type = "sine"; v.gs = ac.createGain(); v.so.connect(v.gs); v.gs.connect(v.f); v.oscs.push([v.so, 0.5]);
+  v.nz = ac.createBufferSource(); v.nz.buffer = noiseBuf; v.nz.loop = true; v.gn = ac.createGain(); v.gn.gain.value = 0; v.nz.connect(v.gn); v.gn.connect(v.f); v.nz.start();
+  bs2Levels(v);
+}
 function makeVoice(note, fromNote) {
   const J = eng === "juno";
   const v = { note, juno: J, o1: ac.createOscillator(), o2: ac.createOscillator(), g1: ac.createGain(), g2: ac.createGain(), f: ac.createBiquadFilter(), a: ac.createGain() };
@@ -534,6 +586,7 @@ function makeVoice(note, fromNote) {
   v.oscs = [[v.o1, rm], [v.o2, rm]];
   if (eng === "obv") makeObv(v, note, fromNote);
   else if (eng === "cf") makeCf(v);
+  else if (eng === "bs2") makeBs2(v);
   else if (J) {                                      // saw, pulse, the sub a square an octave down, noise
     v.o1.type = "sawtooth"; v.o2.setPeriodicWave(pulseWave(0.5 - S.jpwm * 0.45)); v.pw = -1;
     v.so = ac.createOscillator(); v.so.type = "square"; v.gs = ac.createGain(); v.so.connect(v.gs); v.gs.connect(v.f); v.oscs.push([v.so, rm / 2]);
@@ -596,7 +649,8 @@ function glideFrom(n) {
   return pool.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a);
 }
 const curMode = () => eng === "juno" ? (Math.floor(S.jmode * 3) === 0 ? "MONO" : "POLY") :
-  eng === "obv" ? (pick(OMODES, S.omode) === "POLY" || pick(OMODES, S.omode) === "DUAL" ? "POLY" : "MONO") : pick(MODES, S.mode);
+  eng === "obv" ? (pick(OMODES, S.omode) === "POLY" || pick(OMODES, S.omode) === "DUAL" ? "POLY" : "MONO") :
+  eng === "bs2" ? (pick(BMODES, S.bmode) === "LEGATO" ? "MONO LEGATO" : "MONO") : pick(MODES, S.mode);
 function noteOn(n) {
   audio(); if (ac.state === "suspended") ac.resume();
   if (held.includes(n)) return;
@@ -728,7 +782,7 @@ function drawSub(x, y, w, h, col) {
 }
 function drawVoice(x, y, w, h, col) {
   graphBox(x, y, w, h);
-  const J = eng === "juno", m = J ? pick(JMODES, S.jmode) : eng === "obv" ? (curMode() === "POLY" ? "POLY" : "MONO") : pick(MODES, S.mode), gl = glideS(S.glide), sl = pick(SLIDES, S.slide);
+  const J = eng === "juno", m = J ? pick(JMODES, S.jmode) : eng === "obv" ? (curMode() === "POLY" ? "POLY" : "MONO") : eng === "bs2" ? "MONO" : pick(MODES, S.mode), gl = glideS(S.glide), sl = pick(SLIDES, S.slide);
   // no words on any drawing: only knobs and sound (the owner, 2026-12-10)
   // two chords' notes sliding to the next (poly), or one note (mono)
   const lines = m.startsWith("POLY") ? [[0, 3], [4, 5], [7, 9]] : [[0, 7]];
@@ -864,6 +918,25 @@ function drawCfMix(x, y, w, h, col) {
   if (sp) { const d = T(sp * 104 / 127); g.fillStyle = INK; g.fillRect(cx - d - 1, y + h - 9, 3, 5); g.fillRect(cx + d - 1, y + h - 9, 3, 5);
     g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - d, y + h - 6.5); g.lineTo(cx + d, y + h - 6.5); g.stroke(); }
 }
+// ---- Bass Something 2's pages, as the FM-1 draws them (sed_wave, sed_plot_waves): OSC MIX the two waves, each as tall
+// and as bright as its level; OSC k two cycles of its wave
+function bs2W(p, w) { const tri = p < 50 ? 2 * p : 2 * (100 - p);   // sed_wave on SAW, SQR, SINE, TRI, WIDE; -100..100
+  return w === 3 ? 2 * tri - 100 : w === 0 ? 100 - 2 * p : w === 1 ? (p < 50 ? 100 : -100) : w === 4 ? (p < 70 ? 100 : -100) : (p < 50 ? 1 : -1) * Math.trunc(4 * (p % 50) * (50 - p % 50) / 25); }
+function drawBs2Mix(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const det = bfOf(S.bf2) - bfOf(S.bf1);
+  [[bwOf(S.bw1), k127(S.bl1), "#6fb7ff"], [bwOf(S.bw2), k127(S.bl2), "#bfe3ff"]].forEach(([wv, lvl, c], j) => {
+    const amp = Math.trunc(54 * (32 + Math.trunc(3 * lvl * 32 / 127)) / 128);
+    g.beginPath(); for (let i = 0; i <= 200; i++) { const ph = Math.trunc(i * 2 * (j ? 10000 + det * 6 : 10000) / 200), py = 94 - Math.trunc(bs2W(Math.trunc(ph / 100) % 100, wv) * amp / 100);
+      const px = 8 + Math.trunc(224 * i / 200); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+    g.strokeStyle = c; g.globalAlpha = (35 + 65 * lvl / 127) / 100; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; });
+}
+function drawBs2Osc(k, x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const wv = bwOf(S["bw" + (k + 1)]);
+  g.beginPath(); for (let i = 0; i <= 220; i++) { const py = 98 - Math.trunc(bs2W(Math.trunc(i * 200 / 220) % 100, wv) * 42 / 100); i ? g.lineTo(10 + i, py) : g.moveTo(9, py); }
+  g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+}
 let lfoPh = 0, lfoLast = performance.now();
 function drawLfo(x, y, w, h, col) {
   graphBox(x, y, w, h);
@@ -976,6 +1049,7 @@ function draw() {
     txt("EDIT: build the sound", 120, 120, 16, "#ff8a4d", "center", 800);
     txt("FX: play it live", 120, 146, 16, "#ff6b9a", "center", 800);
   } else {
+    if (p.bs2 != null) drawBs2Osc(p.bs2, 4, gy, 232, gh, p.col); else if (eng === "bs2" && p.id === "OSC MIX") drawBs2Mix(4, gy, 232, gh, p.col); else
     if (p.cf != null) drawCfOsc(p.cf + 1, 4, gy, 232, gh, p.col); else if (eng === "cf" && p.id === "MIX") drawCfMix(4, gy, 232, gh, p.col); else
     ({ DCO: () => drawDco(4, gy, 232, gh, p.col), SUB: () => drawSub(4, gy, 232, gh, p.col), ENV: () => drawEnv(4, gy, 232, gh, "a", p.col),
        OSC: () => drawOsc(4, gy, 232, gh, p.col), FILTER: () => drawFilter(4, gy, 232, gh, p.col), "F.ENV": () => drawEnv(4, gy, 232, gh, "f", p.col), "A.ENV": () => drawEnv(4, gy, 232, gh, "a", p.col),
@@ -1048,11 +1122,12 @@ document.getElementById("b-prev").onclick = () => setPreset(-1); document.getEle
 function pagelist() { document.getElementById("pagelist").innerHTML = EDIT.map((p) => "<span>" + p.id + "</span>").join("") + FX.map((p) => '<span class="fx">' + p.id + "</span>").join(""); }
 const ENGNOTE = { lab: "The lab's own synth: every page the Sound Edit has, the same for every engine.",
   juno: "The Juno-106 as the FM-1 plays it (28 sounds): its DCO (RANGE, WAVE, PWM and what moves it), SUB (sub, noise, the HPF, the chorus), FILTER, one ENV for the filter and the volume, VOICE (MONO, POLY I, POLY II, glide, how far BEND moves the pitch and the filter). Its LFO and MOD pages come next (phase 2).",
+  bs2: "Bass Something 2 as the FM-1 plays it, one note at a time: OSC MIX (the levels of OSC 1, OSC 2, SUB, NOISE), OSC 1 and OSC 2 (WAVE, RANGE, TUNE, FINE), FILTER, F.ENV, A.ENV, VOICE (MODE MONO or LEGATO, GLIDE, SLIDE ALWAYS or LEGATO, BEND RANGE: new). Its LFOs and MOD come in phase 2.",
   cf: "CoralFlower VA as the FM-1 plays it: OSC 1..4 (WAVE: SAW, SQR, TRI, SIN, PWM, MORPH, NOISE, BROWN, VINYL; SHAPE, named for what it does on that wave; LEVEL; PITCH), MIX (OSC 2 synced to OSC 1, OSC 4 rung by OSC 3, DETUNE, the filter's stereo SPREAD), FILTER, F.ENV, A.ENV, VOICE. FINE, the filter TYPE and the LFOs and mod matrix stay as the sound has them; LFO and MOD come in phase 2.",
   obv: "OberVave as the FM-1 plays it: OSC 1 (wave SAW, PULSE or both, PW, level, noise), OSC 2 (the same, and SEMI), SYNC (hard sync, cross-mod, the filter envelope on OSC 2's pitch, FINE), FILTER, F.ENV, A.ENV, VOICE (POLY, DUAL, UNISON, MONO, glide, unison voices and detune), ANALOG (how far BEND goes, VINTAGE drift, unison SPREAD, the filter's DRIVE). Its LFO and MOD come in phase 2." };
 function setEngine(e2, keepPreset) {
   Object.keys(keyNotes).forEach((n) => keyOff(+n));
-  eng = e2; EDIT = eng === "juno" ? JUNO_EDIT : eng === "obv" ? OBV_EDIT : eng === "cf" ? CF_EDIT : LAB_EDIT; if (!keepPreset) pi = 0;
+  eng = e2; EDIT = eng === "juno" ? JUNO_EDIT : eng === "obv" ? OBV_EDIT : eng === "cf" ? CF_EDIT : eng === "bs2" ? BS2_EDIT : LAB_EDIT; if (!keepPreset) pi = 0;
   if (pi >= presets().length) pi = 0;
   loadPreset(); lastSize = -1; applyGlobal();
   if (view && view.g === "edit" && view.i >= EDIT.length) view.i = 0;
@@ -1102,7 +1177,7 @@ function segs() { document.querySelectorAll("#kmode button").forEach((b) => b.cl
 // ---------- your notes ----------
 let db = null, NOTES = {};
 const pageName = () => { const p = curPage(); return p ? p.id : "PLAYSCREEN"; };
-const noteId = () => "v3-" + (eng === "juno" ? "JUNO-" : eng === "obv" ? "OBV-" : eng === "cf" ? "CF-" : "") + pageName().replace(".", "").replace(" ", "");
+const noteId = () => "v3-" + (eng === "juno" ? "JUNO-" : eng === "obv" ? "OBV-" : eng === "cf" ? "CF-" : eng === "bs2" ? "BS2-" : "") + pageName().replace(".", "").replace(" ", "");
 function fillNote() { const t = document.getElementById("note"); if (document.activeElement !== t) t.value = (NOTES[noteId()] || {}).text || ""; }
 function saveView() { fillNote(); try { localStorage.setItem("sel-view3", JSON.stringify({ view, kmode, eng })); } catch (e) {} }
 document.getElementById("note").addEventListener("change", async (e) => {
@@ -1113,7 +1188,7 @@ document.getElementById("note").addEventListener("change", async (e) => {
   catch (err) { st.textContent = "Not saved: " + (err && err.message ? err.message : "try again"); }
 });
 let eng0 = "lab";
-try { const v = JSON.parse(localStorage.getItem("sel-view3") || "null"); if (v) { view = v.view || null; kmode = v.kmode || "notes"; eng0 = ["juno", "obv", "cf"].includes(v.eng) ? v.eng : "lab"; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem("sel-view3") || "null"); if (v) { view = v.view || null; kmode = v.kmode || "notes"; eng0 = ["juno", "obv", "cf", "bs2"].includes(v.eng) ? v.eng : "lab"; } } catch (e) {}
 segs(); setEngine(eng0); fillNote();
 document.fonts && document.fonts.load("800 16px 'Inter Tight'").then(draw);
 (async () => {

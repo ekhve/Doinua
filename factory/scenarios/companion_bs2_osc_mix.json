@@ -3,7 +3,7 @@
   "name": "companion, ST-46: turn the native oscillator off and back up on Init Bass Something 2",
   "app": "companion",
   "ms": 6200,
-  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+4,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2900:e0:+4,3300:C4@100,3900:e2:-32,4600:e2:+23,5900:C4^",
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+4,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,3300:C4@100,3900:e2:-32,4600:e2:+23,5900:C4^",
   "checks": [
     {"type": "pitch", "from": 3520, "to": 3800, "note": "C4"},
     {"type": "silence", "from": 4250, "to": 4550},

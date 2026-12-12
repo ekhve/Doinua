@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 69
+#define FM1KIT_API 70
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -237,6 +237,14 @@ typedef struct { uint8_t cutoff, resonance, amount, keytrack; } kit_sound_filter
 int kit_track_bs2_glide_of(int track);
 int kit_track_bs2_glide(int track, int dial);
 int kit_bs2_glide_ms(int dial);
+/* API 70 (D-258): BS2's voice. mode: KIT_BS2_MONO (each note starts the envelopes again) or KIT_BS2_LEGATO (a note
+ * played while another is held does not); slide: KIT_SLIDE_ALWAYS (glide to every note) or KIT_SLIDE_LEGATO (only to a
+ * note played while another is held). Getters return -1 on other engines. The pitch wheel bends a BS2 by the track's
+ * kit_track_bend_range. */
+enum { KIT_BS2_MONO, KIT_BS2_LEGATO };
+int kit_track_bs2_mode_of(int track);
+int kit_track_bs2_slide_of(int track);
+int kit_track_bs2_voice(int track, int mode, int slide);
 /* Bass Something 2 oscillator 1, oscillator 2, sub and noise levels (0..127). */
 /* Bass Something 2 oscillator settings. Footage 0..3 corresponds to 16', 8', 4', 2'. */
 enum { KIT_BS2_SAW, KIT_BS2_SQUARE, KIT_BS2_SINE, KIT_BS2_TRIANGLE, KIT_BS2_PULSE, KIT_BS2_WAVE_COUNT };
