@@ -1612,7 +1612,7 @@ Feature: FMini factory arpeggios (ST-77)
     When I turn BEND RANGE to 12 st
     Then each note bends up and down by 12 st
 
-  @D-258 @ST-46 @auto
+  @D-258 @ST-46 @approved:owner @auto
   Scenario: Bass Something 2 EDIT VOICE sets MODE, SLIDE and BEND RANGE
     Given Init Bass Something 2 on the melody track
     When I press EDIT
@@ -1625,7 +1625,7 @@ Feature: FMini factory arpeggios (ST-77)
     When I turn SLIDE to ALWAYS
     Then EDIT shows SLIDE ALWAYS
 
-  @D-258 @ST-46 @auto
+  @D-258 @ST-46 @approved:owner @auto
   Scenario: A Bass Something 2 saved in USER keeps its VOICE settings
     Given Init Bass Something 2 with VOICE MODE MONO, SLIDE ALWAYS and BEND RANGE 7 st saved in USER
     When the FM-1 starts again and I open EDIT VOICE on the USER sound
