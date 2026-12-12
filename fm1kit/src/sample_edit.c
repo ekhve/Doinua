@@ -72,17 +72,27 @@ static inline int32_t se_limit(int32_t x)
     return x > 32767 ? 32767 : x < -32767 ? -32767 : x;
 }
 
-/* Topology-preserving state variable filter. The bell uses its band output.
- * Both filter states use 15 magnitude bits so the products
- * and their sums stay in signed 32-bit range. The input has two bits of headroom for resonance. */
+/* Keep eight fractional bits in both integrators. A quiet slice can
+ * otherwise lose the entire low-pass output to rounding. Split the Q14
+ * product into whole and fractional parts to stay in signed 32 bits. */
+static inline int32_t se_mul(int32_t x, int32_t a)
+{
+    return (x >> 14)*a + (((x & 16383)*a + 8192) >> 14);
+}
+static inline int32_t se_state_limit(int32_t x)
+{
+    return x > 8388607 ? 8388607 : x < -8388607 ? -8388607 : x;
+}
+
+/* Topology-preserving state variable filter. The bell uses its band output. */
 static inline int32_t se_run(int32_t x, se_state_t *z, se_coeff_t c, int type)
 {
-    int32_t v = x - z->z2;
-    int32_t band = (c.a*z->z1 + c.b*v + 8192) >> 14;
-    int32_t low = z->z2 + ((c.b*z->z1 + c.c*v + 8192) >> 14);
-    z->z1 = se_limit(2*band - z->z1);
-    z->z2 = se_limit(2*low - z->z2);
-    return type == 1 ? low : type == 2 ? x - ((c.k*band) >> 14) - low : band;
+    int32_t v = x*256 - z->z2;
+    int32_t band = se_mul(z->z1, c.a) + se_mul(v, c.b);
+    int32_t low = z->z2 + se_mul(z->z1, c.b) + se_mul(v, c.c);
+    z->z1 = se_state_limit(2*band - z->z1);
+    z->z2 = se_state_limit(2*low - z->z2);
+    return ((type == 1 ? low : type == 2 ? x*256 - se_mul(band, c.k) - low : band) + 128) >> 8;
 }
 
 static void se_tone(const kit_sample_edit_t *e, se_tone_t *z, int32_t *buf, int env)

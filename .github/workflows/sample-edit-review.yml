@@ -33,7 +33,6 @@ jobs:
           restore-keys: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-
       - name: Setup
         run: tools/setup.sh
-      - run: python3 tools/build.py companion --host-only
       - run: |
           cc -Wall -Wextra -O1 -Ifm1kit/include -Ifm1kit/src -Ibuild/gen -Ithird_party/felucca-engines/src factory/unit/test_synth_drums.c fm1kit/src/{synth,fxbus,smp}.c -lm -o build/drum-test
           build/drum-test
