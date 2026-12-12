@@ -106,6 +106,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** The study, then requirements approved by you.
 - **Who:** Claude
 
+### [#198](https://github.com/ekhve/Doinua/issues/198) Sustain short sampled notes
+- **Description:** In Sample Edit, choose an automatic or manual loop with a crossfade. Play the attack once and sustain the note until release.
+- **Benefit:** Play long piano notes, strings and vowels from short recordings.
+- **Acceptance:** Hold a one-second piano sample for four seconds without clicks or a repeated attack. Release fades cleanly. The kit recalls the loop, and existing samples default to OFF.
+
 ### [#124](https://github.com/ekhve/Doinua/issues/124) A quick drums page
 - **Description:** The drums track shows its pads with short names and a progress bar. Its sequencer opens on request.
 - **Benefit:** The drums page stays fast, and the sequencer is one press away.
