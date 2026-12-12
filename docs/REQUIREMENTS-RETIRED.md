@@ -102,3 +102,12 @@ Retired on 2026-12-08 by the owner (#121, D-215): HOLD goes for every drum sound
 | R-383 | While EDIT SOUND shows, the companion app shall set the key's tune, attack, hold and decay with K1, K2, K3 and K4. | D-121, ST-96 | A | Retired (#121, D-215) | SOUND shapes a key with tune, attack, hold and decay, and mute groups |
 | R-387 | While a key's HOLD is key, the companion app shall sound that key until it is released and then fade it over its DECAY. | D-121, ST-96 | A | Retired (#121, D-215) | SOUND shapes a key with tune, attack, hold and decay, and mute groups |
 | R-425 | While EDIT TRIM shows a sample, the companion app shall set its start, end, reverse and gain with K1, K2, K3 and K4. | D-121, ST-99 | A | Retired (#121, D-215) | TRIM shortens a sample and makes it as loud as it goes |
+
+## Half a 16th at the loop's end (D-082), replaced by D-260
+
+The owner, 2026-12-12 (#196: "Ok" to "an 8th at the start, B at the loop"): a first note played a little early landed at the
+loop's end, as half a 16th in whole ticks is 55 to 83 ms at 90 BPM. R-679 takes 2/3 of a 16th at fine resolution.
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-288 | If a note is played less than half a 16th before the loop ends, then the companion app shall record the note on the loop's first step. | D-082, ST-86 | A | Retired (D-260) | A take is undone with SAVE held, and quantize keeps what was played |

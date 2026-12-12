@@ -226,6 +226,74 @@ int main(void)
         kit_seq_record(-1);
         kit_seq_stop();
     }
+    {                                           /* the loop's early window: 2/3 of a 16th, in fine places (R-679, D-260) */
+        static kit_song_t q;
+        kit_song_init(&q, 120, 1);              /* 2000 ms a loop, 96 ticks; 4 ticks are 83.3 ms */
+        kit_seq_play(&q);
+        kit_seq_record(KIT_TRACK_MELODY);
+        run(1900, 1);                           /* 100 ms before the end: stays where it was played */
+        kit_seq_note_on(KIT_TRACK_MELODY, 60, 100);
+        run(10, 1);
+        kit_seq_note_off(KIT_TRACK_MELODY, 60);
+        run(15, 1);                             /* 1925: 75 ms before the end (tick 92.4): the next loop's first step */
+        kit_seq_note_on(KIT_TRACK_MELODY, 62, 100);
+        run(100, 1);
+        kit_seq_note_off(KIT_TRACK_MELODY, 62);
+        CHECK(q.count[KIT_TRACK_MELODY] == 2, "two notes (%d)", q.count[KIT_TRACK_MELODY]);
+        CHECK(q.notes[KIT_TRACK_MELODY][0].start == 0 && q.notes[KIT_TRACK_MELODY][0].note == 62, "75 ms early: on the first step (%d)", q.notes[KIT_TRACK_MELODY][0].start);
+        CHECK(q.notes[KIT_TRACK_MELODY][1].start == 91 && q.notes[KIT_TRACK_MELODY][1].note == 60, "100 ms early: where it was played (%d)", q.notes[KIT_TRACK_MELODY][1].start);
+        kit_seq_record(-1);
+        kit_seq_stop();
+    }
+    {                                           /* the start: an 8th before PLAY, or held at PLAY, on the first step (R-680) */
+        static kit_song_t q;
+        kit_song_init(&q, 120, 1);              /* an 8th is 250 ms */
+        kit_seq_record(KIT_TRACK_MELODY);
+        run(100, 1);
+        kit_seq_note_on(KIT_TRACK_MELODY, 60, 100);   /* 400 ms before PLAY and let go: too early */
+        run(100, 1);
+        kit_seq_note_off(KIT_TRACK_MELODY, 60);
+        kit_seq_note_on(KIT_TRACK_MELODY, 64, 100);   /* 300 ms before PLAY and held: on the first step */
+        run(100, 1);
+        kit_seq_note_on(KIT_TRACK_MELODY, 62, 90);    /* 200 ms before PLAY, 100 ms long */
+        run(100, 1);
+        kit_seq_note_off(KIT_TRACK_MELODY, 62);
+        run(100, 1);
+        kit_seq_play(&q);
+        run(500, 1);
+        kit_seq_note_off(KIT_TRACK_MELODY, 64);
+        CHECK(q.count[KIT_TRACK_MELODY] == 2, "two notes caught (%d)", q.count[KIT_TRACK_MELODY]);
+        CHECK(q.notes[KIT_TRACK_MELODY][0].start == 0 && q.notes[KIT_TRACK_MELODY][1].start == 0, "both on the first step (%d, %d)", q.notes[KIT_TRACK_MELODY][0].start, q.notes[KIT_TRACK_MELODY][1].start);
+        CHECK((q.notes[KIT_TRACK_MELODY][0].note == 62 && q.notes[KIT_TRACK_MELODY][0].len == 4 && q.notes[KIT_TRACK_MELODY][1].note == 64 && q.notes[KIT_TRACK_MELODY][1].len == 24)
+              || (q.notes[KIT_TRACK_MELODY][1].note == 62 && q.notes[KIT_TRACK_MELODY][1].len == 4 && q.notes[KIT_TRACK_MELODY][0].note == 64 && q.notes[KIT_TRACK_MELODY][0].len == 24),
+              "the let-go one as long as played (4 ticks), the held one from the start (24)");
+        kit_seq_stop();
+        kit_song_init(&q, 120, 1);              /* the count-in: its last 8th counts, a key held from earlier does not */
+        kit_seq_count_in(&q, 1, 5);             /* 4 beats of 500 ms */
+        run(500, 1);
+        kit_seq_note_on(KIT_TRACK_MELODY, 60, 100);   /* held from the second beat */
+        run(1300, 1);
+        kit_seq_note_on(KIT_TRACK_MELODY, 62, 100);   /* 200 ms before the song */
+        run(100, 1);
+        kit_seq_note_off(KIT_TRACK_MELODY, 62);
+        run(300, 1);
+        CHECK(kit_seq_playing(), "the song after the count-in");
+        kit_seq_note_off(KIT_TRACK_MELODY, 60);
+        CHECK(q.count[KIT_TRACK_MELODY] == 1 && q.notes[KIT_TRACK_MELODY][0].note == 62 && q.notes[KIT_TRACK_MELODY][0].start == 0,
+              "only the count-in's last 8th, on the first step (%d notes)", q.count[KIT_TRACK_MELODY]);
+        kit_seq_record(-1);
+        kit_seq_stop();
+        kit_song_init(&q, 120, 1);              /* not armed: nothing kept */
+        kit_seq_note_on(KIT_TRACK_MELODY, 60, 100);
+        run(100, 1);
+        kit_seq_note_off(KIT_TRACK_MELODY, 60);
+        kit_seq_record(KIT_TRACK_MELODY);
+        kit_seq_play(&q);
+        run(200, 1);
+        CHECK(q.count[KIT_TRACK_MELODY] == 0, "a note before REC was armed is not recorded (%d)", q.count[KIT_TRACK_MELODY]);
+        kit_seq_record(-1);
+        kit_seq_stop();
+    }
     printf("%s: seq, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
 }
