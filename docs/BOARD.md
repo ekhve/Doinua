@@ -15,7 +15,8 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit (engine wiring)
 - **Description:** The order you chose (D-243): Juno, OberVave, CoralFlower VA, Bass Something 2, then the natives; pages first, LFO and MOD after a flash measurement; the lab draws each page first (rule 10). Where each engine stands:
   - **Juno-106:** done ([#153](https://github.com/ekhve/Doinua/pull/153)): DCO, SUB, FILTER, ENV and VOICE with BEND and BEND CUT; follows the pitch wheel. Left: **LFO** and **MOD**.
-  - **OberVave:** next. Missing **OSC**, **LFO**, **SLIDE** and **BEND RANGE**, **MOD**; no live spectrum.
+  - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
+  - **Next:** CoralFlower VA.
   - **CoralFlower VA:** missing **OSC**, **LFO**, **MOD**.
   - **Bass Something 2:** missing **LFO** and **MOD**; VOICE has GLIDE only (no MODE, SLIDE, BEND RANGE); no live spectrum.
   - **FMini:** complete.
@@ -35,7 +36,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Owner
 
 ### FM-1 test of Studio and Learn
-- **Description:** After both cores and the speed-ups: flash Studio, then Learn, and play them: the sampler, Sound Edit, drum EDIT, MY KIT, NEW SONG, MIX, the games and lessons on Learn. This is the stability pass before the INIT sounds (#10) and sound matching (#170).
+- **Description:** First pass done 2026-12-11 with 57dd9766: no audio delays, no issues; the screen lag and the FX bar became #178 and #179, fixed in [#182](https://github.com/ekhve/Doinua/pull/182). Now the builds `Doinua-Studio-299228a7` and `Doinua-Learn-299228a7`. After both cores and the speed-ups: flash Studio, then Learn, and play them: the sampler, Sound Edit, drum EDIT, MY KIT, NEW SONG, MIX, the games and lessons on Learn. This is the stability pass before the INIT sounds (#10) and sound matching (#170).
 - **Benefit:** Real hardware finds what the emulator can't.
 - **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
 - **Who:** Owner
@@ -155,6 +156,24 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#182](https://github.com/ekhve/Doinua/pull/182) A quicker screen; the sequencer's line a step at a time (#178, #179)
+- **Description:** The screen sends only the parts of rows that changed, so the sequencer's line, the drums playhead, the song page and the mixer's meters reach the panel far sooner and no longer show half drawn. The line moves a 1/16 step at a time (your pick of four drawings); the meters update 25 times a second. The drums FX, EDIT, ENV and sampler pages no longer get the song's line over their top bar.
+- **Benefit:** The FM-1 looks as quick as it now sounds.
+- **Acceptance:** SEQUENCE 10 to 29 updates a second, each a fifth of the size; every gate passed; your screens; merged 2026-12-12.
+- **Who:** Claude
+
+### [#180](https://github.com/ekhve/Doinua/pull/180) The OberVave's own pages in Sound Edit (#141)
+- **Description:** OSC 1, OSC 2, SYNC and ANALOG as the lab draws them, kept in USER sounds; the OberVave now follows the pitch wheel by its BEND range (D-255, API 68).
+- **Benefit:** The OberVave can be shaped fully on the FM-1.
+- **Acceptance:** Your screens and R-659..R-664; every gate passed; merged 2026-12-11.
+- **Who:** Claude
+
+### [#181](https://github.com/ekhve/Doinua/pull/181) The FMini on Studio's second core (D-254)
+- **Description:** The FMini's voices are shared between the two cores, sample for sample the same sound.
+- **Benefit:** The heaviest FMini load went from 108.5 M to 82.8 M of the 110.8 M budget.
+- **Acceptance:** Bit-exact (host and a device self-check); every gate passed; merged 2026-12-11.
+- **Who:** Claude
 
 ### [#176](https://github.com/ekhve/Doinua/pull/176) Both cores on Studio (D-247)
 - **Description:** Studio renders the Juno's voices on both cores; if the second core misreads, it stops for good, the sound goes on with one, and SYSTEM says "Cores: one". Learn stays on one core. With it, D-253: the drums playhead on its 1/16 step, live spectra checked as drawn.
