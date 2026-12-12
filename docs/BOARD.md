@@ -16,8 +16,8 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** The order you chose (D-243): Juno, OberVave, CoralFlower VA, Bass Something 2, then the natives; pages first, LFO and MOD after a flash measurement; the lab draws each page first (rule 10). Where each engine stands:
   - **Juno-106:** done ([#153](https://github.com/ekhve/Doinua/pull/153)): DCO, SUB, FILTER, ENV and VOICE with BEND and BEND CUT; follows the pitch wheel. Left: **LFO** and **MOD**.
   - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
-  - **Next:** CoralFlower VA.
-  - **CoralFlower VA:** missing **OSC**, **LFO**, **MOD**.
+  - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine. Left: **LFO**, **MOD** (its USER record is 39 of 40 bytes: a decision on the size first).
+  - **Next:** Bass Something 2.
   - **Bass Something 2:** missing **LFO** and **MOD**; VOICE has GLIDE only (no MODE, SLIDE, BEND RANGE); no live spectrum.
   - **FMini:** complete.
   - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): only their eight controls and VOICE; the **envelopes**, **LFO** and **MOD** still come from the preset. Lab drawings missing for Phase, Lo-fi, Organ wheel, Noise MOVE and Trio OSC; Trio TONE always draws a low-pass.
@@ -156,6 +156,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#184](https://github.com/ekhve/Doinua/pull/184) The CoralFlower VA's own pages in Sound Edit; BEND RANGE drawn (#141)
+- **Description:** OSC 1..4 (WAVE with MORPH and three noises, SHAPE named for its wave, LEVEL, PITCH) and MIX (SYNC, RING, DETUNE, SPREAD), as the lab draws them, kept in USER sounds (D-257, API 69). VOICE now draws each note bending by the BEND RANGE, on every engine.
+- **Benefit:** The CoralFlower VA can be shaped fully on the FM-1; BEND RANGE shows what it does.
+- **Acceptance:** Your screens and R-665..R-670; every gate passed; merged 2026-12-12.
+- **Who:** Claude
 
 ### [#182](https://github.com/ekhve/Doinua/pull/182) A quicker screen; the sequencer's line a step at a time (#178, #179)
 - **Description:** The screen sends only the parts of rows that changed, so the sequencer's line, the drums playhead, the song page and the mixer's meters reach the panel far sooner and no longer show half drawn. The line moves a 1/16 step at a time (your pick of four drawings); the meters update 25 times a second. The drums FX, EDIT, ENV and sampler pages no longer get the song's line over their top bar.
