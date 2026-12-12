@@ -2,28 +2,15 @@
  * including its delayed double. Never process a factory drum or a flat slice. */
 const uint16_t kit_cut_hz[31] = { 20, 25, 32, 40, 50, 63, 80, 100, 126, 159, 200, 252, 317, 399, 502, 632, 796, 1002, 1262, 1589, 2000, 2518, 3170, 3991, 5024, 6325, 7962, 10024, 12619, 15887, 20000 };
 const uint16_t kit_mid_hz[21] = { 200, 241, 289, 348, 418, 503, 605, 727, 875, 1052, 1265, 1521, 1829, 2200, 2645, 3181, 3825, 4600, 5532, 6653, 8000 };
-/* tan(pi * Hz / 44100), and 10^(dB/20) - 1 */
-static const float se_cut[31] = { 0.00142476f, 0.00178095f, 0.00227962f, 0.00284952f, 0.00356191f, 0.00448802f, 0.00569910f, 0.00712391f, 0.00897622f, 0.01132732f, 0.01424855f, 0.01795389f, 0.02258626f, 0.02843159f, 0.03577669f, 0.04505282f, 0.05676625f, 0.07150188f, 0.09014526f, 0.11368305f, 0.14344781f, 0.18132608f, 0.22974294f, 0.29222715f, 0.37400648f, 0.48377048f, 0.63702019f, 0.86666369f, 1.25744808f, 2.12943788f, 6.79879578f };
-static const float se_mid[21] = { 0.01424855f, 0.01717003f, 0.02059067f, 0.02479588f, 0.02978626f, 0.03584802f, 0.04312565f, 0.05183633f, 0.06241404f, 0.07508292f, 0.09036072f, 0.10877892f, 0.13103653f, 0.15801934f, 0.19068637f, 0.23056807f, 0.27943540f, 0.33995088f, 0.41584198f, 0.51294000f, 0.64083231f };
-/* Byte-to-float conversions lower to an unavailable runtime helper on pi32v2. */
-static const float se_damping[101] = {
-    1.4142f, 1.4022f, 1.3902f, 1.3782f, 1.3662f, 1.3542f, 1.3422f, 1.3302f, 1.3182f, 1.3062f,
-    1.2942f, 1.2822f, 1.2702f, 1.2582f, 1.2462f, 1.2342f, 1.2222f, 1.2102f, 1.1982f, 1.1862f,
-    1.1742f, 1.1622f, 1.1502f, 1.1382f, 1.1262f, 1.1142f, 1.1022f, 1.0902f, 1.0782f, 1.0662f,
-    1.0542f, 1.0422f, 1.0302f, 1.0182f, 1.0062f, 0.9942f, 0.9822f, 0.9702f, 0.9582f, 0.9462f,
-    0.9342f, 0.9222f, 0.9102f, 0.8982f, 0.8862f, 0.8742f, 0.8622f, 0.8502f, 0.8382f, 0.8262f,
-    0.8142f, 0.8022f, 0.7902f, 0.7782f, 0.7662f, 0.7542f, 0.7422f, 0.7302f, 0.7182f, 0.7062f,
-    0.6942f, 0.6822f, 0.6702f, 0.6582f, 0.6462f, 0.6342f, 0.6222f, 0.6102f, 0.5982f, 0.5862f,
-    0.5742f, 0.5622f, 0.5502f, 0.5382f, 0.5262f, 0.5142f, 0.5022f, 0.4902f, 0.4782f, 0.4662f,
-    0.4542f, 0.4422f, 0.4302f, 0.4182f, 0.4062f, 0.3942f, 0.3822f, 0.3702f, 0.3582f, 0.3462f,
-    0.3342f, 0.3222f, 0.3102f, 0.2982f, 0.2862f, 0.2742f, 0.2622f, 0.2502f, 0.2382f, 0.2262f,
-    0.2142f
-};
-static const float se_gain[25] = { -0.7488114f, -0.7181617f, -0.6837722f, -0.6451866f, -0.6018928f, -0.5533164f, -0.4988128f, -0.4376587f, -0.3690427f, -0.2920542f, -0.2056718f, -0.1087491f, 0.0000000f, 0.1220185f, 0.2589254f, 0.4125375f, 0.5848932f, 0.7782794f, 0.9952623f, 1.2387211f, 1.5118864f, 1.8183829f, 2.1622777f, 2.5481339f, 2.9810717f };
+/* tan(pi * Hz / 44100) in Q14, and 10^(dB/20) - 1 in Q12.
+ * synth.c uses the integer-only device build. */
+static const int32_t se_cut[31] = { 23, 29, 37, 47, 58, 74, 93, 117, 147, 186, 233, 294, 370, 466, 586, 738, 930, 1171, 1477, 1863, 2350, 2971, 3764, 4788, 6128, 7926, 10437, 14199, 20602, 34889, 111391 };
+static const int32_t se_mid[21] = { 233, 281, 337, 406, 488, 587, 707, 849, 1023, 1230, 1480, 1782, 2147, 2589, 3124, 3778, 4578, 5570, 6813, 8404, 10499 };
+static const int16_t se_gain[25] = { -3067, -2942, -2801, -2643, -2465, -2266, -2043, -1793, -1512, -1196, -842, -445, 0, 500, 1061, 1690, 2396, 3188, 4077, 5074, 6193, 7448, 8857, 10437, 12210 };
 
-typedef struct { float z1, z2; } se_state_t;
-typedef struct { float a, b, c, k; } se_coeff_t;
-typedef struct { se_state_t filter, bell; float low, high; } se_tone_t;
+typedef struct { int32_t z1, z2; } se_state_t;
+typedef struct { int32_t a, b, c, k; } se_coeff_t;
+typedef struct { se_state_t filter, bell; int32_t low, high; } se_tone_t;
 typedef struct {
     kit_sample_edit_t edit;
     se_tone_t tone[2];
@@ -70,44 +57,55 @@ static void se_start(int i, int t, int p, int sample)
     v->step = d->pinc + (((d->pinc >> 4) * e->detune * 38u) >> 12);
 }
 
-static se_coeff_t se_coeff(float g, float k)
+static se_coeff_t se_coeff(int32_t g, int32_t k)
 {
-    float a = 1.0f / (1.0f + g * (g + k));
-    return (se_coeff_t){ a, g*a, g*g*a, k };
+    /* a = 1/(1+g*(g+k)), b = g*a, c = g*b. Q12 in the product
+     * only, so even tan(pi*20000/44100) fits the 32-bit multiply. */
+    int32_t den = 16384 + (((g >> 2) * ((g+k) >> 2)) >> 10);
+    int32_t a = (268435456 + den/2) / den;
+    int32_t b = (g*a + 8192) >> 14;
+    return (se_coeff_t){ a, b, (g*b + 8192) >> 14, k };
 }
 
-/* Topology-preserving state variable filter. The bell uses its band output. */
-static inline float se_run(float x, se_state_t *z, se_coeff_t c, int type)
+static inline int32_t se_limit(int32_t x)
 {
-    float v = x - z->z2, band = c.a*z->z1 + c.b*v, low = z->z2 + c.b*z->z1 + c.c*v;
-    z->z1 = 2.0f*band - z->z1;
-    z->z2 = 2.0f*low - z->z2;
-    return type == 1 ? low : type == 2 ? x - c.k*band - low : band;
+    return x > 32767 ? 32767 : x < -32767 ? -32767 : x;
+}
+
+/* Topology-preserving state variable filter. The bell uses its band output.
+ * Both filter states use 15 magnitude bits so the products
+ * and their sums stay in signed 32-bit range. The input has two bits of headroom for resonance. */
+static inline int32_t se_run(int32_t x, se_state_t *z, se_coeff_t c, int type)
+{
+    int32_t v = x - z->z2;
+    int32_t band = (c.a*z->z1 + c.b*v + 8192) >> 14;
+    int32_t low = z->z2 + ((c.b*z->z1 + c.c*v + 8192) >> 14);
+    z->z1 = se_limit(2*band - z->z1);
+    z->z2 = se_limit(2*low - z->z2);
+    return type == 1 ? low : type == 2 ? x - ((c.k*band) >> 14) - low : band;
 }
 
 static void se_tone(const kit_sample_edit_t *e, se_tone_t *z, int32_t *buf, int env)
 {
     int j, n = e->cutoff + e->env * env / 218450;
-    se_coeff_t f = se_coeff(se_cut[n < 0 ? 0 : n > 30 ? 30 : n], se_damping[e->resonance]);
-    se_coeff_t bell = se_coeff(se_mid[e->freq], 1.0f);
-    float lo = se_gain[e->low + 12], hi = se_gain[e->high + 12], mid = se_gain[e->mid + 12];
+    se_coeff_t f = se_coeff(se_cut[n < 0 ? 0 : n > 30 ? 30 : n], 23170 - 197*e->resonance);
+    se_coeff_t bell = se_coeff(se_mid[e->freq], 16384);
+    int32_t lo = se_gain[e->low + 12], hi = se_gain[e->high + 12], mid = se_gain[e->mid + 12];
     for (j = 0; j < KIT_BLOCK; j++) {
-        float x = (float)buf[j];
-        if (e->type) x = se_run(x, &z->filter, f, e->type);
+        int32_t x = buf[j] >> 2;
+        if (e->type) x = se_limit(se_run(x, &z->filter, f, e->type));
         if (e->low) {
-            float v = (x - z->low) * 0.007074f; /* 100 Hz */
-            z->low += v;
-            x += lo * z->low;
-            z->low += v;
+            int32_t v = ((x*256 - z->low) * 116 + 8192) >> 14; /* 100 Hz, Q8 state */
+            x = se_limit(x + ((lo * ((z->low + v) >> 8)) >> 12));
+            z->low += 2*v;
         }
-        if (e->mid) x += mid * se_run(x, &z->bell, bell, 3);
+        if (e->mid) x = se_limit(x + ((mid * se_run(x, &z->bell, bell, 3)) >> 12));
         if (e->high) {
-            float v = (x - z->high) * 0.3905f; /* 8 kHz */
-            z->high += v;
-            x += hi * (x - z->high);
-            z->high += v;
+            int32_t v = ((x - z->high) * 6400 + 8192) >> 14; /* 8 kHz */
+            x += (hi * (x - z->high - v)) >> 12;
+            z->high += 2*v;
         }
-        buf[j] = (int32_t)(x > 32767 ? 32767 : x < -32767 ? -32767 : x);
+        buf[j] = se_limit(4*x);
     }
 }
 
