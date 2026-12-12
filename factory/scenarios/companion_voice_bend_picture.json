@@ -1,0 +1,11 @@
+{
+ "scenario": "VOICE draws how far BEND RANGE bends",
+ "name": "companion, #141: Init VA's VOICE: each note bends up and down by its BEND RANGE at the right of the picture, 2 st, then 12 st",
+ "app": "companion",
+ "ms": 3600,
+ "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+3,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2600:e0:+8,2950:e5:+10",
+ "checks": [
+  {"type": "screen", "at": 2850},
+  {"type": "screen", "at": 3400}
+ ]
+}

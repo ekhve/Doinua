@@ -1,0 +1,16 @@
+{
+ "scenario": "CoralFlower VA EDIT OSC 1..4 and MIX set its oscillators, sync and detune",
+ "name": "companion, #141: Init VA's EDIT opens on OSC 1; OSC 1 MORPH, then OFF; OSC 2 SAW louder at PITCH +12 plays C4 as C5; OSC 3 BROWN; MIX SYNC ON, DETUNE, SPREAD sounds",
+ "app": "companion",
+ "ms": 7600,
+ "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+3,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2700:e2:+5,2850:e3:+10,3200:e4:-25,3500:e0:+1,3600:e4:+25,3850:e5:+12,4250:C4@100,4800:C4^,5000:e0:+1,5100:e2:+7,5250:e4:+20,5650:e0:+2,5750:e2:+1,5850:e4:+10,6000:e5:+15,6450:C4@100,7100:C4^",
+ "checks": [
+  {"type": "screen", "at": 2550},
+  {"type": "screen", "at": 3100},
+  {"type": "screen", "at": 4150},
+  {"type": "pitch", "from": 4450, "to": 4750, "note": "C5"},
+  {"type": "screen", "at": 5550},
+  {"type": "screen", "at": 6350},
+  {"type": "sound", "from": 6650, "to": 6950}
+ ]
+}

@@ -1584,6 +1584,34 @@ Feature: FMini factory arpeggios (ST-77)
     Then it sounds C5
     And EDIT shows OSC 1 off and OSC 2 SAW at SEMI +12
 
+  @D-257 @ST-46 @auto
+  Scenario: CoralFlower VA EDIT OSC 1..4 and MIX set its oscillators, sync and detune
+    Given Init VA on the melody track
+    When I press EDIT
+    Then EDIT shows OSC 1, the first of OSC 1, OSC 2, OSC 3, OSC 4, MIX, FILTER, F.ENV, A.ENV and VOICE
+    When OSC 1 sets WAVE MORPH with some MORPH, then LEVEL OFF
+    And OSC 2 sets a louder LEVEL and PITCH +12, and I play C4
+    Then it sounds C5
+    When OSC 3 sets WAVE BROWN with some LEVEL
+    Then K2 is named TONE
+    When MIX sets SYNC 2>1 ON, some DETUNE and some SPREAD, and I play C4
+    Then it sounds
+
+  @D-257 @ST-46 @auto
+  Scenario: A CoralFlower VA saved in USER keeps its OSC and MIX settings
+    Given Init VA with OSC 1 SIN and OFF, OSC 2 louder at PITCH +12, MIX RING 4x3 ON and some DETUNE saved in USER
+    When the FM-1 starts again and the USER sound plays C4
+    Then it sounds C5
+    And EDIT shows OSC 1 SIN and OFF, OSC 2 at PITCH +12, and MIX with RING 4x3 ON
+
+  @D-257 @ST-46 @auto
+  Scenario: VOICE draws how far BEND RANGE bends
+    Given Init VA on the melody track
+    When I open EDIT VOICE
+    Then at the right of the picture each note bends up and down by 2 st
+    When I turn BEND RANGE to 12 st
+    Then each note bends up and down by 12 st
+
   @D-117 @ST-46 @auto
   Scenario: Juno EDIT FILTER shares the active cutoff
     Given a Juno-106 sound on the selected track
@@ -1928,7 +1956,7 @@ Feature: INIT sound presets (D-150)
   @D-150 @ST-46 @UC-07 @auto
   Scenario: Init VA opens the native filter
     Given Init VA selected on MELODY
-    When I open Sound Edit
+    When I open Sound Edit and turn to FILTER
     Then FILTER shows the VA cutoff, resonance, envelope amount and key tracking
     When I lower cutoff while holding C4
     Then the held note becomes quieter

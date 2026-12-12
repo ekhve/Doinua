@@ -3,7 +3,7 @@
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_TRACK_FX_BYTES = 7 };
 typedef struct {
-    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc;
+    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc, *cf_panel;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
 
@@ -100,6 +100,63 @@ static void preset_obv_restore(int t, const uint8_t *p)
     for (i = 0; i < sizeof preset_obv_rest; ++i) kit_track_obv_param(t, preset_obv_rest[i], p[1 + i]);
 }
 
+/* The CoralFlower VA's own pages (D-257). Its WAVE knob: 0..4 BASIC SAW, SQR, TRI, SIN, PWM; 5 MORPH; 6..8 NOISE WHITE,
+ * BROWN, VINYL (BASIC's own NOISE wave reads as 6). 14 bytes after the VA's voice bytes (a record holds 40; a VA's
+ * longest before them is 25): each oscillator in 24 bits, little end first (WAVE 4, PITCH + 24 6, SHAPE 7, LEVEL 7),
+ * then MIX in 16 (DETUNE 7, SPREAD 7, SYNC 1, RING 1). Older records end before and still read. */
+enum { PRESET_CF_PANEL = 14, PRESET_CF_NWAVES = 9 };
+static int preset_cf_wave_of(int t, int k)
+{
+    int mode = kit_track_cf_param_of(t, KIT_CF_MODE0 + k), w = kit_track_cf_param_of(t, KIT_CF_OSC(k, KIT_CF_WAVE));
+    if (mode < 0 || w < 0) return -1;
+    return mode == KIT_CF_MORPH ? 5 : mode == KIT_CF_NOISE ? 6 + (w > 2 ? 2 : w) : w > 4 ? 6 : w;
+}
+static void preset_cf_wave(int t, int k, int cw)
+{
+    kit_track_cf_param(t, KIT_CF_OSC(k, KIT_CF_WAVE), cw >= 6 ? cw - 6 : cw == 5 ? 0 : cw);
+    kit_track_cf_param(t, KIT_CF_MODE0 + k, cw == 5 ? KIT_CF_MORPH : cw >= 6 ? KIT_CF_NOISE : KIT_CF_BASIC);
+}
+static int preset_cf_valid(const uint8_t *p)
+{
+    int k;
+    if (!p) return 0;
+    for (k = 0; k < 4; ++k)
+        if ((p[3 * k] & 15) >= PRESET_CF_NWAVES || ((p[3 * k] >> 4 | (p[3 * k + 1] & 3) << 4)) > 48) return 0;
+    return 1;
+}
+static uint8_t *preset_cf_write(int t, uint8_t *p)
+{
+    int k;
+    uint32_t v;
+    for (k = 0; k < 4; ++k) {
+        v = (uint32_t)preset_cf_wave_of(t, k) | (uint32_t)(kit_track_cf_param_of(t, KIT_CF_OSC(k, KIT_CF_COARSE)) + 24) << 4 |
+            (uint32_t)kit_track_cf_param_of(t, KIT_CF_OSC(k, KIT_CF_SHAPE)) << 10 |
+            (uint32_t)kit_track_cf_param_of(t, KIT_CF_OSC(k, KIT_CF_LEVEL)) << 17;
+        *p++ = (uint8_t)v; *p++ = (uint8_t)(v >> 8); *p++ = (uint8_t)(v >> 16);
+    }
+    v = (uint32_t)kit_track_cf_param_of(t, KIT_CF_DETUNE) | (uint32_t)kit_track_cf_param_of(t, KIT_CF_SPREAD) << 7 |
+        (uint32_t)kit_track_cf_param_of(t, KIT_CF_SYNC2) << 14 | (uint32_t)kit_track_cf_param_of(t, KIT_CF_RING4) << 15;
+    *p++ = (uint8_t)v; *p++ = (uint8_t)(v >> 8);
+    return p;
+}
+static void preset_cf_restore(int t, const uint8_t *p)
+{
+    int k;
+    uint32_t v;
+    for (k = 0; k < 4; ++k, p += 3) {
+        v = p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16;
+        preset_cf_wave(t, k, (int)(v & 15));
+        kit_track_cf_param(t, KIT_CF_OSC(k, KIT_CF_COARSE), (int)(v >> 4 & 63) - 24);
+        kit_track_cf_param(t, KIT_CF_OSC(k, KIT_CF_SHAPE), (int)(v >> 10 & 127));
+        kit_track_cf_param(t, KIT_CF_OSC(k, KIT_CF_LEVEL), (int)(v >> 17 & 127));
+    }
+    v = p[0] | (uint32_t)p[1] << 8;
+    kit_track_cf_param(t, KIT_CF_DETUNE, (int)(v & 127));
+    kit_track_cf_param(t, KIT_CF_SPREAD, (int)(v >> 7 & 127));
+    kit_track_cf_param(t, KIT_CF_SYNC2, (int)(v >> 14 & 1));
+    kit_track_cf_param(t, KIT_CF_RING4, (int)(v >> 15 & 1));
+}
+
 static int preset_native_tail(int engine)
 {
     return engine == KIT_ENGINE_CF_VA || engine == KIT_ENGINE_BS2 || engine == KIT_ENGINE_OBERVAVE;
@@ -160,6 +217,10 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         if (!view->env || !preset_env_validate(engine, view->env, view->env_len)) return 0;
     }
     if (engine == KIT_ENGINE_CF_VA && p != end && !preset_voice_read(&p, end, view)) return 0;
+    if (engine == KIT_ENGINE_CF_VA && view->voice && p != end) {   /* (records before D-257 end here) */
+        view->cf_panel = preset_patch_take(&p, end, PRESET_CF_PANEL);
+        if (!preset_cf_valid(view->cf_panel)) return 0;
+    }
     if (engine == KIT_ENGINE_BS2 && view->filter) {
         view->bs2_glide = preset_patch_take(&p, end, 1);
         if (!preset_patch_range(view->bs2_glide, 1, 127)) return 0;
@@ -241,7 +302,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         if (!n) return 0;
         p += n;
     }
-    if (engine == KIT_ENGINE_CF_VA) p = preset_voice_write(t, p);
+    if (engine == KIT_ENGINE_CF_VA) p = preset_cf_write(t, preset_voice_write(t, p));
     if (engine == KIT_ENGINE_BS2) {
         int glide = kit_track_bs2_glide_of(t);
         if (glide < 0) return 0;
@@ -306,6 +367,7 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
         }
     if ((p = view.obv_voice)) kit_track_obv_voice(t, &(kit_obv_voice_t){p[0], p[1], p[2], p[3]});
     if ((p = view.obv_panel)) preset_obv_restore(t, p);
+    if ((p = view.cf_panel)) preset_cf_restore(t, p);
     if ((p = view.lfo)) kit_track_lfo(t, &(kit_sound_lfo_t){p[0], p[1], p[2], p[3]});
     if ((p = view.mod)) {
         sed_mod[t] = (sed_mod_t){{p[0], p[1]}, {(int)p[2] - 127, (int)p[3] - 127}};
