@@ -29,6 +29,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
+### [#196](https://github.com/ekhve/Doinua/issues/196) The first note of a take on step 1
+- **Description:** Recording, a first note played a little early landed at the loop's end, and one played just before PLAY (or in the count-in) was lost. Now a note up to 2/3 of a 16th before the loop comes round goes on step 1, and so does one played up to an 8th before recording starts, or held when PLAY is pressed.
+- **Benefit:** The take starts on the one, however it was played in.
+- **Acceptance:** R-679..R-681 approved (they replace R-288); then merge.
+- **Who:** Owner
+
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
 - **Benefit:** The melody keys light as brightly as you want.
