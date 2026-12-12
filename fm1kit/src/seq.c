@@ -96,6 +96,11 @@ static int noffs;
 static struct { uint8_t note, vel; int16_t at; uint32_t loop; } held[16];   /* notes being recorded */
 static int nheld;
 static uint32_t loops;
+#define MAXPRE 16
+#define LOOP_EARLY 4                    /* ticks before the loop's end that count as its first step (2/3 of a 16th, R-679) */
+static struct { uint8_t note, vel, up; uint32_t on, off; } pre[MAXPRE];   /* armed notes before the start (R-680) */
+static int npre;
+static void catch_early(uint32_t start, int counted);
 static int cur_bpm;                     /* the tempo the loop's start was worked out for */
 /* MIDI clock (API 17, D-044) */
 static int follow, clk_out, ext_pos, clk_sent, stop_tick;   /* ext_pos: clocks into the loop; clk_sent: clocks sent */
@@ -257,7 +262,11 @@ static void start_at(kit_song_t *s, int tick)   /* play from tick of the loop */
     kit__seq_poll(now);
 }
 
-static void kit_seq_play_(kit_song_t *s) { start_at(s, 0); }
+static void kit_seq_play_(kit_song_t *s)
+{
+    start_at(s, 0);
+    if (!follow) catch_early(loop_start, 0);
+}
 void kit_seq_play(kit_song_t *s)
 {
     KIT_MAIN_IN();
@@ -301,7 +310,7 @@ static void metro(int from, int to)             /* a click on each beat in ticks
         if (t % KIT_TICKS_PER_BEAT == 0)
             kit_click(t % KIT_TICKS_PER_BAR == 0, met_level);
 }
-static void kit_seq_resume_(kit_song_t *s) { start_at(s, stop_tick); }
+static void kit_seq_resume_(kit_song_t *s) { npre = 0; start_at(s, stop_tick); }
 void kit_seq_resume(kit_song_t *s)
 {
     KIT_MAIN_IN();
@@ -370,7 +379,7 @@ void kit_seq_stop(void)
 int kit_seq_playing(void) { return playing; }
 int kit_seq_tick_fine(void) { return playing ? (last_fine < 0 ? 0 : last_fine) : -1; }
 int kit_seq_tick(void) { return playing ? (last_tick < 0 ? 0 : last_tick) : -1; }
-static void kit_seq_record_(int track) { rec_track = track >= 0 && track < KIT_NTRACKS ? track : -1; }
+static void kit_seq_record_(int track) { rec_track = track >= 0 && track < KIT_NTRACKS ? track : -1; npre = 0; }
 void kit_seq_hold(int on) { if (on) KIT_MAIN_IN(); else KIT_MAIN_OUT(); }
 void kit_seq_record(int track)
 {
@@ -486,6 +495,7 @@ void kit__seq_poll(uint32_t now)
         cnt_beats = 0;
         start_at(cnt_song, 0);
         loop_start = cnt_start + (uint32_t)cnt_done * beat;   /* on the beat, not on the poll */
+        if (!follow) catch_early(loop_start, 1);
         return;
     }
     if (playing && follow) {                    /* following a MIDI clock: a tick a clock, never by time */
@@ -580,18 +590,63 @@ static void kit_seq_note_on_(int track, int note, int vel)
                 return;
         held[nheld].note = (uint8_t)note;
         held[nheld].vel = (uint8_t)vel;
-        held[nheld].at = (int16_t)tick_at(kit_ms());
+        int len = kit_song_length(song), f = fine_at(kit_ms());
+        held[nheld].at = (int16_t)(f / FINE);
         held[nheld].loop = loops;
         if (rgrid[track]) {                     /* recorded on the nearest grid place (R-371) */
             int g = rgrid[track];
             held[nheld].at = (int16_t)((held[nheld].at + g / 2) / g * g);
         }
-        if (kit_song_length(song) - held[nheld].at < KIT_TICKS_PER_BEAT / 8) {   /* under half a 16th before the end: */
-            held[nheld].at = 0;                 /* the next loop's first step (R-288, API 30) */
+        if (len * FINE - f < LOOP_EARLY * FINE || held[nheld].at >= len) {   /* under 2/3 of a 16th before the end: */
+            held[nheld].at = 0;                 /* the next loop's first step (R-679, D-260; was R-288) */
             held[nheld].loop = loops + 1;
         }
         nheld++;
+    } else if (!playing && !follow && track == rec_track) {   /* armed, not playing yet: kept for the start (R-680) */
+        int i, n = 0;
+        uint32_t now = kit_ms();
+        for (i = 0; i < npre; i++)              /* keep only what may still count: held, or let go lately */
+            if (pre[i].note != note && (!pre[i].up || now - pre[i].on < 4000u))
+                pre[n++] = pre[i];
+        npre = n;
+        if (npre == MAXPRE) {                   /* full: the oldest goes */
+            for (i = 1; i < npre; i++) pre[i - 1] = pre[i];
+            npre--;
+        }
+        pre[npre].note = (uint8_t)note;
+        pre[npre].vel = (uint8_t)vel;
+        pre[npre].up = 0;
+        pre[npre].on = now;
+        pre[npre].off = now;
+        npre++;
     }
+}
+
+static void catch_early(uint32_t start, int counted)   /* the notes played just before the start, on its first step (R-680) */
+{
+    int i, len = kit_song_length(song);
+    uint32_t win = 30000u / (uint32_t)song->bpm;   /* an 8th */
+    for (i = 0; i < npre; i++) {
+        int32_t before = (int32_t)(start - pre[i].on);
+        int at = 0, dur;
+        if (before > (int32_t)win && (counted || pre[i].up))
+            continue;                           /* too early: not on the first step */
+        if (before < 0) {                       /* after the start, before the first poll */
+            at = (int)((uint32_t)-before * song->bpm * KIT_TICKS_PER_BEAT / 60000u);
+            if (at >= len) continue;
+        }
+        if (!pre[i].up && nheld < 16) {         /* still held: recorded when let go */
+            held[nheld].note = pre[i].note;
+            held[nheld].vel = pre[i].vel;
+            held[nheld].at = (int16_t)at;
+            held[nheld].loop = loops;
+            nheld++;
+        } else if (pre[i].up) {
+            dur = (int)((pre[i].off - pre[i].on) * song->bpm * KIT_TICKS_PER_BEAT / 60000u);
+            kit_song_add(song, rec_track, at, dur < 1 ? 1 : dur, pre[i].note, pre[i].vel);
+        }
+    }
+    npre = 0;
 }
 void kit_seq_note_on(int track, int note, int vel)
 {
@@ -606,6 +661,11 @@ static void kit_seq_note_off_(int track, int note)
     kit_track_note_off(track, note);
     if (track != rec_track)
         return;
+    for (i = 0; i < npre; i++)
+        if (pre[i].note == note && !pre[i].up) {
+            pre[i].up = 1;
+            pre[i].off = kit_ms();
+        }
     for (i = 0; i < nheld; i++)
         if (held[i].note == note) {
             int len = kit_song_length(song);
