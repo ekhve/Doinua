@@ -1478,7 +1478,7 @@ Feature: ARP on every track (ST-77, ST-78)
     When the hat key is held
     Then the hat repeats in 32nds, getting louder
 
-  @D-259 @ST-77 @auto
+  @D-259 @ST-77 @approved:owner @auto
   Scenario: ARP plays from SEQUENCE and the SONG page
     Given MELODY on a quick, clean sound
     When SEQ shows SEQUENCE and ARP is tapped
@@ -1489,7 +1489,7 @@ Feature: ARP on every track (ST-77, ST-78)
     When ARP is tapped again
     Then C4 plays once
 
-  @D-259 @ST-77 @auto
+  @D-259 @ST-77 @approved:owner @auto
   Scenario: ARP arpeggiates ENV's notes and chords on the drums
     Given DRUMS with the tom played, and ENV showing NOTES
     When ARP is tapped and C4 is held

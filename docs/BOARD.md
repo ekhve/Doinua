@@ -29,12 +29,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
-### [#190](https://github.com/ekhve/Doinua/issues/190) ARP everywhere, and on ENV's notes and chords
-- **Description:** ARP did nothing on SEQ and the SONG page, and ENV played its notes and chords plain with ARP lit. Fixed: ARP works on every page of the track, and arpeggiates ENV's notes and chords (a sample or slice across the keys).
-- **Benefit:** The arpeggiator wherever you play.
-- **Acceptance:** R-676..R-678 and 4 screens approved; then merge.
-- **Who:** Owner
-
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
 - **Benefit:** The melody keys light as brightly as you want.
@@ -162,6 +156,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#191](https://github.com/ekhve/Doinua/pull/191) ARP everywhere, and on ENV's notes and chords (#190)
+- **Description:** ARP did nothing on SEQ and the SONG page, and ENV played its notes and chords plain with ARP lit. Now ARP works on every page of the track, and arpeggiates ENV's notes and chords (a sample or slice across the keys) (D-259).
+- **Benefit:** The arpeggiator wherever you play.
+- **Acceptance:** Your screens and R-676..R-678; every gate passed; merged 2026-12-12.
+- **Who:** Claude
 
 ### [#184](https://github.com/ekhve/Doinua/pull/184) The CoralFlower VA's own pages in Sound Edit; BEND RANGE drawn (#141)
 - **Description:** OSC 1..4 (WAVE with MORPH and three noises, SHAPE named for its wave, LEVEL, PITCH) and MIX (SYNC, RING, DETUNE, SPREAD), as the lab draws them, kept in USER sounds (D-257, API 69). VOICE now draws each note bending by the BEND RANGE, on every engine.
