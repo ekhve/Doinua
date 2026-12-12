@@ -6,6 +6,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
+- **Description:** A small battery icon while the battery is low.
+- **Benefit:** The FM-1 doesn't die mid-session without warning.
+- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares.
+- **Who:** Codex · verify the low threshold and review the icon before implementation.
+
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -112,11 +118,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** CUSTOM's knobs reach the sound itself: CUTOFF and RESO, and the drums' PUNCH and COLOR.
 - **Benefit:** One page holds the moves you perform with.
 - **Acceptance:** As in the story's requirements, with screens approved.
-
-### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
-- **Description:** A small battery icon while the battery is low.
-- **Benefit:** The FM-1 doesn't die mid-session without warning.
-- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares.
 
 ### The first release
 - **Description:** Versioning, the release checklist in DONE.md, and a tagged release.
