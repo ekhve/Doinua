@@ -13,10 +13,13 @@ typedef struct { se_state_t filter, bell; float low, high; } se_tone_t;
 typedef struct {
     kit_sample_edit_t edit;
     se_tone_t tone[2];
-    dvoice_t copy;
-    int delay, wet;
+    /* Only these fields advance independently in the second decoder. */
+    kit_ima_t ast;
+    uint32_t pos, frac, step;
+    int32_t penv, block;
+    int16_t a0, a1, delay, wet;
 } se_voice_t;
-static se_voice_t se_voice[KIT_NVOICES] KIT_BIG;
+static se_voice_t se_voice[KIT_NVOICES];
 static kit_sample_edit_t se_pad[KIT_NTRACKS][KIT_DRUM_PADS] KIT_BIG;
 
 void kit_drum_pad_edit(int t, int p, const kit_sample_edit_t *e)
@@ -44,10 +47,13 @@ static void se_start(int i, int t, int p, int sample)
     v->tone[1] = (se_tone_t){0};
     v->wet = (e->width * e->mix * 16384 + 5000) / 10000;
     v->delay = (e->delay * KIT_FS + 500 * KIT_BLOCK) / (1000 * KIT_BLOCK);
-    v->copy = dv[i];
-    if (v->copy.rvi >= 0) { v->copy.rvi += 2; v->copy.rblk = -1; }
+    dvoice_t *d = &dv[i];
+    if (d->rvi >= 0) { d->rhalf = 1; d->rblk = -1; }
+    v->block = -1;
+    v->ast = d->ast; v->pos = d->apos; v->frac = d->afrac;
+    v->a0 = d->a0; v->a1 = d->a1; v->penv = d->penv;
     /* 2^(cents/1200)-1, linear over the first 15 cents. */
-    v->copy.pinc += ((v->copy.pinc >> 4) * e->detune * 38u) >> 12;
+    v->step = d->pinc + (((d->pinc >> 4) * e->detune * 38u) >> 12);
 }
 
 static se_coeff_t se_coeff(float g, float k)
@@ -68,7 +74,7 @@ static inline float se_run(float x, se_state_t *z, se_coeff_t c, int type)
 static void se_tone(const kit_sample_edit_t *e, se_tone_t *z, int32_t *buf, int env)
 {
     int j, n = e->cutoff + e->env * env / 218450;
-    se_coeff_t f = se_coeff(se_cut[n < 0 ? 0 : n > 30 ? 30 : n], 1.4142f - 0.012f * e->resonance);
+    se_coeff_t f = se_coeff(se_cut[n < 0 ? 0 : n > 30 ? 30 : n], 1.4142f - 0.012f * (int8_t)e->resonance);
     se_coeff_t bell = se_coeff(se_mid[e->freq], 1.0f);
     float lo = se_gain[e->low + 12], hi = se_gain[e->high + 12], mid = se_gain[e->mid + 12];
     for (j = 0; j < KIT_BLOCK; j++) {
@@ -91,7 +97,7 @@ static void se_tone(const kit_sample_edit_t *e, se_tone_t *z, int32_t *buf, int 
     }
 }
 
-static void se_process(int i, int32_t *buf, int32_t amp, int env, int de)
+static void se_process(int i, const uint8_t *source, int32_t *buf, int32_t amp, int env, int de)
 {
     se_voice_t *v = &se_voice[i];
     const kit_sample_edit_t *e = &v->edit;
@@ -102,8 +108,14 @@ static void se_process(int i, int32_t *buf, int32_t amp, int env, int de)
     if (!v->wet) return;
     for (j = 0; j < KIT_BLOCK; j++) other[j] = 0;
     if (v->delay) v->delay--;
-    else if (v->copy.adp) {
-        drum_render(i, &v->copy, other, amp);
+    else if (source && v->step) {
+        dvoice_t copy = dv[i];
+        copy.adp = source; copy.rhalf = 2; copy.rblk = v->block;
+        copy.ast = v->ast; copy.apos = v->pos; copy.afrac = v->frac;
+        copy.a0 = v->a0; copy.a1 = v->a1; copy.penv = v->penv; copy.pinc = v->step;
+        if (!drum_render(i, &copy, other, amp)) v->step = 0;
+        v->block = copy.rblk; v->ast = copy.ast; v->pos = copy.apos; v->frac = copy.afrac;
+        v->a0 = copy.a0; v->a1 = copy.a1; v->penv = copy.penv;
         if (tone) se_tone(e, &v->tone[1], other, env);
     }
     /* L = dry, R = crossfade(dry, double). Apply the same envelope

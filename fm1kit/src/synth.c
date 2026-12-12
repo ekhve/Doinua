@@ -163,7 +163,10 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
             st = tr_smp[t][p].st;
             for (i = 0; i < tr_smp[t][p].len; i++) {
                 uint32_t a = tr_smp[t][p].start + i;
-                if (i % RV_BLK == 0) rv_pool[at + i / RV_BLK] = st;
+                if (i % RV_BLK == 0) {
+                    rv_pred[at + i / RV_BLK] = st.pred;
+                    rv_idx[at + i / RV_BLK] = st.idx;
+                }
                 kit__ima_decode(&st, (tr_smp[t][p].data[a >> 1] >> ((a & 1u) * 4u)) & 15);
             }
             tr_smp[t][p].roff = (uint16_t)at;

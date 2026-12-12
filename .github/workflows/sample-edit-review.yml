@@ -39,6 +39,37 @@ jobs:
           build/drum-test
       - run: python3 tools/build.py companion
       - run: python3 factory/run.py --no-build factory/scenarios/companion_sample_edit.json
+      - name: Replay saved sampler data on fm1-emu
+        run: |
+          PYTHONPATH=factory python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          import run
+          out = Path('work/factory/companion_sample_edit').resolve()
+          rb = json.loads(Path('factory/scenarios/companion_sample_edit.json').read_text())['reboot']
+          fw = Path('build/companion/companion.fwsc').resolve()
+          chip = out / 'emu.bin'
+          data = (out / 'store_host.bin').read_bytes()
+          assert len(data) == run.DATA_HI - run.DATA_LO
+          chip.write_bytes(bytes(run.DATA_LO) + data)
+          run.install(fw, chip)
+          dev = run.run_emu(dict(rb, app='companion'), out / 'emu', chip)
+          for before, after in [(13100,2850), (14200,3100), (15100,3450)]:
+              original = (out / f'screen_{before}.png').read_bytes()
+              assert original == (out / 'reboot' / f'screen_{after}.png').read_bytes(), 'edit changed across reboot'
+          host = dict(lcd=lambda ms: run.np.asarray(run.Image.open(out / 'reboot' / f'screen_{ms}.png'), dtype=run.np.int16))
+          ok, lines = run.screen_checks(dict(rb, file='companion_sample_edit.json', suffix='_reboot'), dict(host=host, emu=dev), out, False)
+          print(lines)
+          assert ok
+          for usb in (False, True):
+              args = [str(run.EMU), '--fwsc', str(fw), '--flash', str(chip), '--shot', '1650']
+              if usb: args += ['--usb']
+              r = subprocess.run(args, cwd=out, env=dict(os.environ, FM1_STRICT='1', FM1_ISR_WHOLE='14', FM1_BENCH_KEYS='900:e1:+3,1500:F4@100', FM1_USB_WAV=str(out/'usb.raw')), capture_output=True, text=True, check=True)
+              count, total, cycles, hz = map(int, re.search(r'^FM1_ISR_WHOLE (\d+) (\d+) (\d+) (\d+)$', r.stdout, re.M).groups())
+              rate = count*hz/cycles
+              print('Edited F4, USB', usb, 'ISR instructions/s', round(rate))
+              assert 0 < count <= total and rate < (116344716 if usb else 110809185)
+          PY
       - if: always()
         run: |
           for f in work/factory/companion_sample_edit/*_device.png; do

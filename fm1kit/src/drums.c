@@ -268,7 +268,7 @@ typedef struct {
     uint32_t abase;
     uint32_t oatt, ohold, odec, opos, orel;     /* orel: where the release started (0: not yet) */
     uint32_t olen;                              /* API 64: how long it sounds, in samples at 44.1 kHz (DECAY FROM END) */
-    uint8_t group, okey, ofull;
+    uint8_t group, okey, ofull, rhalf;
 } dvoice_t;
 static dvoice_t dv[KIT_NVOICES];
 static const uint16_t METAL_R[6] = { 128, 192, 266, 348, 435, 525 };   /* 2, 3, 4.16, 5.43, 6.79, 8.21 x 64 */
@@ -296,20 +296,28 @@ static int adp_nib(const dvoice_t *d, uint32_t at) { return (d->adp[at >> 1] >> 
  * from the decoder's state at its start (rv_pool, made in the main loop when a pad is set) into one of two buffers */
 #define RV_BLK 1024u
 #define RV_POOL 2048
-static kit_ima_t rv_pool[RV_POOL] KIT_BIG;      /* in the RAM pool */
-static int16_t rv_buf[4][RV_BLK] KIT_BIG;
+/* Separate arrays avoid a padding byte per decoder checkpoint. */
+static int16_t rv_pred[RV_POOL] KIT_BIG;
+static uint8_t rv_idx[RV_POOL] KIT_BIG;
+static int16_t rv_buf[2][RV_BLK] KIT_BIG;
 static volatile uint8_t rv_gen;                 /* bumped around every new table: a voice of an older one stops */
-static int16_t rv_get(dvoice_t *d, uint32_t k)        /* sample k of voice i's slice */
+static int16_t rv_get(dvoice_t *d, uint32_t k)
 {
-    int32_t b = (int32_t)(k / RV_BLK);
+    /* A wide reverse voice shares its cache between the two cursors.
+     * Each half can be filled from the same 1024-sample checkpoint. */
+    unsigned size = d->rhalf ? RV_BLK/2 : RV_BLK;
+    int16_t *buf = rv_buf[d->rvi] + (d->rhalf == 2 ? RV_BLK/2 : 0);
+    int32_t b = (int32_t)(k / size);
     if (b != d->rblk) {
-        kit_ima_t st = rv_pool[d->roff + b];
-        uint32_t a = d->abase + (uint32_t)b * RV_BLK, n = d->aend - (uint32_t)b * RV_BLK, m;
-        if (n > RV_BLK) n = RV_BLK;
-        for (m = 0; m < n; m++) rv_buf[d->rvi][m] = (int16_t)kit__ima_decode(&st, adp_nib(d, a + m));
+        uint32_t block = k / RV_BLK, skip = (uint32_t)b * size - block * RV_BLK;
+        kit_ima_t st = { rv_pred[d->roff + block], rv_idx[d->roff + block] };
+        uint32_t a = d->abase + block * RV_BLK, n = d->aend - block * RV_BLK, m;
+        if (n > skip + size) n = skip + size;
+        for (m = 0; m < skip; m++) kit__ima_decode(&st, adp_nib(d, a + m));
+        for (; m < n; m++) buf[m-skip] = (int16_t)kit__ima_decode(&st, adp_nib(d, a + m));
         d->rblk = b;
     }
-    return rv_buf[d->rvi][k % RV_BLK];
+    return buf[k % size];
 }
 static void drum_start_common(dvoice_t *d, uint32_t len, int tune, int decay, int gain)
 {
@@ -337,6 +345,7 @@ static void drum_start_rev(int i, const uint8_t *data, uint32_t start, uint32_t 
     d->adp = data;
     d->lend = 0;
     d->rvi = (int8_t)b;
+    d->rhalf = 0;
     d->rgen = rv_gen;
     d->roff = (uint16_t)roff;
     d->rblk = -1;
@@ -490,12 +499,13 @@ static int drum_play(int i, int32_t *dst, int32_t *rev, int32_t *pin, int32_t *c
     int j, alive;
     int32_t e0 = d->olast, e1, de, e;
     for (j = 0; j < KIT_BLOCK; j++) tmp[j] = 0;
+    const uint8_t *source = d->adp;
     alive = drum_render(i, d, tmp, d->oamp > 32767 ? 32767 : d->oamp);
     e1 = drum_env(d, d->opos + KIT_BLOCK, vs[i].gate);
     if (e1 < 0) { e1 = 0; alive = 0; }
     d->olast = e1;
     de = (e1 - e0) / KIT_BLOCK;
-    se_process(i, tmp, d->oamp > 32767 ? 32767 : d->oamp, e0, de);
+    se_process(i, source, tmp, d->oamp > 32767 ? 32767 : d->oamp, e0, de);
     e = e0;
     for (j = 0; j < KIT_BLOCK; j++) {
         int32_t s = ((tmp[j] >> 1) * (e >> 1)) >> 13;
