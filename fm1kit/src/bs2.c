@@ -10,6 +10,7 @@
 
 static bs2_track_t tracks[KIT_NTRACKS] KIT_BIG;
 static uint8_t enabled[KIT_NTRACKS];
+static uint8_t slide_legato[KIT_NTRACKS];   /* D-258: MONO with SLIDE LEGATO, which the engine's triggering has not */
 
 /* The owner-approved Clean Punch audition (issue #7). */
 static const patch_t clean_punch = {
@@ -41,6 +42,7 @@ void kit__bs2_select(int t, int p)
     patch_t patch = {0};
     char name[17];
     enabled[t] = 0;
+    slide_legato[t] = 0;
     if (p == KIT__INIT_PRESET) {
         patch = bs2_init;
     } else if (p == BS2_N) {
@@ -78,6 +80,39 @@ int kit_track_bs2_glide(int t, int dial)
 int kit_bs2_glide_ms(int dial)
 {
     return (int)(glide_time(dial7(dial)) * 1000.f + 0.5f);
+}
+
+/* D-258: MODE and SLIDE on the engine's envelope triggering (ENVT_MULTI starts them again at each note, ENVT_SINGLE not
+ * while legato, ENVT_AUTOGLIDE neither and glides only while legato); MONO with SLIDE LEGATO keeps ENVT_MULTI and jumps
+ * the pitch here (kit__bs2_note_on) */
+int kit_track_bs2_mode_of(int t)
+{
+    if (!kit__bs2_on(t)) return -1;
+    return tracks[t].patch.env_trig[0] == ENVT_MULTI ? KIT_BS2_MONO : KIT_BS2_LEGATO;
+}
+
+int kit_track_bs2_slide_of(int t)
+{
+    const patch_t *p;
+    if (!kit__bs2_on(t)) return -1;
+    p = &tracks[t].patch;
+    return slide_legato[t] || p->env_trig[0] == ENVT_AUTOGLIDE || p->env_trig[1] == ENVT_AUTOGLIDE ? KIT_SLIDE_LEGATO
+                                                                                                     : KIT_SLIDE_ALWAYS;
+}
+
+int kit_track_bs2_voice(int t, int mode, int slide)
+{
+    uint32_t lock;
+    int trig;
+    if (!kit__bs2_on(t)) return 0;
+    mode = mode == KIT_BS2_LEGATO;
+    slide = slide == KIT_SLIDE_LEGATO;
+    trig = mode && slide ? ENVT_AUTOGLIDE : mode ? ENVT_SINGLE : ENVT_MULTI;
+    lock = kit__lock();
+    tracks[t].patch.env_trig[0] = tracks[t].patch.env_trig[1] = (uint8_t)trig;
+    slide_legato[t] = (uint8_t)(slide && !mode);
+    kit__unlock(lock);
+    return 1;
 }
 
 int kit_track_bs2_osc_of(int t, int oscillator, kit_bs2_osc_t *osc)
@@ -185,7 +220,12 @@ int kit__bs2_envelope_ms(int control, int dial)
     return (int)(secs * 1000.f + 0.5f);
 }
 
-void kit__bs2_note_on(int t, int note, int vel) { bs2_key_down(&tracks[t], note, vel); }
+void kit__bs2_note_on(int t, int note, int vel)
+{
+    int legato = tracks[t].held >= 0;
+    bs2_key_down(&tracks[t], note, vel);
+    if (slide_legato[t] && !legato) tracks[t].voice.pitch = (float)note;   /* MONO, SLIDE LEGATO: no glide from a let-go note */
+}
 void kit__bs2_note_off(int t, int note) { bs2_key_up(&tracks[t], note); }
 void kit__bs2_all_off(int t) { bs2_key_up(&tracks[t], tracks[t].held); }
 int kit__bs2_has(int t, int note) { return tracks[t].held == note; }
@@ -204,6 +244,7 @@ void kit__bs2_render(int t, int32_t *mix, int n)
 {
     float block[CTRL_N];
     if (!kit__bs2_nactive(t)) return;
+    tracks[t].bend = (float)kit__track_pitch(t) * (1.f / 16.f);   /* D-258: the wheel (and vibrato), in semitones */
     while (n > 0) {
         int count = n < (int)CTRL_N ? n : (int)CTRL_N;
         bs2_samples(&tracks[t], block, (unsigned)count, 120.f);

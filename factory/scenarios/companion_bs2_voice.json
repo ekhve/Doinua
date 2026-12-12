@@ -1,0 +1,14 @@
+{
+ "scenario": "Bass Something 2 EDIT VOICE sets MODE, SLIDE and BEND RANGE",
+ "name": "companion, #141: Init Bass Something 2's EDIT opens on OSC MIX; VOICE MODE MONO with a long GLIDE and SLIDE LEGATO: G4 after a let-go C4 starts on G4; BEND RANGE 5 st: a full bend up turns a held C4 into F4; SLIDE ALWAYS shows",
+ "app": "companion",
+ "ms": 6600,
+ "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+4,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2700:e0:-1,2900:e2:-1,3000:e3:+24,3250:e5:+3,3600:C4@100,3900:C4^,4000:G4@100,4400:G4^,4600:C4@100,4800:me27f7f,5300:me20040,5500:C4^,5700:e4:-1",
+ "checks": [
+  {"type": "screen", "at": 2600},
+  {"type": "screen", "at": 3500},
+  {"type": "pitch", "from": 4050, "to": 4250, "note": "G4"},
+  {"type": "pitch", "from": 5000, "to": 5250, "note": "F4"},
+  {"type": "screen", "at": 6100}
+ ]
+}

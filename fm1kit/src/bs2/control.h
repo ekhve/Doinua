@@ -95,6 +95,7 @@ typedef struct {
     fcoef_t filter, mod_filter;
     uint32_t lfo_rng, remaining;
     int held;
+    float bend;                              /* fm1-scales (D-258): the track's pitch wheel, semitones */
 } bs2_track_t;
 
 static inline void bs2_update_envelopes(bs2_track_t *t)
@@ -180,7 +181,7 @@ static inline void bs2_control_step(bs2_track_t *t, float bpm)
     float cutoff = p->cutoff + kt + 127.f * (e * p->menv_cut + lv[1] * p->lfo[1].depth[0] / 63.f);
     filter_coefs(&t->filter, p->filter, p->reso, p->drive, vm_clampf(cutoff, 0, 127), 1, BS2_RATE);
     if (p->ofm) t->mod_filter = t->filter;
-    float base = v->pitch - 69.f;
+    float base = v->pitch + t->bend - 69.f;
     float semis1 = base + 12.f * (p->range1 - RANGE_8 + lv[0] * p->lfo[0].depth[0] / 63.f + e * p->menv_o1)
                    + p->coarse1 + 0.01f * p->fine1;
     float semis2 = base + 12.f * (p->range2 - RANGE_8 + lv[0] * p->lfo[0].depth[1] / 63.f + e * p->menv_o2)

@@ -4,10 +4,10 @@
 #include "presetosc.c"
 
 /* the pages in the order they come (D-255: OberVave's OSC 1, OSC 2, SYNC before FILTER, ANALOG after VOICE, as the lab;
- * D-257: the CoralFlower VA's OSC 1..4 and MIX before FILTER) */
+ * D-257: the CoralFlower VA's OSC 1..4 and MIX before FILTER; D-258: the Bass Something 2's OSC MIX, OSC 1, OSC 2 too) */
 enum { SED_NATIVE1, SED_NATIVE2, SED_OSC, SED_JUNO_DCO, SED_JUNO_SUB, SED_OBV_OSC1, SED_OBV_OSC2, SED_OBV_SYNC,
-       SED_CF_OSC1, SED_CF_OSC2, SED_CF_OSC3, SED_CF_OSC4, SED_CF_MIX, SED_FILTER,
-       SED_FENV, SED_AENV, SED_VOICE, SED_OBV_ANALOG, SED_LFO, SED_MOD, SED_BS2_LEVELS, SED_BS2_OSC1, SED_BS2_OSC2, SED_NPAGES };
+       SED_CF_OSC1, SED_CF_OSC2, SED_CF_OSC3, SED_CF_OSC4, SED_CF_MIX, SED_BS2_LEVELS, SED_BS2_OSC1, SED_BS2_OSC2, SED_FILTER,
+       SED_FENV, SED_AENV, SED_VOICE, SED_OBV_ANALOG, SED_LFO, SED_MOD, SED_NPAGES };
 enum { SED_VIBRATO, SED_CUTOFF, SED_RESO, SED_RATE, SED_DRIVE, SED_DELAY, SED_REVERB, SED_NMOD };
 typedef struct { uint8_t target[2]; int8_t amount[2]; } sed_mod_t;
 static const sed_mod_t sed_mod_default = {{SED_VIBRATO, SED_CUTOFF}, {127, 0}};
@@ -420,8 +420,12 @@ static void sed_adjust_voice(int knob, int delta)
 {
     int voice_mode, glide, slide;
     int bs2_glide = kit_track_bs2_glide_of(track);
-    if (bs2_glide >= 0) {
-        if (knob == 1) kit_track_bs2_glide(track, bs2_glide + delta * 4);
+    if (bs2_glide >= 0) {   /* D-258: MODE, GLIDE, SLIDE, BEND RANGE, as the lab */
+        int mode = kit_track_bs2_mode_of(track), bs2_slide = kit_track_bs2_slide_of(track);
+        if (knob == 0) { clampi(&mode, delta, KIT_BS2_MONO, KIT_BS2_LEGATO); kit_track_bs2_voice(track, mode, bs2_slide); }
+        else if (knob == 1) kit_track_bs2_glide(track, bs2_glide + delta * 4);
+        else if (knob == 2) { clampi(&bs2_slide, delta, KIT_SLIDE_ALWAYS, KIT_SLIDE_LEGATO); kit_track_bs2_voice(track, mode, bs2_slide); }
+        else kit_track_bend_range(track, kit_track_bend_range_of(track) + delta);
         return;
     }
     if (kit_track_engine(track) == KIT_ENGINE_OBERVAVE) {
@@ -1109,7 +1113,7 @@ static const char *sed_native_title(const char *t)   /* the lab's page names */
 
 static void sound_edit_draw(void)
 {
-    static const char *const names[] = { "", "", "OSC", "DCO", "SUB", "OSC 1", "OSC 2", "SYNC", "OSC 1", "OSC 2", "OSC 3", "OSC 4", "MIX", "FILTER", "F.ENV", "A.ENV", "VOICE", "ANALOG", "LFO", "MOD", "OSC MIX", "OSC 1", "OSC 2" };
+    static const char *const names[] = { "", "", "OSC", "DCO", "SUB", "OSC 1", "OSC 2", "SYNC", "OSC 1", "OSC 2", "OSC 3", "OSC 4", "MIX", "OSC MIX", "OSC 1", "OSC 2", "FILTER", "F.ENV", "A.ENV", "VOICE", "ANALOG", "LFO", "MOD" };
     static const char *const bs2_tune_labels[] = { "WAVE", "RANGE", "TUNE", "FINE" };
     static const char *const bs2_waves[] = { "SAW", "SQR", "SIN", "TRI", "PULSE" };
     static const char *const bs2_ranges[] = { "16'", "8'", "4'", "2'" };
@@ -1127,8 +1131,8 @@ static void sound_edit_draw(void)
     static const kit_color_t knob_colors[] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), FX_CYAN, KIT_RGB(199, 155, 255) };
     static const kit_color_t page_colors[] = { FX_CYAN, KIT_RGB(255, 179, 71), KIT_RGB(111, 183, 255), KIT_RGB(111, 183, 255), FX_ROOM,
         KIT_RGB(111, 183, 255), FX_ROOM, KIT_RGB(127, 227, 208), KIT_RGB(111, 183, 255), KIT_RGB(154, 208, 255), KIT_RGB(127, 227, 208),
-        KIT_RGB(182, 240, 138), KIT_RGB(255, 158, 203), KIT_RGB(255, 179, 71), KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138),
-        KIT_RGB(199, 155, 255), KIT_RGB(255, 158, 203), FX_CYAN, KIT_RGB(255, 158, 203), FX_CYAN, FX_CYAN, KIT_RGB(199, 155, 255) };
+        KIT_RGB(182, 240, 138), KIT_RGB(255, 158, 203), FX_CYAN, FX_CYAN, KIT_RGB(199, 155, 255), KIT_RGB(255, 179, 71),
+        KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138), KIT_RGB(199, 155, 255), KIT_RGB(255, 158, 203), FX_CYAN, KIT_RGB(255, 158, 203) };
     kit_sound_osc_t osc;
     kit_sound_filter_t filter;
     kit_sound_lfo_t lfo;
@@ -1142,8 +1146,8 @@ static void sound_edit_draw(void)
     int juno_voice = voice && engine == KIT_ENGINE_JUNO;
     char title[32], value[16];
     static const char *const *const page_labels[] = { 0, 0, osc_labels, sed_juno_labels, sed_juno_labels + 4, sed_obv_labels, sed_obv_labels + 4,
-        sed_obv_labels + 8, 0, 0, 0, 0, 0, filter_labels, env_labels, env_labels, voice_labels, sed_obv_labels + 12, lfo_labels, mod_labels, bs2_labels,
-        bs2_tune_labels, bs2_tune_labels };
+        sed_obv_labels + 8, 0, 0, 0, 0, 0, bs2_labels, bs2_tune_labels, bs2_tune_labels, filter_labels, env_labels, env_labels, voice_labels,
+        sed_obv_labels + 12, lfo_labels, mod_labels };
     static const char *const juno_voice_labels[] = { "MODE", "GLIDE", "BEND", "BEND CUT" };
     const char *const *labels = obv_voice ? obv_labels : juno_voice ? juno_voice_labels : page_labels[sed_page];
     int native = sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2;
@@ -1313,9 +1317,15 @@ static void sound_edit_draw(void)
     } else if (bs2_voice) {
         int dial = kit_track_bs2_glide_of(track);
         supported = dial >= 0;
+        voice_mode = kit_track_bs2_mode_of(track);
+        slide = kit_track_bs2_slide_of(track);
         glide = kit_bs2_glide_ms(dial);
+        bend = kit_track_bend_range_of(track);
+        values[0] = voice_mode == KIT_BS2_LEGATO ? 100 : 0;
         values[1] = fx_percent(dial, 127);
-        sed_draw_voice(1, glide, 0, color);
+        values[2] = slide == KIT_SLIDE_LEGATO ? 100 : 0;
+        values[3] = fx_percent(bend - 1, 11);
+        sed_draw_voice(1, glide, bend, color);
     } else if (juno_voice) {
         voice_mode = kit_track_juno_mode_of(track);
         supported = voice_mode >= 0;
@@ -1377,7 +1387,6 @@ static void sound_edit_draw(void)
         }
     }
     for (i = 0; i < 4; i++) {
-        if (bs2_voice && i != 1) continue;
         if (obv_voice && ((i == 2 && obv.mode != KIT_OBV_UNISON) ||
                           (i == 3 && obv.mode != KIT_OBV_UNISON && obv.mode != KIT_OBV_DUAL))) continue;
         if (!supported) cat(value, "--");
@@ -1415,6 +1424,7 @@ static void sound_edit_draw(void)
             else if (i == 2) cat_int(value, obv.unison);
             else cat(cat_int(value, values[i]), "%");
         }
+        else if (bs2_voice && i == 0) cat(value, voice_mode == KIT_BS2_LEGATO ? "LEGATO" : "MONO");
         else if (voice) {
             if (i == 0) cat(value, juno_voice ? juno_modes[voice_mode] : sed_modes[voice_mode]);
             else if (i == 1 && glide) sed_time_text(value, glide);
