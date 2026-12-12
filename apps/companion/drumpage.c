@@ -47,7 +47,13 @@ static uint8_t dr_feelg[KIT_NTRACKS][KIT_DRUM_PADS];   /* #117, D-205: a key's f
 static int dr_ask = -1;                         /* #117: the kit a track with notes is asked to change to, or -1 */
 static int dr_save_to;                          /* the save panel is open on MY KIT n (1..3), or 0 */
 static int dr_hat_key(int p) { return p == 1 || p == 3 || p == 13 || p == 15 || p == 17; }   /* the drum map's hats: group A */
+/* Learn uses more ordinary RAM for lessons and has more pool space.
+ * Keep the same pad layout and song encoding on both variants. */
+#if FM1_FEAT_GUIDED
+static dr_pad_t dr_pads[KIT_NTRACKS][KIT_DRUM_PADS] KIT_BIG;
+#else
 static dr_pad_t dr_pads[KIT_NTRACKS][KIT_DRUM_PADS];
+#endif
 static int dr_last[KIT_NTRACKS];                /* the pad played last (the knobs' pad) */
 static uint32_t dr_next[KIT_DRUM_PADS];         /* a held key's next repeat, ms (0: none) */
 static uint32_t dr_shown_until;                 /* a held key's sound changed: say so */

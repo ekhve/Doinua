@@ -2,7 +2,7 @@
   "scenario": "A sample key keeps its filter, EQ and stereo double",
   "name": "companion, sample edit (#189): F4 on MY KIT 2, shape and double the key, play it again after reboot",
   "app": "companion",
-  "ms": 16100,
+  "ms": 27000,
   "input": {
     "kind": "break",
     "bpm": 90,

@@ -53,13 +53,13 @@ jobs:
           chip.write_bytes(bytes(run.DATA_LO) + data)
           run.install(fw, chip)
           dev = run.run_emu(dict(rb, app='companion'), out / 'emu', chip)
-          for before, after in [(13100,2850), (14200,3100), (15100,3450)]:
-              original = (out / f'screen_{before}.png').read_bytes()
-              assert original == (out / 'reboot' / f'screen_{after}.png').read_bytes(), 'edit changed across reboot'
           host = dict(lcd=lambda ms: run.np.asarray(run.Image.open(out / 'reboot' / f'screen_{ms}.png'), dtype=run.np.int16))
           ok, lines = run.screen_checks(dict(rb, file='companion_sample_edit.json', suffix='_reboot'), dict(host=host, emu=dev), out, False)
           print(lines)
           assert ok
+          for before, after in [(13100,2850), (14200,3100), (15100,3450)]:
+              original = (out / f'screen_{before}.png').read_bytes()
+              assert original == (out / 'reboot' / f'screen_{after}.png').read_bytes(), f'edit changed across reboot at {after}'
           for usb in (False, True):
               args = [str(run.EMU), '--fwsc', str(fw), '--flash', str(chip), '--shot', '1650']
               if usb: args += ['--usb']
@@ -71,10 +71,11 @@ jobs:
           PY
       - if: always()
         run: |
-          for f in work/factory/companion_sample_edit/*_device.png; do
+          for f in work/factory/companion_sample_edit/screen_*.png; do
             if test -f "$f"; then echo "FRAME $f $(base64 -w0 "$f")"; fi
           done
       - name: Existing sample pages and reverse playback
+        if: always()
         run: python3 factory/run.py --no-build factory/scenarios/companion_{drums_trim,sampler_tune_snap}.json
       - uses: actions/upload-artifact@v4
         if: always()
