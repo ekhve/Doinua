@@ -445,9 +445,9 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-285 | When SAVE is held after a take, the companion app shall remove that take. | D-082, ST-86 | A | Approved (owner) | A take is undone with SAVE held, and quantize keeps what was played |
 | R-286 | When EDIT and REC are pressed, the companion app shall clear the track's notes and motion in the sequence. | D-082, ST-86 | A | Approved (owner) | A take is undone with SAVE held, and quantize keeps what was played |
 | R-287 | When SAVE is held after a track was cleared, the companion app shall restore the track. | D-082, ST-86 | A | Approved (owner) | A take is undone with SAVE held, and quantize keeps what was played |
-| R-679 | If a note is played less than two thirds of a 16th before the loop ends, then the companion app shall record the note on the loop's first step. | D-260, replaces R-288, ST-86, #196 | A | Draft | A note played just before the loop's end plays on its first step |
-| R-680 | While REC is armed and the song is stopped or counting in, when a note is played at most an 8th before recording starts, the companion app shall record the note on the loop's first step. | D-260, ST-86, #196 | A | Draft | A note played just before PLAY plays on the first step |
-| R-681 | While REC is armed and the song is stopped, when PLAY is pressed while a key is held, the companion app shall record the key's note on the loop's first step. | D-260, ST-86, #196 | A | Draft | A key held when PLAY is pressed plays on the first step |
+| R-679 | If a note is played less than two thirds of a 16th before the loop ends, then the companion app shall record the note on the loop's first step. | D-260, replaces R-288, ST-86, #196 | A | Approved (owner) | A note played just before the loop's end plays on its first step |
+| R-680 | While REC is armed and the song is stopped or counting in, when a note is played at most an 8th before recording starts, the companion app shall record the note on the loop's first step. | D-260, ST-86, #196 | A | Approved (owner) | A note played just before PLAY plays on the first step |
+| R-681 | While REC is armed and the song is stopped, when PLAY is pressed while a key is held, the companion app shall record the key's note on the loop's first step. | D-260, ST-86, #196 | A | Approved (owner) | A key held when PLAY is pressed plays on the first step |
 
 **The sequencer: STEPS (ST-87)** (D-083; approved by the owner on 2026-11-19.)
 

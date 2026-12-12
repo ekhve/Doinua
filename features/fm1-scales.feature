@@ -1190,19 +1190,19 @@ Feature: The sequencer: SEQUENCE (ST-86)
     When SAVE is held
     Then the take is gone
 
-  @D-260 @ST-86 @auto
+  @D-260 @ST-86 @approved:owner @auto
   Scenario: A note played just before the loop's end plays on its first step
     Given a one-bar loop on SEQUENCE at 90 BPM, recording on MELODY
     When C4 is played 80 ms before the loop ends
     Then C4 plays on the loop's first step, on the beat, in every later loop
 
-  @D-260 @ST-86 @auto
+  @D-260 @ST-86 @approved:owner @auto
   Scenario: A note played just before PLAY plays on the first step
     Given SEQUENCE stopped with REC armed on MELODY
     When E4 is played 200 ms before PLAY and let go before it
     Then E4 plays on the loop's first step in every later loop
 
-  @D-260 @ST-86 @auto
+  @D-260 @ST-86 @approved:owner @auto
   Scenario: A key held when PLAY is pressed plays on the first step
     Given SEQUENCE stopped with REC armed on MELODY
     When G4 is pressed 400 ms before PLAY and held while PLAY is pressed
