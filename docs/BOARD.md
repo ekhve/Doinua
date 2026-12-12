@@ -27,14 +27,14 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Per engine: the lab pages first, requirements and screens approved by you, every control audible and kept with the sound, CPU and flash gates green. Studio's ~110 KB room (#162) is what makes LFO and MOD on every engine fit.
 - **Who:** Claude
 
+## In review (you)
+
 ### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
 - **Who:** Codex
 - **Description:** Shape one sampled key at a time. The owner chose B, the delayed double, for voices and melodic samples.
 - **Benefit:** Adjust tone and width without affecting other keys.
 - **Acceptance:** Bypassed on older songs, edits survive reload, owner reviews the sound and three pages, Factory passes.
 - [Listening lab](labs/sample-width.html)
-
-## In review (you)
 
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.

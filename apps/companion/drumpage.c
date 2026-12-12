@@ -1022,7 +1022,8 @@ static void draw_drums_edit(void)
         cat(val[0], types[a->type]); cat(cat_int(val[1], kit_cut_hz[a->cutoff]), "Hz");
         cat(cat_int(val[2], a->resonance), "%"); cat(cat_int(val[3], a->env), "%");
         pct[0] = a->type * 100 / 3; pct[1] = a->cutoff * 100 / 30; pct[2] = a->resonance; pct[3] = (a->env + 100) / 2;
-        kit_text(12, 40, a->type ? "20 Hz                         20 kHz" : "FILTER OFF", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
+        kit_text(12, 40, a->type ? "20 Hz" : "FILTER OFF", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
+        if (a->type) kit_text(222, 40, "20 kHz", KIT_FONT_TINY, KIT_ALIGN_RIGHT, DE_DIM);
         kit_line(cut, 55, cut, 145, DE_GRID);
         for (x = 12; x <= 222; x++) {
             int dx = x - cut, r = dx < 0 ? -dx : dx;
