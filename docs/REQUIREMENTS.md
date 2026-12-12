@@ -92,11 +92,11 @@ by the owner. A requirement stays **Draft** until then.
 | R-040 | The store shall leave at least 60 s between two flash writes. | HAZ-06, D-023 | A | Approved (agent) | The store paces its flash writes |
 | R-041 | While a key is held or a voice sounds, the store shall postpone its flash write. | HAZ-07, D-023 | A | Approved (agent) | The store paces its flash writes |
 | R-042 | If a saved record equals the stored record, then the store shall skip the flash write. | HAZ-06, D-023 | A | Approved (agent) | The store paces its flash writes |
-| R-682 | The sounds record shall erase only blank sectors and sectors that start with its own marker. | D-261, #186, HAZ-05 | A | Draft | The sounds and the settings keep to their own records |
-| R-683 | If the power fails during a save of the USER sounds, then the sounds record shall keep a whole record. | D-261, #186, HAZ-06 | A | Draft | The sounds and the settings keep to their own records |
-| R-684 | The store shall leave bytes 0xF00 to 0xF07 of each of its sectors erased, for both of its records. | D-261, HAZ-04 | A | Draft | The sounds and the settings keep to their own records |
-| R-685 | When the Companion app starts with USER sounds kept in the settings record, the Companion app shall move them to the sounds record. | D-261, #186, HAZ-06 | A | Draft | USER sounds saved by an older firmware move to their own record |
-| R-686 | The Companion app shall keep at least 30 fully edited USER sounds. | D-261, #186 | A | Draft | At least 30 fully edited USER sounds fit |
+| R-682 | The sounds record shall erase only blank sectors and sectors that start with its own marker. | D-261, #186, HAZ-05 | A | Approved (owner) | The sounds and the settings keep to their own records |
+| R-683 | If the power fails during a save of the USER sounds, then the sounds record shall keep a whole record. | D-261, #186, HAZ-06 | A | Approved (owner) | The sounds and the settings keep to their own records |
+| R-684 | The store shall leave bytes 0xF00 to 0xF07 of each of its sectors erased, for both of its records. | D-261, HAZ-04 | A | Approved (owner) | The sounds and the settings keep to their own records |
+| R-685 | When the Companion app starts with USER sounds kept in the settings record, the Companion app shall move them to the sounds record. | D-261, #186, HAZ-06 | A | Approved (owner) | USER sounds saved by an older firmware move to their own record |
+| R-686 | The Companion app shall keep at least 30 fully edited USER sounds. | D-261, #186 | A | Approved (owner) | At least 30 fully edited USER sounds fit |
 
 ## 4. Staying updatable
 
@@ -792,6 +792,9 @@ implement all sounds".)
 | R-673 | While a track plays a Bass Something 2 sound with SLIDE LEGATO, when a note starts while no other key of the track is held, the companion app shall start the note at its own pitch. | D-258, ST-46 | A | Approved (owner) | Bass Something 2 EDIT VOICE sets MODE, SLIDE and BEND RANGE |
 | R-674 | While a track plays a Bass Something 2 sound, when a pitch bend comes for the track, the companion app shall bend the sound's pitch by up to its BEND RANGE. | D-258, ST-46 | A | Approved (owner) | Bass Something 2 EDIT VOICE sets MODE, SLIDE and BEND RANGE |
 | R-675 | When a Bass Something 2 sound is saved in USER, the companion app shall keep its VOICE MODE, SLIDE and BEND RANGE with it. | D-258, ST-46 | A | Approved (owner) | A Bass Something 2 saved in USER keeps its VOICE settings |
+| R-676 | When ARP is tapped while SEQ or the SONG page shows, the companion app shall switch the track's arpeggiator on or off. | D-259, ST-77 | A | Approved (owner) | ARP plays from SEQUENCE and the SONG page |
+| R-677 | While ARP is on and SEQ shows SEQUENCE or the SONG page shows, when keys are held, the companion app shall play the track's notes they play through the arpeggiator. | D-259, ST-77 | A | Approved (owner) | ARP plays from SEQUENCE and the SONG page |
+| R-678 | While ARP is on and ENV shows on the DRUMS track, when keys are held, the companion app shall play the notes they play on ENV in turn at K2 RATE, with K4 GATE, in the rhythm SELECT chooses. | D-259, ST-77 | A | Approved (owner) | ARP arpeggiates ENV's notes and chords on the drums |
 | R-620 | While a take records, the companion app shall draw the take's wave as it comes in, below the screen's rows that hold the take. | D-203, D-204 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-511 | While a track page or the mixer page shows, when SCL is held for 500 ms, the companion app shall show the Vibe scene. | UC-24, ST-107, D-191 | A | Approved (owner) | SCL held on a track page shows the Vibe scene and the keys still play |
 | R-512 | While the Vibe scene shows, when SCL or HOME is tapped, the companion app shall show the page Vibe was opened from. | UC-24, ST-107, D-191 | A | Approved (owner) | SCL or HOME leaves Vibe to the page it came from, and EDIT opens its page |

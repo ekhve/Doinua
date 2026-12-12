@@ -316,6 +316,8 @@ static int held_colour(void)        /* the colour of the black key pressed last 
 static int ar_takes(void);
 static void ar_note_down(int note, int vel);
 static void ar_note_up(int note);
+static int ar_env_takes(void);
+static void ar_env_down(int note, int vel);
 static void live_on(int note, int vel)
 {
     if (ar_takes()) { ar_note_down(note, vel); return; }

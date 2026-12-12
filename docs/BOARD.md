@@ -32,7 +32,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ### [#186](https://github.com/ekhve/Doinua/issues/186) USER sounds in their own record
 - **Description:** USER sounds were the end of the 1 KB settings record (about 9 fully edited sounds). They now have their own record in the store's existing flash sectors (no new flash region), with room for 35 fully edited sounds. The sounds you have move over once, at the first start; a power cut on the way loses none.
 - **Benefit:** Room for your kicks, snares and percussion, and for every engine's LFO and MOD settings.
-- **Acceptance:** Your review of the layout (D-261) and approval of R-682..R-686; on your FM-1 your USER sounds are still there after the update and after a second restart; every gate passed.
+- **Acceptance:** Layout (D-261) and R-682..R-686 approved by you (2026-12-12); on your FM-1 your USER sounds are still there after the update and after a second restart; every gate passed.
 - **Who:** Owner
 
 ### LED levels from the light test
@@ -169,6 +169,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** Recording, a first note played a little early landed at the loop's end, and one played just before PLAY (or in the count-in) was lost. Now a note up to 2/3 of a 16th before the loop comes round goes on step 1, and so does one played up to an 8th before recording starts, or held when PLAY is pressed.
 - **Benefit:** The take starts on the one, however it was played in.
 - **Acceptance:** R-679..R-681 approved by you (they replace R-288); every gate passed; merged 2026-12-12.
+- **Who:** Claude
+
+### [#191](https://github.com/ekhve/Doinua/pull/191) ARP everywhere, and on ENV's notes and chords (#190)
+- **Description:** ARP did nothing on SEQ and the SONG page, and ENV played its notes and chords plain with ARP lit. Now ARP works on every page of the track, and arpeggiates ENV's notes and chords (a sample or slice across the keys) (D-259).
+- **Benefit:** The arpeggiator wherever you play.
+- **Acceptance:** Your screens and R-676..R-678; every gate passed; merged 2026-12-12.
 - **Who:** Claude
 
 ### [#184](https://github.com/ekhve/Doinua/pull/184) The CoralFlower VA's own pages in Sound Edit; BEND RANGE drawn (#141)

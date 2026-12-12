@@ -194,7 +194,7 @@ Feature: Remembering
     Then that data is unchanged, byte for byte
     And when every sector holds another firmware's data, the save is refused and nothing changes
 
-  @D-261 @gate:unit @auto
+  @D-261 @approved:owner @gate:unit @auto
   Scenario: The sounds and the settings keep to their own records
     Given saved settings and saved USER sounds, each in its own record
     When either one is saved many times, with a power cut at each step of a save
@@ -202,7 +202,7 @@ Feature: Remembering
     And the one being saved loads whole, the old record or the new one
     And bytes 0xF00 to 0xF07 of each sector stay erased
 
-  @D-261 @gate:unit @auto
+  @D-261 @approved:owner @gate:unit @auto
   Scenario: USER sounds saved by an older firmware move to their own record
     Given USER sounds that an older firmware kept in the settings record
     When the FM-1 starts with this firmware
@@ -210,7 +210,7 @@ Feature: Remembering
     And they move to their own record, and a power cut on the way loses none of them
     And the settings stay as they were
 
-  @D-261 @gate:unit @auto
+  @D-261 @approved:owner @gate:unit @auto
   Scenario: At least 30 fully edited USER sounds fit
     Given no USER sounds
     When fully edited sounds with 12-letter names are saved one after another
@@ -1517,6 +1517,27 @@ Feature: ARP on every track (ST-77, ST-78)
     Given DRUMS with ARP on, RATE 1/32 and RAMP crescendo
     When the hat key is held
     Then the hat repeats in 32nds, getting louder
+
+  @D-259 @ST-77 @approved:owner @auto
+  Scenario: ARP plays from SEQUENCE and the SONG page
+    Given MELODY on a quick, clean sound
+    When SEQ shows SEQUENCE and ARP is tapped
+    And C4 is held
+    Then it repeats in 16ths
+    When the SONG page shows and C4 is held
+    Then it repeats in 16ths
+    When ARP is tapped again
+    Then C4 plays once
+
+  @D-259 @ST-77 @approved:owner @auto
+  Scenario: ARP arpeggiates ENV's notes and chords on the drums
+    Given DRUMS with the tom played, and ENV showing NOTES
+    When ARP is tapped and C4 is held
+    Then the tom repeats in 16ths at C4's level
+    When ENV shows CHORDS and C4 is held
+    Then the chord's notes play in turn in 16ths
+    When ARP is tapped again and C4 is held
+    Then the chord plays
 
 Feature: Bass Something 2 (ST-92)
 
