@@ -1010,6 +1010,7 @@ static void kit_track_note_on_(int t, int note, int vel)
             int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */
             drum_shape(vi, tr_shape[t][pad].level, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
                        tr_shape[t][pad].ps, tr_shape[t][pad].cs, tr_shape[t][pad].ds);
+            se_start(vi, t, pad, tr_smp[t][pad].len != 0);
             if (g)                                  /* a mute group: the others of it stop, in 5 ms */
                 for (i = 0; i < KIT_NVOICES; i++)
                     if (i != vi && vs[i].active && vs[i].drum && vs[i].track == t && dv[i].group == g) drum_cut(i);

@@ -1,0 +1,48 @@
+name: Sample edit review
+on:
+  push:
+    branches: [codex-189-sample-width]
+permissions:
+  contents: read
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - run: python3 tools/build.py companion --host-only
+      - name: System packages for the emulator
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cache the JieLi toolchain and SDK files
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/fw-AC79_AIoT_SDK
+          key: jieli-${{ hashFiles('tools/setup.sh') }}
+      - name: Cache the emulator build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            third_party/fm1-emu/target
+          key: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-${{ github.sha }}
+          restore-keys: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-
+      - name: Setup
+        run: tools/setup.sh
+      - run: python3 tools/build.py companion
+      - run: python3 factory/run.py --no-build factory/scenarios/companion_sample_edit.json
+      - if: always()
+        run: |
+          for f in work/factory/companion_sample_edit/*_device.png; do
+            if test -f "$f"; then echo "FRAME $f $(base64 -w0 "$f")"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sample-edit-review
+          path: work/factory/companion_sample_edit/**/*.png

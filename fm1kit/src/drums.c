@@ -297,11 +297,10 @@ static int adp_nib(const dvoice_t *d, uint32_t at) { return (d->adp[at >> 1] >> 
 #define RV_BLK 1024u
 #define RV_POOL 2048
 static kit_ima_t rv_pool[RV_POOL] KIT_BIG;      /* in the RAM pool */
-static int16_t rv_buf[2][RV_BLK] KIT_BIG;
+static int16_t rv_buf[4][RV_BLK] KIT_BIG;
 static volatile uint8_t rv_gen;                 /* bumped around every new table: a voice of an older one stops */
-static int16_t rv_get(int i, uint32_t k)        /* sample k of voice i's slice */
+static int16_t rv_get(dvoice_t *d, uint32_t k)        /* sample k of voice i's slice */
 {
-    dvoice_t *d = &dv[i];
     int32_t b = (int32_t)(k / RV_BLK);
     if (b != d->rblk) {
         kit_ima_t st = rv_pool[d->roff + b];
@@ -344,8 +343,8 @@ static void drum_start_rev(int i, const uint8_t *data, uint32_t start, uint32_t 
     d->abase = start;
     d->aend = len;                              /* reversed: apos counts down from the end of the slice */
     d->apos = len - 1;
-    d->a0 = rv_get(i, len - 1);
-    d->a1 = len > 1 ? rv_get(i, len - 2) : d->a0;
+    d->a0 = rv_get(d, len - 1);
+    d->a1 = len > 1 ? rv_get(d, len - 2) : d->a0;
     drum_start_common(d, len, tune, decay, gain);
 }
 static void drum_start_adpcm(int i, const uint8_t *data, uint32_t start, uint32_t len, const kit_ima_t *st, int tune, int decay, int gain)
@@ -481,7 +480,8 @@ static int32_t drum_env(dvoice_t *d, uint32_t p, int gate)
     if (p >= d->odec) return -1;
     return 32767 - (int32_t)(32767u * (p >> 4) / ((d->odec >> 4) + 1u));
 }
-static int drum_render(int i, int32_t *mix, int32_t amp);
+static int drum_render(int i, dvoice_t *d, int32_t *mix, int32_t amp);
+#include "sample_edit.c"
 /* voice i: a block through its pad's level, envelope and reverb send, into dst and rev; 0 when it has gone silent */
 static int drum_play(int i, int32_t *dst, int32_t *rev, int32_t *pin, int32_t *cin, int32_t *din)
 {
@@ -490,11 +490,12 @@ static int drum_play(int i, int32_t *dst, int32_t *rev, int32_t *pin, int32_t *c
     int j, alive;
     int32_t e0 = d->olast, e1, de, e;
     for (j = 0; j < KIT_BLOCK; j++) tmp[j] = 0;
-    alive = drum_render(i, tmp, d->oamp > 32767 ? 32767 : d->oamp);
+    alive = drum_render(i, d, tmp, d->oamp > 32767 ? 32767 : d->oamp);
     e1 = drum_env(d, d->opos + KIT_BLOCK, vs[i].gate);
     if (e1 < 0) { e1 = 0; alive = 0; }
     d->olast = e1;
     de = (e1 - e0) / KIT_BLOCK;
+    se_process(i, tmp, d->oamp > 32767 ? 32767 : d->oamp, e0, de);
     e = e0;
     for (j = 0; j < KIT_BLOCK; j++) {
         int32_t s = ((tmp[j] >> 1) * (e >> 1)) >> 13;
@@ -511,9 +512,8 @@ static int drum_play(int i, int32_t *dst, int32_t *rev, int32_t *pin, int32_t *c
 }
 
 /* one block of voice i into mix; returns 0 when it has gone silent */
-KIT_HOT static int drum_render(int i, int32_t *mix, int32_t amp)
+KIT_HOT static int drum_render(int i, dvoice_t *d, int32_t *mix, int32_t amp)
 {
-    dvoice_t *d = &dv[i];
     voice_t *v = &vs[i];
     uint32_t r = v->noise;
     int j, k;
@@ -528,7 +528,7 @@ KIT_HOT static int drum_render(int i, int32_t *mix, int32_t amp)
                 if (d->apos <= 1) { d->adp = 0; break; }
                 d->apos--;
                 d->a0 = d->a1;
-                d->a1 = rv_get(i, d->apos - 1);
+                d->a1 = rv_get(d, d->apos - 1);
             }
             if (!d->adp) break;
             s = d->a0 + (((d->a1 - d->a0) * (int32_t)(d->afrac >> 1)) >> 15);
