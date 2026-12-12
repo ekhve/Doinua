@@ -1584,7 +1584,7 @@ Feature: FMini factory arpeggios (ST-77)
     Then it sounds C5
     And EDIT shows OSC 1 off and OSC 2 SAW at SEMI +12
 
-  @D-257 @ST-46 @auto
+  @D-257 @ST-46 @approved:owner @auto
   Scenario: CoralFlower VA EDIT OSC 1..4 and MIX set its oscillators, sync and detune
     Given Init VA on the melody track
     When I press EDIT
@@ -1597,14 +1597,14 @@ Feature: FMini factory arpeggios (ST-77)
     When MIX sets SYNC 2>1 ON, some DETUNE and some SPREAD, and I play C4
     Then it sounds
 
-  @D-257 @ST-46 @auto
+  @D-257 @ST-46 @approved:owner @auto
   Scenario: A CoralFlower VA saved in USER keeps its OSC and MIX settings
     Given Init VA with OSC 1 SIN and OFF, OSC 2 louder at PITCH +12, MIX RING 4x3 ON and some DETUNE saved in USER
     When the FM-1 starts again and the USER sound plays C4
     Then it sounds C5
     And EDIT shows OSC 1 SIN and OFF, OSC 2 at PITCH +12, and MIX with RING 4x3 ON
 
-  @D-257 @ST-46 @auto
+  @D-257 @ST-46 @approved:owner @auto
   Scenario: VOICE draws how far BEND RANGE bends
     Given Init VA on the melody track
     When I open EDIT VOICE
