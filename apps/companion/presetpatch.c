@@ -3,7 +3,7 @@
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_TRACK_FX_BYTES = 7 };
 typedef struct {
-    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc, *cf_panel;
+    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc, *bs2_voice, *cf_panel;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
 
@@ -234,6 +234,10 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
                     const uint8_t *o = view->bs2_osc + i;
                     if (o[0] >= KIT_BS2_WAVE_COUNT || o[1] > 3 || o[2] > 24 || o[3] > 200) return 0;
                 }
+                if (p != end) {   /* D-258: MODE | SLIDE << 1 | BEND RANGE << 2 (records before end here) */
+                    view->bs2_voice = preset_patch_take(&p, end, 1);
+                    if (!view->bs2_voice || *view->bs2_voice >> 2 < 1 || *view->bs2_voice >> 2 > 12) return 0;
+                }
             }
         }
     }
@@ -315,6 +319,8 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
             *p++ = osc.wave; *p++ = osc.footage;
             *p++ = osc.semitones + 12; *p++ = osc.cents + 100;
         }
+        if (kit_track_bs2_mode_of(t) < 0) return 0;
+        *p++ = (uint8_t)(kit_track_bs2_mode_of(t) | kit_track_bs2_slide_of(t) << 1 | kit_track_bend_range_of(t) << 2);
     }
     if (engine == KIT_ENGINE_OBERVAVE) {
         kit_obv_voice_t voice;
@@ -365,6 +371,10 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
             const kit_bs2_osc_t osc = {p[0], p[1], (int)p[2] - 12, (int)p[3] - 100};
             kit_track_bs2_osc(t, i, &osc);
         }
+    if ((p = view.bs2_voice)) {
+        kit_track_bs2_voice(t, p[0] & 1, p[0] >> 1 & 1);
+        kit_track_bend_range(t, p[0] >> 2);
+    }
     if ((p = view.obv_voice)) kit_track_obv_voice(t, &(kit_obv_voice_t){p[0], p[1], p[2], p[3]});
     if ((p = view.obv_panel)) preset_obv_restore(t, p);
     if ((p = view.cf_panel)) preset_cf_restore(t, p);

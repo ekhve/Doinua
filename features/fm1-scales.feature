@@ -1612,6 +1612,27 @@ Feature: FMini factory arpeggios (ST-77)
     When I turn BEND RANGE to 12 st
     Then each note bends up and down by 12 st
 
+  @D-258 @ST-46 @auto
+  Scenario: Bass Something 2 EDIT VOICE sets MODE, SLIDE and BEND RANGE
+    Given Init Bass Something 2 on the melody track
+    When I press EDIT
+    Then EDIT shows OSC MIX, the first of OSC MIX, OSC 1, OSC 2, FILTER, F.ENV, A.ENV and VOICE
+    When VOICE sets MODE MONO, a long GLIDE and BEND RANGE 5 st, with SLIDE LEGATO
+    And I play C4, let it go and play G4
+    Then G4 starts on G4
+    When I hold C4 and bend the pitch wheel fully up
+    Then it sounds F4
+    When I turn SLIDE to ALWAYS
+    Then EDIT shows SLIDE ALWAYS
+
+  @D-258 @ST-46 @auto
+  Scenario: A Bass Something 2 saved in USER keeps its VOICE settings
+    Given Init Bass Something 2 with VOICE MODE MONO, SLIDE ALWAYS and BEND RANGE 7 st saved in USER
+    When the FM-1 starts again and I open EDIT VOICE on the USER sound
+    Then it shows MODE MONO, SLIDE ALWAYS and BEND RANGE 7 st
+    When I hold C4 and bend the pitch wheel fully up
+    Then it sounds G4
+
   @D-117 @ST-46 @auto
   Scenario: Juno EDIT FILTER shares the active cutoff
     Given a Juno-106 sound on the selected track

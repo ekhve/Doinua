@@ -1,0 +1,19 @@
+{
+ "scenario": "A Bass Something 2 saved in USER keeps its VOICE settings",
+ "name": "Doinua, #141: Init Bass Something 2 with VOICE MODE MONO, SLIDE ALWAYS and BEND RANGE 7 st saved in USER; after power-off EDIT VOICE shows them and a full bend up turns C4 into G4",
+ "app": "companion",
+ "ms": 8400,
+ "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+4,2100:HOME,2170:HOME^,2300:EDIT,2370:EDIT^,2600:e0:-1,2800:e2:-1,2900:e4:-1,3000:e5:+5,3250:SAVE,3320:SAVE^,3550:e0:+1,3800:SAVE,3870:SAVE^,4400:SAVE,4470:SAVE^",
+ "checks": [
+  {"type": "screen", "at": 3150},
+  {"type": "screen", "at": 7500}
+ ],
+ "reboot": {
+  "ms": 5600,
+  "keys": "900:e1:+2,1100:e6:+1,1220:e2:+1,2850:HOME,2920:HOME^,3200:EDIT,3270:EDIT^,3700:e0:-1,4200:C4@100,4400:me27f7f,5200:C4^",
+  "checks": [
+   {"type": "screen", "at": 4100},
+   {"type": "pitch", "from": 4600, "to": 5000, "note": "G4"}
+  ]
+ }
+}
