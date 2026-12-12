@@ -75,8 +75,13 @@ jobs:
           for f in work/factory/companion_sample_edit/*_device.png; do
             if test -f "$f"; then echo "FRAME $f $(base64 -w0 "$f")"; fi
           done
+      - name: Existing sample pages and reverse playback
+        run: python3 factory/run.py --no-build factory/scenarios/companion_{drums_trim,sampler_tune_snap}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: sample-edit-review
-          path: work/factory/companion_sample_edit/**/*.png
+          path: |
+            work/factory/companion_sample_edit/**/*.png
+            work/factory/companion_drums_trim/*.png
+            work/factory/companion_sampler_tune_snap/*.png
