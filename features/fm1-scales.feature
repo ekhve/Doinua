@@ -1493,7 +1493,7 @@ Feature: ARP on every track (ST-77, ST-78)
   Scenario: ARP arpeggiates ENV's notes and chords on the drums
     Given DRUMS with the tom played, and ENV showing NOTES
     When ARP is tapped and C4 is held
-    Then the tom repeats in 16ths at C4's note
+    Then the tom repeats in 16ths at C4's level
     When ENV shows CHORDS and C4 is held
     Then the chord's notes play in turn in 16ths
     When ARP is tapped again and C4 is held
