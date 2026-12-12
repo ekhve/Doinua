@@ -17,8 +17,8 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
   - **Juno-106:** done ([#153](https://github.com/ekhve/Doinua/pull/153)): DCO, SUB, FILTER, ENV and VOICE with BEND and BEND CUT; follows the pitch wheel. Left: **LFO** and **MOD**.
   - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
   - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine. Left: **LFO**, **MOD** (its USER record is 39 of 40 bytes: a decision on the size first).
-  - **Next:** Bass Something 2.
-  - **Bass Something 2:** missing **LFO** and **MOD**; VOICE has GLIDE only (no MODE, SLIDE, BEND RANGE); no live spectrum.
+  - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
+  - **Next:** USER sounds in their own flash record (Decision [#186](https://github.com/ekhve/Doinua/issues/186)), then the natives.
   - **FMini:** complete.
   - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): only their eight controls and VOICE; the **envelopes**, **LFO** and **MOD** still come from the preset. Lab drawings missing for Phase, Lo-fi, Organ wheel, Noise MOVE and Trio OSC; Trio TONE always draws a low-pass.
   - **Basic:** VOICE only (by design).
@@ -48,6 +48,18 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Owner
 
 ## Backlog
+
+### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
+- **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
+- **Benefit:** Drums and sounds sit in a real space.
+- **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
+- **Who:** Codex (from 2026-12-12): lab and measurements first, then by your ear
+
+### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
+- **Description:** A small battery icon while the battery is low.
+- **Benefit:** The FM-1 doesn't die mid-session without warning.
+- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares.
+- **Who:** Codex (after #150, or alongside if #150 waits on your ear)
 
 ### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
 - **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.
@@ -88,11 +100,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** The study, then requirements approved by you.
 - **Who:** Claude
 
-### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
-- **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
-- **Benefit:** Drums and sounds sit in a real space.
-- **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
-
 ### [#124](https://github.com/ekhve/Doinua/issues/124) A quick drums page
 - **Description:** The drums track shows its pads with short names and a progress bar. Its sequencer opens on request.
 - **Benefit:** The drums page stays fast, and the sequencer is one press away.
@@ -112,11 +119,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** CUSTOM's knobs reach the sound itself: CUTOFF and RESO, and the drums' PUNCH and COLOR.
 - **Benefit:** One page holds the moves you perform with.
 - **Acceptance:** As in the story's requirements, with screens approved.
-
-### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
-- **Description:** A small battery icon while the battery is low.
-- **Benefit:** The FM-1 doesn't die mid-session without warning.
-- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares.
 
 ### The first release
 - **Description:** Versioning, the release checklist in DONE.md, and a tagged release.
