@@ -79,7 +79,7 @@ static void sample_edit_test(int t)
     kit_ima_t st = {0, 0};
     kit_sample_edit_t flat = KIT_SAMPLE_DEFAULT, edit;
     static int16_t dry[4096], out[4096];
-    int i, pass;
+    int i, pass, dry_load = 0;
     for (i = 0; i < 2048; i++) sample[i] = i % 36 < 18 ? 0x33 : 0xbb;
     kit_drum_pad_set(t, 0, -1, 0, 0, 64);
     kit_drum_pad_shape(t, 0, 8, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
@@ -98,7 +98,9 @@ static void sample_edit_test(int t)
         kit_track_note_on(t, KIT_DRUM_LO, 127);
         kit__synth_render_st(out, 2048);
         CHECK(kit__track_voices(t) == 1, "sample edit %d uses one note slot", pass);
-        if (!pass) memcpy(dry, out, sizeof dry);
+        if (!pass) { memcpy(dry, out, sizeof dry); dry_load = kit_voices_load(); }
+        if (pass == 1 || pass == 8) CHECK(kit_voices_load() == dry_load, "bypass %d charged extra load", pass);
+        if (pass >= 9) CHECK(kit_voices_load() > dry_load, "double %d missing from voice budget", pass);
         for (i = 0; i < 4096; i += 2) {
             int side = out[i] - out[i+1], delta = out[i] + out[i+1] - 2*dry[i];
             diff += side < 0 ? -side : side;

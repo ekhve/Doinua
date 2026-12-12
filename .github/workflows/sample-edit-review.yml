@@ -70,7 +70,7 @@ jobs:
                   events.extend([f'{t}:EDIT',f'{t+30}:EDIT^'])
                   if idx == 3 and mode in ('dry','double'): events.append(f'{t+60}:e2:-1')
                   if idx == 4 and mode in ('dry','filter','double'): events.extend([f'{t+60}:e2:-3',f'{t+90}:e3:+4',f'{t+120}:e4:-2'])
-                  if idx == 5 and mode in ('dry','filter','tone'): events.append(f'{t+60}:e2:-80')
+                  if idx == 5 and mode in ('dry','filter','tone'): events.extend([f'{t+60}:e2:-40',f'{t+110}:e2:-40'])
               events += ['2700:HOME','2730:HOME^']
               if mode != 'idle': events.append('3000:F4@100')
               args = [str(run.EMU), '--fwsc', str(fw), '--flash', str(trial), '--shot', '3150']
