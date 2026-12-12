@@ -732,9 +732,16 @@ function drawVoice(x, y, w, h, col) {
   // no words on any drawing: only knobs and sound (the owner, 2026-12-10)
   // two chords' notes sliding to the next (poly), or one note (mono)
   const lines = m.startsWith("POLY") ? [[0, 3], [4, 5], [7, 9]] : [[0, 7]];
+  // BEND RANGE (the owner, 2026-12-12): at the right each note bends up as far as the wheel takes it (bright) and down
+  // (faint), 2 px a semitone; the OberVave shows its BEND on ANALOG
+  const bend = J ? obendOf(S.jbend) : eng === "obv" ? 0 : obendOf(S.brange), bx = x + 182 * w / 232, bx2 = x + 212 * w / 232;
   lines.forEach(([a, b]) => { const y0 = y + h - 10 - a * 6, y1 = y + h - 10 - b * 6; g.beginPath();
-    for (let i = 0; i <= 120; i++) { const tt = i / 120 * 1.2, px = x + 6 + (w - 12) * i / 120, py = tt < 0.3 ? y0 : (gl === 0 ? y1 : y1 + (y0 - y1) * Math.exp(-(tt - 0.3) / (gl / 3 + 1e-3))); i ? g.lineTo(px, py) : g.moveTo(px, py); }
-    g.strokeStyle = col; g.lineWidth = 2; g.stroke(); });
+    let yl = y1;
+    for (let i = 0; i <= 120; i++) { const tt = i / 120 * 1.2, px = x + 6 + (w - 12) * i / 120, py = tt < 0.3 ? y0 : (gl === 0 ? y1 : y1 + (y0 - y1) * Math.exp(-(tt - 0.3) / (gl / 3 + 1e-3)));
+      if (bend && px > bx) break; yl = py; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+    if (bend) { g.lineTo(bx, yl); g.lineTo(bx2, yl - bend * 2); g.lineTo(x + w - 6, yl - bend * 2); }
+    g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    if (bend) { g.beginPath(); g.moveTo(bx, yl); g.lineTo(bx2, yl + bend * 2); g.lineTo(x + w - 6, yl + bend * 2); g.strokeStyle = DIM; g.lineWidth = 1.5; g.stroke(); } });
 }
 // ---- the OberVave's pages: no words, the knobs say it. Integer-friendly pictures (the FM-1 draws them the same way):
 // the noise is a fixed pseudo-random row, so every frame of a page is the same picture
@@ -788,40 +795,73 @@ function drawObvAnalog(x, y, w, h, col) {
   for (let k = 0; k < n; k++) lineAt(k, 1, GHOST, 1.5, 1);
   for (let k = 0; k < n; k++) lineAt(k, bendNow, col, 2, 1);
 }
-// ---- the CoralFlower VA's pages. OSC k: two cycles of the note, this oscillator bright (as tall as its LEVEL, at its PITCH,
-// SHAPE doing what its wave does; a noise a fixed row: BROWN smoothed to its TONE, VINYL clicks as dense as its CRACKLE),
-// the others faint behind it; OSC 2 with SYNC starts again at each cycle of OSC 1 (thin ticks); OSC 4 with RING is
-// OSC 4 x OSC 3
-function cfSample(k, u, i) {                      // oscillator k (1..4) at u (0..1 across two cycles of the note)
-  const w = cwOf(S["cw" + k]), sh = cfSh(k), lv = lvlScale(S["cl" + k]), r = Math.pow(2, cpOf(S["cp" + k]) / 12);
-  if (!lv) return 0;
-  if (w === 6) return pnoise(i) * 0.8 * lv;
-  if (w === 7) { const a = 0.04 + 0.4 * sh / 127; let y = 0; for (let j = Math.max(0, i - 80); j <= i; j++) y += (pnoise(j) - y) * a; return Math.max(-1, Math.min(1, y * 1.6 / Math.sqrt(a + 0.05))) * lv; }
-  if (w === 8) { const th = 254 - Math.floor(sh / 9); const n = ((i * 2654435761) >>> 0) % 256; return n > th ? (pnoise(i * 7) > 0 ? 1 : -1) * (0.4 + 0.6 * Math.abs(pnoise(i * 3))) * lv : pnoise(i) * 0.04 * lv; }
-  let p = u * 2 * r;
-  if (k === 2 && S.csync >= 0.5) { const r1 = Math.pow(2, cpOf(S.cp1) / 12), t1 = u * 2 * r1; p = frac(t1) / r1 * r; }
-  let y = cfShape(w, sh, p);
-  if (k === 4 && S.cring >= 0.5) y *= cfShape(cwOf(S.cw3), cfSh(3), u * 2 * Math.pow(2, cpOf(S.cp3) / 12));
-  return y * lv;
+// ---- the CoralFlower VA's pages
+// in integers, as the FM-1 draws them (sed_cf_*): per mille, the phase 0..999 a cycle, SHAPE 0..127
+const T = Math.trunc, m1k = (q) => ((q % 1000) + 1000) % 1000;
+const iSaw = (q) => 1000 - 2 * m1k(q), iTri = (q) => { q = m1k(q); return q < 500 ? 4 * q - 1000 : 3000 - 4 * q; };
+const iSq = (q, pw) => m1k(q) < pw ? 1000 : -1000, iSin = (q) => { q = m1k(q); return (q < 500 ? 1 : -1) * T(4 * (q % 500) * (500 - q % 500) / 250); };
+function cfShapeI(w, sh, p) {
+  switch (w) {
+    case 0: return iSaw(p) + T((iTri(p) - iSaw(p)) * sh / 127);
+    case 1: return iSq(p, 500 - T(sh * 450 / 127));
+    case 2: return iTri(p);
+    case 3: { const x = T(iSin(p) * (127 + 3 * sh) / 127), m = ((x + 1000) % 4000 + 4000) % 4000; return m < 2000 ? m - 1000 : 3000 - m; }
+    case 4: return iSq(p, 500 - T(210 * sh / 127));
+    case 5: { if (sh >= 96) return iSq(p, 500 - T((sh - 96) * 450 / 31));
+      const W = [iSin(p - 500), iTri(p - 750), iSaw(p), -iSaw(p + 500), iSq(p, 500)], i = T(sh / 24), f = sh % 24; return W[i] + T((W[i + 1] - W[i]) * f / 24); }
+    default: return 0;
+  }
 }
+function exp2q16(o8) {                            // 2^(o8 / 256) x 65536, as sed_exp2_q16
+  const S12 = [65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072];
+  const o = o8 >> 8, f = (o8 & 255) * 12, st = f >> 8, r = S12[st] + T((S12[st + 1] - S12[st]) * (f & 255) / 256);
+  return o >= 0 ? r * Math.pow(2, o) : Math.floor(r / Math.pow(2, -o));
+}
+const pnI = (i) => T(pnoise(i) * 1000);           // sed_pnoise: -1000..992
+const cfRatio = (k) => exp2q16(T(cpOf(S["cp" + k]) * 256 / 12));
+function cfSampleI(k, q, i) {                     // oscillator k (1..4) at q (0..1000 across two cycles of the note), per mille
+  const w = cwOf(S["cw" + k]), sh = cfSh(k), lk = k127(S["cl" + k]);
+  if (!lk) return 0;
+  const lv = 250 + T(750 * lk / 127);
+  let v;
+  if (w === 6) v = T(pnI(i) * 4 / 5);
+  else if (w === 7) { const a = 40 + T(400 * sh / 127); let y = 0; for (let j = Math.max(0, i - 80); j <= i; j++) y += T((pnI(j) - y) * a / 1000);
+    v = Math.max(-1000, Math.min(1000, T(y * (2300 + T(3000 * (440 - a) / 400)) / 1000))); }
+  else if (w === 8) { const th = 254 - T(sh / 9), n = ((i * 2654435761) >>> 0) % 256;
+    v = n > th ? (pnI(i * 7) > 0 ? 1 : -1) * (400 + T(600 * Math.abs(pnI(i * 3)) / 1000)) : T(pnI(i) / 25); }
+  else {
+    const r = cfRatio(k);
+    let p = Math.floor(q * 2 * r / 65536);
+    if (k === 2 && S.csync >= 0.5) { const r1 = cfRatio(1), t1 = Math.floor(q * 2 * r1 / 65536); p = T((t1 % 1000) * (r >> 8) / (r1 >> 8)); }
+    v = cfShapeI(w, sh, p);
+    if (k === 4 && S.cring >= 0.5) v = T(v * cfShapeI(cwOf(S.cw3), cfSh(3), Math.floor(q * 2 * cfRatio(3) / 65536)) / 1000);
+  }
+  return T(v * lv / 1000);
+}
+// OSC k: two cycles of the note, this oscillator bright (as tall as its LEVEL, at its PITCH, SHAPE doing what its wave
+// does; a noise a fixed row: BROWN smoothed to its TONE, VINYL clicks as dense as its CRACKLE), the other waves faint
+// behind it; OSC 2 with SYNC starts again at each cycle of OSC 1 (thin ticks); OSC 4 with RING is OSC 4 x OSC 3
 function drawCfOsc(k, x, y, w, h, col) {
   graphBox(x, y, w, h);
-  if (k === 2 && S.csync >= 0.5) { const r1 = Math.pow(2, cpOf(S.cp1) / 12), n = Math.ceil(2 * r1); g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath();
-    for (let c = 1; c < n; c++) { const px = x + 4 + (w - 8) * c / (2 * r1) + .5; if (px < x + w - 4) { g.moveTo(px, y + 4); g.lineTo(px, y + h - 4); } } g.stroke(); }
-  for (let j = 1; j <= 4; j++) if (j !== k && cwOf(S["cw" + j]) < 6) obvLine(x, y, w, h, (u, i) => cfSample(j, u, i), DIM, 1.2, 0.45);
-  obvLine(x, y, w, h, (u, i) => cfSample(k, u, i), col, 2);
+  if (k === 2 && S.csync >= 0.5) { const r1 = cfRatio(1); g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath();
+    for (let c = 1; ; c++) { const px = 8 + T(224 * c * 32768 / r1); if (px >= x + w - 4) break; g.moveTo(px + .5, y + 4); g.lineTo(px + .5, y + h - 4); } g.stroke(); }
+  for (let j = 1; j <= 4; j++) if (j !== k && cwOf(S["cw" + j]) < 6) obvLine(x, y, w, h, (u, i) => cfSampleI(j, i * 5, i) / 1000, DIM, 1.2, 0.45);
+  obvLine(x, y, w, h, (u, i) => cfSampleI(k, i * 5, i) / 1000, col, 2);
 }
-// MIX: the four together as they sound (bright), and the same a moment later (faint): with DETUNE they drift apart and
-// the wave changes; SPREAD: the filter's two corners, left (down) and right (up), ticks on the floor
+// MIX: the four together as they sound (bright) and the same a moment later (faint): with DETUNE they drift apart and
+// the wave changes; SPREAD: the filter's two corners, left (down) and right (up), marks on the floor
+function cfMixI(i, later) {
+  let s2 = 0;
+  for (let k = 1; k <= 4; k++) s2 += cfSampleI(k, m1k(i * 5 + (later ? T(CF_SPREAD[k - 1] * k127(S.cdet) * 20 / 3) : 0)), i);
+  return Math.max(-1000, Math.min(1000, T(s2 * 3 / 5)));
+}
 function drawCfMix(x, y, w, h, col) {
   graphBox(x, y, w, h);
-  const later = (u, i, dt) => { let s2 = 0; for (let k = 1; k <= 4; k++) { const ph = dt * CF_SPREAD[k - 1] * k127(S.cdet) * 68 / 1024 * 3 / 1200;
-    s2 += cfSample(k, frac(u + ph), i); } return Math.max(-1, Math.min(1, s2 * 0.6)); };
-  if (k127(S.cdet)) obvLine(x, y, w, h, (u, i) => later(u, i, 40), DIM, 1.5, 0.7);
-  obvLine(x, y, w, h, (u, i) => later(u, i, 0), col, 2);
+  if (k127(S.cdet)) obvLine(x, y, w, h, (u, i) => cfMixI(i, 1) / 1000, DIM, 1.5, 0.7);
+  obvLine(x, y, w, h, (u, i) => cfMixI(i, 0) / 1000, col, 2);
   const sp = k127(S.cspread), cx = x + w / 2;
   g.fillStyle = col; g.fillRect(cx - 1, y + h - 9, 3, 5);
-  if (sp) { const d = sp / 127 * (w / 2 - 12); g.fillStyle = INK; g.fillRect(cx - d - 1, y + h - 9, 3, 5); g.fillRect(cx + d - 1, y + h - 9, 3, 5);
+  if (sp) { const d = T(sp * 104 / 127); g.fillStyle = INK; g.fillRect(cx - d - 1, y + h - 9, 3, 5); g.fillRect(cx + d - 1, y + h - 9, 3, 5);
     g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - d, y + h - 6.5); g.lineTo(cx + d, y + h - 6.5); g.stroke(); }
 }
 let lfoPh = 0, lfoLast = performance.now();
