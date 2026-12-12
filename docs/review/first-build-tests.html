@@ -57,6 +57,7 @@ const padsLabelsRef = "aad7a469d90a6bd52226a47c9f62c7e05915fea0";
 const songTempoRef = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
 const performSmoothingRef = "9fdc971f28891a94cc6a56ac04ee56c3a117025e";
 const cleanPunchRef = "25f25ff9fadf25d3c3fad6d48ab74d6982519674";
+const samplerRef = "19fd2f8e4e442bb8f17c051c4d614ca186304a62";
 const tests = [
   {
     id: "startup", group: "Playing", title: "Startup and CHORDS PLAY", scenario: "companion_startup",
@@ -434,6 +435,37 @@ const tests = [
             "Stop the clip and restore the previous MONITOR and IN LEVEL settings."],
     see: "USB AUDIO shows IN LEVEL −12 dB. MONITOR displays on and then off as you turn K2. The emulator reference has no USB audio host; check the connection indication with the computer streaming.",
     hear: "The computer clip comes through the FM-1 with MONITOR on. It stops coming through with MONITOR off."
+  },
+  {
+    id: "sampler-take", group: "Connections", title: "Record a USB clip and recall the take",
+    scenario: "companion_sampler_take", sourceRef: samplerRef,
+    image: "companion_sampler_take_4000.png", imageRef: samplerRef,
+    steps: ["Use an FM-1 build that includes USB sampling and a disposable SAMPLE kit. Connect a phone or computer by USB, select the FM-1 as its audio output, and cue a short drum loop.",
+            "On DRUMS, tap LFO to open TAKE. Set K2 START to on sound, then tap REC while the source is silent. If asked to replace a take, confirm only if it can be discarded.",
+            "Start the loop. Watch the meter and use K1 to keep the input below clipping. Tap REC to stop, stop playback at the source, then play F3.",
+            "Power cycle the FM-1, select DRUMS and the SAMPLE kit, then play F3 again."],
+    see: "TAKE waits for sound, starts when the loop arrives, and stops when you tap REC again. The capture is available on F3 of the SAMPLE kit.",
+    hear: "F3 plays the captured loop with the USB source stopped, both before and after the power cycle."
+  },
+  {
+    id: "sampler-chop", group: "Connections", title: "Chop a USB take into four playable slices",
+    scenario: "companion_sampler_chop", sourceRef: samplerRef,
+    image: "companion_sampler_chop_8300.png", imageRef: samplerRef,
+    steps: ["Use a disposable drum loop from the TAKE case. From TAKE, tap LFO again to reach CHOP.",
+            "Use K4 to select four slices. Play the four keys from F3 through G♯3 in order.",
+            "Play a slice and press OCT+ while it is playing to split it. Select the second half of that slice, then press OCT− to join it to the preceding half."],
+    see: "CHOP shows four slices, then five after the split, then four after joining the halves.",
+    hear: "The four keys audition successive sections of the same take."
+  },
+  {
+    id: "sampler-put", group: "Connections", title: "Copy a slice to a user kit and recall it",
+    scenario: "companion_sampler_put", sourceRef: samplerRef,
+    image: "companion_sampler_put_8700.png", imageRef: samplerRef,
+    steps: ["On CHOP, choose a recognizable slice. Use a disposable destination key in MY KIT 2.",
+            "Tap REC to enter PUT and use K1 to select MY KIT 2. Set K4 PUT to one, then press F4 once to preview it and a second time to copy the slice.",
+            "Press HOME and play F4 in MY KIT 2. Switch to SAMPLE and audition the original slice. Power cycle, reselect MY KIT 2, and play F4 again."],
+    see: "The first F4 press identifies the destination. The second confirms the slice was stored.",
+    hear: "F4 in MY KIT 2 plays the copied slice before and after the power cycle. The original slice still plays in SAMPLE."
   },
   {
     id: "usb-audio", group: "Connections", title: "Record the FM-1 over USB", scenario: "companion_usb_audio_page",
