@@ -1,0 +1,42 @@
+{
+ "scenario": "ARP plays from SEQUENCE and the SONG page",
+ "name": "companion, #190: MELODY on the Juno's Xylophone; SEQ twice: SEQUENCE; ARP: on; C4 held 1.6 s repeats in 16ths (167 ms at 90 BPM); GLO twice: the SONG page; C4 held again: still the arpeggio; ARP: off; C4 plays (C5 on the Xylophone's 4')",
+ "app": "companion",
+ "ms": 9400,
+ "keys": "900:e1:+2,1000:e6:+1,1200:e2:+3,1400:e6:+32,1800:HOME,1850:HOME^,2000:SEQ,2050:SEQ^,2100:SEQ,2150:SEQ^,2400:ARP,2450:ARP^,2700:C4@100,4300:C4^,4600:HOME,4650:HOME^,4800:GLO,4850:GLO^,4900:GLO,4950:GLO^,5200:C4@100,6800:C4^,7000:ARP,7050:ARP^,7500:C4@100,9100:C4^",
+ "checks": [
+  {
+   "type": "grid",
+   "from": 2690,
+   "to": 4300,
+   "step_ms": 166.7,
+   "origin": 2710,
+   "tol_ms": 20,
+   "min": 9
+  },
+  {
+   "type": "screen",
+   "at": 4000
+  },
+  {
+   "type": "grid",
+   "from": 5190,
+   "to": 6800,
+   "step_ms": 166.7,
+   "origin": 5210,
+   "tol_ms": 20,
+   "min": 9
+  },
+  {
+   "type": "screen",
+   "at": 6500
+  },
+  {
+   "type": "pitch",
+   "from": 7550,
+   "to": 7700,
+   "note": "C5",
+   "cents": 30
+  }
+ ]
+}

@@ -1478,6 +1478,27 @@ Feature: ARP on every track (ST-77, ST-78)
     When the hat key is held
     Then the hat repeats in 32nds, getting louder
 
+  @D-259 @ST-77 @auto
+  Scenario: ARP plays from SEQUENCE and the SONG page
+    Given MELODY on a quick, clean sound
+    When SEQ shows SEQUENCE and ARP is tapped
+    And C4 is held
+    Then it repeats in 16ths
+    When the SONG page shows and C4 is held
+    Then it repeats in 16ths
+    When ARP is tapped again
+    Then C4 plays once
+
+  @D-259 @ST-77 @auto
+  Scenario: ARP arpeggiates ENV's notes and chords on the drums
+    Given DRUMS with the tom played, and ENV showing NOTES
+    When ARP is tapped and C4 is held
+    Then the tom repeats in 16ths at C4's note
+    When ENV shows CHORDS and C4 is held
+    Then the chord's notes play in turn in 16ths
+    When ARP is tapped again and C4 is held
+    Then the chord plays
+
 Feature: Bass Something 2 (ST-92)
 
   @D-095 @ST-92 @auto @gate:unit

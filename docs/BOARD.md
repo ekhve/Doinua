@@ -29,6 +29,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
+### [#190](https://github.com/ekhve/Doinua/issues/190) ARP everywhere, and on ENV's notes and chords
+- **Description:** ARP did nothing on SEQ and the SONG page, and ENV played its notes and chords plain with ARP lit. Fixed: ARP works on every page of the track, and arpeggiates ENV's notes and chords (a sample or slice across the keys).
+- **Benefit:** The arpeggiator wherever you play.
+- **Acceptance:** R-676..R-678 and 4 screens approved; then merge.
+- **Who:** Owner
+
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
 - **Benefit:** The melody keys light as brightly as you want.
