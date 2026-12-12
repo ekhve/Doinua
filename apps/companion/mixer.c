@@ -16,7 +16,7 @@ static const uint8_t MX_TRACKP[4] = { MXP_VOL, MXP_REVERB, MXP_DELAY, MXP_PAN };
 static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 2, 4, 6 };   /* F3 G3 A3 B3 (R-479) */
 static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 7, 9, 11, 12 }; /* C4 D4 E4 F4 (R-480) */
 #define MIX_HOLD_MS 400                         /* a mute or solo key held this long lasts only while held (R-481) */
-#define MIX_METER_MS 80                         /* the strips' meters, 12 times a second (R-478) */
+#define MIX_METER_MS 40                         /* the strips' meters, 25 times a second (R-478; #178, D-256) */
 
 static int mix_view, mix_play;                  /* mix_play: SELECT gave the keys to the picked track (R-487) */
 static int8_t mix_vol[KIT_NTRACKS];             /* dB, KIT_VOL_OFF .. KIT_VOL_MAX (R-476) */
@@ -263,12 +263,12 @@ static void mix_fader(int t)                    /* the strip's fader: what plays
     kit_rect(fx - 4, y - 1, 20, 3, off ? KIT_RGB(122, 129, 144) : FG);
 }
 
-static void mix_meters(void)                    /* the peaks since the last look; a meter falls 2 dB a look */
+static void mix_meters(void)                    /* the peaks since the last look; a meter falls 1 dB a look (25 dB a second) */
 {
     int t, db;
     for (t = 0; t < KIT_NTRACKS; t++) {
         db = mix_peak_db(kit_track_meter(t));
-        if (db < mix_lvl[t] - 2) db = mix_lvl[t] - 2;
+        if (db < mix_lvl[t] - 1) db = mix_lvl[t] - 1;
         if (db < KIT_VOL_OFF) db = KIT_VOL_OFF;
         mix_lvl[t] = (int8_t)db;
     }

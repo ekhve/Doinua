@@ -44,6 +44,7 @@ PAGES = [
     ("Chords PLAY", []),
     ("Drums PLAY", [f"{OPEN}:e1:+3"]),
     ("Sequencer", tap(OPEN, "SEQ")),
+    ("Sequence (the playhead)", tap(OPEN, "SEQ") + tap(OPEN + 300, "SEQ")),
     ("Sound Edit", tap(OPEN, "EDIT")),
     ("Sound Edit, a knob turning", tap(OPEN, "EDIT") + every(PLAY + 300, END, 80, "e2:+1")),
     ("FX", tap(OPEN, "FX")),
@@ -152,10 +153,11 @@ def page(args):
     m = re.search(r"^FM1_ISR_WHOLE (\d+) (\d+) (\d+) (\d+)$", r.stdout, re.M)
     if not m or not (w / "ram.bin").exists():
         sys.exit(f"page_timing: {label}: the emulator gave no figures\n{r.stdout[-2000:]}{r.stderr[-2000:]}")
-    frames, dmax, smax, gap, lmax, lsum, ln, _ = struct.unpack_from("<8I", (w / "ram.bin").read_bytes(), at - RAM)
+    frames, dmax, smax, gap, lmax, lsum, ln, _, sends, px = struct.unpack_from("<10I", (w / "ram.bin").read_bytes(), at - RAM)
     i, _, c, hz = map(int, m.groups())
     return dict(page=label, notes=ln, late_avg=round(lsum / ln, 2) if ln else None, late_max=lmax, gap_max=gap,
-                fps=round(frames * 1000 / END, 1), draw_max=dmax, send_max=smax, isr_m=round(i * hz / c / 1e6, 1))
+                fps=round(frames * 1000 / END, 1), draw_max=dmax, send_max=smax, isr_m=round(i * hz / c / 1e6, 1),
+                upd=round(sends * 1000 / END, 1), upd_pct=round(px * 100 / sends / (240 * 240), 1) if sends else 0)
 
 
 def main():
@@ -168,10 +170,11 @@ def main():
         rows = list(p.map(page, [(pg, img, at) for pg in PAGES]))
     if out:
         out.write_text(json.dumps(rows, indent=1) + "\n")
-    print(f"{'page':28} notes late avg/max  gap  fps  draw send  ISR M   (ms; M instructions a second)")
+    print(f"{'page':28} notes late avg/max  gap  fps  draw send  ISR M  upd/s  upd %   (ms; M instructions a second; upd: frames that sent pixels, and the"
+          " part of the screen each sent on average, D-256)")
     for r in rows:
         print(f"{r['page']:28} {r['notes']:5} {r['late_avg']!s:>6} {r['late_max']:4} {r['gap_max']:4} {r['fps']:5} "
-              f"{r['draw_max']:4} {r['send_max']:4} {r['isr_m']:6}")
+              f"{r['draw_max']:4} {r['send_max']:4} {r['isr_m']:6} {r['upd']:6} {r['upd_pct']:6}")
 
 
 if __name__ == "__main__":

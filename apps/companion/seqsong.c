@@ -520,8 +520,8 @@ static void sq_seq_draw(void)                   /* the lab's SEQUENCE: QUANTIZE,
     for (i = 0; i <= song.bars * 4; i++)        /* the beats; the bars brighter */
         kit_rect(6 + i * 228 / (song.bars * 4), top, 1, H, i % 4 ? KIT_RGB(35, 43, 60) : KIT_RGB(52, 64, 90));
     sq_lanes(0, len, top, H, 1, 0, 0);
-    if (kit_seq_playing())                      /* the playhead */
-        kit_rect(6 + kit_seq_tick() * 228 / len, top, 2, H, FG);
+    if (kit_seq_playing())                      /* the playhead, at the start of its 1/16 step (#178, the owner's pick) */
+        kit_rect(6 + kit_seq_tick() / 6 * 6 * 228 / len, top, 2, H, FG);
     sq_toast();
 }
 
@@ -660,7 +660,7 @@ static void st_draw(void)                       /* the lab's STEPS: one bar of t
     }
     i = ST_GT[st_gi] * 228 / KIT_TICKS_PER_BAR; if (i < 2) i = 2;   /* the cursor's cell, lighter */
     sq_lanes(ws, we, top, H, 0, 6 + (st_pos - ws) * 228 / KIT_TICKS_PER_BAR, i);
-    if (kit_seq_playing()) { int ph = kit_seq_tick(); if (ph >= ws && ph < we) kit_rect(6 + (ph - ws) * 228 / KIT_TICKS_PER_BAR, top, 2, H, FG); }
+    if (kit_seq_playing()) { int ph = kit_seq_tick() / 6 * 6; if (ph >= ws && ph < we) kit_rect(6 + (ph - ws) * 228 / KIT_TICKS_PER_BAR, top, 2, H, FG); }
     d = cat_int(cat(v, "BAR "), ws / KIT_TICKS_PER_BAR + 1);
     cat_int(cat(d, " of "), song.bars);
     kit_text(234, top + H + 3, v, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);

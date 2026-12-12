@@ -208,19 +208,29 @@ uint16_t *kit__fb = fb;
  * changed since they were last sent go (a checksum a row), in strips of at most LCD_STRIP rows. Between strips the
  * song player, the note player and MIDI run. On normal app frames the input scan is serviced there too. */
 #define LCD_STRIP 16
-static uint32_t lcd_row_sum[KIT_H] __attribute__((section(".pool")));
+/* D-256 (#178): a checksum for each 40-pixel part of a row, so a run of changed rows goes as the window of its changed
+ * parts only: a playhead or a meter changes a few columns of many rows, and sent whole they took most of the 77 ms */
+#define LCD_SEG 40
+#define LCD_SEGS (KIT_W / LCD_SEG)
+static uint32_t lcd_seg_sum[KIT_H][LCD_SEGS];
 static uint8_t lcd_row_known[KIT_H] __attribute__((section(".pool")));
 static void midi_poll(void);
 static void input_poll(uint32_t now);
 static int lcd_poll_input;                     /* enabled only for a normal app frame */
-static uint32_t lcd_sum(int y)
+static unsigned lcd_changed(int y)              /* the parts of row y that differ from the panel, as bits; they are
+                                                 * taken as sent (the caller sends the row) */
 {
     const uint32_t *w = (const uint32_t *)(fb + y * KIT_W);
-    uint32_t h = 5381u;
-    int i;
-    for (i = 0; i < KIT_W / 2; i++) h = ((h << 5) + h) ^ w[i];    /* djb2: shifts and adds, no multiply (the CPU's
-                                                                     multiplies are slow, and this runs every pass) */
-    return h;
+    unsigned mask = 0;
+    int s, i;
+    for (s = 0; s < LCD_SEGS; s++) {
+        uint32_t h = 5381u;
+        for (i = 0; i < LCD_SEG / 2; i++) h = ((h << 5) + h) ^ *w++;    /* djb2: shifts and adds, no multiply (the CPU's
+                                                                         multiplies are slow, and this runs every pass) */
+        if (!lcd_row_known[y] || lcd_seg_sum[y][s] != h) { mask |= 1u << s; lcd_seg_sum[y][s] = h; }
+    }
+    lcd_row_known[y] = 1;
+    return mask;
 }
 static int lcd_lent;                            /* rows that hold a take (#102): the panel keeps what it showed there */
 void kit__screen_lend(int rows)
@@ -235,11 +245,11 @@ void kit__screen_lend(int rows)
  * commands, SPI clock (BAUD 4, Felucca's and Dinghy's) and one 480-byte DMA a row, CS high after each, as fm1_lcd_blit. The
  * fault and UBOOT screens keep fm1_lcd_blit. */
 static uint32_t lcd_rowbuf[2][KIT_W / 2] __attribute__((section(".pool")));
-static void lcd_swap_row(uint32_t *d, const uint16_t *src)
+static void lcd_swap_row(uint32_t *d, const uint16_t *src, int px)
 {
     const uint32_t *w = (const uint32_t *)src;
     int i;
-    for (i = 0; i < KIT_W / 2; i++) {
+    for (i = 0; i < px / 2; i++) {
         uint32_t v = w[i];
         d[i] = ((v & 0x00FF00FFu) << 8) | ((v >> 8) & 0x00FF00FFu);
     }
@@ -253,44 +263,52 @@ static void lcd_between(void)                  /* between strips: what must not 
 }
 static void (*lcd_sending)(int sent);           /* API 60 (D-198): the app's work between rows */
 void kit_on_sending(void (*fn)(int sent)) { lcd_sending = fn; }
-static int lcd_rows_fast(int a, int n)
+static int lcd_rows_fast(int a, int n, int x, int w)
 {
     int r, b = 0;
-    if (fm1_lcd_window(0, (uint32_t)a, KIT_W, (uint32_t)n)) return -1;
-    lcd_swap_row(lcd_rowbuf[0], fb + a * KIT_W);
+    if (fm1_lcd_window((uint32_t)x, (uint32_t)a, (uint32_t)w, (uint32_t)n)) return -1;
+    lcd_swap_row(lcd_rowbuf[0], fb + a * KIT_W + x, w);
     for (r = 0; r < n; r++, b ^= 1) {
-        fm1_lcd_send_data(lcd_rowbuf[b], KIT_W * 2u);
-        if (r + 1 < n) lcd_swap_row(lcd_rowbuf[b ^ 1], fb + (a + r + 1) * KIT_W);
+        fm1_lcd_send_data(lcd_rowbuf[b], (uint32_t)w * 2u);
+        if (r + 1 < n) lcd_swap_row(lcd_rowbuf[b ^ 1], fb + (a + r + 1) * KIT_W + x, w);
         else lcd_between();                     /* the polls while the run's last row is on the wire */
         if (lcd_sending) lcd_sending(a + r);    /* rows above the one on the wire are on the panel */
         if (fm1_lcd_done()) return -1;          /* wait, CS high (each row as fm1_lcd_blit sends it) */
     }
     return 0;
 }
-static void lcd_flush(void)
+static uint32_t lcd_flush(void)                 /* the pixels sent */
 {
+    uint32_t px = 0;
     int y0 = kit__dirty_y0, y1 = kit__dirty_y1, y = 0;
     kit__dirty_y0 = KIT_H;
     kit__dirty_y1 = -1;
     if (y0 < lcd_lent) y0 = lcd_lent;
     if (y1 < y0)
-        return;
+        return 0;
     for (y = y0; y <= y1; ) {
-        int a, n;
-        uint32_t h = lcd_sum(y);
-        if (lcd_row_known[y] && lcd_row_sum[y] == h) { y++; continue; }   /* as the panel shows it already */
+        int a, n, s0, s1, x, w, r;
+        unsigned m = lcd_changed(y), all = 0;
+        if (!m) { y++; continue; }              /* as the panel shows it already */
         a = y;
-        for (n = 0; y <= y1 && n < LCD_STRIP; y++, n++) {   /* a run of changed rows, a strip at most */
-            h = lcd_sum(y);
-            if (lcd_row_known[y] && lcd_row_sum[y] == h) break;
-            lcd_row_sum[y] = h;
-            lcd_row_known[y] = 1;
+        for (n = 0; m; ) {                      /* a run of changed rows, a strip at most */
+            all |= m;
+            y++;
+            if (++n >= LCD_STRIP || y > y1) break;
+            m = lcd_changed(y);
         }
-        if (lcd_poll_input) { lcd_rows_fast(a, y - a); continue; }   /* D-197: the polls run during its last row */
-        fm1_lcd_blit(0, (uint32_t)a, KIT_W, (uint32_t)(y - a), fb + a * KIT_W, (uint32_t)((KIT_H - a) * KIT_W));
+        for (s0 = 0; !(all >> s0 & 1u); s0++) ;
+        for (s1 = LCD_SEGS - 1; !(all >> s1 & 1u); s1--) ;
+        x = s0 * LCD_SEG;
+        w = (s1 + 1 - s0) * LCD_SEG;
+        px += (uint32_t)(n * w);
+        if (lcd_poll_input) { lcd_rows_fast(a, n, x, w); continue; }   /* D-197: the polls run during its last row */
+        for (r = 0; r < n; r++)
+            fm1_lcd_blit((uint32_t)x, (uint32_t)(a + r), (uint32_t)w, 1, fb + (a + r) * KIT_W + x, (uint32_t)w);
         lcd_between();
     }
     fm1_wdt_feed();
+    return px;
 }
 
 static void lcd_fill_now(uint16_t c)            /* outside the framebuffer: fault and UBOOT screens */
@@ -718,13 +736,14 @@ static void app_main(void)
             *(volatile uint32_t *)0 = 1;
 #endif
         if (now - last_frame >= 10u) {          /* ~100 frames a second at most */
-            uint32_t t0, t1, t2;
+            uint32_t t0, t1, t2, px;
             last_frame = now;
             t0 = kit_ms();
             app_frame(now);
             t1 = kit_ms();
             lcd_poll_input = 1;
-            lcd_flush();
+            px = lcd_flush();
+            if (px) { kit__timing.sends++; kit__timing.px_sent += px; }
             lcd_poll_input = 0;
             t2 = kit_ms();
             kit__timing.frames++;                  /* (factory/page_timing.py, D-246) */

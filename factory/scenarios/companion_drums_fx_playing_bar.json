@@ -1,0 +1,81 @@
+{
+ "scenario": "The kit's effects run once, and each pad sends to them",
+ "name": "companion, #179: drums FX COLOR with the song playing; LOFI and DRIVE up one by one; the COLOR segment of the page bar stays lit (no song line over it)",
+ "app": "companion",
+ "ms": 3500,
+ "keys": "900:e1:+3,1000:F3@100,1100:F3^,1300:FX,1350:FX^,1500:FX,1550:FX^,1600:PLAY,1650:PLAY^,1800:e3:+1,1860:e4:+1,2050:e3:+1,2110:e4:+1,2300:e3:+1,2360:e4:+1,2550:e3:+1,2610:e4:+1,2800:e3:+1,2860:e4:+1,3050:e3:+1,3110:e4:+1",
+ "checks": [
+  {
+   "type": "region",
+   "at": 1950,
+   "rect": [
+    84,
+    25,
+    68,
+    3
+   ],
+   "stat": "mean",
+   "min": 150
+  },
+  {
+   "type": "region",
+   "at": 2200,
+   "rect": [
+    84,
+    25,
+    68,
+    3
+   ],
+   "stat": "mean",
+   "min": 150
+  },
+  {
+   "type": "region",
+   "at": 2450,
+   "rect": [
+    84,
+    25,
+    68,
+    3
+   ],
+   "stat": "mean",
+   "min": 150
+  },
+  {
+   "type": "region",
+   "at": 2700,
+   "rect": [
+    84,
+    25,
+    68,
+    3
+   ],
+   "stat": "mean",
+   "min": 150
+  },
+  {
+   "type": "region",
+   "at": 2950,
+   "rect": [
+    84,
+    25,
+    68,
+    3
+   ],
+   "stat": "mean",
+   "min": 150
+  },
+  {
+   "type": "region",
+   "at": 3200,
+   "rect": [
+    84,
+    25,
+    68,
+    3
+   ],
+   "stat": "mean",
+   "min": 150
+  }
+ ]
+}

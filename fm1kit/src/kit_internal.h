@@ -78,6 +78,7 @@ typedef struct {
     uint32_t frames, draw_max, flush_max;        /* frames drawn; the longest app_frame and lcd_flush, ms */
     uint32_t gap_max, late_max, late_sum, late_n; /* ms: the longest poll gap, the latest note, the notes' total lateness */
     uint32_t last_poll;
+    uint32_t sends, px_sent;                      /* frames that sent pixels to the panel, and those pixels (D-256) */
 } kit__timing_t;
 extern kit__timing_t kit__timing;
 void kit__seq_poll(uint32_t now_ms);              /* the song player: the main loop, every pass */           /* the main loop, every pass */
