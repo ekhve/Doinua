@@ -76,10 +76,11 @@ static void ev_find_root(void)
     ev_apply();
 }
 
+static void ev_stop(int k);
 static void ev_close(void)
 {
-    int k, i;
-    for (k = 0; k < KIT_NKEYS; k++) { for (i = 0; i < ev_non[k]; i++) kit_seq_note_off(track, ev_on[k][i]); ev_non[k] = 0; }
+    int k;
+    for (k = 0; k < KIT_NKEYS; k++) ev_stop(k);
     ev_page = -1;
     dirty = 1;
 }
@@ -121,11 +122,24 @@ static int ev_note(int k, int vel, int *out_vel)
     return KIT_KEY0_NOTE + k + 12 * ev_oct;     /* FREE, KEY: each key its own note (R-432) */
 }
 
+static uint8_t ev_arp[KIT_NKEYS];               /* #190: key k's notes went to the ARP */
 static void ev_start(int k, int note, int vel)
 {
     if (note < 0 || note > 127 || ev_non[k] >= KIT_CHORD_MAX) return;
-    kit_seq_note_on(track, note, (vel < 1 ? 1 : vel > 127 ? 127 : vel) | KIT_VEL_ENV);   /* R-440: REC keeps it */
+    vel = vel < 1 ? 1 : vel > 127 ? 127 : vel;
+    if (!ev_non[k]) ev_arp[k] = (uint8_t)ar_env_takes();
+    if (ev_arp[k]) ar_env_down(note, vel);      /* ARP on: the arpeggio plays them (#190) */
+    else kit_seq_note_on(track, note, vel | KIT_VEL_ENV);   /* R-440: REC keeps it */
     ev_on[k][ev_non[k]++] = (uint8_t)note;
+}
+static void ev_stop(int k)                      /* key k's notes let go, or leave the arpeggio */
+{
+    int i;
+    for (i = 0; i < ev_non[k]; i++) {
+        if (ev_arp[k]) ar_note_up(ev_on[k][i]);
+        else kit_seq_note_off(track, ev_on[k][i]);
+    }
+    ev_non[k] = 0;
 }
 
 /* CHORDS: a degree's chord (or the last one) voiced as the CHORDS track's pads, in the key's octave */
@@ -158,9 +172,7 @@ static void ev_play_chord(int k, const ph_chord_t *c, int base, int vel)
 
 static void ev_key_down(int k, int vel)
 {
-    int i;
-    for (i = 0; i < ev_non[k]; i++) kit_seq_note_off(track, ev_on[k][i]);
-    ev_non[k] = 0;
+    ev_stop(k);
     ev_lastkey = k;
     if (ev_page == 0) {
         int v2, n = ev_note(k, vel, &v2);
@@ -204,12 +216,7 @@ static void ev_key_down(int k, int vel)
     }
 }
 
-static void ev_key_up(int k)
-{
-    int i;
-    for (i = 0; i < ev_non[k]; i++) kit_seq_note_off(track, ev_on[k][i]);
-    ev_non[k] = 0;
-}
+static void ev_key_up(int k) { ev_stop(k); }
 
 static void ev_knob(int id, int d)
 {

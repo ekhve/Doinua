@@ -165,6 +165,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Done
 
+### [#191](https://github.com/ekhve/Doinua/pull/191) ARP everywhere, and on ENV's notes and chords (#190)
+- **Description:** ARP did nothing on SEQ and the SONG page, and ENV played its notes and chords plain with ARP lit. Now ARP works on every page of the track, and arpeggiates ENV's notes and chords (a sample or slice across the keys) (D-259).
+- **Benefit:** The arpeggiator wherever you play.
+- **Acceptance:** Your screens and R-676..R-678; every gate passed; merged 2026-12-12.
+- **Who:** Claude
+
 ### [#184](https://github.com/ekhve/Doinua/pull/184) The CoralFlower VA's own pages in Sound Edit; BEND RANGE drawn (#141)
 - **Description:** OSC 1..4 (WAVE with MORPH and three noises, SHAPE named for its wave, LEVEL, PITCH) and MIX (SYNC, RING, DETUNE, SPREAD), as the lab draws them, kept in USER sounds (D-257, API 69). VOICE now draws each note bending by the BEND RANGE, on every engine.
 - **Benefit:** The CoralFlower VA can be shaped fully on the FM-1; BEND RANGE shows what it does.
