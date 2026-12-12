@@ -33,10 +33,10 @@ jobs:
           restore-keys: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-
       - name: Setup
         run: tools/setup.sh
+      - run: python3 tools/build.py companion
       - run: |
           cc -Wall -Wextra -O1 -Ifm1kit/include -Ifm1kit/src -Ibuild/gen -Ithird_party/felucca-engines/src factory/unit/test_synth_drums.c fm1kit/src/{synth,fxbus,smp}.c -lm -o build/drum-test
           build/drum-test
-      - run: python3 tools/build.py companion
       - run: python3 factory/run.py --no-build factory/scenarios/companion_sample_edit.json
       - name: Replay saved sampler data on fm1-emu
         run: |
