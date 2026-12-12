@@ -54,6 +54,7 @@ const padsLabelsReference = "aad7a469d90a6bd52226a47c9f62c7e05915fea0";
 const songTempoReference = "7b58b32b9cc795eba84dcf3296dcf1fa82c181ff";
 const trackTemplateReference = "ea0ff3fae085352e216cf8a8d2f19a008a75a3f2";
 const samplerReference = "19fd2f8e4e442bb8f17c051c4d614ca186304a62";
+const variantReference = "8b96d01aa0bb09e8520b4b5d7ed59e4599d19219";
 const screens = {
   play: ["CHORDS PLAY", "companion_chord_play_name_1500.png",
     "The playing page names the notes or chord you hold. The knob labels depend on HELP.",
@@ -130,9 +131,12 @@ const screens = {
   gloMidi: ["MIDI", "companion_settings_midi_1300.png",
     "Choose the track’s MIDI channel, incoming note routing, and whether MIDI wakes the display.",
     ["TRACK", "CHANNEL", "IN", "WAKE"]],
-  gloSystem: ["SYSTEM", "companion_settings_system_2400.png",
-    "Set screen sleep, fine tuning and the explanations that appear after a knob turn.",
-    ["SCREEN OFF", "TUNE", "EXPLAIN", "—"]],
+  gloSystem: ["SYSTEM · Studio", "companion_variant_system_studio_1600.png",
+    "Set screen sleep, fine tuning and the Vibe view. The Build row identifies Studio and its version.",
+    ["SCREEN OFF", "TUNE", "VIBE", "—"], variantReference],
+  gloSystemLearn: ["SYSTEM · Learn", "companion_variant_system_learn_1600.png",
+    "Set screen sleep, fine tuning and the Vibe view. EXPLAIN shows what a knob does after you turn it. The Build row identifies Learn and its version.",
+    ["SCREEN OFF", "TUNE", "VIBE", "EXPLAIN"], variantReference],
   gloUsb: ["USB AUDIO", "companion_usb_audio_page_1600.png",
     "Check the USB audio connection. Set when incoming audio is audible and its input level.",
     ["OUT (mix)", "MONITOR", "IN LEVEL", "—"]],
@@ -242,7 +246,8 @@ const routes = [
   ["GLO settings", [
     [["play", "GLO tap", "mixTrack"], ["mixTrack", "GLO tap", "gloSong"], ["gloSong", "SCL", "gloTracks"]],
     [["gloTracks", "SCL", "gloClick"], ["gloClick", "SCL", "gloMidi"]],
-    [["gloMidi", "SCL", "gloSystem"], ["gloSystem", "SCL", "gloUsb"], ["gloUsb", "SCL", "gloSong"]],
+    [["gloMidi", "SCL in Studio", "gloSystem"], ["gloSystem", "SCL", "gloUsb"], ["gloUsb", "SCL", "gloSong"]],
+    [["gloMidi", "SCL in Learn", "gloSystemLearn"], ["gloSystemLearn", "SCL", "gloUsb"]],
     [["gloSong", "GLO tap", "mixTrack"], ["mixTrack", "HOME", "play"]]
   ]],
   ["Change a track’s template", [
