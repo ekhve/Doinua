@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 70
+#define FM1KIT_API 71
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -674,6 +674,16 @@ int kit_store_pending(void);                    /* 1 while a queued record waits
 int kit_store_status(void);                     /* the last write: 0 or KIT_STORE_ERR_* (the previous record stands) */
 #define KIT_STORE_SETTLE_MS 2000u
 #define KIT_STORE_GAP_MS 60000u
+/* API 71 (D-261): a second record, for the sounds a player saves (USER). As the store: the same sectors and pacing, a
+ * power cut keeps the previous record, another firmware's data is never erased; its own record, so the store's
+ * settings and the sounds never crowd each other. kit_sounds_save does not copy: the kit writes what buf holds when
+ * the record is due, so buf is the app's (static) and the app calls kit_sounds_save again after each change. Errors as
+ * the store's (KIT_STORE_ERR_*). */
+#define KIT_SOUNDS_MAX 2048
+int kit_sounds_load(void *buf, int len);        /* bytes loaded into buf (at most len); 0 = nothing saved */
+int kit_sounds_save(const void *buf, int len);  /* 0 = queued; KIT_STORE_ERR_SIZE = too big (nothing queued) */
+int kit_sounds_pending(void);                   /* 1 while the queued record waits to be written */
+int kit_sounds_status(void);                    /* the last write: 0 or KIT_STORE_ERR_* (the previous record stands) */
 
 /* ------------------------------------------------------------------------------ bank --- */
 /* API 31 (D-085): one big record that survives power-off, for the song. As the store, but up to KIT_BANK_MAX bytes,

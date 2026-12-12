@@ -6,12 +6,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#196](https://github.com/ekhve/Doinua/issues/196) The first note of a take on step 1
-- **Description:** Recording, a first note played a little early landed at the loop's end, and one played just before PLAY (or in the count-in) was lost. Now a note up to 2/3 of a 16th before the loop comes round goes on step 1, and so does one played up to an 8th before recording starts, or held when PLAY is pressed.
-- **Benefit:** The take starts on the one, however it was played in.
-- **Acceptance:** R-679..R-681 approved by the owner (2026-12-12; they replace R-288); merge after the full check and CI.
-- **Who:** Claude
-
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -24,7 +18,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
   - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
   - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine. Left: **LFO**, **MOD** (its USER record is 39 of 40 bytes: a decision on the size first).
   - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
-  - **Next:** USER sounds in their own flash record (Decision [#186](https://github.com/ekhve/Doinua/issues/186)), then the natives.
+  - **Next:** the natives, once USER sounds have their own record (in review).
   - **FMini:** complete.
   - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): only their eight controls and VOICE; the **envelopes**, **LFO** and **MOD** still come from the preset. Lab drawings missing for Phase, Lo-fi, Organ wheel, Noise MOVE and Trio OSC; Trio TONE always draws a low-pass.
   - **Basic:** VOICE only (by design).
@@ -34,6 +28,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude
 
 ## In review (you)
+
+### [#186](https://github.com/ekhve/Doinua/issues/186) USER sounds in their own record
+- **Description:** USER sounds were the end of the 1 KB settings record (about 9 fully edited sounds). They now have their own record in the store's existing flash sectors (no new flash region), with room for 35 fully edited sounds. The sounds you have move over once, at the first start; a power cut on the way loses none.
+- **Benefit:** Room for your kicks, snares and percussion, and for every engine's LFO and MOD settings.
+- **Acceptance:** Your review of the layout (D-261) and approval of R-682..R-686; on your FM-1 your USER sounds are still there after the update and after a second restart; every gate passed.
+- **Who:** Owner
 
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
@@ -164,6 +164,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#197](https://github.com/ekhve/Doinua/pull/197) The first note of a take on step 1 (#196)
+- **Description:** Recording, a first note played a little early landed at the loop's end, and one played just before PLAY (or in the count-in) was lost. Now a note up to 2/3 of a 16th before the loop comes round goes on step 1, and so does one played up to an 8th before recording starts, or held when PLAY is pressed.
+- **Benefit:** The take starts on the one, however it was played in.
+- **Acceptance:** R-679..R-681 approved by you (they replace R-288); every gate passed; merged 2026-12-12.
+- **Who:** Claude
 
 ### [#184](https://github.com/ekhve/Doinua/pull/184) The CoralFlower VA's own pages in Sound Edit; BEND RANGE drawn (#141)
 - **Description:** OSC 1..4 (WAVE with MORPH and three noises, SHAPE named for its wave, LEVEL, PITCH) and MIX (SYNC, RING, DETUNE, SPREAD), as the lab draws them, kept in USER sounds (D-257, API 69). VOICE now draws each note bending by the BEND RANGE, on every engine.

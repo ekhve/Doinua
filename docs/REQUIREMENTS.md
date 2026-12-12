@@ -92,6 +92,11 @@ by the owner. A requirement stays **Draft** until then.
 | R-040 | The store shall leave at least 60 s between two flash writes. | HAZ-06, D-023 | A | Approved (agent) | The store paces its flash writes |
 | R-041 | While a key is held or a voice sounds, the store shall postpone its flash write. | HAZ-07, D-023 | A | Approved (agent) | The store paces its flash writes |
 | R-042 | If a saved record equals the stored record, then the store shall skip the flash write. | HAZ-06, D-023 | A | Approved (agent) | The store paces its flash writes |
+| R-682 | The sounds record shall erase only blank sectors and sectors that start with its own marker. | D-261, #186, HAZ-05 | A | Draft | The sounds and the settings keep to their own records |
+| R-683 | If the power fails during a save of the USER sounds, then the sounds record shall keep a whole record. | D-261, #186, HAZ-06 | A | Draft | The sounds and the settings keep to their own records |
+| R-684 | The store shall leave bytes 0xF00 to 0xF07 of each of its sectors erased, for both of its records. | D-261, HAZ-04 | A | Draft | The sounds and the settings keep to their own records |
+| R-685 | When the Companion app starts with USER sounds kept in the settings record, the Companion app shall move them to the sounds record. | D-261, #186, HAZ-06 | A | Draft | USER sounds saved by an older firmware move to their own record |
+| R-686 | The Companion app shall keep at least 30 fully edited USER sounds. | D-261, #186 | A | Draft | At least 30 fully edited USER sounds fit |
 
 ## 4. Staying updatable
 
@@ -835,6 +840,7 @@ Terms used in requirements. A **subject** may stand before `shall` (reqlint R3);
 | **the recorder** | subject | fm1kit's recording into an armed track (`kit_seq_record`, `kit_seq_note_on/off`) |
 | **the song player** | subject | fm1kit's looped playback of a song (`kit_seq_play`, `kit_seq_stop`) |
 | **the store** | subject | fm1kit's record that survives power-off (`kit_store_*`) |
+| **the sounds record** | subject | fm1kit's second record that survives power-off, for the USER sounds (`kit_sounds_*`, D-261) |
 | **each package** | subject | Each `.fwsc` file the build produces |
 | **the build** | subject | `tools/build.py` and the generators it runs (`tools/gen_*.py`), making an app's firmware from this repository (D-056) |
 | **each app** | subject | Each folder in `apps/` |
