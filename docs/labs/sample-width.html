@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Sample width</title>
+<style>
+  body { margin: 3rem auto; padding: 0 1rem; max-width: 42rem; background: #101923; color: #edf5fc; font: 1rem/1.5 system-ui; }
+  h1 { margin-bottom: 0; }
+  fieldset { margin: 1rem 0; border: 1px solid #526778; border-radius: .6rem; }
+  label { display: block; padding: .5rem; }
+  label:has(input:checked) { background: #1c384d; }
+  button, input { accent-color: #72dfce; font: inherit; }
+  button { padding: .6rem 1rem; border: 0; border-radius: .4rem; background: #72dfce; }
+  input[type=range] { width: 100%; }
+  output { color: #72dfce; }
+</style>
+<h1>Sample width</h1>
+<p>Use headphones. Compare the same pluck over a kick and snare. Switch to mono to hear what survives on a single speaker.</p>
+<button id="play">Play loop</button>
+<fieldset>
+  <legend>Where to add width</legend>
+  <label><input type="radio" name="mode" value="dry" checked> Original mono</label>
+  <label><input type="radio" name="mode" value="key"> A · Width on the pluck only</label>
+  <label><input type="radio" name="mode" value="double"> B · Double the pluck with a second voice</label>
+  <label><input type="radio" name="mode" value="track"> C · Width on the whole track</label>
+</fieldset>
+<label>Amount <output id="amountLabel">60%</output>
+  <input id="amount" type="range" min="0" max="100" value="60">
+</label>
+<label>Delay <output id="delayLabel">17 ms</output>
+  <input id="delay" type="range" min="15" max="20" value="17">
+</label>
+<label><input id="mono" type="checkbox"> Fold to mono</label>
+<p id="status" role="status"></p>
+<p>A and C add a delayed signal on the left and subtract it on the right. B moves the original left and adds a delayed copy on the right. Listen for changes to the pluck in mono and to the drums in C.</p>
+<p>Browser listening study · generated sounds · FM-1 CPU and USB tests pending</p>
+<script>
+function makeLoop(rate) {
+  const pluck = new Float32Array(rate * 4);
+  const drums = new Float32Array(pluck.length);
+  const notes = [220, 330, 440, 392, 330, 262, 294, 330];
+  let seed = 43;
+  for (let i = 0; i < pluck.length; i++) {
+    const time = i / rate;
+    const beat = Math.floor(time * 2);
+    const t = time - beat / 2;
+    const phase = 2 * Math.PI * notes[beat] * t;
+    const envelope = Math.min(1, t * 400) * Math.exp(-11 * t) * Math.min(1, (0.5 - t) * 100);
+    pluck[i] = envelope * (0.19 * Math.sin(phase) + 0.06 * Math.sin(phase * 2));
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const noise = seed / 2147483648 - 1;
+    drums[i] = beat % 2
+      ? 0.12 * noise * Math.exp(-27 * t)
+      : 0.22 * Math.sin(2 * Math.PI * (54 * t + 3 * (1 - Math.exp(-36 * t)))) * Math.exp(-18 * t);
+  }
+  return {pluck, drums};
+}
+
+function mix(loop, mode, amount, lag, mono, left, right) {
+  const {pluck, drums} = loop;
+  for (let i = 0; i < pluck.length; i++) {
+    const previous = (i + pluck.length - lag) % pluck.length;
+    const dry = pluck[i] + drums[i];
+    let mid = dry;
+    let side = 0;
+    if (mode === "key" || mode === "track") {
+      const delayed = pluck[previous] + (mode === "track" ? drums[previous] : 0);
+      side = delayed * amount * 0.5;
+    } else if (mode === "double") {
+      const difference = (pluck[previous] - pluck[i]) * amount * 0.5;
+      mid += difference;
+      side = -difference;
+    }
+    left[i] = mono ? mid : mid + side;
+    right[i] = mono ? mid : mid - side;
+  }
+}
+
+const play = document.getElementById("play");
+const amount = document.getElementById("amount");
+const delay = document.getElementById("delay");
+const mono = document.getElementById("mono");
+const message = document.getElementById("status");
+let audio, loop, active, startTime;
+function update() {
+  document.getElementById("amountLabel").value = amount.value + "%";
+  document.getElementById("delayLabel").value = delay.value + " ms";
+  if (!active) return;
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  const buffer = audio.createBuffer(2, loop.pluck.length, audio.sampleRate);
+  mix(loop, mode, amount.value / 100, Math.round(delay.value * audio.sampleRate / 1000),
+      mono.checked, buffer.getChannelData(0), buffer.getChannelData(1));
+  const source = audio.createBufferSource();
+  const gain = audio.createGain();
+  source.buffer = buffer;
+  source.loop = true;
+  source.connect(gain).connect(audio.destination);
+  const now = audio.currentTime;
+  const when = now + 0.005;
+  if (active.source) fadeOut(now);
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(1, when + 0.025);
+  source.start(when, (when - startTime) % buffer.duration);
+  active = {source, gain};
+}
+function fadeOut(now) {
+  const level = active.gain.gain;
+  level.cancelScheduledValues(now);
+  level.setTargetAtTime(0, now, 0.009);
+  active.source.stop(now + 0.06);
+}
+play.onclick = async () => {
+  if (active) {
+    fadeOut(audio.currentTime);
+    active = null;
+    play.textContent = "Play loop";
+    return;
+  }
+  try {
+    play.disabled = true;
+    audio ||= new AudioContext();
+    await audio.resume();
+    loop ||= makeLoop(audio.sampleRate);
+    startTime = audio.currentTime;
+    active = {};
+    update();
+    play.textContent = "Stop";
+    message.textContent = "";
+  } catch (error) {
+    active = null;
+    message.textContent = "Audio could not start. " + error.message;
+  } finally {
+    play.disabled = false;
+  }
+};
+document.querySelectorAll("input").forEach(control => control.addEventListener("input", update));
+</script>
+</html>
