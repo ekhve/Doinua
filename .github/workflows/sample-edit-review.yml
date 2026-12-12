@@ -11,7 +11,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
-      - run: python3 tools/build.py companion --host-only
       - name: System packages for the emulator
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev
       - uses: actions/setup-python@v5
@@ -34,6 +33,10 @@ jobs:
           restore-keys: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-
       - name: Setup
         run: tools/setup.sh
+      - run: python3 tools/build.py companion --host-only
+      - run: |
+          cc -Wall -Wextra -O1 -Ifm1kit/include -Ifm1kit/src -Ibuild/gen -Ithird_party/felucca-engines/src factory/unit/test_synth_drums.c fm1kit/src/{synth,fxbus,smp}.c -lm -o build/drum-test
+          build/drum-test
       - run: python3 tools/build.py companion
       - run: python3 factory/run.py --no-build factory/scenarios/companion_sample_edit.json
       - if: always()

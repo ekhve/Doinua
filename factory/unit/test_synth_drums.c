@@ -69,6 +69,51 @@ static long run(int blocks, int *peak)          /* render; the summed |sample| *
     return e;
 }
 
+/* A short IMA triangle on slot 0. Exercise the real decoder, envelope,
+ * stereo bus and output instead of inspecting the knob values. */
+static uint8_t sample[2048];
+const uint8_t *kit__smp_base(void) { return sample; }
+
+static void sample_edit_test(int t)
+{
+    kit_ima_t st = {0, 0};
+    kit_sample_edit_t flat = KIT_SAMPLE_DEFAULT, edit;
+    static int16_t dry[4096], out[4096];
+    int i, pass;
+    for (i = 0; i < 2048; i++) sample[i] = i % 36 < 18 ? 0x33 : 0xbb;
+    kit_drum_pad_set(t, 0, -1, 0, 0, 64);
+    kit_drum_pad_shape(t, 0, 8, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+    kit_drum_pad_sample(t, 0, 0, 0, 4096, &st);
+    for (pass = 0; pass <= 10; pass++) {
+        long diff = 0, mono = 0, energy = 0;
+        edit = flat;
+        if (pass == 1) { edit.mix = 100; edit.detune = 15; }
+        if (pass >= 2 && pass <= 4) { edit.type = pass-1; edit.cutoff = 12; }
+        if (pass == 5) edit.low = 12;
+        if (pass == 6) edit.mid = -12;
+        if (pass == 7) edit.high = 12;
+        if (pass >= 8) { edit.width = 100; edit.mix = pass == 8 ? 0 : 75; edit.detune = 9; }
+        if (pass == 10) kit_drum_pad_trim(t, 0, 1, 256);
+        kit_drum_pad_edit(t, 0, &edit);
+        kit_track_note_on(t, KIT_DRUM_LO, 127);
+        kit__synth_render_st(out, 2048);
+        CHECK(kit__track_voices(t) == 1, "sample edit %d uses one note slot", pass);
+        if (!pass) memcpy(dry, out, sizeof dry);
+        for (i = 0; i < 4096; i += 2) {
+            int side = out[i] - out[i+1], delta = out[i] + out[i+1] - 2*dry[i];
+            diff += side < 0 ? -side : side;
+            mono += delta < 0 ? -delta : delta;
+            energy += out[i] < 0 ? -out[i] : out[i];
+        }
+        CHECK(energy > 0, "sample edit %d silent", pass);
+        CHECK((pass >= 9) == (diff > 0), "sample edit %d channel difference %ld", pass, diff);
+        if (pass == 1 || pass == 8) CHECK(!memcmp(out, dry, sizeof dry), "bypass %d changed audio", pass);
+        if (pass >= 2 && pass != 8) CHECK(mono > 0, "sample edit %d did not change mono", pass);
+        if (pass == 9) printf("sample double: sum |L-R| %ld, sum |L+R-2*dry| %ld over 2048 frames\n", diff, mono);
+        run(400, 0);
+    }
+}
+
 int main(void)
 {
     int k, p, q, t = KIT_TRACK_DRUMS;
@@ -137,6 +182,7 @@ int main(void)
         CHECK(cut > full * 9 / 10, "VELOCITY fixed: a soft hit plays as loud as a hard one (%ld %ld)", cut, full);
         kit_drum_pad_shape(t, 2, 8, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
     }
+    sample_edit_test(t);
     printf("%s: drum kits, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
 }
