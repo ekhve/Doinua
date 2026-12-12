@@ -101,6 +101,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 14px var
         <button type="button" data-e="lab">Lab synth</button>
         <button type="button" data-e="juno">Juno-106</button>
         <button type="button" data-e="obv">OberVave</button>
+        <button type="button" data-e="cf">CoralFlower VA</button>
       </div>
       <p class="muted" style="font-size:14px" id="enginenote"></p>
     </section>
@@ -247,8 +248,52 @@ const OBV_PRESETS = [
   { name: "SEM BRASS", s: { ow1: .3, ol1: .75, ow2: .55, opw2: .35, ol2: .55, osemi: .5, ofine: .56, cut: .4, res: .12, famt: .75, fa: .3, fs: .55, aa: .25, ad: .4, ar: .35, omode: .1, ovint: .4, odrive: .25 } },
   { name: "XMOD BELL", s: { ow1: .3, ol1: 0, ow2: .3, ol2: .8, osemi: 43 / 48, oxmod: .55, cut: .7, res: .1, famt: .55, fa: 0, fd: .4, fs: .1, aa: 0, ad: .55, as: 0, ar: .55, rsend: .3 } },
 ];
+// CoralFlower VA (#141, phase 1): four oscillators, each a WAVE (the basic waves, MORPH, and three noises, one knob for the
+// FM-1's WAVE and MODE), a SHAPE that does what its wave does, a LEVEL and a PITCH; MIX: OSC 2 synced to OSC 1, OSC 4 rung by
+// OSC 3, DETUNE (the four apart, up to 25 cents) and SPREAD (the filter, left down and right up, up to an octave). Its
+// FINE (per oscillator), filter TYPE, LFOs and mod matrix stay as the sound has them (phase 2: LFO and MOD)
+const CW = ["SAW", "SQR", "TRI", "SIN", "PWM", "MORPH", "NOISE", "BROWN", "VINYL"];
+const cwOf = (v) => Math.min(8, Math.floor(v * 9)), cwV = (i) => (i + 0.5) / 9, cpOf = (v) => Math.round(v * 48) - 24;
+// what SHAPE is called on each wave (none on TRI and white NOISE)
+const CSHN = ["SHAPE", "WIDTH", "", "FOLD", "PWM", "MORPH", "", "TONE", "CRACKLE"];
+for (let k = 1; k <= 4; k++) {
+  P["cw" + k] = { n: "WAVE", f: (v) => CW[cwOf(v)] };
+  P["csh" + k] = { get n() { return CSHN[cwOf(S["cw" + k])] || "SHAPE"; }, f: (v) => Math.round(v * 100) + "%", hide: () => !CSHN[cwOf(S["cw" + k])] };
+  P["cl" + k] = { n: "LEVEL", f: offPct };
+  P["cp" + k] = { n: "PITCH", f: (v) => { const x = cpOf(v); return (x > 0 ? "+" : "") + x + " st"; } };
+}
+Object.assign(P, { csync: { n: "SYNC 2>1", f: (v) => pick(["OFF", "ON"], v) }, cring: { n: "RING 4x3", f: (v) => pick(["OFF", "ON"], v) },
+  cdet: { n: "DETUNE", f: (v) => k127(v) === 0 ? "OFF" : Math.round(k127(v) * 68 / 1024 * 3) + " ct" }, cspread: { n: "SPREAD", f: offPct } });
+const CF_EDIT = [
+  { id: "OSC 1", k: ["cw1", "csh1", "cl1", "cp1"], col: "#6fb7ff", cf: 0 },
+  { id: "OSC 2", k: ["cw2", "csh2", "cl2", "cp2"], col: "#9ad0ff", cf: 1 },
+  { id: "OSC 3", k: ["cw3", "csh3", "cl3", "cp3"], col: "#7fe3d0", cf: 2 },
+  { id: "OSC 4", k: ["cw4", "csh4", "cl4", "cp4"], col: "#b6f08a", cf: 3 },
+  { id: "MIX", k: ["csync", "cring", "cdet", "cspread"], col: "#ff9ecb" },
+  { id: "FILTER", k: ["cut", "res", "famt", "kbd"], col: "#ffb347" },
+  { id: "F.ENV", k: ["fa", "fd", "fs", "fr"], col: "#ffd166" },
+  { id: "A.ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
+  { id: "VOICE", k: ["mode", "glide", "slide", "brange"], col: "#c79bff" },
+];
+Object.assign(BASE, { cw1: cwV(0), cw2: cwV(0), cw3: cwV(0), cw4: cwV(0), csh1: 0, csh2: 0, csh3: 0, csh4: 0, cl1: q(100), cl2: 0, cl3: 0, cl4: 0,
+  cp1: .5, cp2: .5, cp3: .5, cp4: .5, cf1: 0, cf2: 0, cf3: 0, cf4: 0, csync: 0, cring: 0, cdet: 0, cspread: 0 });
+// the CoralFlower VA's: six of the FM-1's nine, from their bank values (va_bank.h): OSC(k, wave, level, coarse, fine),
+// FLT(cut, res, fenv), ENV1 the volume's, ENV2 the filter's
+const cfo = (k, w, l, c, f, sh) => ({ ["cw" + k]: cwV(CW.indexOf(w)), ["cl" + k]: q(l), ["cp" + k]: (c + 24) / 48, ["cf" + k]: f, ["csh" + k]: q(sh || 0) });
+const cff = (c, r, fe) => ({ cut: q(c), res: q(r), famt: (fe + 64) / 127 });
+const cfe = (p, a, d, s2, r) => p === "a" ? { aa: q(a), ad: q(d), as: q(s2), ar: q(r) } : { fa: q(a), fd: q(d), fs: q(s2), fr: q(r) };
+const CF_PRESETS = [
+  { name: "PUNCH BASS", s: Object.assign(cfo(1, "SAW", 88, 0, 0), cfo(2, "SQR", 64, -12, 0), cff(45, 25, 45), cfe("a", 0, 85, 90, 45), cfe("f", 0, 70, 10, 50), { mode: .5, rsend: 0 }) },
+  { name: "WARM PAD", s: Object.assign(cfo(1, "PWM", 80, 0, 0, 60), cfo(2, "TRI", 56, 0, 5), cff(62, 10, 6), cfe("a", 80, 90, 115, 92), cfe("f", 80, 100, 50, 92), { rsend: .4 }) },
+  { name: "LUSH PAD", s: Object.assign(cfo(1, "SAW", 62, 0, -7), cfo(2, "SAW", 62, 0, 7), cfo(3, "SAW", 40, 12, 3), cff(70, 14, 10), { kbd: q(64) }, cfe("a", 86, 90, 120, 98), cfe("f", 88, 100, 60, 95), { rsend: .4 }) },
+  { name: "SHIMMER", s: Object.assign(cfo(1, "SAW", 50, 12, -9), cfo(2, "SAW", 50, 12, 9), cfo(3, "SAW", 38, 19, -4), cfo(4, "TRI", 44, 24, 5), cff(100, 16, 8),
+    { kbd: q(80), cspread: q(90), cdet: q(40) }, cfe("a", 70, 100, 110, 112), cfe("f", 80, 100, 80, 112), { rsend: .5 }) },
+  { name: "CLOUD PAD", s: Object.assign(cfo(1, "MORPH", 60, 0, -8, 40), cfo(2, "MORPH", 58, 0, 8, 72), cfo(3, "SIN", 32, 12, 0), cff(74, 10, 6), { cspread: q(60) },
+    cfe("a", 96, 100, 116, 104), cfe("f", 100, 105, 70, 104), { rsend: .45 }) },
+  { name: "SYNTH BRASS", s: Object.assign(cfo(1, "SAW", 72, 0, -4), cfo(2, "SAW", 72, 0, 4), cff(52, 20, 40), cfe("a", 50, 80, 110, 70), cfe("f", 62, 85, 60, 80), { rsend: .2 }) },
+];
 let pi = 0, S = {}, pair = 0;
-const presets = () => eng === "juno" ? JUNO_PRESETS : eng === "obv" ? OBV_PRESETS : PRESETS;
+const presets = () => eng === "juno" ? JUNO_PRESETS : eng === "obv" ? OBV_PRESETS : eng === "cf" ? CF_PRESETS : PRESETS;
 function pairStart() {                          // where X and Y start when a pair is chosen
   const n = PAIRS[pair].n;
   if (n === "FILTER") { S.x = S.cut; S.y = S.res; } else if (n === "WOBBLE") { S.x = 0.5; S.y = 0; } else { S.x = 0; S.y = n === "DIRT" ? 0 : 0.5; }
@@ -350,6 +395,7 @@ function applyGlobal() {
   for (const v of all) {
     ramp(v.f.frequency, cutHz(e, v.note), 0.015); ramp(v.f.Q, 0.6 + e.res * 22, 0.015);
     if (v.obv) { obvLevels(v); continue; }
+    if (v.cf) { cfLevels(v); continue; }
     if (v.juno) { const wv = Math.min(2, Math.floor(S.jwave * 3)); ramp(v.g1.gain, wv !== 1 ? 0.8 : 0); ramp(v.g2.gain, wv !== 0 ? 0.8 : 0);
       ramp(v.gs.gain, S.jsub < 0.02 ? 0 : S.jsub * 0.8); ramp(v.gn.gain, S.jnoise < 0.02 ? 0 : S.jnoise * 0.5); continue; }
     v.o1.type = WT[Math.min(3, Math.floor(S.w1 * 4))]; v.o2.type = WT[Math.min(3, Math.floor(S.w2 * 4))];
@@ -408,12 +454,86 @@ function makeObv(v, note, fromNote) {
   v.nz = ac.createBufferSource(); v.nz.buffer = noiseBuf; v.nz.loop = true; v.gn = ac.createGain(); v.gn.gain.value = 0; v.nz.connect(v.gn); v.gn.connect(v.f); v.nz.start();
   obvLevels(v);
 }
+// ---- the CoralFlower VA in the lab: each oscillator a PeriodicWave of its wave at its SHAPE (OSC 2 synced: one period of
+// OSC 1 holding OSC 2 at its ratio); the noises a looped buffer (BROWN through a low-pass at its TONE, VINYL a crackle
+// as dense as its SHAPE); RING: OSC 4 times OSC 3; DETUNE: the four apart (-3, +3, -1, +1 thirds), as the engine does
+const CF_SPREAD = [-3, 3, -1, 1];
+const frac = (x) => ((x % 1) + 1) % 1;
+const cSaw = (p) => 1 - 2 * frac(p), cTri = (p) => { const u = frac(p); return u < 0.5 ? 4 * u - 1 : 3 - 4 * u; };
+const cSq = (p, pw) => frac(p) < pw ? 1 : -1, cSin = (p) => Math.sin(2 * Math.PI * p);
+function cfMorph(sh, p) {                         // sine (0), triangle (24), saw (48), ramp (72), square (96), a narrow pulse (127)
+  if (sh >= 96) return cSq(p, 0.5 - (sh - 96) / 31 * 0.45);
+  const W = [cSin(p - 0.5), cTri(p - 0.75), cSaw(p), -cSaw(p + 0.5), cSq(p, 0.5)], i = Math.floor(sh / 24), f = sh / 24 - i;
+  return W[i] + (W[i + 1] - W[i]) * f;
+}
+// one oscillator's wave, -1..1, at its phase in cycles; sh 0..127; pwm: where PWM's sweep is (0..1)
+function cfShape(w, sh, p, pwm) {
+  switch (w) {
+    case 0: return cSaw(p) + (cTri(p) - cSaw(p)) * sh / 127;
+    case 1: return cSq(p, 0.5 - sh / 127 * 0.45);
+    case 2: return cTri(p);
+    case 3: { const x = cSin(p) * (1 + 3 * sh / 127); return Math.asin(Math.sin(x * Math.PI / 2)) * 2 / Math.PI; }
+    case 4: return cSq(p, 0.5 - 0.42 * sh / 127 * (pwm == null ? 0.5 : pwm));
+    case 5: return cfMorph(sh, p);
+    default: return 0;
+  }
+}
+const cfCache = {};
+function cfWave(w, sh, ratio, pwm) {
+  const key = w + ":" + sh + ":" + Math.round(ratio * 200) + ":" + Math.round((pwm || 0) * 20); if (cfCache[key]) return cfCache[key];
+  const N = 512, H = 80, re = new Float32Array(H), im = new Float32Array(H), x = new Float32Array(N);
+  for (let i = 0; i < N; i++) x[i] = cfShape(w, sh, ratio ? (i / N) * ratio : i / N, pwm);
+  for (let k = 1; k < H; k++) { let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = 2 * Math.PI * k * i / N; a += x[i] * Math.cos(t); b += x[i] * Math.sin(t); } re[k] = 2 * a / N; im[k] = 2 * b / N; }
+  const ks = Object.keys(cfCache); if (ks.length > 300) delete cfCache[ks[0]];
+  return (cfCache[key] = ac.createPeriodicWave(re, im, { disableNormalization: true }));
+}
+let vinylBuf = null;
+function vinyl() {                                // crackle: clicks of random height, a few hundred a second at most
+  if (vinylBuf) return vinylBuf;
+  vinylBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = vinylBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) if (Math.random() < 0.004) { const a = (Math.random() * 2 - 1); for (let j = 0; j < 6 && i + j < d.length; j++) d[i + j] = a * (1 - j / 6); }
+  return vinylBuf;
+}
+const cfSh = (k) => k127(S["csh" + k]), cfLv = (k) => { const l = k127(S["cl" + k]) / 127; return l * l * 0.7; };
+const cfCents = (k) => cpOf(S["cp" + k]) * 100 + S["cf" + k] + CF_SPREAD[k - 1] * k127(S.cdet) * 68 / 1024;
+const cfPwm = () => ac ? 0.5 + 0.5 * Math.sin(2 * Math.PI * 0.7 * ac.currentTime) : 0.5;
+function cfLevels(v) {
+  const t = ac.currentTime, ramp = (prm, x) => prm.setTargetAtTime(x, t, 0.02), sync = S.csync >= 0.5, ring = S.cring >= 0.5;
+  v.cfr = sync ? Math.pow(2, (cfCents(2) - cfCents(1)) / 1200) : 0;
+  for (let k = 1; k <= 4; k++) {
+    const c = v.cfo[k - 1], w = cwOf(S["cw" + k]), sh = cfSh(k), noise = w >= 6;
+    if (!noise) { c.pw = w === 4 ? cfPwm() : -1; c.o.setPeriodicWave(cfWave(w, sh, k === 2 && sync ? v.cfr : 0, c.pw < 0 ? null : c.pw)); }
+    ramp(c.o.detune, k === 2 && sync ? cfCents(1) : cfCents(k));
+    ramp(c.g.gain, noise ? 0 : cfLv(k)); ramp(c.ng.gain, w === 6 || w === 7 ? cfLv(k) * (w === 7 ? 2.5 : 0.6) : 0); ramp(c.vg.gain, w === 8 ? cfLv(k) * 1.6 : 0);
+    ramp(c.nf.frequency, w === 7 ? 60 * Math.pow(2, sh / 127 * 7) : 20000);
+    c.vz.playbackRate.setTargetAtTime(0.25 + 2.5 * sh / 127, t, 0.02);
+  }
+  ramp(v.cfd4.gain, ring ? 0 : 1); ramp(v.cfrs.gain, ring ? 1 : 0);
+}
+function makeCf(v) {
+  v.cf = true; v.oscs = []; v.srcs = []; v.cfo = [];
+  for (let k = 0; k < 4; k++) {
+    const o = k ? (k === 1 ? v.o2 : ac.createOscillator()) : v.o1, gk = ac.createGain();
+    const nz = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain(), vz = ac.createBufferSource(), vg = ac.createGain();
+    nz.buffer = noiseBuf; nz.loop = true; nz.loopStart = Math.random(); vz.buffer = vinyl(); vz.loop = true; nf.type = "lowpass";
+    ng.gain.value = 0; vg.gain.value = 0; gk.gain.value = 0;
+    nz.connect(nf); nf.connect(ng); ng.connect(v.g1); vz.connect(vg); vg.connect(v.g1); gk.connect(v.g1);
+    nz.start(); vz.start(); v.srcs.push(nz, vz); v.oscs.push([o, 1]); v.cfo.push({ o, g: gk, nf, ng, vz, vg, pw: -1 });
+  }
+  // OSC 4 straight (RING off) or through a gain OSC 3 moves (RING on)
+  v.cfd4 = ac.createGain(); v.cfrg = ac.createGain(); v.cfrg.gain.value = 0; v.cfrs = ac.createGain(); v.cfrs.gain.value = 0;
+  for (let k = 0; k < 3; k++) v.cfo[k].o.connect(v.cfo[k].g);
+  v.cfo[3].o.connect(v.cfd4); v.cfd4.connect(v.cfo[3].g); v.cfo[3].o.connect(v.cfrg); v.cfrg.connect(v.cfo[3].g); v.cfo[2].o.connect(v.cfrs); v.cfrs.connect(v.cfrg.gain);
+  v.g1.gain.value = 1; v.g2.gain.value = 0;
+  cfLevels(v);
+}
 function makeVoice(note, fromNote) {
   const J = eng === "juno";
   const v = { note, juno: J, o1: ac.createOscillator(), o2: ac.createOscillator(), g1: ac.createGain(), g2: ac.createGain(), f: ac.createBiquadFilter(), a: ac.createGain() };
   const t = ac.currentTime, gl = glideS(S.glide), rm = rangeMul();
   v.oscs = [[v.o1, rm], [v.o2, rm]];
   if (eng === "obv") makeObv(v, note, fromNote);
+  else if (eng === "cf") makeCf(v);
   else if (J) {                                      // saw, pulse, the sub a square an octave down, noise
     v.o1.type = "sawtooth"; v.o2.setPeriodicWave(pulseWave(0.5 - S.jpwm * 0.45)); v.pw = -1;
     v.so = ac.createOscillator(); v.so.type = "square"; v.gs = ac.createGain(); v.so.connect(v.gs); v.gs.connect(v.f); v.oscs.push([v.so, rm / 2]);
@@ -424,13 +544,13 @@ function makeVoice(note, fromNote) {
     else o.frequency.value = hzOf(note) * mul;
   }
   v.f.type = "lowpass"; v.a.gain.value = 0;
-  if (!v.obv) { v.o1.connect(v.g1); v.o2.connect(v.g2); }
+  if (!v.obv && !v.cf) { v.o1.connect(v.g1); v.o2.connect(v.g2); }
   v.g1.connect(v.f); v.g2.connect(v.f); v.f.connect(v.a); v.a.connect(master);
   for (const [o] of v.oscs) { pitchCS.connect(o.detune); toPitch.connect(o.detune); o.start(); }
   toCut.connect(v.f.detune);
   return v;
 }
-function stopVoice(v) { for (const [o] of v.oscs) o.stop(); if (v.nz) v.nz.stop(); if (v.e2) v.e2.stop(); v.a.disconnect(); }
+function stopVoice(v) { for (const [o] of v.oscs) o.stop(); if (v.nz) v.nz.stop(); if (v.e2) v.e2.stop(); if (v.srcs) v.srcs.forEach((s2) => s2.stop()); v.a.disconnect(); }
 const fenv = () => eng === "juno" ? { fa: S.aa, fd: S.ad, fs: S.as, fr: S.ar } : { fa: S.fa, fd: S.fd, fs: S.fs, fr: S.fr };   // the Juno: one ENV for both
 function envOn(v) {
   const F = fenv(), t = ac.currentTime, A = t5(S.aa), D = t5(S.ad), FA = t5(F.fa), FD = t5(F.fd);
@@ -612,9 +732,16 @@ function drawVoice(x, y, w, h, col) {
   // no words on any drawing: only knobs and sound (the owner, 2026-12-10)
   // two chords' notes sliding to the next (poly), or one note (mono)
   const lines = m.startsWith("POLY") ? [[0, 3], [4, 5], [7, 9]] : [[0, 7]];
+  // BEND RANGE (the owner, 2026-12-12): at the right each note bends up as far as the wheel takes it (bright) and down
+  // (faint), 2 px a semitone; the OberVave shows its BEND on ANALOG
+  const bend = J ? obendOf(S.jbend) : eng === "obv" ? 0 : obendOf(S.brange), bx = x + 182 * w / 232, bx2 = x + 212 * w / 232;
   lines.forEach(([a, b]) => { const y0 = y + h - 10 - a * 6, y1 = y + h - 10 - b * 6; g.beginPath();
-    for (let i = 0; i <= 120; i++) { const tt = i / 120 * 1.2, px = x + 6 + (w - 12) * i / 120, py = tt < 0.3 ? y0 : (gl === 0 ? y1 : y1 + (y0 - y1) * Math.exp(-(tt - 0.3) / (gl / 3 + 1e-3))); i ? g.lineTo(px, py) : g.moveTo(px, py); }
-    g.strokeStyle = col; g.lineWidth = 2; g.stroke(); });
+    let yl = y1;
+    for (let i = 0; i <= 120; i++) { const tt = i / 120 * 1.2, px = x + 6 + (w - 12) * i / 120, py = tt < 0.3 ? y0 : (gl === 0 ? y1 : y1 + (y0 - y1) * Math.exp(-(tt - 0.3) / (gl / 3 + 1e-3)));
+      if (bend && px > bx) break; yl = py; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+    if (bend) { g.lineTo(bx, yl); g.lineTo(bx2, yl - bend * 2); g.lineTo(x + w - 6, yl - bend * 2); }
+    g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    if (bend) { g.beginPath(); g.moveTo(bx, yl); g.lineTo(bx2, yl + bend * 2); g.lineTo(x + w - 6, yl + bend * 2); g.strokeStyle = DIM; g.lineWidth = 1.5; g.stroke(); } });
 }
 // ---- the OberVave's pages: no words, the knobs say it. Integer-friendly pictures (the FM-1 draws them the same way):
 // the noise is a fixed pseudo-random row, so every frame of a page is the same picture
@@ -667,6 +794,75 @@ function drawObvAnalog(x, y, w, h, col) {
     g.strokeStyle = c; g.lineWidth = lw; g.globalAlpha = alpha; g.stroke(); g.globalAlpha = 1; };
   for (let k = 0; k < n; k++) lineAt(k, 1, GHOST, 1.5, 1);
   for (let k = 0; k < n; k++) lineAt(k, bendNow, col, 2, 1);
+}
+// ---- the CoralFlower VA's pages
+// in integers, as the FM-1 draws them (sed_cf_*): per mille, the phase 0..999 a cycle, SHAPE 0..127
+const T = Math.trunc, m1k = (q) => ((q % 1000) + 1000) % 1000;
+const iSaw = (q) => 1000 - 2 * m1k(q), iTri = (q) => { q = m1k(q); return q < 500 ? 4 * q - 1000 : 3000 - 4 * q; };
+const iSq = (q, pw) => m1k(q) < pw ? 1000 : -1000, iSin = (q) => { q = m1k(q); return (q < 500 ? 1 : -1) * T(4 * (q % 500) * (500 - q % 500) / 250); };
+function cfShapeI(w, sh, p) {
+  switch (w) {
+    case 0: return iSaw(p) + T((iTri(p) - iSaw(p)) * sh / 127);
+    case 1: return iSq(p, 500 - T(sh * 450 / 127));
+    case 2: return iTri(p);
+    case 3: { const x = T(iSin(p) * (127 + 3 * sh) / 127), m = ((x + 1000) % 4000 + 4000) % 4000; return m < 2000 ? m - 1000 : 3000 - m; }
+    case 4: return iSq(p, 500 - T(210 * sh / 127));
+    case 5: { if (sh >= 96) return iSq(p, 500 - T((sh - 96) * 450 / 31));
+      const W = [iSin(p - 500), iTri(p - 750), iSaw(p), -iSaw(p + 500), iSq(p, 500)], i = T(sh / 24), f = sh % 24; return W[i] + T((W[i + 1] - W[i]) * f / 24); }
+    default: return 0;
+  }
+}
+function exp2q16(o8) {                            // 2^(o8 / 256) x 65536, as sed_exp2_q16
+  const S12 = [65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072];
+  const o = o8 >> 8, f = (o8 & 255) * 12, st = f >> 8, r = S12[st] + T((S12[st + 1] - S12[st]) * (f & 255) / 256);
+  return o >= 0 ? r * Math.pow(2, o) : Math.floor(r / Math.pow(2, -o));
+}
+const pnI = (i) => T(pnoise(i) * 1000);           // sed_pnoise: -1000..992
+const cfRatio = (k) => exp2q16(T(cpOf(S["cp" + k]) * 256 / 12));
+function cfSampleI(k, q, i) {                     // oscillator k (1..4) at q (0..1000 across two cycles of the note), per mille
+  const w = cwOf(S["cw" + k]), sh = cfSh(k), lk = k127(S["cl" + k]);
+  if (!lk) return 0;
+  const lv = 250 + T(750 * lk / 127);
+  let v;
+  if (w === 6) v = T(pnI(i) * 4 / 5);
+  else if (w === 7) { const a = 40 + T(400 * sh / 127); let y = 0; for (let j = Math.max(0, i - 80); j <= i; j++) y += T((pnI(j) - y) * a / 1000);
+    v = Math.max(-1000, Math.min(1000, T(y * (2300 + T(3000 * (440 - a) / 400)) / 1000))); }
+  else if (w === 8) { const th = 254 - T(sh / 9), n = ((i * 2654435761) >>> 0) % 256;
+    v = n > th ? (pnI(i * 7) > 0 ? 1 : -1) * (400 + T(600 * Math.abs(pnI(i * 3)) / 1000)) : T(pnI(i) / 25); }
+  else {
+    const r = cfRatio(k);
+    let p = Math.floor(q * 2 * r / 65536);
+    if (k === 2 && S.csync >= 0.5) { const r1 = cfRatio(1), t1 = Math.floor(q * 2 * r1 / 65536); p = T((t1 % 1000) * (r >> 8) / (r1 >> 8)); }
+    v = cfShapeI(w, sh, p);
+    if (k === 4 && S.cring >= 0.5) v = T(v * cfShapeI(cwOf(S.cw3), cfSh(3), Math.floor(q * 2 * cfRatio(3) / 65536)) / 1000);
+  }
+  return T(v * lv / 1000);
+}
+// OSC k: two cycles of the note, this oscillator bright (as tall as its LEVEL, at its PITCH, SHAPE doing what its wave
+// does; a noise a fixed row: BROWN smoothed to its TONE, VINYL clicks as dense as its CRACKLE), the other waves faint
+// behind it; OSC 2 with SYNC starts again at each cycle of OSC 1 (thin ticks); OSC 4 with RING is OSC 4 x OSC 3
+function drawCfOsc(k, x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  if (k === 2 && S.csync >= 0.5) { const r1 = cfRatio(1); g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath();
+    for (let c = 1; ; c++) { const px = 8 + T(224 * c * 32768 / r1); if (px >= x + w - 4) break; g.moveTo(px + .5, y + 4); g.lineTo(px + .5, y + h - 4); } g.stroke(); }
+  for (let j = 1; j <= 4; j++) if (j !== k && cwOf(S["cw" + j]) < 6) obvLine(x, y, w, h, (u, i) => cfSampleI(j, i * 5, i) / 1000, DIM, 1.2, 0.45);
+  obvLine(x, y, w, h, (u, i) => cfSampleI(k, i * 5, i) / 1000, col, 2);
+}
+// MIX: the four together as they sound (bright) and the same a moment later (faint): with DETUNE they drift apart and
+// the wave changes; SPREAD: the filter's two corners, left (down) and right (up), marks on the floor
+function cfMixI(i, later) {
+  let s2 = 0;
+  for (let k = 1; k <= 4; k++) s2 += cfSampleI(k, m1k(i * 5 + (later ? T(CF_SPREAD[k - 1] * k127(S.cdet) * 20 / 3) : 0)), i);
+  return Math.max(-1000, Math.min(1000, T(s2 * 3 / 5)));
+}
+function drawCfMix(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  if (k127(S.cdet)) obvLine(x, y, w, h, (u, i) => cfMixI(i, 1) / 1000, DIM, 1.5, 0.7);
+  obvLine(x, y, w, h, (u, i) => cfMixI(i, 0) / 1000, col, 2);
+  const sp = k127(S.cspread), cx = x + w / 2;
+  g.fillStyle = col; g.fillRect(cx - 1, y + h - 9, 3, 5);
+  if (sp) { const d = T(sp * 104 / 127); g.fillStyle = INK; g.fillRect(cx - d - 1, y + h - 9, 3, 5); g.fillRect(cx + d - 1, y + h - 9, 3, 5);
+    g.strokeStyle = DIM; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - d, y + h - 6.5); g.lineTo(cx + d, y + h - 6.5); g.stroke(); }
 }
 let lfoPh = 0, lfoLast = performance.now();
 function drawLfo(x, y, w, h, col) {
@@ -780,6 +976,7 @@ function draw() {
     txt("EDIT: build the sound", 120, 120, 16, "#ff8a4d", "center", 800);
     txt("FX: play it live", 120, 146, 16, "#ff6b9a", "center", 800);
   } else {
+    if (p.cf != null) drawCfOsc(p.cf + 1, 4, gy, 232, gh, p.col); else if (eng === "cf" && p.id === "MIX") drawCfMix(4, gy, 232, gh, p.col); else
     ({ DCO: () => drawDco(4, gy, 232, gh, p.col), SUB: () => drawSub(4, gy, 232, gh, p.col), ENV: () => drawEnv(4, gy, 232, gh, "a", p.col),
        OSC: () => drawOsc(4, gy, 232, gh, p.col), FILTER: () => drawFilter(4, gy, 232, gh, p.col), "F.ENV": () => drawEnv(4, gy, 232, gh, "f", p.col), "A.ENV": () => drawEnv(4, gy, 232, gh, "a", p.col),
        VOICE: () => drawVoice(4, gy, 232, gh, p.col), LFO: () => drawLfo(4, gy, 232, gh, p.col), MOD: () => drawMod(4, gy, 232, gh, p.col),
@@ -796,6 +993,8 @@ function draw() {
 (function loop() {
   if (S.bend !== .5 && performance.now() - bendIdle > 180) { S.bend += (0.5 - S.bend) * 0.18; if (Math.abs(S.bend - .5) < 0.004) S.bend = .5; applyGlobal(); }   // BEND springs back
   if (ac) for (const v of voices.concat(mono ? [mono] : [])) if (v.juno) { const w = pwNow(v); if (Math.abs(w - v.pw) > 0.01) { v.pw = w; v.o2.setPeriodicWave(pulseWave(w)); } }
+  if (ac && eng === "cf") for (const v of voices.concat(mono ? [mono] : [])) if (v.cf) v.cfo.forEach((c, k) => { if (c.pw >= 0) { const w = cfPwm(); if (Math.abs(w - c.pw) > 0.05) { c.pw = w;
+    c.o.setPeriodicWave(cfWave(4, cfSh(k + 1), k === 1 && S.csync >= 0.5 ? v.cfr : 0, w)); } } });
   if (ac && S.osync >= 0.5) for (const v of voices.concat(mono ? [mono] : [])) if (v.obv && v.ratio) {
     const r = obvRatio(v); if (Math.abs(r / v.ratio - 1) > 0.004) { v.ratio = r; const w2 = owave(S.ow2); if (w2) v.uni.forEach(([, b]) => b.setPeriodicWave(obvWave(w2, pwOf(S.opw2), r))); } }
   if (view) draw();
@@ -849,10 +1048,11 @@ document.getElementById("b-prev").onclick = () => setPreset(-1); document.getEle
 function pagelist() { document.getElementById("pagelist").innerHTML = EDIT.map((p) => "<span>" + p.id + "</span>").join("") + FX.map((p) => '<span class="fx">' + p.id + "</span>").join(""); }
 const ENGNOTE = { lab: "The lab's own synth: every page the Sound Edit has, the same for every engine.",
   juno: "The Juno-106 as the FM-1 plays it (28 sounds): its DCO (RANGE, WAVE, PWM and what moves it), SUB (sub, noise, the HPF, the chorus), FILTER, one ENV for the filter and the volume, VOICE (MONO, POLY I, POLY II, glide, how far BEND moves the pitch and the filter). Its LFO and MOD pages come next (phase 2).",
+  cf: "CoralFlower VA as the FM-1 plays it: OSC 1..4 (WAVE: SAW, SQR, TRI, SIN, PWM, MORPH, NOISE, BROWN, VINYL; SHAPE, named for what it does on that wave; LEVEL; PITCH), MIX (OSC 2 synced to OSC 1, OSC 4 rung by OSC 3, DETUNE, the filter's stereo SPREAD), FILTER, F.ENV, A.ENV, VOICE. FINE, the filter TYPE and the LFOs and mod matrix stay as the sound has them; LFO and MOD come in phase 2.",
   obv: "OberVave as the FM-1 plays it: OSC 1 (wave SAW, PULSE or both, PW, level, noise), OSC 2 (the same, and SEMI), SYNC (hard sync, cross-mod, the filter envelope on OSC 2's pitch, FINE), FILTER, F.ENV, A.ENV, VOICE (POLY, DUAL, UNISON, MONO, glide, unison voices and detune), ANALOG (how far BEND goes, VINTAGE drift, unison SPREAD, the filter's DRIVE). Its LFO and MOD come in phase 2." };
 function setEngine(e2, keepPreset) {
   Object.keys(keyNotes).forEach((n) => keyOff(+n));
-  eng = e2; EDIT = eng === "juno" ? JUNO_EDIT : eng === "obv" ? OBV_EDIT : LAB_EDIT; if (!keepPreset) pi = 0;
+  eng = e2; EDIT = eng === "juno" ? JUNO_EDIT : eng === "obv" ? OBV_EDIT : eng === "cf" ? CF_EDIT : LAB_EDIT; if (!keepPreset) pi = 0;
   if (pi >= presets().length) pi = 0;
   loadPreset(); lastSize = -1; applyGlobal();
   if (view && view.g === "edit" && view.i >= EDIT.length) view.i = 0;
@@ -902,7 +1102,7 @@ function segs() { document.querySelectorAll("#kmode button").forEach((b) => b.cl
 // ---------- your notes ----------
 let db = null, NOTES = {};
 const pageName = () => { const p = curPage(); return p ? p.id : "PLAYSCREEN"; };
-const noteId = () => "v3-" + (eng === "juno" ? "JUNO-" : eng === "obv" ? "OBV-" : "") + pageName().replace(".", "").replace(" ", "");
+const noteId = () => "v3-" + (eng === "juno" ? "JUNO-" : eng === "obv" ? "OBV-" : eng === "cf" ? "CF-" : "") + pageName().replace(".", "").replace(" ", "");
 function fillNote() { const t = document.getElementById("note"); if (document.activeElement !== t) t.value = (NOTES[noteId()] || {}).text || ""; }
 function saveView() { fillNote(); try { localStorage.setItem("sel-view3", JSON.stringify({ view, kmode, eng })); } catch (e) {} }
 document.getElementById("note").addEventListener("change", async (e) => {
@@ -913,7 +1113,7 @@ document.getElementById("note").addEventListener("change", async (e) => {
   catch (err) { st.textContent = "Not saved: " + (err && err.message ? err.message : "try again"); }
 });
 let eng0 = "lab";
-try { const v = JSON.parse(localStorage.getItem("sel-view3") || "null"); if (v) { view = v.view || null; kmode = v.kmode || "notes"; eng0 = v.eng === "juno" || v.eng === "obv" ? v.eng : "lab"; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem("sel-view3") || "null"); if (v) { view = v.view || null; kmode = v.kmode || "notes"; eng0 = ["juno", "obv", "cf"].includes(v.eng) ? v.eng : "lab"; } } catch (e) {}
 segs(); setEngine(eng0); fillNote();
 document.fonts && document.fonts.load("800 16px 'Inter Tight'").then(draw);
 (async () => {

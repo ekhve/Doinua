@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 68
+#define FM1KIT_API 69
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -273,6 +273,17 @@ enum { KIT_OBV_O1_WAVE = 0, KIT_OBV_O1_PW = 1, KIT_OBV_O1_LEVEL = 2, KIT_OBV_NOI
        KIT_OBV_BEND = 44 };
 int kit_track_obv_param_of(int track, int param);
 int kit_track_obv_param(int track, int param, int value);
+/* API 69 (D-257): a CoralFlower VA sound's own controls, by its patch numbers: per oscillator k (0..3) WAVE 0..5 (SAW,
+ * SQR, TRI, SIN, PWM, NOISE; in MODE NOISE 0..2: WHITE, BROWN, VINYL), LEVEL and SHAPE 0..127, COARSE -24..24, FINE
+ * -64..63; MODE 0..2 (BASIC, MORPH, NOISE); SYNC2 (OSC 2 to OSC 1) and RING4 (OSC 4 by OSC 3) 0..1; DETUNE and SPREAD
+ * 0..127. -1 / 0 when the track is not playing a CoralFlower VA sound or the number is not one of these (FINE can be
+ * -1 itself: check the track's engine first). */
+enum { KIT_CF_WAVE, KIT_CF_LEVEL, KIT_CF_COARSE, KIT_CF_FINE, KIT_CF_SHAPE, KIT_CF_KTRK, KIT_CF_OSC_N };
+#define KIT_CF_OSC(k, f) ((k) * KIT_CF_OSC_N + (f))
+enum { KIT_CF_SYNC2 = 24, KIT_CF_RING4 = 25, KIT_CF_DETUNE = 98, KIT_CF_MODE0 = 99, KIT_CF_SPREAD = 104 };
+enum { KIT_CF_BASIC, KIT_CF_MORPH, KIT_CF_NOISE };
+int kit_track_cf_param_of(int track, int param);
+int kit_track_cf_param(int track, int param, int value);
 /* The native two-page controls on the six Felucca engines, in engine units. */
 enum { KIT_NATIVE_INT, KIT_NATIVE_PERCENT, KIT_NATIVE_CUTOFF, KIT_NATIVE_ENUM };
 typedef struct {

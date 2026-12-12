@@ -272,6 +272,32 @@ int kit_track_envelope_stage_ms(int pt, int control, int time_dial)
     return kit_track_envelope_ms(pt, time_dial);
 }
 
+/* API 69 (D-257): the CoralFlower VA's own controls, by patch number (fm1kit.h's KIT_CF_* are the engine's) */
+_Static_assert(KIT_CF_OSC(0, KIT_CF_WAVE) == VA_OSC(0, VO_WAVE) && KIT_CF_OSC(3, KIT_CF_SHAPE) == VA_OSC(3, VO_SHAPE) &&
+               KIT_CF_OSC_N == VO_N && KIT_CF_SYNC2 == VA_SYNC2 && KIT_CF_RING4 == VA_RING4 && KIT_CF_DETUNE == VA_DETUNE &&
+               KIT_CF_MODE0 == VA_OMODE0 && KIT_CF_SPREAD == VA_FSPREAD && KIT_CF_NOISE == VOM_NOISE, "fm1kit.h's CoralFlower numbers are the engine's");
+static int cf_param_ok(int pt, int param)
+{
+    if (!okp(pt) || part[pt].cur != &ENG_CF_VA) return 0;
+    return (param >= 0 && param < VA_SYNC2 && param % VO_N != VO_KTRK) || param == VA_SYNC2 || param == VA_RING4 ||
+           param == VA_DETUNE || (param >= VA_OMODE0 && param < VA_OMODE0 + 4) || param == VA_FSPREAD;
+}
+
+int kit_track_cf_param_of(int pt, int param)
+{
+    return cf_param_ok(pt, param) ? kit_va[pt].patch[param] : -1;
+}
+
+int kit_track_cf_param(int pt, int param, int value)
+{
+    uint32_t k;
+    if (!cf_param_ok(pt, param)) return 0;
+    k = kit__lock();
+    kit_va[pt].patch[param] = cf_va_clamp_value((uint32_t)param, value);
+    kit__unlock(k);
+    return 1;
+}
+
 int kit_track_filter_of(int pt, kit_sound_filter_t *filter)
 {
     const int16_t *p;
