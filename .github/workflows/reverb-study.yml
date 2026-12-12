@@ -2,7 +2,7 @@ name: Reverb listening study
 on:
   push:
     branches: [codex-150-reverb]
-    paths: ['.github/workflows/reverb-study.yml']
+    paths: ['.github/workflows/reverb-study.yml', 'tools/reverb_listen.py']
 permissions:
   contents: read
 jobs:
@@ -13,51 +13,16 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 1e3f61d01a43227d12f10e7d5ed3f394c1ffb872
-          path: comparison
-          persist-credentials: false
-      - name: Render the same dry hit and wet hit through both tanks
+      - name: Make acoustic reference clips from the dry FM-1 host
         run: |
           python3 -m pip install Pillow numpy lz4
-          mkdir -p work/listen
-          render() {
-            python3 tools/build.py companion --host-only
-            mkdir -p "work/$1"
-            build/companion/app-host --ms 6400 --keys '900:e1:+3,1000:G3@100,1100:G3^,2350:e3:+8,2500:G3@100,2600:G3^' --out "work/$1"
-            cp "work/$1/audio.wav" "work/listen/$1.wav"
-          }
-          render A-current
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("fm1kit/src/synth.c")
-          current = path.read_text()
-          previous = (Path("comparison") / path).read_text()
-          def tank(source):
-              return source[source.index("/* ---- the reverb"):source.index("/* ---- sound effects")]
-          path.write_text(current.replace(tank(current), tank(previous)))
-          PY
-          render B-diffused
-          python3 - <<'PY'
-          import wave
-          import numpy as np
-          def read(name):
-              with wave.open("work/listen/" + name + ".wav") as wav:
-                  assert wav.getsampwidth() == 2
-                  samples = np.frombuffer(wav.readframes(wav.getnframes()), "<i2")
-                  return samples.reshape(-1, wav.getnchannels()).astype(float), wav.getframerate()
-          a, rate = read("A-current")
-          b, rate_b = read("B-diffused")
-          assert rate == rate_b and a.shape == b.shape
-          assert np.array_equal(a[:2*rate], b[:2*rate])
-          assert np.max(abs(a[rate:2*rate])) > 0
-          assert np.any(a[3*rate:] != b[3*rate:])
-          for clip in (a, b):
-              print("Peak", np.max(abs(clip)), "tail RMS", np.mean(clip[3*rate:]**2)**0.5)
-          PY
+          python3 tools/build.py companion --host-only
+          mkdir -p work/listen work/snare work/keys
+          build/companion/app-host --ms 4500 --keys '900:e1:+3,1000:G3@100,1100:G3^' --out work/snare
+          build/companion/app-host --ms 5500 --keys '1000:C4@90,1250:E4@90,1500:G4@90,1900:C4^,1900:E4^,1900:G4^' --out work/keys
+          python3 tools/reverb_listen.py
       - uses: actions/upload-artifact@v4
         with:
-          name: reverb-snare-AB
+          name: reverb-room-plate-hall
           path: work/listen/*.wav
           if-no-files-found: error
