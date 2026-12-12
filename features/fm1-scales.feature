@@ -2341,7 +2341,7 @@ Feature: Clean Punch (ST-94)
     When GLO > SYSTEM opens
     Then it shows "Studio" or "Learn" and the version
 
-  @ST-99 @UC-21 @D-271 @auto
+  @ST-99 @UC-21 @D-271 @approved:owner @auto
   Scenario: A sample key keeps its filter, EQ and stereo double
     Given a slice on F4 of MY KIT 2
     When I set a low pass with envelope depth, shape the three EQ bands and widen F4
