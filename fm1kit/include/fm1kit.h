@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 72
+#define FM1KIT_API 73
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -325,7 +325,7 @@ int kit_track_osc(int track, int control, int value);
 int kit_track_osc_levels_of(int track, uint8_t levels[2]);
 int kit_track_osc_levels(int track, const uint8_t levels[2]);
 /* Native envelopes of an editable sound. Controls are 0..127; times use the engine's dial scale. */
-/* API 72 (D-263): KIT_ENV_AMP also on the six Felucca engines (their preset's A D S R, as edited; no FILTER envelope);
+/* API 73 (D-263): KIT_ENV_AMP also on the six Felucca engines (their preset's A D S R, as edited; no FILTER envelope);
  * kit_track_envelope_stage_ms gives their times (1 ms + 4 s x (dial / 127)^2). */
 enum { KIT_ENV_FILTER, KIT_ENV_AMP };
 enum { KIT_ENV_ATTACK, KIT_ENV_DECAY, KIT_ENV_SUSTAIN, KIT_ENV_RELEASE };
@@ -742,6 +742,17 @@ int kit_screen_top(void);
 void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const kit_ima_t *st);
 /* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
  * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */
+/* API 71: per-slice settings, copied at note-on. Frequencies index the tables below.
+ * type 0..3 off/LP/HP/BP, resonance and width/mix in %, env -100..100,
+ * low/mid/high +/-12 dB, delay 5..35 ms, detune 0..15 cents. */
+typedef struct {
+    uint8_t type, cutoff, resonance;
+    int8_t env, low, mid, high;
+    uint8_t freq, width, delay, detune, mix;
+} kit_sample_edit_t;
+#define KIT_SAMPLE_DEFAULT {0,20,0,0,0,0,0,9,0,17,0,50}
+extern const uint16_t kit_cut_hz[31], kit_mid_hz[21];
+void kit_drum_pad_edit(int track, int pad, const kit_sample_edit_t *edit);
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
 /* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
  * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),

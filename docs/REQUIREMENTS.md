@@ -448,6 +448,9 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-679 | If a note is played less than two thirds of a 16th before the loop ends, then the companion app shall record the note on the loop's first step. | D-260, replaces R-288, ST-86, #196 | A | Approved (owner) | A note played just before the loop's end plays on its first step |
 | R-680 | While REC is armed and the song is stopped or counting in, when a note is played at most an 8th before recording starts, the companion app shall record the note on the loop's first step. | D-260, ST-86, #196 | A | Approved (owner) | A note played just before PLAY plays on the first step |
 | R-681 | While REC is armed and the song is stopped, when PLAY is pressed while a key is held, the companion app shall record the key's note on the loop's first step. | D-260, ST-86, #196 | A | Approved (owner) | A key held when PLAY is pressed plays on the first step |
+| R-702 | While EDIT shows a sampled key, the companion app shall offer FILTER after TRIM with type (off, low pass, high pass, band pass), cutoff, resonance and signed amplitude envelope depth. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
+| R-703 | While EDIT shows a sampled key, the companion app shall offer EQ after FILTER with low, mid and high gains of ±12 dB and a mid frequency from 200 Hz to 8 kHz. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
+| R-704 | While EDIT shows a sampled key, the companion app shall offer STEREO before PAD FX with width, delay, detune and mix and keep the three pages with the song, defaulting to bypass for older songs. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
 
 **The sequencer: STEPS (ST-87)** (D-083; approved by the owner on 2026-11-19.)
 
