@@ -28,7 +28,10 @@ The owner (`ekhve`) is short of time and tokens: **communication is short, concr
    `python3 factory/reqlint.py` checks the wording.
 5. **Code.** Apps use only `fm1kit.h`. A change to `fm1kit.h` bumps `FM1KIT_API` and adds a D-nnn row in
    `docs/PLATFORM.md` (both backends implement every function).
-6. **Gates.** `factory/check.sh` (about 1 h locally with the emulator; CI about 45 min). Report its result as it is.
+6. **Prototype checks.** Start with the focused build and checks for the change. Review affected
+   emulator screens early. Run performance checks for real-time changes and longer journeys for
+   stability and release work. See [Prototype checks and final gates](../CLAUDE.md#prototype-checks-and-final-gates).
+   Record the focused results and run the applicable final gates on the candidate.
 7. **Docs in the same PR.** D-nnn row (decision, who decided, why), MANUAL section if a user sees it, README licence
    line for anything copied.
 8. **PR** filling `.github/pull_request_template.md` (What / Acceptance criteria table / Gates / Decisions / Needs

@@ -23,3 +23,11 @@ Closes #
 ## Needs from the owner
 
 <!-- Screens to approve, a test on a real FM-1, a play test, a decision. "Nothing" if nothing. -->
+
+## Retrospective
+
+<!-- Implementer adds a short note at merge. See docs/AGENT_COORDINATION.md#retrospectives.
+- Cycle time and material waits (CI queue/runtime, review, approval, dependencies)
+- Full Factory reruns and the main bottleneck
+- One thing to repeat and one improvement to try
+-->
