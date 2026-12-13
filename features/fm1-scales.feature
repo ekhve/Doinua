@@ -2436,3 +2436,9 @@ Feature: Clean Punch (ST-94)
     When I set a low pass with envelope depth, shape the three EQ bands and widen F4
     Then playing F4 sounds the slice
     And after power off the three EDIT pages show the same settings and F4 still sounds
+
+  @UC-07 @D-272 @auto
+  Scenario: The LFO and MOD pages travel with a saved Analog sound
+    Given Init Analog is selected
+    When the LFO and mod-wheel routes are edited and saved as a USER sound
+    Then the sound shows the saved settings after a power cycle

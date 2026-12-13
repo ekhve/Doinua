@@ -1,0 +1,32 @@
+name: Sound Edit phase 2 focused
+on:
+  push:
+    branches: [codex-141-lfo-mod]
+    paths:
+      - 'apps/companion/**'
+      - 'fm1kit/**'
+      - 'factory/scenarios/companion_analog_lfo_mod_save.json'
+      - '.github/workflows/phase-2-focused.yml'
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - run: python3 -m pip install pillow numpy
+      - name: Requirements and generated traceability
+        run: |
+          python3 factory/trace.py --write
+          git diff -- docs/TRACEABILITY.md
+          python3 factory/reqlint.py
+          python3 factory/trace.py
+      - run: python3 tools/build.py companion --host-only
+      - run: python3 factory/run.py --target host --no-build factory/scenarios/companion_analog_lfo_mod_save.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-2-host-screens
+          path: work/factory/companion_analog_lfo_mod_save/**/*.png

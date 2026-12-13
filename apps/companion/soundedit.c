@@ -38,7 +38,7 @@ static int sed_voice_supported(void)
            (engine >= 0 && engine <= KIT_ENGINE_FMINI && engine != KIT_ENGINE_DRUMS);
 }
 
-static unsigned sed_pages(void)
+static unsigned sed_base_pages(void)
 {
     switch (kit_track_engine(track)) {
     case KIT_ENGINE_FMINI: return (1u << SED_OSC) | (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE) |
@@ -57,6 +57,19 @@ static unsigned sed_pages(void)
             return (1u << SED_NATIVE1) | (1u << SED_NATIVE2) | (1u << SED_AENV) | (1u << SED_VOICE);   /* D-263: A.ENV */
         return sed_voice_supported() ? 1u << SED_VOICE : 0;
     }
+}
+
+static int sed_mod_supported(int engine)
+{
+    return engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO || engine == KIT_ENGINE_OBERVAVE ||
+           engine == KIT_ENGINE_CF_VA || engine == KIT_ENGINE_BS2 || kit_native_page(engine, 0);
+}
+
+static unsigned sed_pages(void)
+{
+    unsigned pages = sed_base_pages();
+    if (sed_mod_supported(kit_track_engine(track))) pages |= (1u << SED_LFO) | (1u << SED_MOD);
+    return pages;
 }
 
 static int sed_step(unsigned pages, int page, int delta)
@@ -87,14 +100,15 @@ static int sed_mod_shown(void) { return sed_page == SED_MOD; }
 static void sound_mod_apply(int t, int value)
 {
     kit_sound_mod_t mod = {0};
-    int vib = value;
-    if (mode == MODE_PRODUCER && kit_track_engine(t) == KIT_ENGINE_FMINI) {
+    int vib = value, engine = kit_track_engine(t);
+    if (mode == MODE_PRODUCER && sed_mod_supported(engine)) {
         int i, amount[SED_NMOD] = {0};
         for (i = 0; i < 2; i++)
             amount[sed_mod[t].target[i]] += sed_mod[t].amount[i] * value / 127;
         vib = amount[SED_VIBRATO];
         mod = (kit_sound_mod_t){amount[SED_CUTOFF] * 3 / 5, amount[SED_RESO] * 3 / 5,
-                                amount[SED_RATE] / 2, amount[SED_DRIVE], amount[SED_DELAY], amount[SED_REVERB]};
+                                amount[SED_RATE] / 2, amount[SED_DRIVE], amount[SED_DELAY], amount[SED_REVERB], 0};
+        if (engine != KIT_ENGINE_FMINI) { mod.vibrato = vib; vib = 0; }
     }
     kit_track_mod_shape(t, &mod);
     kit_track_mod(t, vib);
@@ -109,6 +123,7 @@ static void sound_mod_reset(int t)
     sed_env_edits[t] = 0;
     sed_osc_edits[t] = 0;
     sed_mod[t] = sed_mod_default;
+    if (kit_track_engine(t) != KIT_ENGINE_FMINI) sed_mod[t].amount[0] = 0;
     sound_mod_apply(t, fx_mod[t]);
 }
 
@@ -513,7 +528,7 @@ static void sed_adjust_lfo(int knob, int delta)
 static void sed_adjust_mod(int knob, int delta)
 {
     int i = knob / 2, value;
-    if (kit_track_engine(track) != KIT_ENGINE_FMINI) return;
+    if (!sed_mod_supported(kit_track_engine(track))) return;
     if (knob & 1) {
         value = sed_mod[track].amount[i];
         clampi(&value, delta * 4, -127, 127);
@@ -1285,7 +1300,7 @@ static void sound_edit_draw(void)
     }
     if (sed_page == SED_MOD) {
         const sed_mod_t *mod = &sed_mod[track];
-        supported = kit_track_engine(track) == KIT_ENGINE_FMINI;
+        supported = sed_mod_supported(kit_track_engine(track));
         if (supported) {
             for (i = 0; i < 2; i++) {
                 values[i * 2] = fx_percent(mod->target[i], SED_NMOD - 1);
