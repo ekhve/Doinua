@@ -131,6 +131,165 @@ static uint32_t q12_div(uint32_t a, uint32_t b)  /* a / b in Q12, saturating */
     if (b >= 4096u) return a / (b >> 12);
     return 0xFFFFFFFFu;
 }
+
+/* Sample Edit LOOP candidate analysis. Call from the main loop, where it
+ * can reuse the pitch detector's scratch. No PCM copy or flash writes. */
+enum { LP_FRAMES = 6, LP_POINTS = 96, LP_STRIDE = 6, LP_MID = 44, LP_TRACK = 264 };
+
+static int loop_next(const uint8_t *data, int at, kit_ima_t *state)
+{
+    return kit__ima_decode(state, (data[at >> 1] >> ((at & 1) * 4)) & 15);
+}
+
+static unsigned loop_power(const uint8_t *data, int at, kit_ima_t *state)
+{
+    unsigned power = 0;
+    for (int i = 0; i < LP_TRACK; ++i) {
+        int sample = loop_next(data, at + i, state) / 64;
+        power += (unsigned)(sample * sample);
+    }
+    return power;
+}
+
+static int loop_tonal(const int16_t *window)
+{
+    for (int lag = 7; lag <= 60; ++lag) {
+        unsigned error = 0, power = 0;
+        for (int i = 0; i < LP_POINTS - lag; ++i) {
+            int a = window[i], b = window[i + lag], delta = a - b;
+            error += (unsigned)(delta * delta);
+            power += (unsigned)(a * a + b * b);
+        }
+        if (power > 100 && error < power / 4) return 1;
+    }
+    return 0;
+}
+
+static int loop_read_windows(const uint8_t *data, int from, kit_ima_t state,
+                             const int *anchors, int16_t *windows)
+{
+    int cursor = from, tonal = 0;
+    for (int j = 0; j < LP_FRAMES; ++j) {
+        /* These windows are short. Preserve the running ADPCM state when
+         * windows overlap and continue from each successive window start. */
+        int start = anchors[j] - LP_MID * LP_STRIDE;
+        for (; cursor < start; ++cursor) loop_next(data, cursor, &state);
+        kit_ima_t window_state = state;
+        int16_t *window = windows + j * LP_POINTS;
+        for (int i = 0; i < LP_POINTS * LP_STRIDE; ++i) {
+            int x = loop_next(data, start + i, &window_state);
+            if (i % LP_STRIDE == 0) window[i / LP_STRIDE] = (int16_t)(x / 64);
+        }
+        tonal += loop_tonal(window);
+    }
+    return tonal;
+}
+
+static unsigned loop_level(const int16_t *window, int at)
+{
+    unsigned power = 0;
+    for (int i = at - 8; i < at + 8; ++i) power += (unsigned)(window[i] * window[i]);
+    return power;
+}
+
+static unsigned loop_slope(const int16_t *window, int at, unsigned power)
+{
+    int slope = window[at + 1] - window[at - 1];
+    return 64u * (unsigned)(slope * slope) / (power + 1);
+}
+
+int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit__loop_t *loop)
+{
+    const uint8_t *data = kit_smp_data(slot);
+    int start = -1, last = -1, active_start = 0, active_end = 0;
+    unsigned peak = 0;
+    kit_ima_t state;
+    if (!loop) return 0;
+    *loop = (kit__loop_t){0};
+    if (!data || !initial || initial->idx > 88 || from < 0 || from >= to ||
+        to > kit_smp_bytes(slot) * 2 || to - from < KIT_SMP_RATE / 5) return 0;
+
+    state = *initial;
+    for (int at = from; at <= to - LP_TRACK; at += LP_TRACK) {
+        unsigned power = loop_power(data, at, &state);
+        if (power > peak) peak = power;
+    }
+    if (peak < 64u) return 0;
+
+    state = *initial;
+    for (int at = from; at <= to - LP_TRACK; at += LP_TRACK) {
+        unsigned power = loop_power(data, at, &state);
+        if (power < 64u || power <= peak / 400u) continue;
+        if (start < 0 || at - last > LP_TRACK * 3) start = at;
+        last = at + LP_TRACK;
+        if (last - start > active_end - active_start) {
+            active_start = start;
+            active_end = last;
+        }
+    }
+
+    int length = active_end - active_start;
+    if (length < KIT_SMP_RATE / 5) return 0;
+    int head[LP_FRAMES], tail[LP_FRAMES];
+    for (int i = 0; i < LP_FRAMES; ++i) {
+        head[i] = active_start + length * (25 + i * 5) / 100;
+        tail[i] = active_start + length * (65 + i * 4) / 100;
+    }
+    int16_t *front = yin_buf, *back = yin_buf + LP_FRAMES * LP_POINTS;
+    _Static_assert(2 * LP_FRAMES * LP_POINTS <= YN + YT, "loop finder scratch");
+    if (loop_read_windows(data, from, *initial, head, front) < 2 ||
+        loop_read_windows(data, from, *initial, tail, back) < 2) return 0;
+
+    unsigned early = loop_level(front, LP_MID);
+    unsigned late = loop_level(back + (LP_FRAMES - 1) * LP_POINTS, LP_MID);
+    unsigned best = 140;
+    for (int i = 0; i < LP_FRAMES; ++i) {
+        const int16_t *a = front + i * LP_POINTS;
+        for (int j = 0; j < LP_FRAMES; ++j) {
+            const int16_t *b = back + j * LP_POINTS;
+            for (int x = LP_MID - 6; x <= LP_MID + 6; ++x) {
+                unsigned power_a = loop_level(a, x);
+                unsigned slope_a = loop_slope(a, x, power_a);
+                int first = head[i] + (x - LP_MID) * LP_STRIDE;
+                for (int y = LP_MID - 6; y <= LP_MID + 6; ++y) {
+                    int end = tail[j] + (y - LP_MID) * LP_STRIDE;
+                    if (end - first < KIT_SMP_RATE / 11) continue;
+                    unsigned power_b = loop_level(b, y);
+                    unsigned loud = power_a > power_b ? power_a : power_b;
+                    unsigned quiet = power_a < power_b ? power_a : power_b;
+                    if (quiet < 32 || quiet * 8u < loud) continue;
+                    unsigned level = 100u * (loud - quiet) / loud;
+                    unsigned span = 15u * (unsigned)(length - (end - first)) / (unsigned)length;
+                    unsigned turn = slope_a + loop_slope(b, y, power_b);
+
+                    if (turn < 30) {
+                        unsigned score = turn * 2 + level + span + (late < early / 2 ? 0u : 22u);
+                        if (score < best) {
+                            best = score;
+                            *loop = (kit__loop_t){ first, end + 1, 0, KIT__LOOP_PING_PONG };
+                        }
+                    }
+                    for (int fade = 28; fade <= 42; fade += 14) {
+                        unsigned error = 0, power = 0;
+                        for (int k = 0; k < fade; ++k) {
+                            int u = a[x + k], v = b[y - fade + k], delta = u - v;
+                            error += (unsigned)(delta * delta);
+                            power += (unsigned)(u * u + v * v);
+                        }
+                        if (error >= power / 3u) continue;
+                        unsigned score = (q12_div(error, power) >> 5) + level + span + (late < early / 2 ? 16u : 0u);
+                        if (score < best) {
+                            best = score;
+                            *loop = (kit__loop_t){ first, end, fade * LP_STRIDE, KIT__LOOP_FORWARD };
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return loop->mode != 0;
+}
+
 static int32_t log2_q16(uint32_t x)              /* log2(x), Q16, x > 0 */
 {
     int32_t r = 0;
