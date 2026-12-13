@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 70
+#define FM1KIT_API 72
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -325,6 +325,8 @@ int kit_track_osc(int track, int control, int value);
 int kit_track_osc_levels_of(int track, uint8_t levels[2]);
 int kit_track_osc_levels(int track, const uint8_t levels[2]);
 /* Native envelopes of an editable sound. Controls are 0..127; times use the engine's dial scale. */
+/* API 72 (D-263): KIT_ENV_AMP also on the six Felucca engines (their preset's A D S R, as edited; no FILTER envelope);
+ * kit_track_envelope_stage_ms gives their times (1 ms + 4 s x (dial / 127)^2). */
 enum { KIT_ENV_FILTER, KIT_ENV_AMP };
 enum { KIT_ENV_ATTACK, KIT_ENV_DECAY, KIT_ENV_SUSTAIN, KIT_ENV_RELEASE };
 int kit_track_envelope_of(int track, int kind, uint8_t values[4]);

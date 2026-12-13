@@ -255,6 +255,11 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         if (!view->native) return 0;
         for (int i = 0; i < 8; ++i)
             if (!kit_native_value_valid(engine, i, (int)view->native[i] - 24)) return 0;
+        if (p != end) {                         /* D-263: an edited A.ENV (records before end here) */
+            view->env_len = 1 + preset_mask_bytes(*p);
+            view->env = preset_patch_take(&p, end, view->env_len);
+            if (!view->env || !(*view->env) || !preset_env_validate(engine, view->env, view->env_len)) return 0;
+        }
     }
     if (engine == KIT_ENGINE_JUNO && p != end) {
         view->juno_glide = preset_patch_take(&p, end, 2);
@@ -333,6 +338,11 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
             kit_native_control_t control;
             if (!kit_track_native_of(t, i, &control)) return 0;
             *p++ = control.value + 24;
+        }
+        if (sed_env_edits[t]) {                 /* D-263: the A.ENV, when edited */
+            n = preset_env_capture(t, sed_env_edits[t], p);
+            if (!n) return 0;
+            p += n;
         }
     }
     if (engine == KIT_ENGINE_JUNO) {
