@@ -150,7 +150,7 @@ static const sb_entry_t SB_ALL[SB_NALL] = {
     { 10, 5, "Init Juno", "Init Juno" },
     { 10, 9, "Init Basic", "Init Basic" },
     { 10, 8, "Init VA", "Init VA" },
-    { 10, 6, "Init Bass Something 2", "Init Bass Something 2" },
+    { 10, 6, "Init BS2", "Init BS2" },
     { 10, 7, "Init OberVave", "Init OberVave" },
     { 10, 0, "Init Analog", "Init Analog" },
     { 10, 10, "Init Phase", "Init Phase" },

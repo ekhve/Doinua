@@ -32,7 +32,7 @@ static const patch_t bs2_init = {
 int kit__bs2_npresets(void) { return BS2_N + 1; }
 const char *kit__bs2_preset_name(int p)
 {
-    if (p == KIT__INIT_PRESET) return "Init Bass Something 2";
+    if (p == KIT__INIT_PRESET) return "Init BS2";
     if (p == BS2_N) return "Clean Punch";
     return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
 }
