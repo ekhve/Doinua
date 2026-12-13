@@ -102,7 +102,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 14px var
         <button type="button" data-e="juno">Juno-106</button>
         <button type="button" data-e="obv">OberVave</button>
         <button type="button" data-e="cf">CoralFlower VA</button>
-        <button type="button" data-e="bs2">Bass Something 2</button>
+        <button type="button" data-e="bs2">Init BS2</button>
         <button type="button" data-e="nana">Analog</button>
         <button type="button" data-e="npha">Phase</button>
         <button type="button" data-e="nlof">Lo-fi</button>
@@ -136,6 +136,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 14px var
 const WAVES = ["SAW", "SQR", "TRI", "SIN"], WT = ["sawtooth", "square", "triangle", "sine"];
 const MODES = ["POLY", "MONO", "MONO LEGATO"], SLIDES = ["ALWAYS", "LEGATO"], LTGT = ["PITCH", "CUTOFF", "VOLUME", "PAN"];
 const JHPF = ["BASS +", "FLAT", "LOW CUT", "MORE CUT"], JMODES = ["MONO", "POLY I", "POLY II"];
+const editLfoTargets = () => eng === "lab" ? LTGT : LTGT.slice(0, 3);
 const MTGT = ["VIBRATO", "CUTOFF", "RESO", "LFO RATE", "DRIVE", "DELAY", "REVERB"];
 // OberVave (#141 phase 1): its knobs are 0..127 on the FM-1; here 0..1, shown as the FM-1 shows them
 const OWAVES = ["OFF", "SAW", "PULSE", "SAW+PLS"], OMODES = ["POLY", "DUAL", "UNISON", "MONO"];
@@ -159,7 +160,7 @@ const P = {
   aa: { n: "ATTACK", f: (v) => fmtT(t5(v)) }, ad: { n: "DECAY", f: (v) => fmtT(t5(v)) }, as: { n: "SUSTAIN", f: pct }, ar: { n: "RELEASE", f: (v) => fmtT(t5(v)) },
   mode: { n: "MODE", f: (v) => pick(MODES, v) }, glide: { n: "GLIDE", f: (v) => v < 0.02 ? "OFF" : fmtT(glideS(v)) }, slide: { n: "SLIDE", f: (v) => pick(SLIDES, v) },
   brange: { n: "BEND RANGE", f: (v) => (1 + Math.round(v * 11)) + " st" },
-  lrate: { n: "RATE", f: (v) => (0.1 * Math.pow(200, v)).toFixed(1) + " Hz" }, ldep: { n: "DEPTH", f: pct }, ltgt: { n: "TARGET", f: (v) => pick(LTGT, v) }, lwave: { n: "WAVE", f: (v) => pick(WAVES, v) },
+  lrate: { n: "RATE", f: (v) => (0.1 * Math.pow(200, v)).toFixed(1) + " Hz" }, ldep: { n: "DEPTH", f: pct }, ltgt: { n: "TARGET", f: (v) => pick(editLfoTargets(), v) }, lwave: { n: "WAVE", f: (v) => pick(WAVES, v) },
   m1t: { n: "MOD > 1", f: (v) => pick(MTGT, v) }, m1a: { n: "AMOUNT 1", f: bip }, m2t: { n: "MOD > 2", f: (v) => pick(MTGT, v) }, m2a: { n: "AMOUNT 2", f: bip },
   bend: { n: "BEND", f: (v) => { const x = Math.round((v - 0.5) * 2 * (1 + Math.round(S.brange * 11)) * 10) / 10; return (x > 0 ? "+" : "") + x + " st"; } },
   mod: { n: "MOD", f: pct }, x: { get n() { return PAIRS[pair].x; }, f: pct }, y: { get n() { return PAIRS[pair].y; }, f: pct },
@@ -191,12 +192,14 @@ const LAB_EDIT = [
   { id: "MOD", k: ["m1t", "m1a", "m2t", "m2a"], col: "#ff9ecb" },
 ];
 // Juno-106 (#141, phase 1): its own controls, four a page as the FM-1's knobs; its LFO and MOD come in phase 2 (#152)
+const MODULATION_EDIT = LAB_EDIT.slice(-2);
 const JUNO_EDIT = [
   { id: "DCO", k: ["jrange", "jwave", "jpwm", "jpwmby"], col: "#6fb7ff" },
   { id: "SUB", k: ["jsub", "jnoise", "jhpf", "jchorus"], col: "#9ad0ff" },
   { id: "FILTER", k: ["cut", "res", "famt", "kbd"], col: "#ffb347" },
   { id: "ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
   { id: "VOICE", k: ["jmode", "glide", "jbend", "jbvcf"], col: "#c79bff" },
+  ...MODULATION_EDIT,
 ];
 // OberVave (#141, phase 1): its two oscillators and noise, SYNC and cross-mod, its filter and two envelopes, VOICE as the
 // FM-1 has it (MODE, GLIDE, UNISON, DETUNE), and ANALOG (how far BEND goes, VINTAGE drift, unison SPREAD, filter DRIVE)
@@ -209,6 +212,7 @@ const OBV_EDIT = [
   { id: "A.ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
   { id: "VOICE", k: ["omode", "glide", "ouni", "odet"], col: "#c79bff" },
   { id: "ANALOG", k: ["obend", "ovint", "ospread", "odrive"], col: "#ff9ecb" },
+  ...MODULATION_EDIT,
 ];
 let eng = "lab", EDIT = LAB_EDIT;
 const FX = [
@@ -281,6 +285,7 @@ const CF_EDIT = [
   { id: "F.ENV", k: ["fa", "fd", "fs", "fr"], col: "#ffd166" },
   { id: "A.ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
   { id: "VOICE", k: ["mode", "glide", "slide", "brange"], col: "#c79bff" },
+  ...MODULATION_EDIT,
 ];
 Object.assign(BASE, { cw1: cwV(0), cw2: cwV(0), cw3: cwV(0), cw4: cwV(0), csh1: 0, csh2: 0, csh3: 0, csh4: 0, cl1: q(100), cl2: 0, cl3: 0, cl4: 0,
   cp1: .5, cp2: .5, cp3: .5, cp4: .5, cf1: 0, cf2: 0, cf3: 0, cf4: 0, csync: 0, cring: 0, cdet: 0, cspread: 0 });
@@ -321,6 +326,7 @@ const BS2_EDIT = [
   { id: "F.ENV", k: ["fa", "fd", "fs", "fr"], col: "#ffd166" },
   { id: "A.ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
   { id: "VOICE", k: ["bmode", "glide", "slide", "brange"], col: "#c79bff" },
+  ...MODULATION_EDIT,
 ];
 const bwV = (w) => (BW.indexOf(w) + 0.5) / 5, brV = (r) => (BR.indexOf(r) + 0.5) / 4;
 Object.assign(BASE, { bw1: bwV("SAW"), br1: brV("8'"), bt1: .5, bf1: .5, bw2: bwV("SAW"), br2: brV("8'"), bt2: .5, bf2: .5,
@@ -410,6 +416,7 @@ for (const k of Object.keys(NAT)) NAT_EDIT[k] = [
   { id: NAT[k].pages[1][0], k: ["e4", "e5", "e6", "e7"], col: NAT[k].pages[1][1], nat: 1 },
   { id: "A.ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
   { id: "VOICE", k: ["mode", "glide", "slide", "brange"], col: "#c79bff" },
+  ...MODULATION_EDIT,
 ];
 for (const k of Object.keys(NAT)) NAT[k].presets = NAT[k].pre.map(([name, e, env, fenv, mono]) => {
   const s = { aa: q(env[0]), ad: q(env[1]), as: q(env[2]), ar: q(env[3]), famt: (fenv + 64) / 127, mode: mono ? 0.5 : 0.1, rsend: 0.1, cut: 1, res: 0, kbd: 0 };
@@ -685,7 +692,7 @@ function applyGlobal() {
   if (!ac) return;
   const t = ac.currentTime, e = eff(), ramp = (prm, v, tc) => prm.setTargetAtTime(v, t, tc || 0.02);
   lfo.type = WT[Math.min(3, Math.floor(e.lwave * 4))]; ramp(lfo.frequency, 0.1 * Math.pow(200, e.lrate));
-  const tg = pick(LTGT, e.ltgt), dep = e.ldep;
+  const tg = pick(editLfoTargets(), e.ltgt), dep = e.ldep;
   ramp(toPitch.gain, (tg === "PITCH" ? dep * 80 : 0) + e.vib * 60); ramp(toCut.gain, tg === "CUTOFF" ? dep * 3600 : 0);
   ramp(toVol.gain, tg === "VOLUME" ? dep * 0.5 : 0); ramp(toPan.gain, tg === "PAN" ? dep : 0);
   const bendAmt = (S.bend - 0.5) * 2 + bendW;
@@ -1557,7 +1564,7 @@ function turn(i, d) {
   }
   if (!p) return;
   const k = p.k[i];
-  if (stepped(k)) { const n = { w1: 4, w2: 4, mode: 3, slide: 2, ltgt: 4, lwave: 4, m1t: MTGT.length, m2t: MTGT.length, jrange: 3, jwave: 3, jpwmby: 2, jhpf: 4, jchorus: 4, jmode: 3 }[k] || natSteps(k), cur = Math.min(n - 1, Math.floor(S[k] * n)); S[k] = (Math.max(0, Math.min(n - 1, cur + Math.sign(d))) + 0.5) / n; }
+  if (stepped(k)) { const n = { w1: 4, w2: 4, mode: 3, slide: 2, ltgt: editLfoTargets().length, lwave: 4, m1t: MTGT.length, m2t: MTGT.length, jrange: 3, jwave: 3, jpwmby: 2, jhpf: 4, jchorus: 4, jmode: 3 }[k] || natSteps(k), cur = Math.min(n - 1, Math.floor(S[k] * n)); S[k] = (Math.max(0, Math.min(n - 1, cur + Math.sign(d))) + 0.5) / n; }
   else S[k] = clamp(S[k] + d);
   if (k === "bend") bendIdle = performance.now();
   if (PAIRS[pair].n === "FILTER") { if (k === "x") S.cut = S.x; if (k === "y") S.res = S.y; if (k === "cut") S.x = S.cut; if (k === "res") S.y = S.res; }
@@ -1578,22 +1585,22 @@ document.getElementById("b-edit").onclick = () => go("edit", view && view.g === 
 document.getElementById("b-fx").onclick = () => go("fx", view && view.g === "fx" ? (view.i + 1) % FX.length : 0);
 const pageAt = (id) => EDIT.findIndex((q) => q.id === id);
 document.getElementById("b-env").onclick = () => { if (eng === "juno") return go("edit", pageAt("ENV")); const f = pageAt("F.ENV"); if (f < 0) return go("edit", pageAt("A.ENV")); go("edit", view && view.g === "edit" && view.i === f ? f + 1 : f); };
-document.getElementById("b-lfo").onclick = () => { const i = pageAt("LFO"); if (i >= 0) go("edit", i); };   // the Juno's LFO page: phase 2
+document.getElementById("b-lfo").onclick = () => { const i = pageAt("LFO"); if (i >= 0) go("edit", i); };  
 document.getElementById("b-home").onclick = () => { view = null; draw(); saveView(); };
 const setPreset = (d) => { pi = (pi + d + presets().length) % presets().length; loadPreset(); lastSize = -1; applyGlobal(); draw(); };
 document.getElementById("b-prev").onclick = () => setPreset(-1); document.getElementById("b-next").onclick = () => setPreset(1);
 function pagelist() { document.getElementById("pagelist").innerHTML = EDIT.map((p) => "<span>" + p.id + "</span>").join("") + FX.map((p) => '<span class="fx">' + p.id + "</span>").join(""); }
 const ENGNOTE = { lab: "The lab's own synth: every page the Sound Edit has, the same for every engine.",
-  juno: "The Juno-106 as the FM-1 plays it (28 sounds): its DCO (RANGE, WAVE, PWM and what moves it), SUB (sub, noise, the HPF, the chorus), FILTER, one ENV for the filter and the volume, VOICE (MONO, POLY I, POLY II, glide, how far BEND moves the pitch and the filter). Its LFO and MOD pages come next (phase 2).",
-  bs2: "Bass Something 2 as the FM-1 plays it, one note at a time: OSC MIX (the levels of OSC 1, OSC 2, SUB, NOISE), OSC 1 and OSC 2 (WAVE, RANGE, TUNE, FINE), FILTER, F.ENV, A.ENV, VOICE (MODE MONO or LEGATO, GLIDE, SLIDE ALWAYS or LEGATO, BEND RANGE: new). Its LFOs and MOD come in phase 2.",
-  cf: "CoralFlower VA as the FM-1 plays it: OSC 1..4 (WAVE: SAW, SQR, TRI, SIN, PWM, MORPH, NOISE, BROWN, VINYL; SHAPE, named for what it does on that wave; LEVEL; PITCH), MIX (OSC 2 synced to OSC 1, OSC 4 rung by OSC 3, DETUNE, the filter's stereo SPREAD), FILTER, F.ENV, A.ENV, VOICE. FINE, the filter TYPE and the LFOs and mod matrix stay as the sound has them; LFO and MOD come in phase 2.",
-  nana: "Felucca's Analog: OSC (WAVE: SAW, SQR, TRI, SIN, PWM, SYNC, SUB; DETUNE, or SYNC's pitch; MIX, or the SUB's level; NOISE), FILTER (CUTOFF, RESO, DRIVE, KEY TRK), A.ENV, VOICE.",
-  npha: "Felucca's Phase (phase distortion): PHASE (WAVE, then WAVE 2 every other cycle; SHAPE: how far the phase bends; ENV AMT: the envelope bends it further), LINE (DETUNE brings in a second line, LINE adds or rings it, SUB, FOLD), A.ENV, VOICE.",
-  nlof: "Felucca's Lo-fi chip voice: CHIP (the chip: 4, 8 or 1 bit, or STEP; WAVE; DUTY, or the wave RAM's TABLE; CRUSH, or STEP's DECAY), MOTION (SWEEP down from the note, VIBRATO, ARP, TONE), A.ENV, VOICE.",
-  ntri: "Felucca's Trio, three oscillators as an 8-bit computer's chip: OSC (WAVE: the set of three, with RING and SYNC; OSC 2 and OSC 3 in semitones; DETUNE), TONE (the filter's MODE, CUTOFF, RESO; PW), A.ENV, VOICE.",
-  nwhl: "Felucca's Organ (tonewheels): BARS (a registration of the nine drawbars, then SUB, BODY, TOP move theirs), TONE (PERC, CLICK, DRIVE, ROTOR), A.ENV, VOICE.",
-  nnoi: "Felucca's Noise: SOURCE (MODE: analog, dust, a shift register, a metallic loop; COLOR; the filter's FREQ and RESO), MOVE (KEY TRK, DENSITY or the register's LENGTH, DRIFT, CRUSH or its CLOCK), A.ENV, VOICE.",
-  obv: "OberVave as the FM-1 plays it: OSC 1 (wave SAW, PULSE or both, PW, level, noise), OSC 2 (the same, and SEMI), SYNC (hard sync, cross-mod, the filter envelope on OSC 2's pitch, FINE), FILTER, F.ENV, A.ENV, VOICE (POLY, DUAL, UNISON, MONO, glide, unison voices and detune), ANALOG (how far BEND goes, VINTAGE drift, unison SPREAD, the filter's DRIVE). Its LFO and MOD come in phase 2." };
+  juno: "The Juno-106 as the FM-1 plays it (28 sounds): its DCO (RANGE, WAVE, PWM and what moves it), SUB (sub, noise, the HPF, the chorus), FILTER, one ENV for the filter and the volume, VOICE (MONO, POLY I, POLY II, glide, how far BEND moves the pitch and the filter). LFO and MOD follow VOICE.",
+  bs2: "Bass Something 2 as the FM-1 plays it, one note at a time: OSC MIX (the levels of OSC 1, OSC 2, SUB, NOISE), OSC 1 and OSC 2 (WAVE, RANGE, TUNE, FINE), FILTER, F.ENV, A.ENV, VOICE (MODE MONO or LEGATO, GLIDE, SLIDE ALWAYS or LEGATO, BEND RANGE: new). LFO and MOD follow VOICE.",
+  cf: "CoralFlower VA as the FM-1 plays it: OSC 1..4 (WAVE: SAW, SQR, TRI, SIN, PWM, MORPH, NOISE, BROWN, VINYL; SHAPE, named for what it does on that wave; LEVEL; PITCH), MIX (OSC 2 synced to OSC 1, OSC 4 rung by OSC 3, DETUNE, the filter's stereo SPREAD), FILTER, F.ENV, A.ENV, VOICE. LFO and MOD follow VOICE. FINE and filter TYPE stay as the sound has them.",
+  nana: "Felucca's Analog: OSC (WAVE: SAW, SQR, TRI, SIN, PWM, SYNC, SUB; DETUNE, or SYNC's pitch; MIX, or the SUB's level; NOISE), FILTER (CUTOFF, RESO, DRIVE, KEY TRK), A.ENV, VOICE, LFO and MOD.",
+  npha: "Felucca's Phase (phase distortion): PHASE (WAVE, then WAVE 2 every other cycle; SHAPE: how far the phase bends; ENV AMT: the envelope bends it further), LINE (DETUNE brings in a second line, LINE adds or rings it, SUB, FOLD), A.ENV, VOICE, LFO and MOD.",
+  nlof: "Felucca's Lo-fi chip voice: CHIP (the chip: 4, 8 or 1 bit, or STEP; WAVE; DUTY, or the wave RAM's TABLE; CRUSH, or STEP's DECAY), MOTION (SWEEP down from the note, VIBRATO, ARP, TONE), A.ENV, VOICE, LFO and MOD.",
+  ntri: "Felucca's Trio, three oscillators as an 8-bit computer's chip: OSC (WAVE: the set of three, with RING and SYNC; OSC 2 and OSC 3 in semitones; DETUNE), TONE (the filter's MODE, CUTOFF, RESO; PW), A.ENV, VOICE, LFO and MOD.",
+  nwhl: "Felucca's Organ (tonewheels): BARS (a registration of the nine drawbars, then SUB, BODY, TOP move theirs), TONE (PERC, CLICK, DRIVE, ROTOR), A.ENV, VOICE, LFO and MOD.",
+  nnoi: "Felucca's Noise: SOURCE (MODE: analog, dust, a shift register, a metallic loop; COLOR; the filter's FREQ and RESO), MOVE (KEY TRK, DENSITY or the register's LENGTH, DRIFT, CRUSH or its CLOCK), A.ENV, VOICE, LFO and MOD.",
+  obv: "OberVave as the FM-1 plays it: OSC 1 (wave SAW, PULSE or both, PW, level, noise), OSC 2 (the same, and SEMI), SYNC (hard sync, cross-mod, the filter envelope on OSC 2's pitch, FINE), FILTER, F.ENV, A.ENV, VOICE (POLY, DUAL, UNISON, MONO, glide, unison voices and detune), ANALOG (how far BEND goes, VINTAGE drift, unison SPREAD, the filter's DRIVE). LFO and MOD follow ANALOG." };
 function setEngine(e2, keepPreset) {
   Object.keys(keyNotes).forEach((n) => keyOff(+n));
   eng = e2; EDIT = eng === "juno" ? JUNO_EDIT : eng === "obv" ? OBV_EDIT : eng === "cf" ? CF_EDIT : eng === "bs2" ? BS2_EDIT : NAT_EDIT[eng] || LAB_EDIT; if (!keepPreset) pi = 0;
