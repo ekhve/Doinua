@@ -94,6 +94,7 @@ typedef struct {                    /* a part's sound: its engine, preset and en
     int32_t sus_level;
     int32_t last_amp[NVOICE];
     uint8_t fmini_amp[4];
+    uint8_t native_amp[4];          /* API 72 (D-263): the Felucca engines' A D S R as edited (the preset's at select) */
     kit_sound_lfo_t fmini_lfo;
 } part_t;
 static part_t part[NPART];
@@ -208,6 +209,22 @@ int kit_track_lfo_centihz(int pt, int dial)
     return okp(pt) && fmx[pt] ? FM_LFO_CHZ[clamp(dial, 0, 127)] : 0;
 }
 
+/* the block-rate envelope's steps from the part's A D S R (0..127 each) */
+static void native_amp_apply(part_t *P)
+{
+    P->atk_step = KIT_ENV_STEP[P->native_amp[0] & 127u];
+    P->dec_mul = KIT_ENV_MUL[P->native_amp[1] & 127u];
+    P->sus_level = (int32_t)((P->native_amp[2] & 127u) * (uint32_t)(ENV_ONE / 127));
+    P->rel_mul = KIT_ENV_MUL[P->native_amp[3] & 127u];
+}
+
+/* a Felucca engine's track (its native pages): not FMini, not the CoralFlower VA, nor the engines with their own code */
+static int native_amp_on(int pt)
+{
+    return okp(pt) && part[pt].cur && !fmx[pt] && part[pt].cur != &ENG_CF_VA && !kit__juno_on(pt) && !kit__bs2_on(pt) &&
+           !kit__obv_on(pt);
+}
+
 int kit_track_envelope_of(int pt, int kind, uint8_t values[4])
 {
     if (kind != KIT_ENV_FILTER && kind != KIT_ENV_AMP) return 0;
@@ -219,6 +236,7 @@ int kit_track_envelope_of(int pt, int kind, uint8_t values[4])
         values[0] = env[VE_ATK]; values[1] = env[VE_DEC]; values[2] = env[VE_SUS]; values[3] = env[VE_REL];
         return 1;
     }
+    if (kind == KIT_ENV_AMP && values && native_amp_on(pt)) { memcpy(values, part[pt].native_amp, 4); return 1; }
     if (!okp(pt) || !fmx[pt] || !values) return 0;
     if (kind == KIT_ENV_FILTER) {
         const int16_t *p = trk[pt].p;
@@ -240,6 +258,13 @@ int kit_track_envelope(int pt, int kind, int control, int value)
         static const uint8_t va_controls[] = { VE_ATK, VE_DEC, VE_SUS, VE_REL };
         lock = kit__lock();
         kit_va[pt].patch[VA_ENV(kind == KIT_ENV_FILTER, va_controls[control])] = clamp(value, 0, 127);
+        kit__unlock(lock);
+        return 1;
+    }
+    if (kind == KIT_ENV_AMP && native_amp_on(pt)) {
+        lock = kit__lock();
+        part[pt].native_amp[control] = clamp(value, 0, 127);
+        native_amp_apply(&part[pt]);
         kit__unlock(lock);
         return 1;
     }
@@ -268,6 +293,10 @@ int kit_track_envelope_stage_ms(int pt, int control, int time_dial)
         uint32_t step = cf_va_env_lin[clamp(time_dial, 0, 127)];
         uint32_t ticks = ((1u << 24) + step - 1) / step;
         return (int)((ticks * CTL * 1000u + KIT_FS / 2) / KIT_FS);
+    }
+    if (native_amp_on(pt)) {                     /* tools/gen_tables.py env_time: 1 ms + 4 s x (dial / 127)^2 */
+        uint32_t d = (uint32_t)clamp(time_dial, 0, 127);
+        return (int)(1u + (4000u * d * d + 16129u / 2) / 16129u);
     }
     return kit_track_envelope_ms(pt, time_dial);
 }
@@ -647,10 +676,8 @@ void kit__eng_select(int pt, int i, int p)          /* i < 0: the part plays no 
     t->p[P_ATK] = P->pre->env[0];
     t->p[P_REL] = P->pre->env[3];
     t->p[P_FTYPE] = 0;
-    P->atk_step = KIT_ENV_STEP[P->pre->env[0] & 127u];
-    P->dec_mul = KIT_ENV_MUL[P->pre->env[1] & 127u];
-    P->sus_level = (int32_t)((P->pre->env[2] & 127u) * (uint32_t)(ENV_ONE / 127));
-    P->rel_mul = KIT_ENV_MUL[P->pre->env[3] & 127u];
+    memcpy(P->native_amp, P->pre->env, 4);
+    native_amp_apply(P);
 }
 
 void kit__eng_note_on(int pt, int note, int vel)

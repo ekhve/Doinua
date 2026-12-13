@@ -194,6 +194,28 @@ Feature: Remembering
     Then that data is unchanged, byte for byte
     And when every sector holds another firmware's data, the save is refused and nothing changes
 
+  @D-261 @approved:owner @gate:unit @auto
+  Scenario: The sounds and the settings keep to their own records
+    Given saved settings and saved USER sounds, each in its own record
+    When either one is saved many times, with a power cut at each step of a save
+    Then the other one is unchanged, byte for byte
+    And the one being saved loads whole, the old record or the new one
+    And bytes 0xF00 to 0xF07 of each sector stay erased
+
+  @D-261 @approved:owner @gate:unit @auto
+  Scenario: USER sounds saved by an older firmware move to their own record
+    Given USER sounds that an older firmware kept in the settings record
+    When the FM-1 starts with this firmware
+    Then the sounds are in the browser at once
+    And they move to their own record, and a power cut on the way loses none of them
+    And the settings stay as they were
+
+  @D-261 @approved:owner @gate:unit @auto
+  Scenario: At least 30 fully edited USER sounds fit
+    Given no USER sounds
+    When fully edited sounds with 12-letter names are saved one after another
+    Then at least 30 of them are kept
+
 Feature: Staying updatable
   An FM-1 running this firmware can always be given another firmware.
 
@@ -228,6 +250,26 @@ Feature: Staying updatable
     Then it starts and plays
     When the official firmware is installed over it
     Then the FM-1 is back to stock
+
+  @D-262 @auto
+  Scenario: A key played while no computer is connected starts on time
+    Given the FM-1 with no USB cable, on DRUMS PLAY
+    When a key is played every 300 ms for 10 s
+    Then each one sounds within 25 ms of its press
+
+  @D-262 @manual
+  Scenario: A key held down does not keep the installer away
+    Given a real FM-1 with no USB cable and a key held down
+    When a cable to a computer is plugged in
+    Then within 12 s the FM-1 shows up on the computer
+    And the installer can update it
+
+  @D-262 @manual
+  Scenario: A song played while no computer is connected keeps its time
+    Given a real FM-1 with no USB cable, in Aldapeko Sagarra
+    When PLAY plays the song
+    Then each eighth sounds 250 ms long, none late
+    And once the song ends a cable plugged in is found within 2 s
 
 Feature: Fitting the hardware
   @D-016 @gate:cpu @auto
@@ -2051,6 +2093,56 @@ Feature: Native bass and VA Sound Edit (D-179)
     Then the held note becomes quieter
     When I select VOICE and choose UNISON
     Then the unison voice count and detune controls are available alongside native glide
+
+  @D-263 @auto
+  Scenario: Init Phase shows its own pages, drawn as the lab draws them
+    Given Init Phase is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its PHASE page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its LINE page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: Init Lo-fi shows its own pages, drawn as the lab draws them
+    Given Init Lo-fi is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its CHIP page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its MOTION page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: Init Trio shows its own pages, drawn as the lab draws them
+    Given Init Trio is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its OSC page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its TONE page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: Init Organ Wheel shows its own pages, drawn as the lab draws them
+    Given Init Organ Wheel is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its BARS page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its TONE page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: Init Noise shows its own pages, drawn as the lab draws them
+    Given Init Noise is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its SOURCE page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its MOVE page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: A Felucca sound's A.ENV edit is kept in the saved sound
+    Given Init Analog is selected from PRESETS and INIT
+    When I turn RELEASE up on A.ENV and play C4
+    Then the note rings on after the key is let go
+    When I save it as a new sound and power the FM-1 off and on
+    And I choose that sound and play C4
+    Then it rings on the same
+    And its A.ENV shows the long RELEASE
 
   @D-179 @ST-46 @UC-07 @approved:agent @auto
   Scenario: Init Analog opens its native oscillator and filter controls

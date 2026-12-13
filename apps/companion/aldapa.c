@@ -46,8 +46,8 @@ static struct {
     struct { int32_t x, y, vx, vy; int tx, ty, used, i; } apple;
     uint8_t pel_x[12], pel_y[12]; int npel; int32_t pel_at[4]; int pel_n;
     int32_t wisp[4], mote_ph;
-    int listen, lk; int32_t lat;
-    int ln; uint32_t lu;                        /* PLAY: the key lit for the note sounding, until */
+    int listen, lk;
+    int ln;                                     /* PLAY: the key lit for the note sounding */
     int32_t fin_at; int fin_n;
     uint8_t off_n[4]; uint32_t off_at[4];
     int chord, chord_n[4];
@@ -92,6 +92,7 @@ static void a_pad(int n)
     kit_track_note_on(KIT_TRACK_BASS, A.chord_n[3], 12);
 }
 
+static void a_listen(int on);
 static void a_enter(void)
 {
     int t, i;
@@ -115,6 +116,7 @@ static void a_enter(void)
 static void a_leave(void)
 {
     int t;
+    if (A.listen) a_listen(0);
     for (t = 0; t < KIT_NTRACKS; t++) kit_track_sound(t, A.saved_e[t], A.saved_p[t]);
     kit_reverb(A.saved_rv);
     A.chord = 0;
@@ -132,16 +134,98 @@ static void a_note_up(int x, int y, int c, int vx)
             A.notes[i].vy = -((22 + a_rand(12)) << 8); A.notes[i].life = 1200; A.notes[i].c = (uint8_t)c; return;
         }
 }
-static void a_sing_note(int k, int ms)
+static void a_show_note(int k)                 /* the robin sings note k: what is seen */
 {
     int n = a_note(k);
-    a_sing(n, ms);
-    a_pad(n);
     A.sing = 300; A.tilt = 0;
     if (a_dance(k)) { int s = A.danceturn++ % 2; A.sheep[s].hop = 450; A.sheep[s].up = 1; A.sheep[s].next = 1500; }
     a_note_up(A_ROBIN_X - 2, A_ROBIN_Y + 4, n % 12, -10 - a_rand(18));
     a_note_up(A_ROBIN_X + 2, A_ROBIN_Y + 2, n % 12, -10 - a_rand(18));
     if (k == A_LEN - 1) { A.cheer = 4000; A.lights[0] = A.lights[1] = 1; A.fin_n = 4; A.fin_at = 0; }   /* TXIRULIRULI! */
+}
+static void a_sing_note(int k, int ms)
+{
+    int n = a_note(k);
+    a_sing(n, ms);
+    a_pad(n);
+    a_show_note(k);
+}
+
+/* PLAY (LISTEN): the song on the song player, in the audio's own time, not the screen's (#201, the owner's option 1):
+ * a frame drawn late no longer moves a note. Two halves of three bars at 40 bpm (an eighth 4 ticks, 250 ms), the
+ * second chained on the first's last bar line; they meet on a bar line where a note starts and the chord changes. The
+ * robin's notes as before: each until the next starts, a tick (62 ms) short before the same note again */
+#define A_T8 4
+#define A_HALF8 72
+static kit_song_t a_song[2] KIT_BIG;
+static void a_song_add(int track, int from8, int to8, int ticks_short, int note, int vel)
+{
+    for (; from8 < to8; ) {                     /* a note over the halves' line: a note in each */
+        int h = from8 >= A_HALF8, end8 = !h && to8 > A_HALF8 ? A_HALF8 : to8;
+        kit_song_add(&a_song[h], track, (from8 - h * A_HALF8) * A_T8, (end8 - from8) * A_T8 - (end8 == to8 ? ticks_short : 0),
+                     note, vel);
+        from8 = end8;
+    }
+}
+static void a_song_pad(void)                    /* the pad as a_pad plays it: the chord holding the note */
+{
+    int k, i, pos = 0, c = 0, from = 0;
+    for (k = 0; k <= A_LEN; k++) {
+        int d = c;
+        if (k < A_LEN) {
+            int n = a_note(k);
+            d = A_CHORD_OF[n % 12];
+            if (c) for (i = 0; i < 3; i++) if (A_CH[c - 1][i] % 12 == n % 12) d = c;
+        }
+        if (d != c || k == A_LEN) {
+            if (c) {
+                for (i = 0; i < 3; i++) a_song_add(KIT_TRACK_CHORDS, from, pos, 0, A_CH[c - 1][i], 22);
+                a_song_add(KIT_TRACK_BASS, from, pos, 0, A_CH[c - 1][3], 12);
+            }
+            c = d; from = pos;
+        }
+        if (k < A_LEN) pos += a_len8(k);
+    }
+}
+static void a_listen(int on)
+{
+    int t, k, pos = 0;
+    if (!on) {
+        kit_seq_stop();
+        for (t = 0; t < KIT_NTRACKS; t++) { rl_apply(t); if (sq_q[t] || sq_sw[t]) sq_apply(t); }   /* the tracks' GRID, FEEL back */
+        A.listen = 0;
+        return;
+    }
+    a_pad_off();
+    for (k = 0; k < 4; k++) if (A.off_at[k]) { kit_track_note_off(A_MEL, A.off_n[k]); A.off_at[k] = 0; }
+    kit_song_init(&a_song[0], 40, 3);
+    kit_song_init(&a_song[1], 40, 4);           /* (and a bar of quiet: the end is seen before it loops) */
+    for (k = 0; k < A_LEN; k++) {
+        int l = a_len8(k);
+        a_song_add(A_MEL, pos, pos + l, k + 1 < A_LEN && a_note(k + 1) == a_note(k), a_note(k) + 12, 100);
+        pos += l;
+    }
+    if (!A.quiet) a_song_pad();
+    for (t = 0; t < KIT_NTRACKS; t++) { kit_seq_quantize(t, 0, 100); kit_seq_feel(t, 0); }   /* as written */
+    kit_seq_follow(0);
+    kit_seq_play(&a_song[0]);
+    A.listen = 1; A.lk = 0; A.ln = -1;
+}
+static void a_listen_poll(void)                 /* the frame: where the song is; the robin and the key follow it */
+{
+    kit_song_t *s = kit_seq_song();
+    int tick = kit_seq_tick(), at, k, pos = 0;
+    if (!s || tick < 0) { a_listen(0); A.idx = 0; return; }
+    if (s == &a_song[0] && tick >= 2 * KIT_TICKS_PER_BAR) kit_seq_next(&a_song[1]);   /* its last bar: the second next */
+    at = (s == &a_song[1] ? A_HALF8 * A_T8 : 0) + tick;
+    if (s == &a_song[1] && tick >= 3 * KIT_TICKS_PER_BAR) { a_listen(0); A.idx = 0; return; }
+    A.ln = -1;
+    for (k = 0; k < A_LEN; k++) {
+        int l = a_len8(k);
+        if (at < (pos + l) * A_T8) { if (at >= pos * A_T8) A.ln = a_note(k); break; }
+        pos += l;
+    }
+    while (A.lk <= k && A.lk < A_LEN) { a_show_note(A.lk); A.lk++; A.idx = A.lk; }   /* (k: the note sounding) */
 }
 static void a_wrong(void)                       /* Key: once, an apple on a sheep's head; twice, that sheep poops */
 {
@@ -175,15 +259,6 @@ static void a_step(void)
     int i;
     A.t += (uint32_t)dt;
     for (i = 0; i < 4; i++) if (A.off_at[i] && (int32_t)(A.t - A.off_at[i]) >= 0) { kit_track_note_off(A_MEL, A.off_n[i]); A.off_at[i] = 0; }
-    if (A.listen) {                             /* PLAY: the song in its own time (an eighth 250 ms) */
-        A.lat -= dt;
-        if (A.lat <= 0) {
-            A.ln = a_note(A.lk); A.lu = A.t + (uint32_t)(a_len8(A.lk) * 250 - 30);
-            a_sing_note(A.lk, a_len8(A.lk) * 250 - 30);
-            A.lat += a_len8(A.lk) * 250; A.lk++; A.idx = A.lk;
-            if (A.lk >= A_LEN) { A.listen = 0; A.idx = 0; }
-        }
-    }
     if (A.fin_n > 0 && (A.fin_at -= dt) <= 0) { /* the finale: the sheep hop, the robin trills, four times */
         static const uint8_t TRILL[3] = { 62, 65, 69 };
         A.fin_n--; A.fin_at = 500;
@@ -362,7 +437,7 @@ static void a_draw(void)
 static void a_lights(void)
 {
     int k, want = A.mode == 1 && !A.listen ? a_note(A.idx % A_LEN) : -1;
-    if (A.listen) want = (int32_t)(A.t - A.lu) < 0 ? A.ln : -1;   /* PLAY: the key of the note sounding */
+    if (A.listen) want = A.ln;                  /* PLAY: the key of the note sounding */
     for (k = 0; k < KIT_NKEYS; k++) kit_key_light(k, A.mode == 0 && !A.listen ? KIT_LIGHT_BREATH : KIT_DRUM_LO + k == want ? KIT_LIGHT_ON : KIT_LIGHT_OFF);
     kit_btn_light(KIT_BTN_PLAY, A.listen ? KIT_LIGHT_ON : KIT_LIGHT_DIM);
 }
@@ -371,7 +446,7 @@ static int a_event(const kit_event_t *e)
 {
     if (e->type == KIT_EV_KEY_DOWN) { a_press(KIT_DRUM_LO + e->id); return 1; }
     if (e->type == KIT_EV_MIDI_NOTE_ON) { a_press(e->id); return 1; }
-    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY) { A.listen = !A.listen; A.lk = 0; A.lat = 0; A.idx = 0; A.npq = 0; return 1; }
+    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY) { a_listen(!A.listen); A.idx = 0; A.npq = 0; return 1; }
     if (e->type == KIT_EV_ENC) {
         if (e->id == KIT_ENC_KNOB1) A.mode = e->delta > 0 ? 1 : 0;
         if (e->id == KIT_ENC_KNOB2) {           /* the robin's voice: flute, music box, bird whistle */
@@ -380,7 +455,16 @@ static int a_event(const kit_event_t *e)
         }
         if (e->id == KIT_ENC_KNOB4) {
             int b = e->delta > 0;
-            if (b == A.quiet) { A.quiet = !b; kit_reverb(b ? 40 : 0); if (!b) a_pad_off(); }
+            if (b == A.quiet) {
+                A.quiet = !b; kit_reverb(b ? 40 : 0);
+                if (!b) a_pad_off();
+                if (A.listen) {                 /* the song's pad: off, or back */
+                    int t, i, j;
+                    if (!b) { for (t = 0; t < 2; t++) { kit_song_clear(&a_song[t], KIT_TRACK_CHORDS); kit_song_clear(&a_song[t], KIT_TRACK_BASS); }
+                              for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) kit_track_note_off(j < 3 ? KIT_TRACK_CHORDS : KIT_TRACK_BASS, A_CH[i][j]); }
+                    else a_song_pad();
+                }
+            }
         }
     }
     return 1;
@@ -398,6 +482,7 @@ static void a_frame(uint32_t now)
         A.npq = k;
         A.q++; a_step(); moved = 1;
     }
+    if (A.listen) { a_listen_poll(); moved = 1; }
     if (!moved) return;
     a_draw();
     a_lights();
