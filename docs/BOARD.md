@@ -24,7 +24,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
   - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
   - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine. Left: **LFO**, **MOD** (its USER record is 39 of 40 bytes: a decision on the size first).
   - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
-  - **Next:** LFO and MOD for every engine (phase 2).
+  - **Next:** LFO and MOD for every engine (phase 2): **Codex** (the owner, 2026-12-13).
   - **FMini:** complete.
   - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): in review: each engine's two pages drawn as the lab you approved, full-word names, and **A.ENV** (kept in a saved sound). Left: **LFO**, **MOD**; the screens need your approval.
   - **Basic:** VOICE only (by design).
