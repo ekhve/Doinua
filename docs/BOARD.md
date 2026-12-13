@@ -29,6 +29,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
+### Drum tuning like a drum machine's; TUNE on K2
+- **Who:** Claude
+- **Description:** Every drums key tunes ±24 semitones. Synthesized sounds tune like a drum machine's: the tone moves fully, the noise by half, and a sound tuned down decays longer and gets darker. TUNE replaces REVERB on DRUMS PLAY's K2 (D-265).
+- **Benefit:** Tuned drums sound right, and TUNE is at hand while you play.
+- **Acceptance:** R-720..R-724 and the K2 screens approved; you play it on an FM-1; Factory passes.
+
 ### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
 - **Who:** Codex
 - **Description:** Shape one sampled key at a time. The owner chose B, the delayed double, for voices and melodic samples.
