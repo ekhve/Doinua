@@ -6,6 +6,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#198](https://github.com/ekhve/Doinua/issues/198) Sustain short sampled notes
+- **Description:** Prototype the LOOP page and play the attack once, then sustain the note until release. [Listening lab](labs/sample-sustain.html).
+- **Benefit:** Play long piano notes, strings and vowels from short recordings.
+- **Acceptance:** Hold a one-second piano sample for four seconds without clicks or a repeated attack. Release fades cleanly. The kit recalls the loop, and existing samples default to OFF.
+- **Who:** Codex
+
 ### [#196](https://github.com/ekhve/Doinua/issues/196) The first note of a take on step 1
 - **Description:** Recording, a first note played a little early landed at the loop's end, and one played just before PLAY (or in the count-in) was lost. Now a note up to 2/3 of a 16th before the loop comes round goes on step 1, and so does one played up to an 8th before recording starts, or held when PLAY is pressed.
 - **Benefit:** The take starts on the one, however it was played in.
@@ -105,11 +111,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** A real piano "for the fun of it".
 - **Acceptance:** The study, then requirements approved by you.
 - **Who:** Claude
-
-### [#198](https://github.com/ekhve/Doinua/issues/198) Sustain short sampled notes
-- **Description:** In Sample Edit, choose an automatic or manual loop with a crossfade. Play the attack once and sustain the note until release.
-- **Benefit:** Play long piano notes, strings and vowels from short recordings.
-- **Acceptance:** Hold a one-second piano sample for four seconds without clicks or a repeated attack. Release fades cleanly. The kit recalls the loop, and existing samples default to OFF.
 
 ### [#124](https://github.com/ekhve/Doinua/issues/124) A quick drums page
 - **Description:** The drums track shows its pads with short names and a progress bar. Its sequencer opens on request.
