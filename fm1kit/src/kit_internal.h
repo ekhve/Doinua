@@ -147,6 +147,13 @@ extern volatile int kit__hush, kit__hushed;   /* D-203: smp.c asks the sound out
                                                  out and says so after two silent audio blocks (the fade has played) */
 int kit__smp_save(int off, const void *src, int n);   /* the backend: a take's page to the flash, the sound paused */
 int kit__ima_decode(kit_ima_t *s, int nib);
+enum { KIT__LOOP_FORWARD = 1, KIT__LOOP_PING_PONG };
+typedef struct {
+    int first, end, fade;       /* absolute decoded-sample positions and crossfade length */
+    int mode;
+} kit__loop_t;
+/* Analyze a trimmed ADPCM range. initial is the decoder state immediately before from. */
+int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit__loop_t *loop);
 uint32_t kit__usb_in_gain(void);                /* API 48: the computer's audio's gain now, Q12 (0: not heard) */
 uint32_t kit__usb_speaker(void);               /* API 59: SPEAKER (1 on) */
 int32_t kit__master_gain(void);                 /* MASTER x kit_volume as the last render took it, 0..1023 (API 59) */
