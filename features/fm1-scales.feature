@@ -194,6 +194,28 @@ Feature: Remembering
     Then that data is unchanged, byte for byte
     And when every sector holds another firmware's data, the save is refused and nothing changes
 
+  @D-261 @approved:owner @gate:unit @auto
+  Scenario: The sounds and the settings keep to their own records
+    Given saved settings and saved USER sounds, each in its own record
+    When either one is saved many times, with a power cut at each step of a save
+    Then the other one is unchanged, byte for byte
+    And the one being saved loads whole, the old record or the new one
+    And bytes 0xF00 to 0xF07 of each sector stay erased
+
+  @D-261 @approved:owner @gate:unit @auto
+  Scenario: USER sounds saved by an older firmware move to their own record
+    Given USER sounds that an older firmware kept in the settings record
+    When the FM-1 starts with this firmware
+    Then the sounds are in the browser at once
+    And they move to their own record, and a power cut on the way loses none of them
+    And the settings stay as they were
+
+  @D-261 @approved:owner @gate:unit @auto
+  Scenario: At least 30 fully edited USER sounds fit
+    Given no USER sounds
+    When fully edited sounds with 12-letter names are saved one after another
+    Then at least 30 of them are kept
+
 Feature: Staying updatable
   An FM-1 running this firmware can always be given another firmware.
 

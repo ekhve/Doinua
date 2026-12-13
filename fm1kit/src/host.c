@@ -3,7 +3,7 @@
  * what the FM-1 would show and play. Same input script syntax as fm1-live --bench, so one
  * factory scenario runs here (milliseconds) and in the emulator (the real firmware).
  *
- *   app-host ... --store FILE        the store and the bank (kit_store_*, kit_bank_*) from FILE at the start, back to it at the end
+ *   app-host ... --store FILE        the store, the sounds and the bank (kit_store_*, kit_sounds_*, kit_bank_*) from FILE at the start, back to it at the end
  *   app-host ... --one-core          kit_cores() says 1: the FM-1 after its second core was given up (D-247)
  *   app-host --list-sounds          every sound: engine, preset, their names (tab-separated)
  *   app-host --ms 3000 --keys '500:C4@100,900:C4^,1200:PLAY,1300:PLAY^,1500:e2:+3,0:pot:900' \
