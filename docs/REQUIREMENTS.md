@@ -92,6 +92,11 @@ by the owner. A requirement stays **Draft** until then.
 | R-040 | The store shall leave at least 60 s between two flash writes. | HAZ-06, D-023 | A | Approved (agent) | The store paces its flash writes |
 | R-041 | While a key is held or a voice sounds, the store shall postpone its flash write. | HAZ-07, D-023 | A | Approved (agent) | The store paces its flash writes |
 | R-042 | If a saved record equals the stored record, then the store shall skip the flash write. | HAZ-06, D-023 | A | Approved (agent) | The store paces its flash writes |
+| R-682 | The sounds record shall erase only blank sectors and sectors that start with its own marker. | D-261, #186, HAZ-05 | A | Approved (owner) | The sounds and the settings keep to their own records |
+| R-683 | If the power fails during a save of the USER sounds, then the sounds record shall keep a whole record. | D-261, #186, HAZ-06 | A | Approved (owner) | The sounds and the settings keep to their own records |
+| R-684 | The store shall leave bytes 0xF00 to 0xF07 of each of its sectors erased, for both of its records. | D-261, HAZ-04 | A | Approved (owner) | The sounds and the settings keep to their own records |
+| R-685 | When the Companion app starts with USER sounds kept in the settings record, the Companion app shall move them to the sounds record. | D-261, #186, HAZ-06 | A | Approved (owner) | USER sounds saved by an older firmware move to their own record |
+| R-686 | The Companion app shall keep at least 30 fully edited USER sounds. | D-261, #186 | A | Approved (owner) | At least 30 fully edited USER sounds fit |
 
 ## 4. Staying updatable
 
@@ -121,6 +126,9 @@ by the owner. A requirement stays **Draft** until then.
 | R-038 | Each app shall flash the whole screen fewer than 3 times in a 1 s interval. | HAZ-03 | I | Approved (agent) | *(review of each app; WCAG 2.3.1 three flashes)* |
 | R-034 | The firmware's RAM sections shall fit their memory regions. | D-001 | A | Approved (agent) | The firmware fits the flash and the RAM |
 | R-019 | The firmware shall write flash only in the update staging area and in the store's region. | D-012, D-022, HAZ-04, HAZ-05 | I | Approved (agent) | *(FM1_FLASH_WRITE_REGIONS in fm1kit/src/device.c; the BSP's flash driver refuses the rest)* |
+| R-687 | While a key, button or encoder has been in use within the last 500 ms, the firmware shall postpone its USB start attempt. | D-262, #201, HAZ-04 | A | Approved (owner) | A key played while no computer is connected starts on time |
+| R-688 | If a key or button stays held unchanged for 10 s, then the firmware shall resume its USB start attempts. | D-262, #201, HAZ-04 | H | Approved (owner) | A key held down does not keep the installer away |
+| R-689 | While a voice sounds, a song plays or a sequence plays, the firmware shall postpone its USB start attempt. | D-262, #201, HAZ-04 | H | Draft | A song played while no computer is connected keeps its time |
 | R-018 | Each app shall reach the hardware only through `fm1kit.h`. | D-001 | I | Approved (agent) | *(factory/safety.py checks the files in apps/)* |
 
 ## 6. Music theory
@@ -448,6 +456,16 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-679 | If a note is played less than two thirds of a 16th before the loop ends, then the companion app shall record the note on the loop's first step. | D-260, replaces R-288, ST-86, #196 | A | Approved (owner) | A note played just before the loop's end plays on its first step |
 | R-680 | While REC is armed and the song is stopped or counting in, when a note is played at most an 8th before recording starts, the companion app shall record the note on the loop's first step. | D-260, ST-86, #196 | A | Approved (owner) | A note played just before PLAY plays on the first step |
 | R-681 | While REC is armed and the song is stopped, when PLAY is pressed while a key is held, the companion app shall record the key's note on the loop's first step. | D-260, ST-86, #196 | A | Approved (owner) | A key held when PLAY is pressed plays on the first step |
+| R-702 | While EDIT shows a sampled key, the companion app shall offer FILTER after TRIM with type (off, low pass, high pass, band pass), cutoff, resonance and signed amplitude envelope depth. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
+| R-703 | While EDIT shows a sampled key, the companion app shall offer EQ after FILTER with low, mid and high gains of ±12 dB and a mid frequency from 200 Hz to 8 kHz. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
+| R-704 | While EDIT shows a sampled key, the companion app shall offer STEREO before PAD FX with width, delay, detune and mix and keep the three pages with the song, defaulting to bypass for older songs. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
+| R-690 | When Sound Edit opens on a Phase sound, the companion app shall show its PHASE and LINE pages, each with its picture. | D-263, #141 | A | Approved (owner) | Init Phase shows its own pages, drawn as the lab draws them |
+| R-691 | When Sound Edit opens on a Lo-fi sound, the companion app shall show its CHIP and MOTION pages, each with its picture. | D-263, #141 | A | Approved (owner) | Init Lo-fi shows its own pages, drawn as the lab draws them |
+| R-692 | When Sound Edit opens on a Trio sound, the companion app shall show its OSC and TONE pages, each with its picture. | D-263, #141 | A | Approved (owner) | Init Trio shows its own pages, drawn as the lab draws them |
+| R-693 | When Sound Edit opens on a Organ Wheel sound, the companion app shall show its BARS and TONE pages, each with its picture. | D-263, #141 | A | Approved (owner) | Init Organ Wheel shows its own pages, drawn as the lab draws them |
+| R-694 | When Sound Edit opens on a Noise sound, the companion app shall show its SOURCE and MOVE pages, each with its picture. | D-263, #141 | A | Approved (owner) | Init Noise shows its own pages, drawn as the lab draws them |
+| R-695 | When A.ENV is edited on a Felucca engine's sound, the firmware shall shape that sound's level with the edited attack, decay, sustain and release. | D-263, #141 | A | Approved (owner) | A Felucca sound's A.ENV edit is kept in the saved sound |
+| R-696 | When a Felucca engine's sound with an edited A.ENV is saved, the companion app shall keep that A.ENV in the saved sound. | D-263, #141 | A | Approved (owner) | A Felucca sound's A.ENV edit is kept in the saved sound |
 
 **The sequencer: STEPS (ST-87)** (D-083; approved by the owner on 2026-11-19.)
 
@@ -787,6 +805,9 @@ implement all sounds".)
 | R-673 | While a track plays a Bass Something 2 sound with SLIDE LEGATO, when a note starts while no other key of the track is held, the companion app shall start the note at its own pitch. | D-258, ST-46 | A | Approved (owner) | Bass Something 2 EDIT VOICE sets MODE, SLIDE and BEND RANGE |
 | R-674 | While a track plays a Bass Something 2 sound, when a pitch bend comes for the track, the companion app shall bend the sound's pitch by up to its BEND RANGE. | D-258, ST-46 | A | Approved (owner) | Bass Something 2 EDIT VOICE sets MODE, SLIDE and BEND RANGE |
 | R-675 | When a Bass Something 2 sound is saved in USER, the companion app shall keep its VOICE MODE, SLIDE and BEND RANGE with it. | D-258, ST-46 | A | Approved (owner) | A Bass Something 2 saved in USER keeps its VOICE settings |
+| R-676 | When ARP is tapped while SEQ or the SONG page shows, the companion app shall switch the track's arpeggiator on or off. | D-259, ST-77 | A | Approved (owner) | ARP plays from SEQUENCE and the SONG page |
+| R-677 | While ARP is on and SEQ shows SEQUENCE or the SONG page shows, when keys are held, the companion app shall play the track's notes they play through the arpeggiator. | D-259, ST-77 | A | Approved (owner) | ARP plays from SEQUENCE and the SONG page |
+| R-678 | While ARP is on and ENV shows on the DRUMS track, when keys are held, the companion app shall play the notes they play on ENV in turn at K2 RATE, with K4 GATE, in the rhythm SELECT chooses. | D-259, ST-77 | A | Approved (owner) | ARP arpeggiates ENV's notes and chords on the drums |
 | R-620 | While a take records, the companion app shall draw the take's wave as it comes in, below the screen's rows that hold the take. | D-203, D-204 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 | R-511 | While a track page or the mixer page shows, when SCL is held for 500 ms, the companion app shall show the Vibe scene. | UC-24, ST-107, D-191 | A | Approved (owner) | SCL held on a track page shows the Vibe scene and the keys still play |
 | R-512 | While the Vibe scene shows, when SCL or HOME is tapped, the companion app shall show the page Vibe was opened from. | UC-24, ST-107, D-191 | A | Approved (owner) | SCL or HOME leaves Vibe to the page it came from, and EDIT opens its page |
@@ -835,6 +856,7 @@ Terms used in requirements. A **subject** may stand before `shall` (reqlint R3);
 | **the recorder** | subject | fm1kit's recording into an armed track (`kit_seq_record`, `kit_seq_note_on/off`) |
 | **the song player** | subject | fm1kit's looped playback of a song (`kit_seq_play`, `kit_seq_stop`) |
 | **the store** | subject | fm1kit's record that survives power-off (`kit_store_*`) |
+| **the sounds record** | subject | fm1kit's second record that survives power-off, for the USER sounds (`kit_sounds_*`, D-261) |
 | **each package** | subject | Each `.fwsc` file the build produces |
 | **the build** | subject | `tools/build.py` and the generators it runs (`tools/gen_*.py`), making an app's firmware from this repository (D-056) |
 | **each app** | subject | Each folder in `apps/` |

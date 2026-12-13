@@ -1494,10 +1494,10 @@
   },
   {
    "group": "Init",
-   "name": "Init Bass Something 2",
+   "name": "Init BS2",
    "from": "Doinua",
    "engine": "Bass Something 2",
-   "preset": "Init Bass Something 2"
+   "preset": "Init BS2"
   },
   {
    "group": "Init",

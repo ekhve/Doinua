@@ -54,6 +54,7 @@ uint32_t kit__core_buttons(void);
 /* store: KIT_STORE_SECTORS candidate 4 KiB sectors (0..) the backend keeps; 0 = done */
 #define KIT_STORE_SECTORS 4
 int kit__store_write(const void *src, int len);   /* now (tests, and kit__store_poll) */
+int kit__sounds_write(const void *src, int len);  /* the sounds record (API 71), now: tests */
 void kit__store_poll(uint32_t now_ms);            /* the main loop, every pass */
 void kit__player_poll(uint32_t now_ms);
 /* D-246: the song player runs in the audio interrupt (kit__seq_poll from the render, every KIT_BLOCK samples). What
@@ -166,6 +167,7 @@ void kit__fx_track(int track, int32_t *x, int32_t *mix);
 void kit__fx_buses(int32_t *mix);
 int32_t *kit__fx_rev_in(void);
 int32_t *kit__fx_dly_in(void);
+void kit__sample_side(int track, const int32_t *diff);
 int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
 void kit__rv_room(int size);                    /* synth.c: the reverb's DECAY 0..127 */
 void kit__eng_render_part(int part, int32_t *buf, int n);

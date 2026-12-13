@@ -114,6 +114,22 @@ KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix)
     }
     side_used = 1;
 }
+/* A sample's difference signal folds out in mono. Narrow it toward either
+ * pan extreme and follow the same fader glide as the dry track. */
+void kit__sample_side(int t, const int32_t *diff)
+{
+    int j, p = pan_now[t], g = vol_now[t], target = vol_tgt[t];
+    int step = vol_step[t], distance = target > g ? target - g : g - target;
+    int balance = p > 0 ? pan_gl(p) : pan_gr(p);
+    if (target != vol_from[t]) step = distance / VOL_BLOCKS + 1;
+    if (step > distance) step = distance;
+    if (target < g) step = -step;
+    for (j = 0; j < KIT_BLOCK; j++) {
+        int gain = ((g * KIT_BLOCK + (j + 1) * step) >> 9) * balance >> 10;
+        side[j] += (diff[j] * gain) >> 10;
+    }
+    side_used = 1;
+}
 int32_t *kit__fx_side(void) { return side_used ? side : 0; }
 int kit_track_volume_of(int t) { return t >= 0 && t < KIT_NTRACKS ? vol_db[t] : 0; }
 void kit_track_meters(int on) { int t; meters_on = (uint8_t)(on != 0); for (t = 0; t < KIT_NTRACKS; t++) meter_pk[t] = 0; }

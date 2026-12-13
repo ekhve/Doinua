@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 70
+#define FM1KIT_API 73
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -325,6 +325,8 @@ int kit_track_osc(int track, int control, int value);
 int kit_track_osc_levels_of(int track, uint8_t levels[2]);
 int kit_track_osc_levels(int track, const uint8_t levels[2]);
 /* Native envelopes of an editable sound. Controls are 0..127; times use the engine's dial scale. */
+/* API 73 (D-263): KIT_ENV_AMP also on the six Felucca engines (their preset's A D S R, as edited; no FILTER envelope);
+ * kit_track_envelope_stage_ms gives their times (1 ms + 4 s x (dial / 127)^2). */
 enum { KIT_ENV_FILTER, KIT_ENV_AMP };
 enum { KIT_ENV_ATTACK, KIT_ENV_DECAY, KIT_ENV_SUSTAIN, KIT_ENV_RELEASE };
 int kit_track_envelope_of(int track, int kind, uint8_t values[4]);
@@ -674,6 +676,16 @@ int kit_store_pending(void);                    /* 1 while a queued record waits
 int kit_store_status(void);                     /* the last write: 0 or KIT_STORE_ERR_* (the previous record stands) */
 #define KIT_STORE_SETTLE_MS 2000u
 #define KIT_STORE_GAP_MS 60000u
+/* API 72 (D-261): a second record, for the sounds a player saves (USER). As the store: the same sectors and pacing, a
+ * power cut keeps the previous record, another firmware's data is never erased; its own record, so the store's
+ * settings and the sounds never crowd each other. kit_sounds_save does not copy: the kit writes what buf holds when
+ * the record is due, so buf is the app's (static) and the app calls kit_sounds_save again after each change. Errors as
+ * the store's (KIT_STORE_ERR_*). */
+#define KIT_SOUNDS_MAX 2048
+int kit_sounds_load(void *buf, int len);        /* bytes loaded into buf (at most len); 0 = nothing saved */
+int kit_sounds_save(const void *buf, int len);  /* 0 = queued; KIT_STORE_ERR_SIZE = too big (nothing queued) */
+int kit_sounds_pending(void);                   /* 1 while the queued record waits to be written */
+int kit_sounds_status(void);                    /* the last write: 0 or KIT_STORE_ERR_* (the previous record stands) */
 
 /* ------------------------------------------------------------------------------ bank --- */
 /* API 31 (D-085): one big record that survives power-off, for the song. As the store, but up to KIT_BANK_MAX bytes,
@@ -740,6 +752,17 @@ int kit_screen_top(void);
 void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const kit_ima_t *st);
 /* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
  * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */
+/* API 71: per-slice settings, copied at note-on. Frequencies index the tables below.
+ * type 0..3 off/LP/HP/BP, resonance and width/mix in %, env -100..100,
+ * low/mid/high +/-12 dB, delay 5..35 ms, detune 0..15 cents. */
+typedef struct {
+    uint8_t type, cutoff, resonance;
+    int8_t env, low, mid, high;
+    uint8_t freq, width, delay, detune, mix;
+} kit_sample_edit_t;
+#define KIT_SAMPLE_DEFAULT {0,20,0,0,0,0,0,9,0,17,0,50}
+extern const uint16_t kit_cut_hz[31], kit_mid_hz[21];
+void kit_drum_pad_edit(int track, int pad, const kit_sample_edit_t *edit);
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
 /* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
  * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
