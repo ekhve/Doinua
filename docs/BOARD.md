@@ -20,12 +20,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
   - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
   - **Next:** LFO and MOD for every engine (phase 2): **Codex** (the owner, 2026-12-13).
   - **FMini:** complete.
-  - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): in review: each engine's two pages drawn as the lab you approved, full-word names, and **A.ENV** (kept in a saved sound). Left: **LFO**, **MOD**; the screens need your approval.
+  - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): done ([#204](https://github.com/ekhve/Doinua/pull/204)): each engine's two pages drawn as the lab you approved, full-word names, and **A.ENV** (kept in a saved sound); requirements and screens approved by you. Left: **LFO**, **MOD**.
   - **Basic:** VOICE only (by design).
   - **Live envelope dot:** FMini and Juno only so far.
 - **Benefit:** You can shape any sound fully, so INIT sounds ([#10](https://github.com/ekhve/Doinua/issues/10)) and saving ([#9](https://github.com/ekhve/Doinua/issues/9)) make full sense.
 - **Acceptance:** Per engine: the lab pages first, requirements and screens approved by you, every control audible and kept with the sound, CPU and flash gates green. Studio's ~110 KB room (#162) is what makes LFO and MOD on every engine fit.
-- **Who:** Claude
+- **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## In review (you)
 
