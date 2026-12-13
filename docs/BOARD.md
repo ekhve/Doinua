@@ -35,11 +35,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
-### [#201](https://github.com/ekhve/Doinua/issues/201) Keys on time with no computer connected
-- **Description:** With no USB cable, the FM-1 tried to start USB every second (every 3 s on the emulator), and each try held the keys for about 30 ms, so a note now and then started late. Now it tries only after half a second without playing, or past a key held unchanged for 10 s.
-- **Benefit:** Drums and notes land when you play them, on battery too.
-- **Acceptance:** R-687 and R-688 approved by you; on your FM-1, unplugged and playing feels even, and a cable plugged in while a key is held still lets the installer update it (within 12 s); every gate passed.
-- **Who:** Owner
+### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
+- **Who:** Codex
+- **Description:** Shape one sampled key at a time. The owner chose B, the delayed double, for voices and melodic samples.
+- **Benefit:** Adjust tone and width without affecting other keys.
+- **Acceptance:** Bypassed on older songs, edits survive reload, owner approved the three pages on 2026-12-12, listening review pending, Factory passes.
+- [Listening lab](labs/sample-width.html)
 
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
@@ -170,6 +171,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#201](https://github.com/ekhve/Doinua/issues/201) Keys on time with no computer connected
+- **Description:** With no USB cable, the FM-1 tried to start USB every second (every 3 s on the emulator), and each try held the keys for about 30 ms, so a note now and then started late. Now it tries only after half a second without playing, or past a key held unchanged for 10 s.
+- **Benefit:** Drums and notes land when you play them, on battery too.
+- **Acceptance:** R-687 and R-688 approved by you; on your FM-1, unplugged and playing feels even, and a cable plugged in while a key is held still lets the installer update it (within 12 s); every gate passed.
+- **Who:** Claude ([#202](https://github.com/ekhve/Doinua/pull/202)); your test on an FM-1 still welcome
 
 ### [#191](https://github.com/ekhve/Doinua/pull/191) ARP everywhere, and on ENV's notes and chords (#190)
 - **Description:** ARP did nothing on SEQ and the SONG page, and ENV played its notes and chords plain with ARP lit. Now ARP works on every page of the track, and arpeggiates ENV's notes and chords (a sample or slice across the keys) (D-259).
