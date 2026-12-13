@@ -2,13 +2,13 @@
   "name": "companion low-battery header boundary and recovery",
   "scenario": "The top line warns only while the battery reading is low",
   "app": "companion",
-  "ms": 5900,
+  "ms": 6600,
   "host_battery": true,
-  "keys": "1000:batt:1,1300:batt:531,1600:batt:560,1900:batt:0,2200:batt:560,2500:batt:561,3500:batt:0,3900:batt:561,4200:batt:560,5400:batt:0",
+  "keys": "1700:batt:1,2000:batt:531,2300:batt:560,2600:batt:0,2900:batt:560,3200:batt:561,4200:batt:0,4600:batt:561,4900:batt:560,6100:batt:0",
   "checks": [
     {
       "type": "region",
-      "at": 920,
+      "at": 1620,
       "rect": [
         111,
         9,
@@ -20,7 +20,7 @@
     },
     {
       "type": "region",
-      "at": 1250,
+      "at": 1950,
       "rect": [
         111,
         9,
@@ -32,7 +32,7 @@
     },
     {
       "type": "region",
-      "at": 1550,
+      "at": 2250,
       "rect": [
         111,
         9,
@@ -44,7 +44,7 @@
     },
     {
       "type": "region",
-      "at": 1850,
+      "at": 2550,
       "rect": [
         111,
         9,
@@ -56,7 +56,7 @@
     },
     {
       "type": "region",
-      "at": 3300,
+      "at": 4000,
       "rect": [
         111,
         9,
@@ -68,7 +68,7 @@
     },
     {
       "type": "region",
-      "at": 5300,
+      "at": 6000,
       "rect": [
         111,
         9,
@@ -80,7 +80,7 @@
     },
     {
       "type": "region",
-      "at": 5600,
+      "at": 6300,
       "rect": [
         111,
         9,
@@ -92,7 +92,7 @@
     },
     {
       "type": "screen",
-      "at": 1850
+      "at": 2550
     }
   ]
 }
