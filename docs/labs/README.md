@@ -16,6 +16,7 @@ owner approved in D-072). Older drafts were not kept.
 | `melody-lab.html` | MELODY | ST-26..29 |
 | `drum-lab.html` | DRUMS: kits, styles, FEEL, ghosts | D-053..D-056 |
 | `arp-lab.html` | ARP on every track | D-088 |
+| `sequencer-drums-mock.html` | Drums in the sequencer: the IDEAS piano with sample dots, STEPS lights, navigation (tap and hold SEQ) | a mock-up (2026-12-13) |
 | `sequencer-lab.html`, `sequencer-study.html` | Version 4: TRACK (piano or the DRUMS PLAY rows), STEPS (zoomed; the kit with sample dots), SEQUENCE, SONG; a MOTION lane under the notes | D-081..D-083; version 4 from the owner's answers (2026-12-13) |
 | `sound-browser-lab.html` | the Sound Browser | D-087 |
 | `kursaal-lab.html` (+ `kursaal-bg-32.png`, the owner's sketch) | Vibe: the Kursaal scene lit by the music: the doors (track, MIX), patterns by feeling, lamps, windows, water, bus, sky, moon, chord in the stars, knob in the water, SCENE ONLY | v13, played with the owner 2026-12-06, issue #94: ST-107 (D-191) |
