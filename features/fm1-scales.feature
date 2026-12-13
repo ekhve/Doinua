@@ -1751,7 +1751,7 @@ Feature: The drum map v2 (ST-95, D-121, D-122)
 
 Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
-  @D-124 @D-265 @ST-96 @UC-10 @auto
+  @D-124 @D-265 @approved:owner @ST-96 @UC-10 @auto
   Scenario: PLAY sets the key's level and tuning, and the track's grid and feel
     Given a drums track's PLAY page, the tom played last
     When K1 turns down and K2 turns up an octave
@@ -1759,7 +1759,7 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
     Then the top of the page shows GRID 1/16 and FEEL MPC 66
 
-  @D-265 @ST-96 @UC-21 @auto
+  @D-265 @approved:owner @ST-96 @UC-21 @auto
   Scenario: A synthesized drum tunes two octaves each way, as a drum machine does
     Given a drums track's EDIT SOUND page, the tom played last
     When TUNE turns up past 12 semitones
@@ -1767,7 +1767,7 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When TUNE turns back to 7 semitones
     Then the tom sounds a fifth higher
 
-  @D-265 @ST-96 @UC-21 @manual
+  @D-265 @approved:owner @ST-96 @UC-21 @manual
   Scenario: Tuned drums sound like a drum machine's on the FM-1
     Given the Dusty kit on a drums track of a real FM-1
     When the tom, the snare and tamb2 are each tuned 12 semitones down and then 12 up on PLAY's K2
