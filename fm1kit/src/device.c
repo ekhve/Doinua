@@ -557,6 +557,14 @@ static int key_velocity(uint32_t k)
     return 127;
 }
 
+/* D-262 (the owner, #201): the last time a key, button or encoder was in use, and the last time what is held changed.
+ * USB is not retried within USB_RETRY_IDLE_MS of the first: usb_start blocks the main loop for about 30 ms, and a key
+ * pressed then would start late. A key or button held unchanged for USB_RETRY_STUCK_MS (stuck, or a weight on it) no
+ * longer holds it back, so nothing keeps USB, and with it the installer, away */
+#define USB_RETRY_IDLE_MS 500u
+#define USB_RETRY_STUCK_MS 10000u
+static uint32_t input_active_ms, input_change_ms;
+static int input_held;                          /* a key or button is down */
 static void input_poll(uint32_t now)
 {
     static uint32_t shown, pressing, press_at[27];
@@ -610,6 +618,16 @@ static void input_poll(uint32_t now)
         for (i = 0; i < 27u; i++) if (tapped >> i & 1u) vel[i] = (uint8_t)key_velocity(i);
         kit__core_poll(shown | tapped, kit__core_buttons() | missed, none, vel);
     }
+    {
+        static uint32_t held_notes, held_buttons;
+        if (notes != held_notes || buttons != held_buttons || moved || tapped)
+            input_change_ms = now;
+        held_notes = notes;
+        held_buttons = buttons;
+        input_held = (notes | buttons) != 0;
+    }
+    if (notes || buttons || moved || tapped)
+        input_active_ms = now;
     if (tapped || ready != shown || moved || buttons != kit__core_buttons()) {
         kit__core_poll(ready, buttons, steps, vel);
         shown = ready;
@@ -682,7 +700,13 @@ static void app_main(void)
     for (;;) {
         uint32_t now = ms;
         fm1_wdt_feed();
-        usb_retry(now);
+        /* D-262: not while playing (a cable is found at the next pause), nor while a voice sounds or a song or a
+         * sequence plays (the owner, #201: it would stutter; the quiet a save waits for, store.c), but past a key or
+         * button held unchanged for USB_RETRY_STUCK_MS */
+        if ((input_held && (int32_t)(now - input_change_ms) >= (int32_t)USB_RETRY_STUCK_MS) ||
+            ((int32_t)(now - input_active_ms) >= (int32_t)USB_RETRY_IDLE_MS &&
+             !kit__synth_active() && !kit_playing() && !kit_seq_playing()))
+            usb_retry(now);
         if (usb.uboot_req)                      /* the SysEx soft key */
             enter_uboot();
         ota_service();                          /* the installer's handshake */
