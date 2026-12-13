@@ -103,6 +103,12 @@ textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 14px var
         <button type="button" data-e="obv">OberVave</button>
         <button type="button" data-e="cf">CoralFlower VA</button>
         <button type="button" data-e="bs2">Bass Something 2</button>
+        <button type="button" data-e="nana">Analog</button>
+        <button type="button" data-e="npha">Phase</button>
+        <button type="button" data-e="nlof">Lo-fi</button>
+        <button type="button" data-e="ntri">Trio</button>
+        <button type="button" data-e="nwhl">Organ</button>
+        <button type="button" data-e="nnoi">Noise</button>
       </div>
       <p class="muted" style="font-size:14px" id="enginenote"></p>
     </section>
@@ -141,7 +147,7 @@ const obendOf = (v) => 1 + Math.round(v * 11), owave = (v) => Math.min(3, Math.f
 const cpct = (v) => { const k = k127(v) - 64; return Math.trunc(k * 100 / (k < 0 ? 64 : 63)); }, oenvSemi = (v) => cpct(v) * 24 / 100;
 const pwPct = (v) => Math.trunc((k127(v) * 200 + 100 + 128) / 256) + "%", offPct = (v) => k127(v) === 0 ? "OFF" : Math.round(v * 100) + "%";
 const pick = (arr, v) => arr[Math.min(arr.length - 1, Math.floor(v * arr.length))];
-const t5 = (v) => 0.001 * Math.pow(5000, v);
+const t5 = (v) => isNat() ? 0.001 + 4 * v * v : 0.001 * Math.pow(5000, v);   // the natives: 1 ms .. 4 s, a square curve
 const fmtT = (s) => s < 1 ? Math.round(s * 1000) + " ms" : s.toFixed(2) + " s";
 const pct = (v) => Math.round(v * 100) + "%", bip = (v) => { const x = Math.round((v * 2 - 1) * 100); return (x > 0 ? "+" : "") + x + "%"; };
 const glideS = (v) => v < 0.02 ? 0 : 0.005 * Math.pow(400, v);
@@ -325,8 +331,284 @@ const BS2_PRESETS = [
   { name: "CLEAN PUNCH", s: { bw1: bwV("TRI"), br1: brV("4'"), bl1: q(18), bw2: bwV("SIN"), br2: brV("8'"), bl2: q(14), bls: q(114),
     cut: q(55), res: 0, famt: .5, aa: q(9), ad: q(56), as: q(69), ar: q(46), glide: .45, bmode: .75, slide: .9, rsend: 0 } },
 ];
+// ---- the natives (#141): Felucca's six engines. Each has two pages of four knobs (its own controls, as the FM-1 reads
+// them from the engine: kit_native_page), A.ENV (the sound's A D S R: 1 ms .. 4 s on a square curve, tools/gen_tables.py)
+// and VOICE. The knobs keep the engine's numbers (0..127, its lists); the lab names them in full words.
+const NE = (n, lo, hi, x) => ({ n, lo, hi, x });   // x: a list (the knob picks one), "%", "hz" (a cutoff), or a unit
+const NAT = {
+  nana: { title: "Analog", pages: [["OSC", "#6fb7ff"], ["FILTER", "#ffb347"]],
+    d: [NE("WAVE", 0, 6, ["SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB"]), NE("DETUNE", 0, 127, "ct"), NE("MIX", 0, 127, "%"), NE("NOISE", 0, 127, "%"),
+        NE("CUTOFF", 0, 127, "hz"), NE("RESO", 0, 127, "%"), NE("DRIVE", 0, 127, "%"), NE("KEY TRK", 0, 127, "%")],
+    alt: (i, e) => i === 1 && e[0] === 5 ? NE("SYNC", 0, 127, "") : i === 2 && e[0] === 6 ? NE("SUB", 0, 127, "%") : null,
+    pre: [["SAW LEAD", [0, 12, 64, 0, 90, 30, 10, 64], [4, 70, 100, 50], 20, 1], ["SOFT PAD", [0, 20, 64, 4, 60, 10, 0, 32], [80, 90, 110, 95], 10, 0],
+      ["SQR BASS", [1, 0, 0, 0, 50, 70, 40, 64], [0, 60, 40, 30], 30, 1], ["PWM STR", [4, 8, 40, 0, 75, 20, 0, 48], [60, 80, 110, 85], 8, 0],
+      ["ACID", [0, 0, 0, 0, 50, 100, 25, 64], [0, 55, 20, 30], 48, 1], ["PLUCK", [0, 8, 50, 0, 30, 40, 0, 64], [0, 88, 0, 60], 55, 0],
+      ["WIND", [0, 0, 0, 90, 30, 90, 0, 0], [60, 90, 60, 80], 50, 0]] },
+  npha: { title: "Phase", pages: [["PHASE", "#6fb7ff"], ["LINE", "#7fe3d0"]],
+    d: [NE("WAVE", 0, 7, ["SAW", "SQR", "PLS", "DSIN", "SPLS", "RSAW", "RTRI", "RTRP"]), NE("WAVE 2", 0, 8, ["-", "SAW", "SQR", "PLS", "DSIN", "SPLS", "RSAW", "RTRI", "RTRP"]),
+        NE("SHAPE", 0, 127, "%"), NE("ENV AMT", 0, 127, "%"), NE("DETUNE", 0, 127, "ct"), NE("LINE", 0, 1, ["MIX", "RING"]), NE("SUB", 0, 127, "%"), NE("FOLD", 0, 127, "%")],
+    pre: [["BRASS", [0, 0, 30, 90, 0, 0, 0, 0], [8, 70, 90, 40], 0, 0], ["ORGAN", [3, 0, 40, 0, 0, 0, 0, 0], [0, 127, 127, 30], 0, 0],
+      ["STRING", [0, 4, 50, 40, 12, 0, 0, 0], [40, 90, 100, 70], 0, 0], ["RESO", [5, 0, 60, 60, 0, 0, 0, 0], [0, 70, 30, 60], 0, 0],
+      ["BELL", [6, 0, 80, 50, 0, 0, 0, 0], [0, 95, 0, 90], 0, 0], ["WIRE", [4, 7, 70, 40, 7, 0, 0, 0], [10, 80, 80, 60], 0, 0]] },
+  nlof: { title: "Lo-fi", pages: [["CHIP", "#6fb7ff"], ["MOTION", "#ff9ecb"]],
+    d: [NE("CHIP", 0, 4, ["4BIT", "4B/2", "8BIT", "1BIT", "STEP"]), NE("WAVE", 0, 4, ["PLS", "TRI", "SAW", "NOIS", "WRAM"]), NE("DUTY", 0, 127, ""), NE("CRUSH", 0, 127, "%"),
+        NE("SWEEP", 0, 127, "%"), NE("VIBRATO", 0, 127, "%"), NE("ARP", 0, 3, ["OFF", "OCT", "MAJ", "MIN"]), NE("TONE", 0, 127, "%")],
+    // WAVE = WRAM: DUTY picks a table (DUTY / 8); CHIP = STEP: CRUSH sets the stepped decay (CRUSH / 4), as lofi_desc
+    alt: (i, e) => i === 2 && e[1] === 4 ? NE("TABLE", 0, 127, { by: 8, names: ["SQ50", "SQ25", "SQ12", "SINE", "TRI", "SAW", "SAW2", "BAS1", "BAS2", "ORGN", "HOLW", "VOXA", "VOXO", "VOXE", "BUZZ", "STAIR"] }) :
+      i === 3 && e[0] === 4 ? NE("DECAY", 0, 127, { by: 4, names: ["CONST"].concat([...Array(16).keys()].map((k) => "D" + k), [...Array(15).keys()].map((k) => "L" + (k + 1))) }) : null,
+    pre: [["PULSE LD", [0, 0, 32, 0, 0, 20, 0, 127], [0, 60, 90, 30], 0, 1], ["WAVE BASS", [1, 1, 0, 0, 0, 0, 0, 90], [0, 50, 70, 20], 0, 1],
+      ["ARP 8BIT", [2, 0, 96, 0, 0, 0, 2, 110], [0, 60, 80, 40], 0, 0], ["WAVE LEAD", [0, 4, 92, 0, 0, 18, 0, 110], [0, 70, 90, 30], 0, 1],
+      ["STEP LEAD", [4, 0, 40, 34, 0, 16, 0, 127], [0, 64, 127, 55], 0, 1]] },
+  ntri: { title: "Trio", pages: [["OSC", "#6fb7ff"], ["TONE", "#ffb347"]],
+    d: [NE("WAVE", 0, 15, ["SAW3", "PLS3", "PPT", "SST", "TRI3", "S&T", "P&S", "P+N", "NOIS", "SYNC", "SYNCP", "SYNC3", "RING", "RING3", "R+S", "R+SP"]),
+        NE("OSC 2", -24, 24, "st"), NE("OSC 3", -24, 24, "st"), NE("DETUNE", 0, 50, "ct"),
+        NE("MODE", 0, 3, ["LP", "BP", "HP", "NOTCH"]), NE("CUTOFF", 0, 127, "hz"), NE("RESO", 0, 127, "%"), NE("PW", 0, 127, "%")],
+    pre: [["FAT BASS", [0, 0, -12, 9, 0, 62, 45, 64], [0, 62, 60, 25], 40, 1], ["ARP LEAD", [2, 12, 0, 4, 0, 88, 25, 32], [0, 60, 90, 30], 8, 0],
+      ["SYNC LEAD", [9, 9, 0, 0, 0, 82, 30, 64], [2, 70, 100, 40], 18, 1], ["RING BELL", [13, 0, 18, 6, 1, 96, 30, 64], [0, 92, 0, 80], 0, 0],
+      ["CHIP CHOIR", [1, 0, 12, 7, 1, 62, 95, 40], [70, 90, 110, 85], 30, 0]] },
+  nwhl: { title: "Organ", pages: [["BARS", "#ffd166"], ["TONE", "#ff9ecb"]],
+    d: [NE("BARS", 0, 15, ["FLUTE", "MELLO", "HOLLW", "SMOOT", "3BAR", "BLUES", "GOSPL", "ROCK", "TOPS", "CLARI", "REED", "STRNG", "CHAPL", "BRITE", "BASS", "FULL"]),
+        NE("SUB", -8, 8, ""), NE("BODY", -8, 8, ""), NE("TOP", -8, 8, ""),
+        NE("PERC", 0, 6, ["OFF", "2ND", "3RD", "2SOFT", "3SOFT", "2SLOW", "3SLOW"]), NE("CLICK", 0, 127, "%"), NE("DRIVE", 0, 127, "%"), NE("ROTOR", 0, 2, ["OFF", "SLOW", "FAST"])],
+    pre: [["FULL ORGAN", [15, 0, 0, 0, 0, 30, 20, 1], [0, 64, 127, 45], 0, 0], ["JAZZ PERC", [4, 0, 0, 0, 2, 50, 8, 1], [0, 64, 127, 40], 0, 0],
+      ["GOSPEL", [6, 0, 0, 0, 1, 60, 40, 2], [0, 64, 127, 45], 0, 0], ["SOFT FLUTE", [1, 0, -2, 0, 0, 10, 0, 1], [0, 64, 127, 55], 0, 0],
+      ["ROCK DRIVE", [7, 0, 0, 0, 0, 70, 100, 2], [0, 64, 127, 40], 0, 0]] },
+  nnoi: { title: "Noise", pages: [["SOURCE", "#9ad0ff"], ["MOVE", "#7fe3d0"]],
+    d: [NE("MODE", 0, 3, ["ANLG", "DUST", "LFSR", "META"]), NE("COLOR", 0, 127, "%"), NE("FREQ", 0, 127, "hz"), NE("RESO", 0, 127, "%"),
+        NE("KEY TRK", 0, 127, "%"), NE("DENSITY", 0, 127, "%"), NE("DRIFT", 0, 127, "%"), NE("CRUSH", 0, 127, "%")],
+    // LFSR, META: DENSITY picks the register's length, CRUSH the clock above the key (noise_desc)
+    alt: (i, e) => i === 5 && e[0] === 2 ? NE("LENGTH", 0, 127, { by: 16, names: ["L23", "L20", "L17", "L15", "L13", "L11", "L9", "L7"] }) :
+      i === 5 && e[0] === 3 ? NE("LENGTH", 0, 127, { by: 16, names: ["127", "127B", "93", "63", "63B", "31", "15", "7"] }) :
+      i === 7 && e[0] >= 2 ? NE("CLOCK", 0, 127, "st") : null,
+    pre: [["WIND", [0, 64, 70, 100, 127, 0, 70, 0], [90, 90, 110, 90], 0, 0], ["RAIN", [1, 30, 88, 80, 64, 105, 40, 0], [10, 90, 127, 70], 0, 0],
+      ["ARCADE", [2, 0, 127, 0, 127, 112, 0, 84], [0, 80, 0, 50], 0, 0], ["METAL", [3, 0, 100, 40, 100, 32, 0, 0], [0, 75, 40, 60], 10, 0]] },
+};
+const isNat = () => !!NAT[eng];
+const natEnum = (d) => Array.isArray(d.x) ? d.x.length : 0;
+// the knob's value (0..1 in S) as the engine's number, and back
+const natRaw = (d, v) => natEnum(d) ? Math.min(natEnum(d) - 1, Math.floor(v * natEnum(d))) + d.lo : d.lo + Math.round(v * (d.hi - d.lo));
+const natV = (d, x) => natEnum(d) ? (x - d.lo + 0.5) / natEnum(d) : (x - d.lo) / (d.hi - d.lo);
+const natBase = (i) => NAT[eng].d[i];
+const natE = () => { const N = NAT[eng]; return N ? N.d.map((d, i) => natRaw(d, S["e" + i])) : []; };
+function natDesc(i) { const N = NAT[eng]; if (!N) return NE("", 0, 1, ""); return (N.alt && N.alt(i, natE())) || N.d[i]; }
+// kit_native_cutoff_hz: the engines' own cutoff for each dial step (Felucca's pitch table: 30 Hz .. 15.9 kHz)
+const NAT_HZ = [30,31,32,34,36,38,40,42,44,46,48,51,53,57,59,62,65,69,72,76,79,83,88,92,97,102,107,112,118,124,131,137,145,152,159,168,176,184,194,205,215,225,237,249,261,275,289,303,319,335,353,369,389,409,429,451,474,497,523,550,579,606,638,671,703,740,778,816,858,902,949,995,1046,1100,1153,1213,1276,1337,1406,1480,1556,1631,1716,1805,1892,1990,2093,2193,2307,2427,2552,2675,2813,2959,3102,3263,3432,3597,3783,3980,4186,4387,4614,4854,5087,5350,5628,5898,6204,6526,6864,7194,7567,7959,8341,8774,9229,9672,10174,10701,11256,11797,12409,13052,13679,14388,15134,15918];
+const natHz = (k) => NAT_HZ[Math.max(0, Math.min(127, Math.round(k)))];
+function natFmt(i, v) {
+  const d = natDesc(i), x = natRaw(natBase(i), v);
+  if (natEnum(d)) return d.x[x - d.lo];
+  if (d.x && d.x.names) return d.x.names[Math.min(d.x.names.length - 1, Math.floor(x / d.x.by))];
+  if (d.x === "%") return Math.trunc((x - d.lo) * 100 / (d.hi - d.lo)) + "%";
+  if (d.x === "hz") { const h = natHz(x); return h < 1000 ? Math.round(h) + " Hz" : (h / 1000).toFixed(1) + " kHz"; }
+  return (d.x === "st" && x > 0 ? "+" : "") + x + (d.x ? " " + d.x : "");
+}
+for (let i = 0; i < 8; i++) P["e" + i] = { get n() { return natDesc(i).n; }, f: (v) => natFmt(i, v) };
+const natSteps = (k) => /^e[0-7]$/.test(k) && isNat() ? natEnum(natBase(+k[1])) : 0;
+const NAT_EDIT = {};
+for (const k of Object.keys(NAT)) NAT_EDIT[k] = [
+  { id: NAT[k].pages[0][0], k: ["e0", "e1", "e2", "e3"], col: NAT[k].pages[0][1], nat: 0 },
+  { id: NAT[k].pages[1][0], k: ["e4", "e5", "e6", "e7"], col: NAT[k].pages[1][1], nat: 1 },
+  { id: "A.ENV", k: ["aa", "ad", "as", "ar"], col: "#7ee08a" },
+  { id: "VOICE", k: ["mode", "glide", "slide", "brange"], col: "#c79bff" },
+];
+for (const k of Object.keys(NAT)) NAT[k].presets = NAT[k].pre.map(([name, e, env, fenv, mono]) => {
+  const s = { aa: q(env[0]), ad: q(env[1]), as: q(env[2]), ar: q(env[3]), famt: (fenv + 64) / 127, mode: mono ? 0.5 : 0.1, rsend: 0.1, cut: 1, res: 0, kbd: 0 };
+  e.forEach((x, i) => { s["e" + i] = natV(NAT[k].d[i], x); });
+  return { name, s };
+});
+// ---- the natives' sound in the lab: each picture's own shape, played (one cycle, or two where the engine alternates)
+const natCache = {};
+function natTable(key, cycles, fn) {             // a PeriodicWave of fn over [0, cycles), its fundamental the whole span
+  if (natCache[key]) return natCache[key];
+  const N = 512, H = 96, re = new Float32Array(H), im = new Float32Array(H), x = new Float32Array(N);
+  let dc = 0; for (let i = 0; i < N; i++) { x[i] = fn(i / N * cycles); dc += x[i] / N; }
+  for (let k = 1; k < H; k++) { let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = 2 * Math.PI * k * i / N, y = x[i] - dc; a += y * Math.cos(t); b += y * Math.sin(t); } re[k] = 2 * a / N; im[k] = 2 * b / N; }
+  return (natCache[key] = ac.createPeriodicWave(re, im, { disableNormalization: true }));
+}
+// PHASE (eng_phase.c pd_setup / pd_wave, in floats): the -cos of a bent phase, or a windowed sine (RSAW, RTRI, RTRP)
+function pdWave(w, dcw, ph) {
+  ph = ((ph % 1) + 1) % 1;
+  let x, pd;
+  if (w === 0) { x = 0.5 + dcw * 0.5; pd = ph < x ? 0.5 * ph / x : 0.5 + 0.5 * (ph - x) / Math.max(1e-4, 1 - x); }
+  else if (w === 1) { x = 0.5 - dcw * 0.4749; pd = ph < x ? 0.5 * ph / x : ph < 0.5 ? 0.5 : ph < 0.5 + x ? 0.5 + 0.5 * (ph - 0.5) / x : 1; }
+  else if (w === 2) { x = 1 - dcw * 0.9687; pd = ph < x ? ph / x : 1; }
+  else if (w === 3) { x = 1 - dcw * 0.75; pd = ph < x ? ph / x : (ph - x) / (1 - x); }
+  else if (w === 4) { x = 1 - dcw * 0.5; const pk = Math.max(1e-4, x * (0.5 + dcw * 0.45)); pd = ph >= x ? 1 : ph < pk ? 0.5 * ph / pk : 0.5 + 0.5 * (ph - pk) / Math.max(1e-4, x - pk); }
+  else { const rp = ph + ph * dcw * 0.6714 * 7, core = -Math.cos(2 * Math.PI * rp) * 5 / 8;
+    const win = w === 5 ? 1 - ph : w === 6 ? (ph < .5 ? 2 * ph : 2 - 2 * ph) : Math.min(1, ph < .25 ? 4 * ph : ph > .75 ? 4 * (1 - ph) : 1);
+    return core * win; }
+  return -Math.cos(2 * Math.PI * pd);
+}
+const pdDcw = (k) => Math.min(127, k) / 127 * 0.8545;            // the bend's classic range (phase_loop)
+const pdW2 = (e) => e[1] ? e[1] - 1 : e[0];
+const pdLine = (e, dcw, t) => pdWave(Math.floor(t) % 2 ? pdW2(e) : e[0], dcw, t);   // WAVE, then WAVE 2, in turn
+const foldG = (k) => k ? (163 + k * 1885 / 127) / 256 : 0;      // pd_fold_gain below A4: 0.64x .. 8x
+const fold = (s, g) => g ? Math.sin(Math.PI / 2 * s * g) : s;
+// LO-FI (eng_lofi.c lofi_render): the wave, its levels (bits), the held output
+const LWRAM = ["FFFFFFFFFFFFFFFF0000000000000000", "FFFFFFFF000000000000000000000000", "FFFF0000000000000000000000000000", "89ACDEEFFFEEDCA98653211000112356", "0123456789ABCDEFFEDCBA9876543210", "00112233445566778899AABBCCDDEEFF", "011233455677899A5667889AABCCDEEF", "EEEFFFFFFFEEEDDC1110000000111223", "CEFFEDBA9ABDEFFEC964210000012469", "8BEFEDBA9AAA98778887655565421014", "8DFEDDDDCDDDDEFD8201222232222102", "8FFCA767898888878877777678985300", "8FEEFDDB986666778889999764220110", "7F96CFBBCCBBAA987765544334403960", "F3001222112222222222222222222222", "FFFFFFFFAAAAAAAA5555555500000000"];
+function lofiWave(e, ph) {                     // -1..1; e: CHIP WAVE DUTY CRUSH ...
+  ph = ((ph % 1) + 1) % 1;
+  const step = e[0] === 4, bits = e[0] === 2 ? 8 : e[0] === 3 ? 1 : 4, hold = step ? 1 : 1 + Math.floor(e[3] / 8) + (e[0] === 1 ? 1 : 0);
+  const hp = Math.floor(ph * 64 / hold) * hold / 64;              // the held output: a new sample every `hold`, drawn at 64 a cycle
+  let s, qz = true;
+  if (e[1] === 1) { if (step) { const k = Math.floor(hp * 32); s = ((k < 16 ? 15 - k : k - 16) * 2 - 15) / 15; qz = false; } else s = hp < .5 ? 4 * hp - 1 : 3 - 4 * hp; }
+  else if (e[1] === 2) s = 2 * hp - 1;
+  else if (e[1] === 3) s = pnoise(Math.floor(hp * 64) + 7) < 0 ? -1 : 1;
+  else if (e[1] === 4) { const b = parseInt(LWRAM[(e[2] >> 3) & 15][Math.floor(hp * 32)], 16); s = bits === 1 ? (b >= 8 ? 1 : -1) : (b * 2 - 15) / 15; qz = false; }
+  else { const duty = step ? [1, 2, 4, 6][(e[2] >> 5) & 3] / 8 : (1 + (e[2] >> 5)) / 8; s = hp < duty ? 1 : -1; }
+  if (qz && bits < 16) { const lv = Math.pow(2, bits - 1); s = Math.max(-1, Math.min(1, Math.round(s * lv) / lv)); }
+  if (!step && e[3] > 64) s = Math.round(s * 8) / 8;
+  return s;
+}
+// TRIO (eng_trio.c): three oscillators of a set, their levels, RING and SYNC
+const TRIO = [[[2, 2, 2], 0, [11, 11, 11]], [[3, 3, 3], 0, [11, 11, 11]], [[3, 3, 1], 0, [11, 11, 14]], [[2, 2, 1], 0, [11, 11, 14]],
+  [[1, 1, 1], 0, [13, 13, 13]], [[5, 5, 1], 0, [14, 14, 11]], [[6, 6, 1], 0, [14, 14, 11]], [[3, 0, 4], 0, [15, 0, 11]], [[4, 0, 0], 0, [24, 0, 0]],
+  [[2, 2, 0], 2, [10, 20, 0]], [[3, 3, 0], 2, [10, 20, 0]], [[2, 2, 1], 2, [8, 15, 11]], [[1, 0, 0], 1, [24, 0, 0]], [[1, 0, 1], 1, [17, 0, 12]],
+  [[1, 2, 0], 3, [17, 15, 0]], [[1, 3, 0], 3, [17, 15, 0]]];
+function trioOsc(w, ph, pw) {                   // TW_TRI SAW PLS NOI S&T P&S, -1..1
+  const p = ((ph % 1) + 1) % 1, tri = p < .5 ? 4 * p - 1 : 3 - 4 * p, saw = 2 * p - 1, pls = p < pw ? 1 : -1;
+  if (w === 1) return tri; if (w === 2) return saw; if (w === 3) return pls;
+  if (w === 4) return pnoise(Math.floor(ph * 16) + 3);
+  const and = (a, b) => (((Math.round((a + 1) * 32767) & Math.round((b + 1) * 32767)) / 32767) - 1);
+  if (w === 5) return and(saw, tri); if (w === 6) return and(pls, saw); return 0;
+}
+const trioPw = (k) => 0.02 + k / 127 * 0.96;
+const trioRatio = (e, j) => Math.pow(2, ((j === 1 ? e[1] : j === 2 ? e[2] : 0) + (j === 1 ? e[3] : j === 2 ? -e[3] : 0) / 100) / 12);
+function trioSample(e, j, t) {                  // oscillator j (0..2) at t cycles of the note, as it sounds (RING, SYNC)
+  const set = TRIO[e[0]], pw = trioPw(e[7]), r = trioRatio(e, j);
+  let ph = t * r;
+  if (j === 1 && set[1] & 2) ph = (t % 1) * r;                    // SYNC: osc 2 restarts with osc 1
+  let s = trioOsc(set[0][j], ph, pw);
+  if (j === 0 && set[1] & 1 && (((t * trioRatio(e, 2)) % 1 + 1) % 1) >= 0.5) s = -s;   // RING: osc 1 flips with osc 3's top bit
+  return s * set[2][j] / 24;
+}
+// ORGAN (eng_wheel.c): nine bars at 16' 5 1/3' 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1', their levels 0..8
+const DRW = ["008000000", "008400000", "800800000", "838000000", "888000000", "888800000", "888600006", "888000888", "800000888", "008080800",
+  "008765432", "006876540", "004432000", "008888000", "858000000", "888888888"];
+const DRW_MUL = [0.5, 1.5, 1, 2, 3, 4, 5, 6, 8];
+function drwLevels(e) { return DRW_MUL.map((m, k) => { const l = Math.max(0, Math.min(8, +DRW[e[0]][k] + (k < 2 ? e[1] : k < 4 ? e[2] : e[3]))); return e[4] && k === 8 ? 0 : l; }); }
+const drwAmp = (l) => l ? Math.pow(10, -(8 - l) * 3 / 20) : 0;   // 3 dB a step
+function drwWave(e, t) {                        // t in cycles of the note; the sum, with the soft normalisation
+  const L = drwLevels(e); let s = 0, n = 0;
+  L.forEach((l, k) => { const a = drwAmp(l); s += a * Math.sin(2 * Math.PI * DRW_MUL[k] * t); n += a; });
+  return n ? s / Math.max(1, Math.sqrt(n * 2)) : 0;
+}
+// NOISE: the source's tilt (COLR: white 0, pink 64, brown 127) and the filter (FREQ, RES: low-pass to a narrow band)
+const nzTilt = (k) => k / 127 * 6;              // dB an octave down
+// NOISE's registers: LFSR (Galois taps, NOISE_TAPS: 23 .. 7 bits) and META's short sequences (NOISE_SEQ)
+const NZ_TAPS = [0x420000, 0x90000, (1 << 16) | (1 << 13), 0x6000, 0x100D, 0x500, 0x110, 0x60], NZ_BITS = [23, 20, 17, 15, 13, 11, 9, 7];
+const NZ_SEQ = [[[0xD13C50C1, 0x91C2F95C, 0xA58DED6C, 0x01FD533B], 127], [[0xDBD165F1, 0x9E46A1FD, 0x84C15692, 0x019B1CEB], 127],
+  [[0x41008001, 0x00492402, 0x00824824, 0], 93], [[0x27179461, 0x03F566ED, 0, 0], 63], [[0x75A6C487, 0x02FCA8CF, 0, 0], 63],
+  [[0x05763E69, 0, 0, 0], 31], [[0x00000F59, 0, 0, 0], 15], [[0x0000001D, 0, 0, 0], 7]];
+const nzMeta = (k, i) => { const [w, len] = NZ_SEQ[k], j = ((i % len) + len) % len; return (w[j >> 5] >>> (j & 31)) & 1; };
+function nzLfsr(k, n) { const out = new Uint8Array(n); let l = 1; for (let i = 0; i < n; i++) { const b = l & 1; l >>>= 1; if (b) l ^= NZ_TAPS[k]; out[i] = b; } return out; }
+const nzBufs = {};
+function nzBuffer(kind, k) {                      // the source as a looping buffer: white, dust (impulses at a density), a register
+  const key = kind + k; if (nzBufs[key]) return nzBufs[key];
+  const n = kind === "lfsr" ? Math.min(1 << 17, (1 << NZ_BITS[k]) - 1) : ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  if (kind === "lfsr") { const r = nzLfsr(k, n); for (let i = 0; i < n; i++) d[i] = r[i] ? 0.6 : -0.6; }
+  else if (kind === "dust") { const rate = 4 + k * k / 40; let s = 12345; for (let i = 0; i < n; i++) { s = (s * 1103515245 + 12345) >>> 0; d[i] = (s >>> 8) / 16777216 < rate / ac.sampleRate ? ((s & 255) / 128 - 1) * 1.6 : 0; } }
+  return (nzBufs[key] = b);
+}
+const lofiFc = (k) => { const a = Math.min(1, (3000 + k * 256) / 32768); return a >= 1 ? 20000 : -Math.log(1 - a) * 44100 / (2 * Math.PI); };
+function makeNat(v, note) {
+  v.nat = eng; v.ownG = true;
+  v.sh = ac.createWaveShaper(); v.sh.oversample = "2x"; v.trem = ac.createGain(); v.sh.connect(v.trem); v.trem.connect(v.f);
+  v.mA = ac.createGain(); v.mB = ac.createGain(); v.rg = ac.createGain(); v.rg.gain.value = 0;
+  v.g1.connect(v.mA); v.g2.connect(v.mB); v.mA.connect(v.sh); v.mB.connect(v.sh); v.g1.connect(v.rg); v.g2.connect(v.rg.gain); v.rg.connect(v.sh);
+  v.o3 = ac.createOscillator(); v.g3 = ac.createGain(); v.o3.connect(v.g3); v.g3.connect(v.sh); v.oscs.push([v.o3, 1]);
+  v.so = ac.createOscillator(); v.so.type = "sine"; v.gs = ac.createGain(); v.gs.gain.value = 0; v.so.connect(v.gs); v.gs.connect(v.f); v.oscs.push([v.so, 0.5]);
+  v.gn = ac.createGain(); v.gn.gain.value = 0; v.gn.connect(v.sh);
+  v.pitch = ac.createConstantSource(); v.pitch.offset.value = 0; v.pitch.start(); v.srcs = [v.pitch];   // SWEEP, ARP
+  for (const [o] of v.oscs) v.pitch.connect(o.detune);
+  const e = natE(), t = ac.currentTime;
+  if (eng === "nlof") {                        // SWEEP bends down from the note-on, ARP steps every 20 ms (~50 Hz), VIBRATO ~5.4 Hz
+    const rate = Math.floor(e[4] / 8) / 16 * 1378 * 100, cap = 12800;
+    if (rate > 0) { v.pitch.offset.setValueAtTime(0, t); v.pitch.offset.linearRampToValueAtTime(-cap, t + cap / rate); }
+    else if (e[6]) { const A = [[0, 0, 0], [0, 12, 0], [0, 4, 7], [0, 3, 7]][e[6]]; for (let i = 0; i < 600; i++) v.pitch.offset.setValueAtTime(A[i % 3] * 100, t + i * 0.0203); }
+    v.vib = ac.createOscillator(); v.vib.frequency.value = 5.4; v.vibG = ac.createGain(); v.vibG.gain.value = e[5] / 127 * 27;
+    v.vib.connect(v.vibG); for (const [o] of v.oscs) v.vibG.connect(o.detune); v.vib.start(); v.srcs.push(v.vib);
+  }
+  if (eng === "nwhl") {                        // the rotor's tremolo; PERC strikes only from no key held (single trigger)
+    v.g2.gain.value = 0;
+    v.rot = ac.createOscillator(); v.rotG = ac.createGain(); v.rot.connect(v.rotG); v.rotG.connect(v.trem.gain); v.rot.start(); v.srcs.push(v.rot);
+    if (e[4] && held.length <= 1) { const pk = e[4] === 3 || e[4] === 4 ? 0.18 : 0.36, tau = e[4] >= 5 ? 0.6 : 0.15;
+      v.g2.gain.setValueAtTime(pk, t); v.g2.gain.setTargetAtTime(0, t, tau / 2); }
+    if (e[5]) { v.nz = ac.createBufferSource(); v.nz.buffer = noiseBuf; v.nz.loop = true; v.nz.connect(v.gn); v.nz.start();
+      v.gn.gain.setValueAtTime(e[5] / 127 * 0.5, t); v.gn.gain.setTargetAtTime(0, t, 0.004); }
+  }
+  if (eng === "nana" || eng === "nnoi") { v.nz = ac.createBufferSource(); v.nz.loop = true; v.col = ac.createBiquadFilter(); v.nz.connect(v.col); v.col.connect(v.gn); v.nz.start(); }
+  natLevels(v);
+}
+function natLevels(v) {                        // the knobs into the voice, live
+  if (v.nat !== eng) return;                   // a voice of the engine before, still ringing out
+  const t = ac.currentTime, ramp = (prm, x) => prm.setTargetAtTime(x, t, 0.02), e = natE(), k = v.nat, hz = hzOf(v.note);
+  const setMul = (o, m) => { const r = v.oscs.find((x) => x[0] === o); if (r && r[1] !== m) { r[1] = m; o.frequency.setTargetAtTime(hz * m, t, 0.005); } };
+  let shape = null, ring = 0;
+  v.f.type = "lowpass"; ramp(v.f.Q, 0.5); ramp(v.trem.gain, 1);
+  ["g1", "g2", "g3"].forEach((g) => { if (!(k === "nwhl" && g === "g2")) ramp(v[g].gain, 0); });
+  if (k === "nana") {
+    const AW = (w, p) => { p = ((p % 1) + 1) % 1; return [1 - 2 * p, p < .5 ? 1 : -1, p < .5 ? 4 * p - 1 : 3 - 4 * p, Math.sin(2 * Math.PI * p), p < .3 ? 1 : -1][w]; };
+    if (e[0] === 5) { const r = Math.pow(2, e[1] * 3 / 16 / 12);   // SYNC: OSC 2 a saw restarting with OSC 1, 3/16 st a step above it
+      v.o1.setPeriodicWave(natTable("as", 1, (p) => AW(0, p))); v.o2.setPeriodicWave(natTable("ay" + e[1], 1, (p) => AW(0, (p % 1) * r))); setMul(v.o2, 1); v.o2.detune.value = 0; }
+    else if (e[0] === 6) { v.o1.setPeriodicWave(natTable("as", 1, (p) => AW(0, p))); v.o2.setPeriodicWave(natTable("aq", 1, (p) => AW(1, p))); setMul(v.o2, 0.5); ramp(v.o2.detune, e[1]); }
+    else { const w = Math.min(4, e[0]); v.o1.setPeriodicWave(natTable("a" + w, 1, (p) => AW(w, p))); v.o2.setPeriodicWave(natTable("a" + w, 1, (p) => AW(w, p))); setMul(v.o2, 1); ramp(v.o2.detune, e[1]); }
+    ramp(v.g1.gain, e[0] === 6 ? 0.7 : 0.7 * (1 - e[2] / 127)); ramp(v.g2.gain, 0.7 * e[2] / 127);
+    if (v.nz.buffer !== noiseBuf) v.nz.buffer = noiseBuf; v.col.type = "allpass"; ramp(v.gn.gain, e[3] / 127 * 0.6);
+    const dr = e[6] / 127 * 8; shape = (x) => dr ? Math.tanh(x * (1 + dr)) / Math.tanh(1 + dr) : x;
+    ramp(v.f.frequency, Math.min(20000, natHz(e[4]) * Math.pow(2, (v.note - 60) / 12 * e[7] / 127))); ramp(v.f.Q, 0.6 + e[5] / 127 * 18);
+  } else if (k === "npha") {                   // two cycles a table (WAVE, then WAVE 2), so the oscillators run at half the note
+    const dcw = pdDcw(e[2]), key = "p" + e[0] + "." + e[1] + "." + e[2];
+    v.o1.setPeriodicWave(natTable(key, 2, (p) => pdLine(e, dcw, p))); v.o2.setPeriodicWave(natTable(key, 2, (p) => pdLine(e, dcw, p)));
+    setMul(v.o1, 0.5); setMul(v.o2, 0.5); ramp(v.o2.detune, e[4]);
+    const two = e[4] !== 0 || e[5]; ring = e[5];
+    ramp(v.g1.gain, 0.8); ramp(v.g2.gain, two ? 0.8 : 0); ramp(v.mA.gain, ring ? 0 : two ? 0.5 : 1); ramp(v.mB.gain, ring ? 0 : 0.5); ramp(v.rg.gain, 0);
+    if (ring) ramp(v.rg.gain, 0);              // RING: line 1 through a gain that line 2 drives
+    v.rg.disconnect(); if (ring) v.rg.connect(v.sh);
+    ramp(v.gs.gain, e[6] / 127 * 0.775 * 0.8);
+    const g = foldG(e[7]); shape = g ? (x) => fold(x, g) : null;
+    ramp(v.f.frequency, 20000);
+  } else if (k === "nlof") {
+    v.o1.setPeriodicWave(natTable("l" + e[0] + "." + e[1] + "." + (e[1] === 4 || e[1] === 0 ? e[2] >> 3 : 0) + "." + (e[0] === 4 ? 0 : e[3] >> 3), 1, (p) => lofiWave(e, p)));
+    ramp(v.g1.gain, 0.6); ramp(v.mA.gain, 1);
+    if (v.vibG) ramp(v.vibG.gain, e[5] / 127 * 27);
+    ramp(v.f.frequency, lofiFc(e[7])); v.f.Q.value = 0.5;
+  } else if (k === "ntri") {
+    const set = TRIO[e[0]], span = set[1] & 1 ? 4 : 1;
+    v.o1.setPeriodicWave(natTable("t0." + e.join("."), span, (p) => trioSample(e, 0, p) * 24 / Math.max(1, set[2][0]))); setMul(v.o1, 1 / span);
+    if (set[1] & 2) { v.o2.setPeriodicWave(natTable("t1." + e.join("."), 1, (p) => trioSample(e, 1, p) * 24 / Math.max(1, set[2][1]))); setMul(v.o2, 1); }
+    else { v.o2.setPeriodicWave(natTable("tw" + set[0][1] + "." + e[7], 1, (p) => trioOsc(set[0][1], p, trioPw(e[7])))); setMul(v.o2, trioRatio(e, 1)); }
+    v.o3.setPeriodicWave(natTable("tw" + set[0][2] + "." + e[7], 1, (p) => trioOsc(set[0][2], p, trioPw(e[7])))); setMul(v.o3, trioRatio(e, 2));
+    ramp(v.g1.gain, set[2][0] / 24 * 0.6); ramp(v.g2.gain, set[2][1] / 24 * 0.6); ramp(v.g3.gain, set[2][2] / 24 * 0.6); ramp(v.mA.gain, 1); ramp(v.mB.gain, 1);
+    v.f.type = ["lowpass", "bandpass", "highpass", "notch"][e[4]]; ramp(v.f.frequency, natHz(e[5])); ramp(v.f.Q, 0.7 + e[6] / 127 * 9);
+    shape = (x) => Math.abs(x) < 0.5 ? x : Math.sign(x) * (0.5 + Math.tanh((Math.abs(x) - 0.5) * 2) / 2);   // the input saturates above half scale
+  } else if (k === "nwhl") {
+    v.o1.setPeriodicWave(natTable("w" + e.slice(0, 5).join("."), 2, (p) => drwWave(e, p))); setMul(v.o1, 0.5);
+    v.o2.type = "sine"; setMul(v.o2, e[4] && (e[4] - 1) % 2 ? 3 : 2); ramp(v.g1.gain, 0.8); ramp(v.mA.gain, 1); ramp(v.mB.gain, 1);
+    const dr = e[6] / 127 * 6; shape = (x) => dr ? Math.tanh(x * (1 + dr)) / Math.tanh(1 + dr) : x;
+    ramp(v.rot.frequency, [0, 0.75, 6.2][e[7]]); ramp(v.rotG.gain, e[7] ? 0.3 : 0); ramp(v.trem.gain, e[7] ? 0.75 : 1);
+    ramp(v.f.frequency, 20000);
+  } else if (k === "nnoi") {
+    const mode = e[0];
+    if (mode === 3) { v.o1.setPeriodicWave(natTable("m" + (e[5] >> 4), 1, (p) => { const len = NZ_SEQ[e[5] >> 4][1]; return nzMeta(e[5] >> 4, Math.floor(p * len)) ? 1 : -1; }));
+      ramp(v.g1.gain, 0.5); ramp(v.mA.gain, 1); ramp(v.gn.gain, 0); }
+    else {
+      const buf = mode === 2 ? nzBuffer("lfsr", e[5] >> 4) : mode === 1 ? nzBuffer("dust", e[5]) : noiseBuf;
+      if (v.nz.buffer !== buf) { const old = v.nz; v.nz = ac.createBufferSource(); v.nz.buffer = buf; v.nz.loop = true; v.nz.connect(v.col); v.nz.start(); try { old.stop(); } catch (x) {} }
+      v.nz.playbackRate.value = mode === 2 ? Math.min(4, hzOf(v.note + e[7]) / ac.sampleRate * 2) : 1;
+      v.col.type = "lowshelf"; v.col.frequency.value = 300; v.col.gain.value = 0;
+      v.col.type = e[1] < 4 ? "allpass" : "lowpass"; v.col.frequency.value = 20000 * Math.pow(2, -nzTilt(e[1]) * 1.4);
+      ramp(v.gn.gain, mode === 1 ? 1 : 0.7);
+    }
+    v.f.type = e[3] > 70 ? "bandpass" : "lowpass";
+    ramp(v.f.frequency, Math.min(18000, natHz(e[2]) * Math.pow(2, (v.note - 60) / 12 * e[4] / 127))); ramp(v.f.Q, 0.6 + e[3] / 127 * 14);
+    const cr = mode < 2 && e[7] > 0 ? Math.pow(2, 8 - Math.round(e[7] / 127 * 6)) : 0; shape = cr ? (x) => Math.round(x * cr) / cr : null;
+  }
+  const sk = k + (shape ? shape.toString() + e.join(".") : "");
+  if (v.shKey !== sk) { v.shKey = sk; v.sh.curve = shape ? curve(shape) : null; }
+}
 let pi = 0, S = {}, pair = 0;
-const presets = () => eng === "juno" ? JUNO_PRESETS : eng === "obv" ? OBV_PRESETS : eng === "cf" ? CF_PRESETS : eng === "bs2" ? BS2_PRESETS : PRESETS;
+const presets = () => NAT[eng] ? NAT[eng].presets : eng === "juno" ? JUNO_PRESETS : eng === "obv" ? OBV_PRESETS : eng === "cf" ? CF_PRESETS : eng === "bs2" ? BS2_PRESETS : PRESETS;
 function pairStart() {                          // where X and Y start when a pair is chosen
   const n = PAIRS[pair].n;
   if (n === "FILTER") { S.x = S.cut; S.y = S.res; } else if (n === "WOBBLE") { S.x = 0.5; S.y = 0; } else { S.x = 0; S.y = n === "DIRT" ? 0 : 0.5; }
@@ -427,6 +709,7 @@ function applyGlobal() {
   const all = voices.concat(mono ? [mono] : []);
   for (const v of all) {
     ramp(v.f.frequency, cutHz(e, v.note), 0.015); ramp(v.f.Q, 0.6 + e.res * 22, 0.015);
+    if (v.nat) { natLevels(v); continue; }
     if (v.obv) { obvLevels(v); continue; }
     if (v.cf) { cfLevels(v); continue; }
     if (v.bs2) { bs2Levels(v); continue; }
@@ -587,6 +870,7 @@ function makeVoice(note, fromNote) {
   if (eng === "obv") makeObv(v, note, fromNote);
   else if (eng === "cf") makeCf(v);
   else if (eng === "bs2") makeBs2(v);
+  else if (isNat()) makeNat(v, note);
   else if (J) {                                      // saw, pulse, the sub a square an octave down, noise
     v.o1.type = "sawtooth"; v.o2.setPeriodicWave(pulseWave(0.5 - S.jpwm * 0.45)); v.pw = -1;
     v.so = ac.createOscillator(); v.so.type = "square"; v.gs = ac.createGain(); v.so.connect(v.gs); v.gs.connect(v.f); v.oscs.push([v.so, rm / 2]);
@@ -598,13 +882,13 @@ function makeVoice(note, fromNote) {
   }
   v.f.type = "lowpass"; v.a.gain.value = 0;
   if (!v.obv && !v.cf) { v.o1.connect(v.g1); v.o2.connect(v.g2); }
-  v.g1.connect(v.f); v.g2.connect(v.f); v.f.connect(v.a); v.a.connect(master);
+  if (!v.ownG) { v.g1.connect(v.f); v.g2.connect(v.f); } v.f.connect(v.a); v.a.connect(master);
   for (const [o] of v.oscs) { pitchCS.connect(o.detune); toPitch.connect(o.detune); o.start(); }
   toCut.connect(v.f.detune);
   return v;
 }
 function stopVoice(v) { for (const [o] of v.oscs) o.stop(); if (v.nz) v.nz.stop(); if (v.e2) v.e2.stop(); if (v.srcs) v.srcs.forEach((s2) => s2.stop()); v.a.disconnect(); }
-const fenv = () => eng === "juno" ? { fa: S.aa, fd: S.ad, fs: S.as, fr: S.ar } : { fa: S.fa, fd: S.fd, fs: S.fs, fr: S.fr };   // the Juno: one ENV for both
+const fenv = () => eng === "juno" || isNat() ? { fa: S.aa, fd: S.ad, fs: S.as, fr: S.ar } : { fa: S.fa, fd: S.fd, fs: S.fs, fr: S.fr };   // the Juno: one ENV for both
 function envOn(v) {
   const F = fenv(), t = ac.currentTime, A = t5(S.aa), D = t5(S.ad), FA = t5(F.fa), FD = t5(F.fd);
   v.t0 = t; v.tr = null; v.relFrom = null; v.env = Object.assign({ aa: S.aa, ad: S.ad, as: S.as, ar: S.ar }, F);
@@ -676,7 +960,7 @@ function monoTo(n, slide) {
   mono.note = n;
   for (const [o, mul] of mono.oscs) { o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(o.frequency.value, t);
     if (slide && g2 > 0) o.frequency.exponentialRampToValueAtTime(hzOf(n) * mul, t + g2); else o.frequency.setValueAtTime(hzOf(n) * mul, t); }
-  mono.f.frequency.setTargetAtTime(cutHz(eff(), n), t, 0.02);
+  if (mono.nat) natLevels(mono); else mono.f.frequency.setTargetAtTime(cutHz(eff(), n), t, 0.02);
 }
 function noteOff(n) {
   const i = held.indexOf(n); if (i < 0) return; held.splice(i, 1);
@@ -1041,6 +1325,183 @@ function knobRow(keys, shared) {
     txt(P[k].f(v), cx, 222, 11, INK, "center", 700);
   });
 }
+// ---- the natives' pages: no words, the knobs say it. Each picture is the engine's own numbers, drawn as the FM-1 can
+// (a line a column, bars, steps); the colours are the knobs' (red, yellow, cyan, purple) where a part follows one knob
+function natPlot(x, y, w, h, n, fn, col, lw, alpha) {   // fn(i / n) -> -1..1, across the box
+  g.beginPath(); for (let i = 0; i <= n; i++) { const px = x + 4 + (w - 8) * i / n, py = y + h / 2 - Math.max(-1, Math.min(1, fn(i / n))) * (h / 2 - 6); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokeStyle = col; g.globalAlpha = alpha == null ? 1 : alpha; g.lineWidth = lw || 2; g.stroke(); g.globalAlpha = 1;
+}
+function natCurve(x, y, w, h, type, hz, q, col) {         // a filter's response, 20 Hz .. 20 kHz (as drawFilter)
+  if (!probe) { const oc = new OfflineAudioContext(1, 128, 44100); probe = oc.createBiquadFilter(); }
+  probe.type = type; probe.frequency.value = hz; probe.Q.value = q;
+  const N = 120, f = new Float32Array(N), mag = new Float32Array(N), ph = new Float32Array(N);
+  for (let i = 0; i < N; i++) f[i] = 20 * Math.pow(1000, i / (N - 1));
+  probe.getFrequencyResponse(f, mag, ph);
+  g.beginPath(); for (let i = 0; i < N; i++) { const px = x + 2 + (w - 4) * i / (N - 1), py = Math.min(y + h - 2, Math.max(y + 2, y + h * 0.35 - 20 * Math.log10(Math.max(mag[i], 1e-4)) * h / 60)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+}
+const AWAVE = (w, p, pw) => { p = ((p % 1) + 1) % 1; return [1 - 2 * p, p < .5 ? 1 : -1, p < .5 ? 4 * p - 1 : 3 - 4 * p, Math.sin(2 * Math.PI * p), p < (pw || .3) ? 1 : -1][w]; };
+// ANALOG OSC: two cycles of OSC 1 (bright, its level 1 - MIX) and OSC 2 over it (light, MIX), DETUNE pulling it along;
+// SYNC: OSC 2 a saw restarting with OSC 1's cycles; SUB: a square an octave down; NOISE: a fuzz round the line
+function drawAnaOsc(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE(), sub = e[0] === 6, sync = e[0] === 5, w1 = sync || sub ? 0 : Math.min(4, e[0]), mix = sub ? 1 : e[2] / 127;
+  const r = sync ? Math.pow(2, e[1] * 3 / 16 / 12) : 1, dt = sync || sub ? 0 : e[1] * 0.0006, lv = (l) => 0.25 + 0.75 * l;
+  const nz = e[3] / 127;
+  natPlot(x, y, w, h, 240, (t) => (AWAVE(w1, t * 2) + (nz ? pnoise(Math.round(t * 240)) * nz * 0.35 : 0)) * lv(sub ? 1 : 1 - mix), col, 2, 0.35 + 0.65 * (sub ? 1 : 1 - mix));
+  natPlot(x, y, w, h, 240, (t) => (sub ? AWAVE(1, t) : sync ? AWAVE(0, ((t * 2) % 1) * r) : AWAVE(w1, t * 2 * (1 + dt))) * lv(sub ? e[2] / 127 : mix), "#bfe3ff", 2, 0.35 + 0.65 * (sub ? e[2] / 127 : mix));
+}
+// ANALOG FILTER: its low-pass at CUTOFF (and the KEY TRK of the note now), RESO's peak, over the live spectrum; DRIVE
+// thickens the line
+function drawAnaFilter(x, y, w, h, col) {
+  graphBox(x, y, w, h); drawSpectrum(x, y, w, h);
+  const e = natE(), note = (mono && mono.tr == null) ? mono.note : (voices.length ? voices[voices.length - 1].note : 60);
+  natCurve(x, y, w, h, "lowpass", Math.min(20000, natHz(e[4]) * Math.pow(2, (note - 60) / 12 * e[7] / 127)), 0.6 + e[5] / 127 * 18, col);
+  if (e[6]) { g.globalAlpha = e[6] / 127 * 0.5; natCurve(x, y + 3, w, h, "lowpass", Math.min(20000, natHz(e[4]) * Math.pow(2, (note - 60) / 12 * e[7] / 127)), 0.6 + e[5] / 127 * 18, col); g.globalAlpha = 1; }
+}
+// PHASE: a cycle of WAVE and one of WAVE 2 (as the engine plays them, in turn), bent by SHAPE; faint, how far ENV AMT
+// bends them at the envelope's top
+function drawPhase(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE();
+  if (e[3]) natPlot(x, y, w, h, 240, (t) => pdLine(e, pdDcw(e[2] + e[3]), t * 2), col, 1.5, 0.35);
+  natPlot(x, y, w, h, 240, (t) => pdLine(e, pdDcw(e[2]), t * 2), col, 2);
+}
+// LINE: the voice's sum. DETUNE brings in a second line (MIX: added; RING: multiplied), FOLD folds it (faint: before the
+// fold), SUB a sine an octave down
+function drawPhaseLine(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE(), dcw = pdDcw(e[2]), two = e[4] !== 0 || e[5], gF = foldG(e[7]), sub = e[6] / 127 * 0.775;
+  const mixd = (t) => { const a = pdLine(e, dcw, t * 4), b = two ? pdLine(e, dcw, t * 4 * (1 + e[4] * 0.0006)) : 0; return two ? (e[5] ? a * b : (a + b) / 2) : a; };
+  const out = (t) => (fold(mixd(t), gF) + Math.sin(Math.PI * 4 * t) * sub) / (1 + sub);
+  if (gF) natPlot(x, y, w, h, 320, mixd, DIM, 1.5, 0.6);
+  natPlot(x, y, w, h, 320, out, col, 2);
+}
+// LO-FI CHIP: two cycles of the wave at its levels (1, 4 or 8 bits) and its held samples (CRUSH: longer holds); WRAM:
+// the table DUTY picks; STEP: the stepped decay under it, a step a frame
+function drawLofiChip(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE(), step = e[0] === 4, hh = step ? h - 34 : h;
+  g.beginPath(); let last = null;
+  for (let i = 0; i <= 256; i++) { const px = x + 4 + (w - 8) * i / 256, v = lofiWave(e, (i / 128) % 1 + (i === 256 ? 0.999 : 0)), py = y + hh / 2 - v * (hh / 2 - 6);
+    if (last == null) g.moveTo(px, py); else { g.lineTo(px, last); g.lineTo(px, py); } last = py; }
+  g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+  if (step) {                                  // the 4-bit volume falling 15..0, a step every DECAY frames (L: it loops)
+    const b = e[3] >> 2, per = b <= 16 ? b - 1 : b - 16, by = y + h - 6, bh = 24;
+    g.beginPath(); let vol = 15, px0 = x + 4; g.moveTo(px0, by - bh);
+    for (let f = 0; f < 240 && px0 < x + w - 4; f++) { const nv = b && f % (per + 1) === per ? (vol ? vol - 1 : b > 16 ? 15 : 0) : vol;
+      const px = px0 + (w - 8) / 240; g.lineTo(px, by - bh * vol / 15); if (nv !== vol) g.lineTo(px, by - bh * nv / 15); vol = nv; px0 = px; }
+    g.strokeStyle = "#c79bff"; g.lineWidth = 1.5; g.stroke();
+  }
+}
+// LO-FI MOTION: the pitch over the first half second. SWEEP falls from the note (yellow), VIBRATO wiggles it (cyan), ARP
+// steps through its notes (purple); under it TONE's low-pass (red)
+function drawLofiMotion(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE(), top = y + 8, ph = 76, base = top + ph - 20, A = [[0, 0, 0], [0, 12, 0], [0, 4, 7], [0, 3, 7]][e[6]];
+  g.beginPath();
+  for (let i = 0; i <= 240; i++) { const t = i / 240 * 0.5, px = x + 4 + (w - 8) * i / 240;
+    let st = -Math.min(128, Math.floor(e[4] / 8) / 16 * 1378 * t) + A[Math.floor(t / 0.0203) % 3] + Math.sin(2 * Math.PI * 5.4 * t) * e[5] / 127 * 3;   // VIBRATO drawn larger than it sounds (+-27 ct at most) to be seen
+    const py = Math.max(top, Math.min(top + ph, base - st * 4)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+  const by = y + h - 6, bh = 24, fc = lofiFc(e[7]);
+  g.beginPath(); for (let i = 0; i <= 120; i++) { const f = 20 * Math.pow(1000, i / 120), px = x + 4 + (w - 8) * i / 120, db = -10 * Math.log10(1 + Math.pow(f / fc, 2));
+    const py = by - bh - Math.max(-bh, db * bh / 24); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokeStyle = DIM; g.lineWidth = 1.5; g.stroke();
+}
+// TRIO OSC: the three oscillators, one a lane, at their intervals (OSC 2, OSC 3) and DETUNE, each as loud as the set
+// has it (a silent one a dim line); RING flips OSC 1 with OSC 3, SYNC restarts OSC 2 with OSC 1
+function drawTrioOsc(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE(), set = TRIO[e[0]], lane = (h - 8) / 3, cols = [col, "#ffd166", "#6fd6ff"];
+  for (let j = 0; j < 3; j++) {
+    const ly = y + 4 + lane * j, on = set[2][j] > 0;
+    if (!on && !(j === 2 && set[1] & 1)) { g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 6, ly + lane / 2); g.lineTo(x + w - 6, ly + lane / 2); g.stroke(); continue; }
+    g.save(); g.beginPath(); g.rect(x, ly, w, lane); g.clip();
+    natPlot(x, ly - 2, w, lane + 4, 240, (t) => trioSample(e, j, t * 2) * 24 / Math.max(11, set[2][j] || 11) * (on ? 0.4 + 0.6 * set[2][j] / 24 : 0.5), cols[j], 2, on ? 1 : 0.35);
+    g.restore();
+  }
+}
+// TRIO TONE: the filter, as MODE has it (low-pass, band-pass, high-pass, notch) at CUTOFF with RESO; under it PW, the
+// pulse's width (dim when no pulse sounds in the set)
+function drawTrioTone(x, y, w, h, col) {
+  graphBox(x, y, w, h); drawSpectrum(x, y, w - 0, h - 30);
+  const e = natE(), set = TRIO[e[0]], pls = set[0].some((t2, j) => (t2 === 3 || t2 === 6) && set[2][j] > 0);
+  natCurve(x, y, w, h - 30, ["lowpass", "bandpass", "highpass", "notch"][e[4]], natHz(e[5]), 0.7 + e[6] / 127 * 9, col);
+  const pw = trioPw(e[7]), by = y + h - 24, bh = 16;
+  g.beginPath(); for (let i = 0; i <= 240; i++) { const px = x + 4 + (w - 8) * i / 240, v = ((i / 240 * 4) % 1) < pw ? 1 : -1, py = by + bh / 2 - v * bh / 2; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokeStyle = pls ? "#c79bff" : GRID; g.lineWidth = 1.5; g.stroke();
+}
+// ORGAN BARS: the nine drawbars pulled out (down) to their levels 0..8: the registration BARS picks, then SUB moves the
+// two sub bars (yellow), BODY the next two (cyan), TOP the five above (purple); PERC on: the last bar is off
+function drawOrganBars(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE(), L = drwLevels(e), bw = 18, gap = (w - 16 - bw * 9) / 8, cols = ["#ffd166", "#ffd166", "#6fd6ff", "#6fd6ff", "#c79bff", "#c79bff", "#c79bff", "#c79bff", "#c79bff"];
+  L.forEach((l, k) => { const bx = x + 8 + k * (bw + gap), unit = (h - 16) / 8;
+    g.fillStyle = GRID; g.fillRect(bx, y + 6, bw, 3);
+    if (l) { g.fillStyle = cols[k]; g.fillRect(bx, y + 8, bw, l * unit); g.fillStyle = BG; for (let s2 = 1; s2 < l; s2++) g.fillRect(bx, y + 8 + s2 * unit - 1, bw, 1); } });
+}
+// ORGAN TONE: a key held and let go, over a second: the tone's waves (DRIVE flattens their tops) inside its swell (ROTOR,
+// slow or fast), PERC's strike decaying over it (yellow), CLICK's tick at the key's contact and release (cyan)
+function drawOrganTone(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE(), mid = y + h / 2, amp = h / 2 - 10, dr = e[6] / 127 * 6, rot = [0, 0.75, 6.2][e[7]];
+  const pk = e[4] ? (e[4] === 3 || e[4] === 4 ? 0.25 : 0.5) : 0, tau = e[4] >= 5 ? 0.6 : 0.15;
+  let peak = 0; for (let i = 0; i < 200; i++) peak = Math.max(peak, Math.abs(drwWave(e, i / 100)));
+  const env = (t) => t < 0.9 ? 1 : Math.exp(-(t - 0.9) / 0.05), trem = (t) => rot ? 1 - 0.3 * (0.5 + 0.5 * Math.sin(2 * Math.PI * rot * t)) : 1;
+  const X = (t) => x + 4 + (w - 8) * t / 1.2;
+  g.beginPath();
+  for (let i = 0; i <= 400; i++) { const t = i / 400 * 1.2, s0 = drwWave(e, t * 4) / (peak || 1), sd = dr ? Math.tanh(s0 * (1 + dr)) / Math.tanh(1 + dr) : s0;
+    const py = mid - sd * 0.7 * trem(t) * env(t) * amp; i ? g.lineTo(X(t), py) : g.moveTo(X(t), py); }
+  g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+  if (pk) { g.beginPath(); for (let i = 0; i <= 200; i++) { const t = i / 200 * 1.2, py = mid - (0.7 * trem(t) + pk * Math.exp(-t / tau)) * env(t) * amp; i ? g.lineTo(X(t), py) : g.moveTo(X(t), py); }
+    g.strokeStyle = "#ffd166"; g.lineWidth = 2; g.stroke(); }
+  if (e[5]) [[0, 1], [0.9, 0.5]].forEach(([t, s2]) => { const ck = e[5] / 127 * amp * s2;
+    g.strokeStyle = "#6fd6ff"; g.lineWidth = 3; g.beginPath(); g.moveTo(X(t) + 1, mid - ck); g.lineTo(X(t) + 1, mid + ck); g.stroke(); });
+}
+// NOISE SOURCE: the source's spectrum (COLOR tilts it from white to brown; LFSR and META: a pitched comb) and the
+// filter at FREQ, from a low-pass to a narrow band as RESO rises
+function drawNoiseSrc(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE(), note = (mono && mono.tr == null) ? mono.note : (voices.length ? voices[voices.length - 1].note : 60), top = y + h * 0.35;
+  if (e[0] >= 2) {                              // pitched: lines at the note's (or the clock's) harmonics
+    const fc = e[0] === 3 ? 1e9 : hzOf(note + e[7]), f0 = e[0] === 3 ? hzOf(note) : fc / ((1 << NZ_BITS[e[5] >> 4]) - 1);
+    if (f0 < 40) { g.fillStyle = "rgba(120,140,190,.28)"; const xe = x + 2 + (w - 4) * Math.min(1, Math.log(Math.max(20, fc) / 20) / Math.log(1000));
+      g.fillRect(x + 2, top, xe - x - 2, y + h - 2 - top); }   // a long register: so many lines they are a band, up to its clock
+    else for (let k = 1; k < 200; k++) { const f = f0 * k; if (f > 20000 || f > fc) break; if (f < 20) continue; const px = x + 2 + (w - 4) * Math.log(f / 20) / Math.log(1000);
+      g.strokeStyle = "rgba(120,140,190,.45)"; g.lineWidth = 1; g.beginPath(); g.moveTo(px, y + h - 2); g.lineTo(px, top + (y + h - top) * 0.3 * (1 - 1 / k)); g.stroke(); }
+  } else {
+    g.fillStyle = "rgba(120,140,190,.28)"; g.beginPath(); g.moveTo(x + 2, y + h - 2);
+    for (let i = 0; i <= 60; i++) { const oct = i / 60 * 10, db = -oct * nzTilt(e[1]) + (e[0] === 1 ? -12 : 0); g.lineTo(x + 2 + (w - 4) * i / 60, Math.min(y + h - 2, top - db * h / 60)); }
+    g.lineTo(x + w - 2, y + h - 2); g.closePath(); g.fill();
+  }
+  natCurve(x, y, w, h, e[3] > 70 ? "bandpass" : "lowpass", Math.min(18000, natHz(e[2]) * Math.pow(2, (note - 60) / 12 * e[4] / 127)), 0.6 + e[3] / 127 * 14, col);
+}
+// NOISE MOVE: the sound over time. ANLG: noise with DENSITY's clicks on it; DUST: only the clicks; LFSR, META: the
+// register's bits, a period (LENGTH) marked; DRIFT wanders the level slowly; CRUSH holds samples longer; under it KEY TRK:
+// where FREQ sits for a low, a middle and a high note
+function drawNoiseMove(x, y, w, h, col) {
+  graphBox(x, y, w, h);
+  const e = natE(), mid = y + 40, amp = 30, hold = e[0] < 2 ? 1 + Math.floor(e[7] / 12) : 1;
+  g.beginPath(); let last = null;
+  for (let i = 0; i <= 224; i++) { const px = x + 4 + (w - 8) * i / 224, j = Math.floor(i / hold) * hold;
+    const dr = e[6] ? 1 - e[6] / 127 * 0.5 * (0.5 + 0.5 * Math.sin(i / 224 * 5.3 + Math.sin(i / 37))) : 1;
+    let s2;
+    if (e[0] === 3) s2 = nzMeta(e[5] >> 4, Math.floor(j / 2)) ? 0.9 : -0.9;
+    else if (e[0] === 2) { const r = nzLfsr(e[5] >> 4, 120); s2 = r[Math.floor(j / 2) % 120] ? 0.9 : -0.9; }
+    else { const click = pnoise(j * 13 + 5) > 1 - e[5] / 127 * 0.25 ? pnoise(j * 3) * 1.6 : 0; s2 = (e[0] === 1 ? 0 : pnoise(j) * 0.6) + click; }
+    const py = mid - Math.max(-1, Math.min(1, s2 * dr)) * amp;
+    if (last == null) g.moveTo(px, py); else { if (hold > 1 || e[0] >= 2) g.lineTo(px, last); g.lineTo(px, py); } last = py; }
+  g.strokeStyle = col; g.lineWidth = 1.5; g.stroke();
+  if (e[0] >= 2) { const len = e[0] === 3 ? NZ_SEQ[e[5] >> 4][1] : (1 << NZ_BITS[e[5] >> 4]) - 1, step = (w - 8) / 112;
+    for (let p = len; p * step < w - 8; p += len) { const px = x + 4 + p * step; g.strokeStyle = "#ffd166"; g.lineWidth = 1; g.beginPath(); g.moveTo(px, y + 6); g.lineTo(px, y + 74); g.stroke(); } }
+  const by = y + h - 18;
+  g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 6, by); g.lineTo(x + w - 6, by); g.stroke();
+  [36, 60, 84].forEach((n) => { const f = Math.min(18000, natHz(e[2]) * Math.pow(2, (n - 60) / 12 * e[4] / 127)), px = x + 2 + (w - 4) * Math.log(f / 20) / Math.log(1000);
+    g.fillStyle = n === 60 ? INK : "#ff6b6b"; g.beginPath(); g.arc(px, by, 4, 0, 7); g.fill(); });
+}
+const NAT_DRAW = { nana: [drawAnaOsc, drawAnaFilter], npha: [drawPhase, drawPhaseLine], nlof: [drawLofiChip, drawLofiMotion],
+  ntri: [drawTrioOsc, drawTrioTone], nwhl: [drawOrganBars, drawOrganTone], nnoi: [drawNoiseSrc, drawNoiseMove] };
 function draw() {
   header();
   const p = curPage(), gy = 34, gh = 120;
@@ -1049,6 +1510,7 @@ function draw() {
     txt("EDIT: build the sound", 120, 120, 16, "#ff8a4d", "center", 800);
     txt("FX: play it live", 120, 146, 16, "#ff6b9a", "center", 800);
   } else {
+    if (p.nat != null) NAT_DRAW[eng][p.nat](4, gy, 232, gh, p.col); else
     if (p.bs2 != null) drawBs2Osc(p.bs2, 4, gy, 232, gh, p.col); else if (eng === "bs2" && p.id === "OSC MIX") drawBs2Mix(4, gy, 232, gh, p.col); else
     if (p.cf != null) drawCfOsc(p.cf + 1, 4, gy, 232, gh, p.col); else if (eng === "cf" && p.id === "MIX") drawCfMix(4, gy, 232, gh, p.col); else
     ({ DCO: () => drawDco(4, gy, 232, gh, p.col), SUB: () => drawSub(4, gy, 232, gh, p.col), ENV: () => drawEnv(4, gy, 232, gh, "a", p.col),
@@ -1085,6 +1547,7 @@ function renderKnobs() {
     el.style.setProperty("--rot", (-135 + 270 * v) + "deg"); el.querySelector("span").textContent = i < 0 ? (p && p.id === "PERFORM" ? "PAIR" : "SELECT") : (k ? P[k].n : "K" + (i + 1)); });
 }
 const STEPPED = new Set(["w1", "w2", "mode", "slide", "ltgt", "lwave", "m1t", "m2t", "jrange", "jwave", "jpwmby", "jhpf", "jchorus", "jmode"]);
+const stepped = (k) => STEPPED.has(k) || natSteps(k) > 0;
 function turn(i, d) {
   const p = curPage();
   if (i < 0) {                                 // SELECT: the page, or on PERFORM the pair
@@ -1094,7 +1557,7 @@ function turn(i, d) {
   }
   if (!p) return;
   const k = p.k[i];
-  if (STEPPED.has(k)) { const n = { w1: 4, w2: 4, mode: 3, slide: 2, ltgt: 4, lwave: 4, m1t: MTGT.length, m2t: MTGT.length, jrange: 3, jwave: 3, jpwmby: 2, jhpf: 4, jchorus: 4, jmode: 3 }[k], cur = Math.min(n - 1, Math.floor(S[k] * n)); S[k] = (Math.max(0, Math.min(n - 1, cur + Math.sign(d))) + 0.5) / n; }
+  if (stepped(k)) { const n = { w1: 4, w2: 4, mode: 3, slide: 2, ltgt: 4, lwave: 4, m1t: MTGT.length, m2t: MTGT.length, jrange: 3, jwave: 3, jpwmby: 2, jhpf: 4, jchorus: 4, jmode: 3 }[k] || natSteps(k), cur = Math.min(n - 1, Math.floor(S[k] * n)); S[k] = (Math.max(0, Math.min(n - 1, cur + Math.sign(d))) + 0.5) / n; }
   else S[k] = clamp(S[k] + d);
   if (k === "bend") bendIdle = performance.now();
   if (PAIRS[pair].n === "FILTER") { if (k === "x") S.cut = S.x; if (k === "y") S.res = S.y; if (k === "cut") S.x = S.cut; if (k === "res") S.y = S.res; }
@@ -1103,18 +1566,18 @@ function turn(i, d) {
 let drag = null;
 kn.addEventListener("pointerdown", (e) => { const el = e.target.closest(".knob"); if (!el) return; drag = { i: +el.dataset.i, y: e.clientY, acc: 0 }; el.setPointerCapture(e.pointerId); });
 kn.addEventListener("pointermove", (e) => { if (!drag) return; const dy = drag.y - e.clientY; drag.y = e.clientY; const p = curPage(), k = p && drag.i >= 0 ? p.k[drag.i] : null;
-  if (drag.i < 0 || STEPPED.has(k)) { drag.acc += dy; if (Math.abs(drag.acc) > 22) { turn(drag.i, Math.sign(drag.acc)); drag.acc = 0; } } else if (dy) turn(drag.i, dy / 160); });
+  if (drag.i < 0 || stepped(k)) { drag.acc += dy; if (Math.abs(drag.acc) > 22) { turn(drag.i, Math.sign(drag.acc)); drag.acc = 0; } } else if (dy) turn(drag.i, dy / 160); });
 kn.addEventListener("pointerup", () => { drag = null; });
 kn.addEventListener("wheel", (e) => { const el = e.target.closest(".knob"); if (!el) return; e.preventDefault(); const i = +el.dataset.i, p = curPage(), k = p && i >= 0 ? p.k[i] : null;
-  turn(i, (i < 0 || STEPPED.has(k)) ? -Math.sign(e.deltaY) : -e.deltaY / 1200); }, { passive: false });
+  turn(i, (i < 0 || stepped(k)) ? -Math.sign(e.deltaY) : -e.deltaY / 1200); }, { passive: false });
 kn.addEventListener("keydown", (e) => { const el = e.target.closest(".knob"); if (!el) return; const i = +el.dataset.i, p = curPage(), k = p && i >= 0 ? p.k[i] : null;
   const up = e.key === "ArrowUp" || e.key === "ArrowRight", dn = e.key === "ArrowDown" || e.key === "ArrowLeft";
-  if (up || dn) { e.preventDefault(); turn(i, (up ? 1 : -1) * ((i < 0 || STEPPED.has(k)) ? 1 : 0.04)); } });
+  if (up || dn) { e.preventDefault(); turn(i, (up ? 1 : -1) * ((i < 0 || stepped(k)) ? 1 : 0.04)); } });
 const go = (g2, i) => { view = { g: g2, i }; draw(); saveView(); };
 document.getElementById("b-edit").onclick = () => go("edit", view && view.g === "edit" ? (view.i + 1) % EDIT.length : 0);
 document.getElementById("b-fx").onclick = () => go("fx", view && view.g === "fx" ? (view.i + 1) % FX.length : 0);
 const pageAt = (id) => EDIT.findIndex((q) => q.id === id);
-document.getElementById("b-env").onclick = () => { if (eng === "juno") return go("edit", pageAt("ENV")); const f = pageAt("F.ENV"); go("edit", view && view.g === "edit" && view.i === f ? f + 1 : f); };
+document.getElementById("b-env").onclick = () => { if (eng === "juno") return go("edit", pageAt("ENV")); const f = pageAt("F.ENV"); if (f < 0) return go("edit", pageAt("A.ENV")); go("edit", view && view.g === "edit" && view.i === f ? f + 1 : f); };
 document.getElementById("b-lfo").onclick = () => { const i = pageAt("LFO"); if (i >= 0) go("edit", i); };   // the Juno's LFO page: phase 2
 document.getElementById("b-home").onclick = () => { view = null; draw(); saveView(); };
 const setPreset = (d) => { pi = (pi + d + presets().length) % presets().length; loadPreset(); lastSize = -1; applyGlobal(); draw(); };
@@ -1124,10 +1587,16 @@ const ENGNOTE = { lab: "The lab's own synth: every page the Sound Edit has, the 
   juno: "The Juno-106 as the FM-1 plays it (28 sounds): its DCO (RANGE, WAVE, PWM and what moves it), SUB (sub, noise, the HPF, the chorus), FILTER, one ENV for the filter and the volume, VOICE (MONO, POLY I, POLY II, glide, how far BEND moves the pitch and the filter). Its LFO and MOD pages come next (phase 2).",
   bs2: "Bass Something 2 as the FM-1 plays it, one note at a time: OSC MIX (the levels of OSC 1, OSC 2, SUB, NOISE), OSC 1 and OSC 2 (WAVE, RANGE, TUNE, FINE), FILTER, F.ENV, A.ENV, VOICE (MODE MONO or LEGATO, GLIDE, SLIDE ALWAYS or LEGATO, BEND RANGE: new). Its LFOs and MOD come in phase 2.",
   cf: "CoralFlower VA as the FM-1 plays it: OSC 1..4 (WAVE: SAW, SQR, TRI, SIN, PWM, MORPH, NOISE, BROWN, VINYL; SHAPE, named for what it does on that wave; LEVEL; PITCH), MIX (OSC 2 synced to OSC 1, OSC 4 rung by OSC 3, DETUNE, the filter's stereo SPREAD), FILTER, F.ENV, A.ENV, VOICE. FINE, the filter TYPE and the LFOs and mod matrix stay as the sound has them; LFO and MOD come in phase 2.",
+  nana: "Felucca's Analog: OSC (WAVE: SAW, SQR, TRI, SIN, PWM, SYNC, SUB; DETUNE, or SYNC's pitch; MIX, or the SUB's level; NOISE), FILTER (CUTOFF, RESO, DRIVE, KEY TRK), A.ENV, VOICE.",
+  npha: "Felucca's Phase (phase distortion): PHASE (WAVE, then WAVE 2 every other cycle; SHAPE: how far the phase bends; ENV AMT: the envelope bends it further), LINE (DETUNE brings in a second line, LINE adds or rings it, SUB, FOLD), A.ENV, VOICE.",
+  nlof: "Felucca's Lo-fi chip voice: CHIP (the chip: 4, 8 or 1 bit, or STEP; WAVE; DUTY, or the wave RAM's TABLE; CRUSH, or STEP's DECAY), MOTION (SWEEP down from the note, VIBRATO, ARP, TONE), A.ENV, VOICE.",
+  ntri: "Felucca's Trio, three oscillators as an 8-bit computer's chip: OSC (WAVE: the set of three, with RING and SYNC; OSC 2 and OSC 3 in semitones; DETUNE), TONE (the filter's MODE, CUTOFF, RESO; PW), A.ENV, VOICE.",
+  nwhl: "Felucca's Organ (tonewheels): BARS (a registration of the nine drawbars, then SUB, BODY, TOP move theirs), TONE (PERC, CLICK, DRIVE, ROTOR), A.ENV, VOICE.",
+  nnoi: "Felucca's Noise: SOURCE (MODE: analog, dust, a shift register, a metallic loop; COLOR; the filter's FREQ and RESO), MOVE (KEY TRK, DENSITY or the register's LENGTH, DRIFT, CRUSH or its CLOCK), A.ENV, VOICE.",
   obv: "OberVave as the FM-1 plays it: OSC 1 (wave SAW, PULSE or both, PW, level, noise), OSC 2 (the same, and SEMI), SYNC (hard sync, cross-mod, the filter envelope on OSC 2's pitch, FINE), FILTER, F.ENV, A.ENV, VOICE (POLY, DUAL, UNISON, MONO, glide, unison voices and detune), ANALOG (how far BEND goes, VINTAGE drift, unison SPREAD, the filter's DRIVE). Its LFO and MOD come in phase 2." };
 function setEngine(e2, keepPreset) {
   Object.keys(keyNotes).forEach((n) => keyOff(+n));
-  eng = e2; EDIT = eng === "juno" ? JUNO_EDIT : eng === "obv" ? OBV_EDIT : eng === "cf" ? CF_EDIT : eng === "bs2" ? BS2_EDIT : LAB_EDIT; if (!keepPreset) pi = 0;
+  eng = e2; EDIT = eng === "juno" ? JUNO_EDIT : eng === "obv" ? OBV_EDIT : eng === "cf" ? CF_EDIT : eng === "bs2" ? BS2_EDIT : NAT_EDIT[eng] || LAB_EDIT; if (!keepPreset) pi = 0;
   if (pi >= presets().length) pi = 0;
   loadPreset(); lastSize = -1; applyGlobal();
   if (view && view.g === "edit" && view.i >= EDIT.length) view.i = 0;
@@ -1177,7 +1646,7 @@ function segs() { document.querySelectorAll("#kmode button").forEach((b) => b.cl
 // ---------- your notes ----------
 let db = null, NOTES = {};
 const pageName = () => { const p = curPage(); return p ? p.id : "PLAYSCREEN"; };
-const noteId = () => "v3-" + (eng === "juno" ? "JUNO-" : eng === "obv" ? "OBV-" : eng === "cf" ? "CF-" : eng === "bs2" ? "BS2-" : "") + pageName().replace(".", "").replace(" ", "");
+const noteId = () => "v3-" + (NAT[eng] ? "NAT-" + eng.toUpperCase() + "-" : "") + (eng === "juno" ? "JUNO-" : eng === "obv" ? "OBV-" : eng === "cf" ? "CF-" : eng === "bs2" ? "BS2-" : "") + pageName().replace(".", "").replace(" ", "");
 function fillNote() { const t = document.getElementById("note"); if (document.activeElement !== t) t.value = (NOTES[noteId()] || {}).text || ""; }
 function saveView() { fillNote(); try { localStorage.setItem("sel-view3", JSON.stringify({ view, kmode, eng })); } catch (e) {} }
 document.getElementById("note").addEventListener("change", async (e) => {
@@ -1188,7 +1657,7 @@ document.getElementById("note").addEventListener("change", async (e) => {
   catch (err) { st.textContent = "Not saved: " + (err && err.message ? err.message : "try again"); }
 });
 let eng0 = "lab";
-try { const v = JSON.parse(localStorage.getItem("sel-view3") || "null"); if (v) { view = v.view || null; kmode = v.kmode || "notes"; eng0 = ["juno", "obv", "cf", "bs2"].includes(v.eng) ? v.eng : "lab"; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem("sel-view3") || "null"); if (v) { view = v.view || null; kmode = v.kmode || "notes"; eng0 = ["juno", "obv", "cf", "bs2"].concat(Object.keys(NAT)).includes(v.eng) ? v.eng : "lab"; } } catch (e) {}
 segs(); setEngine(eng0); fillNote();
 document.fonts && document.fonts.load("800 16px 'Inter Tight'").then(draw);
 (async () => {

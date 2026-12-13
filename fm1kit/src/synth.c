@@ -163,7 +163,10 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
             st = tr_smp[t][p].st;
             for (i = 0; i < tr_smp[t][p].len; i++) {
                 uint32_t a = tr_smp[t][p].start + i;
-                if (i % RV_BLK == 0) rv_pool[at + i / RV_BLK] = st;
+                if (i % RV_BLK == 0) {
+                    rv_pred[at + i / RV_BLK] = st.pred;
+                    rv_idx[at + i / RV_BLK] = st.idx;
+                }
                 kit__ima_decode(&st, (tr_smp[t][p].data[a >> 1] >> ((a & 1u) * 4u)) & 15);
             }
             tr_smp[t][p].roff = (uint16_t)at;
@@ -383,16 +386,26 @@ static int basic_rel(int t)
     return n;
 }
 static int releasing(int t) { return is_part(t) ? kit__eng_nreleasing(t) : basic_rel(t); }
+/* D-271: reserve the extra work only on edited keys. One F4 with
+ * both tone stages and the double measured 43.6 M ISR instructions/s
+ * against 18.6 M idle. Round up in D-047's tenths of a percent. */
+static int sample_extra(const kit_sample_edit_t *a)
+{
+    int tone = (a->type ? 30 : 0) + ((a->low || a->mid || a->high) ? 40 : 0);
+    return a->width && a->mix ? 40 + 2*tone : tone;
+}
 static int load_now(void)                       /* tenths of %, as the voices sound now */
 {
     int u, l = BASE_COST;
     for (u = 0; u < KIT_NTRACKS; u++) { int n = voices_on(u); if (n) l += pcost(u) + n * vcost(u); }
+    for (u = 0; u < KIT_NVOICES; u++)
+        if (vs[u].active && vs[u].drum) l += sample_extra(&se_voice[u].edit);
     return l;
 }
 static int total_now(void) { int u, n = 0; for (u = 0; u < KIT_NTRACKS; u++) n += voices_on(u); return n; }
-static int fits(int t)
+static int fits(int t, int sample)
 {
-    int extra = vcost(t) + (voices_on(t) ? 0 : pcost(t));
+    int extra = sample + vcost(t) + (voices_on(t) ? 0 : pcost(t));
     return total_now() < KIT_NVOICES && load_now() + extra <= KIT_CPU_LIMIT * 10;
 }
 static int steal_one(int t)                     /* take one voice for a note on track t; 0: none may be taken */
@@ -412,12 +425,12 @@ static int steal_one(int t)                     /* take one voice for a note on 
     return steal(best);
 }
 /* room for one more voice on track t: 1, or 0 when the note must be dropped (the caller holds the lock) */
-static int make_room(int t)
+static int make_room(int t, int sample)
 {
     int guard = KIT_NVOICES;
-    while (!fits(t) && guard--)
+    while (!fits(t, sample) && guard--)
         if (!steal_one(t)) { stolen++; return 0; }
-    return fits(t);
+    return fits(t, sample);
 }
 int kit_voices_used(void) { uint32_t k = kit__lock(); int n = total_now(); kit__unlock(k); return n; }
 int kit_voices_load(void) { uint32_t k = kit__lock(); int l = load_now(); kit__unlock(k); return (l + 5) / 10; }
@@ -450,9 +463,10 @@ void kit_tune(int cents)
 #define RV_NA 2
 static const uint16_t RV_CLEN[RV_NC] = { 558, 594, 638, 678 };   /* Freeverb's 1116 1188 1277 1356, halved */
 static const uint16_t RV_ALEN[RV_NA] = { 278, 220 };             /* its 556 441, halved */
-static int16_t rv_c0[558], rv_c1[594], rv_c2[638], rv_c3[678], rv_a0[278], rv_a1[220];
-static int16_t *const RV_C[RV_NC] = { rv_c0, rv_c1, rv_c2, rv_c3 };
-static int16_t *const RV_A[RV_NA] = { rv_a0, rv_a1 };
+static int16_t rv_memory[2966];
+static int16_t *const RV_C[RV_NC] = { rv_memory, rv_memory + 558, rv_memory + 1152, rv_memory + 1790 };
+static int16_t *const RV_A[RV_NA] = { rv_memory + 2468, rv_memory + 2746 };
+static uint8_t rv_hall;
 static uint16_t rv_ci[RV_NC], rv_ai[RV_NA];
 static int32_t rv_lp[RV_NC], rv_prev;
 static volatile uint8_t rv_level, rv_room = 85;  /* the wet share 0..100; the combs' feedback, % */
@@ -506,6 +520,23 @@ void kit_reverb_shape(const kit_reverb_shape_t *shape)
     kit__unlock(k);
 }
 
+void kit_reverb_hall(int enabled)
+{
+    uint32_t lock = kit__lock();
+    uint8_t wanted = enabled != 0;
+    if (wanted != rv_hall) {
+        rv_clear();              /* every algorithm uses the same delay memory */
+        rv_tail = 0;
+        rv_sent = 0;
+        rv_hall = wanted;
+    }
+    if (wanted) {
+        rv_tail_ms = (uint16_t)(400 + rv_shape.size * 4000 / 127);
+        kit__hall_shape(rv_tail_ms);
+    }
+    kit__unlock(lock);
+}
+
 void kit_reverb_shape_of(kit_reverb_shape_t *shape) { if (shape) *shape = rv_shape; }
 int kit_reverb_tail_ms_of(void) { return rv_tail_ms; }
 
@@ -514,6 +545,7 @@ static void rv_clear(void)
     int i, j;
     for (i = 0; i < RV_NC; i++) { for (j = 0; j < RV_CLEN[i]; j++) RV_C[i][j] = 0; rv_ci[i] = 0; rv_lp[i] = 0; }
     for (i = 0; i < RV_NA; i++) { for (j = 0; j < RV_ALEN[i]; j++) RV_A[i][j] = 0; rv_ai[i] = 0; }
+    if (rv_hall) kit__hall_clear();
     rv_prev = 0;
     rv_pre_write = rv_pre_count = 0;
 }
@@ -543,24 +575,27 @@ static void rv_block(int32_t *mix, const int32_t *send)
             if (rv_pre_count < RV_PRE_LEN) rv_pre_count++;
             in = y;
         }
-        for (i = 0; i < RV_NC; i++) {
-            int16_t *b = RV_C[i];
-            unsigned index = rv_ci[i];
-            int32_t low = rv_lp[i];
-            y = b[index];
-            low += q15z((y - low) * damp);
-            rv_lp[i] = low;
-            b[index] = sat16(in + q15z(low * fb));
-            rv_ci[i] = index + 1 < RV_CLEN[i] ? index + 1 : 0;
-            out += y;
-        }
-        for (i = 0; i < RV_NA; i++) {
-            int16_t *b = RV_A[i];
-            unsigned index = rv_ai[i];
-            y = b[index];
-            b[index] = sat16(out + (y >> 1));
-            rv_ai[i] = index + 1 < RV_ALEN[i] ? index + 1 : 0;
-            out = y - out;
+        if (rv_hall) out = kit__hall_tick(rv_memory, in, damp);
+        else {
+            for (i = 0; i < RV_NC; i++) {
+                int16_t *b = RV_C[i];
+                unsigned index = rv_ci[i];
+                int32_t low = rv_lp[i];
+                y = b[index];
+                low += q15z((y - low) * damp);
+                rv_lp[i] = low;
+                b[index] = sat16(in + q15z(low * fb));
+                rv_ci[i] = index + 1 < RV_CLEN[i] ? index + 1 : 0;
+                out += y;
+            }
+            for (i = 0; i < RV_NA; i++) {
+                int16_t *b = RV_A[i];
+                unsigned index = rv_ai[i];
+                y = b[index];
+                b[index] = sat16(out + (y >> 1));
+                rv_ai[i] = index + 1 < RV_ALEN[i] ? index + 1 : 0;
+                out = y - out;
+            }
         }
         out = (out * wet) >> 8;
         mix[j] += (previous + out) >> 1;        /* back to 44 100 Hz: halfway, then the new one */
@@ -949,7 +984,7 @@ static void kit_track_note_on_(int t, int note, int vel)
     if (is_part(t)) {
         /* A second BS2 key retunes the existing mono voice, including during release. */
         int reuse = tr_engine[t] == KIT_ENGINE_BS2 && voices_on(t);
-        if (!reuse && !has_note(t, note) && !make_room(t)) { kit__unlock(k); return; }
+        if (!reuse && !has_note(t, note) && !make_room(t, 0)) { kit__unlock(k); return; }
         kit__eng_note_glide(t, note, vel, from >= 0 ? from * 16 : -1, tr_glide[t], mono, legato);
         kit__unlock(k);
         return;
@@ -969,7 +1004,12 @@ static void kit_track_note_on_(int t, int note, int vel)
         return;
     }
     v = 0;
-    if (!has_note(t, note) && !make_room(t)) {
+    int extra = 0;
+    if (tr_engine[t] == KIT_ENGINE_DRUMS) {
+        int pad = env ? tr_env_pad[t] : kit_drum_pad_of(note);
+        if (tr_smp[t][pad].len) extra = sample_extra(&se_pad[t][pad]);
+    }
+    if (!has_note(t, note) && !make_room(t, extra)) {
         kit__unlock(k);
         return;
     }
@@ -1010,6 +1050,7 @@ static void kit_track_note_on_(int t, int note, int vel)
             int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */
             drum_shape(vi, tr_shape[t][pad].level, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
                        tr_shape[t][pad].ps, tr_shape[t][pad].cs, tr_shape[t][pad].ds);
+            se_start(vi, t, pad, tr_smp[t][pad].len != 0);
             if (g)                                  /* a mute group: the others of it stop, in 5 ms */
                 for (i = 0; i < KIT_NVOICES; i++)
                     if (i != vi && vs[i].active && vs[i].drum && vs[i].track == t && dv[i].group == g) drum_cut(i);

@@ -332,6 +332,22 @@ int main(void)
         CHECK(diff, "CHORUS: a delayed, moving copy is added");
         CHECK(!tail, "CHORUS: it stops when its input does");
     }
+    {
+        int32_t early = 0, late[2] = {0, 0};
+        static int16_t tank[2966];
+        for (int pass = 0; pass < 2; ++pass) {
+            memset(tank, 0, sizeof tank);
+            kit__hall_clear();
+            kit__hall_shape(pass ? 4400 : 400);
+            for (int n = 0; n < FS; ++n) {
+                int32_t y = kit__hall_tick(tank, n == 0 ? 16000 : 0, 21300);
+                if (n < 181) early |= y;
+                if (n >= FS / 4) late[pass] |= y;
+            }
+        }
+        CHECK(!early, "Hall has no output before its first delay");
+        CHECK(!late[0] && late[1], "Hall SIZE changes the length of the tail");
+    }
     printf("fxbus: %s\n", fails ? "FAILED" : "ok");
     return fails != 0;
 }

@@ -114,6 +114,22 @@ KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix)
     }
     side_used = 1;
 }
+/* A sample's difference signal folds out in mono. Narrow it toward either
+ * pan extreme and follow the same fader glide as the dry track. */
+void kit__sample_side(int t, const int32_t *diff)
+{
+    int j, p = pan_now[t], g = vol_now[t], target = vol_tgt[t];
+    int step = vol_step[t], distance = target > g ? target - g : g - target;
+    int balance = p > 0 ? pan_gl(p) : pan_gr(p);
+    if (target != vol_from[t]) step = distance / VOL_BLOCKS + 1;
+    if (step > distance) step = distance;
+    if (target < g) step = -step;
+    for (j = 0; j < KIT_BLOCK; j++) {
+        int gain = ((g * KIT_BLOCK + (j + 1) * step) >> 9) * balance >> 10;
+        side[j] += (diff[j] * gain) >> 10;
+    }
+    side_used = 1;
+}
 int32_t *kit__fx_side(void) { return side_used ? side : 0; }
 int kit_track_volume_of(int t) { return t >= 0 && t < KIT_NTRACKS ? vol_db[t] : 0; }
 void kit_track_meters(int on) { int t; meters_on = (uint8_t)(on != 0); for (t = 0; t < KIT_NTRACKS; t++) meter_pk[t] = 0; }
@@ -600,4 +616,78 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
         /* on while there is sound, and one line's length after it (an echo may still be on its way) */
         fx.dly_left = loud ? (uint32_t)(fx.dl_q >> 8) + 2u * KIT_BLOCK : fx.dly_left > KIT_BLOCK ? fx.dly_left - KIT_BLOCK : 0;
     }
+}
+
+/* D-273 prototype: half-rate Hall. The caller lends the legacy tank's
+ * 2,966 samples. Four short allpasses diffuse the input before eight
+ * unequal lines. A Householder reflection mixes the damped returns.
+ * The taps sum with alternating signs to keep the late tail diffuse. */
+enum { HALL_LINES = 8, HALL_DIFFUSERS = 4 };
+static const uint16_t hall_length[HALL_LINES] = {181, 227, 257, 283, 331, 349, 397, 443};
+static const uint16_t hall_diffuse[HALL_DIFFUSERS] = {47, 83, 149, 219};
+static struct {
+    int32_t low[HALL_LINES];
+    uint16_t at[HALL_LINES], ap[HALL_DIFFUSERS], feedback[HALL_LINES];
+} hall KIT_BIG;
+
+void kit__hall_shape(int ms)
+{
+    int i;
+    for (i = 0; i < HALL_LINES; ++i) {
+        /* (1-x/2)/(1+x/2) for exp(-x), with x = ln(1000) * delay / RT60. */
+        int x = (int)hall_length[i] * 5132 / ms;
+        hall.feedback[i] = (uint16_t)((16384 - x) * 32768 / (16384 + x));
+    }
+}
+
+void kit__hall_clear(void)
+{
+    int i;
+    for (i = 0; i < HALL_LINES; ++i) hall.at[i] = 0, hall.low[i] = 0;
+    for (i = 0; i < HALL_DIFFUSERS; ++i) hall.ap[i] = 0;
+}
+
+static inline int32_t hall_q15(int32_t value)
+{
+    return value / 32768;    /* truncate toward zero so the final samples die away */
+}
+
+static inline int16_t hall_clip(int32_t sample)
+{
+    return sample > 32767 ? 32767 : sample < -32767 ? -32767 : (int16_t)sample;
+}
+
+int32_t kit__hall_tick(int16_t *memory, int32_t input, int32_t damping)
+{
+    int i, base = 2468;
+    int32_t sum = 0, taps = 0;
+    int16_t *write[HALL_LINES];
+    input = hall_clip(input);
+    for (i = 0; i < HALL_DIFFUSERS; ++i) {
+        unsigned at = hall.ap[i];
+        int32_t delayed = memory[base + at];
+        int32_t next = input + delayed / 2;
+        memory[base + at] = hall_clip(next);
+        input = delayed - next / 2;
+        hall.ap[i] = at + 1u < hall_diffuse[i] ? at + 1u : 0;
+        base += hall_diffuse[i];
+    }
+    for (i = 0, base = 0; i < HALL_LINES; ++i) {
+        unsigned at = hall.at[i];
+        int32_t delayed;
+        write[i] = &memory[base + at];
+        delayed = *write[i];
+        hall.low[i] += hall_q15((delayed - hall.low[i]) * damping);
+        sum += hall.low[i];
+        taps += i & 1 ? -delayed : delayed;
+        hall.at[i] = at + 1u < hall_length[i] ? at + 1u : 0;
+        base += hall_length[i];
+    }
+    for (i = 0; i < HALL_LINES; ++i) {
+        /* Clamp the reflected signal before multiplying by Q15. */
+        int32_t reflected = hall_clip(hall.low[i] - sum / 4);
+        int32_t injection = (i & 2 ? -input : input) / 2;
+        *write[i] = hall_clip(injection + hall_q15(reflected * hall.feedback[i]));
+    }
+    return taps / 2;
 }

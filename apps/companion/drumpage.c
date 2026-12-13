@@ -12,8 +12,8 @@ static const uint8_t DR_REPEAT_TICKS[DR_NREPEATS] = { 0, 24, 12, 8, 6, 4, 3 };
 static const uint8_t DR_DECAYS[DR_NDECAYS] = { 16, 24, 32, 48, 64, 90, 128, 180, 255 };   /* x/64 of the sound's */
 static const char *const DR_DECAY_NAMES[DR_NDECAYS] = { "25 %", "38 %", "50 %", "75 %", "100 %", "140 %", "200 %", "280 %", "400 %" };
 
-typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; int32_t lo, hi; int16_t lpred; uint8_t lidx, rev; uint16_t gq; int8_t fine; uint8_t dfrom; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
-typedef char dr_pad_size[sizeof(dr_pad_t) == 44 ? 1 : -1];   /* fine (D-149) and dfrom (D-242) sit in what was padding: saved songs keep their layout */
+typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; int32_t lo, hi; int16_t lpred; uint8_t lidx, rev; uint16_t gq; int8_t fine; uint8_t dfrom; kit_sample_edit_t edit; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
+typedef char dr_pad_size[sizeof(dr_pad_t) == 44 + 12 && sizeof(kit_sample_edit_t) == 12 ? 1 : -1];   /* fine (D-149) and dfrom (D-242) sit in what was padding: saved songs keep their layout */
 /* a pad's shape (ST-96, API 45): EDIT SOUND's ATTACK, HOLD and DECAY in ms; HOLD ends with full (the whole sound) and key */
 #define DR_NATTS 8
 static const uint16_t DR_ATTS[DR_NATTS] = { 0, 1, 2, 5, 10, 20, 50, 100 };
@@ -34,8 +34,8 @@ static const uint16_t DR_DECS[DR_NDECS] = {
     2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 5 };   /* ms; FULL's 5: NOTE ON's release */
 enum { DR_FROM_OLD = 0, DR_FROM_END, DR_FROM_START };
 static const uint8_t DR_DEC_OLD[10] = { 0, 1, 3, 7, 15, 21, 27, 36, 42, DR_DEC_FULL };   /* the old table's steps in this one */
-enum { DE_KIT = 0, DE_SOUND, DE_TRIM, DE_PADFX, DE_N };
-static const char *const DR_ED[DE_N] = { "KIT", "SOUND", "TRIM", "PAD FX" };
+enum { DE_KIT = 0, DE_SOUND, DE_TRIM, DE_FILTER, DE_EQ, DE_STEREO, DE_PADFX, DE_N };
+static const char *const DR_ED[DE_N] = { "KIT", "SOUND", "TRIM", "FILTER", "EQ", "STEREO", "PAD FX" };
 static int dr_ed = -1;                          /* EDIT on a drums track: its tab, or -1 (ST-96) */
 /* MY KIT 1-3 (R-388..R-391): a kit's keys as saved, each its own kit's sound (never -1), kept with the song (songsave.c) */
 #define DR_NMY 2                                /* MY KIT 1 and 2; dr_my 3 is the SAMPLE kit (D-132) */
@@ -47,7 +47,13 @@ static uint8_t dr_feelg[KIT_NTRACKS][KIT_DRUM_PADS];   /* #117, D-205: a key's f
 static int dr_ask = -1;                         /* #117: the kit a track with notes is asked to change to, or -1 */
 static int dr_save_to;                          /* the save panel is open on MY KIT n (1..3), or 0 */
 static int dr_hat_key(int p) { return p == 1 || p == 3 || p == 13 || p == 15 || p == 17; }   /* the drum map's hats: group A */
+/* Learn uses more ordinary RAM for lessons and has more pool space.
+ * Keep the same pad layout and song encoding on both variants. */
+#if FM1_FEAT_GUIDED
+static dr_pad_t dr_pads[KIT_NTRACKS][KIT_DRUM_PADS] KIT_BIG;
+#else
 static dr_pad_t dr_pads[KIT_NTRACKS][KIT_DRUM_PADS];
+#endif
 static int dr_last[KIT_NTRACKS];                /* the pad played last (the knobs' pad) */
 static uint32_t dr_next[KIT_DRUM_PADS];         /* a held key's next repeat, ms (0: none) */
 static uint32_t dr_shown_until;                 /* a held key's sound changed: say so */
@@ -73,6 +79,7 @@ static void dr_reset(dr_pad_t *d, int p)        /* a key's settings to their def
     d->grp = (uint8_t)(dr_hat_key(p) ? 1 : 0); d->rvb = 0; d->pp = 10; d->pc = 10; d->dly = 0;   /* the lab's sends (R-396) */
     d->sslot = -1; d->slen = 0;
     d->lo = d->hi = 0; d->lpred = 0; d->lidx = 0; d->rev = 0; d->gq = 256; d->fine = 0; d->dfrom = DR_FROM_END;
+    d->edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
 }
 static void dr_kfx_init(void);
 static void dr_init(void)
@@ -98,6 +105,7 @@ static void dr_send(int t, int p)               /* the pad's sound to fm1kit */
 {
     dr_pad_t *d = &dr_pads[t][p];
     kit_drum_pad_set(t, p, d->kit, d->src, d->tune, DR_DECAYS[d->decay]);
+    kit_drum_pad_edit(t, p, &d->edit);
     kit_drum_pad_fine(t, p, d->fine);   /* TUNE's snap (R-445, D-149) */
     dr_norm(d);
     kit_drum_pad_shape(t, p, d->level, d->vel, DR_ATTS[d->att],
@@ -315,6 +323,7 @@ static void dr_space_apply(int t)               /* SPACE: the bus's delay at the
     kit_fx_bus(&b);
     r.size = (uint8_t)(sz > 127 ? 127 : sz); r.damp = DAMP[k->rtype]; r.pre_ms = PRE[k->rtype];
     kit_reverb_shape(&r);
+    kit_reverb_hall(k->rtype == 2);
 }
 static int dr_punch_on(int t) { return dr_kfx[t].f.comp || dr_kfx[t].f.clip; }
 static int dr_color_on(int t) { const kit_drum_fx_t *f = &dr_kfx[t].f; return f->tape || f->lofi || f->drive || f->crush; }
@@ -344,7 +353,41 @@ static int dr_fx_event(const kit_event_t *e)    /* the FX pages' events, while t
     return 1;
 }
 static int dl_key;
-static void dr_edit_tap(void) { dr_fxp = -1; dl_key = -1; dr_ed = dr_ed < 0 ? DE_KIT : (dr_ed + 1) % DE_N; dirty = 1; }
+static void dr_skip_sample(void)
+{
+    if (dr_ed >= DE_FILTER && dr_ed <= DE_STEREO && !dr_is_sample(&dr_pads[track][dr_last[track]]))
+        dr_ed = DE_PADFX;
+}
+static void dr_edit_tap(void)
+{
+    dr_fxp = -1; dl_key = -1;
+    dr_ed = dr_ed < 0 ? DE_KIT : (dr_ed + 1) % DE_N;
+    dr_skip_sample();
+    dirty = 1;
+}
+
+static void dr_edit_knob(kit_sample_edit_t *a, int knob, int delta)
+{
+    int v;
+#define DR_ADJUST(field, lo, hi) do { v = a->field; clampi(&v, delta, lo, hi); a->field = v; } while (0)
+    if (dr_ed == DE_FILTER) {
+        if (knob == 0) DR_ADJUST(type, 0, 3);
+        if (knob == 1) DR_ADJUST(cutoff, 0, 30);
+        if (knob == 2) DR_ADJUST(resonance, 0, 100);
+        if (knob == 3) DR_ADJUST(env, -100, 100);
+    } else if (dr_ed == DE_EQ) {
+        if (knob == 0) DR_ADJUST(low, -12, 12);
+        if (knob == 1) DR_ADJUST(mid, -12, 12);
+        if (knob == 2) DR_ADJUST(high, -12, 12);
+        if (knob == 3) DR_ADJUST(freq, 0, 20);
+    } else {
+        if (knob == 0) DR_ADJUST(width, 0, 100);
+        if (knob == 1) DR_ADJUST(delay, 5, 35);
+        if (knob == 2) DR_ADJUST(detune, 0, 15);
+        if (knob == 3) DR_ADJUST(mix, 0, 100);
+    }
+#undef DR_ADJUST
+}
 static void dr_new_sound(int key, int kit, int src)   /* R-379..R-381: a new sound on a key, its settings the defaults */
 {
     dr_pad_t *d = &dr_pads[track][key];
@@ -413,7 +456,7 @@ static void dl_apply(void)                      /* the sound shown on the key: a
         dr_reset(d, key);
         d->kit = -1; d->src = (int8_t)key;
         d->sslot = m->sslot; d->sidx = m->sidx; d->spred = m->spred; d->sstart = m->sstart; d->slen = m->slen;
-        d->lo = m->lo; d->hi = m->hi; d->lpred = m->lpred; d->lidx = m->lidx; d->rev = m->rev; d->gq = m->gq; d->fine = m->fine;
+        d->lo = m->lo; d->hi = m->hi; d->lpred = m->lpred; d->lidx = m->lidx; d->rev = m->rev; d->gq = m->gq; d->fine = m->fine; d->edit = m->edit;
         dr_apply(track, key);
         rl_apply(track);
         dr_hit(key, 100);
@@ -470,7 +513,7 @@ static int dr_edit_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_HOME && dl_key >= 0) { dl_key = -1; home_long = 1; dirty = 1; return 1; }   /* HOME: the list first */
     if (e->type == KIT_EV_BTN_DOWN && (e->id == KIT_BTN_HOME || e->id == KIT_BTN_SCL)) { dr_ed = -1; dl_key = -1; dirty = 1; return 1; }
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_FX) { dr_ed = -1; dr_fxp = DF_PUNCH; dirty = 1; return 1; }
-    if (e->type == KIT_EV_KEY_DOWN) { dr_last[track] = e->id; dr_hit(e->id, e->vel); dirty = 1; return 1; }
+    if (e->type == KIT_EV_KEY_DOWN) { dr_last[track] = e->id; dr_skip_sample(); dr_hit(e->id, e->vel); dirty = 1; return 1; }
     if (e->type == KIT_EV_KEY_UP) { kit_seq_note_off(track, KIT_DRUM_LO + e->id); kit_midi_note_off(channel_of(track), KIT_DRUM_LO + e->id); return 1; }
     if (e->type != KIT_EV_ENC) return 0;
     if (e->id == KIT_ENC_ALGORITHM) { dr_ed = -1; return 0; }
@@ -504,6 +547,10 @@ static int dr_edit_event(const kit_event_t *e)
         if (e->id <= KIT_ENC_KNOB2 && dr_is_sample(d)) dr_trim_knob(d, e->id - KIT_ENC_KNOB1, e->delta);
         if (e->id == KIT_ENC_KNOB3) { v = d->att; clampi(&v, e->delta, 0, DR_NATTS - 1); d->att = (uint8_t)v; }
         if (e->id == KIT_ENC_KNOB4) { v = d->dec; clampi(&v, e->delta, 0, DR_NDECS - 1); d->dec = (uint8_t)v; }
+        dr_apply(track, p);
+    } else if (dr_ed >= DE_FILTER && dr_ed <= DE_STEREO && dr_is_sample(d) &&
+               e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
+        dr_edit_knob(&d->edit, e->id - KIT_ENC_KNOB1, e->delta);
         dr_apply(track, p);
     } else if (dr_ed == DE_PADFX && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* the key's sends (R-396) */
         uint8_t *a[4] = { &d->pp, &d->pc, &d->dly, &d->rvb };
@@ -751,7 +798,7 @@ static void fx_dial(int cx, const char *label, const char *value, int percent, k
 #define DE_BG KIT_RGB(14, 16, 23)
 #define DE_DIM KIT_RGB(108, 115, 134)
 #define DE_GRID KIT_RGB(38, 44, 58)
-static const kit_color_t DE_PAGE_COL[DE_N] = { KIT_RGB(111, 183, 255), KIT_RGB(126, 224, 138), KIT_RGB(255, 179, 71), KIT_RGB(255, 158, 203) };
+static const kit_color_t DE_PAGE_COL[DE_N] = { KIT_RGB(111, 183, 255), KIT_RGB(126, 224, 138), KIT_RGB(255, 179, 71), KIT_RGB(83, 214, 232), KIT_RGB(199, 155, 255), KIT_RGB(106, 226, 180), KIT_RGB(255, 158, 203) };
 static const kit_color_t DE_KNOB_COL[4] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), KIT_RGB(83, 214, 232), KIT_RGB(199, 155, 255) };
 
 static int de_env(int t, int len, const dr_pad_t *d)   /* the pad's shape at t ms of a sound len ms long, 0..1000 (full: 1000) */
@@ -861,7 +908,9 @@ static void draw_drums_edit(void)
     {
     static const char *const LAB[DE_N][4] = {
         { "LEVEL", "VELOCITY", "", "" }, { "TUNE", "GAIN", "REVERSE", "PLAY" },
-        { "START", "END", "ATTACK", "DECAY" }, { "PUNCH", "COLOR", "DELAY", "REVERB" } };   /* #121 (R-628, R-629) */
+        { "START", "END", "ATTACK", "DECAY" }, { "TYPE", "CUTOFF", "RESO", "ENV" },
+        { "LOW", "MID", "HIGH", "MID FREQ" }, { "WIDTH", "DELAY", "DETUNE", "MIX" },
+        { "PUNCH", "COLOR", "DELAY", "REVERB" } };   /* #121 (R-628, R-629) */
     int p = dr_last[track], i, k = dr_src_kit(track, p), pct[4] = {0}, on[4] = {1, 1, 1, 1};
     int len = kit_drum_len_ms(k, dr_pads[track][p].src) * DR_DECAYS[dr_pads[track][p].decay] / 64;
     dr_pad_t *d = &dr_pads[track][p];
@@ -874,9 +923,10 @@ static void draw_drums_edit(void)
     cat(cat(q, "  "), dr_title(track, p));
     kit_text(6, 4, s, KIT_FONT_SMALL, KIT_ALIGN_LEFT, DE_INK);
     kit_text(234, 7, DR_ED[dr_ed], KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, col);
-    for (i = 0; i < DE_N; i++) {
-        int a = 6 + 228 * i / DE_N, b = 6 + 228 * (i + 1) / DE_N;
-        kit_rect(a, 25, b - a - 4, 3, i == dr_ed ? col : DE_GRID);
+    int count = smp ? DE_N : 4, page = !smp && dr_ed == DE_PADFX ? 3 : dr_ed;
+    for (i = 0; i < count; i++) {
+        int a = 6 + 228 * i / count, b = 6 + 228 * (i + 1) / count;
+        kit_rect(a, 25, b - a - 4, 3, i == page ? col : DE_GRID);
     }
     kit_rect_outline(4, 34, 232, 120, 1, DE_GRID);
     for (i = 0; i < 4; i++) val[i][0] = 0;
@@ -966,6 +1016,59 @@ static void draw_drums_edit(void)
             last = y;
         }
         cat(val[0], "-"); cat(val[1], "-"); on[0] = on[1] = 0;
+    } else if (dr_ed == DE_FILTER) {
+        static const char *const types[] = { "Off", "Low", "High", "Band" };
+        const kit_sample_edit_t *a = &d->edit;
+        int x, last = 0, cut = 12 + a->cutoff * 7;
+        cat(val[0], types[a->type]); cat(cat_int(val[1], kit_cut_hz[a->cutoff]), "Hz");
+        cat(cat_int(val[2], a->resonance), "%"); cat(cat_int(val[3], a->env), "%");
+        pct[0] = a->type * 100 / 3; pct[1] = a->cutoff * 100 / 30; pct[2] = a->resonance; pct[3] = (a->env + 100) / 2;
+        kit_text(12, 40, a->type ? "20 Hz" : "FILTER OFF", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
+        if (a->type) kit_text(222, 40, "20 kHz", KIT_FONT_TINY, KIT_ALIGN_RIGHT, DE_DIM);
+        kit_line(cut, 55, cut, 145, DE_GRID);
+        for (x = 12; x <= 222; x++) {
+            int dx = x - cut, r = dx < 0 ? -dx : dx;
+            int roll = a->type == 3 ? r : a->type == 1 ? dx : -dx;
+            int y = 81 + (roll > 60 ? 60 : roll < 0 ? 0 : roll) - (r < 16 ? (16-r)*a->resonance/80 : 0);
+            if (!a->type) y = 81;
+            if (x > 12) kit_line(x-1, last, x, y, a->type ? col : DE_DIM);
+            last = y;
+        }
+    } else if (dr_ed == DE_EQ) {
+        const kit_sample_edit_t *a = &d->edit;
+        int gains[3] = { a->low, a->mid, a->high };
+        int x, last = 0, center = 82 + a->freq * 112 / 20;
+        for (i = 0; i < 3; i++) {
+            cat(cat_int(cat(val[i], gains[i] > 0 ? "+" : ""), gains[i]), "dB");
+            pct[i] = (gains[i] + 12) * 100 / 24;
+        }
+        cat(cat_int(val[3], kit_mid_hz[a->freq]), "Hz"); pct[3] = a->freq * 5;
+        kit_text(12, 40, "100 Hz", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
+        kit_text(226, 40, "8 kHz", KIT_FONT_TINY, KIT_ALIGN_RIGHT, DE_DIM);
+        kit_line(12, 100, 226, 100, DE_GRID); kit_line(center, 55, center, 145, DE_GRID);
+        for (x = 12; x <= 226; x++) {
+            int dx = x-center;
+            int y = 100 - 3*a->mid*400/(400+dx*dx)
+                - 3*a->low*(x < 40 ? 44 : x < 84 ? 84-x : 0)/44
+                - 3*a->high*(x > 214 ? 44 : x > 170 ? x-170 : 0)/44;
+            if (y < 55) y = 55;
+            if (y > 145) y = 145;
+            if (x > 12) kit_line(x-1, last, x, y, col);
+            last = y;
+        }
+    } else if (dr_ed == DE_STEREO) {
+        const kit_sample_edit_t *a = &d->edit;
+        int w = a->width * a->mix / 100;
+        cat(cat_int(val[0], a->width), "%"); cat(cat_int(val[1], a->delay), "ms");
+        cat(cat_int(val[2], a->detune), "c"); cat(cat_int(val[3], a->mix), "%");
+        pct[0] = a->width; pct[1] = (a->delay-5)*100/30; pct[2] = a->detune*100/15; pct[3] = a->mix;
+        kit_text(120, 45, w ? "DELAYED DOUBLE" : "MONO", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, col);
+        kit_line(20, 100, 220, 100, DE_GRID);
+        kit_line(120, 74, 120, 119, DE_GRID);
+        kit_rect(116-w*9/10, 87, 8, 26, DE_KNOB_COL[0]);
+        kit_rect(116+w*9/10, 87, 8, 26, col);
+        kit_text(20, 127, "L", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
+        kit_text(220, 127, "R", KIT_FONT_TINY, KIT_ALIGN_RIGHT, DE_DIM);
     } else {                                    /* the key's sends (R-396); an effect off on FX says so (R-398) */
         const uint8_t sv[4] = { d->pp, d->pc, d->dly, d->rvb };
         for (i = 0; i < 4; i++) {
