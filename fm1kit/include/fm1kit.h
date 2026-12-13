@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 70
+#define FM1KIT_API 72
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -740,6 +740,17 @@ int kit_screen_top(void);
 void kit_drum_pad_sample(int track, int pad, int slot, int start, int len, const kit_ima_t *st);
 /* TRIM (API 51, D-135, R-425..R-427): a key's slice backwards (rev) and its GAIN (Q8: 256 is as it is). Backwards, a
  * slice is decoded a block at a time from states kept for it (made here, in the main loop: call it there). */
+/* API 71: per-slice settings, copied at note-on. Frequencies index the tables below.
+ * type 0..3 off/LP/HP/BP, resonance and width/mix in %, env -100..100,
+ * low/mid/high +/-12 dB, delay 5..35 ms, detune 0..15 cents. */
+typedef struct {
+    uint8_t type, cutoff, resonance;
+    int8_t env, low, mid, high;
+    uint8_t freq, width, delay, detune, mix;
+} kit_sample_edit_t;
+#define KIT_SAMPLE_DEFAULT {0,20,0,0,0,0,0,9,0,17,0,50}
+extern const uint16_t kit_cut_hz[31], kit_mid_hz[21];
+void kit_drum_pad_edit(int track, int pad, const kit_sample_edit_t *edit);
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
 /* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
  * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
@@ -760,6 +771,8 @@ int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks
 
 /* -------------------------------------------------------------------------- misc --- */
 uint32_t kit_ms(void);
+/* FM-1 battery divider, 0..1023. Zero means no reading. This is not a percent. */
+int kit_battery_raw(void);
 uint32_t kit_random(void);
 void kit_log(const char *s);    /* USB serial on the device, stdout on the host */
 

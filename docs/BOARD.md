@@ -6,6 +6,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#196](https://github.com/ekhve/Doinua/issues/196) The first note of a take on step 1
+- **Description:** Recording, a first note played a little early landed at the loop's end, and one played just before PLAY (or in the count-in) was lost. Now a note up to 2/3 of a 16th before the loop comes round goes on step 1, and so does one played up to an 8th before recording starts, or held when PLAY is pressed.
+- **Benefit:** The take starts on the one, however it was played in.
+- **Acceptance:** R-679..R-681 approved by the owner (2026-12-12; they replace R-288); merge after the full check and CI.
+- **Who:** Claude
+
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -17,8 +23,8 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
   - **Juno-106:** done ([#153](https://github.com/ekhve/Doinua/pull/153)): DCO, SUB, FILTER, ENV and VOICE with BEND and BEND CUT; follows the pitch wheel. Left: **LFO** and **MOD**.
   - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
   - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine. Left: **LFO**, **MOD** (its USER record is 39 of 40 bytes: a decision on the size first).
-  - **Next:** Bass Something 2.
-  - **Bass Something 2:** missing **LFO** and **MOD**; VOICE has GLIDE only (no MODE, SLIDE, BEND RANGE); no live spectrum.
+  - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
+  - **Next:** USER sounds in their own flash record (Decision [#186](https://github.com/ekhve/Doinua/issues/186)), then the natives.
   - **FMini:** complete.
   - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): only their eight controls and VOICE; the **envelopes**, **LFO** and **MOD** still come from the preset. Lab drawings missing for Phase, Lo-fi, Organ wheel, Noise MOVE and Trio OSC; Trio TONE always draws a low-pass.
   - **Basic:** VOICE only (by design).
@@ -32,9 +38,15 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
 - **Description:** A small battery icon while the battery is low.
 - **Benefit:** The FM-1 doesn't die mid-session without warning.
-- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares.
-- **Who:** Codex · verify the low threshold and review the icon before implementation.
-- [Open the lab source](labs/low-battery.html). Download the HTML and open it locally.
+- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares. Divider API in review. Icon and threshold are proposed in [#194](https://github.com/ekhve/Doinua/pull/194).
+- **Who:** Codex (after #150, or alongside if #150 waits on your ear)
+
+### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
+- **Who:** Codex
+- **Description:** Shape one sampled key at a time. The owner chose B, the delayed double, for voices and melodic samples.
+- **Benefit:** Adjust tone and width without affecting other keys.
+- **Acceptance:** Bypassed on older songs, edits survive reload, owner approved the three pages on 2026-12-12, listening review pending, Factory passes.
+- [Listening lab](labs/sample-width.html)
 
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
@@ -55,6 +67,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Owner
 
 ## Backlog
+
+### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
+- **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
+- **Benefit:** Drums and sounds sit in a real space.
+- **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
+- **Who:** Codex (from 2026-12-12): lab and measurements first, then by your ear
 
 ### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
 - **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.
@@ -94,11 +112,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** A real piano "for the fun of it".
 - **Acceptance:** The study, then requirements approved by you.
 - **Who:** Claude
-
-### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
-- **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
-- **Benefit:** Drums and sounds sit in a real space.
-- **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
 
 ### [#124](https://github.com/ekhve/Doinua/issues/124) A quick drums page
 - **Description:** The drums track shows its pads with short names and a progress bar. Its sequencer opens on request.
@@ -158,6 +171,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#191](https://github.com/ekhve/Doinua/pull/191) ARP everywhere, and on ENV's notes and chords (#190)
+- **Description:** ARP did nothing on SEQ and the SONG page, and ENV played its notes and chords plain with ARP lit. Now ARP works on every page of the track, and arpeggiates ENV's notes and chords (a sample or slice across the keys) (D-259).
+- **Benefit:** The arpeggiator wherever you play.
+- **Acceptance:** Your screens and R-676..R-678; every gate passed; merged 2026-12-12.
+- **Who:** Claude
 
 ### [#184](https://github.com/ekhve/Doinua/pull/184) The CoralFlower VA's own pages in Sound Edit; BEND RANGE drawn (#141)
 - **Description:** OSC 1..4 (WAVE with MORPH and three noises, SHAPE named for its wave, LEVEL, PITCH) and MIX (SYNC, RING, DETUNE, SPREAD), as the lab draws them, kept in USER sounds (D-257, API 69). VOICE now draws each note bending by the BEND RANGE, on every engine.

@@ -107,6 +107,7 @@ int kit_midi_connected(void) { return 1; }
 uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t k) { (void)k; }
 int kit__pot(void) { return pot; }
+int kit_battery_raw(void) { return 0; }   /* no battery divider on the host */
 int kit_usb_audio_connected(void) { return kit_usb_recording(); }   /* API 48: no USB on the PC, but --usb-rec */
 int kit_usb_recording(void) { return rec_from >= 0 && (long)now_ms_ >= rec_from && (long)now_ms_ < rec_to; }   /* API 59 */
 uint32_t kit_ms(void) { return now_ms_; }

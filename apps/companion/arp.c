@@ -51,6 +51,8 @@ static uint32_t ar_close_at;                    /* a tap on the settings closes 
 static const char *ar_flash;
 static struct { uint8_t note, track; uint32_t off; } ar_on[16];
 static int ar_non;
+static uint8_t ar_env;                          /* #190: what is held are ENV's notes (a pad played across the keys) */
+static int ar_drums(void) { return is_drums() && !ar_env; }   /* note repeat: a drums pad held, not ENV's notes */
 static uint8_t ar_shown[8];                     /* the notes of the step sounding (for the page) */
 static int ar_nshown, ar_cur;
 
@@ -78,7 +80,7 @@ static int ar_source(int *notes)                /* what is held (or latched), as
 {
     int i, n = 0, j, k, t[3];
     for (i = 0; i < ar_nkeys && n < AR_MAXN - 3; i++) {
-        int base = is_drums() ? KIT_DRUM_LO + ar_keys[i] : ar_keys[i];   /* melodic: the notes the page played (D-141) */
+        int base = ar_drums() ? KIT_DRUM_LO + ar_keys[i] : ar_keys[i];   /* melodic: the notes the page played (D-141) */
         if (0) {
             ar_triad(base, t);
             for (k = 0; k < 3; k++) { for (j = 0; j < n && notes[j] != t[k]; j++) ; if (j == n) notes[n++] = t[k]; }
@@ -92,15 +94,15 @@ static int ar_source(int *notes)                /* what is held (or latched), as
 
 static int ar_order(int *seq)                   /* the notes in MODE's order over OCTAVES (CHORD: one step of all) */
 {
-    int src[AR_MAXN], up[AR_MAXN], n = ar_source(src), nu = 0, i, j, o, out = 0, oc = is_drums() ? 1 : arps[track].oct;
+    int src[AR_MAXN], up[AR_MAXN], n = ar_source(src), nu = 0, i, j, o, out = 0, oc = ar_drums() ? 1 : arps[track].oct;
     const arp_t *a = &arps[track];
     if (!n) return 0;
-    if (a->mode == AR_MODE_REPEAT && !is_drums()) {
+    if (a->mode == AR_MODE_REPEAT && !ar_drums()) {
         seq[0] = ar_keys[ar_nkeys - 1];
         return 1;
     }
     for (o = 0; o < oc; o++) for (i = 0; i < n && nu < AR_MAXN; i++) up[nu++] = src[i] + 12 * o;   /* as played, over the octaves */
-    if (a->mode == 4 || is_drums()) { for (i = 0; i < nu; i++) seq[out++] = up[i]; return out; }
+    if (a->mode == 4 || ar_drums()) { for (i = 0; i < nu; i++) seq[out++] = up[i]; return out; }
     for (i = 1; i < nu; i++) { int v = up[i]; for (j = i; j > 0 && up[j - 1] > v; j--) up[j] = up[j - 1]; up[j] = v; }   /* low to high */
     switch (a->mode) {
     case 0: case 5: case 10: for (i = 0; i < nu; i++) seq[out++] = up[i]; break;          /* up; random and chord draw from it */
@@ -165,6 +167,13 @@ static void ar_note_down(int note, int vel)
     ar_nheld++;
     dirty = 1;
 }
+/* #190: ENV's keys on DRUMS with ARP on: the notes they play feed the arpeggio as a melodic track's do */
+static int ar_env_takes(void) { return mode == MODE_PRODUCER && arps[track].on && is_drums(); }
+static void ar_env_down(int note, int vel)
+{
+    if (!ar_nheld && !ar_env) { ar_stop(); ar_env = 1; }
+    ar_note_down(note, vel);
+}
 static void ar_note_up(int note)
 {
     int i, j;
@@ -227,29 +236,29 @@ static void ar_play_step(uint32_t now)          /* one step of the rhythm: a not
     {
         uint32_t held = now - ar_hold_ms, off = now + (ar_factory_gate[track] ? ar_step_ms() * ar_factory_gate[track] / 128u
                                                            : ar_step_ms() * AR_GATES[a->gate] / 100u);
-        int vel = (ar_nkeys ? ar_vels[0] : 100) * lvl / 100, cnt = a->mode == 10 && !is_drums() ? n : 1, first = 0;
-        if (is_drums()) {                       /* note repeat: the ramp on the velocity, the pitch on the tune */
+        int vel = (ar_nkeys ? ar_vels[0] : 100) * lvl / 100, cnt = a->mode == 10 && !ar_drums() ? n : 1, first = 0;
+        if (ar_drums()) {                       /* note repeat: the ramp on the velocity, the pitch on the tune */
             int r = (int)(held / 10u);          /* centiseconds held */
             if (a->ramp == 1) vel = vel * (25 + (r * 40 / 100 > 75 ? 75 : r * 40 / 100)) / 100;
             if (a->ramp == 2) vel = vel * (100 - (r * 35 / 100 > 88 ? 88 : r * 35 / 100)) / 100;
         }
         if (vel < 1) vel = 1;
         if (vel > 127) vel = 127;
-        if (a->mode == 5 && !is_drums()) first = (int)(kit_random() % (uint32_t)n);   /* random: any note of them */
+        if (a->mode == 5 && !ar_drums()) first = (int)(kit_random() % (uint32_t)n);   /* random: any note of them */
         else if (cnt == 1) first = ar_idx % n;
         ar_cur = cnt == 1 ? first : 0;
         ar_nshown = 0;
         for (i = 0; i < cnt; i++) {
             int note = seq[(first + i) % n];
             if (note < 0 || note > 127) continue;
-            if (is_drums() && a->pitch) {       /* PITCH: up or down an octave over 4 s held (the pad's tune) */
+            if (ar_drums() && a->pitch) {       /* PITCH: up or down an octave over 4 s held (the pad's tune) */
                 int key = note - KIT_DRUM_LO, st = (int)(held / 333u);
                 dr_pad_t *d = &dr_pads[track][key < 0 ? 0 : key];
                 if (st > 12) st = 12;
                 if (key >= 0 && key < KIT_DRUM_PADS)
                     kit_drum_pad_set(track, key, d->kit, d->src, d->tune + (a->pitch == 1 ? st : -st), DR_DECAYS[d->decay]);
             }
-            kit_seq_note_on(track, note, vel);
+            kit_seq_note_on(track, note, ar_env ? vel | KIT_VEL_ENV : vel);   /* ENV's: the pad at that note (R-440) */
             kit_midi_note_on(channel_of(track), note, vel);
             if (ar_non < 16) { ar_on[ar_non].note = (uint8_t)note; ar_on[ar_non].track = (uint8_t)track; ar_on[ar_non].off = off; ar_non++; }
             if (ar_nshown < 8) ar_shown[ar_nshown++] = (uint8_t)note;
@@ -304,8 +313,9 @@ static void ar_frame(uint32_t now)
 static int ar_event(const kit_event_t *e)
 {
     arp_t *a = &arps[track];
-    if (mode != MODE_PRODUCER || picker || song_page || help || sq_view >= 0)
+    if (mode != MODE_PRODUCER || picker || help)   /* #190: ARP on every page of the track (R-302), SEQ and SONG too */
         return 0;
+    if ((song_page || sq_view >= 0) && e->type == KIT_EV_ENC) return 0;   /* their knobs stay theirs */
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_ARP) { ar_btn_at = kit_ms(); ar_btn_held = 0; return 1; }
     if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_ARP) {
         uint32_t now = kit_ms();
@@ -339,6 +349,7 @@ static int ar_event(const kit_event_t *e)
         return 0;
     if (!a->on && e->type == KIT_EV_KEY_UP) { if (ar_nheld > 0) ar_nheld--; return 0; }   /* (between a double tap's taps) */
     if (e->type == KIT_EV_KEY_DOWN) {
+        if (!ar_nheld && ar_env) { ar_stop(); ar_env = 0; }   /* the pads again, after ENV's notes (#190) */
         if (!ar_nheld) { ar_nkeys = 0; ar_hold_ms = kit_ms(); ar_idx = 0; }   /* a new hold replaces what was latched */
         if (ar_nkeys < 16) { ar_keys[ar_nkeys] = (int8_t)e->id; ar_vels[ar_nkeys] = (uint8_t)(e->vel ? e->vel : 100); ar_nkeys++; }
         ar_nheld++;

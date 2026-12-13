@@ -1,0 +1,115 @@
+name: Stereo width listening clips
+on:
+  push:
+    branches: [codex-189-sample-width]
+    paths: ['.github/workflows/sample-width-clips.yml']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the spoken count from SpeechRecognition
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/Uberi/speech_recognition/652dd60f22521b47c786bf91c882ebb906dc9d3c/examples/english.wav -o english.wav
+          test "$(git hash-object english.wav)" = "40d7eb5c19f9b0d7a83456b13adc70beec8fc29f"
+      - name: Render stereo WAVs with five width positions at a 17 ms delay
+        run: |
+          mkdir clips
+          node <<'JS'
+          const fs = require("node:fs");
+          const input = fs.readFileSync("english.wav");
+          const render = (source,mode)=>{
+          const sr=22050, length=sr*3, lag=Math.round(sr*0.017);
+          const voice=new Int16Array(input.buffer, input.byteOffset + 44, (input.length - 44) / 2);
+          const lead=new Float64Array(length), bed=new Float64Array(length);
+          let seed=157;
+          function piano(target,time,note,duration,gain) {
+           const f=440*2**((note-69)/12),start=Math.round(time*sr);
+           const partials=[1,.52,.33,.15,.115,.07,.055,.042,.026,.025,.02,.018,.009,.006];
+           for(let k=1;k<=partials.length;k++){
+            const hz=f*k*Math.sqrt(1+.00018*k*k);
+            if(hz>sr*.45)break;
+            const w=2*Math.PI*hz/sr,decay=Math.exp(-(.97+.21*k+.033*k*k+f/1300)/sr);
+            let mag=gain*partials[k-1];
+            for(let i=0;i<sr*duration&&i+start<length;i++){
+             const t=i/sr;
+             const env=(1-Math.exp(-t*540))*Math.min(1,(duration-t)*7);
+             target[start+i]+=mag*env*(.53*Math.sin(w*i)+.29*Math.sin(w*i*1.0016)+.18*Math.sin(w*i*.9984));
+             mag*=decay;
+            }
+           }
+           for(let i=0;i<800&&i+start<length;i++){
+            seed=(1664525*seed+1013904223)>>>0;
+            target[start+i]+=gain*.04*(seed/2147483648-1)*Math.exp(-i/145);
+           }
+          }
+          if(source==="voice"){
+           for(let i=0;i<Math.floor(voice.length/2)-1;i++){
+            lead[i+1102]=(voice[2*i]+2*voice[2*i+1]+voice[2*i+2])/131072;
+           }
+          }else{
+           for(const [t,n,d] of [[.06,64,.79],[.48,67,.8],[.9,71,1.05],[1.36,74,.68],[1.78,72,1.13]])piano(lead,t,n,d,.65);
+          }
+          for(const [t,n,d] of [[.04,48,1.42],[.05,55,1.42],[1.45,45,1.42],[1.47,52,1.42],[1.5,59,1.38]])piano(bed,t,n,d,.35);
+          function rms(x){return Math.sqrt(x.reduce((s,v)=>s+v*v,0)/x.length)}
+          const amp=.074/rms(lead),back=.034/rms(bed);
+          for(let i=0;i<length;i++){lead[i]*=amp;bed[i]*=back;}
+          const pcm=new Int16Array(2*length*5),metrics=[];
+          let peak=0;const frames=new Float64Array(pcm.length);
+          for(let step=0;step<5;step++){
+           const amount=step/4;
+           let sidePower=0,midPower=0,dryPower=0;
+           for(let i=0;i<length;i++){
+             let l=lead[i]+bed[i],r=l;
+             const delayed=i<lag?0:lead[i-lag], pad=i<lag?0:bed[i-lag];
+             if(mode==="B")r+=amount*(delayed-lead[i]);
+             else{const side=amount*.68*(delayed+(mode==="C"?pad:0));l+=side;r-=side}
+             const at=2*(step*length+i);
+             frames[at]=l;frames[at+1]=r;
+             peak=Math.max(peak,Math.abs(l),Math.abs(r));
+             sidePower+=(l-r)**2;midPower+=(l+r)**2;dryPower+=(lead[i]+bed[i])**2;
+           }
+           metrics.push([Math.round(100*Math.sqrt(sidePower/midPower)),Math.round(100*Math.sqrt(midPower/(4*dryPower)))])
+          }
+          const scale=source==="voice"?.72:.90;
+          for(let i=0;i<frames.length;i++)pcm[i]=Math.round(32767*frames[i]*scale);
+          const bytes=new Uint8Array(44+pcm.byteLength),dv=new DataView(bytes.buffer);
+          function tag(at,t){for(let i=0;i<t.length;i++)bytes[at+i]=t.charCodeAt(i)}
+          tag(0,"RIFF");dv.setUint32(4,bytes.length-8,true);tag(8,"WAVEfmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,4*sr,true);dv.setUint16(32,4,true);dv.setUint16(34,16,true);tag(36,"data");dv.setUint32(40,pcm.byteLength,true);bytes.set(new Uint8Array(pcm.buffer),44);
+          return {bytes,peak:peak*scale,metrics}
+          };
+          for (const source of ["piano", "voice"]) {
+            let first;
+            for (const [mode, label] of [["A", "lead-width"], ["B", "delayed-double"], ["C", "track-width"]]) {
+              const {bytes, peak, metrics} = render(source, mode);
+              const wav = Buffer.from(bytes);
+              const dry = wav.subarray(44, 44 + 22050 * 3 * 4);
+              if (!first) first = dry;
+              if (!first.equals(dry) || !(peak < 1) || metrics[0][0] !== 0 ||
+                  metrics.slice(1).some(([spread], i) => spread <= metrics[i][0])) {
+                throw Error("Failed width sweep: " + source + mode);
+              }
+              const filename = "clips/" + source + "-" + mode + "-" + label + ".wav";
+              fs.writeFileSync(filename, wav);
+              console.log(filename, peak, metrics);
+            }
+          }
+          JS
+          python3 - <<'PY'
+          import wave
+          from pathlib import Path
+          paths = sorted(Path("clips").glob("*.wav"))
+          assert len(paths) == 6
+          for path in paths:
+              with wave.open(str(path)) as clip:
+                  assert clip.getnchannels() == 2 and clip.getsampwidth() == 2
+                  assert clip.getframerate() == 22050 and clip.getnframes() == 330750
+                  print(path.name, "15 s stereo PCM verified")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Doinua-width-piano-voice
+          path: clips/*.wav
+          if-no-files-found: error

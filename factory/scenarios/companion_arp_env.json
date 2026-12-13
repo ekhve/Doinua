@@ -1,0 +1,14 @@
+{
+ "scenario": "ARP arpeggiates ENV's notes and chords on the drums",
+ "name": "companion, #190: DRUMS, D4 (TOM 2) played; ENV: NOTES; ARP: on; C4 held 1.6 s: the tom repeats in 16ths at C4's level (16 LEVELS); ENV: CHORDS; C4 held: its chord's notes in turn, in 16ths; ARP off: C4 plays the chord at once",
+ "app": "companion",
+ "ms": 9600,
+ "keys": "900:e1:+3,2000:D4@100,2100:D4^,2200:ENV,2250:ENV^,2400:ARP,2450:ARP^,2700:C4@100,4300:C4^,4600:ENV,4650:ENV^,4900:C4@100,6500:C4^,6800:ARP,6850:ARP^,7300:C4@100,8900:C4^",
+ "checks": [
+  {"type": "grid", "from": 2690, "to": 4300, "step_ms": 166.7, "origin": 2710, "tol_ms": 20, "min": 9},
+  {"type": "screen", "at": 4000},
+  {"type": "grid", "from": 4890, "to": 6500, "step_ms": 166.7, "origin": 4910, "tol_ms": 20, "min": 9},
+  {"type": "screen", "at": 6200},
+  {"type": "sound", "from": 7320, "to": 7600}
+ ]
+}
