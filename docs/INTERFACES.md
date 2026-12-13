@@ -232,9 +232,14 @@ PLL makes the BSP refuse to start (logged; the emulator models the stock PLL, D-
 ## IF-08 — Store record
 
 ```
-sector (4 KiB): [header 16 B][data ≤ 1024 B][0xFF ...]
-header: "FKST" (4) | sequence u32 LE | length u16 LE | CRC-16 data | CRC-16 header[0..9] | FF FF
+sector (4 KiB): [header 16 B][data ≤ 1024 B (the store) or ≤ 2048 B (the sounds)][0xFF ...]
+header: "FKST" or "FKSN" (4) | sequence u32 LE | length u16 LE | CRC-16 data | CRC-16 header[0..9] | FF FF
 ```
+
+Two records share the four sectors (API 71, D-261): the store's (`kit_store_*`, "FKST") and the sounds' (`kit_sounds_*`,
+"FKSN"). Each reads the other's sectors as foreign, so each keeps to two of them. Both end below byte 0xF00, where the
+loader looks for update records (felucca-bsp `docs/FLASH.md`). `kit_sounds_save` keeps the app's buffer, not a copy;
+the main loop writes one record a pass.
 
 Pacing (D-023): `kit_store_save` queues; `kit__store_poll`, every main-loop pass, writes when the record has stayed
 the same for 2 s, ≥ 60 s after the last write, with no key held and no voice sounding, and only if it changed.

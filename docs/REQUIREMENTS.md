@@ -92,6 +92,11 @@ by the owner. A requirement stays **Draft** until then.
 | R-040 | The store shall leave at least 60 s between two flash writes. | HAZ-06, D-023 | A | Approved (agent) | The store paces its flash writes |
 | R-041 | While a key is held or a voice sounds, the store shall postpone its flash write. | HAZ-07, D-023 | A | Approved (agent) | The store paces its flash writes |
 | R-042 | If a saved record equals the stored record, then the store shall skip the flash write. | HAZ-06, D-023 | A | Approved (agent) | The store paces its flash writes |
+| R-682 | The sounds record shall erase only blank sectors and sectors that start with its own marker. | D-261, #186, HAZ-05 | A | Approved (owner) | The sounds and the settings keep to their own records |
+| R-683 | If the power fails during a save of the USER sounds, then the sounds record shall keep a whole record. | D-261, #186, HAZ-06 | A | Approved (owner) | The sounds and the settings keep to their own records |
+| R-684 | The store shall leave bytes 0xF00 to 0xF07 of each of its sectors erased, for both of its records. | D-261, HAZ-04 | A | Approved (owner) | The sounds and the settings keep to their own records |
+| R-685 | When the Companion app starts with USER sounds kept in the settings record, the Companion app shall move them to the sounds record. | D-261, #186, HAZ-06 | A | Approved (owner) | USER sounds saved by an older firmware move to their own record |
+| R-686 | The Companion app shall keep at least 30 fully edited USER sounds. | D-261, #186 | A | Approved (owner) | At least 30 fully edited USER sounds fit |
 
 ## 4. Staying updatable
 
@@ -121,6 +126,9 @@ by the owner. A requirement stays **Draft** until then.
 | R-038 | Each app shall flash the whole screen fewer than 3 times in a 1 s interval. | HAZ-03 | I | Approved (agent) | *(review of each app; WCAG 2.3.1 three flashes)* |
 | R-034 | The firmware's RAM sections shall fit their memory regions. | D-001 | A | Approved (agent) | The firmware fits the flash and the RAM |
 | R-019 | The firmware shall write flash only in the update staging area and in the store's region. | D-012, D-022, HAZ-04, HAZ-05 | I | Approved (agent) | *(FM1_FLASH_WRITE_REGIONS in fm1kit/src/device.c; the BSP's flash driver refuses the rest)* |
+| R-687 | While a key, button or encoder has been in use within the last 500 ms, the firmware shall postpone its USB start attempt. | D-262, #201, HAZ-04 | A | Approved (owner) | A key played while no computer is connected starts on time |
+| R-688 | If a key or button stays held unchanged for 10 s, then the firmware shall resume its USB start attempts. | D-262, #201, HAZ-04 | H | Approved (owner) | A key held down does not keep the installer away |
+| R-689 | While a voice sounds, a song plays or a sequence plays, the firmware shall postpone its USB start attempt. | D-262, #201, HAZ-04 | H | Draft | A song played while no computer is connected keeps its time |
 | R-018 | Each app shall reach the hardware only through `fm1kit.h`. | D-001 | I | Approved (agent) | *(factory/safety.py checks the files in apps/)* |
 
 ## 6. Music theory
@@ -848,6 +856,7 @@ Terms used in requirements. A **subject** may stand before `shall` (reqlint R3);
 | **the recorder** | subject | fm1kit's recording into an armed track (`kit_seq_record`, `kit_seq_note_on/off`) |
 | **the song player** | subject | fm1kit's looped playback of a song (`kit_seq_play`, `kit_seq_stop`) |
 | **the store** | subject | fm1kit's record that survives power-off (`kit_store_*`) |
+| **the sounds record** | subject | fm1kit's second record that survives power-off, for the USER sounds (`kit_sounds_*`, D-261) |
 | **each package** | subject | Each `.fwsc` file the build produces |
 | **the build** | subject | `tools/build.py` and the generators it runs (`tools/gen_*.py`), making an app's firmware from this repository (D-056) |
 | **each app** | subject | Each folder in `apps/` |
