@@ -24,8 +24,8 @@ jobs:
           from PIL import Image, ImageChops
           from io import BytesIO
           folder = Path("work/factory/companion_low_battery")
-          dry = Image.open(folder / "host/lcd_920.ppm").convert("RGB")
-          low = Image.open(folder / "screen_1850.png").convert("RGB")
+          dry = Image.open(folder / "host/lcd_1620.ppm").convert("RGB")
+          low = Image.open(folder / "screen_2550.png").convert("RGB")
           print("Difference bounds:", ImageChops.difference(dry, low).getbbox())
           for name, im in (("normal", dry), ("low", low)):
               buf = BytesIO()
@@ -37,4 +37,4 @@ jobs:
         if: always()
         with:
           name: low-battery-review
-          path: work/factory/companion_low_battery/screen_1850.png
+          path: work/factory/companion_low_battery/screen_2550.png
