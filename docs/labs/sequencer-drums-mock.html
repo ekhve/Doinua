@@ -34,7 +34,7 @@ figcaption b { display: block; font-size: .95rem; margin-bottom: 2px; }
   <h1>Drums in the sequencer</h1>
   <p class="lead">A mock-up to look at before anything changes (2026-12-13). Version 2, from your answers: no piano along the bottom, so the sequence has the room. DRUMS keeps the DRUMS PLAY rows, each named in its kind's colour, with a pink dot on your samples (MY KIT). CHORDS, BASS and MELODY have one piano, down the left; it follows the note you play, and OCT moves it too. The screens are 240 × 240, as on the FM-1.</p>
   <div class="grid">
-    <figure><canvas id="c1" width="480" height="480"></canvas><figcaption><b>1 · DRUMS · SEQ 1 (tap SEQ on DRUMS PLAY)</b>The rows are the sounds this sequence uses, hits drawn as IDEAS draws them, named in their kind's colour; a pink dot is your sample. The bottom line names the key you played last and its hits.</figcaption></figure>
+    <figure><canvas id="c1" width="480" height="480"></canvas><figcaption><b>1 · DRUMS · SEQ 1 (tap SEQ on DRUMS PLAY)</b>The DRUMS PLAY screen as it is (LEVEL, REVERB, GRID, FEEL; a row for each sound used; the key played last named at the bottom), with the sequence's name on top. New: a pink dot on your samples.</figcaption></figure>
     <figure><canvas id="c2" width="480" height="480"></canvas><figcaption><b>2 · Recording</b>REC and PLAY: the row of the key you hold lights, the hits go in as played. A new sound gets its row when you first play it.</figcaption></figure>
     <figure><canvas id="c3" width="480" height="480"></canvas><figcaption><b>3 · STEPS (tap SEQ again)</b>One bar, big cells and a cursor. The FM-1's keys that hit at the cursor are fully lit. A key with REC on sets or clears its hit at the cursor. One line: where, and what is there.</figcaption></figure>
     <figure><canvas id="c4" width="480" height="480"></canvas><figcaption><b>4 · STEPS on MELODY: one piano, down the left</b>Every white key named. The view follows the note you play (a note far above scrolls it up) and OCT moves it an octave. The FM-1's keys light only the notes they can play at this OCT; a note above or below the view shows as an arrow at the edge ("C6 ▲"), so a dark key never means "empty" by mistake.</figcaption></figure>
@@ -99,8 +99,9 @@ function rows(g, y0, h, list, hits, L, opts = {}) {
   for (let b = 0; b <= L; b += opts.cells ? 4 : 4) { g.fillStyle = b % 16 === 0 ? "#34405a" : "#232b3c"; g.fillRect(X(b), y0, 1, h); }
   list.forEach((k, r) => { const y = y0 + r * RH, d = KIT[k], hot = (opts.hot || []).includes(k);
     if (hot) { g.fillStyle = "rgba(77,141,255,.16)"; g.fillRect(2, y, 232, RH); }
-    T(g, d[0], 6, y + RH / 2, 8, hot ? "#fff" : KC[d[1]], 700);
+    T(g, opts.pills ? d[0].toUpperCase() : d[0], 6, y + RH / 2, 8, hot ? "#fff" : KC[d[1]], 700);
     if (d[2]) { g.fillStyle = "#ff3d8b"; g.beginPath(); g.arc(LX - 5, y + RH / 2, 2.2, 0, 7); g.fill(); }
+    if (opts.pills) { hits.filter(h => h[0] === k).forEach(([, t, v]) => { g.globalAlpha = .5 + .5 * (v || 1); g.fillStyle = KC[d[1]]; rr(g, X(t) - 1.5, y + RH / 2 - 5, 3.5, 10, 1.7); g.fill(); g.globalAlpha = 1; }); return; }
     hits.filter(h => h[0] === k).forEach(([, t, v]) => { const x = X(t) + (opts.cells ? W / L / 2 : 0), s = opts.cells ? Math.min(RH, W / L) * .36 : 3.2;
       g.globalAlpha = .45 + .55 * (v || 1); g.fillStyle = KC[d[1]]; g.beginPath(); g.moveTo(x, y + RH / 2 - s); g.lineTo(x + s, y + RH / 2); g.lineTo(x, y + RH / 2 + s); g.lineTo(x - s, y + RH / 2); g.closePath(); g.fill(); g.globalAlpha = 1; });
   });
@@ -114,18 +115,18 @@ beat.push([0, 10, .7], [21, 14, .8], [21, 30, .8], [22, 27, .7], [15, 6, .5], [1
 const used = [0, 2, 6, 15, 21, 22];
 // 1 · the track's sequence
 (() => { const g = ctx("c1");
-  top(g, "DRUMS", "SEQ 1 · 2 bars", "Dusty 90", C.drum);
-  knobs(g, [["QUANTIZE", "1/16"], ["SWING", "off"], ["STRENGTH", "100%"], ["LENGTH", "2 bars"]]);
-  rows(g, 56, 160, used, beat, 32, { ph: 11.3 });
-  T(g, "F3 kick1 · 6 hits", 6, 228, 9, C.fg, 600); T(g, "2 bars · 1/16", 234, 228, 8.5, C.mute, 600, "right");
+  top(g, "DRUMS", "SEQ 1", "Dusty 90", C.drum);
+  knobs(g, [["LEVEL", "8"], ["REVERB", "0"], ["GRID", "1/16"], ["FEEL", "Straight"]]);
+  rows(g, 58, 158, used, beat, 32, { ph: 11.3, pills: true });
+  T(g, "F3 KICK1", 6, 228, 9, C.fg, 600);
 })();
 // 2 · recording
 (() => { const g = ctx("c2");
-  top(g, "DRUMS", "SEQ 1 · 2 bars", "● REC 90 ▶", C.drum, true);
-  knobs(g, [["QUANTIZE", "1/16"], ["SWING", "off"], ["STRENGTH", "100%"], ["LENGTH", "2 bars"]]);
+  top(g, "DRUMS", "SEQ 1", "● Dusty 90 ▶", C.drum, true);
+  knobs(g, [["LEVEL", "8"], ["REVERB", "0"], ["GRID", "1/16"], ["FEEL", "Straight"]]);
   const h2 = beat.concat([[5, 12, .8], [5, 28, .8]]), u2 = [0, 2, 5, 6, 15, 21, 22];
-  rows(g, 56, 160, u2, h2.filter(h => !(h[0] === 5 && h[1] > 20)), 32, { ph: 21.6, hot: [5] });
-  T(g, "● A3 clap1 · recording as played", 6, 228, 9, C.rec, 600);
+  rows(g, 58, 158, u2, h2.filter(h => !(h[0] === 5 && h[1] > 20)), 32, { ph: 21.6, hot: [5], pills: true });
+  T(g, "A3 CLAP1", 6, 228, 9, C.rec, 600);
 })();
 // 3 · STEPS: one bar, a cursor; the keys hitting at the cursor lit
 (() => { const g = ctx("c3");
