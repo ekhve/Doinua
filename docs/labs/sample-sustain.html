@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Sample sustain lab</title>
+<style>
+  body { margin: 2rem auto; padding: 0 1rem; max-width: 46rem; background: #101923; color: #edf5fc; font: 1rem/1.5 system-ui; }
+  fieldset { border: 1px solid #53697c; border-radius: .55rem; margin: 1rem 0; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); gap: .75rem; }
+  label { display: block; }
+  input, select, button { font: inherit; accent-color: #72dfce; }
+  input[type=range] { width: 100%; }
+  button { background: #72dfce; color: #101923; border: 0; border-radius: .4rem; padding: .5rem .85rem; margin: .25rem .25rem .25rem 0; }
+  canvas { width: 100%; height: auto; display: block; background: #0a1119; border-radius: .4rem; }
+  output { color: #72dfce; }
+</style>
+<main>
+<h1>Sample sustain</h1>
+<p>Compare a one-second sound played once with a four-second hold. Bring a short piano note or sung vowel to hear how it loops.</p>
+<label>Source <select id="demo"><option value="piano">Piano-like demo</option><option value="vowel">Vowel-like demo</option></select></label>
+<label>Your audio file <input id="audioFile" type="file" accept="audio/*,.wav"></label>
+<fieldset>
+<legend>EDIT / LOOP</legend>
+<canvas id="wave" width="600" height="140" aria-label="Sample waveform with loop boundaries">The sliders set the loop boundaries.</canvas>
+<div class="controls">
+<label>K1 Mode <select id="mode"><option value="off">Off</option><option value="auto" selected>Auto</option><option value="forward">Forward</option><option value="ping-pong">Ping-pong</option></select></label>
+<label>K2 Start <output id="startValue"></output><input id="start" type="range" min="0" max="990" value="350"></label>
+<label>K3 End <output id="endValue"></output><input id="end" type="range" min="2" max="1000" value="820"></label>
+<label>K4 Crossfade <output id="fadeValue"></output><input id="fade" type="range" min="0" max="60" value="8"></label>
+</div>
+<label><input id="darken" type="checkbox" checked> Darken and soften the sustain</label>
+<p id="status" role="status"></p>
+</fieldset>
+<button id="original">Play original</button>
+<button id="held">Play held note</button>
+<button id="stop">Stop</button>
+</main>
+<script>
+
+function findLoop(samples, rate) {
+  const size = samples.length;
+  if (size < rate * 0.12) return null;
+  const span = Math.max(4, Math.round(rate * 0.008));
+  const stride = Math.max(1, Math.round(rate * 0.001));
+  let best = null, bestScore = Infinity;
+  for (let first = Math.round(size * .25); first < size * .5; first += stride * 3) {
+    for (let end = Math.max(first + rate * .075, size * .65) | 0; end < size * .95; end += stride) {
+      let difference = 0, energy = 0;
+      for (let j = 0; j < span; j += 3) {
+        const a = samples[first + j], b = samples[end - span + j];
+        difference += (a - b) ** 2;
+        energy += a * a + b * b;
+      }
+      if (energy < .00002 * span) continue;
+      const score = difference / energy;
+      if (score < bestScore) {
+        bestScore = score;
+        best = { first, end, fade: span };
+      }
+    }
+  }
+  return bestScore < .65 ? best : null;
+}
+
+function renderNote(samples, rate, mode, first, end, fade, darken) {
+  const hold = Math.round(rate * 4), release = Math.round(rate * .22);
+  const output = new Float32Array(hold + release);
+  first = Math.max(0, Math.min(first, samples.length - 2));
+  end = Math.max(first + 2, Math.min(end, samples.length));
+  fade = Math.max(0, Math.min(fade, Math.floor((end - first) / 2)));
+  let position = 0, direction = 1, slow = 0;
+  let smooth = 1, level = 1;
+  for (let i = 0; i < output.length; i++) {
+    if (position >= samples.length) break;
+    let value = samples[position];
+    if (mode === "forward" && fade && position >= end - fade) {
+      const offset = position - (end - fade);
+      const mix = (offset + 1) / fade;
+      value = value * (1 - mix) + samples[first + offset] * mix;
+    }
+    if (darken && mode !== "off" && position >= first) {
+      smooth = Math.max(.07, smooth - 1 / (rate * 2.8));
+      level = Math.max(.28, level - .72 / hold);
+      slow += (value - slow) * smooth;
+      value = slow * level;
+    }
+    output[i] = value * (i < hold ? 1 : (output.length - 1 - i) / release);
+    position += direction;
+    if (mode === "forward" && position >= end) position = first + fade;
+    if (mode === "ping-pong" && position >= end) {
+      position = end - 2;
+      direction = -1;
+    } else if (mode === "ping-pong" && position < first && direction < 0) {
+      position = first + 1;
+      direction = 1;
+    }
+  }
+  return output;
+}
+
+const byId = id => document.getElementById(id);
+const [demo, audioFile, mode, start, end, fade, darken, wave, status] =
+  ["demo", "audioFile", "mode", "start", "end", "fade", "darken", "wave", "status"].map(byId);
+let rate = 22050, samples, suggested, player, context;
+
+function selectSource(audio, sampleRate) {
+  samples = audio;
+  rate = sampleRate;
+  start.max = Math.max(0, Math.floor(samples.length * 1000 / rate) - 2);
+  end.max = Math.max(2, Math.floor(samples.length * 1000 / rate));
+  suggested = findLoop(samples, rate);
+  if (suggested) {
+    start.value = Math.round(suggested.first * 1000 / rate);
+    end.value = Math.round(suggested.end * 1000 / rate);
+  } else {
+    start.value = Math.round(Number(end.max) * .35);
+    end.value = Math.round(Number(end.max) * .8);
+  }
+  mode.value = "auto";
+  draw();
+}
+
+function loadDemo() {
+  const fs = 22050, audio = new Float32Array(fs);
+  for (let i = 0; i < audio.length; i++) {
+    const t = i / fs, p = 2 * Math.PI * 220 * t;
+    if (demo.value === "piano") {
+      const hit = Math.min(t / .007, 1);
+      audio[i] = hit * (.45 * Math.sin(p) * Math.exp(-2.2 * t) +
+        .22 * Math.sin(2.003 * p) * Math.exp(-4 * t) + .13 * Math.sin(4.012 * p) * Math.exp(-15 * t));
+    } else {
+      audio[i] = .21 * Math.min(t / .04, 1) *
+        (Math.sin(p) + .6 * Math.sin(3 * p) + .4 * Math.sin(5 * p));
+    }
+    audio[i] *= Math.min(1, (audio.length - 1 - i) / (fs * .015));
+  }
+  selectSource(audio, fs);
+}
+
+function bounds() {
+  const auto = mode.value === "auto" && suggested;
+  const last = Math.min(samples.length, Math.max(2, Math.round(Number(end.value) * rate / 1000)));
+  const first = Math.max(0, Math.min(last - 2, Math.round(Number(start.value) * rate / 1000)));
+  const selection = auto || { first, end: last, fade: Math.round(Number(fade.value) * rate / 1000) };
+  return { ...selection, fade: Math.min(selection.fade, Math.floor((selection.end - selection.first) / 2)) };
+}
+
+function draw() {
+  const loop = bounds();
+  const g = wave.getContext("2d"), w = wave.width, h = wave.height;
+  const x = n => n * w / samples.length;
+  const ms = n => Math.round(n * 1000 / rate) + " ms";
+  byId("startValue").textContent = ms(loop.first);
+  byId("endValue").textContent = ms(loop.end);
+  byId("fadeValue").textContent = mode.value === "ping-pong" ? "—" : ms(loop.fade);
+  for (const knob of [start, end]) knob.disabled = mode.value === "off" || mode.value === "auto";
+  fade.disabled = mode.value !== "forward";
+  status.textContent = mode.value === "auto" && !suggested
+    ? "No stable loop found. Try Forward or Ping-pong and set the boundaries."
+    : mode.value === "ping-pong" ? "Playback reverses at each boundary." : "";
+  g.clearRect(0, 0, w, h);
+  if (mode.value !== "off") {
+    g.fillStyle = "#183e46";
+    g.fillRect(x(loop.first), 0, x(loop.end - loop.first), h);
+    if (mode.value !== "ping-pong") {
+      g.fillStyle = "#426967";
+      g.fillRect(x(loop.end - loop.fade), 0, x(loop.fade), h);
+    }
+    g.fillStyle = "#72dfce";
+    g.fillRect(x(loop.first), 0, 1, h);
+    g.fillRect(x(loop.end), 0, 1, h);
+  }
+  g.beginPath();
+  g.strokeStyle = "#e7f2fc";
+  for (let column = 0; column < w; column++) {
+    let lo = 0, hi = 0;
+    const first = Math.floor(column * samples.length / w);
+    const last = Math.max(first + 1, Math.floor((column + 1) * samples.length / w));
+    for (let j = first; j < last; j++) {
+      lo = Math.min(lo, samples[j]);
+      hi = Math.max(hi, samples[j]);
+    }
+    g.moveTo(column, (1 - lo) * h / 2);
+    g.lineTo(column, (1 - hi) * h / 2);
+  }
+  g.stroke();
+}
+
+function stop() {
+  if (player) {
+    player.stop();
+    player = null;
+  }
+}
+
+async function play(held) {
+  context ||= new AudioContext();
+  await context.resume();
+  stop();
+  const loop = bounds();
+  const type = mode.value === "auto" ? (suggested ? "forward" : "off") : mode.value;
+  const sound = held ? renderNote(samples, rate, type, loop.first, loop.end, loop.fade, darken.checked) : samples;
+  const buffer = context.createBuffer(1, sound.length, rate);
+  buffer.copyToChannel(sound, 0);
+  player = context.createBufferSource();
+  player.buffer = buffer;
+  player.connect(context.destination);
+  player.start();
+}
+
+demo.addEventListener("change", loadDemo);
+audioFile.addEventListener("change", async () => {
+  if (!audioFile.files.length) return;
+  try {
+    context ||= new AudioContext();
+    const audio = await context.decodeAudioData(await audioFile.files[0].arrayBuffer());
+    const length = Math.min(audio.length, audio.sampleRate * 2);
+    if (length < 2) throw new Error("empty sample");
+    const mono = new Float32Array(length);
+    for (let c = 0; c < audio.numberOfChannels; c++) {
+      const channel = audio.getChannelData(c);
+      for (let i = 0; i < length; i++) mono[i] += channel[i] / audio.numberOfChannels;
+    }
+    selectSource(mono, audio.sampleRate);
+    if (audio.length > length) status.textContent = "The lab uses the first two seconds of this file.";
+  } catch {
+    status.textContent = "Could not read this audio file. Try a short PCM WAV.";
+  }
+});
+[mode, start, end, fade].forEach(control => control.addEventListener("input", draw));
+byId("original").onclick = () => play(false).catch(() => { status.textContent = "Could not start audio."; });
+byId("held").onclick = () => play(true).catch(() => { status.textContent = "Could not start audio."; });
+byId("stop").onclick = stop;
+loadDemo();
+</script>
