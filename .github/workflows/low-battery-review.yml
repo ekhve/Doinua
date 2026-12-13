@@ -1,0 +1,40 @@
+name: Low battery screen review
+on:
+  push:
+    branches: [codex-81-screen-review]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - run: python3 -m pip install pillow numpy
+      - name: Capture the battery warning and compare the lab placement
+        run: |
+          set +e
+          python3 factory/run.py --target host factory/scenarios/companion_low_battery.json
+          rc=$?
+          set -e
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          from PIL import Image, ImageChops
+          from io import BytesIO
+          folder = Path("work/factory/companion_low_battery")
+          dry = Image.open(folder / "host/lcd_920.ppm").convert("RGB")
+          low = Image.open(folder / "screen_1850.png").convert("RGB")
+          print("Difference bounds:", ImageChops.difference(dry, low).getbbox())
+          for name, im in (("normal", dry), ("low", low)):
+              buf = BytesIO()
+              im.save(buf, format="PNG")
+              print("PNG", name, base64.b64encode(buf.getvalue()).decode())
+          PY
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: low-battery-review
+          path: work/factory/companion_low_battery/screen_1850.png
