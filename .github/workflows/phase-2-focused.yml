@@ -8,6 +8,7 @@ on:
       - 'factory/scenarios/companion_analog_lfo_mod_save.json'
       - '.github/workflows/phase-2-focused.yml'
       - 'docs/TRACEABILITY.md'
+      - 'factory/unit/test_*.c'
 permissions:
   contents: read
 jobs:
@@ -27,7 +28,29 @@ jobs:
       - name: Confirm pinned submodules
         run: git submodule status
       - run: python3 tools/build.py companion --host-only
+      - name: Link standalone OberVave and exercise every engine's volume LFO
+        run: |
+          flags=(-O1 -Ifm1kit/include -Ifm1kit/src -Ibuild/gen -Ithird_party/felucca-engines/src)
+          cc "${flags[@]}" factory/unit/test_obervave.c fm1kit/src/obervave.c -lm -o build/test-obervave
+          build/test-obervave
+          cc "${flags[@]}" factory/unit/test_engines_fmini.c fm1kit/src/{engines,bs2,obervave,juno,fxbus}.c -lm -o build/test-engines
+          build/test-engines
       - run: python3 factory/run.py --target host --no-build factory/scenarios/companion_analog_lfo_mod_save.json
+      - name: Confirm both saved control rows reappear after reboot
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageChops
+          from base64 import b64encode
+          d = Path("work/factory/companion_analog_lfo_mod_save")
+          for page, before, after in (("lfo", 3200, 2650), ("mod", 3900, 3400)):
+              a = d / f"screen_{before}.png"
+              b = d / "reboot" / f"screen_{after}.png"
+              for p in (a, b):
+                  print("CAPTURE", page, p.name, b64encode(p.read_bytes()).decode())
+              diff = ImageChops.difference(Image.open(a).convert("RGB"), Image.open(b).convert("RGB"))
+              assert diff.crop((0,160,240,240)).getbbox() is None, f"{page} control row changed"
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
