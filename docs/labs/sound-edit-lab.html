@@ -994,7 +994,7 @@ function header() {
   const p = curPage();
   txt(presets()[pi].name, 6, 4, 16, INK, "left", 800);
   txt(p ? p.id : "PLAY SCREEN", 234, 7, 13, p ? p.col : DIM, "right", 800);
-  if (p) { const list = view.g === "edit" ? EDIT : FX, w = 228 / list.length; list.forEach((q, i) => { g.fillStyle = i === view.i ? p.col : "#2a2f40"; g.fillRect(6 + i * w, 25, w - 4, 3); }); }
+  if (p) { const list = view.g !== "edit" ? FX : eng === "lab" || p.id === "LFO" || p.id === "MOD" ? EDIT : EDIT.slice(0, -2), w = 228 / list.length; list.forEach((q, i) => { g.fillStyle = i === view.i ? p.col : "#2a2f40"; g.fillRect(6 + i * w, 25, w - 4, 3); }); }
 }
 function drawSpectrum(x, y, w, h) {
   if (!ana) return;

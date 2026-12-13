@@ -21,8 +21,6 @@ jobs:
       - run: python3 -m pip install pillow numpy
       - name: Requirements and generated traceability
         run: |
-          python3 factory/trace.py --write
-          git diff -- docs/TRACEABILITY.md
           python3 factory/reqlint.py
           python3 factory/trace.py
       - name: Confirm pinned submodules
@@ -35,7 +33,7 @@ jobs:
           build/test-obervave
           cc "${flags[@]}" factory/unit/test_engines_fmini.c fm1kit/src/{engines,bs2,obervave,juno,fxbus}.c -lm -o build/test-engines
           build/test-engines
-      - run: python3 factory/run.py --target host --no-build factory/scenarios/companion_analog_lfo_mod_save.json
+      - run: python3 factory/run.py --target host --no-build factory/scenarios/companion_{analog_lfo_mod_save,bs2_voice,bs2_voice_save}.json
       - name: Confirm both saved control rows reappear after reboot
         run: |
           python3 - <<'PY'

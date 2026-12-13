@@ -6,12 +6,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#196](https://github.com/ekhve/Doinua/issues/196) The first note of a take on step 1
-- **Description:** Recording, a first note played a little early landed at the loop's end, and one played just before PLAY (or in the count-in) was lost. Now a note up to 2/3 of a 16th before the loop comes round goes on step 1, and so does one played up to an 8th before recording starts, or held when PLAY is pressed.
-- **Benefit:** The take starts on the one, however it was played in.
-- **Acceptance:** R-679..R-681 approved by the owner (2026-12-12; they replace R-288); merge after the full check and CI.
-- **Who:** Claude
-
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -24,14 +18,14 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
   - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
   - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine. Left: **LFO**, **MOD** (its USER record is 39 of 40 bytes: a decision on the size first).
   - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
-  - **Phase 2, Codex:** LFO and MOD for all ten engines in review for lab approval. Firmware starts after the owner approves the lab images.
+  - **Phase 2, Codex:** LFO and MOD lab approved. Firmware and USER recall checks are in progress on [#206](https://github.com/ekhve/Doinua/pull/206).
   - **FMini:** complete.
-  - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): in review: each engine's two pages drawn as the lab you approved, full-word names, and **A.ENV** (kept in a saved sound). Left: **LFO**, **MOD**; the screens need your approval.
+  - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): done ([#204](https://github.com/ekhve/Doinua/pull/204)): each engine's two pages drawn as the lab you approved, full-word names, and **A.ENV** (kept in a saved sound); requirements and screens approved by you. Left: **LFO**, **MOD**.
   - **Basic:** VOICE only (by design).
   - **Live envelope dot:** FMini and Juno only so far.
 - **Benefit:** You can shape any sound fully, so INIT sounds ([#10](https://github.com/ekhve/Doinua/issues/10)) and saving ([#9](https://github.com/ekhve/Doinua/issues/9)) make full sense.
 - **Acceptance:** Per engine: the lab pages first, requirements and screens approved by you, every control audible and kept with the sound, CPU and flash gates green. Studio's ~110 KB room (#162) is what makes LFO and MOD on every engine fit.
-- **Who:** Claude
+- **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## In review (you)
 
@@ -171,6 +165,23 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#186](https://github.com/ekhve/Doinua/issues/186) USER sounds in their own record
+- **Description:** USER sounds were the end of the 1 KB settings record (about 9 fully edited sounds). They now have their own record in the store's existing flash sectors (no new flash region), with room for 35 fully edited sounds. The sounds you have move over once, at the first start; a power cut on the way loses none.
+- **Benefit:** Room for your kicks, snares and percussion, and for every engine's LFO and MOD settings.
+- **Acceptance:** Layout (D-261) and R-682..R-686 approved by you (2026-12-12); on your FM-1 your USER sounds are still there after the update and after a second restart; every gate passed.
+- **Who:** Claude ([#200](https://github.com/ekhve/Doinua/pull/200)); your test on an FM-1 still welcome
+
+### [#197](https://github.com/ekhve/Doinua/pull/197) The first note of a take on step 1 (#196)
+- **Description:** Recording, a first note played a little early landed at the loop's end, and one played just before PLAY (or in the count-in) was lost. Now a note up to 2/3 of a 16th before the loop comes round goes on step 1, and so does one played up to an 8th before recording starts, or held when PLAY is pressed.
+- **Benefit:** The take starts on the one, however it was played in.
+- **Acceptance:** R-679..R-681 approved by you (they replace R-288); every gate passed; merged 2026-12-12.
+- **Who:** Claude
+### [#201](https://github.com/ekhve/Doinua/issues/201) Keys on time with no computer connected
+- **Description:** With no USB cable, the FM-1 tried to start USB every second (every 3 s on the emulator), and each try held the keys for about 30 ms, so a note now and then started late. Now it tries only after half a second without playing, or past a key held unchanged for 10 s.
+- **Benefit:** Drums and notes land when you play them, on battery too.
+- **Acceptance:** R-687 and R-688 approved by you; on your FM-1, unplugged and playing feels even, and a cable plugged in while a key is held still lets the installer update it (within 12 s); every gate passed.
+- **Who:** Claude ([#202](https://github.com/ekhve/Doinua/pull/202)); your test on an FM-1 still welcome
 
 ### [#191](https://github.com/ekhve/Doinua/pull/191) ARP everywhere, and on ENV's notes and chords (#190)
 - **Description:** ARP did nothing on SEQ and the SONG page, and ENV played its notes and chords plain with ARP lit. Now ARP works on every page of the track, and arpeggiates ENV's notes and chords (a sample or slice across the keys) (D-259).

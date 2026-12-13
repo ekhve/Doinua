@@ -32,8 +32,7 @@ static void sb_collect_users(void)
     preset_record_t item;
     sb_user_count = 0;
     if (companion_preset_status == COMPANION_PRESET_PENDING ||
-        preset_catalog_open(&reader, companion_settings_record,
-                            companion_settings_record_size, sizeof set) != PRESET_VALID) return;
+        preset_catalog_open(&reader, companion_sounds, companion_sounds_size, 0) != PRESET_VALID) return;
     while (preset_catalog_next(&reader, &item) == PRESET_VALID)
         if (preset_workflow_available(&item) && engine_on(item.engine)) sb_user_slots[sb_user_count++] = item.slot;   /* D-251 */
 }

@@ -54,6 +54,7 @@ uint32_t kit__core_buttons(void);
 /* store: KIT_STORE_SECTORS candidate 4 KiB sectors (0..) the backend keeps; 0 = done */
 #define KIT_STORE_SECTORS 4
 int kit__store_write(const void *src, int len);   /* now (tests, and kit__store_poll) */
+int kit__sounds_write(const void *src, int len);  /* the sounds record (API 71), now: tests */
 void kit__store_poll(uint32_t now_ms);            /* the main loop, every pass */
 void kit__player_poll(uint32_t now_ms);
 /* D-246: the song player runs in the audio interrupt (kit__seq_poll from the render, every KIT_BLOCK samples). What

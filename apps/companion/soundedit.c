@@ -185,7 +185,7 @@ static void sound_edit_frame(uint32_t now)
     }
     visible = !asleep && !sb_open;
     engine = kit_track_engine(track);
-    sed_update_motion(now, visible && (engine == KIT_ENGINE_FMINI ||
+    sed_update_motion(now, visible && (sed_page == SED_LFO || engine == KIT_ENGINE_FMINI ||
                       (engine == KIT_ENGINE_JUNO && sed_page == SED_AENV)));
     input = visible && sed_page == SED_FILTER &&
             (engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO || engine == KIT_ENGINE_CF_VA) ? track : -1;
@@ -1179,7 +1179,7 @@ static void sound_edit_draw(void)
         sb_fit_factory(title, preset, 220 - kit_text_width(page, KIT_FONT_XSMALL), KIT_FONT_SMALL);
     kit_text(6, 4, title, KIT_FONT_SMALL, KIT_ALIGN_LEFT, FX_INK);
     kit_text(234, 7, page, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, color);
-    unsigned pages = sed_pages();
+    unsigned pages = sed_page == SED_LFO || sed_page == SED_MOD ? sed_pages() : sed_base_pages();
     int count = 0, index = 0;
     for (i = 0; i < SED_NPAGES; i++)
         if (pages & (1u << i)) count++;

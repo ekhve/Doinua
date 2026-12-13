@@ -54,8 +54,9 @@ follows it on the project board and is consulted as a stakeholder for design.
 Later, Done, each card with Description, Benefit and Acceptance. Move your cards in the PR that does the work (into In
 progress when you start, In review when it needs the owner, Done at merge), and keep its order the backlog's order.
 
-**Merging** is the factory lead's (the owner, 2026-11-06: "I rather you do the updates and merges"): it merges its own
-PRs, in stack order, once `factory/check.sh` and CI pass on the PR's head. Still the owner's before merge: anything
+**Merging** is the agents' (the owner, 2026-11-06: "I rather you do the updates and merges"; D-264, 2026-12-13: Codex
+merges too): each agent (Claude, Codex) merges its own PRs, in stack order, once `factory/check.sh` and CI pass on the
+PR's head; a PR on top of another agent's waits for that one to merge first. Still the owner's before merge: anything
 under rule 3 (safety parts) and rule 4 (screen approvals), and a requirement that changes what a child sees, hears or
 learns (DONE.md DoD-4).
 
@@ -74,7 +75,7 @@ learns (DONE.md DoD-4).
    title, or a gate), then the code. `factory/trace.py` checks the links.
 3. One branch and one PR per story; the PR says `Closes #n` and fills in `.github/pull_request_template.md`.
 4. Done means `factory/check.sh` passes and the PR lists what still needs the owner (screens, hardware, play test);
-   then the factory lead merges it.
+   then the agent that wrote it merges it (D-264).
 
 **Which decisions come to the owner**
 - **Ask first**: the dependent work stops until answered. Learning content and approach; what the child sees and
