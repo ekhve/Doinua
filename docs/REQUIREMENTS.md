@@ -121,8 +121,9 @@ by the owner. A requirement stays **Draft** until then.
 | R-038 | Each app shall flash the whole screen fewer than 3 times in a 1 s interval. | HAZ-03 | I | Approved (agent) | *(review of each app; WCAG 2.3.1 three flashes)* |
 | R-034 | The firmware's RAM sections shall fit their memory regions. | D-001 | A | Approved (agent) | The firmware fits the flash and the RAM |
 | R-019 | The firmware shall write flash only in the update staging area and in the store's region. | D-012, D-022, HAZ-04, HAZ-05 | I | Approved (agent) | *(FM1_FLASH_WRITE_REGIONS in fm1kit/src/device.c; the BSP's flash driver refuses the rest)* |
-| R-687 | While a key, button or encoder has been in use within the last 500 ms, the firmware shall postpone its USB start attempt. | D-262, #201, HAZ-04 | A | Draft | A key played while no computer is connected starts on time |
-| R-688 | If a key or button stays held unchanged for 10 s, then the firmware shall resume its USB start attempts. | D-262, #201, HAZ-04 | H | Draft | A key held down does not keep the installer away |
+| R-687 | While a key, button or encoder has been in use within the last 500 ms, the firmware shall postpone its USB start attempt. | D-262, #201, HAZ-04 | A | Approved (owner) | A key played while no computer is connected starts on time |
+| R-688 | If a key or button stays held unchanged for 10 s, then the firmware shall resume its USB start attempts. | D-262, #201, HAZ-04 | H | Approved (owner) | A key held down does not keep the installer away |
+| R-689 | While a voice sounds, a song plays or a sequence plays, the firmware shall postpone its USB start attempt. | D-262, #201, HAZ-04 | H | Draft | A song played while no computer is connected keeps its time |
 | R-018 | Each app shall reach the hardware only through `fm1kit.h`. | D-001 | I | Approved (agent) | *(factory/safety.py checks the files in apps/)* |
 
 ## 6. Music theory

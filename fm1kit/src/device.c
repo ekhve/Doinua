@@ -564,6 +564,7 @@ static int key_velocity(uint32_t k)
 #define USB_RETRY_IDLE_MS 500u
 #define USB_RETRY_STUCK_MS 10000u
 static uint32_t input_active_ms, input_change_ms;
+static int input_held;                          /* a key or button is down */
 static void input_poll(uint32_t now)
 {
     static uint32_t shown, pressing, press_at[27];
@@ -623,6 +624,7 @@ static void input_poll(uint32_t now)
             input_change_ms = now;
         held_notes = notes;
         held_buttons = buttons;
+        input_held = (notes | buttons) != 0;
     }
     if (notes || buttons || moved || tapped)
         input_active_ms = now;
@@ -698,9 +700,12 @@ static void app_main(void)
     for (;;) {
         uint32_t now = ms;
         fm1_wdt_feed();
-        /* D-262: not while playing (a cable is found at the next pause), but past a stuck key */
-        if ((int32_t)(now - input_active_ms) >= (int32_t)USB_RETRY_IDLE_MS ||
-            (int32_t)(now - input_change_ms) >= (int32_t)USB_RETRY_STUCK_MS)
+        /* D-262: not while playing (a cable is found at the next pause), nor while a voice sounds or a song or a
+         * sequence plays (the owner, #201: it would stutter; the quiet a save waits for, store.c), but past a key or
+         * button held unchanged for USB_RETRY_STUCK_MS */
+        if ((input_held && (int32_t)(now - input_change_ms) >= (int32_t)USB_RETRY_STUCK_MS) ||
+            ((int32_t)(now - input_active_ms) >= (int32_t)USB_RETRY_IDLE_MS &&
+             !kit__synth_active() && !kit_playing() && !kit_seq_playing()))
             usb_retry(now);
         if (usb.uboot_req)                      /* the SysEx soft key */
             enter_uboot();

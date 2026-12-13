@@ -242,6 +242,13 @@ Feature: Staying updatable
     Then within 12 s the FM-1 shows up on the computer
     And the installer can update it
 
+  @D-262 @manual
+  Scenario: A song played while no computer is connected keeps its time
+    Given a real FM-1 with no USB cable, in Aldapeko Sagarra
+    When PLAY plays the song
+    Then each eighth sounds 250 ms long, none late
+    And once the song ends a cable plugged in is found within 2 s
+
 Feature: Fitting the hardware
   @D-016 @gate:cpu @auto
   Scenario: Every sound with eight voices fits the CPU
