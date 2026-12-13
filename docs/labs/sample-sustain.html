@@ -37,29 +37,88 @@
 </main>
 <script>
 
+function hasStableTone(samples, rate) {
+  const offset = Math.floor(samples.length * .46);
+  const windowSize = Math.round(rate * .035);
+  const step = Math.max(1, Math.floor(rate / 11025));
+  for (let lag = Math.round(rate * .002); lag <= rate * .030; lag += step) {
+    let cross = 0, power = 0;
+    for (let i = 0; i < windowSize; i += step) {
+      const a = samples[offset + i], b = samples[offset + i + lag];
+      cross += a * b;
+      power += a * a + b * b;
+    }
+    if (power > .001 && 2 * cross / power > .78) return true;
+  }
+  return false;
+}
+
 function findLoop(samples, rate) {
   const size = samples.length;
-  if (size < rate * 0.12) return null;
-  const span = Math.max(4, Math.round(rate * 0.008));
-  const stride = Math.max(1, Math.round(rate * 0.001));
-  let best = null, bestScore = Infinity;
-  for (let first = Math.round(size * .25); first < size * .5; first += stride * 3) {
-    for (let end = Math.max(first + rate * .075, size * .65) | 0; end < size * .95; end += stride) {
-      let difference = 0, energy = 0;
-      for (let j = 0; j < span; j += 3) {
-        const a = samples[first + j], b = samples[end - span + j];
-        difference += (a - b) ** 2;
-        energy += a * a + b * b;
+  if (size < rate * .16 || !hasStableTone(samples, rate)) return null;
+
+  const scan = Math.max(1, Math.round(rate * .002));
+  const step = Math.max(1, Math.floor(rate / 9000));
+  const fades = [8, 16, 24].map(ms => Math.round(rate * ms / 1000));
+  const frame = Math.round(rate * .010);
+  const slopeStep = Math.max(1, Math.round(rate * .00012));
+  const radius = Math.max(slopeStep, Math.round(rate * .002));
+
+  function boundary(at) {
+    let power = 0;
+    for (let i = at - frame; i < at + frame; i += step) power += samples[i] ** 2;
+    const rms = Math.sqrt(power * step / (frame * 2));
+    let turn = at, slope = Infinity;
+    // A low-slope point reduces the audible change of direction at a reversal.
+    for (let i = at - radius; i <= at + radius; i++) {
+      const change = Math.abs(samples[i + slopeStep] - samples[i - slopeStep]);
+      if (change < slope) {
+        turn = i;
+        slope = change;
       }
-      if (energy < .00002 * span) continue;
-      const score = difference / energy;
-      if (score < bestScore) {
-        bestScore = score;
-        best = { first, end, fade: span };
+    }
+    return { at, turn, rms, slope: slope / Math.max(rms, .001) };
+  }
+
+  const starts = [], ends = [];
+  for (let at = Math.round(size * .24); at < size * .53; at += scan * 2) starts.push(boundary(at));
+  for (let at = Math.round(size * .63); at < size * .92; at += scan) ends.push(boundary(at));
+  const decay = Math.log((starts[0].rms + .001) / (ends[ends.length - 1].rms + .001));
+
+  let forward = null, pingPong = null;
+  let forwardCost = Infinity, pingPongCost = Infinity;
+  for (const first of starts) {
+    for (const end of ends) {
+      if (first.rms < .003 || end.rms < .003 || end.at - first.at < rate * .09) continue;
+      const levelChange = Math.abs(Math.log(first.rms / end.rms));
+      const spanCost = 1 - (end.at - first.at) / size;
+      for (const fade of fades) {
+        let difference = 0, energy = 0;
+        for (let i = 0; i < fade; i += step) {
+          const a = samples[first.at + i], b = samples[end.at - fade + i];
+          difference += (a - b) ** 2;
+          energy += a * a + b * b;
+        }
+        const mismatch = difference / Math.max(energy, 1e-8);
+        const cost = mismatch + .24 * levelChange + .08 * spanCost;
+        if (mismatch < .35 && cost < forwardCost) {
+          forwardCost = cost;
+          forward = { mode: "forward", first: first.at, end: end.at, fade };
+        }
+      }
+      const turnCost = first.slope + end.slope;
+      // Forward jumps back up on a decaying sound. Prefer a smooth reversal on
+      // that source, and retain Forward as the tie-break for steady material.
+      const preference = decay > .35 ? -.075 : .09;
+      const cost = .20 * levelChange + .08 * spanCost + .6 * turnCost + preference;
+      if (turnCost < .18 && levelChange < 1.15 && cost < pingPongCost) {
+        pingPongCost = cost;
+        pingPong = { mode: "ping-pong", first: first.turn, end: end.turn + 1, fade: 0 };
       }
     }
   }
-  return bestScore < .65 ? best : null;
+  if (Math.min(forwardCost, pingPongCost) > .49) return null;
+  return forwardCost <= pingPongCost ? forward : pingPong;
 }
 
 function renderNote(samples, rate, mode, first, end, fade, darken) {
@@ -110,14 +169,23 @@ function selectSource(audio, sampleRate) {
   end.max = Math.max(2, Math.floor(samples.length * 1000 / rate));
   suggested = findLoop(samples, rate);
   if (suggested) {
-    start.value = Math.round(suggested.first * 1000 / rate);
-    end.value = Math.round(suggested.end * 1000 / rate);
+    applySuggestion();
   } else {
     start.value = Math.round(Number(end.max) * .35);
     end.value = Math.round(Number(end.max) * .8);
   }
   mode.value = "auto";
   draw();
+}
+
+function applySuggestion() {
+  start.value = Math.round(suggested.first * 1000 / rate);
+  end.value = Math.round(suggested.end * 1000 / rate);
+  fade.value = suggested.fade ? Math.round(suggested.fade * 1000 / rate) : 8;
+}
+
+function playbackMode() {
+  return mode.value === "auto" ? suggested?.mode || "off" : mode.value;
 }
 
 function loadDemo() {
@@ -152,17 +220,22 @@ function draw() {
   const ms = n => Math.round(n * 1000 / rate) + " ms";
   byId("startValue").textContent = ms(loop.first);
   byId("endValue").textContent = ms(loop.end);
-  byId("fadeValue").textContent = mode.value === "ping-pong" ? "—" : ms(loop.fade);
-  for (const knob of [start, end]) knob.disabled = mode.value === "off" || mode.value === "auto";
-  fade.disabled = mode.value !== "forward";
-  status.textContent = mode.value === "auto" && !suggested
-    ? "No stable loop found. Try Forward or Ping-pong and set the boundaries."
-    : mode.value === "ping-pong" ? "Playback reverses at each boundary." : "";
+  const type = playbackMode();
+  byId("fadeValue").textContent = type === "forward" ? ms(loop.fade) : "—";
+  for (const knob of [start, end]) knob.disabled = mode.value === "off";
+  fade.disabled = type !== "forward";
+  if (mode.value === "auto") {
+    status.textContent = suggested
+      ? "Auto chose " + (type === "forward" ? "Forward" : "Ping-pong") + ". Move a boundary to fine-tune it."
+      : "No stable loop found. Try Forward or Ping-pong and set the boundaries.";
+  } else {
+    status.textContent = type === "ping-pong" ? "Playback reverses at each boundary." : "";
+  }
   g.clearRect(0, 0, w, h);
-  if (mode.value !== "off") {
+  if (type !== "off") {
     g.fillStyle = "#183e46";
     g.fillRect(x(loop.first), 0, x(loop.end - loop.first), h);
-    if (mode.value !== "ping-pong") {
+    if (type === "forward") {
       g.fillStyle = "#426967";
       g.fillRect(x(loop.end - loop.fade), 0, x(loop.fade), h);
     }
@@ -198,7 +271,7 @@ async function play(held) {
   await context.resume();
   stop();
   const loop = bounds();
-  const type = mode.value === "auto" ? (suggested ? "forward" : "off") : mode.value;
+  const type = playbackMode();
   const sound = held ? renderNote(samples, rate, type, loop.first, loop.end, loop.fade, darken.checked) : samples;
   const buffer = context.createBuffer(1, sound.length, rate);
   buffer.copyToChannel(sound, 0);
@@ -227,7 +300,14 @@ audioFile.addEventListener("change", async () => {
     status.textContent = "Could not read this audio file. Try a short PCM WAV.";
   }
 });
-[mode, start, end, fade].forEach(control => control.addEventListener("input", draw));
+mode.addEventListener("input", () => {
+  if (mode.value === "auto" && suggested) applySuggestion();
+  draw();
+});
+[start, end, fade].forEach(control => control.addEventListener("input", () => {
+  if (mode.value === "auto") mode.value = suggested?.mode || "forward";
+  draw();
+}));
 byId("original").onclick = () => play(false).catch(() => { status.textContent = "Could not start audio."; });
 byId("held").onclick = () => play(true).catch(() => { status.textContent = "Could not start audio."; });
 byId("stop").onclick = stop;
