@@ -7,6 +7,7 @@ on:
       - 'fm1kit/**'
       - 'factory/scenarios/companion_analog_lfo_mod_save.json'
       - '.github/workflows/phase-2-focused.yml'
+      - 'docs/TRACEABILITY.md'
 permissions:
   contents: read
 jobs:
@@ -23,6 +24,8 @@ jobs:
           git diff -- docs/TRACEABILITY.md
           python3 factory/reqlint.py
           python3 factory/trace.py
+      - name: Confirm pinned submodules
+        run: git submodule status
       - run: python3 tools/build.py companion --host-only
       - run: python3 factory/run.py --target host --no-build factory/scenarios/companion_analog_lfo_mod_save.json
       - uses: actions/upload-artifact@v4
