@@ -34,28 +34,73 @@
 <button id="original">Play original</button>
 <button id="held">Play held note</button>
 <button id="stop">Stop</button>
+<details>
+<summary>Record a note that loops well</summary>
+<ul>
+<li>Start with one held note. Organ, a steady synth pad or a long “ah” give Auto a stable section to work with.</li>
+<li>For piano or Rhodes, hold the key and capture the strike plus a clear ringing tail. Try Ping-pong if Forward sounds like it gets louder again on each repeat.</li>
+<li>Record dry at a healthy level. Leave room below clipping and add reverb or chorus after the loop. A mono take is a good starting point.</li>
+<li>Keep kicks, snares, short plucks and spoken syllables as one-shots when the attack is what matters. A held vowel from the same voice is easier to loop.</li>
+</ul>
+</details>
 </main>
 <script>
 
-function hasStableTone(samples, rate) {
-  const offset = Math.floor(samples.length * .46);
+function activeNote(samples, rate) {
+  const block = Math.max(1, Math.round(rate * .012));
+  const energies = [];
+  let peak = 0;
+  for (let at = 0; at + block <= samples.length; at += block) {
+    let power = 0;
+    for (let i = at; i < at + block; i += 2) power += samples[i] ** 2;
+    energies.push(power);
+    peak = Math.max(peak, power);
+  }
+
+  // Silence before the strike or after the tail must not set the search bounds.
+  // Three active frames reject brief spikes in otherwise silent material.
+  const floor = Math.max(peak * .0025, block * .000002);
+  let first = -1, last = -1, longest = null;
+  for (let i = 0; i + 2 < energies.length; i++) {
+    if (energies[i] <= floor || energies[i + 1] <= floor || energies[i + 2] <= floor) continue;
+    if (first < 0 || i > last + 2) first = i;
+    last = i + 3;
+    const duration = (last - first) * block;
+    if (!longest || duration > longest.end - longest.start)
+      longest = { start: first * block, end: last * block };
+  }
+  return longest;
+}
+
+function hasStableTone(samples, rate, note) {
+  const length = note.end - note.start;
   const windowSize = Math.round(rate * .035);
   const step = Math.max(1, Math.floor(rate / 11025));
-  for (let lag = Math.round(rate * .002); lag <= rate * .030; lag += step) {
-    let cross = 0, power = 0;
-    for (let i = 0; i < windowSize; i += step) {
-      const a = samples[offset + i], b = samples[offset + i + lag];
-      cross += a * b;
-      power += a * a + b * b;
+  let stableWindows = 0;
+  for (const fraction of [.24, .45, .64]) {
+    const offset = note.start + Math.round(length * fraction);
+    const maxLag = Math.min(rate * .030, note.end - offset - windowSize);
+    for (let lag = Math.round(rate * .002); lag <= maxLag; lag += step) {
+      let cross = 0, power = 0;
+      for (let i = 0; i < windowSize; i += step) {
+        const a = samples[offset + i], b = samples[offset + i + lag];
+        cross += a * b;
+        power += a * a + b * b;
+      }
+      if (power > .001 && 2 * cross / power > .78) {
+        stableWindows++;
+        break;
+      }
     }
-    if (power > .001 && 2 * cross / power > .78) return true;
   }
-  return false;
+  return stableWindows >= 2;
 }
 
 function findLoop(samples, rate) {
-  const size = samples.length;
-  if (size < rate * .16 || !hasStableTone(samples, rate)) return null;
+  const note = activeNote(samples, rate);
+  if (!note) return null;
+  const size = note.end - note.start;
+  if (size < rate * .16 || !hasStableTone(samples, rate, note)) return null;
 
   const scan = Math.max(1, Math.round(rate * .002));
   const step = Math.max(1, Math.floor(rate / 9000));
@@ -81,8 +126,8 @@ function findLoop(samples, rate) {
   }
 
   const starts = [], ends = [];
-  for (let at = Math.round(size * .24); at < size * .53; at += scan * 2) starts.push(boundary(at));
-  for (let at = Math.round(size * .63); at < size * .92; at += scan) ends.push(boundary(at));
+  for (let at = Math.round(size * .24); at < size * .53; at += scan * 2) starts.push(boundary(note.start + at));
+  for (let at = Math.round(size * .63); at < size * .92; at += scan) ends.push(boundary(note.start + at));
   const decay = Math.log((starts[0].rms + .001) / (ends[ends.length - 1].rms + .001));
 
   let forward = null, pingPong = null;
@@ -106,6 +151,7 @@ function findLoop(samples, rate) {
           forward = { mode: "forward", first: first.at, end: end.at, fade };
         }
       }
+      if (end.turn - first.turn < rate * .09) continue;
       const turnCost = first.slope + end.slope;
       // Forward jumps back up on a decaying sound. Prefer a smooth reversal on
       // that source, and retain Forward as the tie-break for steady material.
