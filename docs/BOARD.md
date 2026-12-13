@@ -29,11 +29,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
-### [#186](https://github.com/ekhve/Doinua/issues/186) USER sounds in their own record
-- **Description:** USER sounds were the end of the 1 KB settings record (about 9 fully edited sounds). They now have their own record in the store's existing flash sectors (no new flash region), with room for 35 fully edited sounds. The sounds you have move over once, at the first start; a power cut on the way loses none.
-- **Benefit:** Room for your kicks, snares and percussion, and for every engine's LFO and MOD settings.
-- **Acceptance:** Layout (D-261) and R-682..R-686 approved by you (2026-12-12); on your FM-1 your USER sounds are still there after the update and after a second restart; every gate passed.
-- **Who:** Owner
+### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
+- **Who:** Codex
+- **Description:** Shape one sampled key at a time. The owner chose B, the delayed double, for voices and melodic samples.
+- **Benefit:** Adjust tone and width without affecting other keys.
+- **Acceptance:** Bypassed on older songs, edits survive reload, owner approved the three pages on 2026-12-12, listening review pending, Factory passes.
+- [Listening lab](labs/sample-width.html)
 
 ### LED levels from the light test
 - **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
@@ -164,6 +165,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#186](https://github.com/ekhve/Doinua/issues/186) USER sounds in their own record
+- **Description:** USER sounds were the end of the 1 KB settings record (about 9 fully edited sounds). They now have their own record in the store's existing flash sectors (no new flash region), with room for 35 fully edited sounds. The sounds you have move over once, at the first start; a power cut on the way loses none.
+- **Benefit:** Room for your kicks, snares and percussion, and for every engine's LFO and MOD settings.
+- **Acceptance:** Layout (D-261) and R-682..R-686 approved by you (2026-12-12); on your FM-1 your USER sounds are still there after the update and after a second restart; every gate passed.
+- **Who:** Claude ([#200](https://github.com/ekhve/Doinua/pull/200)); your test on an FM-1 still welcome
 
 ### [#197](https://github.com/ekhve/Doinua/pull/197) The first note of a take on step 1 (#196)
 - **Description:** Recording, a first note played a little early landed at the loop's end, and one played just before PLAY (or in the count-in) was lost. Now a note up to 2/3 of a 16th before the loop comes round goes on step 1, and so does one played up to an 8th before recording starts, or held when PLAY is pressed.

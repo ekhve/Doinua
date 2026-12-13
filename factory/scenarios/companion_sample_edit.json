@@ -1,0 +1,60 @@
+{
+  "scenario": "A sample key keeps its filter, EQ and stereo double",
+  "name": "companion, sample edit (#189): F4 on MY KIT 2, shape and double the key, play it again after reboot",
+  "app": "companion",
+  "ms": 27000,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,9400:e0:+1,9900:G4@100,9950:G4^,10200:G4@100,10250:G4^,10500:HOME,10550:HOME^,11200:F4@100,11400:F4^,11600:EDIT,11650:EDIT^,11850:EDIT,11900:EDIT^,12100:EDIT,12150:EDIT^,12350:EDIT,12400:EDIT^,12600:e2:+1,12700:e3:-2,12800:e4:+35,12900:e5:+24,13200:F4@100,13400:F4^,13500:EDIT,13550:EDIT^,13700:e2:+3,13800:e3:-4,13900:e4:+2,14000:e5:+2,14400:EDIT,14450:EDIT^,14600:e2:+80,14700:e3:+2,14800:e4:+7,14900:e5:+15,15300:F4@100,15500:F4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 13100
+    },
+    {
+      "type": "sound",
+      "from": 13205,
+      "to": 13365
+    },
+    {
+      "type": "screen",
+      "at": 14200
+    },
+    {
+      "type": "screen",
+      "at": 15100
+    },
+    {
+      "type": "sound",
+      "from": 15305,
+      "to": 15465
+    }
+  ],
+  "reboot": {
+    "ms": 4000,
+    "keys": "900:e1:+3,1500:F4@100,1700:F4^,1900:EDIT,1950:EDIT^,2150:EDIT,2200:EDIT^,2400:EDIT,2450:EDIT^,2650:EDIT,2700:EDIT^,2900:EDIT,2950:EDIT^,3150:EDIT,3200:EDIT^",
+    "checks": [
+      {
+        "type": "sound",
+        "from": 1505,
+        "to": 1700
+      },
+      {
+        "type": "screen",
+        "at": 2850
+      },
+      {
+        "type": "screen",
+        "at": 3100
+      },
+      {
+        "type": "screen",
+        "at": 3450
+      }
+    ]
+  }
+}
