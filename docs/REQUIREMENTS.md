@@ -451,6 +451,13 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-702 | While EDIT shows a sampled key, the companion app shall offer FILTER after TRIM with type (off, low pass, high pass, band pass), cutoff, resonance and signed amplitude envelope depth. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
 | R-703 | While EDIT shows a sampled key, the companion app shall offer EQ after FILTER with low, mid and high gains of ±12 dB and a mid frequency from 200 Hz to 8 kHz. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
 | R-704 | While EDIT shows a sampled key, the companion app shall offer STEREO before PAD FX with width, delay, detune and mix and keep the three pages with the song, defaulting to bypass for older songs. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
+| R-690 | When Sound Edit opens on a Phase sound, the companion app shall show its PHASE and LINE pages, each with its picture. | D-263, #141 | A | Draft | Init Phase shows its own pages, drawn as the lab draws them |
+| R-691 | When Sound Edit opens on a Lo-fi sound, the companion app shall show its CHIP and MOTION pages, each with its picture. | D-263, #141 | A | Draft | Init Lo-fi shows its own pages, drawn as the lab draws them |
+| R-692 | When Sound Edit opens on a Trio sound, the companion app shall show its OSC and TONE pages, each with its picture. | D-263, #141 | A | Draft | Init Trio shows its own pages, drawn as the lab draws them |
+| R-693 | When Sound Edit opens on a Organ Wheel sound, the companion app shall show its BARS and TONE pages, each with its picture. | D-263, #141 | A | Draft | Init Organ Wheel shows its own pages, drawn as the lab draws them |
+| R-694 | When Sound Edit opens on a Noise sound, the companion app shall show its SOURCE and MOVE pages, each with its picture. | D-263, #141 | A | Draft | Init Noise shows its own pages, drawn as the lab draws them |
+| R-695 | When A.ENV is edited on a Felucca engine's sound, the firmware shall shape that sound's level with the edited attack, decay, sustain and release. | D-263, #141 | A | Draft | A Felucca sound's A.ENV edit is kept in the saved sound |
+| R-696 | When a Felucca engine's sound with an edited A.ENV is saved, the companion app shall keep that A.ENV in the saved sound. | D-263, #141 | A | Draft | A Felucca sound's A.ENV edit is kept in the saved sound |
 
 **The sequencer: STEPS (ST-87)** (D-083; approved by the owner on 2026-11-19.)
 
