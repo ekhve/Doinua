@@ -1,0 +1,24 @@
+name: Low battery focused check
+on:
+  push:
+    branches: [codex-81-low-battery]
+    paths: ['.github/workflows/low-battery-focused.yml', 'factory/scenarios/companion_low_battery.json']
+permissions:
+  contents: read
+jobs:
+  battery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - run: python3 -m pip install Pillow numpy lz4
+      - run: python3 tools/build.py companion --host-only
+      - run: python3 factory/run.py --target host --no-build factory/scenarios/companion_low_battery.json
+      - run: python3 factory/reqlint.py
+      - run: python3 factory/trace.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: low-battery-host-screens
+          path: work/factory/companion_low_battery/screen_*.png
