@@ -227,7 +227,7 @@ flowchart TD
 | **Low-level, from prior art** | the agent, then tells | flash layout, drivers, timing, formats: follows the most careful FM-1 firmware and cites it in a D-nnn |
 | **Decide, then tell** | the agent | reversible technical choices within the approved spec (a D-nnn, listed in the PR) |
 | **Just do it** | the agent | implementation, refactors that pass the gates unchanged, fixes that restore the spec |
-| **Merge** | the agent | once `check.sh` and CI pass, in stack order; never a PR that touches the safety parts, approves screens, or changes what a child gets without the owner |
+| **Merge** | the agent that wrote the PR (Claude or Codex, D-264) | once `check.sh` and CI pass, in stack order; never a PR that touches the safety parts, approves screens, or changes what a child gets without the owner |
 
 ### What machines check, and what needs a person
 
