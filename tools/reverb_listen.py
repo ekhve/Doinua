@@ -81,15 +81,17 @@ def render_firmware_snare(name, reverb_type, send):
         "900:e1:+3", "1000:G3@100", "1050:G3^",
         "1100:EDIT", "1130:EDIT^", "1160:EDIT", "1190:EDIT^",
         "1220:EDIT", "1250:EDIT^", "1280:EDIT", "1310:EDIT^",
-        f"1400:e5:{send:+d}", "1500:HOME", "1530:HOME^",
-        "1600:FX", "1630:FX^", "1700:FX", "1730:FX^",
-        "1800:FX", "1830:FX^", f"1900:e3:{reverb_type:+d}",
-        "2000:HOME", "2030:HOME^", "2600:G3@100", "2700:G3^",
+        f"1400:e5:{send:+d}",
+        "1600:FX", "1650:FX^", "1750:FX", "1800:FX^",
+        "1900:FX", "1950:FX^",
     ]
+    keys += [f"{2100 + 80 * i}:K2:+1" for i in range(reverb_type)]
+    keys += ["2600:G3@100", "2700:G3^"]
     out = Path("work") / name
     out.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        ["build/companion/app-host", "--ms", "7600", "--keys", ",".join(keys), "--out", str(out)],
+        ["build/companion/app-host", "--ms", "7600", "--keys", ",".join(keys),
+         "--out", str(out), "--snap", "1500,2030,2450"],
         check=True,
     )
     with wave.open(str(out / "audio.wav"), "rb") as wav:
@@ -103,11 +105,23 @@ def render_firmware_snare(name, reverb_type, send):
     return np.frombuffer(audio, "<i2").reshape(-1, params.nchannels), params.framerate
 
 
+def space_frame(name):
+    """Check that the test enters SPACE and turns its type before the hit."""
+    out = Path("work") / name
+    before = (out / "lcd_2030.ppm").read_bytes()
+    after = (out / "lcd_2450.ppm").read_bytes()
+    assert before != after, f"{name}: changing SPACE type did not change the panel"
+    return after
+
+
 if __name__ == "__main__":
     dry, rate = render_firmware_snare("10-firmware-dry", 2, -10)
     plate, plate_rate = render_firmware_snare("11-firmware-plate", 1, 10)
     hall, hall_rate = render_firmware_snare("12-firmware-hall", 2, 10)
     assert rate == plate_rate == hall_rate
+    assert space_frame("11-firmware-plate") != space_frame("12-firmware-hall"), (
+        "Plate and Hall selected the same panel state"
+    )
     attack = slice(round(.10 * rate), round(.105 * rate))
     assert np.max(np.abs(dry[attack].astype(np.int32))) > 100, "snare onset missing"
     assert np.array_equal(dry[attack], plate[attack]), "Plate changed the dry attack"
