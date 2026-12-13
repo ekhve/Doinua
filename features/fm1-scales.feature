@@ -2094,6 +2094,56 @@ Feature: Native bass and VA Sound Edit (D-179)
     When I select VOICE and choose UNISON
     Then the unison voice count and detune controls are available alongside native glide
 
+  @D-263 @auto
+  Scenario: Init Phase shows its own pages, drawn as the lab draws them
+    Given Init Phase is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its PHASE page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its LINE page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: Init Lo-fi shows its own pages, drawn as the lab draws them
+    Given Init Lo-fi is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its CHIP page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its MOTION page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: Init Trio shows its own pages, drawn as the lab draws them
+    Given Init Trio is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its OSC page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its TONE page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: Init Organ Wheel shows its own pages, drawn as the lab draws them
+    Given Init Organ Wheel is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its BARS page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its TONE page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: Init Noise shows its own pages, drawn as the lab draws them
+    Given Init Noise is selected from PRESETS and INIT
+    When I open Sound Edit while C4 plays
+    Then its SOURCE page shows its picture and its controls as the sound-edit lab
+    When I turn SELECT
+    Then its MOVE page shows its picture and its controls as the sound-edit lab
+
+  @D-263 @auto
+  Scenario: A Felucca sound's A.ENV edit is kept in the saved sound
+    Given Init Analog is selected from PRESETS and INIT
+    When I turn RELEASE up on A.ENV and play C4
+    Then the note rings on after the key is let go
+    When I save it as a new sound and power the FM-1 off and on
+    And I choose that sound and play C4
+    Then it rings on the same
+    And its A.ENV shows the long RELEASE
+
   @D-179 @ST-46 @UC-07 @approved:agent @auto
   Scenario: Init Analog opens its native oscillator and filter controls
     Given Init Analog is selected from PRESETS and INIT

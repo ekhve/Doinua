@@ -54,7 +54,7 @@ static unsigned sed_pages(void)
                                (1u << SED_BS2_OSC1) | (1u << SED_BS2_OSC2);
     default:
         if (kit_native_page(kit_track_engine(track), 0))
-            return (1u << SED_NATIVE1) | (1u << SED_NATIVE2) | (1u << SED_VOICE);
+            return (1u << SED_NATIVE1) | (1u << SED_NATIVE2) | (1u << SED_AENV) | (1u << SED_VOICE);   /* D-263: A.ENV */
         return sed_voice_supported() ? 1u << SED_VOICE : 0;
     }
 }
@@ -533,6 +533,7 @@ static int sound_edit_event(const kit_event_t *e)
         int target = SED_LFO;
         if (e->id == KIT_BTN_ENV)
             target = kit_track_engine(track) == KIT_ENGINE_JUNO || sed_page == SED_FENV ? SED_AENV : SED_FENV;
+        if (target == SED_FENV && !(sed_pages() & (1u << SED_FENV))) target = SED_AENV;   /* the Felucca engines: A.ENV only */
         if (!(sed_pages() & (1u << target))) return 0;
         sound_fx_close();
         sb_open = 0;
@@ -984,21 +985,16 @@ static void sed_draw_mod(const sed_mod_t *mod, kit_color_t color)
 static int sed_len(const char *a) { int n = 0; while (a[n]) n++; return n; }
 static int sed_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
-static int sed_native_wave(const char *n)       /* a native wave's name as one the lab draws */
-{
-    if (sed_eq(n, "SIN")) return KIT_OSC_SINE;
-    if (sed_eq(n, "TRI")) return KIT_OSC_TRI;
-    if (sed_eq(n, "SQR") || sed_eq(n, "SUB")) return KIT_OSC_SQR;
-    if (sed_eq(n, "PWM")) return KIT_OSC_WIDE;
-    return KIT_OSC_SAW;                         /* SAW, SYNC */
-}
-
 static const char *sed_native_label(const char *l)   /* the lab's knob names where they mean the same */
 {
-    static const char *const from[] = { "CUT", "RES", "DRV", "KTR", "DTN", "NOIS" };
-    static const char *const to[] = { "CUTOFF", "RESO", "DRIVE", "KEY TRK", "DETUNE", "NOISE" };
+    /* D-263: the Sound Lab's full words for the six Felucca engines' knobs */
+    static const char *const from[] = { "CUT", "RES", "DRV", "KTR", "DTN", "NOIS", "WAVE2", "DCW", "ENV", "CRSH", "SWP", "VIB",
+                                         "INT2", "INT3", "REG", "ROTR", "COLR", "TRK", "DENS", "DRFT", "WAV#", "DCY", "LEN", "CLK" };
+    static const char *const to[] = { "CUTOFF", "RESO", "DRIVE", "KEY TRK", "DETUNE", "NOISE", "WAVE 2", "SHAPE", "ENV AMT", "CRUSH",
+                                      "SWEEP", "VIBRATO", "OSC 2", "OSC 3", "BARS", "ROTOR", "COLOR", "KEY TRK", "DENSITY", "DRIFT",
+                                      "TABLE", "DECAY", "LENGTH", "CLOCK" };
     int i;
-    for (i = 0; i < 6; i++) if (sed_eq(l, from[i])) return to[i];
+    for (i = 0; i < (int)(sizeof from / sizeof from[0]); i++) if (sed_eq(l, from[i])) return to[i];
     return l;
 }
 
@@ -1106,9 +1102,14 @@ static void sed_draw_cf(kit_color_t color)
     sed_cf_line(k, 0, color);
 }
 
+#include "sednative.c"
+
 static const char *sed_native_title(const char *t)   /* the lab's page names */
 {
-    return t && sed_eq(t, "FLT") ? "FILTER" : t;
+    static const char *const from[] = { "FLT", "PHS", "MOTN", "SRC" }, *const to[] = { "FILTER", "PHASE", "MOTION", "SOURCE" };
+    int i;
+    for (i = 0; t && i < 4; i++) if (sed_eq(t, from[i])) return to[i];
+    return t;
 }
 
 static void sound_edit_draw(void)
@@ -1153,7 +1154,7 @@ static void sound_edit_draw(void)
     int native = sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2;
     const char *page = native ? sed_native_title(kit_native_page(engine, sed_page)) :
                        sed_page == SED_AENV && engine == KIT_ENGINE_JUNO ? "ENV" : names[sed_page];
-    kit_color_t color = page_colors[sed_page];
+    kit_color_t color = native ? sn_page_color(engine, sed_page) : page_colors[sed_page];
     char user_name[PRESET_NAME_MAX + 1];
     const char *preset = preset_track_name(track, user_name);
     kit_clear(FX_BG);
@@ -1174,34 +1175,21 @@ static void sound_edit_draw(void)
         kit_rect(start, 25, end - start - 4, 3, i == sed_page ? color : FX_GRID);
     }
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
-    if (native) {
-        int cut = -1, res = 0, wave = -1, mix = -1, dtn = 0;
-        for (i = 0; i < 4; ++i) {                 /* what the lab can draw: a filter, or a wave and its detuned copy (D-218) */
-            kit_native_control_t c;
-            if (!kit_track_native_of(track, sed_page * 4 + i, &c)) continue;
-            if (c.format == KIT_NATIVE_CUTOFF) cut = c.value;
-            else if (sed_eq(c.label, "RES") && c.max > c.min) res = (c.value - c.min) * 127 / (c.max - c.min);
-            else if (sed_eq(c.label, "WAVE") && c.format == KIT_NATIVE_ENUM) wave = sed_native_wave(c.names[c.value]);
-            else if (sed_eq(c.label, "MIX") && c.max > c.min) mix = (c.value - c.min) * 127 / (c.max - c.min);
-            else if (sed_eq(c.label, "DTN")) dtn = c.value;
-        }
-        if (cut >= 0) sed_draw_lowpass(kit_native_cutoff_hz(cut), res, color);
-        else if (wave >= 0 && mix >= 0) sed_plot_waves(wave, 127 - mix, wave, mix, dtn);
+    if (native) {                               /* D-263: the lab's pictures (sednative.c), then the knobs */
+        sn_draw(engine, sed_page);
         for (i = 0; i < 4; ++i) {
             kit_native_control_t c;
+            int n = 0;
             if (!kit_track_native_of(track, sed_page * 4 + i, &c)) continue;
             int dial = fx_percent(c.value - c.min, c.max - c.min);
-            if (c.format == KIT_NATIVE_ENUM) sb_fit(value, c.names[c.value], 56, KIT_FONT_TINY);
-            else if (c.format == KIT_NATIVE_PERCENT) cat(cat_int(value, dial), "%");
+            if (c.names) while (c.names[n]) n++;
+            if (c.format == KIT_NATIVE_ENUM) sb_fit(value, sed_eq(c.names[c.value], "NOT") ? "NOTCH" : c.names[c.value], 56, KIT_FONT_TINY);
+            else if (n) sb_fit(value, c.names[(c.value - c.min) * n / (c.max - c.min + 1)], 56, KIT_FONT_TINY);   /* TABLE, DECAY, LENGTH */
+            else if (c.format == KIT_NATIVE_PERCENT) cat(cat_int(value, (c.value - c.min) * 100 / (c.max - c.min)), "%");
             else if (c.format == KIT_NATIVE_CUTOFF) sed_hz_text(value, kit_native_cutoff_hz(c.value));
             else {
-                char *out = cat_int(value, c.value);
-                if (c.unit) cat(cat(out, " "), c.unit);
-            }
-            if (cut < 0 && (wave < 0 || mix < 0)) {   /* no lab drawing for this page yet: the levels */
-                int height = dial * 95 / 100;
-                kit_rect(13 + i * 60, 49, 34, 96, FX_GRID);
-                if (height) kit_rect(13 + i * 60, 145 - height, 34, height, knob_colors[i]);
+                char *out = cat_int(c.unit && sed_eq(c.unit, "st") && c.value > 0 ? cat(value, "+") : value, c.value);
+                if (c.unit && c.unit[0]) cat(cat(out, " "), c.unit);
             }
             fx_dial(30 + i * 60, sed_native_label(c.label), value, dial, knob_colors[i]);
         }
