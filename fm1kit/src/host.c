@@ -107,7 +107,8 @@ int kit_midi_connected(void) { return 1; }
 uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t k) { (void)k; }
 int kit__pot(void) { return pot; }
-int kit_battery_raw(void) { return 0; }   /* no battery divider on the host */
+static int battery_raw;                 /* no divider except when driven by a test script */
+int kit_battery_raw(void) { return battery_raw; }
 int kit_usb_audio_connected(void) { return kit_usb_recording(); }   /* API 48: no USB on the PC, but --usb-rec */
 int kit_usb_recording(void) { return rec_from >= 0 && (long)now_ms_ >= rec_from && (long)now_ms_ < rec_to; }   /* API 59 */
 uint32_t kit_ms(void) { return now_ms_; }
@@ -173,6 +174,7 @@ static void parse_script(const char *s)
         c2 = strchr(name, ':');
         if (c2) {                                   /* T:pot:V or T:eN:+K */
             *c2 = 0;
+            if (!strcasecmp(name, "batt")) { a.kind = 4; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
             if (!strcasecmp(name, "pot")) { a.kind = 2; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
             a.kind = 1;
             a.id = enc_id(name);
@@ -201,6 +203,7 @@ static void parse_script(const char *s)
 
 static void apply(const act_t *a)
 {
+    if (a->kind == 4) { battery_raw = a->delta; return; }
     if (a->kind == 2) { pot = a->delta; return; }
     if (a->kind == 3) {
         int k;

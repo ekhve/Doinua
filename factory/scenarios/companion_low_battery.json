@@ -1,0 +1,98 @@
+{
+  "name": "companion low-battery header boundary and recovery",
+  "scenario": "The top line warns only while the battery reading is low",
+  "app": "companion",
+  "ms": 5900,
+  "host_battery": true,
+  "keys": "1000:batt:1,1300:batt:531,1600:batt:560,1900:batt:0,2200:batt:560,2500:batt:561,3500:batt:0,3900:batt:561,4200:batt:560,5400:batt:0",
+  "checks": [
+    {
+      "type": "region",
+      "at": 920,
+      "rect": [
+        111,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "max": 25
+    },
+    {
+      "type": "region",
+      "at": 1250,
+      "rect": [
+        111,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "min": 44
+    },
+    {
+      "type": "region",
+      "at": 1550,
+      "rect": [
+        111,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "min": 44
+    },
+    {
+      "type": "region",
+      "at": 1850,
+      "rect": [
+        111,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "min": 44
+    },
+    {
+      "type": "region",
+      "at": 3300,
+      "rect": [
+        111,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "max": 25
+    },
+    {
+      "type": "region",
+      "at": 5300,
+      "rect": [
+        111,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "min": 44
+    },
+    {
+      "type": "region",
+      "at": 5600,
+      "rect": [
+        111,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "max": 25
+    },
+    {
+      "type": "screen",
+      "at": 1850
+    }
+  ]
+}

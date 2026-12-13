@@ -1488,13 +1488,56 @@ static void draw_timeline(void)
 }
 
 static const char *top_title;                   /* instead of the track's name (the song page) */
+/* D-270: follow the divider at its native scan rate. Q8 keeps a slow
+ * discharge moving even when the input only changes by one count. */
+static int battery_low;
+
+static void battery_poll(uint32_t now)
+{
+    static uint32_t next;
+    static int smooth;
+    int raw, was = battery_low;
+    if ((int32_t)(now - next) < 0) return;
+    next = now + 200;
+    raw = kit_battery_raw();
+    if (raw <= 0 || raw > 1023) smooth = 0;
+    else if (!smooth) smooth = raw * 256;
+    else {
+        int delta = raw * 256 - smooth;
+        smooth += delta > 0 ? (delta + 3) / 4 : (delta - 3) / 4;
+    }
+    battery_low = smooth > 0 && (smooth + 128) / 256 < 561;
+    if (was != battery_low) dirty = 1;
+}
+
+static void battery_draw(int left, int right)
+{
+    int x = 111;
+    kit_color_t color = KIT_RGB(255, 189, 82);
+    if (!battery_low) return;
+    if (right - left < 15) {
+        /* A full header gets the warning just below its separator. */
+        x = right > 15 ? right - 15 : 0;
+        kit_rect_outline(x, 23, 13, 8, 1, color);
+        kit_rect(x + 2, 25, 2, 4, color);
+        kit_rect(x + 13, 25, 2, 4, color);
+        return;
+    }
+    if (x + 15 > right) x = right - 15;
+    if (x < left) x = left;
+    kit_rect_outline(x, 9, 13, 8, 1, color);
+    kit_rect(x + 2, 11, 2, 4, color);
+    kit_rect(x + 13, 11, 2, 4, color);
+}
+
 static void top(const char *page_name)
 {
     char s[40], *d;
-    int w;
+    int w, left;
     kit_rect(0, 0, KIT_W, 2, MODE_COL);         /* the mode: the top line's colour */
     w = kit_text(8, 5, top_title ? top_title : track_name(track), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
-    if (page_name) kit_text(13 + w, 5, page_name, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
+    left = 13 + w;
+    if (page_name) left += kit_text(left, 5, page_name, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED) + 2;
     if (is_drums() && !top_title) cat(s, dr_kit_title(track));   /* the drums: the kit, not a key */
     else key_name(s);
     d = s + 0;
@@ -1513,6 +1556,7 @@ static void top(const char *page_name)
     if (armed) kit_circle(232 - w - 9, 12, 3, REC);
     if (steal_until) kit_circle(232 - w - (armed ? 19 : 9), 12, 3, WARN);   /* a voice was taken: the FM-1 is full */
     draw_timeline();
+    battery_draw(left, 232 - w - (steal_until && armed ? 24 : steal_until || armed ? 14 : 2));
 }
 
 #include "explain.c"
@@ -2607,6 +2651,7 @@ void app_frame(uint32_t now_ms)
 
 static void app_frame_page(uint32_t now_ms)
 {
+    battery_poll(now_ms);
     preset_workflow_poll();
     preset_panel_frame();
     if (startup_visible && now_ms - startup_at >= STARTUP_MS) {
