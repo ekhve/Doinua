@@ -11,8 +11,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
+      - run: python3 -m pip install pillow numpy
       - run: python3 tools/build.py companion --host-only
       - name: Reproduce on the parent and verify the fix
         shell: bash
@@ -20,7 +21,7 @@ jobs:
           set -euo pipefail
           mkdir -p work/mixer-mute/before
           for file in synth.c drums.c fxbus.c; do
-            git show "HEAD^:fm1kit/src/$file" > "work/mixer-mute/before/$file"
+            git show "87d8c5854b610f8e98d0d280a9742e519df13585:fm1kit/src/$file" > "work/mixer-mute/before/$file"
           done
           compile_test() {
             local source_dir="$1" output="$2"
@@ -38,3 +39,5 @@ jobs:
           grep -F 'FAIL: the muted sample still feeds per-pad delay' work/mixer-mute/before.log
           compile_test fm1kit/src work/mixer-mute/test-after
           work/mixer-mute/test-after
+      - name: Check mixer keys and fader on the host
+        run: python3 factory/run.py --target host --no-build factory/scenarios/companion_mix_mute_solo.json factory/scenarios/companion_mix_volume.json
