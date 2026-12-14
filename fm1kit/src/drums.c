@@ -438,14 +438,14 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
 static int drum_is_hat(int key) { int s = pad_of(0, key).slot; return s == SL_HATC || s == SL_HATO; }
 static uint32_t ms_smp(uint32_t ms) { return ms * (KIT_FS / 1000u); }
 /* the pad's shape at its start: level and velocity (vel_sens 0..10), attack, hold (or FULL, KEY) and decay, group, send */
-static void drum_shape(int i, int level, int vel_sens, int vel, int att, int hold, int dec, int group, int reverb, int ps, int cs, int ds)
+static void drum_shape(int i, int gain, int vel_sens, int vel, int att, int hold, int dec, int group, int reverb, int ps, int cs, int ds)
 {
     dvoice_t *d = &dv[i];
     d->psend = ps * 2621;                       /* 0..10 as 0..0.8 (the lab's) */
     d->csend = cs * 2621;
     d->dsend = ds * 3276;
     int32_t follow = 10 * 127 - vel_sens * (127 - vel);   /* x/1270 of the level */
-    d->oamp = (int32_t)((uint32_t)level * 4096u * (uint32_t)follow / 1270u);   /* level 8: 32768 at full velocity */
+    d->oamp = (int32_t)((uint32_t)gain * 2u * (uint32_t)follow / 1270u);   /* gain Q14: unity (LEVEL 80) is 32768 at full velocity, as level 8 was (D-267) */
     d->oatt = ms_smp((uint32_t)att);
     d->ofull = hold == KIT_DRUM_HOLD_FULL;
     d->okey = hold == KIT_DRUM_HOLD_KEY;
