@@ -82,7 +82,7 @@ static void sample_edit_test(int t)
     int i, pass, dry_load = 0;
     for (i = 0; i < 2048; i++) sample[i] = i % 36 < 18 ? 0x33 : 0xbb;
     kit_drum_pad_set(t, 0, -1, 0, 0, 64);
-    kit_drum_pad_shape(t, 0, 8, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+    kit_drum_pad_shape(t, 0, 80, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
     kit_drum_pad_sample(t, 0, 0, 0, 4096, &st);
     for (pass = 0; pass <= 10; pass++) {
         long diff = 0, mono = 0, energy = 0;
@@ -173,16 +173,16 @@ int main(void)
     {
         long full, low, cut;
         kit_track_note_on(t, KIT_DRUM_LO + 2, 127); full = run(20, 0); run(KIT_FS / KIT_BLOCK * 3, 0);
-        kit_drum_pad_shape(t, 2, 4, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+        kit_drum_pad_shape(t, 2, 40, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);   /* API 76: LEVEL 0..100 */
         kit_track_note_on(t, KIT_DRUM_LO + 2, 127); low = run(20, 0); run(KIT_FS / KIT_BLOCK * 3, 0);
-        CHECK(low * 3 < full * 2 && low > full / 4, "LEVEL 4 is about half of 8 (%ld %ld)", low, full);
-        kit_drum_pad_shape(t, 2, 8, 10, 0, 20, 10, 0, 0);
+        CHECK(low * 3 < full * 2 && low > full / 4, "LEVEL 40 is about half of 80 (%ld %ld)", low, full);
+        kit_drum_pad_shape(t, 2, 80, 10, 0, 20, 10, 0, 0);
         kit_track_note_on(t, KIT_DRUM_LO + 2, 127); run(KIT_FS / 1000 * 40 / KIT_BLOCK, 0);
         CHECK(kit__track_voices(t) == 0, "HOLD 20 ms and DECAY 10 ms: silent after 40 ms (%d)", kit__track_voices(t));
-        kit_drum_pad_shape(t, 2, 8, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+        kit_drum_pad_shape(t, 2, 80, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
         kit_track_note_on(t, KIT_DRUM_LO + 2, 20); cut = run(20, 0); run(KIT_FS / KIT_BLOCK * 3, 0);
         CHECK(cut > full * 9 / 10, "VELOCITY fixed: a soft hit plays as loud as a hard one (%ld %ld)", cut, full);
-        kit_drum_pad_shape(t, 2, 8, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+        kit_drum_pad_shape(t, 2, 80, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
     }
     sample_edit_test(t);
     printf("%s: drum kits, %d failed\n", fails ? "FAIL" : "PASS", fails);

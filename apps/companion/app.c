@@ -417,7 +417,7 @@ static int sq_play_song(void);
 static int sq_event(const kit_event_t *e);
 static int st_key_up(int key);
 static void st_release_keys(void);
-enum { SQV_SONG = 0, SQV_SEQ, SQV_STEPS, SQV_N };   /* SONG (ST-85), SEQUENCE (ST-86), STEPS (ST-87); MOTION follows */
+enum { SQV_SONG = 0, SQV_SEQ, SQV_STEPS, SQV_TRACK, SQV_N };   /* SONG (ST-85), SEQUENCE (ST-86), STEPS (ST-87), the track's sequence (D-266) */
 static int sq_view;
 static int rl_open, rl_ask;                     /* reclayer.c's: the REC layer open, asking (SEQ is theirs then) */
 static void au_knob(int id, int d);
@@ -2606,6 +2606,7 @@ static int help_id(void)                        /* the screen on show, as app_fr
     if (sq_view == SQV_SONG) return HP_SQ_SONG;
     if (sq_view == SQV_SEQ) return HP_SQ_SEQ;
     if (sq_view == SQV_STEPS) return HP_SQ_STEPS;
+    if (sq_view == SQV_TRACK) return HP_SQ_TRACK;
     if (sound_fx_open()) return HP_FX;
     if (sound_edit_open()) return HP_EDIT;
     if (arps[track].on && ar_open[track]) return is_drums() ? HP_ARP_DRUMS : HP_ARP;   /* ar_page(), which is 0 under the help */
@@ -2659,6 +2660,7 @@ static void app_frame_page(uint32_t now_ms)
         dirty = 1;
     }
     harm_sync();
+    sq_seq_frame(now_ms);                       /* SEQ held: SEQUENCE, or back to the track (D-266) */
     if (!picker && !home_long && kit_btn_held(KIT_BTN_HOME) && now_ms - home_at >= HOLD_MS) {
         home_long = 1;                          /* HOME held: the mode picker */
         picker = 1;
@@ -2794,6 +2796,7 @@ static void app_frame_page(uint32_t now_ms)
         else if (sq_view == SQV_SONG && mode == MODE_PRODUCER) sq_draw();
         else if (sq_view == SQV_SEQ && mode == MODE_PRODUCER) sq_seq_draw();
         else if (sq_view == SQV_STEPS && mode == MODE_PRODUCER) st_draw();
+        else if (sq_view == SQV_TRACK && mode == MODE_PRODUCER) { if (is_drums()) draw_drums_seq(); else sq_track_draw(); }   /* D-266 */
         else if (sound_fx_open()) sound_fx_draw();
         else if (sound_edit_open()) sound_edit_draw();
         else if (ar_page()) ar_draw();              /* ARP on: its page (ST-77) */

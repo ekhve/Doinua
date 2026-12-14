@@ -2,38 +2,38 @@
   "scenario": "A key held when PLAY is pressed plays on the first step",
   "name": "companion: SEQUENCE, REC armed, stopped; G4 pressed 400 ms before PLAY and still held when PLAY is pressed is recorded on the first step and plays there in every later loop (the sound plays an octave up) (R-681)",
   "app": "companion",
-  "ms": 9000,
-  "keys": "900:e1:+2,1000:e6:+1,1200:e2:+3,1400:e6:+32,1800:HOME,1850:HOME^,1900:SEQ,1950:SEQ^,2000:SEQ,2050:SEQ^,2100:e5:-1,2120:e5:-1,2140:e5:-1,2500:REC,2550:REC^,2600:G4@100,3000:PLAY,3050:PLAY^,3200:G4^,4500:REC,4550:REC^",
+  "ms": 9450,
+  "keys": "900:e1:+2,1000:e6:+1,1200:e2:+3,1400:e6:+32,1800:HOME,1850:HOME^,1900:SEQ,2500:SEQ^,2550:e5:-1,2570:e5:-1,2590:e5:-1,2950:REC,3000:REC^,3050:G4@100,3450:PLAY,3500:PLAY^,3650:G4^,4950:REC,5000:REC^",
   "checks": [
     {
       "type": "grid",
-      "from": 5500,
-      "to": 5850,
+      "from": 5950,
+      "to": 6300,
       "step_ms": 666.67,
-      "origin": 3015,
+      "origin": 3465,
       "tol_ms": 25,
       "min": 1
     },
     {
       "type": "pitch",
-      "from": 5700,
-      "to": 5900,
+      "from": 6150,
+      "to": 6350,
       "note": "G5",
       "cents": 30
     },
     {
       "type": "grid",
-      "from": 8150,
-      "to": 8500,
+      "from": 8600,
+      "to": 8950,
       "step_ms": 666.67,
-      "origin": 3015,
+      "origin": 3465,
       "tol_ms": 25,
       "min": 1
     },
     {
       "type": "pitch",
-      "from": 8370,
-      "to": 8570,
+      "from": 8820,
+      "to": 9020,
       "note": "G5",
       "cents": 30
     }

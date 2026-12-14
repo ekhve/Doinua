@@ -73,9 +73,17 @@ static const char *const DR_FX_NAMES[KIT_NFX] = { "off", "Punch", "MPC", "Lofi",
 static int is_drums(void) { return set.role[track] == ROLE_DRUMS; }
 static int dr_kit(int t) { int e, p; sound_of(snd[t], &e, &p); return e == KIT_ENGINE_DRUMS ? p : 0; }
 
+/* a key's LEVEL 0..100, 1 a click (D-267, R-739; was 0..10); saved as LEVEL + DR_LVL0 so that a song saved before still reads:
+ * dr_norm makes an old 0..10 ten times, as it sounded (80 is unity, as 8 was) */
+#define DR_LVL0 100
+#define DR_LVL(v) ((uint8_t)(DR_LVL0 + (v)))
+static int dr_lv(const dr_pad_t *d) { return (int)d->level - DR_LVL0; }
+static void dr_level_turn(dr_pad_t *d, int delta) { int v = dr_lv(d); clampi(&v, delta, 0, 100); d->level = DR_LVL(v); }
+static void dr_level_text(char *s, const dr_pad_t *d) { cat_int(s, dr_lv(d)); }
+
 static void dr_reset(dr_pad_t *d, int p)        /* a key's settings to their defaults (R-381) */
 {
-    d->tune = 0; d->decay = 4; d->repeat = 0; d->level = 8; d->vel = 10; d->att = 0; d->hold = 0; d->dec = DR_DEC_FULL;
+    d->tune = 0; d->decay = 4; d->repeat = 0; d->level = DR_LVL(80); d->vel = 10; d->att = 0; d->hold = 0; d->dec = DR_DEC_FULL;
     d->grp = (uint8_t)(dr_hat_key(p) ? 1 : 0); d->rvb = 0; d->pp = 10; d->pc = 10; d->dly = 0;   /* the lab's sends (R-396) */
     d->sslot = -1; d->slen = 0;
     d->lo = d->hi = 0; d->lpred = 0; d->lidx = 0; d->rev = 0; d->gq = 256; d->fine = 0; d->dfrom = DR_FROM_END;
@@ -100,6 +108,8 @@ static void dr_norm(dr_pad_t *d)                /* a key as saved before #121: H
     if (d->dfrom == DR_FROM_OLD) { d->dec = DR_DEC_OLD[d->dec < 10 ? d->dec : 9]; d->dfrom = DR_FROM_START; }   /* D-242: as it sounded */
     if (d->dfrom > DR_FROM_START) d->dfrom = DR_FROM_END;
     if (d->dec >= DR_NDECS) d->dec = DR_DEC_FULL;
+    if (d->level <= 10) d->level = DR_LVL(d->level * 10);   /* D-267: a LEVEL saved as 0..10 */
+    if (d->level < DR_LVL0 || d->level > DR_LVL(100)) d->level = DR_LVL(80);
 }
 static void dr_send(int t, int p)               /* the pad's sound to fm1kit */
 {
@@ -108,7 +118,7 @@ static void dr_send(int t, int p)               /* the pad's sound to fm1kit */
     kit_drum_pad_edit(t, p, &d->edit);
     kit_drum_pad_fine(t, p, d->fine);   /* TUNE's snap (R-445, D-149) */
     dr_norm(d);
-    kit_drum_pad_shape(t, p, d->level, d->vel, DR_ATTS[d->att],
+    kit_drum_pad_shape(t, p, dr_lv(d), d->vel, DR_ATTS[d->att],
                        d->hold == DR_NOTE_ON ? KIT_DRUM_HOLD_KEY : d->dec == DR_DEC_FULL ? KIT_DRUM_HOLD_FULL : d->dfrom == DR_FROM_END ? KIT_DRUM_HOLD_END : 0,
                        DR_DECS[d->dec], d->grp, d->rvb * 12);
     kit_drum_pad_sends(t, p, d->pp, d->pc, d->dly);
@@ -145,6 +155,33 @@ static void dr_found(const dr_pad_t *d, int *root, int *key)   /* a slice's note
         dr_an.slot = d->sslot; dr_an.start = d->sstart; dr_an.len = d->slen;
     }
     *root = dr_an.root; *key = dr_an.key;
+}
+#define DR_TUNE_MAX 24                          /* D-265: two octaves each way */
+static void dr_tune_turn(dr_pad_t *d, int delta)   /* TUNE: a slice's first turn snaps it to the nearest note, then semitones (R-445) */
+{
+    int r, k, off = 0, v;
+    dr_found(d, &r, &k);
+    if (r >= 0) { int m = r + d->fine; off = m - (m + 50) / 100 * 100; }
+    if (off) d->fine = (int8_t)(d->fine - off);
+    else { v = d->tune; clampi(&v, delta, -DR_TUNE_MAX, DR_TUNE_MAX); d->tune = (int8_t)v; }
+}
+static void dr_tune_text(char *out, int kit, const dr_pad_t *d)   /* TUNE: a pitched sound names its note (R-131), a slice its
+                                                 * note and cents or its key (R-445); else semitones */
+{
+    int n2 = kit_drum_note(kit, d->src, d->tune), r, ky;
+    char *q;
+    out[0] = 0;
+    dr_found(d, &r, &ky);
+    if (r >= 0) {
+        int m = r + d->fine + d->tune * 100, c;
+        n2 = (m + 50) / 100; c = m - n2 * 100;
+        q = sm_pc(out, -1 - n2 % 12); q = cat_int(q, kit_octave(n2));
+        if (c) { q = cat(q, c > 0 ? " +" : " "); cat(cat_int(q, c), "c"); }   /* as the lab: C#3 +15c */
+    } else if (ky >= 0) {
+        q = sm_pc(out, -1 - ((ky % 12 + d->tune) % 12 + 24) % 12);   /* as the lab: Am, Bbm */
+        if (ky >= 12) cat(q, "m");
+    } else if (n2 >= 0) cat_int(cat(out, kit_note_name(n2, KIT_NAMES_LETTERS)), kit_octave(n2));
+    else { q = out; if (d->tune > 0) q = cat(q, "+"); cat(cat_int(q, d->tune), " st"); }
 }
 static int dr_trim_max(const dr_pad_t *d)       /* GAIN's MAX, Q8 (R-426) */
 {
@@ -521,17 +558,11 @@ static int dr_edit_event(const kit_event_t *e)
     } else if (dr_ed == DE_KIT && e->id == KIT_ENC_KNOB1 && dl_key >= 0) {   /* K1 GROUP while it shows (R-636) */
         dl_group(e->delta);
     } else if (dr_ed == DE_KIT && (e->id == KIT_ENC_KNOB1 || e->id == KIT_ENC_KNOB2)) {
-        if (e->id == KIT_ENC_KNOB1) { v = d->level; clampi(&v, e->delta, 0, 10); d->level = (uint8_t)v; }
+        if (e->id == KIT_ENC_KNOB1) dr_level_turn(d, e->delta);
         else { v = d->vel; clampi(&v, e->delta, 0, 10); d->vel = (uint8_t)v; }   /* R-382: fixed (0) .. 10 */
         dr_apply(track, p);
     } else if (dr_ed == DE_SOUND && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* R-629, silent (R-384) */
-        if (e->id == KIT_ENC_KNOB1) {           /* a note: the first turn snaps it to the nearest note, then semitones (R-445) */
-            int r, k, off = 0;
-            dr_found(d, &r, &k);
-            if (r >= 0) { int m = r + d->fine; off = m - (m + 50) / 100 * 100; }
-            if (off) d->fine = (int8_t)(d->fine - off);
-            else { v = d->tune; clampi(&v, e->delta, -12, 12); d->tune = (int8_t)v; }
-        }
+        if (e->id == KIT_ENC_KNOB1) dr_tune_turn(d, e->delta);
         if (e->id == KIT_ENC_KNOB2 && dr_is_sample(d)) { int n = e->delta < 0 ? -e->delta : e->delta; while (n--) dr_trim_knob(d, 3, e->delta); }   /* GAIN, a dB a detent (R-635: a sample's) */
         if (e->id == KIT_ENC_KNOB3 && dr_is_sample(d)) dr_trim_knob(d, 2, e->delta);   /* REVERSE */
         if (e->id == KIT_ENC_KNOB4) d->hold = (uint8_t)(e->delta > 0 ? DR_NOTE_ON : 0);   /* PLAY: ONE SHOT or NOTE ON */
@@ -662,8 +693,8 @@ static int dr_event(const kit_event_t *e)
     if (e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* PLAY: R-367..R-370 */
         int p = dr_last[track], v;
         dr_pad_t *d = &dr_pads[track][p];
-        if (e->id == KIT_ENC_KNOB1) { v = d->level; clampi(&v, e->delta, 0, 10); d->level = (uint8_t)v; dr_apply(track, p); }
-        if (e->id == KIT_ENC_KNOB2) { v = d->rvb; clampi(&v, e->delta, 0, 10); d->rvb = (uint8_t)v; dr_apply(track, p); }
+        if (e->id == KIT_ENC_KNOB1) { dr_level_turn(d, e->delta); dr_apply(track, p); }
+        if (e->id == KIT_ENC_KNOB2) { dr_tune_turn(d, e->delta); dr_apply(track, p); }   /* D-265: TUNE (REVERB is on EDIT) */
         if (e->id == KIT_ENC_KNOB3) { v = rl_grid[track]; clampi(&v, e->delta, 0, rl_ngrids() - 1); rl_grid[track] = (uint8_t)v; rl_apply(track); }
         if (e->id == KIT_ENC_KNOB4) { v = rl_feel[track]; clampi(&v, e->delta, 0, rl_nfeels() - 1); rl_feel[track] = (uint8_t)v; rl_apply(track); }
         dirty = 1;
@@ -722,6 +753,7 @@ static void dr_order_update(int t)              /* keys recorded since: at the e
     }
     dr_norder[t] = (uint8_t)n;
 }
+static int dr_bar_dots;                         /* the track's sequence: a pink dot by the keys that play a sample (R-733) */
 static void dr_bar(void)
 {
     const int X0 = 44, W = 190, Y0 = 70, AH = 146;
@@ -744,6 +776,7 @@ static void dr_bar(void)
             nm[i] = 0;
             kit_text(9, y + h / 2 - 4, nm, KIT_FONT_TINY, KIT_ALIGN_LEFT, col);
         } else kit_rect(9, y, 30, h > 1 ? h - 1 : 1, col);
+        if (dr_bar_dots && dr_is_sample(&dr_pads[track][k])) kit_circle(40, y + h / 2, 2, KIT_RGB(255, 122, 182));
         for (i = 0; i < song.count[track]; i++) {
             const kit_song_note_t *v = &song.notes[track][i];
             int at, gt, x, gx, vh;
@@ -781,13 +814,46 @@ static void draw_drums(void)
     q = cat_int(cat(s, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
     cat(cat(q, "  "), dr_title(track, p));
     kit_text(6, 222, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, dr_shown_until ? ACC : MUTED);
-    cat_int(v, d->level);
-    card(0, "LEVEL", v, d->level != 8);
-    cat_int(v, d->rvb);
-    card(1, "REVERB", v, d->rvb != 0);
+    v[0] = 0; dr_level_text(v, d);
+    card(0, "LEVEL", v, dr_lv(d) != 80);
+    dr_tune_text(v, dr_src_kit(track, p), d);
+    card(1, "TUNE", v, d->tune != 0 || d->fine != 0);
     card(2, "GRID", rl_grid_name(track), rl_grid[track] != 0);
     card(3, "FEEL", rl_feel_name(track), rl_feel[track] != 0);
     if (dl_key >= 0) dl_draw();                 /* a held key's drum sound list over the page (R-637) */
+}
+
+/* the track's sequence on a drums track (D-266, R-732..R-734): the DRUMS PLAY page with the sequence on the top line, a pink
+ * dot by the keys that play a sample; K1 LEVEL and K2 TUNE of the key played last, K3 QUANTIZE, K4 LENGTH */
+static void dr_seq_knob(int id, int d)
+{
+    int p = dr_last[track], v;
+    dr_pad_t *pd = &dr_pads[track][p];
+    if (id == KIT_ENC_KNOB1) { dr_level_turn(pd, d); dr_apply(track, p); }
+    if (id == KIT_ENC_KNOB2) { dr_tune_turn(pd, d); dr_apply(track, p); }
+}
+static void draw_drums_seq(void)
+{
+    int p = dr_last[track], note = KIT_DRUM_LO + p;
+    dr_pad_t *d = &dr_pads[track][p];
+    char v[16], s[40], *q;
+    kit_clear(BG);
+    cat_int(cat(v, "SEQ "), cur_seq + 1);
+    top(v);
+    dr_bar_dots = 1;
+    dr_bar();
+    dr_bar_dots = 0;
+    q = cat_int(cat(s, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
+    cat(cat(q, "  "), dr_title(track, p));
+    kit_text(6, 222, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, dr_shown_until ? ACC : MUTED);
+    v[0] = 0; dr_level_text(v, d);
+    card(0, "LEVEL", v, dr_lv(d) != 80);
+    dr_tune_text(v, dr_src_kit(track, p), d);
+    card(1, "TUNE", v, d->tune != 0 || d->fine != 0);
+    card(2, "QUANTIZE", SQ_QN[sq_q[track]], sq_q[track] != 0);
+    cat(cat_int(v, song.bars), song.bars > 1 ? " bars" : " bar");
+    card(3, "LENGTH", v, 0);
+    sq_toast();
 }
 
 /* EDIT on a drums track (ST-96), drawn as the Sound Edit pages are and as the sampler lab draws it (D-084): the key and
@@ -937,7 +1003,7 @@ static void draw_drums_edit(void)
         kit_text(10, 38, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
         de_wave(50, 56, len * 3 / 5, len, d, 0, DR_GROUP_COL[kit_drum_group(k, d->src)]);
         de_strip(12, 112, 38);
-        cat_int(val[0], d->level); pct[0] = d->level * 10;
+        dr_level_text(val[0], d); pct[0] = dr_lv(d);
         if (d->vel) cat_int(val[1], d->vel); else cat(val[1], "fixed");
         pct[1] = d->vel * 10;
         (void)n;
@@ -949,21 +1015,8 @@ static void draw_drums_edit(void)
         kit_text(10, 38, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, d->grp ? DE_INK : DE_DIM);
         de_wave(54, 80, len * 3 / 5, len, d, 0, smp ? col : KIT_RGB(111, 122, 140));
         kit_text(10, 138, "keys of one group cut each other", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
-        {   /* TUNE: a pitched sound names its note (R-131), a slice its note and cents or its key (R-445); else semitones */
-            int n2 = kit_drum_note(k, d->src, d->tune), r, ky;
-            dr_found(d, &r, &ky);
-            if (r >= 0) {
-                int m = r + d->fine + d->tune * 100, c;
-                n2 = (m + 50) / 100; c = m - n2 * 100;
-                q = sm_pc(val[0], -1 - n2 % 12); q = cat_int(q, kit_octave(n2));
-                if (c) { q = cat(q, c > 0 ? " +" : " "); cat(cat_int(q, c), "c"); }   /* as the lab: C#3 +15c */
-            } else if (ky >= 0) {
-                q = sm_pc(val[0], -1 - ((ky % 12 + d->tune) % 12 + 12) % 12);   /* as the lab: Am, Bbm */
-                if (ky >= 12) cat(q, "m");
-            } else if (n2 >= 0) cat_int(cat(val[0], kit_note_name(n2, KIT_NAMES_LETTERS)), kit_octave(n2));
-            else { q = val[0]; if (d->tune > 0) q = cat(q, "+"); cat(cat_int(q, d->tune), " st"); }
-        }
-        pct[0] = (d->tune + 12) * 100 / 24;
+        dr_tune_text(val[0], k, d);
+        pct[0] = (d->tune + DR_TUNE_MAX) * 100 / (2 * DR_TUNE_MAX);
         if (!smp) { cat(val[1], "-"); cat(val[2], "-"); on[1] = on[2] = 0; }
         else {
             if (d->gq >= mx && mx > 256) cat(val[1], "MAX");

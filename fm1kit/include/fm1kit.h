@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 75
+#define FM1KIT_API 78
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -189,9 +189,10 @@ int kit_delay_time_for(int ms);                 /* API 47: the bus's DELAY TIME 
 #define KIT_DRUM_HOLD_FULL 0xFFFF
 #define KIT_DRUM_HOLD_KEY 0xFFFE
 #define KIT_DRUM_HOLD_END 0xFFFD   /* API 64 (D-242): DECAY FROM END, the decay ends where the sound ends (an MPC's Decay Mode END) */
-void kit_drum_pad_shape(int track, int pad, int level, int vel, int attack_ms, int hold_ms, int decay_ms, int group, int reverb);                 /* API 44: the key (pad) a kit sound is on in the drum map (0 kick1, 4 snare1, 12 hat1 ...) */
+void kit_drum_pad_shape(int track, int pad, int level, int vel, int attack_ms, int hold_ms, int decay_ms, int group, int reverb);                 /* API 44: the key (pad) a kit sound is on in the drum map (0 kick1, 4 snare1, 12 hat1 ...); API 76 (D-267): level 0..100 (was 0..10), 80 as level 8 was */
 void kit_drum_pad_set(int track, int pad, int kit, int src, int tune, int decay);   /* pad plays kit's (-1: the track's
-                                                 * kit's) sound src, tune -12..12 semitones, decay 16..255 x/64 */
+                                                 * kit's) sound src, tune -24..24 semitones (API 75, D-265: a
+                                                 * synthesized sound tunes as a drum machine's), decay 16..255 x/64 */
 void kit_drum_pad_fine(int track, int pad, int cents);   /* API 56 (D-149): the pad -50..50 cents on its tune (TUNE's snap
                                                  * to the note, R-445); not on ENV's notes, which are tuned on their own */
 #define KIT_NVOICES 12
@@ -333,7 +334,7 @@ int kit_track_envelope_of(int track, int kind, uint8_t values[4]);
 int kit_track_envelope(int track, int kind, int control, int value);
 int kit_track_envelope_ms(int track, int time_dial);      /* FMini's common time dial */
 int kit_track_envelope_stage_ms(int track, int control, int time_dial);
-/* FMini LFO rate and depth use 0..127. The editable route has zero depth in factory presets. */
+/* Sound Edit LFO rate and depth use 0..127. The editable route has zero depth in factory presets. */
 enum { KIT_LFO_SINE, KIT_LFO_TRI, KIT_LFO_SAW, KIT_LFO_SQUARE, KIT_LFO_NWAVES };
 enum { KIT_LFO_PITCH, KIT_LFO_CUTOFF, KIT_LFO_VOLUME, KIT_LFO_NTARGETS };
 typedef struct { uint8_t rate, depth, target, wave; } kit_sound_lfo_t;
@@ -344,7 +345,7 @@ int kit_track_lfo_centihz(int track, int dial);
 typedef struct { uint8_t amp_stage, amp_level, filter_stage, filter_level, lfo_phase; } kit_sound_motion_t;
 int kit_track_motion_of(int track, kit_sound_motion_t *motion);   /* levels 0..127, phase 0..255 */
 /* Temporary modulation of native FMini controls and track effects, in control steps (-127..127). */
-typedef struct { int16_t cutoff, resonance, rate, drive, delay, reverb; } kit_sound_mod_t;
+typedef struct { int16_t cutoff, resonance, rate, drive, delay, reverb, vibrato; } kit_sound_mod_t;
 void kit_track_mod_shape(int track, const kit_sound_mod_t *mod);
 void kit_track_note_on(int track, int note, int vel);
 void kit_track_note_off(int track, int note);

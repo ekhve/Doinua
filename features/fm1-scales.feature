@@ -1275,6 +1275,45 @@ Feature: The sequencer: STEPS (ST-87)
     And C4 is played after the first beat
     Then C4 plays in the same position in the following loop
 
+  @D-266 @ST-86 @approved:owner @auto
+  Scenario: SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG
+    Given a melody with two notes in sequence 1
+    When SEQ is tapped on MELODY PLAY
+    Then the melody's sequence shows
+    When SEQ is tapped again
+    Then STEPS shows, and tapped again the melody's sequence
+    When SEQ is held
+    Then SEQUENCE shows, and SEQ tapped shows SONG
+    When SEQ is held on SONG
+    Then the melody's sequence shows again
+    And from MELODY PLAY, SEQ held shows SEQUENCE
+
+  @D-266 @ST-86 @approved:owner @auto
+  Scenario: A drums sequence is the DRUMS PLAY page with the sequence's name, LEVEL, TUNE, QUANTIZE and LENGTH
+    Given a kick and a snare recorded on DRUMS
+    When SEQ is tapped on DRUMS PLAY
+    Then DRUMS SEQ 1 shows the rows of the beat, the kit on the right of the top line
+    When the tom is played and K1 and K2 turn
+    Then the tom's LEVEL and TUNE change and it plays at its new pitch
+    And K3 turns QUANTIZE and K4 LENGTH
+
+  @D-266 @ST-86 @approved:owner @auto
+  Scenario: A drums sequence marks the keys that play a sample with a pink dot
+    Given a slice put on F4 of MY KIT 2, and the kick and F4 recorded
+    When SEQ is tapped on DRUMS PLAY
+    Then the slice's row has a pink dot and the kick's has none
+
+  @D-266 @ST-86 @approved:owner @auto
+  Scenario: A melody's sequence shows one piano down the left that follows the notes played and OCT
+    Given a melody with C5 and E5 in sequence 1
+    When SEQ is tapped on MELODY PLAY
+    Then one piano down the left shows around C5 and E5, its C keys named
+    When F3 is played
+    Then the piano scrolls down to F3
+    When OCT+ is pressed twice
+    Then the piano moves two octaves up
+    And K1 turns SWING, K2 STRENGTH, K3 QUANTIZE and K4 LENGTH
+
 Feature: The song kept over power-off (ST-89)
   @D-085 @ST-89 @approved:owner @auto @smoke
   Scenario: The song is there after a power-off
@@ -1751,13 +1790,28 @@ Feature: The drum map v2 (ST-95, D-121, D-122)
 
 Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
-  @D-124 @ST-96 @UC-10 @approved:owner @auto
-  Scenario: PLAY sets the key's level and reverb, and the track's grid and feel
-    Given a drums track's PLAY page, the snare played last
-    When K1 and K2 turn
-    Then the snare is quieter and sends to the reverb, and the kick is unchanged
+  @D-124 @D-265 @approved:owner @ST-96 @UC-10 @auto
+  Scenario: PLAY sets the key's level and tuning, and the track's grid and feel
+    Given a drums track's PLAY page, the tom played last
+    When K1 turns down and K2 turns up an octave
+    Then the tom is about half as loud and sounds an octave higher, and K2 names its note
     When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
     Then the top of the page shows GRID 1/16 and FEEL MPC 66
+
+  @D-265 @approved:owner @ST-96 @UC-21 @auto
+  Scenario: A synthesized drum tunes two octaves each way, as a drum machine does
+    Given a drums track's EDIT SOUND page, the tom played last
+    When TUNE turns up past 12 semitones
+    Then it stops at 24 semitones and the tom sounds two octaves higher, shorter
+    When TUNE turns back to 7 semitones
+    Then the tom sounds a fifth higher
+
+  @D-265 @approved:owner @ST-96 @UC-21 @manual
+  Scenario: Tuned drums sound like a drum machine's on the FM-1
+    Given the Dusty kit on a drums track of a real FM-1
+    When the tom, the snare and tamb2 are each tuned 12 semitones down and then 12 up on PLAY's K2
+    Then tuned down each rings a little longer, and tamb2 sounds darker
+    And tuned up each is higher and shorter, and the snare still sounds like a snare
 
   @D-124 @ST-96 @UC-14 @approved:owner @auto @D-215
   Scenario: EDIT builds the kit from every sound, grouped by kit
@@ -2478,6 +2532,12 @@ Feature: Clean Punch (ST-94)
     When I set a low pass with envelope depth, shape the three EQ bands and widen F4
     Then playing F4 sounds the slice
     And after power off the three EDIT pages show the same settings and F4 still sounds
+
+  @UC-07 @D-272 @approved:owner @auto
+  Scenario: The LFO and MOD pages travel with a saved Analog sound
+    Given Init Analog is selected
+    When the LFO and mod-wheel routes are edited and saved as a USER sound
+    Then the sound shows the saved settings after a power cycle
 
   @UC-20 @D-270 @approved:owner @auto
   Scenario: The top line warns only while the battery reading is low

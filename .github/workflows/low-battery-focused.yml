@@ -2,7 +2,7 @@ name: Low battery focused check
 on:
   push:
     branches: [codex-81-low-battery]
-    paths: ['.github/workflows/low-battery-focused.yml', 'factory/scenarios/companion_low_battery.json']
+    paths: ['.github/workflows/low-battery-focused.yml', 'factory/scenarios/companion_low_battery.json', 'docs/TRACEABILITY.md']
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,10 @@ jobs:
       - run: python3 tools/build.py companion --host-only
       - run: python3 factory/run.py --target host --no-build factory/scenarios/companion_low_battery.json
       - run: python3 factory/reqlint.py
-      - run: python3 factory/trace.py
+      - run: |
+          python3 factory/trace.py --write
+          git diff --exit-code -- docs/TRACEABILITY.md
+          python3 factory/trace.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
