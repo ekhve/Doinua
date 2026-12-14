@@ -35,6 +35,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: factory-bootstrap-linux-x86_64
+          retention-days: 3
           path: work/factory-bootstrap/
 
   gates:
@@ -67,13 +68,21 @@ jobs:
         run: tools/setup.sh
       - name: Gates
         run: factory/check.sh
-      - name: Firmware and screens
+      # Keep the packages for owner testing even after routine screen captures expire.
+      - name: Firmware for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          retention-days: 14
+          path: build/*/*.fwsc
+          if-no-files-found: error
+      - name: Scenario screens and summary
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: firmware-and-screens
+          name: factory-screens
+          retention-days: 3
           path: |
-            build/*/*.fwsc
             work/factory/*/*.png
             work/factory/*/reboot*/*.png
             work/factory/summary.json
