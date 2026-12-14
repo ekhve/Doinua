@@ -1,0 +1,29 @@
+name: Sample quality audition
+on:
+  push:
+    branches: [codex-sampler-quality-study]
+    paths:
+      - tools/sample_quality_audition.py
+      - .github/workflows/sample-quality-study.yml
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install pillow
+      - name: Render, level-match and check the audition
+        run: |
+          set -o pipefail
+          mkdir -p work/sample-quality
+          python3 tools/sample_quality_audition.py --out work/sample-quality | tee work/sample-quality/render.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-quality-listening-test
+          path: work/sample-quality/
