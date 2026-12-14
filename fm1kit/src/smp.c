@@ -290,6 +290,50 @@ int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit
     return loop->mode != 0;
 }
 
+
+int kit__loop_forward_init(kit__loop_forward_t *reader, int first, int end,
+                           const kit_ima_t *initial, const kit_ima_t *restart, const kit__loop_t *loop)
+{
+    if (!reader || !initial || initial->idx > 88 || first < 0 || first >= end) return 0;
+    *reader = (kit__loop_forward_t){ .state = *initial, .pos = first, .end = end };
+    if (loop && loop->mode == KIT__LOOP_FORWARD && restart && restart->idx <= 88 &&
+        loop->first >= first && loop->end <= end && loop->end > loop->first &&
+        loop->fade >= 0 && loop->fade <= (loop->end - loop->first) / 2) {
+        reader->loop = *loop;
+        reader->restart = *restart;
+    }
+    return 1;
+}
+
+int kit__loop_forward_next(kit__loop_forward_t *reader, const uint8_t *data, int held, int16_t *sample)
+{
+    const kit__loop_t *loop = &reader->loop;
+    /* Complete a transition already in progress if the key is released. */
+    if (loop->mode && held && reader->pos == loop->end - loop->fade) {
+        reader->blend = reader->restart;
+        reader->mixing = 1;
+    }
+    if (reader->mixing && reader->pos == loop->end) {
+        reader->state = reader->blend;
+        reader->pos = loop->first + loop->fade;
+        reader->mixing = 0;
+    }
+    if (reader->pos >= reader->end) return 0;
+
+    int value = loop_next(data, reader->pos, &reader->state);
+    if (reader->mixing) {
+        int n = reader->pos - (loop->end - loop->fade);
+        int next = loop_next(data, loop->first + n, &reader->blend);
+        /* Scale the weight before mixing so long manual fades still fit 32 bits. */
+        int weight = (int)q12_div((unsigned)(n + 1), (unsigned)loop->fade);
+        if (weight > 4096) weight = 4096;
+        value = (value * (4096 - weight) + next * weight) / 4096;
+    }
+    *sample = (int16_t)value;
+    ++reader->pos;
+    return 1;
+}
+
 static int32_t log2_q16(uint32_t x)              /* log2(x), Q16, x > 0 */
 {
     int32_t r = 0;

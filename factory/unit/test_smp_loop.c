@@ -40,6 +40,40 @@ static void encode_fixture(int fixture)
     }
 }
 
+
+static int check_playback(void)
+{
+    enum { FIRST = 6600, LOOP_FIRST = 9000, LOOP_END = 11000, FADE = 168, END = 14000 };
+    const kit__loop_t loop = { LOOP_FIRST, LOOP_END, FADE, KIT__LOOP_FORWARD };
+    kit_ima_t initial, restart, decoded;
+    kit__loop_forward_t reader;
+    int16_t reference[END - FIRST];
+    int16_t sample;
+    encode_fixture(1);
+    kit_smp_state_at(0, FIRST, &initial);
+    kit_smp_state_at(0, LOOP_FIRST, &restart);
+    decoded = initial;
+    for (int i = FIRST; i < END; ++i)
+        reference[i - FIRST] = (int16_t)kit__ima_decode(&decoded, (sample_flash[i / 2] >> ((i & 1) * 4)) & 15);
+
+    if (!kit__loop_forward_init(&reader, FIRST, END, &initial, &restart, &loop)) return 0;
+    for (int i = FIRST; i < LOOP_END; ++i) {
+        if (!kit__loop_forward_next(&reader, sample_flash, 1, &sample)) return 0;
+        if (i < LOOP_END - FADE && sample != reference[i - FIRST]) return 0;
+        if (i == LOOP_END - 1 && sample != reference[LOOP_FIRST + FADE - 1 - FIRST]) return 0;
+    }
+    for (int i = 0; i < KIT_SMP_RATE * 4; ++i)
+        if (!kit__loop_forward_next(&reader, sample_flash, 1, &sample)) return 0;
+    for (int i = 0; i < END - FIRST + FADE; ++i)
+        if (!kit__loop_forward_next(&reader, sample_flash, 0, &sample)) break;
+    if (reader.pos != END || kit__loop_forward_next(&reader, sample_flash, 0, &sample)) return 0;
+
+    if (!kit__loop_forward_init(&reader, FIRST, END, &initial, &restart, &loop)) return 0;
+    for (int i = FIRST; i < END; ++i)
+        if (!kit__loop_forward_next(&reader, sample_flash, 0, &sample) || sample != reference[i - FIRST]) return 0;
+    return !kit__loop_forward_next(&reader, sample_flash, 0, &sample);
+}
+
 int main(void)
 {
     const int from = KIT_SMP_RATE / 10;
@@ -66,6 +100,7 @@ int main(void)
         kit__smp_loop_find(0, from, from + 10, &initial, &loop) ||
         kit__smp_loop_find(0, from, to, &invalid, &loop) ||
         kit__smp_loop_find(0, from, to, &initial, NULL)) return 1;
-    puts("sample loop analysis: ok");
+    if (!check_playback()) { fputs("forward playback failed\n", stderr); return 1; }
+    puts("sample loop analysis and Forward playback: ok");
     return 0;
 }
