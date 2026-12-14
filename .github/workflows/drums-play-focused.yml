@@ -1,0 +1,23 @@
+name: DRUMS PLAY focused
+on:
+  push:
+    branches: [codex-216-drums-play]
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - run: python3 -m pip install pillow numpy
+      - name: Check PLAY, shared EDIT controls, timing and TAKE slices
+        run: |
+          python3 factory/run.py --target host factory/scenarios/companion_{drums_play_shape,drums_grid_rec,sampler_chop,drums_keys,drums_edit_pages}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drums-play-host-review
+          path: work/**/*.png
