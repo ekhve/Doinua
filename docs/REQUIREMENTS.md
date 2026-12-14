@@ -478,6 +478,26 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-292 | While STEPS shows, when EDIT and a key are pressed, the companion app shall remove that key's note at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 | R-293 | While STEPS shows, the companion app shall light the keys of the notes at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 
+**The sequencer: a track's sequence, SEQ tapped and held (ST-86, ST-87)** (D-266; the owner agreed the design on 2026-12-13 and approved these on 2026-12-14.)
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-725 | While a track's page shows, when SEQ is tapped, the companion app shall show the track's sequence page. | D-266, ST-86 | A | Approved (owner) | SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG |
+| R-726 | While a track's sequence page shows, when SEQ is tapped, the companion app shall show STEPS. | D-266, ST-86 | A | Approved (owner) | SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG |
+| R-727 | While STEPS shows, when SEQ is tapped, the companion app shall show the track's sequence page. | D-266, ST-86 | A | Approved (owner) | SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG |
+| R-728 | While a track's page, its sequence page or STEPS shows, when SEQ is held, the companion app shall show SEQUENCE. | D-266, ST-86 | A | Approved (owner) | SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG |
+| R-729 | While SEQUENCE shows, when SEQ is tapped, the companion app shall show SONG. | D-266, ST-86 | A | Approved (owner) | SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG |
+| R-730 | While SONG shows, when SEQ is tapped, the companion app shall show SEQUENCE. | D-266, ST-86 | A | Approved (owner) | SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG |
+| R-731 | While SEQUENCE or SONG shows, when SEQ is held, the companion app shall show the sequence page of the track picked. | D-266, ST-86 | A | Approved (owner) | SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG |
+| R-732 | While a drums track's sequence page shows, the companion app shall draw the DRUMS PLAY page with the sequence's number on the top line. | D-266, ST-86 | A | Approved (owner) | A drums sequence is the DRUMS PLAY page with the sequence's name, LEVEL, TUNE, QUANTIZE and LENGTH |
+| R-733 | While a drums track's sequence page shows, the companion app shall draw a pink dot by the row of each key that plays a sample. | D-266, ST-86 | A | Approved (owner) | A drums sequence marks the keys that play a sample with a pink dot |
+| R-734 | While a drums track's sequence page shows, the companion app shall give K1 the LEVEL and K2 the TUNE of the key played last, K3 QUANTIZE and K4 LENGTH. | D-266, ST-86 | A | Approved (owner) | A drums sequence is the DRUMS PLAY page with the sequence's name, LEVEL, TUNE, QUANTIZE and LENGTH |
+| R-735 | While a chords, bass or melody track's sequence page shows, the companion app shall draw the sequence's notes across one piano down the left with its C keys named. | D-266, ST-86 | A | Approved (owner) | A melody's sequence shows one piano down the left that follows the notes played and OCT |
+| R-736 | While a chords, bass or melody track's sequence page shows, when a key is played outside the piano shown, the companion app shall scroll the piano to the key's note. | D-266, ST-86 | A | Approved (owner) | A melody's sequence shows one piano down the left that follows the notes played and OCT |
+| R-737 | While a chords, bass or melody track's sequence page shows, when OCT changes, the companion app shall move the piano by an octave. | D-266, ST-86 | A | Approved (owner) | A melody's sequence shows one piano down the left that follows the notes played and OCT |
+| R-738 | While a chords, bass or melody track's sequence page shows, the companion app shall give K1 SWING, K2 STRENGTH, K3 QUANTIZE and K4 LENGTH. | D-266, ST-86 | A | Approved (owner) | A melody's sequence shows one piano down the left that follows the notes played and OCT |
+| R-739 | When K1 turns on a drums key's LEVEL, the companion app shall change the level by 1 a click from 0 to 100, with 80 as loud as level 8 was. | D-267, ST-96 | A | Approved (owner) | PLAY sets the key's level and tuning, and the track's grid and feel |
+
 **fmini-1's Minimoog engine (ST-70)** (D-086; drafts for the owner: the owner asked for the sounds on 2026-11-21, "So you can
 implement all sounds".)
 

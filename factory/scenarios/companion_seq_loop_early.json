@@ -2,38 +2,38 @@
   "scenario": "A note played just before the loop's end plays on its first step",
   "name": "companion: SEQUENCE, a one-bar loop at 90 BPM recording; C4 played 80 ms before the loop's end plays on the loop's first step, on the beat (the sound plays an octave up), in every later loop (R-679)",
   "app": "companion",
-  "ms": 11500,
-  "keys": "900:e1:+2,1000:e6:+1,1200:e2:+3,1400:e6:+32,1800:HOME,1850:HOME^,1900:SEQ,1950:SEQ^,2000:SEQ,2050:SEQ^,2100:e5:-1,2120:e5:-1,2140:e5:-1,2500:REC,2550:REC^,3000:PLAY,3050:PLAY^,5587:C4@100,5737:C4^,6500:REC,6550:REC^",
+  "ms": 11950,
+  "keys": "900:e1:+2,1000:e6:+1,1200:e2:+3,1400:e6:+32,1800:HOME,1850:HOME^,1900:SEQ,2500:SEQ^,2550:e5:-1,2570:e5:-1,2590:e5:-1,2950:REC,3000:REC^,3450:PLAY,3500:PLAY^,6037:C4@100,6187:C4^,6950:REC,7000:REC^",
   "checks": [
     {
       "type": "grid",
-      "from": 8150,
-      "to": 8500,
+      "from": 8600,
+      "to": 8950,
       "step_ms": 666.67,
-      "origin": 3015,
+      "origin": 3465,
       "tol_ms": 25,
       "min": 1
     },
     {
       "type": "pitch",
-      "from": 8370,
-      "to": 8570,
+      "from": 8820,
+      "to": 9020,
       "note": "C5",
       "cents": 30
     },
     {
       "type": "grid",
-      "from": 10820,
-      "to": 11170,
+      "from": 11270,
+      "to": 11620,
       "step_ms": 666.67,
-      "origin": 3015,
+      "origin": 3465,
       "tol_ms": 25,
       "min": 1
     },
     {
       "type": "pitch",
-      "from": 11040,
-      "to": 11240,
+      "from": 11490,
+      "to": 11690,
       "note": "C5",
       "cents": 30
     }
