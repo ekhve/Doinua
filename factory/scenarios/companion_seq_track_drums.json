@@ -1,0 +1,13 @@
+{
+  "scenario": "A drums sequence is the DRUMS PLAY page with the sequence's name, LEVEL, TUNE, QUANTIZE and LENGTH",
+  "name": "companion, DRUMS: a kick and a snare recorded; SEQ: DRUMS SEQ 1, the rows of the beat; the tom played; K1 LEVEL +3 and K2 TUNE +7 on it; K3 QUANTIZE and K4 LENGTH turned",
+  "app": "companion",
+  "ms": 6000,
+  "keys": "900:e1:+3,1000:REC,1050:REC^,1100:PLAY,1150:PLAY^,1300:F3@100,1400:F3^,1800:G3@100,1900:G3^,2300:REC,2350:REC^,2400:PLAY,2450:PLAY^,2600:SEQ,2650:SEQ^,3000:E4@100,3100:E4^,3500:e2:+3,3600:e3:+7,3800:E4@100,3900:E4^,4400:e4:+4,4500:e5:+1",
+  "checks": [
+    {"type": "screen", "at": 2900},
+    {"type": "pitch", "from": 3840, "to": 3900, "note": "D4", "cents": 30, "offset": -35},
+    {"type": "screen", "at": 4200},
+    {"type": "screen", "at": 5000}
+  ]
+}

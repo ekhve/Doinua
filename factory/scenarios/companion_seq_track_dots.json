@@ -1,0 +1,17 @@
+{
+  "scenario": "A drums sequence marks the keys that play a sample with a pink dot",
+  "name": "companion (D-266, R-733): a slice put on F4 of MY KIT 2; HOME: DRUMS; REC, PLAY: F3 (KICK) and F4 (the slice) recorded; SEQ: DRUMS SEQ 1, a pink dot by the slice's row only",
+  "app": "companion",
+  "ms": 14200,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,10500:HOME,10550:HOME^,11000:REC,11050:REC^,11100:PLAY,11150:PLAY^,11300:F3@100,11400:F3^,11800:F4@100,11900:F4^,12600:REC,12650:REC^,12700:PLAY,12750:PLAY^,13000:SEQ,13050:SEQ^",
+  "checks": [
+    {"type": "sound", "from": 11805, "to": 11865},
+    {"type": "screen", "at": 13800}
+  ]
+}

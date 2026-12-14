@@ -29,6 +29,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
+### The sequencer from a track out (D-266)
+- **Who:** Claude
+- **Description:** SEQ tapped on a track opens that track's sequence, tapped again STEPS; SEQ held opens SEQUENCE, tapped there SONG, held again back to the track. Drums: DRUMS PLAY with the sequence's name, a pink dot on your samples, K1 LEVEL, K2 TUNE, K3 QUANTIZE, K4 LENGTH. Chords, bass, melody: one piano down the left that follows your notes and OCT, K1 SWING, K2 STRENGTH, K3 QUANTIZE, K4 LENGTH. Next: STEPS bigger and simpler, then the MOTION lane.
+- **Benefit:** Record and fix one track without losing your place, then step out to the sequence and the song.
+- **Acceptance:** R-725..R-738 and the screens approved; you play it on an FM-1; Factory passes.
+- [Sequencer Lab](labs/sequencer-lab.html)
+
 ### Drum tuning like a drum machine's; TUNE on K2
 - **Who:** Claude
 - **Description:** Every drums key tunes ±24 semitones. Synthesized sounds tune like a drum machine's: the tone moves fully, the noise by half, and a sound tuned down decays longer and gets darker. TUNE replaces REVERB on DRUMS PLAY's K2 (D-265).
