@@ -50,7 +50,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Sequencer Lab</h1>
-  <p class="lead">Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as ticks, MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
+  <p class="lead">Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as long as they are, K4 CURSOR where STEPS opens (LENGTH is on TRACK), MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
   <button class="start" id="start">Start sound</button> <button class="start" id="newsong" style="background:#5d6573">New song (empty)</button>
   <div class="dev">
     <div class="top">
@@ -459,6 +459,11 @@ function knobDefs() {
       { n: "SWING", v: () => st.swing[st.trk] ? Math.round(50 + st.swing[st.trk] * 25) + "%" : "off", turn: d => { st.swing[st.trk] = Math.max(0, Math.min(1, st.swing[st.trk] + d * .08)); } },
       { n: "STRENGTH", v: () => Math.round(st.str[st.trk] * 100) + "%", turn: d => { st.str[st.trk] = Math.max(0, Math.min(1, st.str[st.trk] + d * .1)); } }, qd, ld];
   }
+  if (st.view === V_SEQ && !st.home) return [               // #221 (the owner, 2026-12-14): K4 the CURSOR, shared with STEPS; LENGTH on TRACK
+    { n: "QUANTIZE", v: () => QUANTS[st.q[st.trk]][0], turn: d => { st.q[st.trk] = Math.max(0, Math.min(QUANTS.length - 1, st.q[st.trk] + d)); } },
+    { n: "SWING", v: () => st.swing[st.trk] ? Math.round(50 + st.swing[st.trk] * 25) + "%" : "off", turn: d => { st.swing[st.trk] = Math.max(0, Math.min(1, st.swing[st.trk] + d * .08)); } },
+    { n: "STRENGTH", v: () => Math.round(st.str[st.trk] * 100) + "%", turn: d => { st.str[st.trk] = Math.max(0, Math.min(1, st.str[st.trk] + d * .1)); } },
+    { n: "CURSOR", v: () => "bar " + (Math.floor(st.stepPos / 16) + 1) + " · " + (Math.floor(st.stepPos % 16 / 4) + 1), turn: d => { st.stepPos = Math.max(0, Math.min(seqLen(s) - 4, Math.floor(st.stepPos / 4) * 4 + d * 4)); } }];
   if (st.view === V_SEQ || st.home || (st.view === V_TRACK && !laneOpen())) return [
     { n: "QUANTIZE", v: () => QUANTS[st.q[st.trk]][0], turn: d => { st.q[st.trk] = Math.max(0, Math.min(QUANTS.length - 1, st.q[st.trk] + d)); } },
     { n: "SWING", v: () => st.swing[st.trk] ? Math.round(50 + st.swing[st.trk] * 25) + "%" : "off", turn: d => { st.swing[st.trk] = Math.max(0, Math.min(1, st.swing[st.trk] + d * .08)); } },
@@ -592,11 +597,13 @@ function draw() {
       T(m ? "MUTED" : ns.length ? ns.length + " notes" : "empty", 8, y0 + rowH / 2 + 7, 7, m ? C.rec : C.mute, 600);
       const hit = now >= 0 && ns.some(n => Math.floor(quant(t, n.t)) === now);       // activity: a note starts in this 16th
       g.fillStyle = hit && !m ? TRK[t].col : "#2a3142"; g.beginPath(); g.arc(50, y0 + rowH / 2, 3, 0, 7); g.fill();
-      ns.forEach(n => { g.globalAlpha = (m ? .25 : 1) * (.35 + .65 * n.v); g.fillStyle = TRK[t].col; g.fillRect(X(quant(t, n.t)), y0 + 7, 2, rowH - 14); g.globalAlpha = 1; });
+      ns.forEach(n => { const x = X(quant(t, n.t)), w = Math.max(2, XW * n.d / L - 1);   // the note as long as it is (the owner, 2026-12-14)
+        g.globalAlpha = (m ? .25 : 1) * (.35 + .65 * n.v); g.fillStyle = TRK[t].col; rr(x, y0 + 8, Math.min(w, X0 + XW - x), rowH - 16, 2); g.fill(); g.globalAlpha = 1; });
     }
     s.fxm.filter(e => e.on).forEach(e => { g.fillStyle = C.fx; g.fillRect(X(e.t), top + H - 2, 3, 3); });
+    g.fillStyle = "#f2af46"; for (let yy = top; yy < top + H; yy += 6) g.fillRect(X(st.stepPos), yy, 1.5, 3);   // K4 CURSOR: where STEPS opens
     if (ph >= 0) { g.fillStyle = "#fff"; g.fillRect(X(ph), top, 1.5, H); }
-    T("ALGORITHM: a track · SCL: mute it · SEQ held: its TRACK", 8, top + H + 10, 8, C.mute, 500);
+    T("ALGORITHM: a track · SCL: mute it · K4: cursor (STEPS)", 8, top + H + 10, 8, C.mute, 500);
   }
   if (!fxOpen && st.view === V_SONG && st.delAsk >= 0 && performance.now() - st.delT < 3000) {   // the owner, 2026-11-20: a pop-up, for attention
     g.fillStyle = "rgba(10,13,19,.6)"; g.fillRect(0, 22, 240, 218);
