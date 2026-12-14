@@ -630,7 +630,7 @@ function draw() {
 // TRACK shows the whole sequence (drums: the DRUMS PLAY page, a row for each sound used); STEPS a bar of the grid around the cursor.
 function drawTrack(s, L, ph, Y) {
   const t = st.trk, drums = isDrums(), steps = st.view === V_STEPS, ns = s.tracks[t], lane = laneOpen();
-  const top = Y + 14, H = lane ? 64 : steps ? 132 : 146, PW = drums ? 44 : 24, X0 = 4 + PW, XW = 236 - X0;
+  const top = Y + 14, H = lane ? 64 : steps ? 132 : drums ? 146 : 166,   // CHORDS, BASS, MELODY: the piano to the bottom (the owner, 2026-12-14) PW = drums ? 44 : 24, X0 = 4 + PW, XW = 236 - X0;
   let ws = 0, we = L, gr = gridRes();
   if (steps) { ws = Math.floor(st.stepPos / (16 * gr)) * 16 * gr; we = ws + 16 * gr; }
   else if (drums) { ws = Math.max(0, Math.floor(ph / 16)) * 16; we = ws + 16; }   // drums: the bar playing, as DRUMS PLAY
@@ -645,8 +645,8 @@ function drawTrack(s, L, ph, Y) {
     if (steps) { lo = st.focus[t] - 5; hi = lo + 12; }
     else {                                                 // 18 rows; they scroll to the note played when it is outside them, and move with OCT
       const v = st.view0 || (st.view0 = {}); let l0 = v[t] === undefined ? st.focus[t] - 9 : v[t];
-      if (st.focus[t] < l0 + 1) l0 = st.focus[t] - 4; if (st.focus[t] > l0 + 16) l0 = st.focus[t] - 13;
-      v[t] = l0; lo = l0; hi = l0 + 18; }
+      if (st.focus[t] < l0 + 1) l0 = st.focus[t] - 4; if (st.focus[t] > l0 + 18) l0 = st.focus[t] - 15;
+      v[t] = l0; lo = l0; hi = l0 + 20; }
     rows = []; for (let p = hi - 1; p >= lo; p--) rows.push(p);
   }
   const RH = rows.length ? Math.min(drums && !steps ? 16 : 40, H / rows.length) : H, rowY = r => top + rows.indexOf(r) * RH;
@@ -695,7 +695,7 @@ function drawTrack(s, L, ph, Y) {
     T(stepName() + "   " + (at || "—"), 6, below + 12, 11, "#fff", 700);
     if (!st.rec) T("REC to write", 234, below + 12, 9, C.rec, 600, "right");
   } else if (drums) { const k = KIT[st.lastDrum]; T(name(53 + st.lastDrum) + "  " + k.n.toUpperCase(), 6, below + 10, 8.5, C.mute, 600); }   // the key played last, as DRUMS PLAY
-  else T((st.rec ? "● " : "") + (st.rec ? "recording as played" : "REC + PLAY to record"), 6, below + 10, 8.5, st.rec ? C.rec : C.mute, 500);
+  // CHORDS, BASS, MELODY: nothing under the piano; REC shows on the top line
 }
 const stepName = () => { const q = st.stepPos % 16, beat = Math.floor(q / 4 + 1e-6), per = Math.round(4 / gridRes()), k = Math.round((q - beat * 4) / gridRes()); return "beat " + (beat + 1) + (per > 1 ? " · " + (k + 1) + "/" + per : ""); };
 const name = n => ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][n % 12] + Math.floor(n / 12 - 1);

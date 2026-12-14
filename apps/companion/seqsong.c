@@ -554,10 +554,10 @@ static void sq_seq_draw(void)                   /* the lab's SEQUENCE: QUANTIZE,
 }
 
 /* ---- the track's sequence (D-266, R-725..R-738), as the Sequencer Lab's TRACK draws it: for CHORDS, BASS and MELODY
- * one piano down the left, its C keys named, the sequence's notes across it; it follows the key played when that is
+ * one piano down the left to the bottom, its C keys named, the sequence's notes across it; it follows the key played when that is
  * outside it (R-736) and moves with OCT (R-737); K1 SWING, K2 STRENGTH, K3 QUANTIZE, K4 LENGTH (R-738). DRUMS: the
  * DRUMS PLAY page with the sequence's name (drumpage.c's draw_drums_seq): K1 LEVEL, K2 TUNE, K3 QUANTIZE, K4 LENGTH. */
-#define SQ_ROWS 18
+#define SQ_ROWS 20                               /* to the bottom of the screen (the owner, 2026-12-14) */
 #define SQ_RH 8
 static int16_t sq_lo[KIT_NTRACKS] = { -1, -1, -1, -1 }, sq_focus[KIT_NTRACKS] = { -1, -1, -1, -1 };   /* the lowest row; the key played */
 static int8_t sq_oct[KIT_NTRACKS];
@@ -574,7 +574,7 @@ static void sq_track_knob(int id, int d)
     if (id == KIT_ENC_KNOB4) { v = song.bars; clampi(&v, d, 1, KIT_SONG_MAX_BARS); kit_song_set_bars(&song, v); }
     dirty = 1;
 }
-static void sq_rows(void)                       /* the rows shown: 18 semitones from sq_lo[track] */
+static void sq_rows(void)                       /* the rows shown: SQ_ROWS semitones from sq_lo[track] */
 {
     int t = track, lo = sq_lo[t], f = sq_focus[t], i;
     if (lo < 0) {                               /* first shown: around its notes, or the middle of the keys */
@@ -642,8 +642,6 @@ static void sq_track_draw(void)
     }
     if (kit_seq_playing())                      /* the playhead, a 1/16 step at a time (#178) */
         kit_rect(X0 + kit_seq_tick() / 6 * 6 * XW / len, top, 2, H, KIT_RGB(60, 207, 122));
-    if (armed) { kit_circle(10, top + H + 13, 3, REC); kit_text(17, top + H + 8, "recording as played", KIT_FONT_TINY, KIT_ALIGN_LEFT, REC); }
-    else kit_text(6, top + H + 8, "REC + PLAY to record", KIT_FONT_TINY, KIT_ALIGN_LEFT, SQ_MUTE);
     sq_toast();
 }
 

@@ -1275,7 +1275,7 @@ Feature: The sequencer: STEPS (ST-87)
     And C4 is played after the first beat
     Then C4 plays in the same position in the following loop
 
-  @D-266 @ST-86 @auto
+  @D-266 @ST-86 @approved:owner @auto
   Scenario: SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG
     Given a melody with two notes in sequence 1
     When SEQ is tapped on MELODY PLAY
@@ -1288,7 +1288,7 @@ Feature: The sequencer: STEPS (ST-87)
     Then the melody's sequence shows again
     And from MELODY PLAY, SEQ held shows SEQUENCE
 
-  @D-266 @ST-86 @auto
+  @D-266 @ST-86 @approved:owner @auto
   Scenario: A drums sequence is the DRUMS PLAY page with the sequence's name, LEVEL, TUNE, QUANTIZE and LENGTH
     Given a kick and a snare recorded on DRUMS
     When SEQ is tapped on DRUMS PLAY
@@ -1297,13 +1297,13 @@ Feature: The sequencer: STEPS (ST-87)
     Then the tom's LEVEL and TUNE change and it plays at its new pitch
     And K3 turns QUANTIZE and K4 LENGTH
 
-  @D-266 @ST-86 @auto
+  @D-266 @ST-86 @approved:owner @auto
   Scenario: A drums sequence marks the keys that play a sample with a pink dot
     Given a slice put on F4 of MY KIT 2, and the kick and F4 recorded
     When SEQ is tapped on DRUMS PLAY
     Then the slice's row has a pink dot and the kick's has none
 
-  @D-266 @ST-86 @auto
+  @D-266 @ST-86 @approved:owner @auto
   Scenario: A melody's sequence shows one piano down the left that follows the notes played and OCT
     Given a melody with C5 and E5 in sequence 1
     When SEQ is tapped on MELODY PLAY
