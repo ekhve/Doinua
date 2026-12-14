@@ -496,7 +496,7 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-736 | While a chords, bass or melody track's sequence page shows, when a key is played outside the piano shown, the companion app shall scroll the piano to the key's note. | D-266, ST-86 | A | Approved (owner) | A melody's sequence shows one piano down the left that follows the notes played and OCT |
 | R-737 | While a chords, bass or melody track's sequence page shows, when OCT changes, the companion app shall move the piano by an octave. | D-266, ST-86 | A | Approved (owner) | A melody's sequence shows one piano down the left that follows the notes played and OCT |
 | R-738 | While a chords, bass or melody track's sequence page shows, the companion app shall give K1 SWING, K2 STRENGTH, K3 QUANTIZE and K4 LENGTH. | D-266, ST-86 | A | Approved (owner) | A melody's sequence shows one piano down the left that follows the notes played and OCT |
-| R-739 | When K1 turns on a drums key's LEVEL, the companion app shall change the level by 1 a click from 0 to 100, with 80 as loud as level 8 was. | D-267, ST-96 | A | Draft | PLAY sets the key's level and tuning, and the track's grid and feel |
+| R-739 | When K1 turns on a drums key's LEVEL, the companion app shall change the level by 1 a click from 0 to 100, with 80 as loud as level 8 was. | D-267, ST-96 | A | Approved (owner) | PLAY sets the key's level and tuning, and the track's grid and feel |
 
 **fmini-1's Minimoog engine (ST-70)** (D-086; drafts for the owner: the owner asked for the sounds on 2026-11-21, "So you can
 implement all sounds".)
