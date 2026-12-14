@@ -222,7 +222,7 @@ function playToggle() {
   startAudio(); ac.resume();
   st.playing = !st.playing;
   if (st.playing) {
-    pos16 = 0; next16 = ac.currentTime + .06; startT = next16; seqStart = 0;
+    pos16 = st.view === V_SEQ && !st.home ? st.stepPos : 0; next16 = ac.currentTime + .06; startT = next16; seqStart = 0;   // SEQUENCE: from its CURSOR (the owner, 2026-12-14)
     if (st.view === V_SONG && song.length) { songIdx = Math.min(st.songCur, song.length - 1); songRep = 0; st.cur = song[songIdx].s; }
     if (st.view === V_SONG && st.rec) { song.length = 0; st.recSong = true; song.push({ s: st.cur, r: 1 }); songIdx = 0; }
     timer = setInterval(sched, 20);
@@ -531,7 +531,7 @@ const HELP_STEPS = ["STEPS", "REC on, stopped: key writes", "  at the cursor, wh
 const HELP_MOTION = ["MOTION LANE", "K1 lane  K2 its knob", "REC + play + turn: record", "Turn again: replace", "EDIT tap: clear the lane", "BEND, GLIDE drawn the same", "SCL: close the lane", "", ""];
 const HELP = [
   ["SONG", "Lit key: add after the cursor", "Playing: it plays next", "Hold a key + empty key: copy", "EDIT + key twice: delete", "EDIT tap: remove the block", "K1 cursor  K2 repeats", "K3 move  K4 sequence", "SEQ: SEQUENCE · held: TRACK"],
-  ["SEQUENCE", "REC + play: record as played", "SAVE held: undo the take", "EDIT + REC: clear the track", "EDIT + key: erase as it passes", "SCL: mute the track", "K1 quantize  K2 swing", "K3 strength  K4 length", "SEQ: SONG · held: TRACK"]];
+  ["SEQUENCE", "REC + play: record as played", "SAVE held: undo the take", "EDIT + REC: clear the track", "EDIT + key: erase as it passes", "SCL: mute the track", "K1 quantize  K2 swing", "K3 strength  K4 cursor", "SEQ: SONG · held: TRACK"]];
 function drawHelp() {
   const h = st.home ? ["TRACK PAGE", "Keys play the track", "REC + PLAY: record into SEQ " + (st.cur + 1), "SAVE held: undo the take", "SEQ: its sequence (TRACK)", "SEQ held: SEQUENCE", "", "", ""]
     : st.view === V_SONG ? HELP[0] : st.view === V_SEQ ? HELP[1] : laneOpen() ? HELP_MOTION : st.view === V_STEPS ? HELP_STEPS : HELP_TRACK;
@@ -546,7 +546,7 @@ function draw() {
   if (st.home) { drawHome(); if (st.help) drawHelp(); return; }
   if (st.view === V_TRACK || st.view === V_STEPS) {        // TRACK, STEPS: the track's name in its colour, the page, the sequence
     T(TRK[st.trk].name, 6, 12, 11, TRK[st.trk].col, 700); T((st.view === V_TRACK ? "SEQ " + (st.cur + 1) + " · " + barTxt(s, ph) : "STEPS") + (laneOpen() ? " · MOTION" : ""), 66, 12, 10, C.mute, 500);
-    if (st.mute[st.trk]) T("MUTED", 160, 12, 8, C.rec, 700);
+    if (st.mute[st.trk]) T("MUTED", 234, 61, 8, C.rec, 700, "right");
   } else { T(VIEWS[st.view], 6, 12, 11, C.fg); T(st.view === V_SONG ? "" : "SEQ " + (st.cur + 1) + " · " + barTxt(s, ph), 82, 12, 10, C.mute, 500); }
   const octS = (st.view === V_TRACK || st.view === V_STEPS || st.view === V_SEQ) && !isDrums() ? " Oct" + ((st.oct || 0) > 0 ? "+" : "") + (st.oct || 0) : "";   // where the keys play notes (the owner, 2026-11-21)
   T((st.rec ? "● " : "") + (st.view === V_STEPS ? "S" + (st.cur + 1) + " " : "") + (st.view === V_TRACK && isDrums() ? "Dusty " : "") + bpm() + octS + (st.playing ? " ▶" : ""), 234, 12, 9, st.rec ? C.rec : C.mute, 600, "right");

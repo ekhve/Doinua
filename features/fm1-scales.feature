@@ -1275,6 +1275,15 @@ Feature: The sequencer: STEPS (ST-87)
     And C4 is played after the first beat
     Then C4 plays in the same position in the following loop
 
+  @D-269 @ST-86 @auto
+  Scenario: SEQUENCE shows the four tracks, SCL mutes the track and PLAY starts at the cursor
+    Given a one-bar melody with C5 300 ms in, on SEQUENCE, stopped
+    When K4 turns two clicks and PLAY is pressed
+    Then the loop starts at beat 3 and C5 sounds when the loop comes round
+    When SCL is pressed, K4 turns back and PLAY is pressed
+    Then MELODY shows MUTED and nothing is heard
+    And SEQ held shows the melody's sequence with MUTED on top
+
   @D-266 @ST-86 @approved:owner @auto
   Scenario: SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG
     Given a melody with two notes in sequence 1
