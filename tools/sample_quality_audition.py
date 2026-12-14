@@ -90,7 +90,8 @@ def rms(pcm):
 def level_match(versions):
     # Match RMS within each sound, keeping every peak below full scale.
     target = min(min(rms(pcm), 30000 * rms(pcm) / max(map(abs, pcm))) for pcm in versions)
-    return [[pcm16(x * target / rms(pcm)) for x in pcm] for pcm in versions]
+    gains = [target / rms(pcm) for pcm in versions]
+    return [[pcm16(x * gain) for x in pcm] for pcm, gain in zip(versions, gains)]
 
 
 def wave_bytes(pcm):
