@@ -50,7 +50,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Sequencer Lab</h1>
-  <p class="lead">Version 4 (2026-12-13, from your answers): the work goes from one track out to the song. <b>SEQ</b> steps <b>TRACK → STEPS → SEQUENCE → SONG</b>; HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: a piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), the DRUMS PLAY page for drums. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
+  <p class="lead">Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
   <button class="start" id="start">Start sound</button> <button class="start" id="newsong" style="background:#5d6573">New song (empty)</button>
   <div class="dev">
     <div class="top">
@@ -58,7 +58,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
       <div class="controls">
         <div class="row" id="knobs"></div>
         <div class="row">
-          <button class="btn" id="seq">SEQ</button>
+          <button class="btn" id="seq" title="Tap: the track's sequence, then STEPS; hold: SEQUENCE, then SONG">SEQ (tap · hold)</button>
           <button class="btn" id="scl" title="TRACK, STEPS: the MOTION lane; SEQUENCE: mute the track">SCL</button>
           <button class="btn" id="trkL">ALGORITHM ◀</button>
           <button class="btn" id="trkR">ALGORITHM ▶</button>
@@ -85,7 +85,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
     <div class="card"><h3>1 · TRACK: record</h3><ul>
       <li><b>CHORDS, BASS, MELODY:</b> a piano down the left, its C keys named (C3, C4), the notes across the whole sequence, the playhead moving. REC and PLAY: what you play goes in as played.</li>
       <li><b>DRUMS:</b> the DRUMS PLAY page as it is: a row for each sound the beat uses, named in its colour.</li>
-      <li>K1 QUANTIZE, K2 SWING, K3 STRENGTH, K4 LENGTH. SAVE held: undo the take. EDIT + REC: clear the track. ALGORITHM: another track; SELECT: another sequence.</li>
+      <li>CHORDS, BASS, MELODY: K1 SWING, K2 STRENGTH, K3 QUANTIZE, K4 LENGTH. DRUMS: K1 LEVEL and K2 TUNE of the key played last, K3 QUANTIZE, K4 LENGTH. SAVE held: undo the take. EDIT + REC: clear the track. ALGORITHM: another track; SELECT: another sequence.</li>
     </ul></div>
     <div class="card"><h3>2 · STEPS: fix by hand</h3><ul>
       <li>The same picture zoomed to a bar, big cells, a cursor, and one line of text: where the cursor is and what is there.</li>
@@ -93,7 +93,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
       <li>REC on, stopped: a key or a chord writes at the cursor and the cursor moves on. EDIT + key removes it. K1 GRID, K2 STEP, K3 LENGTH, K4 VELOCITY.</li>
     </ul></div>
     <div class="card"><h3>3 · SEQUENCE · 4 · SONG</h3><ul>
-      <li><b>SEQUENCE:</b> the four tracks together. ALGORITHM picks the track to fix (SEQ then goes to SONG; from SONG, SEQ comes back to that track's TRACK). SCL mutes it.</li>
+      <li><b>SEQUENCE</b> (SEQ held): the four tracks together. ALGORITHM picks the track to fix; SEQ tapped goes to SONG and back; SEQ held goes to that track's TRACK. SCL mutes it.</li>
       <li><b>SONG:</b> as before: lit keys are sequences; stopped a tap adds one after the cursor, playing it plays next; hold + an empty key copies; EDIT + key twice deletes.</li>
     </ul></div>
     <div class="card"><h3>MOTION lane (later)</h3><ul>
@@ -165,7 +165,7 @@ const st = {
   view: V_TRACK, tl: 0, mute: [false, false, false, false], focus: [64, 40, 72, 0], rollHeld: 0, trk: 0, cur: 0, songCur: 0, playing: false, rec: false, edit: false, fxHeld: false, fxLatch: false,
   q: [0, 4, 0, 4], str: [1, 1, 1, 1], swing: [0, 0, 0, 0], vibK: 0, stepPos: 0, gi: 3, target: 0, fxOn: new Set(), mlane: 0,
   live: [0, 1, 2, 3].map(() => Object.fromEntries(PARAMS.map(p => [p.k, p.d]))),   // each track's knob values now
-  delAsk: -1, delT: 0, editUsed: false,
+  delAsk: -1, delT: 0, editUsed: false, lvl: KIT.map(() => 8), tune: KIT.map(() => 0), lastDrum: 0,
   held: new Map(), lastTake: null, cleared: null, queued: -1, recSong: false, flash: "", flashT: 0, knobT: 0, knobI: -1
 };
 // ---------------------------------------------------------------- sound: a chain per track (filter, crush, sends)
@@ -363,7 +363,8 @@ function press(i, vel) {
     st.held.set(i, { seqKey: sq }); return;
   }
   const n = noteOfKey(i); if (n < 0 && TRK[st.trk].kind === "drums") return;
-  st.focus[st.trk] = n;                                  // STEPS shows the rows around the key played last
+  st.focus[st.trk] = n;                                  // the piano follows the key played last
+  if (isDrums()) st.lastDrum = n;
   if (st.edit) {                                         // EDIT + key: erase (the piano roll: at the cursor; else as the playhead passes)
     st.editUsed = true;
     if (onSteps()) { const s = curSeq(), before = s.tracks[st.trk].length; s.tracks[st.trk] = s.tracks[st.trk].filter(x => !(x.n === n && inCell(x))); flash(s.tracks[st.trk].length < before ? "removed" : "nothing there"); }
@@ -396,8 +397,11 @@ function release(i) {
 const $ = id => document.getElementById(id);
 $("start").onclick = () => { startAudio(); ac.resume(); $("start").textContent = "Sound on"; };
 $("newsong").onclick = () => { if (st.playing) playToggle(); for (let i = 0; i < 16; i++) seqs[i] = null; seqs[0] = newSeq(2); song.length = 0; song.push({ s: 0, r: 1 }); st.cur = 0; st.songCur = 0; flash("new song: sequence 1"); };
-$("seq").onclick = () => { if (st.home) { st.home = false; st.view = V_TRACK; } else st.view = (st.view + 1) % 4; };   // TRACK, STEPS, SEQUENCE, SONG
-$("home").onclick = () => { if (!st.home) { st.view = V_TRACK; st.home = true; } };   // the track's page: its keys record as played
+// SEQ tapped: a track's page -> its sequence (TRACK) -> STEPS -> TRACK; SEQUENCE <-> SONG. SEQ held: SEQUENCE, or from
+// SEQUENCE and SONG back to the track picked (the owner, 2026-12-13)
+function seqTap() { if (st.home) { st.home = false; st.view = V_TRACK; } else st.view = st.view === V_TRACK ? V_STEPS : st.view === V_STEPS ? V_TRACK : st.view === V_SEQ ? V_SONG : V_SEQ; }
+function seqHold() { const layer2 = !st.home && (st.view === V_SEQ || st.view === V_SONG); st.home = false; st.view = layer2 ? V_TRACK : V_SEQ; }
+$("home").onclick = () => { if (!st.home) { st.view = V_TRACK; st.home = true; } };   // the track's page: its keys record as played (SEQ tapped comes back to TRACK)
 $("scl").onclick = () => {
   if (st.home) return;
   if (st.view === V_TRACK || st.view === V_STEPS) st.tl = st.tl ? 0 : 1;
@@ -413,14 +417,15 @@ function select(d) {
   const k = list.indexOf(st.cur); st.cur = list[((k < 0 ? 0 : k) + d + list.length) % list.length]; curSeq(); flash("sequence " + (st.cur + 1) + (used(st.cur) ? "" : ": new"));
 }
 $("play").onclick = playToggle;
-$("octD").onclick = () => { st.oct = Math.max(-2, (st.oct || 0) - 1); };
-$("octU").onclick = () => { st.oct = Math.min(2, (st.oct || 0) + 1); };
+$("octD").onclick = () => { if ((st.oct || 0) > -2) { st.oct = (st.oct || 0) - 1; st.focus[st.trk] -= 12; } };   // the piano moves with OCT
+$("octU").onclick = () => { if ((st.oct || 0) < 2) { st.oct = (st.oct || 0) + 1; st.focus[st.trk] += 12; } };
 $("rec").onclick = () => {
   if (st.edit) { clearTrack(); return; }                  // EDIT + REC: clear this track, no question (SAVE held brings it back)
   st.rec = !st.rec; if (st.rec) { startAudio(); if (st.view !== V_SONG) startTake(); } else { stopRec(); st.recSong = false; }
 };
 const hold = (el, down, up) => { el.addEventListener("pointerdown", e => { e.preventDefault(); down(); }); el.addEventListener("pointerup", up); el.addEventListener("pointerleave", up); };
-let editT = 0;
+let editT = 0, seqT = null;
+hold($("seq"), () => { seqT = setTimeout(() => { seqT = null; seqHold(); }, 500); }, () => { if (seqT) { clearTimeout(seqT); seqT = null; seqTap(); } });
 hold($("glo"), () => { st.help = true; }, () => { st.help = false; });
 hold($("edit"), () => { st.edit = true; st.editUsed = false; editT = performance.now(); }, () => {
   if (!st.edit) return; st.edit = false;
@@ -444,6 +449,16 @@ function knobDefs() {
     { n: "MOVE", v: () => "◀ ▶", turn: d => { const j = st.songCur + d; if (j < 0 || j >= song.length) return; [song[j], song[st.songCur]] = [song[st.songCur], song[j]]; st.songCur = j; } },
     { n: "SEQUENCE", v: () => song[st.songCur] ? String(song[st.songCur].s + 1) : "-", turn: d => { const b = song[st.songCur]; if (!b) return;
       const u = [...Array(16).keys()].filter(used); if (!u.length) return; const k = u.indexOf(b.s); b.s = u[((k < 0 ? 0 : k) + d + u.length) % u.length]; } }];
+  if (st.view === V_TRACK && !laneOpen() && !st.home) {   // the track's sequence: drums the key played last, the others the feel
+    const qd = { n: "QUANTIZE", v: () => QUANTS[st.q[st.trk]][0], turn: d => { st.q[st.trk] = Math.max(0, Math.min(QUANTS.length - 1, st.q[st.trk] + d)); } };
+    const ld = { n: "LENGTH", v: () => s.bars + " bar" + (s.bars > 1 ? "s" : ""), turn: d => { s.bars = Math.max(1, Math.min(8, s.bars + d)); } };
+    if (isDrums()) return [
+      { n: "LEVEL", v: () => String(st.lvl[st.lastDrum]), turn: d => { st.lvl[st.lastDrum] = Math.max(0, Math.min(10, st.lvl[st.lastDrum] + d)); } },
+      { n: "TUNE", v: () => { const t = st.tune[st.lastDrum]; return t ? (t > 0 ? "+" : "") + t + " st" : "0"; }, turn: d => { st.tune[st.lastDrum] = Math.max(-24, Math.min(24, st.tune[st.lastDrum] + d)); } }, qd, ld];
+    return [
+      { n: "SWING", v: () => st.swing[st.trk] ? Math.round(50 + st.swing[st.trk] * 25) + "%" : "off", turn: d => { st.swing[st.trk] = Math.max(0, Math.min(1, st.swing[st.trk] + d * .08)); } },
+      { n: "STRENGTH", v: () => Math.round(st.str[st.trk] * 100) + "%", turn: d => { st.str[st.trk] = Math.max(0, Math.min(1, st.str[st.trk] + d * .1)); } }, qd, ld];
+  }
   if (st.view === V_SEQ || st.home || (st.view === V_TRACK && !laneOpen())) return [
     { n: "QUANTIZE", v: () => QUANTS[st.q[st.trk]][0], turn: d => { st.q[st.trk] = Math.max(0, Math.min(QUANTS.length - 1, st.q[st.trk] + d)); } },
     { n: "SWING", v: () => st.swing[st.trk] ? Math.round(50 + st.swing[st.trk] * 25) + "%" : "off", turn: d => { st.swing[st.trk] = Math.max(0, Math.min(1, st.swing[st.trk] + d * .08)); } },
@@ -503,17 +518,17 @@ function drawHome() {
   ["HELP", "SCALE", "OUTSIDE", "PLUS"].forEach((n, i) => { const x = 4 + i * 58; g.fillStyle = C.card; rr(x, 26, 54, 28, 5); g.fill(); T(n, x + 27, 34, 7, C.mute, 500, "center"); T(["Key", "M penta", "play", "off"][i], x + 27, 46, 9.5, C.acc, 600, "center"); });
   T("(the " + tr.name + " page, as it is today)", 120, 120, 9, C.mute, 500, "center");
   T("REC here records into sequence " + (st.cur + 1), 120, 154, 9, C.mute, 500, "center");
-  T("SEQ: the sequencer, on TRACK", 120, 170, 9, C.mute, 500, "center");
+  T("SEQ: its sequence · held: SEQUENCE", 120, 170, 9, C.mute, 500, "center");
 }
 // GLO held: what every control does on this page
-const HELP_TRACK = ["TRACK", "REC + PLAY: record as played", "SAVE held: undo the take", "EDIT + REC: clear the track", "K1 quantize  K2 swing", "K3 strength  K4 length", "SCL: the MOTION lane", "ALGO track  SELECT sequence", "SEQ: STEPS · HOME: play"];
-const HELP_STEPS = ["STEPS", "REC on, stopped: key writes", "  at the cursor, which moves on", "EDIT + key: remove at cursor", "K1 grid  K2 step", "K3 length  K4 velocity", "SCL: the MOTION lane", "ALGO track  SELECT sequence", "SEQ: SEQUENCE · HOME: play"];
+const HELP_TRACK = ["TRACK", "REC + PLAY: record as played", "SAVE held: undo the take", "EDIT + REC: clear the track", "K1 swing  K2 strength (drums:", "  level, tune)  K3 quant  K4 len", "SCL: the MOTION lane", "ALGO track  SELECT sequence", "SEQ: STEPS · held: SEQUENCE"];
+const HELP_STEPS = ["STEPS", "REC on, stopped: key writes", "  at the cursor, which moves on", "EDIT + key: remove at cursor", "K1 grid  K2 step", "K3 length  K4 velocity", "SCL: the MOTION lane", "ALGO track  SELECT sequence", "SEQ: TRACK · held: SEQUENCE"];
 const HELP_MOTION = ["MOTION LANE", "K1 lane  K2 its knob", "REC + play + turn: record", "Turn again: replace", "EDIT tap: clear the lane", "BEND, GLIDE drawn the same", "SCL: close the lane", "", ""];
 const HELP = [
-  ["SONG", "Lit key: add after the cursor", "Playing: it plays next", "Hold a key + empty key: copy", "EDIT + key twice: delete", "EDIT tap: remove the block", "K1 cursor  K2 repeats", "K3 move  K4 sequence", "SEQ next page · HOME track"],
-  ["SEQUENCE", "REC + play: record as played", "SAVE held: undo the take", "EDIT + REC: clear the track", "EDIT + key: erase as it passes", "SCL: mute the track", "K1 quantize  K2 swing", "K3 strength  K4 length", "SEQ next page · HOME track"]];
+  ["SONG", "Lit key: add after the cursor", "Playing: it plays next", "Hold a key + empty key: copy", "EDIT + key twice: delete", "EDIT tap: remove the block", "K1 cursor  K2 repeats", "K3 move  K4 sequence", "SEQ: SEQUENCE · held: TRACK"],
+  ["SEQUENCE", "REC + play: record as played", "SAVE held: undo the take", "EDIT + REC: clear the track", "EDIT + key: erase as it passes", "SCL: mute the track", "K1 quantize  K2 swing", "K3 strength  K4 length", "SEQ: SONG · held: TRACK"]];
 function drawHelp() {
-  const h = st.home ? ["TRACK PAGE", "Keys play the track", "REC + PLAY: record into SEQ " + (st.cur + 1), "SAVE held: undo the take", "SEQ: the sequencer (TRACK)", "", "", "", ""]
+  const h = st.home ? ["TRACK PAGE", "Keys play the track", "REC + PLAY: record into SEQ " + (st.cur + 1), "SAVE held: undo the take", "SEQ: its sequence (TRACK)", "SEQ held: SEQUENCE", "", "", ""]
     : st.view === V_SONG ? HELP[0] : st.view === V_SEQ ? HELP[1] : laneOpen() ? HELP_MOTION : st.view === V_STEPS ? HELP_STEPS : HELP_TRACK;
   g.fillStyle = "rgba(10,13,19,.97)"; rr(4, 22, 232, 214, 8); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke();
   T("GLO · " + h[0], 12, 34, 10, C.acc, 700);
@@ -524,10 +539,10 @@ function draw() {
   g.fillStyle = C.bg; g.fillRect(0, 0, 240, 240); g.fillStyle = TRK[st.trk].col; g.fillRect(0, 0, 240, 2);
   if (st.home) { drawHome(); if (st.help) drawHelp(); return; }
   if (st.view === V_TRACK || st.view === V_STEPS) {        // TRACK, STEPS: the track's name in its colour, the page, the sequence
-    T(TRK[st.trk].name, 6, 12, 11, TRK[st.trk].col, 700); T(VIEWS[st.view] + (laneOpen() ? " · MOTION" : ""), 66, 12, 10, C.mute, 500);
+    T(TRK[st.trk].name, 6, 12, 11, TRK[st.trk].col, 700); T((st.view === V_TRACK ? "SEQ " + (st.cur + 1) : "STEPS") + (laneOpen() ? " · MOTION" : ""), 66, 12, 10, C.mute, 500);
   } else { T(VIEWS[st.view], 6, 12, 11, C.fg); T(st.view === V_SONG ? "" : "SEQ " + (st.cur + 1) + "  " + TRK[st.trk].name, 82, 12, 10, C.mute, 500); }
   const octS = (st.view === V_TRACK || st.view === V_STEPS || st.view === V_SEQ) && !isDrums() ? " Oct" + ((st.oct || 0) > 0 ? "+" : "") + (st.oct || 0) : "";   // where the keys play notes (the owner, 2026-11-21)
-  T((st.rec ? "● " : "") + (st.view === V_TRACK || st.view === V_STEPS ? "S" + (st.cur + 1) + " " : "") + bpm() + octS + (st.playing ? " ▶" : ""), 234, 12, 9, st.rec ? C.rec : C.mute, 600, "right");
+  T((st.rec ? "● " : "") + (st.view === V_STEPS ? "S" + (st.cur + 1) + " " : "") + (st.view === V_TRACK && isDrums() ? "Dusty " : "") + bpm() + octS + (st.playing ? " ▶" : ""), 234, 12, 9, st.rec ? C.rec : C.mute, 600, "right");
   const kd = knobDefs(), recent = performance.now() - st.knobT < 900;
   kd.forEach((k, i) => { const x = 4 + i * 58; g.fillStyle = recent && st.knobI === i ? C.accd : C.card; rr(x, 22, 54, 28, 5); g.fill(); T(k.n, x + 27, 30, 7, C.mute, 500, "center"); T(String(k.v()), x + 27, 42, 9.5, k.n === "—" ? C.mute : C.acc, 600, "center"); });
   const Y = 56;
@@ -603,13 +618,13 @@ function draw() {
     el.classList.toggle("held", st.held.has(i)); el.querySelector(".lab").textContent = lab;
   });
   $("play").classList.toggle("on", st.playing); $("rec").classList.toggle("on", st.rec); $("edit").classList.toggle("on", st.edit);
-  $("fx").classList.toggle("on", fxOpen); $("seq").textContent = st.home ? "SEQ" : "SEQ · " + VIEWS[st.view]; $("seq").classList.toggle("on", !st.home);
+  $("fx").classList.toggle("on", fxOpen); $("seq").textContent = st.home ? "SEQ (tap · hold)" : "SEQ · " + VIEWS[st.view]; $("seq").classList.toggle("on", !st.home);
   $("scl").textContent = (st.view === V_TRACK || st.view === V_STEPS) && !st.home ? (laneOpen() ? "SCL · close MOTION" : "SCL · MOTION") : st.view === V_SEQ && !st.home ? "SCL · mute" : "SCL";
   $("hint").textContent = st.home ? "HOME: the track's own page. SEQ opens the sequencer on TRACK." : st.view === V_SONG ? "SONG: lit keys are sequences. Stopped: tap to add. Playing: tap to play next. Hold one + tap an empty key: copy. EDIT + key twice: delete."
     : st.view === V_SEQ ? "SEQUENCE: the four tracks. ALGORITHM picks the track to fix; SCL mutes it."
     : laneOpen() ? "MOTION lane: K1 picks a lane, K2 is its knob: with REC on while playing, turns are recorded. EDIT tapped clears the lane."
     : st.view === V_STEPS ? "STEPS: stopped with REC on, keys write at the cursor and it moves on. K1 GRID, K2 STEP, K3 LENGTH, K4 VELOCITY. EDIT + key removes."
-    : "TRACK: REC and PLAY to record this track. ALGORITHM: another track. SEQ: STEPS to fix it by hand.";
+    : "TRACK: REC and PLAY to record this track. ALGORITHM: another track. SEQ tapped: STEPS to fix it by hand; held: SEQUENCE.";
 }
 // TRACK and STEPS: one picture, the keyboard down the left (a piano; for drums the kit's names), time across.
 // TRACK shows the whole sequence (drums: the DRUMS PLAY page, a row for each sound used); STEPS a bar of the grid around the cursor.
@@ -618,6 +633,7 @@ function drawTrack(s, L, ph, Y) {
   const top = Y + 14, H = lane ? 64 : steps ? 132 : 146, PW = drums ? 44 : 24, X0 = 4 + PW, XW = 236 - X0;
   let ws = 0, we = L, gr = gridRes();
   if (steps) { ws = Math.floor(st.stepPos / (16 * gr)) * 16 * gr; we = ws + 16 * gr; }
+  else if (drums) { ws = Math.max(0, Math.floor(ph / 16)) * 16; we = ws + 16; }   // drums: the bar playing, as DRUMS PLAY
   const X = t16 => X0 + XW * (t16 - ws) / (we - ws);
   // the rows: pitched, a semitone each, low at the bottom; drums, a key each, top down (TRACK: the sounds used)
   let rows;
@@ -627,7 +643,10 @@ function drawTrack(s, L, ph, Y) {
   } else {
     let lo, hi;
     if (steps) { lo = st.focus[t] - 5; hi = lo + 12; }
-    else { lo = Math.min(...ns.map(n => n.n), st.focus[t]) - 2; hi = Math.max(...ns.map(n => n.n), st.focus[t]) + 3; if (hi - lo < 18) { const c = (lo + hi) / 2; lo = Math.round(c - 9); hi = lo + 18; } }
+    else {                                                 // 18 rows; they scroll to the note played when it is outside them, and move with OCT
+      const v = st.view0 || (st.view0 = {}); let l0 = v[t] === undefined ? st.focus[t] - 9 : v[t];
+      if (st.focus[t] < l0 + 1) l0 = st.focus[t] - 4; if (st.focus[t] > l0 + 16) l0 = st.focus[t] - 13;
+      v[t] = l0; lo = l0; hi = l0 + 18; }
     rows = []; for (let p = hi - 1; p >= lo; p--) rows.push(p);
   }
   const RH = rows.length ? Math.min(drums && !steps ? 16 : 40, H / rows.length) : H, rowY = r => top + rows.indexOf(r) * RH;
@@ -675,7 +694,8 @@ function drawTrack(s, L, ph, Y) {
     const at = ns.filter(inCell).map(x => drums ? KIT[x.n].n : name(x.n)).join("  ");
     T(stepName() + "   " + (at || "—"), 6, below + 12, 11, "#fff", 700);
     if (!st.rec) T("REC to write", 234, below + 12, 9, C.rec, 600, "right");
-  } else if (!drums || rows.length) T((st.rec ? "● " : "") + (st.rec ? "recording as played" : "REC + PLAY to record") + " · " + (L / 16) + " bars", 6, below + 10, 8.5, st.rec ? C.rec : C.mute, 500);
+  } else if (drums) { const k = KIT[st.lastDrum]; T(name(53 + st.lastDrum) + "  " + k.n.toUpperCase(), 6, below + 10, 8.5, C.mute, 600); }   // the key played last, as DRUMS PLAY
+  else T((st.rec ? "● " : "") + (st.rec ? "recording as played" : "REC + PLAY to record"), 6, below + 10, 8.5, st.rec ? C.rec : C.mute, 500);
 }
 const stepName = () => { const q = st.stepPos % 16, beat = Math.floor(q / 4 + 1e-6), per = Math.round(4 / gridRes()), k = Math.round((q - beat * 4) / gridRes()); return "beat " + (beat + 1) + (per > 1 ? " · " + (k + 1) + "/" + per : ""); };
 const name = n => ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][n % 12] + Math.floor(n / 12 - 1);

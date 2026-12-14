@@ -34,7 +34,7 @@ figcaption b { display: block; font-size: .95rem; margin-bottom: 2px; }
   <h1>Drums in the sequencer</h1>
   <p class="lead">A mock-up to look at before anything changes (2026-12-13). Version 2, from your answers: no piano along the bottom, so the sequence has the room. DRUMS keeps the DRUMS PLAY rows, each named in its kind's colour, with a pink dot on your samples (MY KIT). CHORDS, BASS and MELODY have one piano, down the left; it follows the note you play, and OCT moves it too. The screens are 240 × 240, as on the FM-1.</p>
   <div class="grid">
-    <figure><canvas id="c1" width="480" height="480"></canvas><figcaption><b>1 · DRUMS · SEQ 1 (tap SEQ on DRUMS PLAY)</b>The DRUMS PLAY screen as it is (LEVEL, REVERB, GRID, FEEL; a row for each sound used; the key played last named at the bottom), with the sequence's name on top. New: a pink dot on your samples.</figcaption></figure>
+    <figure><canvas id="c1" width="480" height="480"></canvas><figcaption><b>1 · DRUMS · SEQ 1 (tap SEQ on DRUMS PLAY)</b>The DRUMS PLAY screen as it is (K1 LEVEL and K2 TUNE of the key played last, K3 QUANTIZE, K4 LENGTH; a row for each sound used; the key played last named at the bottom), with the sequence's name on top. New: a pink dot on your samples.</figcaption></figure>
     <figure><canvas id="c2" width="480" height="480"></canvas><figcaption><b>2 · Recording</b>REC and PLAY: the row of the key you hold lights, the hits go in as played. A new sound gets its row when you first play it.</figcaption></figure>
     <figure><canvas id="c3" width="480" height="480"></canvas><figcaption><b>3 · STEPS (tap SEQ again)</b>One bar, big cells and a cursor. The FM-1's keys that hit at the cursor are fully lit. A key with REC on sets or clears its hit at the cursor. One line: where, and what is there.</figcaption></figure>
     <figure><canvas id="c4" width="480" height="480"></canvas><figcaption><b>4 · STEPS on MELODY: one piano, down the left</b>Every white key named. The view follows the note you play (a note far above scrolls it up) and OCT moves it an octave. The FM-1's keys light only the notes they can play at this OCT; a note above or below the view shows as an arrow at the edge ("C6 ▲"), so a dark key never means "empty" by mistake.</figcaption></figure>
@@ -116,14 +116,14 @@ const used = [0, 2, 6, 15, 21, 22];
 // 1 · the track's sequence
 (() => { const g = ctx("c1");
   top(g, "DRUMS", "SEQ 1", "Dusty 90", C.drum);
-  knobs(g, [["LEVEL", "8"], ["REVERB", "0"], ["GRID", "1/16"], ["FEEL", "Straight"]]);
+  knobs(g, [["LEVEL", "8"], ["TUNE", "0"], ["QUANTIZE", "1/16"], ["LENGTH", "2 bars"]]);
   rows(g, 58, 158, used, beat, 32, { ph: 11.3, pills: true });
   T(g, "F3 KICK1", 6, 228, 9, C.fg, 600);
 })();
 // 2 · recording
 (() => { const g = ctx("c2");
   top(g, "DRUMS", "SEQ 1", "● Dusty 90 ▶", C.drum, true);
-  knobs(g, [["LEVEL", "8"], ["REVERB", "0"], ["GRID", "1/16"], ["FEEL", "Straight"]]);
+  knobs(g, [["LEVEL", "8"], ["TUNE", "0"], ["QUANTIZE", "1/16"], ["LENGTH", "2 bars"]]);
   const h2 = beat.concat([[5, 12, .8], [5, 28, .8]]), u2 = [0, 2, 5, 6, 15, 21, 22];
   rows(g, 58, 158, u2, h2.filter(h => !(h[0] === 5 && h[1] > 20)), 32, { ph: 21.6, hot: [5], pills: true });
   T(g, "A3 CLAP1", 6, 228, 9, C.rec, 600);
