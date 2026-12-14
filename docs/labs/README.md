@@ -22,6 +22,7 @@ owner approved in D-072). Older drafts were not kept.
 | `mixer-lab.html` | MIX on GLO: TRACK, VOLUMES, CUSTOM (EDIT + knob assigns), dB with meter, pan, mute/solo (hold), keys mixer or play (SELECT), PLAY and REC, three songs | v5, issue #53: three stories (basic mixer, PAN, the sound's parameters) |
 | `sound-edit-lab.html` | sound editing and FX pages (v3: OSC FILTER ENV LFO MOD; FX PERFORM DELAY REVERB DIRT) | **next** (D-072 navigation) |
 | `sampler-lab.html` | the sampler | v11: the DRUMS track as a mini MPC: sampler, kit and pad FX, ENV (16 levels, notes, chords pads), HOLD key; D-121, issue #22 |
+| `grain-lab.html` | Studio GRAIN and MOTION controls, demo sounds and a local sample audition | proposal for #142 |
 | `beat-guide-lab.html`, `guide-lab.html`, `guide-screens.html` | guided lessons | D-07x guided mode, lesson 1 built |
 | `controls-map.html` | every screen, button and way out | audit |
 | `unicorn-lab.html`, `train-*.html`, `damatxo-lab.html`, `aldapa-lab.html` | the games | built (the owner found the unicorn and train sounds too strident) |

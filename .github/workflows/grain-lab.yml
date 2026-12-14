@@ -1,0 +1,68 @@
+name: GRAIN lab audition
+on:
+  push:
+    branches: [codex-142-grain-lab]
+    paths:
+      - docs/labs/grain-lab.html
+      - .github/workflows/grain-lab.yml
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the granular render and export audition WAVs
+        run: |
+          mkdir -p work/grain-lab
+          cp docs/labs/grain-lab.html work/grain-lab/
+          node <<'JS'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('docs/labs/grain-lab.html','utf8');
+          const script = html.split('<script>')[1].split('</script>')[0];
+          new Function(script);
+          const dsp = script.split('// DSP begin')[1].split('// DSP end')[0];
+          const render = new Function('fs', dsp + `
+          const prefs = {position:44, size:85, density:22, spread:52, scan:4, jitter:6, pitch:0, freeze:false};
+          const same = (a,b) => a.every((v,i)=>v===b[i]);
+          const fail = message => { throw Error(message); };
+          const keys = demoSample('keys'), voice = demoSample('voice');
+          let take = renderGrains(keys,prefs,0), repeated = renderGrains(keys,prefs,0);
+          if (!same(take.left,repeated.left)) fail('render must be repeatable');
+          if (take.peak < .01 || take.peak >= 1 || take.overlap > GRAIN_LIMIT) fail('audition level or grain cap');
+          if (same(take.left, take.right)) fail('stereo spread');
+          let mono = renderGrains(keys,{...prefs,spread:0},0);
+          if (!same(mono.left,mono.right)) fail('centered audio');
+          if (same(take.left,renderGrains(voice,prefs,0).left)) fail('source selection');
+          if (same(take.left,renderGrains(keys,prefs,12).left)) fail('note transposition');
+          const frozen = renderGrains(voice,{...prefs,freeze:true},0);
+          if (!same(frozen.left,renderGrains(voice,{...prefs,freeze:true,scan:-35},0).left)) fail('freeze disables scan');
+          if (same(frozen.left,renderGrains(voice,prefs,0).left)) fail('scan is audible');
+          for (const length of [0,2,4,103,RATE]) {
+            const pcm = voice.subarray(0,length);
+            for (const pos of [0,100]) {
+              const t = renderGrains(pcm,{...prefs,position:pos,size:180,density:50,pitch:12},12);
+              if (!t.left.every(Number.isFinite) || !t.right.every(Number.isFinite) || t.overlap>4) fail('sample bounds');
+              if (t.left[0] !== 0 || t.left.at(-1) !== 0) fail('quiet edges');
+            }
+          }
+          const wav = new DataView(encodeWave(take.left,take.right));
+          if (wav.getUint16(22,true)!==2 || wav.getUint32(24,true)!==RATE || wav.byteLength!==44+4*take.left.length) fail('WAV');
+          for (const [name, source, settings, note] of [
+            ['voice-dry', voice, null, 0],
+            ['voice-freeze-c4', voice, {...prefs, position:63, freeze:true}, 0],
+            ['keys-dry', keys, null, 0],
+            ['keys-scan-g4', keys, {...prefs, position:20, scan:24, density:30}, 7],
+          ]) {
+            const audio = settings ? renderGrains(source, settings, note) : {left:source, right:source};
+            fs.writeFileSync('work/grain-lab/' + name + '.wav', Buffer.from(encodeWave(audio.left, audio.right)));
+          }
+          `);
+          render(fs);
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grain-lab-auditions
+          path: work/grain-lab/

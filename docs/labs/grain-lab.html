@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua GRAIN lab</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#131722;color:#edf0f7}
+body{max-width:740px;margin:36px auto;padding:0 20px}
+h1{font-size:2rem;margin-bottom:.3rem}
+fieldset{border:1px solid #49546a;border-radius:10px;padding:14px;margin:18px 0}
+legend,output{color:#ffc984} label{display:block;margin:10px 0}
+input[type=range]{width:100%;margin:6px 0}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px}
+button,select{font:inherit;padding:8px 12px;margin:3px;border:1px solid #586780;border-radius:7px;background:#232c3c;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffc984}
+a{color:#ffc984} [hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>GRAIN</h1>
+<p>Play a recorded sound as a cloud of short grains. Choose a demo or open a sample, then try the same note with different settings.</p>
+<fieldset>
+<legend>Source</legend>
+<label>Demo <select id="demo"><option value="keys">Soft keys</option><option value="voice">Synthetic vowel</option></select></label>
+<label>Open an audio file <input id="file" type="file" accept="audio/*,.wav"></label>
+<p id="source-name">Soft keys · C4 · 1 s</p>
+<button id="dry">Hear source</button>
+</fieldset>
+<fieldset class="controls">
+<legend>GRAIN</legend>
+<label>K1 Position <output for="position"></output><input id="position" type="range" min="0" max="100" value="44" data-unit="%"></label>
+<label>K2 Size <output for="size"></output><input id="size" type="range" min="15" max="180" value="85" data-unit=" ms"></label>
+<label>K3 Density <output for="density"></output><input id="density" type="range" min="2" max="50" value="22" data-unit="/s"></label>
+<label>K4 Spread <output for="spread"></output><input id="spread" type="range" min="0" max="100" value="52" data-unit="%"></label>
+</fieldset>
+<fieldset class="controls">
+<legend>MOTION</legend>
+<label>K1 Scan <output for="scan"></output><input id="scan" type="range" min="-35" max="35" value="4" data-unit="%/s"></label>
+<label>K2 Jitter <output for="jitter"></output><input id="jitter" type="range" min="0" max="35" value="6" data-unit="%"></label>
+<label>K3 Pitch random <output for="pitch"></output><input id="pitch" type="range" min="0" max="12" value="0" data-unit=" st"></label>
+<label><input id="freeze" type="checkbox"> K4 Freeze scan</label>
+</fieldset>
+<button data-note="-12">C3</button><button data-note="0">C4</button><button data-note="7">G4</button><button data-note="12">C5</button>
+<button id="stop">Stop</button>
+<p id="status" role="status">C4 plays at the sample's original pitch.</p>
+<a id="download" download="doinua-grain.wav" hidden>Download the last audition as WAV</a>
+<p>This audition renders one held note at a time. Density is limited to four overlapping grains per note.</p>
+<script>
+// DSP begin
+const RATE = 22050;
+const GRAIN_LIMIT = 4;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+function demoSample(kind) {
+  const pcm = new Float32Array(RATE);
+  const w = 2 * Math.PI * 261.626 / RATE;
+  for (let i = 0; i < pcm.length; i++) {
+    const t = i / RATE;
+    const edge = Math.min(1, t / .02, (1 - t) / .04);
+    let wave = 0;
+    for (let h = 1; h <= 12; h++) {
+      let gain;
+      if (kind === 'voice') {
+        const f = 261.626 * h;
+        gain = (.03 + Math.exp(-(((f - 720) / 230) ** 2) / 2)
+                    + .55 * Math.exp(-(((f - 1120) / 240) ** 2) / 2)) / h;
+      } else {
+        gain = Math.exp(-t * (2 + h)) / (h * h);
+      }
+      const phase = i * w * h + (kind === 'voice' ? .32 * h * Math.sin(2 * Math.PI * 4.8 * t) : .014 * h * h);
+      wave += gain * Math.sin(phase);
+    }
+    pcm[i] = .57 * edge * wave;
+  }
+  return pcm;
+}
+
+function renderGrains(source, knobs, semitones, seconds = 3.2) {
+  const frames = Math.round(RATE * seconds);
+  const left = new Float32Array(frames), right = new Float32Array(frames);
+  if (!source || source.length < 4) return { left, right, peak: 0, overlap: 0 };
+  const rng = (() => {
+    let seed = 198;
+    return () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  })();
+  const length = Math.round(knobs.size * RATE / 1000);
+  const hop = Math.max(Math.ceil(length / GRAIN_LIMIT), Math.round(RATE / knobs.density));
+  const tail = Math.round(RATE * .38);
+  let overlap = 0, peak = 0;
+  for (let start = 0; start < frames - tail; start += hop) {
+    const drift = knobs.freeze ? 0 : knobs.scan * start / RATE;
+    const pos = clamp(knobs.position + drift + knobs.jitter * (2 * rng() - 1), 0, 100) / 100;
+    const ratio = 2 ** ((semitones + knobs.pitch * (2 * rng() - 1)) / 12);
+    const count = Math.min(length, 1 + Math.floor((source.length - 2) / ratio));
+    if (count < 4) continue;
+    overlap = Math.max(overlap, Math.ceil(count / hop));
+    const first = pos * Math.max(0, source.length - 2 - (count - 1) * ratio);
+    const pan = .5 + knobs.spread * (rng() - .5) / 100;
+    const gain = 1.3 / Math.sqrt(Math.max(1, count / hop));
+    for (let j = 0; j < count && start + j < frames; j++) {
+      const ph = first + j * ratio, ix = Math.floor(ph);
+      const envelope = .5 - .5 * Math.cos(2 * Math.PI * j / (count - 1));
+      const y = gain * envelope * (source[ix] + (source[ix + 1] - source[ix]) * (ph - ix));
+      left[start + j] += y * Math.sqrt(1 - pan);
+      right[start + j] += y * Math.sqrt(pan);
+    }
+  }
+  for (let i = 0; i < frames; i++) {
+    const edge = Math.min(1, i / (.05 * RATE), (frames - 1 - i) / tail);
+    left[i] = Math.tanh(left[i] * edge);
+    right[i] = Math.tanh(right[i] * edge);
+    peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+  }
+  return { left, right, overlap, peak };
+}
+
+function encodeWave(left, right) {
+  const out = new DataView(new ArrayBuffer(44 + left.length * 4));
+  const tag = (offset, t) => [...t].forEach((ch, i) => out.setUint8(offset + i, ch.charCodeAt(0)));
+  const u32 = (offset, x) => out.setUint32(offset, x, true);
+  const u16 = (offset, x) => out.setUint16(offset, x, true);
+  tag(0, 'RIFF'); u32(4, out.byteLength - 8); tag(8, 'WAVE'); tag(12, 'fmt ');
+  u32(16, 16); u16(20, 1); u16(22, 2); u32(24, RATE); u32(28, RATE * 4);
+  u16(32, 4); u16(34, 16); tag(36, 'data'); u32(40, left.length * 4);
+  for (let i = 0; i < left.length; i++) {
+    out.setInt16(44 + i * 4, Math.round(clamp(left[i], -1, 1) * 32767), true);
+    out.setInt16(46 + i * 4, Math.round(clamp(right[i], -1, 1) * 32767), true);
+  }
+  return out.buffer;
+}
+// DSP end
+
+const byId = id => document.getElementById(id);
+const controls = [...document.querySelectorAll('input[type=range]')];
+const status = byId('status');
+let sample = demoSample('keys'), audio, playing, latestUrl, request = 0;
+function settings() {
+  const values = Object.fromEntries(controls.map(el => [el.id, Number(el.value)]));
+  values.freeze = byId('freeze').checked;
+  return values;
+}
+for (const el of controls) {
+  function update() { document.querySelector('output[for="' + el.id + '"]').value = el.value + el.dataset.unit; }
+  el.addEventListener('input', update);
+  update();
+}
+function stop() {
+  if (playing) {
+    playing.stop();
+    playing.disconnect();
+    playing = null;
+  }
+}
+async function context() {
+  audio ||= new AudioContext();
+  await audio.resume();
+  return audio;
+}
+async function play(left, right) {
+  const id = ++request;
+  const ctx = await context();
+  if (id !== request) return;
+  stop();
+  const clip = ctx.createBuffer(right ? 2 : 1, left.length, RATE);
+  clip.copyToChannel(left, 0);
+  if (right) clip.copyToChannel(right, 1);
+  const player = ctx.createBufferSource();
+  player.buffer = clip;
+  player.connect(ctx.destination);
+  player.onended = () => {
+    if (playing !== player) return;
+    playing = null;
+    player.disconnect();
+  };
+  playing = player;
+  player.start();
+}
+byId('stop').onclick = () => { request++; stop(); };
+let sourceChange = 0;
+byId('demo').onchange = e => {
+  sourceChange++;
+  request++;
+  stop();
+  byId('file').value = '';
+  sample = demoSample(e.currentTarget.value);
+  byId('source-name').textContent = e.currentTarget.selectedOptions[0].textContent + ' · C4 · 1 s';
+};
+byId('file').onchange = async e => {
+  const file = e.currentTarget.files[0];
+  if (!file) return;
+  const id = ++sourceChange;
+  try {
+    const ctx = await context();
+    const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+    if (id !== sourceChange) return;
+    const duration = Math.min(10, decoded.duration);
+    const offline = new OfflineAudioContext(decoded.numberOfChannels === 1 ? 1 : 2, Math.floor(duration * RATE), RATE);
+    const reader = offline.createBufferSource();
+    reader.buffer = decoded;
+    reader.connect(offline.destination);
+    reader.start();
+    const result = await offline.startRendering();
+    if (id !== sourceChange) return;
+    sample = Float32Array.from(result.getChannelData(0));
+    if (result.numberOfChannels > 1) {
+      const other = result.getChannelData(1);
+      for (let i = 0; i < sample.length; i++) sample[i] = (sample[i] + other[i]) * .5;
+    }
+    request++;
+    stop();
+    byId('source-name').textContent = file.name + ' · ' + (sample.length / RATE).toFixed(2) + ' s';
+    status.textContent = 'Sample ready. C4 plays at its original pitch.';
+  } catch {
+    if (id === sourceChange) status.textContent = 'Could not open this audio file. Try a WAV.';
+  }
+};
+byId('dry').onclick = () => play(sample).catch(reportAudioError);
+function reportAudioError() { status.textContent = 'This browser could not start audio.'; }
+for (const button of document.querySelectorAll('[data-note]')) {
+  button.onclick = () => {
+    const take = renderGrains(sample, settings(), Number(button.dataset.note));
+    play(take.left, take.right).catch(reportAudioError);
+    status.textContent = button.textContent + ' · peak ' + Math.round(100 * take.peak) + '% · up to ' + take.overlap + ' overlapping grains';
+    if (latestUrl) URL.revokeObjectURL(latestUrl);
+    const blob = new Blob([encodeWave(take.left, take.right)], {type:'audio/wav'});
+    latestUrl = URL.createObjectURL(blob);
+    byId('download').href = latestUrl;
+    byId('download').hidden = false;
+  };
+}
+</script>
+</body>
+</html>
