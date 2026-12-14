@@ -1,6 +1,35 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!--
+Felt Piano and Vox Choir audio: CC0-1.0, ECHOFIELD factory bank
+https://github.com/Philip-Bos/echofield-fm1/tree/5ad3e187d47e012c4b947c89f769103f5edf5359/companion/factory
+https://creativecommons.org/publicdomain/zero/1.0/
+
+ECHOFIELD EFB1 decoding code:
+MIT License
+
+Copyright (c) 2026 Philip Bos
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doinua GRAIN lab</title>
@@ -23,12 +52,13 @@ a{color:#ffc984} [hidden]{display:none}
 <fieldset>
 <legend>Presets</legend>
 <div id="presets"></div>
-<p>Presets play C4 when selected and keep an imported sample loaded.</p>
+<p>Presets play C4 when selected. Choose a sample to keep it while trying patches. Init Grain resets the controls and keeps the sample.</p>
 </fieldset>
 <fieldset>
 <legend>Source</legend>
-<label>Demo <select id="demo"><option value="keys">Soft keys</option><option value="voice">Synthetic vowel</option></select></label>
+<label>Demo <select id="demo"><option value="felt-piano" disabled>Felt Piano</option><option value="vox-choir" disabled>Vox Choir</option><option value="keys">Soft keys</option><option value="voice">Synthetic vowel</option></select></label>
 <label>Open an audio file <input id="file" type="file" accept="audio/*,.wav"></label>
+<label><input id="keep-source" type="checkbox"> Keep current sample when changing presets</label>
 <p id="source-name">Soft keys · C4 · 1 s</p>
 <button id="dry">Hear source</button>
 </fieldset>
@@ -50,18 +80,103 @@ a{color:#ffc984} [hidden]{display:none}
 <button id="stop">Stop</button>
 <p id="status" role="status">C4 plays at the sample's original pitch.</p>
 <a id="download" download="doinua-grain.wav" hidden>Download the last audition as WAV</a>
+<p>Felt Piano and Vox Choir come from the ECHOFIELD FM-1 factory bank (CC0-1.0). Felt Clouds and Hymn are Doinua adaptations.</p>
 <p>This audition renders one held note at a time. Density is limited to four overlapping grains per note.</p>
 <script>
 // DSP begin
 const RATE = 22050;
 const GRAIN_LIMIT = 4;
 const PRESETS = [
+  {name:'Felt Clouds', source:'felt-piano', position:19, size:125, density:25, spread:90, scan:8, jitter:8, detune:0, freeze:false},
+  {name:'Hymn', source:'vox-choir', position:47, size:125, density:28, spread:78, scan:3, jitter:5, detune:0, freeze:false},
+  {name:'Init Grain', source:null, position:25, size:80, density:13, spread:0, scan:0, jitter:0, detune:0, freeze:true},
   {name:'Soft Keys', source:'keys', position:22, size:125, density:21, spread:28, scan:8, jitter:2, detune:0, freeze:false},
   {name:'Vowel Cloud', source:'voice', position:63, size:105, density:28, spread:65, scan:0, jitter:4, detune:0, freeze:true},
   {name:'Tape Drift', source:'keys', position:12, size:165, density:19, spread:38, scan:23, jitter:3, detune:6, freeze:false},
   {name:'Dust', source:'voice', position:40, size:32, density:19, spread:82, scan:-7, jitter:19, detune:0, freeze:false},
 ];
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+
+// EFB1 decoding adapted from ECHOFIELD, Copyright (c) 2026 Philip Bos, MIT.
+// See grain-lab-LICENSE.txt in the audition bundle.
+const BLK_BYTES = 132, BLK_SAMPLES = 256;
+const STEP = new Int16Array([
+  7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107,
+  118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+  1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894,
+  6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794,
+  32767]);
+const INDEX = new Int8Array([-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8]);
+
+// one decoder step: [pred, index] -> new pred (index updated through the returned pair)
+function stepPred(pred, index, nib) {
+  const step = STEP[index];
+  let d = step >> 3;
+  if (nib & 4) d += step;
+  if (nib & 2) d += step >> 1;
+  if (nib & 1) d += step >> 2;
+  pred += nib & 8 ? -d : d;
+  return pred > 32767 ? 32767 : pred < -32768 ? -32768 : pred;
+}
+function stepIndex(index, nib) {
+  index += INDEX[nib];
+  return index < 0 ? 0 : index > 88 ? 88 : index;
+}
+
+function decodeEfb(payload, frames) {
+  const out = new Int16Array(frames);
+  for (let i = 0, b = 0; i < frames; b++) {
+    const o = b * BLK_BYTES;
+    let pred = (payload[o] | (payload[o + 1] << 8)) << 16 >> 16, index = Math.min(88, payload[o + 2]);
+    for (let j = 0; j < BLK_SAMPLES && i < frames; j++, i++) {
+      const byte = payload[o + 4 + (j >> 1)], nib = j & 1 ? byte >> 4 : byte & 15;
+      pred = stepPred(pred, index, nib);
+      index = stepIndex(index, nib);
+      out[i] = pred;
+    }
+  }
+  return out;
+}
+
+// ---- preparing audio ----
+
+// zlib's CRC-32
+const CRC_T = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(d, c = 0) {
+  c = (c ^ 0xFFFFFFFF) >>> 0;
+  for (let i = 0; i < d.length; i++) c = CRC_T[(c ^ d[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+
+const FACTORY_BANK = /* bank */ {};
+const FACTORY_SOURCES = {
+  'felt-piano': {name:'Felt Piano', frames:37120, rate:16000, crc:1796032180},
+  'vox-choir': {name:'Vox Choir', frames:37120, rate:16000, crc:3674386768},
+};
+function factorySample(id, base64) {
+  const info = FACTORY_SOURCES[id];
+  const payload = Uint8Array.from(atob(base64), ch => ch.charCodeAt(0));
+  if (payload.length !== Math.ceil(info.frames / BLK_SAMPLES) * BLK_BYTES ||
+      crc32(payload) !== info.crc) throw Error('Factory sample checksum failed');
+  const pcm = decodeEfb(payload, info.frames);
+  const out = new Float32Array(Math.floor(pcm.length * RATE / info.rate));
+  for (let i = 0; i < out.length; i++) {
+    const pos = i * info.rate / RATE;
+    const index = Math.floor(pos);
+    const next = Math.min(index + 1, pcm.length - 1);
+    out[i] = (pcm[index] + (pcm[next] - pcm[index]) * (pos - index)) / 32768;
+  }
+  return out;
+}
+function sourceSample(id) {
+  return FACTORY_SOURCES[id] ? factorySample(id, FACTORY_BANK[id]) : demoSample(id);
+}
 
 function demoSample(kind) {
   const pcm = new Float32Array(RATE);
@@ -191,15 +306,25 @@ async function play(left, right) {
   player.start();
 }
 byId('stop').onclick = () => { request++; stop(); };
-let sourceChange = 0, imported = false;
+let sourceChange = 0;
+byId('demo').value = 'keys';
+for (const option of byId('demo').options) {
+  if (FACTORY_BANK[option.value]) option.disabled = false;
+}
+function useDemo(id) {
+  sourceChange++;
+  byId('demo').value = id;
+  sample = sourceSample(id);
+  byId('source-name').textContent = byId('demo').selectedOptions[0].textContent +
+    ' · ' + (sample.length / RATE).toFixed(2) + ' s';
+}
 byId('demo').onchange = e => {
   sourceChange++;
   request++;
   stop();
   byId('file').value = '';
-  imported = false;
-  sample = demoSample(e.currentTarget.value);
-  byId('source-name').textContent = e.currentTarget.selectedOptions[0].textContent + ' · C4 · 1 s';
+  useDemo(e.currentTarget.value);
+  byId('keep-source').checked = true;
 };
 byId('file').onchange = async e => {
   const file = e.currentTarget.files[0];
@@ -218,7 +343,7 @@ byId('file').onchange = async e => {
     const result = await offline.startRendering();
     if (id !== sourceChange) return;
     sample = Float32Array.from(result.getChannelData(0));
-    imported = true;
+    byId('keep-source').checked = true;
     if (result.numberOfChannels > 1) {
       const other = result.getChannelData(1);
       for (let i = 0; i < sample.length; i++) sample[i] = (sample[i] + other[i]) * .5;
@@ -252,21 +377,20 @@ function applyPreset(preset, hear) {
     control.dispatchEvent(new Event('input'));
   }
   byId('freeze').checked = preset.freeze;
-  if (!imported && byId('demo').value !== preset.source) {
-    sourceChange++;
-    byId('demo').value = preset.source;
-    sample = demoSample(preset.source);
-    byId('source-name').textContent = byId('demo').selectedOptions[0].textContent + ' · C4 · 1 s';
+  if (preset.source && !byId('keep-source').checked) {
+    byId('file').value = '';
+    useDemo(preset.source);
   }
   if (hear) audition(0, preset.name + ' · C4');
 }
 for (const preset of PRESETS) {
   const button = document.createElement('button');
   button.textContent = preset.name;
+  button.disabled = FACTORY_SOURCES[preset.source] && !FACTORY_BANK[preset.source];
   button.onclick = () => applyPreset(preset, true);
   byId('presets').append(button);
 }
-applyPreset(PRESETS[0], false);
+applyPreset(PRESETS.find(preset => FACTORY_BANK[preset.source] || preset.name === 'Soft Keys'), false);
 </script>
 </body>
 </html>
