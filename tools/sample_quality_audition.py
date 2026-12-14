@@ -5,6 +5,7 @@ import argparse
 import base64
 import html
 import io
+import json
 import math
 import struct
 import wave
@@ -143,6 +144,8 @@ def main():
         legend = " · ".join(f"{letter} = {labels[i]}" for letter, i in zip("ABC", order))
         sections.append(f"<section><h2>{name}</h2><p>Source rate {source_rate:,} Hz</p>"
                         + "".join(encoded) + f"<details><summary>Reveal formats</summary>{html.escape(legend)}</details></section>")
+    browser = (Path(__file__).with_name("sample_quality_upload.js")).read_text(encoding="utf-8")
+    tables = f"const IMA_STEP={json.dumps(IMA_STEP)}; const IMA_IDX={json.dumps(IMA_IDX)};"
     (args.out / "sample-quality.html").write_text(
         '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         '<title>Doinua sample quality audition</title><style>:root{color-scheme:dark;font:16px system-ui}'
@@ -153,9 +156,16 @@ def main():
         'Each button repeats the same hit at matched level. Listen to the kick attack, snare crack and bass tail.</p>'
         '<p>Software renders using the existing USER kit kick and snare by default, with a synthesized bass fixture. '
         'The render isolates the rate and codec. It leaves out device output, playback effects and USB transport.</p>'
+        + '<section><h2>Try your recording</h2><p>The file stays in this browser. Compare up to five seconds at a time.</p>'
+          '<label>Open audio <input id="upload-file" type="file" accept="audio/*,.wav"></label>'
+          '<label>Start (seconds) <input id="upload-start" type="number" step=".01" min="0" value="0">'
+          '<button id="upload-render" disabled>Compare again</button></label>'
+          '<p id="upload-status" role="status"></p><div id="upload-clips"></div>'
+          '<details id="upload-reveal" hidden><summary>Reveal formats</summary><p id="upload-formats"></p></details></section>'
         + "".join(sections)
         + '<script>for(const a of document.querySelectorAll("audio"))a.onplay=()=>'
-          'document.querySelectorAll("audio").forEach(b=>{if(a!==b){b.pause();b.currentTime=0}});</script></html>',
+          'document.querySelectorAll("audio").forEach(b=>{if(a!==b){b.pause();b.currentTime=0}});</script>'
+        + '<script id="upload-js">' + tables + browser + '\ninitUpload();</script></html>',
         encoding="utf-8")
 
 

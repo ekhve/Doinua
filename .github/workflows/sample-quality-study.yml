@@ -4,6 +4,7 @@ on:
     branches: [codex-sampler-quality-study]
     paths:
       - tools/sample_quality_audition.py
+      - tools/sample_quality_upload.js
       - .github/workflows/sample-quality-study.yml
 permissions:
   contents: read
@@ -23,6 +24,25 @@ jobs:
           set -o pipefail
           mkdir -p work/sample-quality
           python3 tools/sample_quality_audition.py --out work/sample-quality | tee work/sample-quality/render.txt
+      - name: Check browser codec against the rendered WAVs
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('work/sample-quality/sample-quality.html','utf8');
+          const js = html.split('<script id="upload-js">')[1].split('</script>')[0];
+          const render = new Function(js.replace(/initUpload\(\);\s*$/, '') + 'return {compare,waveBytes,section,rms};')();
+          const source = Float32Array.from({length:44100}, (_,i) => .65 * Math.sin(i / 10));
+          const pcm = render.section({length:source.length,numberOfChannels:1,getChannelData:()=>source}, .25);
+          if(pcm.length !== 33075) throw Error('incorrect start offset');
+          const versions = render.compare(pcm);
+          const levels = versions.map(render.rms);
+          if (Math.max(...levels) - Math.min(...levels) > 1) throw Error('level mismatch');
+          for (const clip of versions) {
+            const wav = new DataView(render.waveBytes(clip));
+            if (wav.getUint32(24,true) !== 44100 || wav.getUint32(40,true) !== 66148) throw Error('WAV metadata');
+          }
+          if (versions[0].every((v,i)=>v===versions[1][i])) throw Error('the codec variants are identical');
+          JS
       - uses: actions/upload-artifact@v4
         with:
           name: sample-quality-listening-test
