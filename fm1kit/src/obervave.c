@@ -349,7 +349,15 @@ void kit__obv_render(int track, int32_t *mix, int count)
     while (count-- > 0) {
         if (state->cursor == OBV_CONTROL_FRAMES) {
             int32_t stereo[2 * OBV_CONTROL_FRAMES] = {0};
-            obv_part_tick(&state->part, state->params, &state->random, kit__track_bend_raw(track));   /* the wheel, BEND semitones (D-255) */
+            int bend = kit__track_bend_raw(track);
+            int modulation = kit__eng_edit_pitch(track);
+            if (modulation) {
+                int range = state->params[P_BEND];
+                bend += modulation * 512 / (range ? range : 1);
+                if (bend < -8192) bend = -8192;
+                if (bend > 8191) bend = 8191;
+            }
+            obv_part_tick(&state->part, state->params, &state->random, bend);
             for (unsigned i = 0; i < OBV_VOICES; ++i) {
                 slot_t *slot = &voices[i];
                 if (slot->track != track || !alive(slot)) continue;
