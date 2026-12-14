@@ -193,7 +193,7 @@ void kit_drum_pad_set(int t, int pad, int kit, int src, int tune, int decay)
     if (!tr_pads_init) pads_init();
     tr_pad[t][pad].kit = (int8_t)(kit < -1 || kit >= nkits() ? -1 : kit);
     tr_pad[t][pad].src = (int8_t)(src < 0 || src >= KIT_DRUM_PADS ? pad : src);
-    tr_pad[t][pad].tune = (int8_t)(tune < -12 ? -12 : tune > 12 ? 12 : tune);
+    tr_pad[t][pad].tune = (int8_t)(tune < -24 ? -24 : tune > 24 ? 24 : tune);   /* D-265: two octaves */
     tr_pad[t][pad].decay = (uint8_t)(decay < 16 ? 16 : decay > 255 ? 255 : decay);
 }
 void kit_drum_pad_fine(int t, int pad, int cents)   /* API 56 (D-149) */

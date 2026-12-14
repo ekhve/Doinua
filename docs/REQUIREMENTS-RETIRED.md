@@ -111,3 +111,11 @@ loop's end, as half a 16th in whole ticks is 55 to 83 ms at 90 BPM. R-679 takes 
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-288 | If a note is played less than half a 16th before the loop ends, then the companion app shall record the note on the loop's first step. | D-082, ST-86 | A | Retired (D-260) | A take is undone with SAVE held, and quantize keeps what was played |
+
+## DRUMS PLAY's K2 REVERB (D-121), retired by D-265
+
+Retired on 2026-12-13 by the owner ("Yes off": K2 on DRUMS PLAY tunes the key played last, as on the drums sequence page). The key's reverb send stays on EDIT's sends page. Replaced by R-720.
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-368 | While a drums track's PLAY page shows, when K2 turns, the companion app shall change the reverb send of the key played last. | D-121, ST-96 | A | Retired (D-265) | PLAY sets the key's level and reverb, and the track's grid and feel |

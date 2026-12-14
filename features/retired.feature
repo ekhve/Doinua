@@ -132,3 +132,13 @@ Feature: MY KIT 1, 2 and 3 (D-121), retired by ST-99 (D-132)
     When SAVE is held on EDIT, K1 picks MY KIT 3 and SAVE is held again
     Then PRESETS reaches MY KIT 3 after Latin, with the changed snare
     And after power-off MY KIT 3 still has it
+
+Feature: DRUMS PLAY's K2 REVERB (retired by D-265)
+
+  @D-124 @ST-96 @UC-10 @retired
+  Scenario: PLAY sets the key's level and reverb, and the track's grid and feel
+    Given a drums track's PLAY page, the snare played last
+    When K1 and K2 turn
+    Then the snare is quieter and sends to the reverb, and the kick is unchanged
+    When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
+    Then the top of the page shows GRID 1/16 and FEEL MPC 66

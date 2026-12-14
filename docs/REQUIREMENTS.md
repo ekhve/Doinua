@@ -620,10 +620,14 @@ implement all sounds".)
 
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
-| R-367 | While a drums track's PLAY page shows, when K1 turns, the companion app shall change the level of the key played last. | D-121, replaces R-129, ST-96 | A | Approved (owner) | PLAY sets the key's level and reverb, and the track's grid and feel |
-| R-368 | While a drums track's PLAY page shows, when K2 turns, the companion app shall change the reverb send of the key played last. | D-121, ST-96 | A | Approved (owner) | PLAY sets the key's level and reverb, and the track's grid and feel |
-| R-369 | While a drums track's PLAY page shows, when K3 turns, the companion app shall change the track's GRID. | D-121, ST-96 | A | Approved (owner) | PLAY sets the key's level and reverb, and the track's grid and feel |
-| R-370 | While a drums track's PLAY page shows, when K4 turns, the companion app shall change the track's FEEL. | D-121, ST-96 | A | Approved (owner) | PLAY sets the key's level and reverb, and the track's grid and feel |
+| R-367 | While a drums track's PLAY page shows, when K1 turns, the companion app shall change the level of the key played last. | D-121, replaces R-129, ST-96 | A | Approved (owner) | PLAY sets the key's level and tuning, and the track's grid and feel |
+| R-720 | While a drums track's PLAY page shows, when K2 turns, the companion app shall change the tuning of the key played last. | D-265, replaces R-368 | A | Approved (owner) | PLAY sets the key's level and tuning, and the track's grid and feel |
+| R-721 | When TUNE turns on a drums key, the companion app shall tune that key from 24 semitones down to 24 semitones up. | D-265 | A | Approved (owner) | A synthesized drum tunes two octaves each way, as a drum machine does |
+| R-722 | When a synthesized drum sound with a tone is tuned, the firmware shall move its tone by the whole tuning and its noise by half of it. | D-265 | A | Approved (owner) | A synthesized drum tunes two octaves each way, as a drum machine does |
+| R-723 | When a synthesized drum sound is tuned down, the firmware shall lengthen its decay by a factor that doubles at 24 semitones down. | D-265 | H | Approved (owner) | Tuned drums sound like a drum machine's on the FM-1 |
+| R-724 | When a noise drum sound is tuned down, the firmware shall darken it with a low-pass filter that falls with the tuning. | D-265 | H | Approved (owner) | Tuned drums sound like a drum machine's on the FM-1 |
+| R-369 | While a drums track's PLAY page shows, when K3 turns, the companion app shall change the track's GRID. | D-121, ST-96 | A | Approved (owner) | PLAY sets the key's level and tuning, and the track's grid and feel |
+| R-370 | While a drums track's PLAY page shows, when K4 turns, the companion app shall change the track's FEEL. | D-121, ST-96 | A | Approved (owner) | PLAY sets the key's level and tuning, and the track's grid and feel |
 | R-378 | When EDIT is tapped on a drums track, the companion app shall show the KIT, SOUND, TRIM and PAD FX pages in turn. | D-121, ST-96 | A | Approved (owner) | EDIT builds the kit from every sound, grouped by kit |
 | R-379 | While EDIT KIT shows, when PRESETS turns, the companion app shall give the key played last the next sound of the list of the kits' sounds. | D-121, ST-96 | A | Approved (owner) | EDIT builds the kit from every sound, grouped by kit |
 | R-381 | When a key gets a new sound, the companion app shall set that key's settings to their defaults. | D-121, ST-96 | A | Approved (owner) | EDIT builds the kit from every sound, grouped by kit |
