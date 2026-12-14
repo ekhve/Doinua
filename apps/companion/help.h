@@ -50,7 +50,7 @@ static const help_t HELPS[HP_N] = {
     [HP_SQ_STEPS] = { "Steps", { "A bar of the track, step by step", "REC stopped: write at cursor", "REC playing: record in time",
         "K1 GRID: the step's size", "K2 STEP (or SELECT): the cursor", "K3 LENGTH   K4 VELOCITY",
         "EDIT + key: remove that note", "SEQ: the track   held: SEQUENCE" } },
-    [HP_SQ_TRACK] = { "The track's sequence", { "This track in the sequence", "REC, then PLAY: record here",
+    [HP_SQ_TRACK] = { "Track sequence", { "This track in the sequence", "REC, then PLAY: record here",
         "K1 SWING   K2 STRENGTH", "  drums: LEVEL, TUNE of the key", "K3 QUANTIZE   K4 LENGTH", "SAVE held: undo the last take",
         "EDIT + REC: clear the track here", "SEQ: STEPS   held: SEQUENCE", "HOME: the track" } },
     [HP_REC] = { "REC layer", { "K1 GRID: where your notes land", "K2 FEEL: how the track plays back",
