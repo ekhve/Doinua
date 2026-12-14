@@ -21,6 +21,11 @@ a{color:#ffc984} [hidden]{display:none}
 <h1>GRAIN</h1>
 <p>Play a recorded sound as a cloud of short grains. Choose a demo or open a sample, then try the same note with different settings.</p>
 <fieldset>
+<legend>Presets</legend>
+<div id="presets"></div>
+<p>Presets play C4 when selected and keep an imported sample loaded.</p>
+</fieldset>
+<fieldset>
 <legend>Source</legend>
 <label>Demo <select id="demo"><option value="keys">Soft keys</option><option value="voice">Synthetic vowel</option></select></label>
 <label>Open an audio file <input id="file" type="file" accept="audio/*,.wav"></label>
@@ -32,13 +37,13 @@ a{color:#ffc984} [hidden]{display:none}
 <label>K1 Position <output for="position"></output><input id="position" type="range" min="0" max="100" value="44" data-unit="%"></label>
 <label>K2 Size <output for="size"></output><input id="size" type="range" min="15" max="180" value="85" data-unit=" ms"></label>
 <label>K3 Density <output for="density"></output><input id="density" type="range" min="2" max="50" value="22" data-unit="/s"></label>
-<label>K4 Spread <output for="spread"></output><input id="spread" type="range" min="0" max="100" value="52" data-unit="%"></label>
+<label>K4 Stereo width <output for="spread"></output><input id="spread" type="range" min="0" max="100" value="52" data-unit="%"></label>
 </fieldset>
 <fieldset class="controls">
 <legend>MOTION</legend>
 <label>K1 Scan <output for="scan"></output><input id="scan" type="range" min="-35" max="35" value="4" data-unit="%/s"></label>
-<label>K2 Jitter <output for="jitter"></output><input id="jitter" type="range" min="0" max="35" value="6" data-unit="%"></label>
-<label>K3 Pitch random <output for="pitch"></output><input id="pitch" type="range" min="0" max="12" value="0" data-unit=" st"></label>
+<label>K2 Scatter <output for="jitter"></output><input id="jitter" type="range" min="0" max="35" value="6" data-unit="%"></label>
+<label>K3 Detune <output for="detune"></output><input id="detune" type="range" min="0" max="20" value="0" data-unit=" cents"></label>
 <label><input id="freeze" type="checkbox"> K4 Freeze scan</label>
 </fieldset>
 <button data-note="-12">C3</button><button data-note="0">C4</button><button data-note="7">G4</button><button data-note="12">C5</button>
@@ -50,6 +55,12 @@ a{color:#ffc984} [hidden]{display:none}
 // DSP begin
 const RATE = 22050;
 const GRAIN_LIMIT = 4;
+const PRESETS = [
+  {name:'Soft Keys', source:'keys', position:22, size:125, density:21, spread:28, scan:8, jitter:2, detune:0, freeze:false},
+  {name:'Vowel Cloud', source:'voice', position:63, size:105, density:28, spread:65, scan:0, jitter:4, detune:0, freeze:true},
+  {name:'Tape Drift', source:'keys', position:12, size:165, density:19, spread:38, scan:23, jitter:3, detune:6, freeze:false},
+  {name:'Dust', source:'voice', position:40, size:32, density:19, spread:82, scan:-7, jitter:19, detune:0, freeze:false},
+];
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
 function demoSample(kind) {
@@ -94,7 +105,7 @@ function renderGrains(source, knobs, semitones, seconds = 3.2) {
   for (let start = 0; start < frames - tail; start += hop) {
     const drift = knobs.freeze ? 0 : knobs.scan * start / RATE;
     const pos = clamp(knobs.position + drift + knobs.jitter * (2 * rng() - 1), 0, 100) / 100;
-    const ratio = 2 ** ((semitones + knobs.pitch * (2 * rng() - 1)) / 12);
+    const ratio = 2 ** ((semitones + knobs.detune / 100 * (2 * rng() - 1)) / 12);
     const count = Math.min(length, 1 + Math.floor((source.length - 2) / ratio));
     if (count < 4) continue;
     overlap = Math.max(overlap, Math.ceil(count / hop));
@@ -180,12 +191,13 @@ async function play(left, right) {
   player.start();
 }
 byId('stop').onclick = () => { request++; stop(); };
-let sourceChange = 0;
+let sourceChange = 0, imported = false;
 byId('demo').onchange = e => {
   sourceChange++;
   request++;
   stop();
   byId('file').value = '';
+  imported = false;
   sample = demoSample(e.currentTarget.value);
   byId('source-name').textContent = e.currentTarget.selectedOptions[0].textContent + ' · C4 · 1 s';
 };
@@ -206,6 +218,7 @@ byId('file').onchange = async e => {
     const result = await offline.startRendering();
     if (id !== sourceChange) return;
     sample = Float32Array.from(result.getChannelData(0));
+    imported = true;
     if (result.numberOfChannels > 1) {
       const other = result.getChannelData(1);
       for (let i = 0; i < sample.length; i++) sample[i] = (sample[i] + other[i]) * .5;
@@ -220,18 +233,40 @@ byId('file').onchange = async e => {
 };
 byId('dry').onclick = () => play(sample).catch(reportAudioError);
 function reportAudioError() { status.textContent = 'This browser could not start audio.'; }
-for (const button of document.querySelectorAll('[data-note]')) {
-  button.onclick = () => {
-    const take = renderGrains(sample, settings(), Number(button.dataset.note));
-    play(take.left, take.right).catch(reportAudioError);
-    status.textContent = button.textContent + ' · peak ' + Math.round(100 * take.peak) + '% · up to ' + take.overlap + ' overlapping grains';
-    if (latestUrl) URL.revokeObjectURL(latestUrl);
-    const blob = new Blob([encodeWave(take.left, take.right)], {type:'audio/wav'});
-    latestUrl = URL.createObjectURL(blob);
-    byId('download').href = latestUrl;
-    byId('download').hidden = false;
-  };
+function audition(semitones, name) {
+  const take = renderGrains(sample, settings(), semitones);
+  play(take.left, take.right).catch(reportAudioError);
+  status.textContent = name + ' · peak ' + Math.round(100 * take.peak) + '% · up to ' + take.overlap + ' overlapping grains';
+  if (latestUrl) URL.revokeObjectURL(latestUrl);
+  const blob = new Blob([encodeWave(take.left, take.right)], {type:'audio/wav'});
+  latestUrl = URL.createObjectURL(blob);
+  byId('download').href = latestUrl;
+  byId('download').hidden = false;
 }
+for (const button of document.querySelectorAll('[data-note]')) {
+  button.onclick = () => audition(Number(button.dataset.note), button.textContent);
+}
+function applyPreset(preset, hear) {
+  for (const control of controls) {
+    control.value = preset[control.id];
+    control.dispatchEvent(new Event('input'));
+  }
+  byId('freeze').checked = preset.freeze;
+  if (!imported && byId('demo').value !== preset.source) {
+    sourceChange++;
+    byId('demo').value = preset.source;
+    sample = demoSample(preset.source);
+    byId('source-name').textContent = byId('demo').selectedOptions[0].textContent + ' · C4 · 1 s';
+  }
+  if (hear) audition(0, preset.name + ' · C4');
+}
+for (const preset of PRESETS) {
+  const button = document.createElement('button');
+  button.textContent = preset.name;
+  button.onclick = () => applyPreset(preset, true);
+  byId('presets').append(button);
+}
+applyPreset(PRESETS[0], false);
 </script>
 </body>
 </html>

@@ -25,7 +25,7 @@ jobs:
           new Function(script);
           const dsp = script.split('// DSP begin')[1].split('// DSP end')[0];
           const render = new Function('fs', dsp + `
-          const prefs = {position:44, size:85, density:22, spread:52, scan:4, jitter:6, pitch:0, freeze:false};
+          const prefs = {position:44, size:85, density:22, spread:52, scan:4, jitter:6, detune:0, freeze:false};
           const same = (a,b) => a.every((v,i)=>v===b[i]);
           const fail = message => { throw Error(message); };
           const keys = demoSample('keys'), voice = demoSample('voice');
@@ -43,11 +43,18 @@ jobs:
           for (const length of [0,2,4,103,RATE]) {
             const pcm = voice.subarray(0,length);
             for (const pos of [0,100]) {
-              const t = renderGrains(pcm,{...prefs,position:pos,size:180,density:50,pitch:12},12);
+              const t = renderGrains(pcm,{...prefs,position:pos,size:180,density:50,detune:20},12);
               if (!t.left.every(Number.isFinite) || !t.right.every(Number.isFinite) || t.overlap>4) fail('sample bounds');
               if (t.left[0] !== 0 || t.left.at(-1) !== 0) fail('quiet edges');
             }
           }
+          for (const preset of PRESETS) {
+            const t = renderGrains(demoSample(preset.source), preset, 0);
+            if (t.peak < .025 || t.peak >= 1 || t.overlap > GRAIN_LIMIT) fail(preset.name + ' preset level or capacity');
+            fs.writeFileSync('work/grain-lab/' + preset.name.toLowerCase().replaceAll(' ', '-') + '.wav',
+                             Buffer.from(encodeWave(t.left, t.right)));
+          }
+          if (same(take.left, renderGrains(keys, {...prefs, detune:20}, 0).left)) fail('detune is audible');
           const wav = new DataView(encodeWave(take.left,take.right));
           if (wav.getUint16(22,true)!==2 || wav.getUint32(24,true)!==RATE || wav.byteLength!==44+4*take.left.length) fail('WAV');
           for (const [name, source, settings, note] of [
