@@ -1751,13 +1751,28 @@ Feature: The drum map v2 (ST-95, D-121, D-122)
 
 Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
-  @D-124 @ST-96 @UC-10 @approved:owner @auto
-  Scenario: PLAY sets the key's level and reverb, and the track's grid and feel
-    Given a drums track's PLAY page, the snare played last
-    When K1 and K2 turn
-    Then the snare is quieter and sends to the reverb, and the kick is unchanged
+  @D-124 @D-265 @approved:owner @ST-96 @UC-10 @auto
+  Scenario: PLAY sets the key's level and tuning, and the track's grid and feel
+    Given a drums track's PLAY page, the tom played last
+    When K1 turns down and K2 turns up an octave
+    Then the tom is about half as loud and sounds an octave higher, and K2 names its note
     When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
     Then the top of the page shows GRID 1/16 and FEEL MPC 66
+
+  @D-265 @approved:owner @ST-96 @UC-21 @auto
+  Scenario: A synthesized drum tunes two octaves each way, as a drum machine does
+    Given a drums track's EDIT SOUND page, the tom played last
+    When TUNE turns up past 12 semitones
+    Then it stops at 24 semitones and the tom sounds two octaves higher, shorter
+    When TUNE turns back to 7 semitones
+    Then the tom sounds a fifth higher
+
+  @D-265 @approved:owner @ST-96 @UC-21 @manual
+  Scenario: Tuned drums sound like a drum machine's on the FM-1
+    Given the Dusty kit on a drums track of a real FM-1
+    When the tom, the snare and tamb2 are each tuned 12 semitones down and then 12 up on PLAY's K2
+    Then tuned down each rings a little longer, and tamb2 sounds darker
+    And tuned up each is higher and shorter, and the snare still sounds like a snare
 
   @D-124 @ST-96 @UC-14 @approved:owner @auto @D-215
   Scenario: EDIT builds the kit from every sound, grouped by kit
@@ -2479,7 +2494,7 @@ Feature: Clean Punch (ST-94)
     Then playing F4 sounds the slice
     And after power off the three EDIT pages show the same settings and F4 still sounds
 
-  @UC-07 @D-272 @auto
+  @UC-07 @D-272 @approved:owner @auto
   Scenario: The LFO and MOD pages travel with a saved Analog sound
     Given Init Analog is selected
     When the LFO and mod-wheel routes are edited and saved as a USER sound

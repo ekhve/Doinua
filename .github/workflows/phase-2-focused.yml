@@ -22,6 +22,8 @@ jobs:
       - name: Requirements and generated traceability
         run: |
           python3 factory/reqlint.py
+          python3 factory/trace.py --write
+          git diff --exit-code -- docs/TRACEABILITY.md
           python3 factory/trace.py
       - name: Confirm pinned submodules
         run: git submodule status

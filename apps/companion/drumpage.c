@@ -146,6 +146,33 @@ static void dr_found(const dr_pad_t *d, int *root, int *key)   /* a slice's note
     }
     *root = dr_an.root; *key = dr_an.key;
 }
+#define DR_TUNE_MAX 24                          /* D-265: two octaves each way */
+static void dr_tune_turn(dr_pad_t *d, int delta)   /* TUNE: a slice's first turn snaps it to the nearest note, then semitones (R-445) */
+{
+    int r, k, off = 0, v;
+    dr_found(d, &r, &k);
+    if (r >= 0) { int m = r + d->fine; off = m - (m + 50) / 100 * 100; }
+    if (off) d->fine = (int8_t)(d->fine - off);
+    else { v = d->tune; clampi(&v, delta, -DR_TUNE_MAX, DR_TUNE_MAX); d->tune = (int8_t)v; }
+}
+static void dr_tune_text(char *out, int kit, const dr_pad_t *d)   /* TUNE: a pitched sound names its note (R-131), a slice its
+                                                 * note and cents or its key (R-445); else semitones */
+{
+    int n2 = kit_drum_note(kit, d->src, d->tune), r, ky;
+    char *q;
+    out[0] = 0;
+    dr_found(d, &r, &ky);
+    if (r >= 0) {
+        int m = r + d->fine + d->tune * 100, c;
+        n2 = (m + 50) / 100; c = m - n2 * 100;
+        q = sm_pc(out, -1 - n2 % 12); q = cat_int(q, kit_octave(n2));
+        if (c) { q = cat(q, c > 0 ? " +" : " "); cat(cat_int(q, c), "c"); }   /* as the lab: C#3 +15c */
+    } else if (ky >= 0) {
+        q = sm_pc(out, -1 - ((ky % 12 + d->tune) % 12 + 24) % 12);   /* as the lab: Am, Bbm */
+        if (ky >= 12) cat(q, "m");
+    } else if (n2 >= 0) cat_int(cat(out, kit_note_name(n2, KIT_NAMES_LETTERS)), kit_octave(n2));
+    else { q = out; if (d->tune > 0) q = cat(q, "+"); cat(cat_int(q, d->tune), " st"); }
+}
 static int dr_trim_max(const dr_pad_t *d)       /* GAIN's MAX, Q8 (R-426) */
 {
     kit_ima_t st;
@@ -525,13 +552,7 @@ static int dr_edit_event(const kit_event_t *e)
         else { v = d->vel; clampi(&v, e->delta, 0, 10); d->vel = (uint8_t)v; }   /* R-382: fixed (0) .. 10 */
         dr_apply(track, p);
     } else if (dr_ed == DE_SOUND && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* R-629, silent (R-384) */
-        if (e->id == KIT_ENC_KNOB1) {           /* a note: the first turn snaps it to the nearest note, then semitones (R-445) */
-            int r, k, off = 0;
-            dr_found(d, &r, &k);
-            if (r >= 0) { int m = r + d->fine; off = m - (m + 50) / 100 * 100; }
-            if (off) d->fine = (int8_t)(d->fine - off);
-            else { v = d->tune; clampi(&v, e->delta, -12, 12); d->tune = (int8_t)v; }
-        }
+        if (e->id == KIT_ENC_KNOB1) dr_tune_turn(d, e->delta);
         if (e->id == KIT_ENC_KNOB2 && dr_is_sample(d)) { int n = e->delta < 0 ? -e->delta : e->delta; while (n--) dr_trim_knob(d, 3, e->delta); }   /* GAIN, a dB a detent (R-635: a sample's) */
         if (e->id == KIT_ENC_KNOB3 && dr_is_sample(d)) dr_trim_knob(d, 2, e->delta);   /* REVERSE */
         if (e->id == KIT_ENC_KNOB4) d->hold = (uint8_t)(e->delta > 0 ? DR_NOTE_ON : 0);   /* PLAY: ONE SHOT or NOTE ON */
@@ -663,7 +684,7 @@ static int dr_event(const kit_event_t *e)
         int p = dr_last[track], v;
         dr_pad_t *d = &dr_pads[track][p];
         if (e->id == KIT_ENC_KNOB1) { v = d->level; clampi(&v, e->delta, 0, 10); d->level = (uint8_t)v; dr_apply(track, p); }
-        if (e->id == KIT_ENC_KNOB2) { v = d->rvb; clampi(&v, e->delta, 0, 10); d->rvb = (uint8_t)v; dr_apply(track, p); }
+        if (e->id == KIT_ENC_KNOB2) { dr_tune_turn(d, e->delta); dr_apply(track, p); }   /* D-265: TUNE (REVERB is on EDIT) */
         if (e->id == KIT_ENC_KNOB3) { v = rl_grid[track]; clampi(&v, e->delta, 0, rl_ngrids() - 1); rl_grid[track] = (uint8_t)v; rl_apply(track); }
         if (e->id == KIT_ENC_KNOB4) { v = rl_feel[track]; clampi(&v, e->delta, 0, rl_nfeels() - 1); rl_feel[track] = (uint8_t)v; rl_apply(track); }
         dirty = 1;
@@ -783,8 +804,8 @@ static void draw_drums(void)
     kit_text(6, 222, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, dr_shown_until ? ACC : MUTED);
     cat_int(v, d->level);
     card(0, "LEVEL", v, d->level != 8);
-    cat_int(v, d->rvb);
-    card(1, "REVERB", v, d->rvb != 0);
+    dr_tune_text(v, dr_src_kit(track, p), d);
+    card(1, "TUNE", v, d->tune != 0 || d->fine != 0);
     card(2, "GRID", rl_grid_name(track), rl_grid[track] != 0);
     card(3, "FEEL", rl_feel_name(track), rl_feel[track] != 0);
     if (dl_key >= 0) dl_draw();                 /* a held key's drum sound list over the page (R-637) */
@@ -949,21 +970,8 @@ static void draw_drums_edit(void)
         kit_text(10, 38, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, d->grp ? DE_INK : DE_DIM);
         de_wave(54, 80, len * 3 / 5, len, d, 0, smp ? col : KIT_RGB(111, 122, 140));
         kit_text(10, 138, "keys of one group cut each other", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
-        {   /* TUNE: a pitched sound names its note (R-131), a slice its note and cents or its key (R-445); else semitones */
-            int n2 = kit_drum_note(k, d->src, d->tune), r, ky;
-            dr_found(d, &r, &ky);
-            if (r >= 0) {
-                int m = r + d->fine + d->tune * 100, c;
-                n2 = (m + 50) / 100; c = m - n2 * 100;
-                q = sm_pc(val[0], -1 - n2 % 12); q = cat_int(q, kit_octave(n2));
-                if (c) { q = cat(q, c > 0 ? " +" : " "); cat(cat_int(q, c), "c"); }   /* as the lab: C#3 +15c */
-            } else if (ky >= 0) {
-                q = sm_pc(val[0], -1 - ((ky % 12 + d->tune) % 12 + 12) % 12);   /* as the lab: Am, Bbm */
-                if (ky >= 12) cat(q, "m");
-            } else if (n2 >= 0) cat_int(cat(val[0], kit_note_name(n2, KIT_NAMES_LETTERS)), kit_octave(n2));
-            else { q = val[0]; if (d->tune > 0) q = cat(q, "+"); cat(cat_int(q, d->tune), " st"); }
-        }
-        pct[0] = (d->tune + 12) * 100 / 24;
+        dr_tune_text(val[0], k, d);
+        pct[0] = (d->tune + DR_TUNE_MAX) * 100 / (2 * DR_TUNE_MAX);
         if (!smp) { cat(val[1], "-"); cat(val[2], "-"); on[1] = on[2] = 0; }
         else {
             if (d->gq >= mx && mx > 256) cat(val[1], "MAX");
