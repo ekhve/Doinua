@@ -165,6 +165,23 @@ int kit__loop_forward_init(kit__loop_forward_t *reader, int first, int end,
                            const kit_ima_t *initial, const kit_ima_t *restart, const kit__loop_t *loop);
 /* Return one decoded sample, or zero at the end of the slice. */
 int kit__loop_forward_next(kit__loop_forward_t *reader, const uint8_t *data, int held, int16_t *sample);
+/* Ping-pong uses one immutable seek table per loop, shared by transposed
+ * voices. Only a short reverse block belongs to each playback cursor. */
+enum { KIT__PING_BLOCK = 64 };
+typedef struct {
+    kit__loop_t loop;
+    const kit_ima_t *seek;
+    kit_ima_t state;
+    int pos, end, backwards, block;
+    int16_t pcm[KIT__PING_BLOCK];
+} kit__ping_t;
+/* Main loop only. Return number of checkpoints or zero if the table cannot fit. */
+int kit__ping_prepare(const uint8_t *data, int end, const kit__loop_t *loop,
+                      const kit_ima_t *restart, kit_ima_t *seek, int capacity);
+int kit__ping_init(kit__ping_t *r, int first, int end, const kit_ima_t *initial,
+                   const kit__loop_t *loop, const kit_ima_t *seek, int count);
+int kit__ping_next(kit__ping_t *r, const uint8_t *data, int held, int16_t *sample);
+
 uint32_t kit__usb_in_gain(void);                /* API 48: the computer's audio's gain now, Q12 (0: not heard) */
 uint32_t kit__usb_speaker(void);               /* API 59: SPEAKER (1 on) */
 int32_t kit__master_gain(void);                 /* MASTER x kit_volume as the last render took it, 0..1023 (API 59) */

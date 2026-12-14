@@ -334,6 +334,76 @@ int kit__loop_forward_next(kit__loop_forward_t *reader, const uint8_t *data, int
     return 1;
 }
 
+static int ping_blocks(const kit__loop_t *loop, int end)
+{
+    if (!loop || loop->mode != KIT__LOOP_PING_PONG || loop->first < 0 ||
+        loop->end > end || loop->end <= loop->first || loop->end - loop->first < 2) return 0;
+    return 1 + (loop->end - loop->first - 1) / KIT__PING_BLOCK;
+}
+
+int kit__ping_prepare(const uint8_t *data, int end, const kit__loop_t *loop,
+                      const kit_ima_t *restart, kit_ima_t *seek, int capacity)
+{
+    int count = ping_blocks(loop, end);
+    if (!count || count > capacity || !data || !restart || restart->idx > 88 || !seek) return 0;
+    kit_ima_t state = *restart;
+    int at = loop->first;
+    seek[0] = state;
+    for (int b = 1; b < count; ++b) {
+        for (int i = 0; i < KIT__PING_BLOCK; ++i) loop_next(data, at++, &state);
+        seek[b] = state;
+    }
+    return count;
+}
+
+int kit__ping_init(kit__ping_t *r, int first, int end, const kit_ima_t *initial,
+                   const kit__loop_t *loop, const kit_ima_t *seek, int count)
+{
+    int needed = ping_blocks(loop, end);
+    if (!needed || needed > count || !r || !seek || !initial || initial->idx > 88 ||
+        first < 0 || first > loop->first) return 0;
+    r->loop = *loop;
+    r->seek = seek;
+    r->state = *initial;
+    r->pos = first;
+    r->end = end;
+    r->backwards = 0;
+    r->block = -1;
+    return 1;
+}
+
+int kit__ping_next(kit__ping_t *r, const uint8_t *data, int held, int16_t *sample)
+{
+    /* Neither endpoint is repeated. On release finish the return trip,
+     * then traverse the loop and the original tail without another turn. */
+    if (!r->backwards && held && r->pos == r->loop.end) {
+        r->backwards = 1;
+        r->pos -= 2;
+    }
+    if (!r->backwards) {
+        if (r->pos >= r->end) return 0;
+        *sample = (int16_t)loop_next(data, r->pos++, &r->state);
+        return 1;
+    }
+    int offset = r->pos - r->loop.first;
+    int block = offset / KIT__PING_BLOCK;
+    if (r->block != block) {
+        int start = r->loop.first + block * KIT__PING_BLOCK;
+        kit_ima_t state = r->seek[block];
+        for (int i = 0; i < KIT__PING_BLOCK && i < r->loop.end - start; ++i)
+            r->pcm[i] = (int16_t)loop_next(data, start + i, &state);
+        r->block = block;
+    }
+    *sample = r->pcm[offset % KIT__PING_BLOCK];
+    if (offset) --r->pos;
+    else {
+        r->backwards = 0;
+        r->state = r->seek[0];
+        loop_next(data, r->pos++, &r->state);
+    }
+    return 1;
+}
+
 static int32_t log2_q16(uint32_t x)              /* log2(x), Q16, x > 0 */
 {
     int32_t r = 0;

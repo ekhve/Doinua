@@ -74,6 +74,51 @@ static int check_playback(void)
     return !kit__loop_forward_next(&reader, sample_flash, 0, &sample);
 }
 
+static int check_ping(int span)
+{
+    enum { FIRST = 6801, START = 8193, END = 11000, CAP = 48 };
+    kit__loop_t loop = { START, START + span, 0, KIT__LOOP_PING_PONG };
+    kit_ima_t initial, restart, state, seek[CAP];
+    kit__ping_t voice[2];
+    int16_t pcm[END - FIRST], sample;
+    kit_smp_state_at(0, FIRST, &initial);
+    kit_smp_state_at(0, START, &restart);
+    state = initial;
+    for (int i = FIRST; i < END; ++i)
+        pcm[i - FIRST] = (int16_t)kit__ima_decode(&state, (sample_flash[i/2] >> ((i & 1)*4)) & 15);
+    int count = kit__ping_prepare(sample_flash, END, &loop, &restart, seek, CAP);
+    if (count != (span + KIT__PING_BLOCK - 1) / KIT__PING_BLOCK ||
+        kit__ping_prepare(sample_flash, END, &loop, &restart, seek, count - 1) ||
+        kit__ping_init(voice, FIRST, END, &initial, &loop, seek, count - 1)) return 0;
+    for (int v = 0; v < 2; ++v)
+        if (!kit__ping_init(&voice[v], FIRST, END, &initial, &loop, seek, count)) return 0;
+
+    /* Independent cursors at two rates, compared to a decoded triangle walk.
+     * Release halfway back. Expect the low turn, then a straight run out. */
+    int period = 2 * (span - 1);
+    int exit_at = START + period * (KIT_SMP_RATE * 4 / period + 1);
+    int release = exit_at - (span - 2) / 2 + (span == 2);
+    int limit = exit_at + END - START;
+    for (int tick = 0; tick < 2 * (limit - FIRST); ++tick) {
+        for (int v = 0; v < 2; ++v) {
+            if (v && (tick & 1)) continue;
+            int at = FIRST + (tick >> v);
+            if (at >= limit) continue;
+            int source = at;
+            if (at >= exit_at) source = START + at - exit_at;
+            else if (at >= START) {
+                int phase = (at - START) % period;
+                source = START + (phase < span ? phase : period - phase);
+            }
+            if (!kit__ping_next(&voice[v], sample_flash, at < release, &sample) ||
+                sample != pcm[source - FIRST]) return 0;
+        }
+    }
+    for (int v = 0; v < 2; ++v)
+        if (kit__ping_next(&voice[v], sample_flash, 0, &sample)) return 0;
+    return 1;
+}
+
 int main(void)
 {
     const int from = KIT_SMP_RATE / 10;
@@ -101,6 +146,10 @@ int main(void)
         kit__smp_loop_find(0, from, to, &invalid, &loop) ||
         kit__smp_loop_find(0, from, to, &initial, NULL)) return 1;
     if (!check_playback()) { fputs("forward playback failed\n", stderr); return 1; }
-    puts("sample loop analysis and Forward playback: ok");
+    encode_fixture(2);
+    const int spans[] = { 2, 63, 64, 65, 130, 2001, 2807 };
+    for (unsigned i = 0; i < sizeof spans / sizeof spans[0]; ++i)
+        if (!check_ping(spans[i])) { fprintf(stderr, "ping failed at span %d\n", spans[i]); return 1; }
+    printf("sample loop analysis, Forward and Ping-pong ok, %zu bytes per cursor\n", sizeof(kit__ping_t));
     return 0;
 }
