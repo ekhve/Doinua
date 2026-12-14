@@ -48,6 +48,7 @@ jobs:
         if: always()
         with:
           name: pr45-emulator-review
+          retention-days: 3   # D-268
           path: work/factory/
           if-no-files-found: error
       - name: Profile the four-track recording journey
@@ -57,6 +58,7 @@ jobs:
         if: always()
         with:
           name: j1-four-track-profile
+          retention-days: 3   # D-268
           path: |
             work/journey-j1/cpu.csv
             work/journey-j1/screen-*.png

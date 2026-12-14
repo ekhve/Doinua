@@ -244,7 +244,7 @@ void kit__bs2_render(int t, int32_t *mix, int n)
 {
     float block[CTRL_N];
     if (!kit__bs2_nactive(t)) return;
-    tracks[t].bend = (float)kit__track_pitch(t) * (1.f / 16.f);   /* D-258: the wheel (and vibrato), in semitones */
+    tracks[t].bend = (float)(kit__track_pitch(t) + kit__eng_edit_pitch(t)) * (1.f / 16.f);   /* D-258: the wheel (and vibrato), in semitones */
     while (n > 0) {
         int count = n < (int)CTRL_N ? n : (int)CTRL_N;
         bs2_samples(&tracks[t], block, (unsigned)count, 120.f);
