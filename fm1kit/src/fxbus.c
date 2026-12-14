@@ -114,19 +114,30 @@ KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix)
     }
     side_used = 1;
 }
+/* Read the upcoming fader ramp without advancing it. The track render
+ * advances it once, after all voices have contributed to the block. */
+static inline void fader_ramp(int t, int *gain, int *step)
+{
+    int g = vol_now[t], target = vol_tgt[t];
+    int distance = target > g ? target - g : g - target;
+    int amount = target != vol_from[t] ? distance / VOL_BLOCKS + 1 : vol_step[t];
+    if (amount > distance) amount = distance;
+    *gain = g * KIT_BLOCK;
+    *step = target < g ? -amount : amount;
+}
+void kit__fx_pad_send_ramp(int t, int *gain, int *step) { fader_ramp(t, gain, step); }
+
 /* A sample's difference signal folds out in mono. Narrow it toward either
  * pan extreme and follow the same fader glide as the dry track. */
 void kit__sample_side(int t, const int32_t *diff)
 {
-    int j, p = pan_now[t], g = vol_now[t], target = vol_tgt[t];
-    int step = vol_step[t], distance = target > g ? target - g : g - target;
+    int j, p = pan_now[t], gain, step;
     int balance = p > 0 ? pan_gl(p) : pan_gr(p);
-    if (target != vol_from[t]) step = distance / VOL_BLOCKS + 1;
-    if (step > distance) step = distance;
-    if (target < g) step = -step;
+    fader_ramp(t, &gain, &step);
     for (j = 0; j < KIT_BLOCK; j++) {
-        int gain = ((g * KIT_BLOCK + (j + 1) * step) >> 9) * balance >> 10;
-        side[j] += (diff[j] * gain) >> 10;
+        gain += step;
+        int scaled = ((gain >> 9) * balance) >> 10;
+        side[j] += (diff[j] * scaled) >> 10;
     }
     side_used = 1;
 }

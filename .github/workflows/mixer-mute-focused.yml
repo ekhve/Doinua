@@ -1,0 +1,40 @@
+name: Mixer drum mute regression
+on:
+  push:
+    branches: [codex-mixer-pad-send-mute]
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 2
+          persist-credentials: false
+      - run: python3 tools/build.py companion --host-only
+      - name: Reproduce on the parent and verify the fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/mixer-mute/before
+          for file in synth.c drums.c fxbus.c; do
+            git show "HEAD^:fm1kit/src/$file" > "work/mixer-mute/before/$file"
+          done
+          compile_test() {
+            local source_dir="$1" output="$2"
+            cc -Wall -Wextra -O1 -Ifm1kit/include -Ifm1kit/src -Ibuild/gen \
+              -Ithird_party/felucca-engines/src factory/unit/test_synth_drums.c \
+              "$source_dir/synth.c" "$source_dir/fxbus.c" fm1kit/src/smp.c -lm -o "$output"
+          }
+          compile_test work/mixer-mute/before work/mixer-mute/test-before
+          if work/mixer-mute/test-before > work/mixer-mute/before.log; then
+            echo "Expected the original renderer to fail the new mixer assertions"
+            exit 1
+          fi
+          cat work/mixer-mute/before.log
+          grep -F 'FAIL: the muted sample still feeds per-pad reverb' work/mixer-mute/before.log
+          grep -F 'FAIL: the muted sample still feeds per-pad delay' work/mixer-mute/before.log
+          compile_test fm1kit/src work/mixer-mute/test-after
+          work/mixer-mute/test-after
