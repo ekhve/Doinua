@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 77
+#define FM1KIT_API 78
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -784,6 +784,8 @@ int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks
 
 /* -------------------------------------------------------------------------- misc --- */
 uint32_t kit_ms(void);
+/* FM-1 battery divider, 0..1023. Zero means no reading. This is not a percent. */
+int kit_battery_raw(void);
 uint32_t kit_random(void);
 void kit_log(const char *s);    /* USB serial on the device, stdout on the host */
 

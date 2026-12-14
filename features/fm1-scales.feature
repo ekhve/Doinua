@@ -2538,3 +2538,9 @@ Feature: Clean Punch (ST-94)
     Given Init Analog is selected
     When the LFO and mod-wheel routes are edited and saved as a USER sound
     Then the sound shows the saved settings after a power cycle
+
+  @UC-20 @D-270 @approved:owner @auto
+  Scenario: The top line warns only while the battery reading is low
+    Given the CHORDS page with no battery reading
+    When the divider reports a low reading then recovers to 561
+    Then the amber icon appears while the reading is low and disappears on recovery

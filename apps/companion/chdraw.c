@@ -112,10 +112,11 @@ static void ch_chord_name(const ph_chord_t *c, char *out, int len)
 static void ch_top(const char *mode_name)
 {
     char s[32], *d;
-    int w;
+    int w, left;
     kit_rect(0, 0, KIT_W, 2, SQ_TC[track]);
     w = kit_text(6, 5, track_name(track), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
-    kit_text(6 + w + 8 > 56 ? 6 + w + 8 : 56, 5, mode_name, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SQ_MUTE);
+    left = 6 + w + 8 > 56 ? 6 + w + 8 : 56;
+    left += kit_text(left, 5, mode_name, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SQ_MUTE) + 2;
     key_name(s);
     d = s; while (*d) d++;
     d = cat_int(cat(d, "   "), song.bpm);
@@ -127,6 +128,7 @@ static void ch_top(const char *mode_name)
     if (armed) kit_circle(234 - w - 7, 12, 3, REC);
     if (steal_until) kit_circle(234 - w - (armed ? 17 : 7), 12, 3, WARN);   /* a voice was taken: the FM-1 is full (ST-37, kept from the track pages) */
     kit_rect(6, 21, 228, 1, KIT_RGB(34, 41, 54));
+    battery_draw(left, 234 - w - (steal_until && armed ? 22 : steal_until || armed ? 12 : 2));
 }
 
 /* the lab's smallest capitals (6.5 to 7 px): a 3 x 5 pixel font, upright or turned a quarter (CALM and ENERGY up the side) */

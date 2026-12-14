@@ -29,6 +29,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
+### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
+- **Description:** A small battery icon while the battery is low.
+- **Benefit:** The FM-1 doesn't die mid-session without warning.
+- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares. Divider API in review. Icon and threshold are proposed in [#194](https://github.com/ekhve/Doinua/pull/194).
+- **Who:** Codex (after #150, or alongside if #150 waits on your ear)
+
 ### The sequencer from a track out (D-266)
 - **Who:** Claude
 - **Description:** SEQ tapped on a track opens that track's sequence, tapped again STEPS; SEQ held opens SEQUENCE, tapped there SONG, held again back to the track. Drums: DRUMS PLAY with the sequence's name, a pink dot on your samples, K1 LEVEL, K2 TUNE, K3 QUANTIZE, K4 LENGTH. Chords, bass, melody: one piano down the left that follows your notes and OCT, K1 SWING, K2 STRENGTH, K3 QUANTIZE, K4 LENGTH. Next: STEPS bigger and simpler, then the MOTION lane.
@@ -74,12 +80,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Drums and sounds sit in a real space.
 - **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
 - **Who:** Codex (from 2026-12-12): lab and measurements first, then by your ear
-
-### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
-- **Description:** A small battery icon while the battery is low.
-- **Benefit:** The FM-1 doesn't die mid-session without warning.
-- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares.
-- **Who:** Codex (after #150, or alongside if #150 waits on your ear)
 
 ### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
 - **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.
