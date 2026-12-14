@@ -1,0 +1,13 @@
+{
+  "scenario": "A melody's sequence shows one piano down the left that follows the notes played and OCT",
+  "name": "companion, MELODY: C5 and E5 recorded; SEQ: the melody's sequence, its piano around them; F3 played: the piano scrolls down to it; OCTUP twice: it moves two octaves up; K1 SWING, K2 STRENGTH, K3 QUANTIZE, K4 LENGTH turned",
+  "app": "companion",
+  "ms": 6200,
+  "keys": "900:e1:+2,1000:REC,1050:REC^,1100:PLAY,1150:PLAY^,1300:C5@100,1500:C5^,1700:E5@100,1900:E5^,2300:REC,2350:REC^,2400:PLAY,2450:PLAY^,2600:SEQ,2650:SEQ^,3000:F3@100,3200:F3^,3600:OCTUP,3650:OCTUP^,3700:OCTUP,3750:OCTUP^,4200:e2:+2,4300:e3:-3,4400:e4:+4,4500:e5:+1",
+  "checks": [
+    {"type": "screen", "at": 2900},
+    {"type": "screen", "at": 3400},
+    {"type": "screen", "at": 4000},
+    {"type": "screen", "at": 5000}
+  ]
+}
