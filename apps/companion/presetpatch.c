@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Payload v1: track effects, native controls for the base engine, then only
  * the edited oscillator/envelope fields. Shared song effects are never read. */
-enum { PRESET_PATCH_VERSION = 1, PRESET_TRACK_FX_BYTES = 7 };
+enum { PRESET_PATCH_VERSION = 1, PRESET_PATCH_MODULATION = 2, PRESET_TRACK_FX_BYTES = 7 };
 typedef struct {
     const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc, *bs2_voice, *cf_panel;
     unsigned osc_len, env_len;
@@ -183,15 +183,24 @@ static uint8_t *preset_voice_write(int track, uint8_t *p)
 static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *view)
 {
     const uint8_t *p = item->data, *end;
-    int engine = item->engine;
+    int engine = item->engine, version;
     if (!item->data_len || item->data_len > PRESET_DATA_MAX ||
         engine >= kit_engine_count() || engine == KIT_ENGINE_DRUMS ||
-        (item->base >= kit_preset_count(engine) && item->base != kit_init_preset(engine)) ||
-        *p++ != PRESET_PATCH_VERSION) return 0;
+        (item->base >= kit_preset_count(engine) && item->base != kit_init_preset(engine))) return 0;
+    version = *p++;
+    if (version != PRESET_PATCH_VERSION && (version != PRESET_PATCH_MODULATION ||
+        engine == KIT_ENGINE_FMINI || !sed_mod_supported(engine))) return 0;
     end = item->data + item->data_len;
     *view = (preset_patch_view_t){0};
     view->fx = preset_patch_take(&p, end, PRESET_TRACK_FX_BYTES);
     if (!preset_patch_range(view->fx, PRESET_TRACK_FX_BYTES, 127)) return 0;
+    if (version == PRESET_PATCH_MODULATION) {
+        view->lfo = preset_patch_take(&p, end, 4);
+        view->mod = preset_patch_take(&p, end, 4);
+        if (!preset_patch_range(view->lfo, 2, 127) || view->lfo[2] >= KIT_LFO_NTARGETS ||
+            view->lfo[3] >= KIT_LFO_NWAVES || !view->mod || view->mod[0] >= SED_NMOD ||
+            view->mod[1] >= SED_NMOD || view->mod[2] == 255 || view->mod[3] == 255) return 0;
+    }
     /* Older VA and BS2 records can leave native controls at factory settings. */
     if (preset_has_filter_and_envelope(engine) || (preset_native_tail(engine) && p != end)) {
         view->filter = preset_patch_take(&p, end, 4);
@@ -286,10 +295,18 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
     if (engine < 0 || engine == KIT_ENGINE_DRUMS || base < 0 || base > 255) return 0;
     item->engine = engine;
     item->base = base;
-    *p++ = PRESET_PATCH_VERSION;
+    int extra_modulation = engine != KIT_ENGINE_FMINI && sed_mod_supported(engine);
+    *p++ = extra_modulation ? PRESET_PATCH_MODULATION : PRESET_PATCH_VERSION;
     for (i = 0; i < 4; ++i) *p++ = kit_track_send_of(t, i);
     kit_track_dirt_of(t, &dirt);
     *p++ = dirt.crush; *p++ = dirt.tone; *p++ = dirt.mix;
+    if (extra_modulation) {
+        kit_sound_lfo_t lfo;
+        if (!kit_track_lfo_of(t, &lfo)) return 0;
+        *p++ = lfo.rate; *p++ = lfo.depth; *p++ = lfo.target; *p++ = lfo.wave;
+        *p++ = sed_mod[t].target[0]; *p++ = sed_mod[t].target[1];
+        *p++ = sed_mod[t].amount[0] + 127; *p++ = sed_mod[t].amount[1] + 127;
+    }
     if (preset_has_filter_and_envelope(engine) || preset_native_tail(engine)) {
         kit_sound_filter_t filter;
         if (!kit_track_filter_of(t, &filter)) return 0;

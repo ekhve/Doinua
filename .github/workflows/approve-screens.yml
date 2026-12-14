@@ -101,5 +101,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: approved-screens
+          retention-days: 3   # D-268: the references are on the screens-approved branch
           path: factory/approved/*.png
           if-no-files-found: ignore

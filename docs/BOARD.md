@@ -14,13 +14,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit (engine wiring)
 - **Description:** The order you chose (D-243): Juno, OberVave, CoralFlower VA, Bass Something 2, then the natives; pages first, LFO and MOD after a flash measurement; the lab draws each page first (rule 10). Where each engine stands:
-  - **Juno-106:** done ([#153](https://github.com/ekhve/Doinua/pull/153)): DCO, SUB, FILTER, ENV and VOICE with BEND and BEND CUT; follows the pitch wheel. Left: **LFO** and **MOD**.
-  - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
-  - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine. Left: **LFO**, **MOD** (its USER record is 39 of 40 bytes: a decision on the size first).
-  - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
-  - **Next:** LFO and MOD for every engine (phase 2): **Codex** (the owner, 2026-12-13).
+  - **Juno-106:** done ([#153](https://github.com/ekhve/Doinua/pull/153)): DCO, SUB, FILTER, ENV and VOICE with BEND and BEND CUT; follows the pitch wheel.
+  - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel.
+  - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine.
+  - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel.
+  - **Phase 2, Codex:** [#206](https://github.com/ekhve/Doinua/pull/206) adds LFO, MOD and USER recall to all ten engines. The owner approved the four built frames and R-705..707. Reference generation is pending.
   - **FMini:** complete.
-  - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): done ([#204](https://github.com/ekhve/Doinua/pull/204)): each engine's two pages drawn as the lab you approved, full-word names, and **A.ENV** (kept in a saved sound); requirements and screens approved by you. Left: **LFO**, **MOD**.
+  - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): done ([#204](https://github.com/ekhve/Doinua/pull/204)): each engine's two pages drawn as the lab you approved, full-word names, and **A.ENV** (kept in a saved sound); requirements and screens approved by you.
   - **Basic:** VOICE only (by design).
   - **Live envelope dot:** FMini and Juno only so far.
 - **Benefit:** You can shape any sound fully, so INIT sounds ([#10](https://github.com/ekhve/Doinua/issues/10)) and saving ([#9](https://github.com/ekhve/Doinua/issues/9)) make full sense.
@@ -28,6 +28,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## In review (you)
+
+### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
+- **Description:** A small battery icon while the battery is low.
+- **Benefit:** The FM-1 doesn't die mid-session without warning.
+- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares. Divider API in review. Icon and threshold are proposed in [#194](https://github.com/ekhve/Doinua/pull/194).
+- **Who:** Codex (after #150, or alongside if #150 waits on your ear)
 
 ### The sequencer from a track out (D-266)
 - **Who:** Claude
@@ -74,12 +80,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Drums and sounds sit in a real space.
 - **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
 - **Who:** Codex (from 2026-12-12): lab and measurements first, then by your ear
-
-### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
-- **Description:** A small battery icon while the battery is low.
-- **Benefit:** The FM-1 doesn't die mid-session without warning.
-- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares.
-- **Who:** Codex (after #150, or alongside if #150 waits on your ear)
 
 ### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
 - **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.

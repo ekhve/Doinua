@@ -351,6 +351,28 @@ static void check_init_mini(void)
     kit__eng_select(0, -1, 0);
 }
 
+static void check_other_engine_lfos(void)
+{
+    for (int engine = 0; engine < kit__eng_count(); engine++) {
+        if (engine == E || !kit__eng_npresets(engine)) continue;
+        double dry, wet;
+        kit_sound_lfo_t setting = {0, 127, KIT_LFO_VOLUME, KIT_LFO_SQUARE}, got;
+        kit__eng_select(0, engine, 0);
+        CHECK(kit_track_lfo_of(0, &got) && got.depth == 0, "engine %d starts with zero added LFO depth", engine);
+        kit__eng_note_on(0, 60, 110);
+        render(300, &dry, 0);
+        kit__eng_select(0, engine, 0);
+        CHECK(kit_track_lfo(0, &setting), "engine %d accepts the LFO settings", engine);
+        CHECK(kit_track_lfo_of(0, &got) && !memcmp(&setting, &got, sizeof setting),
+              "engine %d reports the settings", engine);
+        kit__eng_note_on(0, 60, 110);
+        render(300, &wet, 0);
+        CHECK(dry > 0 && wet < dry * 0.1, "engine %d responds to full LFO volume depth (%.1f -> %.1f)",
+              engine, dry, wet);
+    }
+    kit__eng_select(0, -1, 0);
+}
+
 int main(void)
 {
     check_factory_arp();
@@ -371,6 +393,7 @@ int main(void)
         CHECK(!kit__eng_nactive(0), "%s ends after its release", kit__eng_preset_name(E, p));
     }
     CHECK(sine >= 0 && pad >= 0, "SINE SOLO and LUSH STRINGS are picks");
+    check_other_engine_lfos();
     check_live_filter(sine);
     check_live_osc(sine);
     check_preset_osc(sine);

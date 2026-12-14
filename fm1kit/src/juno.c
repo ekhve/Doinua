@@ -401,7 +401,7 @@ static void jn_render(int t, int32_t *mix, int n)
     uint32_t i, vi, any = 0;
     int capture = kit__spectrum_wants(t);
     float vca_scale;
-    int pb = kit__track_pitch(t);
+    int pb = kit__track_pitch(t) + kit__eng_edit_pitch(t);
     e->pitch_bend_val = (int16_t)kit__track_bend_raw(t);   /* BEND CUT (p[1]) follows the wheel */
     e->pitch_mul = pb ? jn_pitch_mul(pb) : 0.0f;
     jn_lfo(e, (uint32_t)n);
