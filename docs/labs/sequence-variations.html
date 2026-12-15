@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Sequence variations</title>
+<style>
+:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #101317; color: #eef0f4; }
+main { max-width: 46rem; margin: 3rem auto; padding: 0 1rem; }
+section { border: 1px solid #474f5a; border-radius: 12px; padding: 1rem; margin-block: 1rem; background: #191e25; }
+h1, h2 { margin: 0 0 .65rem; }
+p { line-height: 1.5; }
+button, select { font: inherit; padding: .5rem .65rem; margin: .15rem; }
+button[aria-pressed=true] { border: 2px solid #fa8dbb; background: #502b43; }
+button:focus-visible, select:focus-visible { outline: 2px solid #8ceadc; }
+.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); }
+.slots button { margin: .2rem; }
+.filled { background: #26443e; }
+.steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: .25rem; }
+.steps span { padding: .35rem; text-align: center; border: 1px solid #49515b; }
+.steps .hit { background: #285d55; }
+.steps span:nth-child(5) { border-left: 3px solid #fa8dbb; }
+output { display: block; min-height: 1.5em; color: #ffd1e7; }
+small { color: #d3dae2; }
+</style>
+<main>
+<h1>Make a variation</h1>
+<p>Keep the original loop, then change the copy. This prototype models the controls and arrangement. It has no audio.</p>
+<section aria-label="Sequence controls">
+<h2 id="view">SONG</h2>
+<p id="guide"></p>
+<div id="slots" class="slots" aria-label="Sequence keys"></div>
+<p>
+<button id="hold" type="button">Hold selected sequence</button>
+<button id="viewButton" type="button">Open selected TRACK</button>
+<button id="play" type="button" aria-pressed="false">Play</button>
+<button id="reset" type="button">Reset demo</button>
+</p>
+<output id="message" aria-live="polite"></output>
+<p id="order"></p>
+</section>
+<section>
+<h2 id="selected"></h2>
+<label>Track <select id="track"></select></label>
+<div id="steps" class="steps" aria-label="Two bars, eight beats"></div>
+<p><button id="edit" type="button">Try a new second bar</button></p>
+<small>The second-bar edit represents a later STEPS operation. This story first makes the copy and takes you to it.</small>
+</section>
+</main>
+<script>
+const tracks = ['DRUMS', 'BASS', 'CHORDS', 'MELODY'];
+const label = i => 'S' + String(i + 1).padStart(2, '0');
+function newSong() {
+  return {
+    slots: [{bars: 2, tracks: [[0, 2, 4, 6], [0, 4], [0, 3], [0, 1, 4, 7]], feel: 18, motion: [3, 5]}, ...Array(15).fill(null)],
+    arrangement: [0], selected: 0, armed: null, playing: false, page: 'SONG', message: 'Hold the source, then tap an empty sequence.'
+  };
+}
+function arm(state, source) {
+  if (state.playing || !state.slots[source]) return false;
+  state.armed = source;
+  state.message = label(source) + ' held. Choose an empty slot.';
+  return true;
+}
+function copy(state, target) {
+  const source = state.armed;
+  if (source === null || state.playing || target < 0 || target >= state.slots.length) return false;
+  if (state.slots[target]) {
+    state.message = label(target) + ' already has a sequence.';
+    return false;
+  }
+  state.slots[target] = JSON.parse(JSON.stringify(state.slots[source]));
+  state.selected = target;
+  state.armed = null;
+  state.message = label(source) + ' → ' + label(target) + ' COPIED';
+  return true;
+}
+function editEnding(state, track) {
+  const seq = state.slots[state.selected];
+  if (state.playing || state.page !== 'TRACK' || !seq) return false;
+  seq.tracks[track] = seq.tracks[track].filter(step => step < 4).concat([5, 6]);
+  state.message = 'Edited the second bar of ' + tracks[track] + ' on ' + label(state.selected) + '.';
+  return true;
+}
+let state = newSong();
+let track = 3;
+const byId = id => document.getElementById(id);
+const slotButtons = state.slots.map((_, i) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    if (state.armed !== null) copy(state, i);
+    else if (state.slots[i] && !state.playing) {
+      state.selected = i;
+      state.message = label(i) + ' selected.';
+    }
+    render();
+  });
+  byId('slots').append(button);
+  return button;
+});
+tracks.forEach((name, i) => byId('track').add(new Option(name, i)));
+byId('track').value = track;
+byId('track').addEventListener('change', event => { track = Number(event.target.value); render(); });
+byId('hold').addEventListener('click', () => {
+  if (state.armed === null) arm(state, state.selected);
+  else { state.armed = null; state.message = 'Copy cancelled.'; }
+  render();
+});
+byId('viewButton').addEventListener('click', () => {
+  state.armed = null;
+  state.page = state.page === 'SONG' ? 'TRACK' : 'SONG';
+  render();
+});
+byId('play').addEventListener('click', () => {
+  state.playing = !state.playing;
+  state.armed = null;
+  state.message = state.playing ? 'Playing the arrangement. Stop to copy.' : 'Stopped.';
+  render();
+});
+byId('reset').addEventListener('click', () => { state = newSong(); render(); });
+byId('edit').addEventListener('click', () => { editEnding(state, track); render(); });
+function render() {
+  const source = state.armed;
+  byId('view').textContent = state.page;
+  byId('guide').textContent = state.page === 'SONG'
+    ? 'On the FM-1, hold the lit sequence key and tap a dark key.'
+    : 'TRACK opens on ' + label(state.selected) + '.';
+  byId('slots').hidden = state.page !== 'SONG';
+  slotButtons.forEach((button, i) => {
+    const filled = Boolean(state.slots[i]);
+    button.textContent = label(i);
+    button.classList.toggle('filled', filled);
+    button.setAttribute('aria-label', label(i) + (filled ? ' recorded' : ' empty'));
+    button.setAttribute('aria-pressed', String(i === state.selected));
+    button.disabled = state.playing || (!filled && source === null);
+    button.hidden = state.page !== 'SONG';
+  });
+  byId('hold').disabled = state.playing || state.page !== 'SONG';
+  byId('hold').textContent = source === null ? 'Hold ' + label(state.selected) : 'Release ' + label(source);
+  byId('viewButton').textContent = state.page === 'SONG' ? 'Open selected TRACK' : 'Back to SONG';
+  byId('play').textContent = state.playing ? 'Stop' : 'Play';
+  byId('play').setAttribute('aria-pressed', String(state.playing));
+  byId('message').textContent = state.message;
+  byId('order').textContent = 'Song order: ' + state.arrangement.map(label).join(' → ');
+  byId('selected').textContent = label(state.selected) + ' · ' + state.slots[state.selected].bars + ' bars';
+  const notes = state.slots[state.selected].tracks[track];
+  byId('steps').replaceChildren(...Array.from({ length: 8 }, (_, i) => {
+    const step = document.createElement('span');
+    step.textContent = notes.includes(i) ? '●' : '·';
+    step.classList.toggle('hit', notes.includes(i));
+    step.setAttribute('aria-label', 'Beat ' + (i + 1) + (notes.includes(i) ? ': note' : ': empty'));
+    return step;
+  }));
+  byId('edit').disabled = state.playing || state.page !== 'TRACK';
+}
+render();
+</script>
+</html>
