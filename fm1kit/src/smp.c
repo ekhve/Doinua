@@ -308,15 +308,21 @@ int kit__loop_forward_init(kit__loop_forward_t *reader, int first, int end,
 int kit__loop_forward_next(kit__loop_forward_t *reader, const uint8_t *data, int held, int16_t *sample)
 {
     const kit__loop_t *loop = &reader->loop;
-    /* Complete a transition already in progress if the key is released. */
-    if (loop->mode && held && reader->pos == loop->end - loop->fade) {
-        reader->blend = reader->restart;
-        reader->mixing = 1;
-    }
+    /* Finish the current blend before looking for the next one. At half
+     * the loop length, every wrap lands directly on the next blend start. */
     if (reader->mixing && reader->pos == loop->end) {
         reader->state = reader->blend;
         reader->pos = loop->first + loop->fade;
         reader->mixing = 0;
+    }
+    if (loop->mode && held && reader->pos == loop->end - loop->fade) {
+        if (loop->fade) {
+            reader->blend = reader->restart;
+            reader->mixing = 1;
+        } else {
+            reader->state = reader->restart;
+            reader->pos = loop->first;
+        }
     }
     if (reader->pos >= reader->end) return 0;
 

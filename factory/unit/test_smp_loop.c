@@ -41,10 +41,10 @@ static void encode_fixture(int fixture)
 }
 
 
-static int check_playback(void)
+static int check_playback(int fade)
 {
-    enum { FIRST = 6600, LOOP_FIRST = 9000, LOOP_END = 11000, FADE = 168, END = 14000 };
-    const kit__loop_t loop = { LOOP_FIRST, LOOP_END, FADE, KIT__LOOP_FORWARD };
+    enum { FIRST = 6600, LOOP_FIRST = 9000, LOOP_END = 11000, END = 14000 };
+    const kit__loop_t loop = { LOOP_FIRST, LOOP_END, fade, KIT__LOOP_FORWARD };
     kit_ima_t initial, restart, decoded;
     kit__loop_forward_t reader;
     int16_t reference[END - FIRST];
@@ -59,12 +59,12 @@ static int check_playback(void)
     if (!kit__loop_forward_init(&reader, FIRST, END, &initial, &restart, &loop)) return 0;
     for (int i = FIRST; i < LOOP_END; ++i) {
         if (!kit__loop_forward_next(&reader, sample_flash, 1, &sample)) return 0;
-        if (i < LOOP_END - FADE && sample != reference[i - FIRST]) return 0;
-        if (i == LOOP_END - 1 && sample != reference[LOOP_FIRST + FADE - 1 - FIRST]) return 0;
+        if (i < LOOP_END - fade && sample != reference[i - FIRST]) return 0;
+        if (fade && i == LOOP_END - 1 && sample != reference[LOOP_FIRST + fade - 1 - FIRST]) return 0;
     }
     for (int i = 0; i < KIT_SMP_RATE * 4; ++i)
         if (!kit__loop_forward_next(&reader, sample_flash, 1, &sample)) return 0;
-    for (int i = 0; i < END - FIRST + FADE; ++i)
+    for (int i = 0; i < END - FIRST + fade; ++i)
         if (!kit__loop_forward_next(&reader, sample_flash, 0, &sample)) break;
     if (reader.pos != END || kit__loop_forward_next(&reader, sample_flash, 0, &sample)) return 0;
 
@@ -145,7 +145,12 @@ int main(void)
         kit__smp_loop_find(0, from, from + 10, &initial, &loop) ||
         kit__smp_loop_find(0, from, to, &invalid, &loop) ||
         kit__smp_loop_find(0, from, to, &initial, NULL)) return 1;
-    if (!check_playback()) { fputs("forward playback failed\n", stderr); return 1; }
+    const int fades[] = { 0, 168, 1000 };
+    for (unsigned i = 0; i < sizeof fades / sizeof fades[0]; ++i)
+        if (!check_playback(fades[i])) {
+            fprintf(stderr, "forward playback failed at fade %d\n", fades[i]);
+            return 1;
+        }
     encode_fixture(2);
     const int spans[] = { 2, 63, 64, 65, 130, 2001, 2807 };
     for (unsigned i = 0; i < sizeof spans / sizeof spans[0]; ++i)
