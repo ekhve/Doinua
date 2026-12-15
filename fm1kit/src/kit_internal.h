@@ -159,6 +159,7 @@ typedef struct {
     kit__loop_t loop;
     kit_ima_t state, restart, blend;
     int pos, end, mixing;
+    unsigned fade_step, fade_rem, weight, weight_rem;
 } kit__loop_forward_t;
 /* Prepare with the decoder states before the slice and loop starts. */
 int kit__loop_forward_init(kit__loop_forward_t *reader, int first, int end,

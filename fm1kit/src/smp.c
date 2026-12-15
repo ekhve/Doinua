@@ -301,6 +301,10 @@ int kit__loop_forward_init(kit__loop_forward_t *reader, int first, int end,
         loop->fade >= 0 && loop->fade <= (loop->end - loop->first) / 2) {
         reader->loop = *loop;
         reader->restart = *restart;
+        if (loop->fade) {
+            reader->fade_step = 4096u / (unsigned)loop->fade;
+            reader->fade_rem = 4096u % (unsigned)loop->fade;
+        }
     }
     return 1;
 }
@@ -318,6 +322,7 @@ int kit__loop_forward_next(kit__loop_forward_t *reader, const uint8_t *data, int
     if (loop->mode && held && reader->pos == loop->end - loop->fade) {
         if (loop->fade) {
             reader->blend = reader->restart;
+            reader->weight = reader->weight_rem = 0;
             reader->mixing = 1;
         } else {
             reader->state = reader->restart;
@@ -330,9 +335,14 @@ int kit__loop_forward_next(kit__loop_forward_t *reader, const uint8_t *data, int
     if (reader->mixing) {
         int n = reader->pos - (loop->end - loop->fade);
         int next = loop_next(data, loop->first + n, &reader->blend);
-        /* Scale the weight before mixing so long manual fades still fit 32 bits. */
-        int weight = (int)q12_div((unsigned)(n + 1), (unsigned)loop->fade);
-        if (weight > 4096) weight = 4096;
+        /* Advance floor(4096 * (n + 1) / fade) without dividing in playback. */
+        reader->weight += reader->fade_step;
+        reader->weight_rem += reader->fade_rem;
+        if (reader->weight_rem >= (unsigned)loop->fade) {
+            reader->weight_rem -= (unsigned)loop->fade;
+            ++reader->weight;
+        }
+        int weight = (int)reader->weight;
         value = (value * (4096 - weight) + next * weight) / 4096;
     }
     *sample = (int16_t)value;

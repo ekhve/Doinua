@@ -60,7 +60,13 @@ static int check_playback(int fade)
     for (int i = FIRST; i < LOOP_END; ++i) {
         if (!kit__loop_forward_next(&reader, sample_flash, 1, &sample)) return 0;
         if (i < LOOP_END - fade && sample != reference[i - FIRST]) return 0;
-        if (fade && i == LOOP_END - 1 && sample != reference[LOOP_FIRST + fade - 1 - FIRST]) return 0;
+        if (fade && i >= LOOP_END - fade) {
+            int n = i - (LOOP_END - fade);
+            int weight = (n + 1) * 4096 / fade;
+            int expected = (reference[i - FIRST] * (4096 - weight) +
+                            reference[LOOP_FIRST + n - FIRST] * weight) / 4096;
+            if (sample != expected) return 0;
+        }
     }
     for (int i = 0; i < KIT_SMP_RATE * 4; ++i)
         if (!kit__loop_forward_next(&reader, sample_flash, 1, &sample)) return 0;
@@ -145,7 +151,7 @@ int main(void)
         kit__smp_loop_find(0, from, from + 10, &initial, &loop) ||
         kit__smp_loop_find(0, from, to, &invalid, &loop) ||
         kit__smp_loop_find(0, from, to, &initial, NULL)) return 1;
-    const int fades[] = { 0, 168, 1000 };
+    const int fades[] = { 0, 1, 167, 168, 1000 };
     for (unsigned i = 0; i < sizeof fades / sizeof fades[0]; ++i)
         if (!check_playback(fades[i])) {
             fprintf(stderr, "forward playback failed at fade %d\n", fades[i]);
