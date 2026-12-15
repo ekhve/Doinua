@@ -156,6 +156,9 @@ typedef struct {
 } kit__loop_t;
 /* Analyze a trimmed ADPCM range. initial is the decoder state immediately before from. */
 int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit__loop_t *loop);
+/* Main loop only. Derive a loop's decoder state from the pad's trimmed slice. */
+int kit__smp_loop_restart(int slot, int from, int to, const kit_ima_t *initial,
+                          const kit__loop_t *loop, kit_ima_t *restart);
 typedef struct {
     kit__loop_t loop;
     kit_ima_t state, restart, blend;

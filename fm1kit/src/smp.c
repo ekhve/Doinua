@@ -291,6 +291,25 @@ int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit
 }
 
 
+int kit__smp_loop_restart(int slot, int from, int to, const kit_ima_t *initial,
+                          const kit__loop_t *loop, kit_ima_t *restart)
+{
+    const uint8_t *data = kit_smp_data(slot);
+    if (!data || !initial || initial->idx > 88 || !loop || !restart ||
+        from < 0 || from >= to || to > kit_smp_bytes(slot) * 2 ||
+        loop->first < from || loop->end > to || loop->end <= loop->first) return 0;
+    int length = loop->end - loop->first;
+    if (loop->mode == KIT__LOOP_FORWARD) {
+        if (loop->fade < 0 || loop->fade > length / 2) return 0;
+    } else if (loop->mode != KIT__LOOP_PING_PONG || length < 2 || loop->fade != 0) {
+        return 0;
+    }
+    kit_ima_t state = *initial;
+    for (int at = from; at < loop->first; ++at) loop_next(data, at, &state);
+    *restart = state;
+    return 1;
+}
+
 int kit__loop_forward_init(kit__loop_forward_t *reader, int first, int end,
                            const kit_ima_t *initial, const kit_ima_t *restart, const kit__loop_t *loop)
 {

@@ -51,7 +51,7 @@ static int check_playback(int fade)
     int16_t sample;
     encode_fixture(1);
     kit_smp_state_at(0, FIRST, &initial);
-    kit_smp_state_at(0, LOOP_FIRST, &restart);
+    if (!kit__smp_loop_restart(0, FIRST, END, &initial, &loop, &restart)) return 0;
     decoded = initial;
     for (int i = FIRST; i < END; ++i)
         reference[i - FIRST] = (int16_t)kit__ima_decode(&decoded, (sample_flash[i / 2] >> ((i & 1) * 4)) & 15);
@@ -88,7 +88,7 @@ static int check_ping(int span)
     kit__ping_t voice[2];
     int16_t pcm[END - FIRST], sample;
     kit_smp_state_at(0, FIRST, &initial);
-    kit_smp_state_at(0, START, &restart);
+    if (!kit__smp_loop_restart(0, FIRST, END, &initial, &loop, &restart)) return 0;
     state = initial;
     for (int i = FIRST; i < END; ++i)
         pcm[i - FIRST] = (int16_t)kit__ima_decode(&state, (sample_flash[i/2] >> ((i & 1)*4)) & 15);
@@ -151,6 +151,13 @@ int main(void)
         kit__smp_loop_find(0, from, from + 10, &initial, &loop) ||
         kit__smp_loop_find(0, from, to, &invalid, &loop) ||
         kit__smp_loop_find(0, from, to, &initial, NULL)) return 1;
+    const kit__loop_t before_trim = { from - 1, from + 100, 0, KIT__LOOP_FORWARD };
+    const kit__loop_t bad_fade = { from, from + 10, 6, KIT__LOOP_FORWARD };
+    kit_ima_t restart = { 123, 42 };
+    if (kit__smp_loop_restart(0, from, to, &initial, &before_trim, &restart) ||
+        kit__smp_loop_restart(0, from, to, &initial, &bad_fade, &restart) ||
+        kit__smp_loop_restart(0, from, to, &invalid, &bad_fade, &restart) ||
+        restart.pred != 123 || restart.idx != 42) return 1;
     const int fades[] = { 0, 1, 167, 168, 1000 };
     for (unsigned i = 0; i < sizeof fades / sizeof fades[0]; ++i)
         if (!check_playback(fades[i])) {
