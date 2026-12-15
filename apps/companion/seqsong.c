@@ -547,12 +547,12 @@ static void sq_lanes(int ws, int we, int top, int H, int ghosts, int cx, int cw)
 
 static int sq_play_from(void) { return sq_view == SQV_SEQ ? st_pos : 0; }   /* D-269: SEQUENCE plays from its CURSOR */
 /* SEQUENCE (#221, D-269), as the lab v6 draws it: a row a track, its name in its colour and its notes (or MUTED), a dot lit
- * while a note of it starts in the 16th playing, the notes as long as they are (no pitch), the track picked framed; the
+ * while a note of it starts in the 16th playing, the notes as long as they are (no pitch), the track picked on the knobs' blue; the
  * CURSOR dashed, the playhead. K1 QUANTIZE, K2 SWING, K3 STRENGTH, K4 CURSOR. */
 static void sq_seq_draw(void)
 {
     char v[16];
-    int i, t, len = song.bars * KIT_TICKS_PER_BAR, top = 58, H = 136, rh = H / KIT_NTRACKS, X0 = 60, XW = 174;
+    int i, t, len = song.bars * KIT_TICKS_PER_BAR, top = 58, H = 180, rh = H / KIT_NTRACKS, X0 = 60, XW = 174;   /* to the bottom: the help is GLO held (the owner) */
     int now = kit_seq_playing() ? kit_seq_tick() / 6 * 6 : -1;
     kit_clear(BG);
     sq_top("SEQUENCE");
@@ -564,8 +564,7 @@ static void sq_seq_draw(void)
     sq_card(2, "STRENGTH", v);
     cat_int(cat(cat_int(cat(v, "bar "), st_pos / KIT_TICKS_PER_BAR + 1), "|"), st_pos % KIT_TICKS_PER_BAR / KIT_TICKS_PER_BEAT + 1);
     sq_card(3, "CURSOR", v);
-    kit_round_rect(2, top + track * rh + 1, 236, rh - 2, 5, SQ_TC[track]);   /* the track picked, framed in its colour */
-    kit_round_rect(4, top + track * rh + 3, 232, rh - 6, 4, BG);
+    kit_round_rect(2, top + track * rh + 1, 236, rh - 2, 5, sq_mix(SQ_ACC, BG, 22));   /* the track picked: the knobs' blue (the owner, not a green frame) */
     for (i = 0; i <= song.bars * 4; i++)        /* the beats; the bars brighter */
         kit_rect(X0 + i * XW / (song.bars * 4), top, 1, H, i % 4 ? KIT_RGB(35, 43, 60) : KIT_RGB(52, 64, 90));
     for (t = 0; t < KIT_NTRACKS; t++) {
@@ -588,7 +587,6 @@ static void sq_seq_draw(void)
     }
     for (i = top; i < top + H; i += 6) kit_rect(X0 + st_pos * XW / len, i, 2, 3, KIT_RGB(242, 175, 70));   /* the CURSOR */
     if (now >= 0) kit_rect(X0 + now * XW / len, top, 2, H, FG);   /* the playhead, at the start of its 1/16 step (#178) */
-    kit_text(8, top + H + 6, "ALGORITHM: a track  SCL: mute  K4: cursor", KIT_FONT_TINY, KIT_ALIGN_LEFT, SQ_MUTE);
     sq_toast();
 }
 

@@ -588,22 +588,21 @@ function draw() {
   } else if (st.view === V_TRACK || st.view === V_STEPS) {
     drawTrack(s, L, ph, Y);
   } else {                                                 // SEQUENCE (#221, v6): the four tracks at a glance, no piano rolls
-    const top = Y + 2, H = 136, rowH = H / 4, X0 = 58, XW = 176, X = t16 => X0 + XW * t16 / L, now = ph >= 0 ? Math.floor(ph) : -1;
+    const top = Y + 2, H = 180, rowH = H / 4, X0 = 60, XW = 174, X = t16 => X0 + XW * t16 / L, now = ph >= 0 ? Math.floor(ph) : -1;
     for (let b0 = 0; b0 <= L; b0 += 4) { g.fillStyle = b0 % 16 === 0 ? "#34405a" : "#232b3c"; g.fillRect(X(b0), top, 1, H); }
     for (let t = 0; t < 4; t++) {
       const y0 = top + t * rowH, ns = s.tracks[t], sel = t === st.trk, m = st.mute[t];
-      if (sel) { g.strokeStyle = TRK[t].col; g.lineWidth = 1.5; rr(2, y0 + 1, 236, rowH - 2, 5); g.stroke(); }
+      if (sel) { g.fillStyle = "rgba(77,141,255,.22)"; rr(2, y0 + 1, 236, rowH - 2, 5); g.fill(); }   // the knobs' blue, not a frame in the track's colour (the owner)
       T(TRK[t].name, 8, y0 + rowH / 2 - 4, 8.5, m ? C.mute : TRK[t].col, 700);
       T(m ? "MUTED" : ns.length ? ns.length + " notes" : "empty", 8, y0 + rowH / 2 + 7, 7, m ? C.rec : C.mute, 600);
       const hit = now >= 0 && ns.some(n => Math.floor(quant(t, n.t)) === now);       // activity: a note starts in this 16th
-      g.fillStyle = hit && !m ? TRK[t].col : "#2a3142"; g.beginPath(); g.arc(50, y0 + rowH / 2, 3, 0, 7); g.fill();
+      g.fillStyle = hit && !m ? TRK[t].col : "#2a3142"; g.beginPath(); g.arc(53, y0 + rowH / 2, 3, 0, 7); g.fill();
       ns.forEach(n => { const x = X(quant(t, n.t)), w = Math.max(2, XW * n.d / L - 1);   // the note as long as it is (the owner, 2026-12-14)
         g.globalAlpha = (m ? .25 : 1) * (.35 + .65 * n.v); g.fillStyle = TRK[t].col; rr(x, y0 + 8, Math.min(w, X0 + XW - x), rowH - 16, 2); g.fill(); g.globalAlpha = 1; });
     }
     s.fxm.filter(e => e.on).forEach(e => { g.fillStyle = C.fx; g.fillRect(X(e.t), top + H - 2, 3, 3); });
     g.fillStyle = "#f2af46"; for (let yy = top; yy < top + H; yy += 6) g.fillRect(X(st.stepPos), yy, 1.5, 3);   // K4 CURSOR: where STEPS opens
     if (ph >= 0) { g.fillStyle = "#fff"; g.fillRect(X(ph), top, 1.5, H); }
-    T("ALGORITHM: a track · SCL: mute it · K4: cursor (STEPS)", 8, top + H + 10, 8, C.mute, 500);
   }
   if (!fxOpen && st.view === V_SONG && st.delAsk >= 0 && performance.now() - st.delT < 3000) {   // the owner, 2026-11-20: a pop-up, for attention
     g.fillStyle = "rgba(10,13,19,.6)"; g.fillRect(0, 22, 240, 218);
