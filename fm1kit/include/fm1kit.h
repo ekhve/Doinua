@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 78
+#define FM1KIT_API 79
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -464,6 +464,7 @@ int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel
 int kit_song_add_chord(kit_song_t *s, int track, int bar, const uint8_t *notes, int n, int vel);   /* one bar long */
 void kit_song_clear(kit_song_t *s, int track);
 void kit_seq_play(kit_song_t *s);                            /* from the top, looping; s must stay valid */
+void kit_seq_play_at(kit_song_t *s, int tick);              /* API 79 (D-269): from tick of the loop, looping; 0 or past the end: the top */
 /* API 29 (D-081): the sequencer's chain. kit_seq_next: on the next bar line (the end of the loop at the latest) go on
  * with s from its top (its own length) instead of carrying on; NULL cancels; play, resume and stop cancel it.
  * kit_seq_song: the song playing (NULL: none). */

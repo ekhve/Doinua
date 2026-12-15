@@ -3,7 +3,7 @@
   "name": "companion: SEQUENCE, REC armed, stopped; E4 played 200 ms before PLAY and let go before it is recorded on the first step and plays there in every later loop (the sound plays an octave up) (R-680)",
   "app": "companion",
   "ms": 9450,
-  "keys": "900:e1:+2,1000:e6:+1,1200:e2:+3,1400:e6:+32,1800:HOME,1850:HOME^,1900:SEQ,2500:SEQ^,2550:e5:-1,2570:e5:-1,2590:e5:-1,2950:REC,3000:REC^,3250:E4@100,3350:E4^,3450:PLAY,3500:PLAY^,4950:REC,5000:REC^",
+  "keys": "900:e1:+2,1000:e6:+1,1200:e2:+3,1400:e6:+32,1800:HOME,1850:HOME^,1900:SEQ,1950:SEQ^,2000:e5:-1,2020:e5:-1,2040:e5:-1,2100:SEQ,2700:SEQ^,2950:REC,3000:REC^,3250:E4@100,3350:E4^,3450:PLAY,3500:PLAY^,4950:REC,5000:REC^",
   "checks": [
     {
       "type": "grid",
