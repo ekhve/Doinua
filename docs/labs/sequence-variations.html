@@ -71,7 +71,7 @@ function copy(state, target) {
   state.slots[target] = JSON.parse(JSON.stringify(state.slots[source]));
   state.selected = target;
   state.armed = null;
-  state.message = label(source) + ' → ' + label(target) + ' COPIED';
+  state.message = label(source) + ' > ' + label(target) + ' COPIED';
   return true;
 }
 function editEnding(state, track) {
