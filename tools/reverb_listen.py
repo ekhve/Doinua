@@ -85,7 +85,8 @@ def render_firmware_snare(name, reverb_type, send):
         "1600:FX", "1650:FX^", "1750:FX", "1800:FX^",
         "1900:FX", "1950:FX^",
     ]
-    keys += [f"{2100 + 80 * i}:K2:+1" for i in range(reverb_type)]
+    # SPACE K3 selects reverb TYPE. K2 changes only delay feedback.
+    keys += [f"{2100 + 80 * i}:K3:+1" for i in range(reverb_type)]
     keys += ["2600:G3@100", "2700:G3^"]
     out = Path("work") / name
     out.mkdir(parents=True, exist_ok=True)
