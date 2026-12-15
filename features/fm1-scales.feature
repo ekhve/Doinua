@@ -1275,7 +1275,7 @@ Feature: The sequencer: STEPS (ST-87)
     And C4 is played after the first beat
     Then C4 plays in the same position in the following loop
 
-  @D-269 @ST-86 @auto
+  @D-269 @ST-86 @approved:owner @auto
   Scenario: SEQUENCE shows the four tracks, SCL mutes the track and PLAY starts at the cursor
     Given a one-bar melody with C5 300 ms in, on SEQUENCE, stopped
     When K4 turns two clicks and PLAY is pressed
