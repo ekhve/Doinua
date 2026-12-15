@@ -415,6 +415,7 @@ static void ci_knob(int id, int d);
 static void sq_new_song(void);
 static int sq_play_song(void);
 static int sq_event(const kit_event_t *e);
+static int sq_play_from(void);                  /* seqsong.c: where PLAY starts (SEQUENCE: its CURSOR, D-269) */
 static int st_key_up(int key);
 static void st_release_keys(void);
 enum { SQV_SONG = 0, SQV_SEQ, SQV_STEPS, SQV_TRACK, SQV_N };   /* SONG (ST-85), SEQUENCE (ST-86), STEPS (ST-87), the track's sequence (D-266) */
@@ -1366,7 +1367,7 @@ void app_event(const kit_event_t *e)
                 if (sq_view != SQV_SONG && armed && set.count_in)
                     kit_seq_count_in(&song, set.count_in, set.click_lvl);
                 else
-                    kit_seq_play(&song);
+                    kit_seq_play_at(&song, sq_play_from());
             }
             break;
         case KIT_BTN_SCL:

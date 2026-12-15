@@ -1,0 +1,36 @@
+{
+  "scenario": "SEQUENCE shows the four tracks, SCL mutes the track and PLAY starts at the cursor",
+  "name": "companion, MELODY (#221, D-269): SEQ: TRACK, LENGTH 1 bar; SEQ held: SEQUENCE; REC, PLAY, C5 300 ms in; stopped; K4 CURSOR to beat 3, PLAY starts there: silent until the loop comes round, then C5; stopped; SCL: MELODY muted, cursor back, PLAY: silent (the click's beats left out); SEQ held: MELODY's sequence says MUTED",
+  "app": "companion",
+  "ms": 7300,
+  "keys": "900:e1:+2,950:SEQ,1000:SEQ^,1050:e5:-1,1070:e5:-1,1090:e5:-1,1100:SEQ,1700:SEQ^,1750:REC,1800:REC^,1850:PLAY,1900:PLAY^,2150:C5@100,2350:C5^,2650:REC,2700:REC^,3000:PLAY,3050:PLAY^,3100:e5:+2,3300:PLAY,3350:PLAY^,5300:PLAY,5350:PLAY^,5400:SCL,5450:SCL^,5500:e5:-2,5600:PLAY,5650:PLAY^,6300:SEQ,6900:SEQ^",
+  "checks": [
+    {
+      "type": "silence",
+      "from": 3400,
+      "to": 3900
+    },
+    {
+      "type": "screen",
+      "at": 3800
+    },
+    {
+      "type": "sound",
+      "from": 4950,
+      "to": 5150
+    },
+    {
+      "type": "silence",
+      "from": 5700,
+      "to": 6200
+    },
+    {
+      "type": "screen",
+      "at": 6100
+    },
+    {
+      "type": "screen",
+      "at": 7150
+    }
+  ]
+}
