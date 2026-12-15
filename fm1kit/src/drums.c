@@ -214,6 +214,10 @@ static uint32_t cents_q16(int c)                /* 2^(c/1200), Q16; -4800..4800 
     r = a + (b - a) * (uint32_t)f / 100u;
     return oct >= 0 ? r << oct : r >> -oct;
 }
+/* TUNE (D-265, API 75): -24..24 semitones; 2^(cents/1200) as Q16 (exactly 65536 at 0, so an untuned sound is unchanged) */
+#define TUNE_MAX 24
+static int tune_clamp(int t) { return t < -TUNE_MAX ? -TUNE_MAX : t > TUNE_MAX ? TUNE_MAX : t; }
+static uint32_t semi_q16(int t) { return cents_q16(tune_clamp(t) * 100); }
 
 int kit_drum_note(int kit, int pad, int tune)   /* the MIDI note a pitched sound (kick, tom, bell) sounds, or -1 */
 {
@@ -226,9 +230,7 @@ int kit_drum_note(int kit, int pad, int tune)   /* the MIDI note a pitched sound
     p = pad_of(kit, pad);
     r = &RECIPES[p.rk][p.slot];
     if (r->wave == W_NONE || r->tlen < 100) return -1;   /* noise, a click: no note */
-    if (tune < -12) tune = -12;
-    if (tune > 12) tune = 12;
-    chz = hz_q16(hz_q16((uint32_t)r->f1 * 100u, (uint32_t)p.tf << 10), SEMI[tune + 12]);   /* centi-Hz */
+    chz = hz_q16(hz_q16((uint32_t)r->f1 * 100u, (uint32_t)p.tf << 10), semi_q16(tune));   /* centi-Hz */
     inc = chz * 974u;                           /* the oscillator's increment (2^32 / 44100 / 100 = 973.9) */
     for (n = 0; n < 127; n++)                   /* the nearest note: between two, the one it is closer to */
         if (KIT_NOTE_INC[n] <= inc && inc < KIT_NOTE_INC[n + 1]) {
@@ -283,9 +285,10 @@ static uint16_t decay_mul(uint32_t ms)          /* to -80 dB in ms: per block, Q
 }
 static int32_t onepole(uint32_t hz)             /* 1 - e^(-2 pi f / fs), Q15, by a rational fit */
 {
-    uint32_t x = hz * 4669u / 1000u;            /* 2 pi f / fs, Q15 */
-    uint32_t den;
+    uint32_t x, den;
     if (!hz) return 0;
+    if (hz > 20000u) hz = 20000u;               /* a tuned-up filter (D-265): x * 32768 stays inside 32 bits */
+    x = hz * 4669u / 1000u;                     /* 2 pi f / fs, Q15 */
     den = 32768u + x / 2u + (x * (x >> 8)) / 3072u;
     return (int32_t)((x * 32768u / den) > 32767u ? 32767u : x * 32768u / den);
 }
@@ -321,11 +324,9 @@ static int16_t rv_get(dvoice_t *d, uint32_t k)
 }
 static void drum_start_common(dvoice_t *d, uint32_t len, int tune, int decay, int gain)
 {
-    if (tune < -12) tune = -12;
-    if (tune > 12) tune = 12;
     d->afrac = 0;
     d->gain = (uint16_t)(gain < 1 ? 1 : gain > 65535 ? 65535 : gain);
-    d->pinc = hz_q16(SEMI[tune + 12], dr_pitch) >> 1;   /* 22 050 Hz at 44 100: half a sample a sample; ENV's pitch */
+    d->pinc = hz_q16(semi_q16(tune), dr_pitch) >> 1;   /* 22 050 Hz at 44 100: half a sample a sample; ENV's pitch */
     d->penv = 32767;
     d->pdec = decay < 64 ? decay_mul(len * 1000u / 22050u * (uint32_t)decay / 64u) : 65535;
     d->olen = (len << 8) / ((d->pinc >> 8) ? (d->pinc >> 8) : 1);   /* len 22 050 Hz samples at pinc (Q16 a 44.1 kHz sample), 32-bit only */
@@ -359,8 +360,6 @@ static void drum_start_rev(int i, const uint8_t *data, uint32_t start, uint32_t 
 static void drum_start_adpcm(int i, const uint8_t *data, uint32_t start, uint32_t len, const kit_ima_t *st, int tune, int decay, int gain)
 {
     dvoice_t *d = &dv[i];
-    if (tune < -12) tune = -12;
-    if (tune > 12) tune = 12;
     d->adp = data;
     d->rvi = -1;
     d->lend = 0;
@@ -379,8 +378,8 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
     const recipe_t *r = &RECIPES[p.rk][p.slot];
     uint32_t tf = (uint32_t)p.tf << 10, df = (uint32_t)p.df * (uint32_t)decay;   /* tf Q16; df x/4096 */
     uint32_t take = (vs[i].age & 1u) ? 65536u : 63570u;   /* two takes, a little different (round robin) */
-    if (tune < -12) tune = -12;
-    if (tune > 12) tune = 12;
+    uint32_t nf, lp;                            /* the noise layer's filters' tuning (Q16), its low-pass (Hz) */
+    tune = tune_clamp(tune);
     if (kit == KIT_DRUM_USER && user_pad[pad]) {   /* a user sound (4-bit IMA, D-134): played as it is, tuned, faded by DECAY below 100 % */
         const kit_sample_t *u = user_pad[pad];
         static const kit_ima_t z = { 0, 0 };
@@ -391,7 +390,13 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
         d->slot = p.slot;
         return;
     }
-    tf = hz_q16(hz_q16(tf, SEMI[tune + 12]), dr_pitch);   /* (a Q16 x Q16 product, as Q16); ENV's pitch */
+    /* TUNE as a drum machine's (D-265): the tone and the metal follow it fully; a sound with a tone has its noise
+     * follow half as far (the snare's wires stay wires); a noise sound (hats, shaker, tamb) tuned down moves its whole
+     * noise and darkens, tuned up its noise follows a quarter as far (further would leave only a thin hiss) and it gets shorter. Tuned down the sound rings a little longer, up a little shorter: 2^(-tune/24). */
+    nf = hz_q16(hz_q16(tf, r->wave != W_NONE ? cents_q16(tune * 50) : tune < 0 ? semi_q16(tune) : cents_q16(tune * 25)), dr_pitch);
+    tf = hz_q16(hz_q16(tf, semi_q16(tune)), dr_pitch);   /* (a Q16 x Q16 product, as Q16); ENV's pitch */
+    if (tune) df = (df * (cents_q16(-tune * 50) >> 4)) >> 12;   /* df <= 26 010, the factor <= 2 (Q12): 32 bits */
+    lp = r->lp ? hz_q16(r->lp, nf) : r->wave == W_NONE && tune < 0 ? hz_q16(16000u, semi_q16(tune)) : 0;
     d->wave = r->wave;
     d->ratio2 = r->ratio2;
     d->tinc = inc_hz(hz_q16(hz_q16(r->f0, tf), take));
@@ -401,8 +406,8 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
     d->tdec = decay_mul(r->tlen * df / 4096u);
     d->tenv = r->wave ? 32767 : 0;
     d->tlvl = r->tlvl;
-    d->hpa = onepole(hz_q16(r->hp, tf));
-    d->lpa = onepole(hz_q16(r->lp, tf));
+    d->hpa = onepole(hz_q16(r->hp, nf));
+    d->lpa = onepole(lp);
     d->lps = d->hps = 0;
     d->ndec = decay_mul(r->nlen * df / 4096u);
     d->bdec = decay_mul(4);
@@ -433,14 +438,14 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
 static int drum_is_hat(int key) { int s = pad_of(0, key).slot; return s == SL_HATC || s == SL_HATO; }
 static uint32_t ms_smp(uint32_t ms) { return ms * (KIT_FS / 1000u); }
 /* the pad's shape at its start: level and velocity (vel_sens 0..10), attack, hold (or FULL, KEY) and decay, group, send */
-static void drum_shape(int i, int level, int vel_sens, int vel, int att, int hold, int dec, int group, int reverb, int ps, int cs, int ds)
+static void drum_shape(int i, int gain, int vel_sens, int vel, int att, int hold, int dec, int group, int reverb, int ps, int cs, int ds)
 {
     dvoice_t *d = &dv[i];
     d->psend = ps * 2621;                       /* 0..10 as 0..0.8 (the lab's) */
     d->csend = cs * 2621;
     d->dsend = ds * 3276;
     int32_t follow = 10 * 127 - vel_sens * (127 - vel);   /* x/1270 of the level */
-    d->oamp = (int32_t)((uint32_t)level * 4096u * (uint32_t)follow / 1270u);   /* level 8: 32768 at full velocity */
+    d->oamp = (int32_t)((uint32_t)gain * 2u * (uint32_t)follow / 1270u);   /* gain Q14: unity (LEVEL 80) is 32768 at full velocity, as level 8 was (D-267) */
     d->oatt = ms_smp((uint32_t)att);
     d->ofull = hold == KIT_DRUM_HOLD_FULL;
     d->okey = hold == KIT_DRUM_HOLD_KEY;

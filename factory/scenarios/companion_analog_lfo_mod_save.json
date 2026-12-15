@@ -1,0 +1,41 @@
+{
+  "name": "companion Init Analog LFO and MOD USER recall",
+  "scenario": "The LFO and MOD pages travel with a saved Analog sound",
+  "app": "companion",
+  "ms": 12500,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+6,2100:HOME,2170:HOME^,2300:LFO,2370:LFO^,2600:e2:+3,2720:e3:+14,2830:e4:+2,2920:e5:+1,3350:e0:+1,3500:e3:-8,3620:e4:+2,3730:e5:+10,4200:C4@100,4800:C4^,5900:SAVE,5970:SAVE^,6200:e0:+1,6400:SAVE,6470:SAVE^,6850:SAVE,6920:SAVE^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 3200
+    },
+    {
+      "type": "screen",
+      "at": 3900
+    },
+    {
+      "type": "sound",
+      "from": 4280,
+      "to": 4700
+    }
+  ],
+  "reboot": {
+    "ms": 8300,
+    "keys": "900:e1:+2,1100:e6:+1,1330:e2:+1,2100:HOME,2170:HOME^,2300:LFO,2370:LFO^,2850:e0:+1,3900:C4@100,4700:C4^",
+    "checks": [
+      {
+        "type": "screen",
+        "at": 2650
+      },
+      {
+        "type": "screen",
+        "at": 3400
+      },
+      {
+        "type": "sound",
+        "from": 4000,
+        "to": 4550
+      }
+    ]
+  }
+}

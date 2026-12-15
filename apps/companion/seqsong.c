@@ -2,7 +2,9 @@
 /* seqsong.c: the sequencer's SONG page (ST-85, D-081, R-274..R-282), as the owner tried it in the Sequencer Lab.
  * app.c includes it after chauto.c; its 16 sequences are app.c's seqs[] (the song being the one playing).
  *
- * SEQ opens the sequencer's pages (SONG first; SEQ again steps them), HOME goes back to the track. On SONG:
+ * SEQ tapped on a track opens its sequence (the track's page in this sequence), tapped again STEPS, again the track's
+ * sequence; SEQ held opens SEQUENCE, tapped there SONG and back, held there the track's sequence again (D-266, the owner,
+ * 2026-12-13); HOME goes back to the track. On SONG:
  *   - the 16 white keys are the 16 sequences (R-274): lit when they hold notes, dark when empty (R-280), the one
  *     playing full;
  *   - stopped, a lit key adds that sequence to the song after the cursor's block (R-275); playing, it plays that
@@ -94,16 +96,25 @@ static void sq_tri(int x, int cy, int sz, int dir, kit_color_t c)   /* a filled 
 
 /* the top line: the page, then the sequence and track; the tempo on the right, red with a dot while REC is on,
  * a triangle while playing; the track's colour along the top */
+static void mix_flip(int t, int solo);          /* mixer.c: MIX's mute, which SEQUENCE's SCL shares (D-269) */
+static int mix_heard(int t);
+static int st_pos;                              /* STEPS' cursor (ticks), SEQUENCE's CURSOR too (D-269) */
+static void sq_bar_text(char *d)                /* #221: the bar playing (stopped: the cursor's), of the bars: "2/4" */
+{
+    int t = kit_seq_playing() ? kit_seq_tick() : st_pos;
+    cat_int(cat(cat_int(d, (t < 0 ? 0 : t) / KIT_TICKS_PER_BAR % song.bars + 1), "/"), song.bars);
+}
 static void sq_top(const char *page)
 {
     char v[32], r[32], *d;
     int w, x, xl, wr, n;
     kit_rect(0, 0, KIT_W, 2, SQ_TC[track]);
-    w = kit_text(6, 5, page, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
+    w = sq_view == SQV_TRACK ? kit_text(6, 5, track_name(track), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SQ_TC[track])   /* the lab's TRACK */
+                             : kit_text(6, 5, page, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
     x = kit_seq_playing() ? 224 : 234;
     if (kit_seq_playing()) sq_tri(228, 12, 4, 1, armed ? REC : SQ_MUTE);
     d = cat_int(r, song.bpm);
-    if ((sq_view == SQV_SEQ || sq_view == SQV_STEPS) && !is_drums()) {   /* the keys play notes here: their octave (the owner, 2026-11-21) */
+    if ((sq_view == SQV_SEQ || sq_view == SQV_STEPS || sq_view == SQV_TRACK) && !is_drums()) {   /* the keys play notes here: their octave (the owner, 2026-11-21) */
         d = cat(d, octave > 0 ? "   Oct +" : "   Oct ");
         cat_int(d, octave);
     }
@@ -112,7 +123,8 @@ static void sq_top(const char *page)
     if (sq_view != SQV_SONG) {                  /* the sequence and track; the track's name shortened when it would touch the right side */
         xl = 6 + w + 10 > 72 ? 6 + w + 10 : 72;
         d = cat_int(cat(v, "SEQ "), cur_seq + 1);
-        cat(cat(d, "  "), track_name(track));
+        if (sq_view == SQV_TRACK || sq_view == SQV_SEQ) sq_bar_text(cat(d, "  "));   /* #221: the bar */
+        else cat(cat(d, "  "), track_name(track));
         n = 0; while (v[n]) n++;
         while (n > 6 && xl + kit_text_width(v, KIT_FONT_XSMALL) > x - wr - 6) v[--n] = 0;
         kit_text(xl, 5, v, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SQ_MUTE);
@@ -211,7 +223,7 @@ static void sq_poll(uint32_t now)
         if (p >= seqs && p < seqs + KIT_NSEQS) sq_go((int)(p - seqs));
         dirty = 1;
     }
-    if (sq_view == SQV_SEQ && tick / 6 != sq_last_tick / 6) dirty = 1;   /* SEQUENCE's playhead, a 16th at a time */
+    if ((sq_view == SQV_SEQ || sq_view == SQV_TRACK) && tick / 6 != sq_last_tick / 6) dirty = 1;   /* the playhead, a 16th at a time */
     sq_last_p = p;
     sq_last_tick = tick;
     if (sq_songplay && sq_queued < 0 && !sq_pending && sq_nb && tick / KIT_TICKS_PER_BAR == song.bars - 1
@@ -395,23 +407,48 @@ static void sq_draw(void)                       /* the lab's SONG: blocks a bar 
 }
 
 static void sq_seq_knob(int id, int d);
+static void sq_track_knob(int id, int d);
+static void sq_focus_key(int key);
 static const char *dr_name(int t, int p);
 static void st_key_down(int key, int vel);
 static void st_knob(int id, int d);
+
+/* SEQ tapped and held (D-266): sq_goto shows a page, sq_seq_frame acts on a hold */
+static uint32_t sq_seq_at;
+static int sq_seq_down, sq_seq_long;
+static void sq_goto(int v)
+{
+    sq_view = v;
+    chord_release();
+    kit_track_notes_off(track);
+    dirty = 1;
+}
+static void sq_seq_frame(uint32_t now)
+{
+    if (!sq_seq_down || sq_seq_long || !kit_btn_held(KIT_BTN_SEQ) || now - sq_seq_at < HOLD_MS) return;
+    sq_seq_long = 1;
+    if (mode != MODE_PRODUCER || picker || song_page || rl_open || rl_ask) return;
+    sq_goto(sq_view == SQV_SEQ || sq_view == SQV_SONG ? SQV_TRACK : SQV_SEQ);
+}
 
 /* the sequencer's pages own the keys, the knobs (not ALGORITHM or PRESETS), EDIT and SEQ; the rest goes on as usual */
 static int sq_event(const kit_event_t *e)
 {
     if (mode != MODE_PRODUCER || picker || song_page || rl_open || rl_ask) return 0;   /* the REC layer's buttons stay its own */
-    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SEQ) {
-        sq_view = sq_view < 0 ? SQV_SONG : (sq_view + 1) % SQV_N;
-        chord_release();
-        kit_track_notes_off(track);
-        dirty = 1;
+    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SEQ) { sq_seq_at = kit_ms(); sq_seq_down = 1; sq_seq_long = 0; return 1; }
+    if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_SEQ) {   /* tapped (a hold acted at HOLD_MS: sq_seq_frame) */
+        if (sq_seq_down && !sq_seq_long)
+            sq_goto(sq_view < 0 || sq_view == SQV_STEPS ? SQV_TRACK : sq_view == SQV_TRACK ? SQV_STEPS : sq_view == SQV_SEQ ? SQV_SONG : SQV_SEQ);
+        sq_seq_down = 0;
         return 1;
     }
-    if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_SEQ) return 1;
     if (sq_view < 0) return 0;
+    if (sq_view == SQV_TRACK) {                 /* the track's sequence: its knobs; the keys, REC, EDIT, SAVE as on the track */
+        if (e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) { sq_track_knob(e->id, e->delta); return 1; }
+        if (e->type == KIT_EV_KEY_DOWN) sq_focus_key(e->id);   /* the piano follows the key played (and the drums' page plays it) */
+        if ((e->type == KIT_EV_BTN_DOWN || e->type == KIT_EV_BTN_UP) && e->id == KIT_BTN_SCL) return 1;   /* MOTION, later */
+        return 0;
+    }
     if (sq_view == SQV_STEPS) {                 /* STEPS: the keys write at the cursor; the knobs and EDIT are its own */
         if (e->type == KIT_EV_KEY_DOWN) { st_key_down(e->id, e->vel); return 1; }
         if (e->type == KIT_EV_KEY_UP) { dirty = 1; return 1; }  /* refresh LEDs after EDIT + key */
@@ -422,6 +459,12 @@ static int sq_event(const kit_event_t *e)
     }
     if (sq_view == SQV_SEQ) {                   /* SEQUENCE: the knobs are its own; the keys, REC, EDIT, SAVE as on the track */
         if (e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) { sq_seq_knob(e->id, e->delta); return 1; }
+        if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SCL) {   /* SCL: mute the track, MIX's own mute (D-269) */
+            mix_flip(track, 0);
+            sq_say(mix_heard(track) ? "on" : "muted");
+            return 1;
+        }
+        if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_SCL) return 1;
         return 0;
     }
     switch (e->type) {
@@ -462,7 +505,9 @@ static void sq_seq_knob(int id, int d)
     if (id == KIT_ENC_KNOB1) { v = sq_q[track]; clampi(&v, d, 0, 7); sq_q[track] = (uint8_t)v; sq_apply(track); }
     if (id == KIT_ENC_KNOB2) { v = sq_sw[track]; clampi(&v, d, 0, 6); sq_sw[track] = (uint8_t)v; sq_apply(track); }
     if (id == KIT_ENC_KNOB3) { v = sq_str[track]; clampi(&v, d, 0, 10); sq_str[track] = (uint8_t)v; sq_apply(track); }
-    if (id == KIT_ENC_KNOB4) { v = song.bars; clampi(&v, d, 1, KIT_SONG_MAX_BARS); kit_song_set_bars(&song, v); }
+    if (id == KIT_ENC_KNOB4) {                  /* CURSOR, a beat a click: where PLAY starts and STEPS opens (D-269) */
+        v = st_pos / KIT_TICKS_PER_BEAT; clampi(&v, d, 0, song.bars * KIT_BEATS_PER_BAR - 1); st_pos = v * KIT_TICKS_PER_BEAT;
+    }
     dirty = 1;
 }
 
@@ -500,10 +545,15 @@ static void sq_lanes(int ws, int we, int top, int H, int ghosts, int cx, int cw)
     }
 }
 
-static void sq_seq_draw(void)                   /* the lab's SEQUENCE: QUANTIZE, SWING, STRENGTH, LENGTH over the lanes */
+static int sq_play_from(void) { return sq_view == SQV_SEQ ? st_pos : 0; }   /* D-269: SEQUENCE plays from its CURSOR */
+/* SEQUENCE (#221, D-269), as the lab v6 draws it: a row a track, its name in its colour and its notes (or MUTED), a dot lit
+ * while a note of it starts in the 16th playing, the notes as long as they are (no pitch), the track picked on the knobs' blue; the
+ * CURSOR dashed, the playhead. K1 QUANTIZE, K2 SWING, K3 STRENGTH, K4 CURSOR. */
+static void sq_seq_draw(void)
 {
     char v[16];
-    int i, len = song.bars * KIT_TICKS_PER_BAR, top = 58, H = 130, q = SQ_QF[sq_q[track]];
+    int i, t, len = song.bars * KIT_TICKS_PER_BAR, top = 58, H = 180, rh = H / KIT_NTRACKS, X0 = 60, XW = 174;   /* to the bottom: the help is GLO held (the owner) */
+    int now = kit_seq_playing() ? kit_seq_tick() / 6 * 6 : -1;
     kit_clear(BG);
     sq_top("SEQUENCE");
     sq_card(0, "QUANTIZE", SQ_QN[sq_q[track]]);
@@ -512,16 +562,124 @@ static void sq_seq_draw(void)                   /* the lab's SEQUENCE: QUANTIZE,
     sq_card(1, "SWING", v);
     cat(cat_int(v, sq_str[track] * 10), "%");
     sq_card(2, "STRENGTH", v);
+    cat_int(cat(cat_int(cat(v, "bar "), st_pos / KIT_TICKS_PER_BAR + 1), "|"), st_pos % KIT_TICKS_PER_BAR / KIT_TICKS_PER_BEAT + 1);
+    sq_card(3, "CURSOR", v);
+    kit_round_rect(2, top + track * rh + 1, 236, rh - 2, 5, sq_mix(SQ_ACC, BG, 22));   /* the track picked: the knobs' blue (the owner, not a green frame) */
+    for (i = 0; i <= song.bars * 4; i++)        /* the beats; the bars brighter */
+        kit_rect(X0 + i * XW / (song.bars * 4), top, 1, H, i % 4 ? KIT_RGB(35, 43, 60) : KIT_RGB(52, 64, 90));
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        int y0 = top + t * rh, heard = mix_heard(t), hit = 0;
+        kit_color_t col = SQ_TC[t];
+        for (i = 0; i < song.count[t]; i++) {
+            const kit_song_note_t *n = &song.notes[t][i];
+            int at = kit_seq_place(&song, t, i) / 16, x = X0 + at * XW / len, w = n->len * XW / len - 1;
+            if (at / 6 * 6 == now) hit = 1;
+            if (w < 2) w = 2;
+            if (x + w > X0 + XW) w = X0 + XW - x;
+            if (w > 0) kit_round_rect(x, y0 + 8, w, rh - 16, 2, sq_mix(col, BG, heard ? 35 + 65 * n->vel / 127 : 25));
+        }
+        kit_text(8, y0 + rh / 2 - 10, track_name(t), KIT_FONT_TINY, KIT_ALIGN_LEFT, heard ? col : SQ_MUTE);
+        if (!heard) cat(v, "MUTED");
+        else if (song.count[t]) cat(cat_int(v, song.count[t]), song.count[t] > 1 ? " notes" : " note");
+        else cat(v, "empty");
+        kit_text(8, y0 + rh / 2 + 1, v, KIT_FONT_TINY, KIT_ALIGN_LEFT, heard ? SQ_MUTE : REC);
+        kit_circle(53, y0 + rh / 2, 3, hit && heard ? col : KIT_RGB(42, 49, 66));
+    }
+    for (i = top; i < top + H; i += 6) kit_rect(X0 + st_pos * XW / len, i, 2, 3, KIT_RGB(242, 175, 70));   /* the CURSOR */
+    if (now >= 0) kit_rect(X0 + now * XW / len, top, 2, H, FG);   /* the playhead, at the start of its 1/16 step (#178) */
+    sq_toast();
+}
+
+/* ---- the track's sequence (D-266, R-725..R-738), as the Sequencer Lab's TRACK draws it: for CHORDS, BASS and MELODY
+ * one piano down the left to the bottom, its C keys named, the sequence's notes across it; it follows the key played when that is
+ * outside it (R-736) and moves with OCT (R-737); K1 SWING, K2 STRENGTH, K3 QUANTIZE, K4 LENGTH (R-738). DRUMS: the
+ * DRUMS PLAY page with the sequence's name (drumpage.c's draw_drums_seq): K1 LEVEL, K2 TUNE, K3 QUANTIZE, K4 LENGTH. */
+#define SQ_ROWS 20                               /* to the bottom of the screen (the owner, 2026-12-14) */
+#define SQ_RH 8
+static int16_t sq_lo[KIT_NTRACKS] = { -1, -1, -1, -1 }, sq_focus[KIT_NTRACKS] = { -1, -1, -1, -1 };   /* the lowest row; the key played */
+static int8_t sq_oct[KIT_NTRACKS];
+static void dr_seq_knob(int id, int d);        /* drumpage.c: LEVEL, TUNE of the key played last */
+static void sq_focus_key(int key) { if (!is_drums()) sq_focus[track] = (int16_t)key_note(key); }
+static void sq_track_knob(int id, int d)
+{
+    int v;
+    if (is_drums() && id <= KIT_ENC_KNOB2) { dr_seq_knob(id, d); dirty = 1; return; }
+    sq_turned(id);
+    if (id == KIT_ENC_KNOB1) { v = sq_sw[track]; clampi(&v, d, 0, 6); sq_sw[track] = (uint8_t)v; sq_apply(track); }
+    if (id == KIT_ENC_KNOB2) { v = sq_str[track]; clampi(&v, d, 0, 10); sq_str[track] = (uint8_t)v; sq_apply(track); }
+    if (id == KIT_ENC_KNOB3) { v = sq_q[track]; clampi(&v, d, 0, 7); sq_q[track] = (uint8_t)v; sq_apply(track); }
+    if (id == KIT_ENC_KNOB4) { v = song.bars; clampi(&v, d, 1, KIT_SONG_MAX_BARS); kit_song_set_bars(&song, v); }
+    dirty = 1;
+}
+static void sq_rows(void)                       /* the rows shown: SQ_ROWS semitones from sq_lo[track] */
+{
+    int t = track, lo = sq_lo[t], f = sq_focus[t], i;
+    if (lo < 0) {                               /* first shown: around its notes, or the middle of the keys */
+        int a = 127, b = 0;
+        for (i = 0; i < song.count[t]; i++) { int n = song.notes[t][i].note; if (n < a) a = n; if (n > b) b = n; }
+        lo = (a <= b ? (a + b) / 2 : key_note(KIT_NKEYS / 2)) - SQ_ROWS / 2;
+        sq_oct[t] = (int8_t)octave;
+    }
+    if (octave != sq_oct[t]) {                  /* OCT: the piano moves an octave (R-737) */
+        lo += 12 * (octave - sq_oct[t]);
+        if (f >= 0) f += 12 * (octave - sq_oct[t]);
+        sq_oct[t] = (int8_t)octave;
+    }
+    if (f >= 0 && f < lo + 1) lo = f - 4;       /* a key played outside it: it scrolls there (R-736) */
+    if (f >= 0 && f > lo + SQ_ROWS - 2) lo = f - SQ_ROWS + 5;
+    if (lo < 0) lo = 0;
+    if (lo > 127 - SQ_ROWS) lo = 127 - SQ_ROWS;
+    sq_lo[t] = (int16_t)lo;
+    sq_focus[t] = (int16_t)f;
+}
+static void sq_track_draw(void)
+{
+    char v[16];
+    const int top = 70, PW = 24, X0 = 28, XW = 208, H = SQ_ROWS * SQ_RH;
+    int i, r, t = track, len = song.bars * KIT_TICKS_PER_BAR, lo, hi;
+    kit_clear(BG);
+    sq_top("");
+    if (sq_sw[t]) cat(cat_int(v, SQ_SW[sq_sw[t]]), "%");
+    else cat(v, "off");                         /* 50 %: straight (R-639) */
+    sq_card(0, "SWING", v);
+    cat(cat_int(v, sq_str[t] * 10), "%");
+    sq_card(1, "STRENGTH", v);
+    sq_card(2, "QUANTIZE", SQ_QN[sq_q[t]]);
     cat(cat_int(v, song.bars), song.bars > 1 ? " bars" : " bar");
     sq_card(3, "LENGTH", v);
-    if (q && (long)228 * q / (len * 16) >= 3)   /* the quantize's grid, when its lines are apart */
-        for (i = 0; (long)i * q <= (long)len * 16; i++)
-            kit_rect(6 + (int)((long)i * q * 228 / ((long)len * 16)), top, 1, H, KIT_RGB(22, 28, 40));
-    for (i = 0; i <= song.bars * 4; i++)        /* the beats; the bars brighter */
-        kit_rect(6 + i * 228 / (song.bars * 4), top, 1, H, i % 4 ? KIT_RGB(35, 43, 60) : KIT_RGB(52, 64, 90));
-    sq_lanes(0, len, top, H, 1, 0, 0);
-    if (kit_seq_playing())                      /* the playhead, at the start of its 1/16 step (#178, the owner's pick) */
-        kit_rect(6 + kit_seq_tick() / 6 * 6 * 228 / len, top, 2, H, FG);
+    if (!mix_heard(track)) kit_text(234, 55, "MUTED", KIT_FONT_TINY, KIT_ALIGN_RIGHT, REC);   /* R-745: MIX's mute, SCL on SEQUENCE */
+    sq_rows();
+    lo = sq_lo[t]; hi = lo + SQ_ROWS;
+    kit_rect(X0, top, XW, H, KIT_RGB(13, 17, 25));
+    for (r = 0; r < SQ_ROWS; r++) {             /* the rows: a semitone each, the black keys' darker; then the beats */
+        int n = hi - 1 - r, y = top + r * SQ_RH;
+        if (!kit_is_white(n)) kit_rect(X0, y, XW, SQ_RH, KIT_RGB(8, 11, 16));
+        kit_rect(X0, y + SQ_RH - 1, XW, 1, KIT_RGB(22, 28, 40));
+    }
+    for (i = 0; i <= song.bars * 4; i++)
+        kit_rect(X0 + i * (XW - 1) / (song.bars * 4), top, 1, H, i % 4 ? KIT_RGB(35, 43, 60) : KIT_RGB(52, 64, 90));
+    for (r = 0; r < SQ_ROWS; r++) {             /* the piano down the left, its C keys named; the keys held lit */
+        int n = hi - 1 - r, y = top + r * SQ_RH, k = n - KIT_KEY0_NOTE - 12 * octave, held = k >= 0 && k < KIT_NKEYS && kit_key_held(k);
+        if (kit_is_white(n)) kit_rect(2, y, PW - 2, SQ_RH - 1, held ? SQ_ACC : KIT_RGB(215, 219, 227));
+        else kit_rect(2, y, PW * 62 / 100, SQ_RH - 1, held ? SQ_ACC : KIT_RGB(27, 30, 36));
+        if (n % 12 == 0) {
+            cat_int(cat(v, "C"), n / 12 - 1);
+            kit_text(PW - 2, y + SQ_RH / 2 - kit_font_height(KIT_FONT_TINY) / 2, v, KIT_FONT_TINY, KIT_ALIGN_RIGHT, held ? FG : KIT_RGB(32, 37, 46));
+        }
+    }
+    for (i = 0; i < song.count[t]; i++) {       /* the notes where they play, their velocity their strength */
+        const kit_song_note_t *n = &song.notes[t][i];
+        int at = kit_seq_place(&song, t, i) / 16, x, w;
+        if (n->note < lo || n->note >= hi) continue;
+        x = X0 + at * XW / len;
+        w = n->len * XW / len - 1;
+        if (w < 2) w = 2;
+        if (x >= X0 + XW) continue;
+        if (x + w > X0 + XW) w = X0 + XW - x;
+        kit_round_rect(x, top + (hi - 1 - n->note) * SQ_RH + 1, w, SQ_RH - 2, 2, sq_mix(SQ_TC[t], BG, 40 + 60 * (n->vel & 127) / 127));
+    }
+    if (kit_seq_playing())                      /* the playhead, a 1/16 step at a time (#178) */
+        kit_rect(X0 + kit_seq_tick() / 6 * 6 * XW / len, top, 2, H, KIT_RGB(60, 207, 122));
     sq_toast();
 }
 
