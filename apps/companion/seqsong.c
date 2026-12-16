@@ -61,7 +61,6 @@ static void sq_sayn(const char *a, int n, const char *b)   /* "sequence 3 delete
 #define SQ_USED KIT_RGB(42, 79, 143)
 #define SQ_EMPTY KIT_RGB(17, 21, 29)
 #define SQ_EMPTYT KIT_RGB(58, 65, 80)
-static const kit_color_t SQ_TC[KIT_NTRACKS] = { KIT_RGB(77, 141, 255), KIT_RGB(242, 163, 60), KIT_RGB(60, 207, 122), KIT_RGB(215, 124, 194) };
 static int sq_knob_i = -1;                      /* the knob turned last: its card lit for a moment */
 static uint32_t sq_knob_until;
 static void sq_turned(int id) { sq_knob_i = id - KIT_ENC_KNOB1; sq_knob_until = kit_ms() + 900; if (!sq_knob_until) sq_knob_until = 1; }
@@ -108,8 +107,8 @@ static void sq_top(const char *page)
 {
     char v[32], r[32], *d;
     int w, x, xl, wr, n;
-    kit_rect(0, 0, KIT_W, 2, SQ_TC[track]);
-    w = sq_view == SQV_TRACK ? kit_text(6, 5, track_name(track), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SQ_TC[track])   /* the lab's TRACK */
+    kit_rect(0, 0, KIT_W, 2, trk_col(track));
+    w = sq_view == SQV_TRACK ? kit_text(6, 5, track_name(track), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, trk_col(track))   /* the lab's TRACK */
                              : kit_text(6, 5, page, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
     x = kit_seq_playing() ? 224 : 234;
     if (kit_seq_playing()) sq_tri(228, 12, 4, 1, armed ? REC : SQ_MUTE);
@@ -371,7 +370,7 @@ static void sq_draw(void)                       /* the lab's SONG: blocks a bar 
             if (r) { int yy; for (yy = Y + 4; yy < Y + 82; yy += 4) kit_rect(X + r * one, yy, 1, 2, SQ_MUTE); }
         }
         for (t = 0; t < KIT_NTRACKS; t++)
-            kit_rect(X + 1, Y + 30 + t * 13, w - 2, 9, seqs[sq].count[t] ? sq_mix(SQ_TC[t], BG, 80) : SQ_GRID);
+            kit_rect(X + 1, Y + 30 + t * 13, w - 2, 9, seqs[sq].count[t] ? sq_mix(trk_col(t), BG, 80) : SQ_GRID);
     }
     for (t = 0; t < KIT_NTRACKS; t++) {          /* the legend: each lane is a track, by its template */
         char n[6];
@@ -379,7 +378,7 @@ static void sq_draw(void)                       /* the lab's SONG: blocks a bar 
         int k;
         for (k = 0; k < 5 && nm[k]; k++) n[k] = nm[k];
         n[k] = 0;
-        kit_text(4, Y + 30 + t * 13 + 4 - kit_font_height(KIT_FONT_TINY) / 2, n, KIT_FONT_TINY, KIT_ALIGN_LEFT, SQ_TC[t]);
+        kit_text(4, Y + 30 + t * 13 + 4 - kit_font_height(KIT_FONT_TINY) / 2, n, KIT_FONT_TINY, KIT_ALIGN_LEFT, trk_col(t));
     }
     if (scroll > 0) sq_tri(LX - 8, Y + 13, 3, -1, SQ_MUTE);
     if (x - scroll > W) sq_tri(232, Y + 13, 3, 1, SQ_MUTE);
@@ -533,9 +532,9 @@ static void sq_lanes(int ws, int we, int top, int H, int ghosts, int cx, int cw)
             yy = y0 + rowH - 4 - (rowH - 8) * (n->note - lo) / sp;
             if (ghosts && n->start != at) {
                 int px = 6 + (n->start - ws) * 228 / span;
-                if (px >= 6 && px < 234) kit_rect(px, yy - 1, w, 2, sq_mix(SQ_TC[t], BG, 22));
+                if (px >= 6 && px < 234) kit_rect(px, yy - 1, w, 2, sq_mix(trk_col(t), BG, 22));
             }
-            if (x >= 6 && x < 234) kit_rect(x, yy - 1, w, 3, sq_mix(SQ_TC[t], BG, a));
+            if (x >= 6 && x < 234) kit_rect(x, yy - 1, w, 3, sq_mix(trk_col(t), BG, a));
         }
         {
             char l[2];
@@ -569,7 +568,7 @@ static void sq_seq_draw(void)
         kit_rect(X0 + i * XW / (song.bars * 4), top, 1, H, i % 4 ? KIT_RGB(35, 43, 60) : KIT_RGB(52, 64, 90));
     for (t = 0; t < KIT_NTRACKS; t++) {
         int y0 = top + t * rh, heard = mix_heard(t), hit = 0;
-        kit_color_t col = SQ_TC[t];
+        kit_color_t col = trk_col(t);
         for (i = 0; i < song.count[t]; i++) {
             const kit_song_note_t *n = &song.notes[t][i];
             int at = kit_seq_place(&song, t, i) / 16, x = X0 + at * XW / len, w = n->len * XW / len - 1;
@@ -676,7 +675,7 @@ static void sq_track_draw(void)
         if (w < 2) w = 2;
         if (x >= X0 + XW) continue;
         if (x + w > X0 + XW) w = X0 + XW - x;
-        kit_round_rect(x, top + (hi - 1 - n->note) * SQ_RH + 1, w, SQ_RH - 2, 2, sq_mix(SQ_TC[t], BG, 40 + 60 * (n->vel & 127) / 127));
+        kit_round_rect(x, top + (hi - 1 - n->note) * SQ_RH + 1, w, SQ_RH - 2, 2, sq_mix(trk_col(t), BG, 40 + 60 * (n->vel & 127) / 127));
     }
     if (kit_seq_playing())                      /* the playhead, a 1/16 step at a time (#178) */
         kit_rect(X0 + kit_seq_tick() / 6 * 6 * XW / len, top, 2, H, KIT_RGB(60, 207, 122));
