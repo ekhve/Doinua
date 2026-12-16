@@ -197,6 +197,12 @@ static int play_helps[KIT_NTRACKS] = { PH_KEY, PH_KEY, PH_KEY, PH_KEY };
 #define WARN KIT_RGB(242, 163, 58)
 #define KEY_W KIT_RGB(205, 211, 222)
 #define KEY_B KIT_RGB(34, 38, 50)
+#define COL_CHORDS KIT_RGB(160, 124, 255)        /* the track colours, the same on every screen (D-270, the owner: palette B) */
+#define COL_BASS KIT_RGB(242, 163, 60)
+#define COL_MELODY KIT_RGB(63, 196, 214)
+#define COL_DRUMS KIT_RGB(215, 124, 194)
+static const kit_color_t TRK_COL[NROLES] = { COL_CHORDS, COL_BASS, COL_MELODY, COL_DRUMS };
+static kit_color_t trk_col(int t) { return TRK_COL[set.role[t] < NROLES ? set.role[t] : 0]; }   /* a track's colour, by its template */
 static const kit_color_t MODE_COLS[NMODES] = { KIT_RGB(96, 160, 255), KIT_RGB(46, 196, 182), KIT_RGB(167, 139, 250) };
 static const char *const MODE_NAMES[NMODES] = { "Producer", "Guided", "Game" };
 static const char *const MODE_DESC[NMODES] = { "Your own song, in any order", "Build a song step by step",

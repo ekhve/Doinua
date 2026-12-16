@@ -35,6 +35,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares. Divider API in review. Icon and threshold are proposed in [#194](https://github.com/ekhve/Doinua/pull/194).
 - **Who:** Codex (after #150, or alongside if #150 waits on your ear)
 
+### [#238](https://github.com/ekhve/Doinua/issues/238) One calm, clear set of track colours (D-270)
+- **Who:** Claude
+- **Description:** CHORDS violet, BASS orange, MELODY cyan, DRUMS pink, the same on every screen: the sequencer, the track pages, the mixer, the guided song and the labs. CHORDS no longer shares the knobs' blue.
+- **Benefit:** A track is the same colour wherever you meet it, and stands apart from the buttons.
+- **Acceptance:** The changed screens approved by you; Factory passes.
+
 ### The sequencer from a track out (D-266)
 - **Who:** Claude
 - **Description:** SEQ tapped on a track opens that track's sequence, tapped again STEPS; SEQ held opens SEQUENCE, tapped there SONG, held again back to the track. Drums: DRUMS PLAY with the sequence's name, a pink dot on your samples, K1 LEVEL, K2 TUNE, K3 QUANTIZE, K4 LENGTH. Chords, bass, melody: one piano down the left that follows your notes and OCT, K1 SWING, K2 STRENGTH, K3 QUANTIZE, K4 LENGTH. Next: STEPS bigger and simpler, then the MOTION lane.
@@ -178,6 +184,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#221](https://github.com/ekhve/Doinua/issues/221) SEQUENCE at a glance
+- **Description:** SEQUENCE shows the four tracks down to the bottom, each with its notes as long as they play; SCL mutes a track as MIX does; K4 CURSOR, and PLAY starts there; the bar and the bars on top; MUTED on a muted track's page.
+- **Benefit:** See the whole sequence and play from any bar.
+- **Acceptance:** R-740..R-745 and the screens approved by you (2026-12-15); Factory passed.
+- **Who:** Claude ([#234](https://github.com/ekhve/Doinua/pull/234)); your test on an FM-1 still welcome
 
 ### [#186](https://github.com/ekhve/Doinua/issues/186) USER sounds in their own record
 - **Description:** USER sounds were the end of the 1 KB settings record (about 9 fully edited sounds). They now have their own record in the store's existing flash sectors (no new flash region), with room for 35 fully edited sounds. The sounds you have move over once, at the first start; a power cut on the way loses none.

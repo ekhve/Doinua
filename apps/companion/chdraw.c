@@ -113,7 +113,7 @@ static void ch_top(const char *mode_name)
 {
     char s[32], *d;
     int w, left;
-    kit_rect(0, 0, KIT_W, 2, SQ_TC[track]);
+    kit_rect(0, 0, KIT_W, 2, trk_col(track));
     w = kit_text(6, 5, track_name(track), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
     left = 6 + w + 8 > 56 ? 6 + w + 8 : 56;
     left += kit_text(left, 5, mode_name, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SQ_MUTE) + 2;

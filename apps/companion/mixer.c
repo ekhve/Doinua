@@ -30,10 +30,9 @@ static uint32_t mix_drawn;
 static int8_t mix_lvl[KIT_NTRACKS];             /* the meter shown, dB (falls back slowly) */
 
 
-static kit_color_t mix_col(int t)               /* the lab's colour of the track's template */
+static kit_color_t mix_col(int t)               /* the track's colour, as on every screen (D-270) */
 {
-    static const kit_color_t C[NROLES] = { KIT_RGB(77, 141, 255), KIT_RGB(60, 207, 122), KIT_RGB(242, 184, 75), KIT_RGB(239, 106, 106) };
-    return C[set.role[t] < NROLES ? set.role[t] : 0];
+    return trk_col(t);
 }
 #define MX_OFFC KIT_RGB(91, 98, 112)
 #define MX_CUSTC KIT_RGB(199, 146, 234)
