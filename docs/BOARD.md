@@ -6,12 +6,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#216](https://github.com/ekhve/Doinua/issues/216) DRUMS PLAY for performing
-- **Description:** Adjust the last key with LEVEL, TUNE, DECAY and REVERB. See the keyboard or the chopped TAKE. TRACK keeps the drum grid.
-- **Benefit:** Shape a sound without leaving the beat.
-- **Acceptance:** EDIT shares the values, playback keeps the selected key, and the owner reviews both layouts against the lab.
-- **Who:** Codex
-
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -34,6 +28,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## In review (you)
+
+### [#217](https://github.com/ekhve/Doinua/issues/217) STEPS: fix one note
+- **Description:** STEPS is the track zoomed in: sixteen steps of the grid, rows to the bottom. Playing, it opens at the bar playing and follows it until you edit. K3 LENGTH and K4 VELOCITY change the note played last in the step. Keys held together write one step and the cursor moves on. EDIT + key removes one note; EDIT tapped clears the step. ALGORITHM changes track at the same place.
+- **Benefit:** Fix a wrong note without playing the take again.
+- **Acceptance:** R-758..R-773 approved; you approve the STEPS screens ([#246](https://github.com/ekhve/Doinua/pull/246)); Factory passes.
+- **Who:** Claude
 
 ### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
 - **Description:** A small battery icon while the battery is low.
@@ -164,6 +164,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Later
 
+### [#247](https://github.com/ekhve/Doinua/issues/247) MUTE and SOLO keys in pairs per track
+- **Description:** Each track's MUTE and SOLO keys side by side, with a dark key between tracks, laid out like the screen.
+- **Benefit:** Solo one track and mute another without pressing the wrong key.
+- **Acceptance:** A layout chosen in the lab; R-480 and R-481 replaced with your approval.
+- **Who:** not yet
+
 ### [#143](https://github.com/ekhve/Doinua/issues/143) Reset a MY KIT directly
 - **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.
 - **Benefit:** Starting a kit over is one obvious action.
@@ -190,6 +196,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#218](https://github.com/ekhve/Doinua/issues/218) Drum rows in keyboard order
+- **Description:** A drums track's sequence page shows the sounds it uses in keyboard order, each row 8 px or more. When there are more than fit, the rows scroll only to a key played by hand, never as the beat plays. Triangles count the rows out of sight. An empty track says how to begin.
+- **Benefit:** Find a drum sound in the same place every time.
+- **Acceptance:** R-746..R-751 and the screens approved by you; Factory passes.
+- **Who:** Claude ([#245](https://github.com/ekhve/Doinua/pull/245)); your test on an FM-1 welcome
 
 ### [#216](https://github.com/ekhve/Doinua/issues/216) DRUMS PLAY: the sound you play, four knobs, the keyboard
 - **Description:** DRUMS PLAY shows the key played by hand big in its colour, its key, sound and kit, and the kit's keyboard with a pink dot on sample keys; K1 LEVEL, K2 TUNE, K3 DECAY, K4 REVERB of that key, as EDIT; on the SAMPLE kit the whole take with its slices. GRID and FEEL stay on the REC layer.
