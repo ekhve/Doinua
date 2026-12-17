@@ -1336,7 +1336,7 @@ Feature: The sequencer: STEPS (ST-87)
     When SAVE is held
     Then the take is undone, the line is gone and 500 moves are left
 
-  @ST-85 @D-282 @auto
+  @ST-85 @D-282 @approved:owner @auto
   Scenario: EDIT + SEQ on SEQUENCE copies the sequence to the next empty one and selects it
     Given sequence 1 holds a note and SEQUENCE shows it
     When SEQ is pressed with EDIT held
@@ -1344,7 +1344,7 @@ Feature: The sequencer: STEPS (ST-87)
     When SONG shows and sequence 1's key is held and sequence 3's tapped
     Then sequence 1 is copied to sequence 3 and sequence 3 is the one selected
 
-  @ST-85 @D-282 @auto
+  @ST-85 @D-282 @approved:owner @auto
   Scenario: LENGTH doubled repeats the bars, and SAVE held undoes it
     Given the melody's sequence one bar long with a note at its start
     When K4 LENGTH turns to 2 bars and settles
@@ -1353,7 +1353,7 @@ Feature: The sequencer: STEPS (ST-87)
     When SAVE is held
     Then the sequence is one bar long again with its one note
 
-  @ST-85 @D-282 @manual
+  @ST-85 @D-282 @approved:owner @manual
   Scenario: A sequence copied while the song plays, and with no sequence empty
     Given a song playing on SONG
     When a sequence key is held and a dark one tapped
