@@ -50,7 +50,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Sequencer Lab</h1>
-  <p class="lead">Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as long as they are, K4 CURSOR where STEPS opens (LENGTH is on TRACK), MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
+  <p class="lead">Version 7 (2026-12-17, #218): the drums' TRACK shows the sounds the sequence uses in keyboard order, each row 8 px or more; more than fit scroll, only to a key you play by hand (never as the beat plays), with ▲ and ▼ counting the rows out of sight; an empty track says how to record live and how to open STEPS. Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as long as they are, K4 CURSOR where STEPS opens (LENGTH is on TRACK), MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
   <button class="start" id="start">Start sound</button> <button class="start" id="newsong" style="background:#5d6573">New song (empty)</button>
   <div class="dev">
     <div class="top">
@@ -364,6 +364,7 @@ function press(i, vel) {
   }
   const n = noteOfKey(i); if (n < 0 && TRK[st.trk].kind === "drums") return;
   st.focus[st.trk] = n;                                  // the piano follows the key played last
+  st.handN = (st.handN || 0) + 1;                        // a key played by hand: drum rows may scroll to it (#218), sequenced hits never
   if (isDrums()) st.lastDrum = n;
   if (st.edit) {                                         // EDIT + key: erase (the piano roll: at the cursor; else as the playhead passes)
     st.editUsed = true;
@@ -643,10 +644,17 @@ function drawTrack(s, L, ph, Y) {
   else if (drums) { ws = Math.max(0, Math.floor(ph / 16)) * 16; we = ws + 16; }   // drums: the bar playing, as DRUMS PLAY
   const X = t16 => X0 + XW * (t16 - ws) / (we - ws);
   // the rows: pitched, a semitone each, low at the bottom; drums, a key each, top down (TRACK: the sounds used)
-  let rows;
+  let rows, drRH = 0, drMore = null;
   if (drums) {
     if (steps) { const f = Math.max(0, Math.min(KIT.length - 9, st.focus[t] - 4)); rows = [...Array(9).keys()].map(k => f + k); }
-    else { rows = [...new Set(ns.map(n => n.n))].sort((a, b) => a - b); if (!rows.length) { T("REC, PLAY, then play: your beat appears here", 120, top + H / 2, 8.5, C.mute, 500, "center"); } }
+    else {                                               // #218: the sounds used, in keyboard order, rows 8 px or more; more than fit scroll to a key played by hand
+      const all = [...new Set(ns.map(n => n.n))].sort((a, b) => a - b);
+      if (!all.length) { T("REC + PLAY, then play: your beat appears here", 120, top + H / 2 - 7, 8.5, C.mute, 500, "center"); T("SEQ: STEPS, to put sounds in by hand", 120, top + H / 2 + 7, 8.5, C.mute, 500, "center"); }
+      drRH = Math.max(9, Math.min(16, H / Math.max(1, all.length))); const fit = Math.floor(H / drRH), v = st.dscroll || (st.dscroll = {}), seen = st.dhand || (st.dhand = {});
+      let s0 = v[t] || 0, i = all.indexOf(st.focus[t]);
+      if (seen[t] !== st.handN && i >= 0 && (i < s0 || i >= s0 + fit)) s0 = i < s0 ? i : i - fit + 1;
+      seen[t] = st.handN; s0 = Math.max(0, Math.min(s0, all.length - fit)); v[t] = s0;
+      rows = all.slice(s0, s0 + fit); drMore = [s0, all.length - s0 - rows.length]; }
   } else {
     let lo, hi;
     if (steps) { lo = st.focus[t] - 5; hi = lo + 12; }
@@ -656,7 +664,7 @@ function drawTrack(s, L, ph, Y) {
       v[t] = l0; lo = l0; hi = l0 + 20; }
     rows = []; for (let p = hi - 1; p >= lo; p--) rows.push(p);
   }
-  const RH = rows.length ? Math.min(drums && !steps ? 16 : 40, H / rows.length) : H, rowY = r => top + rows.indexOf(r) * RH;
+  const RH = drRH || (rows.length ? Math.min(40, H / rows.length) : H), rowY = r => top + rows.indexOf(r) * RH;
   // the grid: beats and bars; STEPS also the grid's cells
   g.fillStyle = "#0d1119"; g.fillRect(X0, top, XW, rows.length * RH || H);
   if (steps) for (let b0 = ws; b0 < we - 1e-6; b0 += gr) { const c = Math.round((b0 - ws) / gr); g.fillStyle = Math.floor(c / 4) % 2 ? "#121826" : "#0f1420"; g.fillRect(X(b0), top, XW / 16, rows.length * RH); }
@@ -676,6 +684,7 @@ function drawTrack(s, L, ph, Y) {
       if (r % 12 === 0) T(name(r), PW - 2, y + RH / 2, Math.max(6.5, Math.min(9, RH * .85)), held ? "#fff" : "#20252e", 800, "right");
     }
   });
+  if (drMore) { if (drMore[0]) T("\u25b2 " + drMore[0], X0 + XW - 3, top + 5, 7, C.mute, 700, "right"); if (drMore[1]) T("\u25bc " + drMore[1], X0 + XW - 3, top + rows.length * RH - 5, 7, C.mute, 700, "right"); }   // rows above and below
   // the notes
   g.save(); g.beginPath(); g.rect(X0, top, XW, rows.length * RH || H); g.clip();
   ns.forEach(n => { if (!rows.includes(n.n)) return; const q = steps ? n.t : quant(t, n.t); if (q + n.d < ws || q >= we) return;
