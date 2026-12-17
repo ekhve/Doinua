@@ -333,20 +333,29 @@ int main(void)
         CHECK(!tail, "CHORUS: it stops when its input does");
     }
     {
-        int32_t early = 0, late[2] = {0, 0};
+        /* D-273, D-286: each voicing of the network: silent until its shortest line, a longer tail at a larger SIZE,
+         * and it dies away (the last samples truncate towards zero) */
+        static const char *const NAME[4] = { "ROOM", "PLATE", "HALL", "SPRING" };
+        static const int FIRST[4] = { 89, 149, 181, 211 };
         static int16_t tank[2966];
-        for (int pass = 0; pass < 2; ++pass) {
-            memset(tank, 0, sizeof tank);
-            kit__hall_clear();
-            kit__hall_shape(pass ? 4400 : 400);
-            for (int n = 0; n < FS; ++n) {
-                int32_t y = kit__hall_tick(tank, n == 0 ? 16000 : 0, 21300);
-                if (n < 181) early |= y;
-                if (n >= FS / 4) late[pass] |= y;
+        for (int type = 0; type < 4; ++type) {
+            int32_t early = 0, late[2] = {0, 0}, end = 0;
+            for (int pass = 0; pass < 2; ++pass) {
+                memset(tank, 0, sizeof tank);
+                kit__fdn_voice(type);
+                kit__fdn_clear();
+                kit__fdn_shape(kit__fdn_tail_ms(pass ? 127 : 0));
+                for (int n = 0; n < 4 * FS; ++n) {
+                    int32_t y = kit__fdn_tick(tank, n == 0 ? 16000 : 0, 21300);
+                    if (n < FIRST[type]) early |= y;
+                    if (n >= 4 * FIRST[type] && n < FS / 4) late[pass] += y < 0 ? -y : y;   /* the tail after the build */
+                    if (n >= 4 * FS - FS / 10) end |= y;
+                }
             }
+            CHECK(!early, "%s has no output before its first line", NAME[type]);
+            CHECK(late[1] > late[0], "%s: SIZE makes the tail longer", NAME[type]);
+            CHECK(!end, "%s dies away", NAME[type]);
         }
-        CHECK(!early, "Hall has no output before its first delay");
-        CHECK(!late[0] && late[1], "Hall SIZE changes the length of the tail");
     }
     printf("fxbus: %s\n", fails ? "FAILED" : "ok");
     return fails != 0;

@@ -667,76 +667,100 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
     }
 }
 
-/* D-273 prototype: half-rate Hall. The caller lends the legacy tank's
- * 2,966 samples. Four short allpasses diffuse the input before eight
- * unequal lines. A Householder reflection mixes the damped returns.
- * The taps sum with alternating signs to keep the late tail diffuse. */
-enum { HALL_LINES = 8, HALL_DIFFUSERS = 4 };
-static const uint16_t hall_length[HALL_LINES] = {181, 227, 257, 283, 331, 349, 397, 443};
-static const uint16_t hall_diffuse[HALL_DIFFUSERS] = {47, 83, 149, 219};
+/* D-273, D-286: the reverb's four voicings, one network at half rate. The caller lends the classic tank's 2,966
+ * samples. Four allpasses diffuse the input before eight unequal lines; a Householder reflection mixes their damped
+ * returns, and the taps sum with alternating signs so the late tail stays diffuse. A voicing sets the lines' and the
+ * diffusers' lengths (each set fits the 2,966 samples), the diffusers' gain and the decay's range over SIZE:
+ *   ROOM: short lines, a quick dense build and a short tail.
+ *   PLATE: middle lines and strong diffusion: dense from the first ms, bright (the page's DAMP is low).
+ *   HALL: Codex's voicing, the owner's choice (2026-12-13): long lines, a slower build, the longest tail.
+ *   SPRING: near-equal lines and short, strong diffusers: the twang and flutter of a spring tank. */
+enum { FDN_LINES = 8, FDN_DIFFUSERS = 4 };
+typedef struct {
+    uint16_t length[FDN_LINES], diffuse[FDN_DIFFUSERS];
+    uint16_t gain;                              /* the diffusers' gain, Q15 */
+    uint16_t rt_min, rt_span;                   /* the decay (RT60, ms) at SIZE 0 and its rise to SIZE 127 */
+} fdn_voice_t;
+static const fdn_voice_t FDN_VOICE[4] = {
+    { { 89, 107, 127, 139, 163, 181, 199, 223 }, { 29, 41, 67, 97 }, 16384, 200, 1300 },          /* ROOM */
+    { { 149, 173, 199, 229, 257, 281, 307, 337 }, { 37, 61, 113, 173 }, 22938, 600, 3000 },       /* PLATE */
+    { { 181, 227, 257, 283, 331, 349, 397, 443 }, { 47, 83, 149, 219 }, 16384, 400, 4000 },       /* HALL */
+    { { 211, 223, 239, 251, 263, 277, 293, 307 }, { 11, 13, 17, 19 }, 24576, 500, 2000 },         /* SPRING */
+};
 static struct {
-    int32_t low[HALL_LINES];
-    uint16_t at[HALL_LINES], ap[HALL_DIFFUSERS], feedback[HALL_LINES];
-} hall KIT_BIG;
+    const fdn_voice_t *v;
+    int32_t low[FDN_LINES];
+    uint16_t at[FDN_LINES], ap[FDN_DIFFUSERS], feedback[FDN_LINES], base[FDN_LINES], dbase[FDN_DIFFUSERS];
+} fdn KIT_BIG;
 
-void kit__hall_shape(int ms)
+void kit__fdn_voice(int type)
+{
+    int i, at = 0;
+    fdn.v = &FDN_VOICE[type & 3];
+    for (i = 0; i < FDN_LINES; ++i) fdn.base[i] = (uint16_t)at, at += fdn.v->length[i];
+    for (i = 0; i < FDN_DIFFUSERS; ++i) fdn.dbase[i] = (uint16_t)at, at += fdn.v->diffuse[i];
+}
+
+int kit__fdn_tail_ms(int size) { return fdn.v->rt_min + size * fdn.v->rt_span / 127; }
+
+void kit__fdn_shape(int ms)
 {
     int i;
-    for (i = 0; i < HALL_LINES; ++i) {
+    for (i = 0; i < FDN_LINES; ++i) {
         /* (1-x/2)/(1+x/2) for exp(-x), with x = ln(1000) * delay / RT60. */
-        int x = (int)hall_length[i] * 5132 / ms;
-        hall.feedback[i] = (uint16_t)((16384 - x) * 32768 / (16384 + x));
+        int x = (int)fdn.v->length[i] * 5132 / ms;
+        fdn.feedback[i] = (uint16_t)((16384 - x) * 32768 / (16384 + x));
     }
 }
 
-void kit__hall_clear(void)
+void kit__fdn_clear(void)
 {
     int i;
-    for (i = 0; i < HALL_LINES; ++i) hall.at[i] = 0, hall.low[i] = 0;
-    for (i = 0; i < HALL_DIFFUSERS; ++i) hall.ap[i] = 0;
+    for (i = 0; i < FDN_LINES; ++i) fdn.at[i] = 0, fdn.low[i] = 0;
+    for (i = 0; i < FDN_DIFFUSERS; ++i) fdn.ap[i] = 0;
 }
 
-static inline int32_t hall_q15(int32_t value)
+static inline int32_t fdn_q15(int32_t value)
 {
     return value / 32768;    /* truncate toward zero so the final samples die away */
 }
 
-static inline int16_t hall_clip(int32_t sample)
+static inline int16_t fdn_clip(int32_t sample)
 {
     return sample > 32767 ? 32767 : sample < -32767 ? -32767 : (int16_t)sample;
 }
 
-int32_t kit__hall_tick(int16_t *memory, int32_t input, int32_t damping)
+int32_t kit__fdn_tick(int16_t *memory, int32_t input, int32_t damping)
 {
-    int i, base = 2468;
-    int32_t sum = 0, taps = 0;
-    int16_t *write[HALL_LINES];
-    input = hall_clip(input);
-    for (i = 0; i < HALL_DIFFUSERS; ++i) {
-        unsigned at = hall.ap[i];
-        int32_t delayed = memory[base + at];
-        int32_t next = input + delayed / 2;
-        memory[base + at] = hall_clip(next);
-        input = delayed - next / 2;
-        hall.ap[i] = at + 1u < hall_diffuse[i] ? at + 1u : 0;
-        base += hall_diffuse[i];
+    const fdn_voice_t *v = fdn.v;
+    int i;
+    int32_t sum = 0, taps = 0, g = v->gain;
+    int16_t *write[FDN_LINES];
+    input = fdn_clip(input);
+    for (i = 0; i < FDN_DIFFUSERS; ++i) {
+        unsigned at = fdn.ap[i];
+        int16_t *cell = &memory[fdn.dbase[i] + at];
+        int32_t delayed = *cell;
+        int32_t next = input + fdn_q15(delayed * g);
+        *cell = fdn_clip(next);
+        input = delayed - fdn_q15(next * g);
+        fdn.ap[i] = at + 1u < v->diffuse[i] ? at + 1u : 0;
     }
-    for (i = 0, base = 0; i < HALL_LINES; ++i) {
-        unsigned at = hall.at[i];
+    for (i = 0; i < FDN_LINES; ++i) {
+        unsigned at = fdn.at[i];
         int32_t delayed;
-        write[i] = &memory[base + at];
+        write[i] = &memory[fdn.base[i] + at];
         delayed = *write[i];
-        hall.low[i] += hall_q15((delayed - hall.low[i]) * damping);
-        sum += hall.low[i];
+        fdn.low[i] += fdn_q15((delayed - fdn.low[i]) * damping);
+        sum += fdn.low[i];
         taps += i & 1 ? -delayed : delayed;
-        hall.at[i] = at + 1u < hall_length[i] ? at + 1u : 0;
-        base += hall_length[i];
+        fdn.at[i] = at + 1u < v->length[i] ? at + 1u : 0;
     }
-    for (i = 0; i < HALL_LINES; ++i) {
+    for (i = 0; i < FDN_LINES; ++i) {
         /* Clamp the reflected signal before multiplying by Q15. */
-        int32_t reflected = hall_clip(hall.low[i] - sum / 4);
+        int32_t reflected = fdn_clip(fdn.low[i] - sum / 4);
         int32_t injection = (i & 2 ? -input : input) / 2;
-        *write[i] = hall_clip(injection + hall_q15(reflected * hall.feedback[i]));
+        *write[i] = fdn_clip(injection + fdn_q15(reflected * fdn.feedback[i]));
     }
     return taps / 2;
 }

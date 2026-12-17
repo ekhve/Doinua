@@ -163,9 +163,11 @@ int32_t *kit__fx_rev_in(void);
 int32_t *kit__fx_dly_in(void);
 void kit__sample_side(int track, const int32_t *diff);
 int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
-void kit__hall_shape(int ms);
-void kit__hall_clear(void);
-int32_t kit__hall_tick(int16_t *memory, int32_t input, int32_t damping);
+void kit__fdn_voice(int type);                  /* fxbus.c (D-286): the reverb network's voicing, ROOM..SPRING */
+int kit__fdn_tail_ms(int size);                 /* its decay (RT60, ms) at SIZE 0..127 */
+void kit__fdn_shape(int ms);
+void kit__fdn_clear(void);
+int32_t kit__fdn_tick(int16_t *memory, int32_t input, int32_t damping);
 void kit__rv_room(int size);                    /* synth.c: the reverb's DECAY 0..127 */
 void kit__eng_render_part(int part, int32_t *buf, int n);
 int kit__eng_fx(int part, uint8_t sends[4], uint8_t bus12[12]);   /* the preset's sends; 1: bus12 holds an FMini patch's FX */

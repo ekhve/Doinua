@@ -466,7 +466,8 @@ static const uint16_t RV_ALEN[RV_NA] = { 278, 220 };             /* its 556 441,
 static int16_t rv_memory[2966];
 static int16_t *const RV_C[RV_NC] = { rv_memory, rv_memory + 558, rv_memory + 1152, rv_memory + 1790 };
 static int16_t *const RV_A[RV_NA] = { rv_memory + 2468, rv_memory + 2746 };
-static uint8_t rv_hall;
+static uint8_t rv_type = KIT_REVERB_CLASSIC;    /* API 81 (D-286): CLASSIC, or a voicing of the eight-line network */
+#define rv_fdn (rv_type != KIT_REVERB_CLASSIC)
 static uint16_t rv_ci[RV_NC], rv_ai[RV_NA];
 static int32_t rv_lp[RV_NC], rv_prev;
 static volatile uint8_t rv_level, rv_room = 85;  /* the wet share 0..100; the combs' feedback, % */
@@ -511,7 +512,8 @@ void kit_reverb_shape(const kit_reverb_shape_t *shape)
     size = shape->size > 127 ? 127 : shape->size;
     if (size != rv_shape.size) {
         kit__rv_room(size);
-        rv_tail_ms = (uint16_t)(400 + size * 4000 / 127);
+        rv_tail_ms = rv_fdn ? (uint16_t)kit__fdn_tail_ms(size) : (uint16_t)(400 + size * 4000 / 127);
+        if (rv_fdn) kit__fdn_shape(rv_tail_ms);     /* D-286: SIZE from any page re-tunes the network's decay */
     }
     rv_shape.damp = shape->damp > 100 ? 100 : shape->damp;
     pre = shape->pre_ms > 120 ? 120 : shape->pre_ms;
@@ -520,22 +522,22 @@ void kit_reverb_shape(const kit_reverb_shape_t *shape)
     kit__unlock(k);
 }
 
-void kit_reverb_hall(int enabled)
+void kit_reverb_type(int type)
 {
     uint32_t lock = kit__lock();
-    uint8_t wanted = enabled != 0;
-    if (wanted != rv_hall) {
-        rv_clear();              /* every algorithm uses the same delay memory */
+    uint8_t wanted = (uint8_t)(type < 0 || type > KIT_REVERB_CLASSIC ? KIT_REVERB_CLASSIC : type);
+    if (wanted != rv_type) {
+        rv_clear();              /* every type uses the same delay memory */
         rv_tail = 0;
         rv_sent = 0;
-        rv_hall = wanted;
+        rv_type = wanted;
+        if (rv_fdn) kit__fdn_voice(wanted), kit__fdn_clear();
     }
-    if (wanted) {
-        rv_tail_ms = (uint16_t)(400 + rv_shape.size * 4000 / 127);
-        kit__hall_shape(rv_tail_ms);
-    }
+    rv_tail_ms = rv_fdn ? (uint16_t)kit__fdn_tail_ms(rv_shape.size) : (uint16_t)(400 + rv_shape.size * 4000 / 127);
+    if (rv_fdn) kit__fdn_shape(rv_tail_ms);
     kit__unlock(lock);
 }
+int kit_reverb_type_of(void) { return rv_type; }
 
 void kit_reverb_shape_of(kit_reverb_shape_t *shape) { if (shape) *shape = rv_shape; }
 int kit_reverb_tail_ms_of(void) { return rv_tail_ms; }
@@ -545,7 +547,7 @@ static void rv_clear(void)
     int i, j;
     for (i = 0; i < RV_NC; i++) { for (j = 0; j < RV_CLEN[i]; j++) RV_C[i][j] = 0; rv_ci[i] = 0; rv_lp[i] = 0; }
     for (i = 0; i < RV_NA; i++) { for (j = 0; j < RV_ALEN[i]; j++) RV_A[i][j] = 0; rv_ai[i] = 0; }
-    if (rv_hall) kit__hall_clear();
+    if (rv_fdn) kit__fdn_clear();
     rv_prev = 0;
     rv_pre_write = rv_pre_count = 0;
 }
@@ -575,7 +577,7 @@ static void rv_block(int32_t *mix, const int32_t *send)
             if (rv_pre_count < RV_PRE_LEN) rv_pre_count++;
             in = y;
         }
-        if (rv_hall) out = kit__hall_tick(rv_memory, in, damp);
+        if (rv_fdn) out = kit__fdn_tick(rv_memory, in, damp);
         else {
             for (i = 0; i < RV_NC; i++) {
                 int16_t *b = RV_C[i];
