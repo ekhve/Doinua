@@ -50,7 +50,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Sequencer Lab</h1>
-  <p class="lead">Version 8 (2026-12-17, #217): <b>STEPS</b> opened while playing shows the bar playing and follows it until you edit; stopped, it opens where you left it. The position reads bar.beat.part (1/8T: three parts to the beat). ALGORITHM changes track and stays at the same place, each track keeping its grid, octave and key. The <b>selected note</b> is the key played last in the cell, outlined and marked ▸: K3 LENGTH and K4 VELOCITY show and change it alone, and EDIT + key removes only that key's note; EDIT tapped clears the whole step. The drums' rows are in keyboard order, as on TRACK. Version 7 (2026-12-17, #218): the drums' TRACK shows the sounds the sequence uses in keyboard order, each row 8 px or more; more than fit scroll, only to a key you play by hand (never as the beat plays), with ▲ and ▼ counting the rows out of sight; an empty track says how to record live and how to open STEPS. Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as long as they are, K4 CURSOR where STEPS opens (LENGTH is on TRACK), MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
+  <p class="lead">Version 8 (2026-12-17, #217): <b>STEPS</b> opened while playing shows the bar playing and follows it until you edit; stopped, it opens where you left it. The position reads bar.beat.part (1/8T: three parts to the beat). ALGORITHM changes track and stays at the same place, each track keeping its grid, octave and key. The rows go down to the bottom of the screen; REC off, a small <b>REC to write</b> overlay sits in the corner. The <b>selected note</b> is the key played last in the cell, outlined: K3 LENGTH and K4 VELOCITY show and change it alone, and EDIT + key removes only that key's note; EDIT tapped clears the whole step. The drums' rows are in keyboard order, as on TRACK. Version 7 (2026-12-17, #218): the drums' TRACK shows the sounds the sequence uses in keyboard order, each row 8 px or more; more than fit scroll, only to a key you play by hand (never as the beat plays), with ▲ and ▼ counting the rows out of sight; an empty track says how to record live and how to open STEPS. Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as long as they are, K4 CURSOR where STEPS opens (LENGTH is on TRACK), MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
   <button class="start" id="start">Start sound</button> <button class="start" id="newsong" style="background:#5d6573">New song (empty)</button>
   <div class="dev">
     <div class="top">
@@ -378,7 +378,7 @@ function press(i, vel) {
     st.stFollow = false; const s = curSeq(), nt = { t: st.stepPos, d: gridRes(), n, v: vel, vib: 0 };
     s.tracks[st.trk] = s.tracks[st.trk].filter(x => !(x.n === n && inCell(x))); s.tracks[st.trk].push(nt); rec.step = nt; st.rollHeld++;
     if (isDrums()) nt.d = gridRes();
-  } else if (onSteps() && !st.rec) flash("REC to write");
+  }   // REC off: the overlay says "REC to write"
   st.held.set(i, rec);
 }
 function release(i) {
@@ -645,7 +645,7 @@ function draw() {
 function drawTrack(s, L, ph, Y) {
   const t = st.trk, drums = isDrums(), steps = st.view === V_STEPS, ns = s.tracks[t], lane = laneOpen();
   // CHORDS, BASS, MELODY: the piano to the bottom (the owner, 2026-12-14)
-  const top = Y + 14, H = lane ? 64 : steps ? 132 : drums ? 146 : 166, PW = drums ? 44 : 24, X0 = 4 + PW, XW = 236 - X0;
+  const top = Y + 14, H = lane ? 64 : steps ? 166 : drums ? 146 : 166, PW = drums ? 44 : 24, X0 = 4 + PW, XW = 236 - X0;
   let ws = 0, we = L, gr = gridRes();
   if (steps && st.stFollow && ph >= 0) st.stepPos = Math.floor(ph / 16) * 16;   // #217: the bar playing, until you edit
   if (steps) { ws = Math.floor(st.stepPos / (16 * gr)) * 16 * gr; we = ws + 16 * gr; }
@@ -716,9 +716,8 @@ function drawTrack(s, L, ph, Y) {
       T(pr.n + "  " + pr.f(st.live[t][pr.k]) + (m ? "" : "  · not recorded"), X0 + 4, y0 + 6, 7, sel ? "#fff" : C.mute, 700);
     });
   } else if (steps) {
-    const sn = selNote(), at = ns.filter(inCell).map(x => (x === sn ? "▸" : "") + (drums ? KIT[x.n].n : name(x.n))).join("  ");
-    T(stepName() + "   " + (at || "—"), 6, below + 12, 11, "#fff", 700);
-    if (!st.rec) T("REC to write", 234, below + 12, 9, C.rec, 600, "right");
+    // the rows go to the bottom (the owner, 2026-12-17): where the cursor is reads on STEP; REC off, a small overlay
+    if (!st.rec) { g.globalAlpha = .85; g.fillStyle = "#0a0d13"; rr(166, top + H - 17, 68, 14, 4); g.fill(); g.globalAlpha = 1; T("REC to write", 200, top + H - 10, 8, C.rec, 700, "center"); }
   } else if (drums) { const k = KIT[st.lastDrum]; T(name(53 + st.lastDrum) + "  " + k.n.toUpperCase(), 6, below + 10, 8.5, C.mute, 600); }   // the key played last, as DRUMS PLAY
   // CHORDS, BASS, MELODY: nothing under the piano; REC shows on the top line
 }
