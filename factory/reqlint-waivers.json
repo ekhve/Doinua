@@ -28,5 +28,11 @@
       "rule": "R26",
       "reason": "The owner's approved wording (#162, 2026-12-10): 'every change' is the point, each change to the repository runs these per-variant checks (D-249)."
     }
+  ],
+  "R-749": [
+    {
+      "rule": "R7",
+      "reason": "The owner's approved wording (#218, 2026-12-17): 'how many rows' asks for the count shown by the triangles (a number), not a vague quantity."
+    }
   ]
 }
