@@ -1,5 +1,5 @@
 {
-  "scenario": "PLAY sets the key's level and tuning, and the track's grid and feel",
+  "scenario": "DRUMS PLAY shapes the key played last with LEVEL, TUNE, DECAY and REVERB, as EDIT does",
   "name": "DRUMS PLAY and EDIT share level, tuning, decay and reverb on E4",
   "app": "companion",
   "ms": 5900,
