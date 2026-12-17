@@ -482,7 +482,7 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-292 | While STEPS shows, when EDIT and a key are pressed, the companion app shall remove that key's note at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 | R-293 | While STEPS shows, the companion app shall light the keys of the notes at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 
-**The sequencer: STEPS fixes one note (#217)** (lab v8; approved by the owner on 2026-12-17.)
+**The sequencer: STEPS fixes one note (#217)** (lab v8; approved by the owner on 2026-12-17.) Why: a wrong note in a take should be fixed without playing the take again. STEPS opens where the music is, so you find it by ear (journey 38). One note is changed at a time, so fixing a chord's third leaves the rest of the chord alone (journey 39). EDIT tapped clears the whole step, to take out a chord at once (the owner).
 
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
@@ -501,7 +501,7 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-770 | While STEPS shows, the companion app shall show the selected note's length on K3 and its velocity on K4. | #217, ST-87 | A | Approved (owner) | Fixing one note in STEPS changes only that note |
 | R-771 | While STEPS shows, the companion app shall outline the selected note. | #217, ST-87 | A | Approved (owner) | Fixing one note in STEPS changes only that note |
 | R-772 | While STEPS shows a drums track, the companion app shall show the drum rows in keyboard order. | #217, ST-87 | A | Approved (owner) | Fixing one note in STEPS changes only that note |
-| R-773 | While STEPS shows, when EDIT is tapped, the companion app shall remove the notes at the cursor. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+| R-773 | While STEPS shows, when EDIT is tapped, the companion app shall remove the notes at the cursor. | #217, ST-87 | A | Approved (owner) | Fixing one note in STEPS changes only that note |
 
 **The sequencer: a track's sequence, SEQ tapped and held (ST-86, ST-87)** (D-266; the owner agreed the design on 2026-12-13 and approved these on 2026-12-14.)
 
