@@ -191,6 +191,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Done
 
+### [#216](https://github.com/ekhve/Doinua/issues/216) DRUMS PLAY: the sound you play, four knobs, the keyboard
+- **Description:** DRUMS PLAY shows the key played by hand big in its colour, its key, sound and kit, and the kit's keyboard with a pink dot on sample keys; K1 LEVEL, K2 TUNE, K3 DECAY, K4 REVERB of that key, as EDIT; on the SAMPLE kit the whole take with its slices. GRID and FEEL stay on the REC layer.
+- **Benefit:** Play and shape a sound without the sequencer in the way.
+- **Acceptance:** R-752..R-757 and the screens approved by you; Factory passes.
+- **Who:** Codex, finished by Claude ([#228](https://github.com/ekhve/Doinua/pull/228)); your test on an FM-1 welcome
+
 ### [#243](https://github.com/ekhve/Doinua/issues/243) Erasing one drum key keeps the others
 - **Description:** EDIT and a drum key held with REC on erased every key an octave away too (a kick with a percussion sound twelve keys up). Now a drum key erases only its own notes.
 - **Benefit:** Remove a sound from the loop without losing the kicks you already have.
