@@ -268,6 +268,7 @@ static int sound_index(int engine, int preset)
 
 static void ar_load_preset(int t, int engine, int preset);
 static void sound_mod_reset(int t);
+static void mo_sound_changed(int t);           /* motion.c (D-281) */
 
 static void pick_sound(int t)
 {
@@ -277,6 +278,7 @@ static void pick_sound(int t)
     ar_load_preset(t, e, p);
     kit_track_sound(t, e, p);
     sound_mod_reset(t);
+    mo_sound_changed(t);                        /* MOTION: what the new sound provides (D-281) */
     /* the sound now on the track, for the CPU gate to check it measures what it names (D-245) */
     cat(cat(cat(cat(cat_int(cat(line, "companion: sound "), t), "\t"), kit_engine_name(e)), "\t"), kit_preset_name(e, p));
     kit_log(line);
@@ -896,6 +898,7 @@ static void roles_sync(void)
     int t;
     song.unpitched = 0;
     for (t = 0; t < KIT_NTRACKS; t++) if (set.role[t] == ROLE_DRUMS) song.unpitched |= (uint8_t)(1u << t);
+    for (t = 0; t < KIT_NTRACKS; t++) mo_sound_changed(t);   /* a track made drums: no VIBRATO (D-281) */
 }
 
 /* the harmony the help reads (D-046): a chords track reads its own recording; the others read every other pitched
@@ -2603,6 +2606,7 @@ static void guided_frame(uint32_t now) { (void)now; }
 #include "help.h"
 #include "mixer.c"                              /* MIX (ST-102) */
 #include "vibe.c"                               /* Vibe (ST-107) */
+#include "motion.c"                             /* MOTION (#222) */
 
 static int help_id(void)                        /* the screen on show, as app_frame draws it */
 {
@@ -2613,6 +2617,7 @@ static int help_id(void)                        /* the screen on show, as app_fr
     if (rl_open || rl_ask) return HP_REC;       /* the REC layer, over any page */
     if (sq_view == SQV_SONG) return HP_SQ_SONG;
     if (sq_view == SQV_SEQ) return HP_SQ_SEQ;
+    if ((sq_view == SQV_STEPS || sq_view == SQV_TRACK) && mo_open) return HP_SQ_MOTION;
     if (sq_view == SQV_STEPS) return HP_SQ_STEPS;
     if (sq_view == SQV_TRACK) return HP_SQ_TRACK;
     if (sound_fx_open()) return HP_FX;
@@ -2741,6 +2746,7 @@ static void app_frame_page(uint32_t now_ms)
     man_arp_poll(now_ms);
     ci_poll(now_ms);                            /* the chord ideas (ST-82) */
     sq_poll(now_ms);                            /* the song's chain (ST-85) */
+    mo_poll(now_ms);                            /* MOTION's moves (#222) */
     au_poll(now_ms);                            /* the song parts (ST-83) */
     bass_poll();
     ph_feel_poll(now_ms);                       /* FEEL's later notes (ST-81) */

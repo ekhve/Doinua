@@ -66,6 +66,7 @@ static void mix_turn(int t, int p, int d)
         clampi(&v, d, KIT_VOL_OFF, KIT_VOL_MAX); /* 1 dB a click, OFF one below -40 (R-476) */
         mix_vol[t] = (int8_t)v;
         mix_apply();
+        mo_touched(t, MO_LVL);                  /* MOTION records it (R-294) */
         return;
     }
     if (p == MXP_PAN) {
@@ -73,6 +74,7 @@ static void mix_turn(int t, int p, int d)
         clampi(&v, d * 2, KIT_PAN_MIN, KIT_PAN_MAX);   /* 2 steps a click, L50 to R50 (R-494) */
         mix_pan[t] = (int8_t)v;
         mix_apply();
+        mo_touched(t, MO_PAN);
         return;
     }
     for (i = 0; i < 4; i++) s[i] = kit_track_send_of(t, i);
@@ -80,6 +82,7 @@ static void mix_turn(int t, int p, int d)
     clampi(&v, d * 5, 0, 100);                  /* 5 % a click, as the lab */
     s[MXP_SEND[p]] = (v * 127 + 50) / 100;
     kit_track_sends(t, s[0], s[1], s[2], s[3]);
+    if (mo_of_send(MXP_SEND[p]) >= 0) mo_touched(t, mo_of_send(MXP_SEND[p]));
 }
 
 static void mix_fmt(char *d, int p, int v, int unit)   /* "-6 dB", "OFF", "+3 dB", "40 %" */

@@ -78,6 +78,7 @@ static void fx_adjust_send(int which, int delta)
     for (i = 0; i < 4; i++) sends[i] = kit_track_send_of(track, i);
     clampi(&sends[which], delta, 0, 127);
     kit_track_sends(track, sends[0], sends[1], sends[2], sends[3]);
+    if (mo_of_send(which) >= 0) mo_touched(track, mo_of_send(which));   /* MOTION records it (R-294) */
 }
 
 static void fx_adjust_delay(int knob, int delta)

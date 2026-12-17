@@ -236,6 +236,8 @@ static void sed_adjust_native(int knob, int delta)
     if (c.format == KIT_NATIVE_ENUM) wrap(&c.value, delta, c.max + 1);
     else clampi(&c.value, delta * (c.max - c.min >= 100 ? 4 : 1), c.min, c.max);
     kit_track_native(track, control, c.value);
+    if (c.format == KIT_NATIVE_CUTOFF) mo_touched(track, MO_CUT);   /* MOTION records it (R-294) */
+    else if (c.label && c.label[0] == 'R' && c.label[1] == 'E' && c.label[2] == 'S') mo_touched(track, MO_RES);
 }
 
 /* The Juno's DCO and SUB pages (D-243), as the lab's JUNO_EDIT: a knob's value 0..max, some made of two switches */
@@ -404,6 +406,7 @@ static void sed_adjust_filter(int knob, int delta)
     clampi(&value, delta * (knob == 3 && kit_track_engine(track) == KIT_ENGINE_BS2 ? 18 : 4), 0, 127);
     *controls[knob] = (uint8_t)value;
     kit_track_filter(track, &filter);
+    if (knob < 2) mo_touched(track, knob ? MO_RES : MO_CUT);   /* REC while playing: MOTION records it (R-294) */
 }
 
 static void sed_adjust_osc(int knob, int delta)

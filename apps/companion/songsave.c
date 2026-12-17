@@ -10,7 +10,10 @@
  * to the bank, which writes it to flash once it has stayed the same for 3 s while the song is stopped and nothing is
  * held (bank.c). So a song is kept a few seconds after STOP; while it plays, it waits. */
 #define SG_VERSION 1
-enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT };
+enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION };
+static void mo_save(void);
+static void mo_load(const uint8_t *d, int len);
+static void mo_clear_all(void);
 static uint8_t sg_buf[KIT_BANK_MAX] KIT_BIG;
 static int sg_len, sg_over;
 static uint32_t sg_crc, sg_at;
@@ -93,6 +96,7 @@ static int sg_build(void)                       /* the song into sg_buf; its len
             }
         sg_close(c);
     }
+    mo_save();                                  /* MOTION (#222) */
     c = sg_open(SG_ORDER);
     sg_u8(cur_seq); sg_u8(sq_nb); sg_u8(sq_cur);
     for (i = 0; i < sq_nb; i++) { sg_u8(sq_blocks[i].seq); sg_u8(sq_blocks[i].reps); }
@@ -159,7 +163,7 @@ static int sg_parse_(const uint8_t *b, int n)
         int tag = p[0], len = p[1] | p[2] << 8;
         const uint8_t *d = p + 3, *q = d, *de = d + len;
         if (de > end) break;
-        if (sg_notes_only && tag != SG_SEQ && tag != SG_ORDER) goto next;
+        if (sg_notes_only && tag != SG_SEQ && tag != SG_ORDER && tag != SG_MOTION) goto next;
         if (tag == SG_SEQ && len >= 7 + KIT_NTRACKS) {
             int i = sg_rd8(&q), cnt[KIT_NTRACKS], tot = 0;
             kit_song_t *s;
@@ -179,6 +183,7 @@ static int sg_parse_(const uint8_t *b, int n)
                 }
                 s->count[t] = (uint8_t)cnt[t];
             }
+        } else if (tag == SG_MOTION) { mo_load(d, len);
         } else if (tag == SG_ORDER && len >= 3) {
             int c = sg_rd8(&q), nb = sg_rd8(&q), cur = sg_rd8(&q), i;
             if (nb < 1 || nb > SQ_MAXB || len < 3 + nb * 2) goto next;
@@ -344,6 +349,7 @@ static void ns_clear(void)                      /* every sequence's notes gone, 
     for (i = 0; i < KIT_NSEQS; i++)
         for (t = 0; t < KIT_NTRACKS; t++) kit_song_clear(&seqs[i], t);
     nundo = 0; nredo = 0; rec_snap = -1;        /* a track's undo must not bring back a note of the old song */
+    mo_clear_all();                             /* and its motion (#222) */
 }
 
 static void ns_new(void)

@@ -29,10 +29,10 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
-### [#217](https://github.com/ekhve/Doinua/issues/217) STEPS: fix one note
-- **Description:** STEPS is the track zoomed in: sixteen steps of the grid, rows to the bottom. Playing, it opens at the bar playing and follows it until you edit. K3 LENGTH and K4 VELOCITY change the note played last in the step. Keys held together write one step and the cursor moves on. EDIT + key removes one note; EDIT tapped clears the step. ALGORITHM changes track at the same place.
-- **Benefit:** Fix a wrong note without playing the take again.
-- **Acceptance:** R-758..R-773 approved; you approve the STEPS screens ([#246](https://github.com/ekhve/Doinua/pull/246)); Factory passes.
+### [#222](https://github.com/ekhve/Doinua/issues/222) MOTION: four knobs a track, drawn over the notes
+- **Description:** SCL on a track's sequence or STEPS: K1..K4 become four knobs of the track, drawn as lines in their colours over the dimmed notes. EDIT + turn picks what a knob holds (CUTOFF, RESONANCE, DRIVE, REVERB, DELAY, VIBRATO, PAN, LEVEL). REC + PLAY + turn records; EDIT tapped clears the knob turned last; SAVE held undoes the take. The sound pages record too. The drums get CUTOFF through a filter on their mix. A track's targets come from what its sound provides, so a new preset keeps its motion (D-281). The song keeps about 500 moves.
+- **Benefit:** A filter sweep or a reverb throw becomes part of the song.
+- **Acceptance:** R-774..R-785 and the MOTION screens approved by you; Factory passes; your test on an FM-1 (the movements and the screen size).
 - **Who:** Claude
 
 ### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
@@ -196,6 +196,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#217](https://github.com/ekhve/Doinua/issues/217) STEPS: fix one note
+- **Description:** STEPS is the track zoomed in: sixteen steps of the grid, rows to the bottom. Playing, it opens at the bar playing and follows it until you edit. K3 LENGTH and K4 VELOCITY change the note played last in the step. Keys held together write one step and the cursor moves on. EDIT + key removes one note; EDIT tapped clears the step. ALGORITHM changes track at the same place.
+- **Benefit:** Fix a wrong note without playing the take again.
+- **Acceptance:** R-758..R-773 and the STEPS screens approved by you; Factory passes.
+- **Who:** Claude ([#246](https://github.com/ekhve/Doinua/pull/246)); your test on an FM-1 welcome
 
 ### [#218](https://github.com/ekhve/Doinua/issues/218) Drum rows in keyboard order
 - **Description:** A drums track's sequence page shows the sounds it uses in keyboard order, each row 8 px or more. When there are more than fit, the rows scroll only to a key played by hand, never as the beat plays. Triangles count the rows out of sight. An empty track says how to begin.
