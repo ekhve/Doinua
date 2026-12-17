@@ -9,7 +9,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ### FM-1 test: the sequencer
 - **Who:** Owner
 - **Description:** Everything new in the sequencer, on a real FM-1: SEQ from a track (D-266), drum TUNE on K2, the track colours (#238), STEPS, MOTION (#222), copies and longer loops (Variations, #219) and selecting steps (#253).
-- **What to do:** 1) Wait until Claude writes "ready" here with the build name (after Variations #252 and STEPS selection #254 merge). 2) GitHub, Actions, Factory, the newest green run on main: download its firmware and install Doinua-Studio the way you installed 57dd9766. 3) Play this: on CHORDS tap SEQ, PLAY, REC and play 4 bars; tap SEQ again (STEPS) and fix a note; tap SCL (MOTION), hold REC + PLAY and turn K1; hold SEQ (SEQUENCE) and press EDIT + SEQ to copy it; turn K4 LENGTH from 2 to 4 bars; on DRUMS turn K2 TUNE; in STEPS hold EDIT and turn K2 to select steps, then turn K2 to move them, tap EDIT to clear, EDIT + SEQ to copy. 4) Tell Claude "OK", or what felt wrong (timing, LEDs, knob feel, anything hard to read).
+- **What to do:** 1) Ready once this card says so (after STEPS selection #254 merges; Variations is in). 2) GitHub, Actions, Factory, the newest green run on main: download its firmware and install Doinua-Studio the way you installed 57dd9766. 3) Play this: on CHORDS tap SEQ, PLAY, REC and play 4 bars; tap SEQ again (STEPS) and fix a note; tap SCL (MOTION), hold REC + PLAY and turn K1; hold SEQ (SEQUENCE) and press EDIT + SEQ to copy it; turn K4 LENGTH from 2 to 4 bars; on DRUMS turn K2 TUNE; in STEPS hold EDIT and turn K2 to select steps, then turn K2 to move them, tap EDIT to clear, EDIT + SEQ to copy. 4) Tell Claude "OK", or what felt wrong (timing, LEDs, knob feel, anything hard to read).
 - **Benefit:** Real hardware finds what the emulator can't.
 - **Acceptance:** Your OK, or problem reports (S1 first).
 
@@ -183,6 +183,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#253](https://github.com/ekhve/Doinua/issues/253) STEPS: select steps, then erase, move or copy them
+- **Description:** On STEPS, hold EDIT and turn K2 to select steps; then K2 moves them, EDIT tapped clears them, EDIT + SEQ copies them right after; SAVE held undoes.
+- **Benefit:** A fill, a late snare or a riff to repeat is fixed in a few turns, without playing it again.
+- **Acceptance:** R-793..R-801 and the screens approved by you; Factory passes; your test on an FM-1.
+- **Who:** Claude (merged in [#254](https://github.com/ekhve/Doinua/pull/254))
 
 ### [#219](https://github.com/ekhve/Doinua/issues/219) Variations: copy a sequence and change a part
 - **Description:** On SEQUENCE, EDIT + SEQ copies the sequence to the next empty one; on SONG, hold a sequence and tap an empty one. The copy takes the notes, length, feel and motion and becomes the one selected. Turning LENGTH to double (or 4x) repeats the bars; SAVE held undoes it.
