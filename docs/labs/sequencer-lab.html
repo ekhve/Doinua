@@ -50,7 +50,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Sequencer Lab</h1>
-  <p class="lead">Version 8 (2026-12-17, #217): <b>STEPS</b> opened while playing shows the bar playing and follows it until you edit; stopped, it opens where you left it. The position reads bar.beat.part (1/8T: three parts to the beat). ALGORITHM changes track and stays at the same place, each track keeping its grid, octave and key. The rows go down to the bottom of the screen; REC off, a small <b>REC to write</b> overlay sits in the corner. The <b>selected note</b> is the key played last in the cell, outlined: K3 LENGTH and K4 VELOCITY show and change it alone, and EDIT + key removes only that key's note; EDIT tapped clears the whole step. The drums' rows are in keyboard order, as on TRACK. Version 7 (2026-12-17, #218): the drums' TRACK shows the sounds the sequence uses in keyboard order, each row 8 px or more; more than fit scroll, only to a key you play by hand (never as the beat plays), with ▲ and ▼ counting the rows out of sight; an empty track says how to record live and how to open STEPS. Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as long as they are, K4 CURSOR where STEPS opens (LENGTH is on TRACK), MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
+  <p class="lead">Version 9 (2026-12-17, #222): <b>MOTION</b> holds the knobs every engine has: CUTOFF, RESONANCE, DRIVE, REVERB, DELAY, VIBRATO, PAN and LEVEL, in the firmware's own units; a drums track has no filter or vibrato lanes. A lane with motion has a dot in the track's colour. The song holds about 500 moves (D-280), and the lanes say how many are left. SCL on TRACK or STEPS opens the lanes under the notes, at the same place and time scale. Version 8 (2026-12-17, #217): <b>STEPS</b> opened while playing shows the bar playing and follows it until you edit; stopped, it opens where you left it. The position reads bar.beat.part (1/8T: three parts to the beat). ALGORITHM changes track and stays at the same place, each track keeping its grid, octave and key. The rows go down to the bottom of the screen; REC off, a small <b>REC to write</b> overlay sits in the corner. The <b>selected note</b> is the key played last in the cell, outlined: K3 LENGTH and K4 VELOCITY show and change it alone, and EDIT + key removes only that key's note; EDIT tapped clears the whole step. The drums' rows are in keyboard order, as on TRACK. Version 7 (2026-12-17, #218): the drums' TRACK shows the sounds the sequence uses in keyboard order, each row 8 px or more; more than fit scroll, only to a key you play by hand (never as the beat plays), with ▲ and ▼ counting the rows out of sight; an empty track says how to record live and how to open STEPS. Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as long as they are, K4 CURSOR where STEPS opens (LENGTH is on TRACK), MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
   <button class="start" id="start">Start sound</button> <button class="start" id="newsong" style="background:#5d6573">New song (empty)</button>
   <div class="dev">
     <div class="top">
@@ -147,18 +147,20 @@ const laneOpen = () => !st.home && (st.view === V_TRACK || st.view === V_STEPS) 
 const QUANTS = [["off", 0], ["1/4", 4], ["1/8", 2], ["1/8T", 4 / 3], ["1/16", 1], ["1/16T", 2 / 3], ["1/32", .5], ["1/64", .25]];
 const GRIDS = QUANTS.slice(1), TARGETS = ["ALL", ...TRK.map(t => t.name)];
 const gridRes = () => GRIDS[st.gi][1];
-// what MOTION can hold: any knob of any page (here eight of them), shown in its own units
+// what MOTION can hold (#222, D-280): the knobs every engine has, in the firmware's own units; the drums have no filter
+// or vibrato. The song holds about 500 moves in all (a move: a knob's new value on a 16th), so a lane says what is left
 const PARAMS = [
   { k: "cut", n: "CUTOFF", d: .5, f: v => { const hz = 120 * Math.pow(100, v); return hz >= 1000 ? (hz / 1000).toFixed(1) + " kHz" : Math.round(hz) + " Hz"; } },
   { k: "res", n: "RESONANCE", d: .1, f: v => Math.round(v * 100) + "%" },
-  { k: "oct", n: "OCTAVE", d: .5, f: v => { const o = Math.round((v - .5) * 4); return (o > 0 ? "+" : "") + o; } },
+  { k: "drv", n: "DRIVE", d: 0, f: v => Math.round(v * 100) + "%" },
   { k: "rev", n: "REVERB", d: .1, f: v => Math.round(v * 100) + "%" },
   { k: "dly", n: "DELAY", d: 0, f: v => Math.round(v * 100) + "%" },
   { k: "mod", n: "VIBRATO", d: 0, f: v => Math.round(v * 100) + "%" },
-  { k: "pan", n: "PAN", d: .5, f: v => { const x = Math.round((v - .5) * 200); return x === 0 ? "C" : x < 0 ? "L" + (-x) : "R" + x; } },
-  { k: "lvl", n: "LEVEL", d: .8, f: v => v <= .01 ? "-inf" : (20 * Math.log10(v / .8)).toFixed(1) + " dB" },
-  { k: "bend", n: "BEND", d: .5, f: v => { const x = Math.round((v - .5) * 4 * 10) / 10; return (x > 0 ? "+" : "") + x + " st"; } },
-  { k: "glide", n: "GLIDE", d: 0, f: v => Math.round(v * 500) + " ms" }];
+  { k: "pan", n: "PAN", d: .5, f: v => { const x = Math.round((v - .5) * 100); return x === 0 ? "C" : x < 0 ? "L" + (-x) : "R" + x; } },
+  { k: "lvl", n: "LEVEL", d: .87, f: v => v <= .01 ? "off" : Math.round(-40 + v * 46) + " dB" }];
+const MOVES = 500;
+const NOFILTER = new Set(["cut", "res", "mod"]);
+const movesUsed = () => seqs.reduce((a, q) => a + (q ? q.motion.reduce((b, m) => b + Object.values(m).reduce((c, arr) => c + arr.filter((v, i) => !isNaN(v) && (i === 0 || v !== arr[i - 1])).length, 0), 0) : 0), 0);
 const FXS = ["stut 1/4", "stut 1/8", "stut 1/16", "stut 1/32", "filter ↓", "filter ↑", "reverb", "delay", "crush"];
 
 const st = {
@@ -256,12 +258,12 @@ function playStep(s, local, when) {
       let at = quant(t, nt.t);
       if (at >= st16 && at < st16 + 1) {
         const off = (at - st16 + swingOff(t, st16)) * s16();
-        const ov = motionVal(s, t, "oct", local), oct = isNaN(ov) ? 0 : Math.round((ov - .5) * 4);
+        const oct = 0;
         const mv = motionVal(s, t, "mod", local), vib = Math.max(nt.vib, isNaN(mv) ? 0 : mv);
         if (!(st.edit && erasing(t, nt))) tone(t, nt.n, nt.v, when + off, nt.d * s16() * (stutterLen(t) ? Math.min(1, stutterLen(t) / nt.d) : 1), vib, TRK[t].kind === "drums" ? 0 : oct);
       }
     }
-    for (const pr of PARAMS) if (pr.k !== "oct") { const v = motionVal(s, t, pr.k, local); if (!isNaN(v)) applyMotion(t, pr.k, v, when); }
+    for (const pr of PARAMS) { const v = motionVal(s, t, pr.k, local); if (!isNaN(v)) applyMotion(t, pr.k, v, when); }
   }
   const fm = s.fxm.filter(e => e.t === local); fm.forEach(e => later(when, () => setFx(e.fx, e.on, e.target, true)));
 }
@@ -274,7 +276,7 @@ const stutterLen = t => stut && (stut.target === 0 || stut.target === t + 1) ? s
 function stutterSrc(t, local) { const l = stutterLen(t); return l ? stut.start + ((local - stut.start) % l + l) % l : local; }
 function motionVal(s, t, k, local) {
   if (st.liveTurn && st.liveTurn.t === t && st.liveTurn.k === k && performance.now() - st.liveTurn.at < 250) return st.live[t][k];
-  const m = s.motion[t][k]; if (!m) return k === "oct" ? .5 : NaN; return m[Math.floor(local / seqLen(s) * m.length)] ?? NaN;
+  const m = s.motion[t][k]; if (!m) return NaN; return m[Math.floor(local / seqLen(s) * m.length)] ?? NaN;
 }
 function applyMotion(t, k, v, when) {
   if (!ac) return; const T = ac.currentTime + Math.max(0, when), c = chain[t];
@@ -283,7 +285,8 @@ function applyMotion(t, k, v, when) {
   if (k === "rev") c.rs.gain.setTargetAtTime(v * .8, T, .03);
   if (k === "dly") c.ds.gain.setTargetAtTime(v * .8, T, .03);
   if (k === "pan") c.pan.pan.setTargetAtTime((v - .5) * 2, T, .03);
-  if (k === "lvl") c.out.gain.setTargetAtTime(v / .8, T, .03);
+  if (k === "lvl") c.out.gain.setTargetAtTime(v <= .01 ? 0 : Math.pow(10, (-40 + v * 46) / 20), T, .03);
+  if (k === "drv") c.sh.curve = v > .02 ? (() => { const n = 256, a = new Float32Array(n), kk = 1 + v * 30; for (let i = 0; i < n; i++) { const x = i / 128 - 1; a[i] = Math.tanh(kk * x) / Math.tanh(kk); } return a; })() : null;
   st.live[t][k] = v;
 }
 const erasing = (t, nt) => t === st.trk && [...st.held.keys()].some(i => noteOfKey(i) === nt.n);
@@ -491,12 +494,13 @@ function knobDefs() {
 }
 const NONE = { n: "—", v: () => "", turn: () => {} };
 // MOTION's lanes: what this track has recorded first, then the other knobs it could record
-const lanes = () => { const m = curSeq().motion[st.trk]; return [...PARAMS.filter(p => m[p.k]), ...PARAMS.filter(p => !m[p.k])]; };
+const lanes = () => { const m = curSeq().motion[st.trk], has = PARAMS.filter(p => !(isDrums() && NOFILTER.has(p.k)));   // only what the engine has (#222)
+  return [...has.filter(p => m[p.k]), ...has.filter(p => !m[p.k])]; };
 function motionTurn(pr, d) {
   const k = pr.k, s = curSeq(), t = st.trk;
   if (st.edit) { st.editUsed = true; delete s.motion[t][k]; flash(pr.n + " cleared"); return; }      // EDIT + turn: clear that lane
   const v = Math.max(0, Math.min(1, st.live[t][k] + d * .04)); st.live[t][k] = v; st.liveTurn = { t, k, at: performance.now() };
-  if (k !== "oct") applyMotion(t, k, v, 0);
+  applyMotion(t, k, v, 0);
   if (st.rec && st.playing) {                            // recorded where the playhead is; turning again replaces
     if (!st.take) startTake();
     const N = 64, m = s.motion[t][k] || (s.motion[t][k] = Array(N).fill(NaN)), i = Math.floor(playheadInSeq() / seqLen(s) * N);
@@ -713,8 +717,10 @@ function drawTrack(s, L, ph, Y) {
       g.fillStyle = C.card; g.fillRect(X0, y0, XW, 21);
       if (m) { g.strokeStyle = TRK[t].col; g.lineWidth = 1.5; g.beginPath(); let pen = false;
         m.forEach((v, k) => { const tt = k / m.length * L; if (isNaN(v) || tt < ws || tt >= we) { pen = false; return; } const x = X(tt), y = y0 + 19 - 17 * v; pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; }); g.stroke(); }
+      if (m) { g.fillStyle = TRK[t].col; g.beginPath(); g.arc(X0 - 8, y0 + 10, 3, 0, 7); g.fill(); }   // a lane with motion: a dot in the track's colour
       T(pr.n + "  " + pr.f(st.live[t][pr.k]) + (m ? "" : "  · not recorded"), X0 + 4, y0 + 6, 7, sel ? "#fff" : C.mute, 700);
     });
+    T(Math.max(0, MOVES - movesUsed()) + " moves left", 234, below + 2 + 3 * 26 + 4, 7, C.mute, 600, "right");
   } else if (steps) {
     // the rows go to the bottom (the owner, 2026-12-17): where the cursor is reads on STEP; REC off, a small overlay
     if (!st.rec) { g.globalAlpha = .85; g.fillStyle = "#0a0d13"; rr(166, top + H - 17, 68, 14, 4); g.fill(); g.globalAlpha = 1; T("REC to write", 200, top + H - 10, 8, C.rec, 700, "center"); }

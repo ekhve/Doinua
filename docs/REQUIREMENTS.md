@@ -503,6 +503,20 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-772 | While STEPS shows a drums track, the companion app shall show the drum rows in keyboard order. | #217, ST-87 | A | Approved (owner) | Fixing one note in STEPS changes only that note |
 | R-773 | While STEPS shows, when EDIT is tapped, the companion app shall remove the notes at the cursor. | #217, ST-87 | A | Approved (owner) | Fixing one note in STEPS changes only that note |
 
+**The sequencer: MOTION under the notes (#222, #44)** (lab v9; D-280; drafts for the owner.) Why: a filter sweep or a reverb throw can be part of the song and seen against the notes it shapes; the FM-1 is a sketchpad, so the song holds a few hundred moves, not a DAW's automation (the owner, 2026-12-17).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-774 | While a track's sequence page or STEPS shows, when SCL is pressed, the companion app shall show the track's MOTION lanes under its notes at the same place and time scale. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
+| R-775 | While MOTION shows, when SCL is pressed, the companion app shall close the lanes. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
+| R-776 | While MOTION shows, the companion app shall list only the lanes the track's engine has. | #222, ST-88 | A | Draft | A drums track's MOTION has no filter or vibrato lanes |
+| R-777 | While MOTION shows, the companion app shall mark each lane that holds motion. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
+| R-778 | While MOTION shows, the companion app shall name the selected lane with its value in its own units. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
+| R-779 | While MOTION shows, the companion app shall show the number of moves the song has left. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
+| R-780 | While the transport plays, the companion app shall set each recorded lane's knob to the value recorded at each 16th. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
+| R-781 | While REC records and the song plays, when a lane's knob turns over a 16th that holds a move, the companion app shall replace that move. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
+| R-782 | If the song holds 500 moves, then the companion app shall keep a knob's turn in the sound without recording it. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
+
 **The sequencer: a track's sequence, SEQ tapped and held (ST-86, ST-87)** (D-266; the owner agreed the design on 2026-12-13 and approved these on 2026-12-14.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |

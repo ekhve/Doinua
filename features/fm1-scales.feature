@@ -1305,6 +1305,23 @@ Feature: The sequencer: STEPS (ST-87)
     When K2 STEP turns back one step and EDIT is tapped
     Then the step 1.1 is empty
 
+  @ST-88 @auto
+  Scenario: A cutoff sweep recorded on the melody stays under its notes and plays back
+    Given a melody playing with REC on, its sequence page open
+    When SCL opens MOTION and K2 turns CUTOFF up across the first bar
+    Then the CUTOFF lane has a dot, shows the sweep under the notes, and fewer moves are left
+    And the next loop plays the sweep without the knob being touched
+    When ALGORITHM goes to the bass and back, and SCL opens MOTION again
+    Then the melody's CUTOFF lane still shows the sweep
+    When EDIT is tapped on the lane
+    Then the lane is empty and the moves left go back up
+
+  @ST-88 @auto
+  Scenario: A drums track's MOTION has no filter or vibrato lanes
+    Given the drums track's sequence page
+    When SCL opens MOTION
+    Then its lanes are DRIVE, REVERB, DELAY, PAN and LEVEL
+
   @ST-86 @approved:owner @auto
   Scenario: A drums track's sequence shows the sounds it uses in keyboard order, and says how to begin when empty
     Given the drums track and its sequence page, with no notes
