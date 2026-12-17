@@ -17,7 +17,7 @@ changed.
 | v0.3 | owner | Workflow walkthrough (8 scenarios) | The owner's journeys P1–P3, G1–G2, M1–M2, X1 (files to be added) |
 | [v0.4](v0.4/BRANCHING.md) | agent | Draft for the owner | The branching map (modes × what the song has × pages), chord PAD keys, chord lane, sounds; with [the simulator](v0.4/simulator.html) · [chord pad and manual chords](v0.4/CHORD_PAD.md): scenarios, controls, requirements. **Chord pad and manual chords approved** (2026-11-07): R-075–R-082 and R-085–R-094, built in `apps/companion` (D-034, D-036), how to use them in [`../MANUAL.md`](../MANUAL.md) |
 | [v0.5](v0.5/CONCEPT_v0.5.md) | agent, from the owner's direction | Draft for the owner (2026-11-08) | **Start a song anywhere**: what the firmware is, the ladder of help on every track, branching, GLO, HOME and the modes · [user stories](v0.5/STORIES.md) · [usage scenarios](v0.5/SCENARIOS.md) · [styles](v0.4/STYLES.md) |
-| [Prior-art FX study](prior-art-fx/STUDY.md) | agent, at the owner's request | For the owner (2026-12-17) | What Felucca, SLOOP, Optimist and Melodee have that Doinua could reuse (punch-in FX, inserts, limiter, DUCK, SPRING, granular, second core), what each costs in memory, a suggested order and three questions |
+| [Prior-art FX study](prior-art-fx/STUDY.md) | agent, at the owner's request | For the owner (2026-12-17) | Mostly SLOOP: how it runs with 40 KB of RAM free (shared scratch, engine arena, strip screen, whole tracks on the second core, UI compiled for size) and its effects worth reusing; a suggested order and three questions |
 
 **Settled so far** (D-026): for children and grown-ups; the game waits at each note; a wrong key gives a soft bonk;
 keys outside the scale play softly by default; triads first.
