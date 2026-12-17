@@ -1336,6 +1336,32 @@ Feature: The sequencer: STEPS (ST-87)
     When SAVE is held
     Then the take is undone, the line is gone and 500 moves are left
 
+  @ST-85 @D-282 @approved:owner @auto
+  Scenario: EDIT + SEQ on SEQUENCE copies the sequence to the next empty one and selects it
+    Given sequence 1 holds a note and SEQUENCE shows it
+    When SEQ is pressed with EDIT held
+    Then sequence 1 is copied to sequence 2, with its motion, and sequence 2 is the one selected
+    When SONG shows and sequence 1's key is held and sequence 3's tapped
+    Then sequence 1 is copied to sequence 3 and sequence 3 is the one selected
+
+  @ST-85 @D-282 @approved:owner @auto
+  Scenario: LENGTH doubled repeats the bars, and SAVE held undoes it
+    Given the melody's sequence one bar long with a note at its start
+    When K4 LENGTH turns to 2 bars and settles
+    Then bar 2 repeats bar 1, with its motion, and it says so
+    And the note sounds again at the start of bar 2
+    When SAVE is held
+    Then the sequence is one bar long again with its one note
+
+  @ST-85 @D-282 @approved:owner @manual
+  Scenario: A sequence copied while the song plays, and with no sequence empty
+    Given a song playing on SONG
+    When a sequence key is held and a dark one tapped
+    Then the copy plays from the next bar
+    Given the 16 sequences all hold notes and SEQUENCE shows
+    When SEQ is pressed with EDIT held
+    Then it says no sequence is empty and nothing is copied
+
   @ST-86 @approved:owner @auto
   Scenario: A drums track's sequence shows the sounds it uses in keyboard order, and says how to begin when empty
     Given the drums track and its sequence page, with no notes
