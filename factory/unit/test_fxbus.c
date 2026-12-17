@@ -333,10 +333,10 @@ int main(void)
         CHECK(!tail, "CHORUS: it stops when its input does");
     }
     {
-        /* D-273, D-286: each voicing of the network: silent until its shortest line, a longer tail at a larger SIZE,
+        /* D-273, D-286: each voicing of the network: silent until its shortest line (swept shorter by its depth), a longer tail at a larger SIZE,
          * and it dies away (the last samples truncate towards zero) */
         static const char *const NAME[4] = { "ROOM", "PLATE", "HALL", "SPRING" };
-        static const int FIRST[4] = { 89, 149, 181, 211 };
+        static const int FIRST[4] = { 89 - 16, 149 - 24, 181 - 24, 211 - 10 };   /* the shortest line less its sweep */
         static int16_t tank[2966];
         for (int type = 0; type < 4; ++type) {
             int32_t early = 0, late[2] = {0, 0}, end = 0;
