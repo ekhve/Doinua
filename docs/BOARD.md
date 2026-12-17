@@ -185,6 +185,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Done
 
+### [#243](https://github.com/ekhve/Doinua/issues/243) Erasing one drum key keeps the others
+- **Description:** EDIT and a drum key held with REC on erased every key an octave away too (a kick with a percussion sound twelve keys up). Now a drum key erases only its own notes.
+- **Benefit:** Remove a sound from the loop without losing the kicks you already have.
+- **Acceptance:** A scenario records a kick and the key an octave above it, erases the upper one and hears the kick still; Factory passes.
+- **Who:** Claude; your test on an FM-1 welcome
+
 ### [#221](https://github.com/ekhve/Doinua/issues/221) SEQUENCE at a glance
 - **Description:** SEQUENCE shows the four tracks down to the bottom, each with its notes as long as they play; SCL mutes a track as MIX does; K4 CURSOR, and PLAY starts there; the bar and the bars on top; MUTED on a muted track's page.
 - **Benefit:** See the whole sequence and play from any bar.
