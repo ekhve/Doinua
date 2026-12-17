@@ -142,3 +142,13 @@ Feature: DRUMS PLAY's K2 REVERB (retired by D-265)
     Then the snare is quieter and sends to the reverb, and the kick is unchanged
     When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
     Then the top of the page shows GRID 1/16 and FEEL MPC 66
+
+Feature: DRUMS PLAY's GRID, FEEL and rows (retired by #216)
+
+  @D-124 @D-265 @ST-96 @UC-10 @retired
+  Scenario: PLAY sets the key's level and tuning, and the track's grid and feel
+    Given a drums track's PLAY page, the tom played last
+    When K1 turns down and K2 turns up an octave
+    Then the tom is about half as loud and sounds an octave higher, and K2 names its note
+    When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
+    Then the top of the page shows GRID 1/16 and FEEL MPC 66

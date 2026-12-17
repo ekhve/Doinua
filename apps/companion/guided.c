@@ -65,7 +65,7 @@ static const uint8_t G_MEL[12][4] = { { 0, 3, 76, 2 }, { 0, 5, 74, 2 }, { 0, 7, 
 #define G_INK KIT_RGB(241, 239, 232)
 #define G_DIMT KIT_RGB(143, 151, 179)
 #define G_OFF KIT_RGB(59, 66, 86)
-static const kit_color_t G_TRK_COL[4] = { KIT_RGB(255, 181, 71), KIT_RGB(169, 139, 255), KIT_RGB(69, 214, 194), KIT_RGB(255, 122, 184) };
+static const kit_color_t G_TRK_COL[4] = { COL_DRUMS, COL_BASS, COL_CHORDS, COL_MELODY };   /* DRUMS, BASS, CHORDS, MELODY: the track colours (D-270) */
 
 static kit_song_t g_song;
 static struct {

@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 79
+#define FM1KIT_API 80
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -405,6 +405,14 @@ int kit_track_meter(int track);
 #define KIT_PAN_MAX 50
 void kit_track_pan(int track, int pan);
 int kit_track_pan_of(int track);
+/* API 80 (D-280): a filter on a track's mix, after its DRIVE and before its fader, for the sounds with no filter of their
+ * own (the drums, the Basic sounds, the six Felucca engines): a low-pass with resonance. cutoff 0..126 is 120 Hz .. 7.2 kHz,
+ * KIT_MIX_FILTER_OPEN (127, the default) no filter; resonance 0..127. A change glides over a few ms. kit_mix_filter_hz:
+ * a cutoff in Hz, 0 when open. */
+#define KIT_MIX_FILTER_OPEN 127
+void kit_track_mix_filter(int track, int cutoff, int resonance);
+int kit_track_mix_filter_of(int track, int which);   /* 0 the cutoff, 1 the resonance */
+int kit_mix_filter_hz(int cutoff);
 /* Shared delay tone: 0 is darkest, 126 brightest, 127 uses the delay type's original tone. */
 void kit_delay_tone(int tone);
 int kit_delay_tone_of(void);
@@ -447,7 +455,7 @@ void kit_volume_limit(int pct);           /* hard ceiling (kid-safe); kit_volume
 #define KIT_BEATS_PER_BAR 4
 #define KIT_TICKS_PER_BAR (KIT_TICKS_PER_BEAT * KIT_BEATS_PER_BAR)
 #define KIT_SONG_MAX_BARS 8
-#define KIT_SONG_MAX_NOTES 128                  /* per track */
+#define KIT_SONG_MAX_NOTES 120                  /* per track (API 80, D-280: 128 before, the room for MOTION) */
 typedef struct { uint16_t start, len; uint8_t note, vel; } kit_song_note_t;
 typedef struct {
     uint8_t key_auto;                           /* 1: the key is worked out from the notes (kit_keys_for_notes) */

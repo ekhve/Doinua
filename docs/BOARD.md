@@ -29,11 +29,23 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In review (you)
 
+### [#222](https://github.com/ekhve/Doinua/issues/222) MOTION: four knobs a track, drawn over the notes
+- **Description:** SCL on a track's sequence or STEPS: K1..K4 become four knobs of the track, drawn as lines in their colours over the dimmed notes. EDIT + turn picks what a knob holds (CUTOFF, RESONANCE, DRIVE, REVERB, DELAY, VIBRATO, PAN, LEVEL). REC + PLAY + turn records; EDIT tapped clears the knob turned last; SAVE held undoes the take. The sound pages record too. The drums get CUTOFF through a filter on their mix. A track's targets come from what its sound provides, so a new preset keeps its motion (D-281). The song keeps about 500 moves.
+- **Benefit:** A filter sweep or a reverb throw becomes part of the song.
+- **Acceptance:** R-774..R-785 and the MOTION screens approved by you; Factory passes; your test on an FM-1 (the movements and the screen size).
+- **Who:** Claude
+
 ### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
 - **Description:** A small battery icon while the battery is low.
 - **Benefit:** The FM-1 doesn't die mid-session without warning.
 - **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares. Divider API in review. Icon and threshold are proposed in [#194](https://github.com/ekhve/Doinua/pull/194).
 - **Who:** Codex (after #150, or alongside if #150 waits on your ear)
+
+### [#238](https://github.com/ekhve/Doinua/issues/238) One calm, clear set of track colours (D-270)
+- **Who:** Claude
+- **Description:** CHORDS violet, BASS orange, MELODY cyan, DRUMS pink, the same on every screen: the sequencer, the track pages, the mixer, the guided song and the labs. CHORDS no longer shares the knobs' blue.
+- **Benefit:** A track is the same colour wherever you meet it, and stands apart from the buttons.
+- **Acceptance:** The changed screens approved by you; Factory passes.
 
 ### The sequencer from a track out (D-266)
 - **Who:** Claude
@@ -152,6 +164,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Later
 
+### [#247](https://github.com/ekhve/Doinua/issues/247) MUTE and SOLO keys in pairs per track
+- **Description:** Each track's MUTE and SOLO keys side by side, with a dark key between tracks, laid out like the screen.
+- **Benefit:** Solo one track and mute another without pressing the wrong key.
+- **Acceptance:** A layout chosen in the lab; R-480 and R-481 replaced with your approval.
+- **Who:** not yet
+
 ### [#143](https://github.com/ekhve/Doinua/issues/143) Reset a MY KIT directly
 - **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.
 - **Benefit:** Starting a kit over is one obvious action.
@@ -178,6 +196,36 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#217](https://github.com/ekhve/Doinua/issues/217) STEPS: fix one note
+- **Description:** STEPS is the track zoomed in: sixteen steps of the grid, rows to the bottom. Playing, it opens at the bar playing and follows it until you edit. K3 LENGTH and K4 VELOCITY change the note played last in the step. Keys held together write one step and the cursor moves on. EDIT + key removes one note; EDIT tapped clears the step. ALGORITHM changes track at the same place.
+- **Benefit:** Fix a wrong note without playing the take again.
+- **Acceptance:** R-758..R-773 and the STEPS screens approved by you; Factory passes.
+- **Who:** Claude ([#246](https://github.com/ekhve/Doinua/pull/246)); your test on an FM-1 welcome
+
+### [#218](https://github.com/ekhve/Doinua/issues/218) Drum rows in keyboard order
+- **Description:** A drums track's sequence page shows the sounds it uses in keyboard order, each row 8 px or more. When there are more than fit, the rows scroll only to a key played by hand, never as the beat plays. Triangles count the rows out of sight. An empty track says how to begin.
+- **Benefit:** Find a drum sound in the same place every time.
+- **Acceptance:** R-746..R-751 and the screens approved by you; Factory passes.
+- **Who:** Claude ([#245](https://github.com/ekhve/Doinua/pull/245)); your test on an FM-1 welcome
+
+### [#216](https://github.com/ekhve/Doinua/issues/216) DRUMS PLAY: the sound you play, four knobs, the keyboard
+- **Description:** DRUMS PLAY shows the key played by hand big in its colour, its key, sound and kit, and the kit's keyboard with a pink dot on sample keys; K1 LEVEL, K2 TUNE, K3 DECAY, K4 REVERB of that key, as EDIT; on the SAMPLE kit the whole take with its slices. GRID and FEEL stay on the REC layer.
+- **Benefit:** Play and shape a sound without the sequencer in the way.
+- **Acceptance:** R-752..R-757 and the screens approved by you; Factory passes.
+- **Who:** Codex, finished by Claude ([#228](https://github.com/ekhve/Doinua/pull/228)); your test on an FM-1 welcome
+
+### [#243](https://github.com/ekhve/Doinua/issues/243) Erasing one drum key keeps the others
+- **Description:** EDIT and a drum key held with REC on erased every key an octave away too (a kick with a percussion sound twelve keys up). Now a drum key erases only its own notes.
+- **Benefit:** Remove a sound from the loop without losing the kicks you already have.
+- **Acceptance:** A scenario records a kick and the key an octave above it, erases the upper one and hears the kick still; Factory passes.
+- **Who:** Claude; your test on an FM-1 welcome
+
+### [#221](https://github.com/ekhve/Doinua/issues/221) SEQUENCE at a glance
+- **Description:** SEQUENCE shows the four tracks down to the bottom, each with its notes as long as they play; SCL mutes a track as MIX does; K4 CURSOR, and PLAY starts there; the bar and the bars on top; MUTED on a muted track's page.
+- **Benefit:** See the whole sequence and play from any bar.
+- **Acceptance:** R-740..R-745 and the screens approved by you (2026-12-15); Factory passed.
+- **Who:** Claude ([#234](https://github.com/ekhve/Doinua/pull/234)); your test on an FM-1 still welcome
 
 ### [#186](https://github.com/ekhve/Doinua/issues/186) USER sounds in their own record
 - **Description:** USER sounds were the end of the 1 KB settings record (about 9 fully edited sounds). They now have their own record in the store's existing flash sectors (no new flash region), with room for 35 fully edited sounds. The sounds you have move over once, at the first start; a power cut on the way loses none.

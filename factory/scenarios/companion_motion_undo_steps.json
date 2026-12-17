@@ -1,0 +1,12 @@
+{
+  "scenario": "SAVE held undoes the take's motion",
+  "name": "companion, MELODY's track sequence one bar long: SCL: MOTION; REC on, PLAY; K3 REVERB turned up over beat 2 (its line, moves used); SEQ tapped: STEPS keeps MOTION open, its line over the 16 steps; SAVE held: the take undone, the line gone and 500 moves left",
+  "app": "companion",
+  "ms": 6400,
+  "keys": "820:e1:+2,900:SEQ,950:SEQ^,1050:e5:-3,1200:SCL,1250:SCL^,1400:REC,1450:REC^,1600:PLAY,1650:PLAY^,2300:e4:+4,2450:e4:+4,2600:e4:+4,2750:e4:+4,2900:e4:+4,3600:SEQ,3650:SEQ^,4400:SAVE,5100:SAVE^",
+  "checks": [
+    {"type": "screen", "at": 3400},
+    {"type": "screen", "at": 4200},
+    {"type": "screen", "at": 5600}
+  ]
+}

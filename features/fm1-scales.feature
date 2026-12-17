@@ -1275,6 +1275,83 @@ Feature: The sequencer: STEPS (ST-87)
     And C4 is played after the first beat
     Then C4 plays in the same position in the following loop
 
+  @ST-87 @approved:owner @auto
+  Scenario: STEPS opens at the bar playing and keeps the place across tracks
+    Given a two-bar sequence with drums and bass, playing in bar 2
+    When SEQ is tapped twice on the drums track
+    Then STEPS shows bar 2 with the cursor at 2.1, its rows in keyboard order
+    When bar 1 plays
+    Then STEPS shows bar 1
+    When K2 STEP turns two steps
+    Then the cursor stays at 1.1.3 while bar 2 plays
+    When ALGORITHM turns to the bass track
+    Then STEPS shows the bass at 1.1.3 with the bass's own grid and octave
+    When K1 GRID turns to 1/8T
+    Then the cursor reads 1.1.2, the triplet step it falls in, and the notes keep their timing
+    When K2 STEP turns one step
+    Then the cursor reads 1.1.3 and no note is written
+
+  @ST-87 @approved:owner @auto
+  Scenario: Fixing one note in STEPS changes only that note
+    Given a melody with the chord C4 E4 G4 on beat 1, stopped, in STEPS at 1.1
+    When E4 is played with REC off
+    Then E4 is outlined and K3 and K4 show E4's length and velocity
+    When K4 VELOCITY turns down four steps
+    Then only E4 is quieter
+    When EDIT and E4 are pressed
+    Then E4 is removed and C4 and G4 stay
+    When REC is on and D4 and F4 are held together, then let go
+    Then D4 and F4 are written at 1.1 and the cursor moves to 1.2
+    When K2 STEP turns back one step and EDIT is tapped
+    Then the step 1.1 is empty
+
+  @ST-88 @approved:owner @auto
+  Scenario: A knob turned while recording becomes a MOTION lane
+    Given REC on while sequence 1 plays
+    When CUTOFF is turned on a sound page
+    Then MOTION lists CUTOFF with its values in Hz, and EDIT tapped on it clears it
+
+  @ST-88 @auto
+  Scenario: A level move recorded on MOTION plays back on the next loop
+    Given the melody's sequence one bar long with MOTION open
+    When EDIT is held and K1 turned
+    Then the list of targets shows and K1 holds LEVEL
+    When REC is on while it plays and K1 turns LEVEL off in beat 2 and back to 0 dB in beat 3
+    Then on the next loop a key played in beat 2 is silent and one played after beat 3 is heard
+
+  @ST-88 @auto
+  Scenario: A drums track's CUTOFF filters the beat on its mix
+    Given the drums track's sequence page with MOTION open
+    Then K1 holds CUTOFF, open, and K2 to K4 REVERB, DELAY and DRIVE
+    When K1 turns CUTOFF to its bottom
+    Then a shaker played again is under 2 % of its level
+
+  @ST-88 @auto
+  Scenario: SAVE held undoes the take's motion
+    Given the melody's sequence with MOTION open, REC on and playing
+    When K3 turns REVERB up over beat 2
+    Then its line shows over the notes and fewer moves are left
+    When SEQ opens STEPS
+    Then MOTION stays open over the steps
+    When SAVE is held
+    Then the take is undone, the line is gone and 500 moves are left
+
+  @ST-86 @approved:owner @auto
+  Scenario: A drums track's sequence shows the sounds it uses in keyboard order, and says how to begin when empty
+    Given the drums track and its sequence page, with no notes
+    Then the page says how to record live and how to open STEPS
+    When REC and PLAY are on and the snare, the kick and the clap are played in that order
+    Then their rows show in keyboard order, kick, snare, clap, each 8 pixels high or more
+
+  @ST-86 @approved:owner @auto
+  Scenario: More drum sounds than fit scroll only to a key played by hand
+    Given the drums track's sequence page and eighteen sounds recorded, the last played by hand
+    Then the rows show the last sound, and how many rows are out of sight above
+    When the sequence plays
+    Then the rows stay where they are
+    When the kick is played by hand
+    Then the rows show the kick at the top, and how many rows are out of sight below
+
   @D-269 @ST-86 @approved:owner @auto
   Scenario: SEQUENCE shows the four tracks, SCL mutes the track and PLAY starts at the cursor
     Given a one-bar melody with C5 300 ms in, on SEQUENCE, stopped
@@ -1799,13 +1876,31 @@ Feature: The drum map v2 (ST-95, D-121, D-122)
 
 Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
-  @D-124 @D-265 @approved:owner @ST-96 @UC-10 @auto
-  Scenario: PLAY sets the key's level and tuning, and the track's grid and feel
+  @D-265 @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY shapes the key played last with LEVEL, TUNE, DECAY and REVERB, as EDIT does
     Given a drums track's PLAY page, the tom played last
     When K1 turns down and K2 turns up an octave
     Then the tom is about half as loud and sounds an octave higher, and K2 names its note
-    When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
-    Then the top of the page shows GRID 1/16 and FEEL MPC 66
+    When K3 shortens its decay and K4 adds reverb
+    Then EDIT shows the same decay and reverb for the tom
+
+  @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY keeps the key played by hand while the beat plays
+    Given a drums track's PLAY page and a beat playing
+    When the hat is played by hand
+    Then the page shows the hat, and the kick and snare the beat plays do not take its place
+
+  @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY shows the sound played last and a keyboard of the kit
+    Given a drums track's PLAY page with a kit
+    When a key is played
+    Then the page shows its sound's name big in its family's colour, its key, sound and kit, how it plays, and the kit's keyboard in the families' colours with that key marked
+
+  @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY on the SAMPLE kit shows the take and its slices
+    Given a take chopped into slices on the SAMPLE kit
+    When a slice's key is played on DRUMS PLAY
+    Then the page shows SLICE and its number big, the whole take with the slice boundaries, the slice lit and each slice's key under it
 
   @D-265 @approved:owner @ST-96 @UC-21 @auto
   Scenario: A synthesized drum tunes two octaves each way, as a drum machine does
