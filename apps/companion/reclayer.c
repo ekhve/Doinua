@@ -72,6 +72,7 @@ static int rl_same(const kit_song_note_t *a, const kit_song_note_t *b, int n)
 }
 
 static void undo_push_keep(int t);
+static void rl_edit_taken(void) { edit_used = 1; }   /* EDIT went with another button (EDIT + SEQ, #219): no tap */
 static void undo_push(int t) { nredo = 0; undo_push_keep(t); }   /* a new change: nothing to redo */
 static void undo_push_keep(int t)
 {
@@ -104,6 +105,20 @@ static void rec_snap_end(void)                  /* a recording pass ends: nothin
 }
 static void rec_snap_begin(void) { rec_snap_end(); undo_push_keep(track); rec_snap = track; }
 
+/* #219 (D-282): LENGTH doubled repeated the bars: the step keeps the sequence, its length and each track's count before
+ * (the repeated notes went after them, so SAVE held cuts them off); track KIT_NTRACKS marks it */
+static int undo_push_repeat(int seq, int bars)
+{
+    int t;
+    rec_snap_end();
+    nredo = 0;
+    undo_push_keep(0);
+    undo[nundo - 1].track = KIT_NTRACKS;
+    undo[nundo - 1].count = (uint8_t)bars;
+    undo[nundo - 1].notes[0].note = (uint8_t)seq;
+    for (t = 0; t < KIT_NTRACKS; t++) undo[nundo - 1].notes[t].start = seqs[seq].count[t];
+    return undo_tag[nundo - 1];
+}
 static void undo_pop(void)
 {
     int t;
@@ -112,6 +127,18 @@ static void undo_pop(void)
     nundo--;
     t = undo[nundo].track;
     mo_undo(undo_tag[nundo]);                   /* the take's motion too (#222) */
+    if (t == KIT_NTRACKS) {                     /* the bars repeated (#219): the length back, the repeated notes cut off */
+        kit_song_t *q = &seqs[undo[nundo].notes[0].note];
+        kit_seq_hold(1);
+        for (t = 0; t < KIT_NTRACKS; t++) { if (q->count[t] > undo[nundo].notes[t].start) q->count[t] = (uint8_t)undo[nundo].notes[t].start; kit_track_notes_off(t); }
+        kit_song_set_bars(q, undo[nundo].count);
+        kit_seq_hold(0);
+        nredo = 0;
+        if (armed) rec_snap_begin();
+        undo_msg = "The last change is undone";
+        undo_until = kit_ms() + 1500;
+        return;
+    }
     if (nredo == RL_NUNDO) {                    /* keep the last four: the oldest goes */
         int j;
         for (j = 0; j < RL_NUNDO - 1; j++) { redo[j].track = redo[j + 1].track; redo[j].count = redo[j + 1].count; rl_copy(redo[j].notes, redo[j + 1].notes, redo[j + 1].count); }

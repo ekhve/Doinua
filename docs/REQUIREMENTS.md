@@ -523,6 +523,18 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-784 | When a track's sound changes, the companion app shall keep the motion of the targets the new sound provides. | #222, D-281 | A | Approved (owner) | A drums track's CUTOFF filters the beat on its mix |
 | R-785 | If a track's sound has no filter of its own, then the companion app shall move a filter on the track's mix for CUTOFF and RESONANCE. | #222, D-280, D-281 | A | Approved (owner) | A drums track's CUTOFF filters the beat on its mix |
 
+**The sequencer: Variations (#219, ST-85)** (D-282, the owner's choice of 2026-12-17 in Decision #251; drafts for the owner.) Why: one good loop turns into an intro, a fill, a breakdown and an ending in minutes by copying it and changing a part, without a clip matrix or a timeline (the owner: left out).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-786 | When a sequence is copied, the companion app shall copy its motion with its notes. | ST-85, D-282 | A | Draft | EDIT + SEQ on SEQUENCE copies the sequence to the next empty one and selects it |
+| R-787 | While the song is stopped, when a sequence is copied, the companion app shall select the copy. | ST-85, D-282 | A | Draft | EDIT + SEQ on SEQUENCE copies the sequence to the next empty one and selects it |
+| R-788 | While the song plays, when a sequence is copied, the companion app shall play the copy from the next bar. | ST-85, D-282 | H | Draft | A sequence copied while the song plays, and with no sequence empty |
+| R-789 | While SEQUENCE shows, when SEQ is pressed with EDIT held, the companion app shall copy the sequence shown to the first empty sequence. | ST-85, D-282 | A | Draft | EDIT + SEQ on SEQUENCE copies the sequence to the next empty one and selects it |
+| R-790 | While SEQUENCE shows and no sequence is empty, when SEQ is pressed with EDIT held, the companion app shall say that no sequence is empty. | ST-85, D-282 | H | Draft | A sequence copied while the song plays, and with no sequence empty |
+| R-791 | When LENGTH settles at a whole multiple of the length it had before it was turned, the companion app shall repeat the old bars' notes and motion into the new bars of each track with nothing past the old end. | ST-85, D-282 | A | Draft | LENGTH doubled repeats the bars, and SAVE held undoes it |
+| R-792 | When SAVE is held after the bars were repeated, the companion app shall remove the repeated notes and motion and restore the earlier length. | ST-85, D-282 | A | Draft | LENGTH doubled repeats the bars, and SAVE held undoes it |
+
 **The sequencer: a track's sequence, SEQ tapped and held (ST-86, ST-87)** (D-266; the owner agreed the design on 2026-12-13 and approved these on 2026-12-14.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |
