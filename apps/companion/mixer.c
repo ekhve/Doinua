@@ -30,10 +30,9 @@ static uint32_t mix_drawn;
 static int8_t mix_lvl[KIT_NTRACKS];             /* the meter shown, dB (falls back slowly) */
 
 
-static kit_color_t mix_col(int t)               /* the lab's colour of the track's template */
+static kit_color_t mix_col(int t)               /* the track's colour, as on every screen (D-270) */
 {
-    static const kit_color_t C[NROLES] = { KIT_RGB(77, 141, 255), KIT_RGB(60, 207, 122), KIT_RGB(242, 184, 75), KIT_RGB(239, 106, 106) };
-    return C[set.role[t] < NROLES ? set.role[t] : 0];
+    return trk_col(t);
 }
 #define MX_OFFC KIT_RGB(91, 98, 112)
 #define MX_CUSTC KIT_RGB(199, 146, 234)
@@ -67,6 +66,7 @@ static void mix_turn(int t, int p, int d)
         clampi(&v, d, KIT_VOL_OFF, KIT_VOL_MAX); /* 1 dB a click, OFF one below -40 (R-476) */
         mix_vol[t] = (int8_t)v;
         mix_apply();
+        mo_touched(t, MO_LVL);                  /* MOTION records it (R-294) */
         return;
     }
     if (p == MXP_PAN) {
@@ -74,6 +74,7 @@ static void mix_turn(int t, int p, int d)
         clampi(&v, d * 2, KIT_PAN_MIN, KIT_PAN_MAX);   /* 2 steps a click, L50 to R50 (R-494) */
         mix_pan[t] = (int8_t)v;
         mix_apply();
+        mo_touched(t, MO_PAN);
         return;
     }
     for (i = 0; i < 4; i++) s[i] = kit_track_send_of(t, i);
@@ -81,6 +82,7 @@ static void mix_turn(int t, int p, int d)
     clampi(&v, d * 5, 0, 100);                  /* 5 % a click, as the lab */
     s[MXP_SEND[p]] = (v * 127 + 50) / 100;
     kit_track_sends(t, s[0], s[1], s[2], s[3]);
+    if (mo_of_send(MXP_SEND[p]) >= 0) mo_touched(t, mo_of_send(MXP_SEND[p]));
 }
 
 static void mix_fmt(char *d, int p, int v, int unit)   /* "-6 dB", "OFF", "+3 dB", "40 %" */

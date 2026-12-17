@@ -273,6 +273,14 @@ void kit_seq_play(kit_song_t *s)
     kit_seq_play_(s);
     KIT_MAIN_OUT();
 }
+void kit_seq_play_at(kit_song_t *s, int tick)   /* API 79 (D-269): from a tick of the loop; 0 as kit_seq_play */
+{
+    int len = s->bars * KIT_TICKS_PER_BAR;
+    KIT_MAIN_IN();
+    if (tick <= 0 || tick >= len) kit_seq_play_(s);
+    else start_at(s, tick);
+    KIT_MAIN_OUT();
+}
 static void kit_seq_next_(kit_song_t *s) { if (playing) next_song = s; }
 void kit_seq_next(kit_song_t *s)
 {

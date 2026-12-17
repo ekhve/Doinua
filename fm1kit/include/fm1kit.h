@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 75
+#define FM1KIT_API 81
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -189,9 +189,10 @@ int kit_delay_time_for(int ms);                 /* API 47: the bus's DELAY TIME 
 #define KIT_DRUM_HOLD_FULL 0xFFFF
 #define KIT_DRUM_HOLD_KEY 0xFFFE
 #define KIT_DRUM_HOLD_END 0xFFFD   /* API 64 (D-242): DECAY FROM END, the decay ends where the sound ends (an MPC's Decay Mode END) */
-void kit_drum_pad_shape(int track, int pad, int level, int vel, int attack_ms, int hold_ms, int decay_ms, int group, int reverb);                 /* API 44: the key (pad) a kit sound is on in the drum map (0 kick1, 4 snare1, 12 hat1 ...) */
+void kit_drum_pad_shape(int track, int pad, int level, int vel, int attack_ms, int hold_ms, int decay_ms, int group, int reverb);                 /* API 44: the key (pad) a kit sound is on in the drum map (0 kick1, 4 snare1, 12 hat1 ...); API 76 (D-267): level 0..100 (was 0..10), 80 as level 8 was */
 void kit_drum_pad_set(int track, int pad, int kit, int src, int tune, int decay);   /* pad plays kit's (-1: the track's
-                                                 * kit's) sound src, tune -12..12 semitones, decay 16..255 x/64 */
+                                                 * kit's) sound src, tune -24..24 semitones (API 75, D-265: a
+                                                 * synthesized sound tunes as a drum machine's), decay 16..255 x/64 */
 void kit_drum_pad_fine(int track, int pad, int cents);   /* API 56 (D-149): the pad -50..50 cents on its tune (TUNE's snap
                                                  * to the note, R-445); not on ENV's notes, which are tuned on their own */
 #define KIT_NVOICES 12
@@ -333,7 +334,7 @@ int kit_track_envelope_of(int track, int kind, uint8_t values[4]);
 int kit_track_envelope(int track, int kind, int control, int value);
 int kit_track_envelope_ms(int track, int time_dial);      /* FMini's common time dial */
 int kit_track_envelope_stage_ms(int track, int control, int time_dial);
-/* FMini LFO rate and depth use 0..127. The editable route has zero depth in factory presets. */
+/* Sound Edit LFO rate and depth use 0..127. The editable route has zero depth in factory presets. */
 enum { KIT_LFO_SINE, KIT_LFO_TRI, KIT_LFO_SAW, KIT_LFO_SQUARE, KIT_LFO_NWAVES };
 enum { KIT_LFO_PITCH, KIT_LFO_CUTOFF, KIT_LFO_VOLUME, KIT_LFO_NTARGETS };
 typedef struct { uint8_t rate, depth, target, wave; } kit_sound_lfo_t;
@@ -344,7 +345,7 @@ int kit_track_lfo_centihz(int track, int dial);
 typedef struct { uint8_t amp_stage, amp_level, filter_stage, filter_level, lfo_phase; } kit_sound_motion_t;
 int kit_track_motion_of(int track, kit_sound_motion_t *motion);   /* levels 0..127, phase 0..255 */
 /* Temporary modulation of native FMini controls and track effects, in control steps (-127..127). */
-typedef struct { int16_t cutoff, resonance, rate, drive, delay, reverb; } kit_sound_mod_t;
+typedef struct { int16_t cutoff, resonance, rate, drive, delay, reverb, vibrato; } kit_sound_mod_t;
 void kit_track_mod_shape(int track, const kit_sound_mod_t *mod);
 void kit_track_note_on(int track, int note, int vel);
 void kit_track_note_off(int track, int note);
@@ -371,8 +372,6 @@ int kit_reverb_of(void);
 /* Shared room shape: SIZE 0..127, DAMP 0..100 percent, PRE-DELAY 0..120 ms. */
 typedef struct { uint8_t size, damp, pre_ms; } kit_reverb_shape_t;
 void kit_reverb_shape(const kit_reverb_shape_t *shape);
-/* Select the Hall algorithm for the shared return. Zero restores the standard tank. */
-void kit_reverb_hall(int enabled);
 void kit_reverb_shape_of(kit_reverb_shape_t *shape);
 int kit_reverb_tail_ms_of(void);            /* send tail processing time before pre-delay */
 /* API 36 (D-093): the effects bus (ST-69), after Felucca's and fmini-1's: each track's DRIVE, then its sends into
@@ -406,6 +405,14 @@ int kit_track_meter(int track);
 #define KIT_PAN_MAX 50
 void kit_track_pan(int track, int pan);
 int kit_track_pan_of(int track);
+/* API 80 (D-280): a filter on a track's mix, after its DRIVE and before its fader, for the sounds with no filter of their
+ * own (the drums, the Basic sounds, the six Felucca engines): a low-pass with resonance. cutoff 0..126 is 120 Hz .. 7.2 kHz,
+ * KIT_MIX_FILTER_OPEN (127, the default) no filter; resonance 0..127. A change glides over a few ms. kit_mix_filter_hz:
+ * a cutoff in Hz, 0 when open. */
+#define KIT_MIX_FILTER_OPEN 127
+void kit_track_mix_filter(int track, int cutoff, int resonance);
+int kit_track_mix_filter_of(int track, int which);   /* 0 the cutoff, 1 the resonance */
+int kit_mix_filter_hz(int cutoff);
 /* Shared delay tone: 0 is darkest, 126 brightest, 127 uses the delay type's original tone. */
 void kit_delay_tone(int tone);
 int kit_delay_tone_of(void);
@@ -448,7 +455,7 @@ void kit_volume_limit(int pct);           /* hard ceiling (kid-safe); kit_volume
 #define KIT_BEATS_PER_BAR 4
 #define KIT_TICKS_PER_BAR (KIT_TICKS_PER_BEAT * KIT_BEATS_PER_BAR)
 #define KIT_SONG_MAX_BARS 8
-#define KIT_SONG_MAX_NOTES 128                  /* per track */
+#define KIT_SONG_MAX_NOTES 120                  /* per track (API 80, D-280: 128 before, the room for MOTION) */
 typedef struct { uint16_t start, len; uint8_t note, vel; } kit_song_note_t;
 typedef struct {
     uint8_t key_auto;                           /* 1: the key is worked out from the notes (kit_keys_for_notes) */
@@ -465,6 +472,7 @@ int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel
 int kit_song_add_chord(kit_song_t *s, int track, int bar, const uint8_t *notes, int n, int vel);   /* one bar long */
 void kit_song_clear(kit_song_t *s, int track);
 void kit_seq_play(kit_song_t *s);                            /* from the top, looping; s must stay valid */
+void kit_seq_play_at(kit_song_t *s, int tick);              /* API 79 (D-269): from tick of the loop, looping; 0 or past the end: the top */
 /* API 29 (D-081): the sequencer's chain. kit_seq_next: on the next bar line (the end of the loop at the latest) go on
  * with s from its top (its own length) instead of carrying on; NULL cancels; play, resume and stop cancel it.
  * kit_seq_song: the song playing (NULL: none). */
@@ -785,6 +793,8 @@ int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks
 
 /* -------------------------------------------------------------------------- misc --- */
 uint32_t kit_ms(void);
+/* FM-1 battery divider, 0..1023. Zero means no reading. This is not a percent. */
+int kit_battery_raw(void);
 uint32_t kit_random(void);
 void kit_log(const char *s);    /* USB serial on the device, stdout on the host */
 

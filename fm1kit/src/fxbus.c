@@ -95,6 +95,53 @@ void kit_track_pan(int t, int pan)
     pan_tgt[t] = (int8_t)(pan < KIT_PAN_MIN ? KIT_PAN_MIN : pan > KIT_PAN_MAX ? KIT_PAN_MAX : pan);
 }
 int kit_track_pan_of(int t) { return t >= 0 && t < KIT_NTRACKS ? pan_tgt[t] : 0; }
+
+/* API 80 (D-280): the mix filter, a state-variable low-pass (as PERFORM's), its corner gliding a quarter of the way a block */
+static uint8_t mf_cut[KIT_NTRACKS] = { KIT_MIX_FILTER_OPEN, KIT_MIX_FILTER_OPEN, KIT_MIX_FILTER_OPEN, KIT_MIX_FILTER_OPEN };
+static uint8_t mf_res[KIT_NTRACKS];
+static int32_t mf_now[KIT_NTRACKS], mf_low[KIT_NTRACKS], mf_band[KIT_NTRACKS];
+static const uint16_t MF_HZ[9] = { 120, 200, 334, 557, 930, 1551, 2587, 4316, 7200 };   /* 120 Hz x 60^(i/8) */
+static const uint16_t MF_COEF[9] = { 560, 935, 1559, 2601, 4336, 7225, 12009, 19833, 32160 };   /* 2 sin(pi f / 44100), Q15 */
+static int32_t mf_table(const uint16_t *tab, int c)
+{
+    int i = c * 8 / 126, f = c * 8 % 126;
+    return f ? tab[i] + (tab[i + 1] - tab[i]) * f / 126 : tab[i];
+}
+int kit_mix_filter_hz(int c) { return c < 0 || c >= KIT_MIX_FILTER_OPEN ? 0 : (int)mf_table(MF_HZ, c); }
+void kit_track_mix_filter(int t, int cutoff, int resonance)
+{
+    uint32_t k;
+    if (t < 0 || t >= KIT_NTRACKS) return;
+    k = kit__lock();
+    mf_cut[t] = (uint8_t)clamp32(cutoff, 0, KIT_MIX_FILTER_OPEN);
+    mf_res[t] = (uint8_t)clamp32(resonance, 0, 127);
+    if (mf_cut[t] == KIT_MIX_FILTER_OPEN) mf_now[t] = mf_low[t] = mf_band[t] = 0;
+    else if (!mf_now[t]) mf_now[t] = mf_table(MF_COEF, mf_cut[t]);
+    kit__unlock(k);
+}
+int kit_track_mix_filter_of(int t, int which)
+{
+    if (t < 0 || t >= KIT_NTRACKS) return which ? 0 : KIT_MIX_FILTER_OPEN;
+    return which ? mf_res[t] : mf_cut[t];
+}
+static void fx_mix_filter(int t, int32_t *x)
+{
+    int32_t low = mf_low[t], band = mf_band[t], c = mf_now[t];
+    int32_t damping = (32768 * 256) / (256 + mf_res[t] * 3507 / 127);
+    int i;
+    c += (mf_table(MF_COEF, mf_cut[t]) - c) / 4;
+    for (i = 0; i < KIT_BLOCK; i++) {
+        int32_t high;
+        low = clamp32(low + mulq15(band, c), -65535, 65535);
+        high = clamp32(x[i], -65535, 65535) - low - mulq15(band, damping);
+        band = clamp32(band + mulq15(high, c), -65535, 65535);
+        if (!x[i] && low >= -16 && low <= 16 && band >= -16 && band <= 16) low = band = 0;
+        x[i] = low;
+    }
+    mf_now[t] = c;
+    mf_low[t] = low;
+    mf_band[t] = band;
+}
 static int32_t pan_gl(int p) { return p > 0 ? ((KIT_PAN_MAX - p) << 10) / KIT_PAN_MAX : 1024; }   /* Q10 */
 static int32_t pan_gr(int p) { return p < 0 ? ((KIT_PAN_MAX + p) << 10) / KIT_PAN_MAX : 1024; }
 KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix)
@@ -328,7 +375,8 @@ int kit__fx_sends(int t)
            (snd[t][0] | snd[t][1] | snd[t][2] | snd[t][3] | dirt[t].crush | dirt[t].darkness |
             wheel_fx[t][0] | wheel_fx[t][1] | wheel_fx[t][2] | (perform.track == t) |
             (vol_tgt[t] != VOL_UNITY) | (vol_now[t] != VOL_UNITY) | meters_on |   /* API 57: the fader, the meter */
-            pan_tgt[t] | pan_now[t]);                                            /* API 58: the pan */
+            pan_tgt[t] | pan_now[t] |                                            /* API 58: the pan */
+            (mf_cut[t] != KIT_MIX_FILTER_OPEN));                                 /* API 80: the mix filter */
 }
 
 void kit__fx_begin(void)                        /* a block: the buses' inputs empty */
@@ -488,6 +536,7 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
         for (i = 0; i < KIT_BLOCK; i++) x[i] = fx_drive(x[i], g);
     }
     if (perform.track == t && (perform.space_mix || perform.space_target)) fx_space_block(x);
+    if (mf_cut[t] != KIT_MIX_FILTER_OPEN) fx_mix_filter(t, x);   /* API 80 (D-280) */
     fx_volume(t, x);                            /* the fader: after DRIVE, before the sends (API 57) */
     if (pan_tgt[t] | pan_now[t]) { fx_pan(t, x, mix); mix = nul; }   /* panned: into mix and side; the sends as before */
     if (c && r && !l) {             /* The chorus + room path used by several factory patches. */

@@ -1275,6 +1275,157 @@ Feature: The sequencer: STEPS (ST-87)
     And C4 is played after the first beat
     Then C4 plays in the same position in the following loop
 
+  @ST-87 @approved:owner @auto
+  Scenario: STEPS opens at the bar playing and keeps the place across tracks
+    Given a two-bar sequence with drums and bass, playing in bar 2
+    When SEQ is tapped twice on the drums track
+    Then STEPS shows bar 2 with the cursor at 2.1, its rows in keyboard order
+    When bar 1 plays
+    Then STEPS shows bar 1
+    When K2 STEP turns two steps
+    Then the cursor stays at 1.1.3 while bar 2 plays
+    When ALGORITHM turns to the bass track
+    Then STEPS shows the bass at 1.1.3 with the bass's own grid and octave
+    When K1 GRID turns to 1/8T
+    Then the cursor reads 1.1.2, the triplet step it falls in, and the notes keep their timing
+    When K2 STEP turns one step
+    Then the cursor reads 1.1.3 and no note is written
+
+  @ST-87 @approved:owner @auto
+  Scenario: Fixing one note in STEPS changes only that note
+    Given a melody with the chord C4 E4 G4 on beat 1, stopped, in STEPS at 1.1
+    When E4 is played with REC off
+    Then E4 is outlined and K3 and K4 show E4's length and velocity
+    When K4 VELOCITY turns down four steps
+    Then only E4 is quieter
+    When EDIT and E4 are pressed
+    Then E4 is removed and C4 and G4 stay
+    When REC is on and D4 and F4 are held together, then let go
+    Then D4 and F4 are written at 1.1 and the cursor moves to 1.2
+    When K2 STEP turns back one step and EDIT is tapped
+    Then the step 1.1 is empty
+
+  @ST-88 @approved:owner @auto
+  Scenario: A knob turned while recording becomes a MOTION lane
+    Given REC on while sequence 1 plays
+    When CUTOFF is turned on a sound page
+    Then MOTION lists CUTOFF with its values in Hz, and EDIT tapped on it clears it
+
+  @ST-88 @auto
+  Scenario: A level move recorded on MOTION plays back on the next loop
+    Given the melody's sequence one bar long with MOTION open
+    When EDIT is held and K1 turned
+    Then the list of targets shows and K1 holds LEVEL
+    When REC is on while it plays and K1 turns LEVEL off in beat 2 and back to 0 dB in beat 3
+    Then on the next loop a key played in beat 2 is silent and one played after beat 3 is heard
+
+  @ST-88 @auto
+  Scenario: A drums track's CUTOFF filters the beat on its mix
+    Given the drums track's sequence page with MOTION open
+    Then K1 holds CUTOFF, open, and K2 to K4 REVERB, DELAY and DRIVE
+    When K1 turns CUTOFF to its bottom
+    Then a shaker played again is under 2 % of its level
+
+  @ST-88 @auto
+  Scenario: SAVE held undoes the take's motion
+    Given the melody's sequence with MOTION open, REC on and playing
+    When K3 turns REVERB up over beat 2
+    Then its line shows over the notes and fewer moves are left
+    When SEQ opens STEPS
+    Then MOTION stays open over the steps
+    When SAVE is held
+    Then the take is undone, the line is gone and 500 moves are left
+
+  @ST-85 @D-282 @approved:owner @auto
+  Scenario: EDIT + SEQ on SEQUENCE copies the sequence to the next empty one and selects it
+    Given sequence 1 holds a note and SEQUENCE shows it
+    When SEQ is pressed with EDIT held
+    Then sequence 1 is copied to sequence 2, with its motion, and sequence 2 is the one selected
+    When SONG shows and sequence 1's key is held and sequence 3's tapped
+    Then sequence 1 is copied to sequence 3 and sequence 3 is the one selected
+
+  @ST-85 @D-282 @approved:owner @auto
+  Scenario: LENGTH doubled repeats the bars, and SAVE held undoes it
+    Given the melody's sequence one bar long with a note at its start
+    When K4 LENGTH turns to 2 bars and settles
+    Then bar 2 repeats bar 1, with its motion, and it says so
+    And the note sounds again at the start of bar 2
+    When SAVE is held
+    Then the sequence is one bar long again with its one note
+
+  @ST-85 @D-282 @approved:owner @manual
+  Scenario: A sequence copied while the song plays, and with no sequence empty
+    Given a song playing on SONG
+    When a sequence key is held and a dark one tapped
+    Then the copy plays from the next bar
+    Given the 16 sequences all hold notes and SEQUENCE shows
+    When SEQ is pressed with EDIT held
+    Then it says no sequence is empty and nothing is copied
+
+  @ST-86 @approved:owner @auto
+  Scenario: A drums track's sequence shows the sounds it uses in keyboard order, and says how to begin when empty
+    Given the drums track and its sequence page, with no notes
+    Then the page says how to record live and how to open STEPS
+    When REC and PLAY are on and the snare, the kick and the clap are played in that order
+    Then their rows show in keyboard order, kick, snare, clap, each 8 pixels high or more
+
+  @ST-86 @approved:owner @auto
+  Scenario: More drum sounds than fit scroll only to a key played by hand
+    Given the drums track's sequence page and eighteen sounds recorded, the last played by hand
+    Then the rows show the last sound, and how many rows are out of sight above
+    When the sequence plays
+    Then the rows stay where they are
+    When the kick is played by hand
+    Then the rows show the kick at the top, and how many rows are out of sight below
+
+  @D-269 @ST-86 @approved:owner @auto
+  Scenario: SEQUENCE shows the four tracks, SCL mutes the track and PLAY starts at the cursor
+    Given a one-bar melody with C5 300 ms in, on SEQUENCE, stopped
+    When K4 turns two clicks and PLAY is pressed
+    Then the loop starts at beat 3 and C5 sounds when the loop comes round
+    When SCL is pressed, K4 turns back and PLAY is pressed
+    Then MELODY shows MUTED and nothing is heard
+    And SEQ held shows the melody's sequence with MUTED on top
+
+  @D-266 @ST-86 @approved:owner @auto
+  Scenario: SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG
+    Given a melody with two notes in sequence 1
+    When SEQ is tapped on MELODY PLAY
+    Then the melody's sequence shows
+    When SEQ is tapped again
+    Then STEPS shows, and tapped again the melody's sequence
+    When SEQ is held
+    Then SEQUENCE shows, and SEQ tapped shows SONG
+    When SEQ is held on SONG
+    Then the melody's sequence shows again
+    And from MELODY PLAY, SEQ held shows SEQUENCE
+
+  @D-266 @ST-86 @approved:owner @auto
+  Scenario: A drums sequence is the DRUMS PLAY page with the sequence's name, LEVEL, TUNE, QUANTIZE and LENGTH
+    Given a kick and a snare recorded on DRUMS
+    When SEQ is tapped on DRUMS PLAY
+    Then DRUMS SEQ 1 shows the rows of the beat, the kit on the right of the top line
+    When the tom is played and K1 and K2 turn
+    Then the tom's LEVEL and TUNE change and it plays at its new pitch
+    And K3 turns QUANTIZE and K4 LENGTH
+
+  @D-266 @ST-86 @approved:owner @auto
+  Scenario: A drums sequence marks the keys that play a sample with a pink dot
+    Given a slice put on F4 of MY KIT 2, and the kick and F4 recorded
+    When SEQ is tapped on DRUMS PLAY
+    Then the slice's row has a pink dot and the kick's has none
+
+  @D-266 @ST-86 @approved:owner @auto
+  Scenario: A melody's sequence shows one piano down the left that follows the notes played and OCT
+    Given a melody with C5 and E5 in sequence 1
+    When SEQ is tapped on MELODY PLAY
+    Then one piano down the left shows around C5 and E5, its C keys named
+    When F3 is played
+    Then the piano scrolls down to F3
+    When OCT+ is pressed twice
+    Then the piano moves two octaves up
+    And K1 turns SWING, K2 STRENGTH, K3 QUANTIZE and K4 LENGTH
+
 Feature: The song kept over power-off (ST-89)
   @D-085 @ST-89 @approved:owner @auto @smoke
   Scenario: The song is there after a power-off
@@ -1751,13 +1902,46 @@ Feature: The drum map v2 (ST-95, D-121, D-122)
 
 Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
-  @D-124 @ST-96 @UC-10 @approved:owner @auto
-  Scenario: PLAY sets the key's level and reverb, and the track's grid and feel
-    Given a drums track's PLAY page, the snare played last
-    When K1 and K2 turn
-    Then the snare is quieter and sends to the reverb, and the kick is unchanged
-    When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
-    Then the top of the page shows GRID 1/16 and FEEL MPC 66
+  @D-265 @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY shapes the key played last with LEVEL, TUNE, DECAY and REVERB, as EDIT does
+    Given a drums track's PLAY page, the tom played last
+    When K1 turns down and K2 turns up an octave
+    Then the tom is about half as loud and sounds an octave higher, and K2 names its note
+    When K3 shortens its decay and K4 adds reverb
+    Then EDIT shows the same decay and reverb for the tom
+
+  @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY keeps the key played by hand while the beat plays
+    Given a drums track's PLAY page and a beat playing
+    When the hat is played by hand
+    Then the page shows the hat, and the kick and snare the beat plays do not take its place
+
+  @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY shows the sound played last and a keyboard of the kit
+    Given a drums track's PLAY page with a kit
+    When a key is played
+    Then the page shows its sound's name big in its family's colour, its key, sound and kit, how it plays, and the kit's keyboard in the families' colours with that key marked
+
+  @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY on the SAMPLE kit shows the take and its slices
+    Given a take chopped into slices on the SAMPLE kit
+    When a slice's key is played on DRUMS PLAY
+    Then the page shows SLICE and its number big, the whole take with the slice boundaries, the slice lit and each slice's key under it
+
+  @D-265 @approved:owner @ST-96 @UC-21 @auto
+  Scenario: A synthesized drum tunes two octaves each way, as a drum machine does
+    Given a drums track's EDIT SOUND page, the tom played last
+    When TUNE turns up past 12 semitones
+    Then it stops at 24 semitones and the tom sounds two octaves higher, shorter
+    When TUNE turns back to 7 semitones
+    Then the tom sounds a fifth higher
+
+  @D-265 @approved:owner @ST-96 @UC-21 @manual
+  Scenario: Tuned drums sound like a drum machine's on the FM-1
+    Given the Dusty kit on a drums track of a real FM-1
+    When the tom, the snare and tamb2 are each tuned 12 semitones down and then 12 up on PLAY's K2
+    Then tuned down each rings a little longer, and tamb2 sounds darker
+    And tuned up each is higher and shorter, and the snare still sounds like a snare
 
   @D-124 @ST-96 @UC-14 @approved:owner @auto @D-215
   Scenario: EDIT builds the kit from every sound, grouped by kit
@@ -2478,3 +2662,15 @@ Feature: Clean Punch (ST-94)
     When I set a low pass with envelope depth, shape the three EQ bands and widen F4
     Then playing F4 sounds the slice
     And after power off the three EDIT pages show the same settings and F4 still sounds
+
+  @UC-07 @D-272 @approved:owner @auto
+  Scenario: The LFO and MOD pages travel with a saved Analog sound
+    Given Init Analog is selected
+    When the LFO and mod-wheel routes are edited and saved as a USER sound
+    Then the sound shows the saved settings after a power cycle
+
+  @UC-20 @D-270 @approved:owner @auto
+  Scenario: The top line warns only while the battery reading is low
+    Given the CHORDS page with no battery reading
+    When the divider reports a low reading then recovers to 561
+    Then the amber icon appears while the reading is low and disappears on recovery

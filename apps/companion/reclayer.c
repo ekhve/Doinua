@@ -50,6 +50,12 @@ static const char *undo_msg;
 #define RL_NUNDO 4
 static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } undo[RL_NUNDO] KIT_BIG;   /* in the RAM pool */
 static int nundo, rec_snap = -1;                /* the track whose recording snapshot is on top, or -1 */
+static uint8_t undo_tag[RL_NUNDO];              /* each step's tag for its MOTION moves (motion.c) */
+static int mo_new_tag(void);
+static void mo_undo(int tag);
+static void mo_keep(int tag);
+static int mo_tagged(int tag);
+static void mo_clear_track(int seq, int t, int tag);
 static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } redo[RL_NUNDO] KIT_BIG;   /* what undo took (R-377) */
 static int nredo;
 static uint32_t sv_tap;                         /* the last SAVE tap, for two taps: redo */
@@ -66,12 +72,15 @@ static int rl_same(const kit_song_note_t *a, const kit_song_note_t *b, int n)
 }
 
 static void undo_push_keep(int t);
+static void rl_edit_taken(void) { edit_used = 1; }   /* EDIT went with another button (EDIT + SEQ, #219): no tap */
 static void undo_push(int t) { nredo = 0; undo_push_keep(t); }   /* a new change: nothing to redo */
 static void undo_push_keep(int t)
 {
     if (nundo == RL_NUNDO) {                    /* full: the oldest goes */
         int j;
+        mo_keep(undo_tag[0]);                   /* its motion stays, what it replaced goes */
         for (j = 0; j < RL_NUNDO - 1; j++) {
+            undo_tag[j] = undo_tag[j + 1];
             undo[j].track = undo[j + 1].track;
             undo[j].count = undo[j + 1].count;
             rl_copy(undo[j].notes, undo[j + 1].notes, undo[j + 1].count);
@@ -79,6 +88,7 @@ static void undo_push_keep(int t)
         nundo--;
     }
     undo[nundo].track = (int8_t)t;
+    undo_tag[nundo] = (uint8_t)mo_new_tag();
     undo[nundo].count = song.count[t];
     rl_copy(undo[nundo].notes, song.notes[t], song.count[t]);
     nundo++;
@@ -90,11 +100,25 @@ static int undo_same(int t)                     /* the top snapshot is track t a
 }
 static void rec_snap_end(void)                  /* a recording pass ends: nothing recorded, no undo step */
 {
-    if (rec_snap >= 0 && undo_same(rec_snap)) nundo--;
+    if (rec_snap >= 0 && undo_same(rec_snap) && !mo_tagged(undo_tag[nundo - 1])) nundo--;   /* (motion recorded: a change) */
     rec_snap = -1;
 }
 static void rec_snap_begin(void) { rec_snap_end(); undo_push_keep(track); rec_snap = track; }
 
+/* #219 (D-282): LENGTH doubled repeated the bars: the step keeps the sequence, its length and each track's count before
+ * (the repeated notes went after them, so SAVE held cuts them off); track KIT_NTRACKS marks it */
+static int undo_push_repeat(int seq, int bars)
+{
+    int t;
+    rec_snap_end();
+    nredo = 0;
+    undo_push_keep(0);
+    undo[nundo - 1].track = KIT_NTRACKS;
+    undo[nundo - 1].count = (uint8_t)bars;
+    undo[nundo - 1].notes[0].note = (uint8_t)seq;
+    for (t = 0; t < KIT_NTRACKS; t++) undo[nundo - 1].notes[t].start = seqs[seq].count[t];
+    return undo_tag[nundo - 1];
+}
 static void undo_pop(void)
 {
     int t;
@@ -102,6 +126,19 @@ static void undo_pop(void)
     if (!nundo) { undo_msg = "Nothing to undo"; undo_until = kit_ms() + 1500; if (armed) rec_snap_begin(); return; }
     nundo--;
     t = undo[nundo].track;
+    mo_undo(undo_tag[nundo]);                   /* the take's motion too (#222) */
+    if (t == KIT_NTRACKS) {                     /* the bars repeated (#219): the length back, the repeated notes cut off */
+        kit_song_t *q = &seqs[undo[nundo].notes[0].note];
+        kit_seq_hold(1);
+        for (t = 0; t < KIT_NTRACKS; t++) { if (q->count[t] > undo[nundo].notes[t].start) q->count[t] = (uint8_t)undo[nundo].notes[t].start; kit_track_notes_off(t); }
+        kit_song_set_bars(q, undo[nundo].count);
+        kit_seq_hold(0);
+        nredo = 0;
+        if (armed) rec_snap_begin();
+        undo_msg = "Bars back";                 /* (the lab: "bars back") */
+        undo_until = kit_ms() + 1500;
+        return;
+    }
     if (nredo == RL_NUNDO) {                    /* keep the last four: the oldest goes */
         int j;
         for (j = 0; j < RL_NUNDO - 1; j++) { redo[j].track = redo[j + 1].track; redo[j].count = redo[j + 1].count; rl_copy(redo[j].notes, redo[j + 1].notes, redo[j + 1].count); }
@@ -217,7 +254,11 @@ static void erase_poll(void)                    /* EDIT + keys: the track's note
     n = song.count[track];
     for (i = 0; i < n; i++) {
         int at = kit_seq_place(&song, track, i) / 16, hit;
-        if (!(pcs >> pc12(song.notes[track][i].note) & 1u) || song.notes[track][i].start >= len) continue;
+        if (song.notes[track][i].start >= len) continue;
+        if (is_drums()) {                       /* a drum key is its own sound: only its notes, not those an octave away (#243) */
+            int key = song.notes[track][i].note - KIT_DRUM_LO;   /* the pads are F3 up, whatever the octave */
+            if (key < 0 || key >= KIT_NKEYS || !(erase_keys >> key & 1u)) continue;
+        } else if (!(pcs >> pc12(song.notes[track][i].note) & 1u)) continue;
         hit = tick >= erase_from ? at > erase_from && at <= tick : at > erase_from || at <= tick;   /* (from, tick], over the loop's end too */
         if (!hit) continue;
         if (!erase_snap) { if (!(rec_snap == track && undo_same(track))) undo_push(track); else nredo = 0; erase_snap = 1; }   /* the pass's snapshot is before it */
@@ -240,6 +281,7 @@ static void rl_clear_track(void)                /* the track's notes gone, undoa
     undo_push(track);
     kit_track_notes_off(track);
     kit_song_clear(&song, track);
+    mo_clear_track(cur_seq, track, undo_tag[nundo - 1]);   /* its motion too, back with SAVE held (#222) */
     if (armed) rec_snap_begin();
     update_key();
 }
@@ -349,7 +391,7 @@ static void draw_rec_layer(void)                /* full-screen layer: its own he
         char cl[24];
         const char *m;
         cat(cat(cl, track_name(track)), " cleared");
-        m = undo_msg[0] == 'N' ? "nothing to undo" : undo_msg[0] == 'R' ? "redone" : undo_msg[4] == 'l' ? "take undone" : cl;
+        m = undo_msg[0] == 'N' ? "nothing to undo" : undo_msg[0] == 'R' ? "redone" : undo_msg[0] == 'B' ? "bars back" : undo_msg[4] == 'l' ? "take undone" : cl;
         int w = kit_text_width(m, KIT_FONT_XSMALL) + 16;
         kit_round_rect(120 - w / 2, 214, w, 20, 6, SQ_ACCD);
         ctext(120, 224, m, KIT_FONT_XSMALL, FG);

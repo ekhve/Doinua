@@ -49,7 +49,7 @@ static uint8_t tr_inst[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST
 
 /* the drum kits: drums.c (API 23, D-053); each drums track's pads: which kit's sound, tuned, its decay (x/64) */
 static struct { int8_t kit, src, tune, fine; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_DRUM_PADS];   /* fine: API 56 */
-static struct { uint8_t level, vel, group, reverb, ps, cs, ds; uint16_t att, hold, dec; } tr_shape[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 45, 47 */
+static struct { uint8_t vel, group, reverb, ps, cs, ds; uint16_t gain, att, hold, dec; } tr_shape[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 45, 47 */
 /* the kit's effects (API 47, D-129): each drums track's PUNCH and COLOR, their inputs, their state */
 static kit_drum_fx_t dfx[KIT_NTRACKS];
 static struct { const uint8_t *data; uint32_t start, len; kit_ima_t st; uint16_t gain, roff, rn; uint8_t rev; } tr_smp[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 49; gain, rev: API 51 */
@@ -99,7 +99,7 @@ static void pads_init(void)
     for (t = 0; t < KIT_NTRACKS; t++)
         for (p = 0; p < KIT_DRUM_PADS; p++) {
             tr_pad[t][p].kit = -1; tr_pad[t][p].src = (int8_t)p; tr_pad[t][p].tune = 0; tr_pad[t][p].fine = 0; tr_pad[t][p].decay = 64;
-            tr_shape[t][p].level = 8; tr_shape[t][p].vel = 10; tr_shape[t][p].att = 0; tr_shape[t][p].hold = KIT_DRUM_HOLD_FULL;
+            tr_shape[t][p].gain = 16384; tr_shape[t][p].vel = 10; tr_shape[t][p].att = 0; tr_shape[t][p].hold = KIT_DRUM_HOLD_FULL;
             tr_shape[t][p].dec = 80; tr_shape[t][p].group = (uint8_t)(drum_is_hat(p) ? 1 : 0); tr_shape[t][p].reverb = 0;
             tr_shape[t][p].ps = 10; tr_shape[t][p].cs = 10; tr_shape[t][p].ds = 0;
         }
@@ -109,7 +109,7 @@ void kit_drum_pad_shape(int t, int pad, int level, int vel, int attack_ms, int h
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
     if (!tr_pads_init) pads_init();
-    tr_shape[t][pad].level = (uint8_t)(level < 0 ? 0 : level > 10 ? 10 : level);
+    tr_shape[t][pad].gain = (uint16_t)((level < 0 ? 0 : level > 100 ? 100 : level) * 1024 / 5);   /* API 76, D-267: 0..100, 80 is 16384 (unity) as level 8 was */
     tr_shape[t][pad].vel = (uint8_t)(vel < 0 ? 0 : vel > 10 ? 10 : vel);
     tr_shape[t][pad].att = (uint16_t)(attack_ms < 0 ? 0 : attack_ms > 2000 ? 2000 : attack_ms);
     tr_shape[t][pad].hold = (uint16_t)(hold_ms == KIT_DRUM_HOLD_FULL || hold_ms == KIT_DRUM_HOLD_KEY || hold_ms == KIT_DRUM_HOLD_END ? hold_ms : hold_ms < 0 ? 0 : hold_ms > 5000 ? 5000 : hold_ms);
@@ -193,7 +193,7 @@ void kit_drum_pad_set(int t, int pad, int kit, int src, int tune, int decay)
     if (!tr_pads_init) pads_init();
     tr_pad[t][pad].kit = (int8_t)(kit < -1 || kit >= nkits() ? -1 : kit);
     tr_pad[t][pad].src = (int8_t)(src < 0 || src >= KIT_DRUM_PADS ? pad : src);
-    tr_pad[t][pad].tune = (int8_t)(tune < -12 ? -12 : tune > 12 ? 12 : tune);
+    tr_pad[t][pad].tune = (int8_t)(tune < -24 ? -24 : tune > 24 ? 24 : tune);   /* D-265: two octaves */
     tr_pad[t][pad].decay = (uint8_t)(decay < 16 ? 16 : decay > 255 ? 255 : decay);
 }
 void kit_drum_pad_fine(int t, int pad, int cents)   /* API 56 (D-149) */
@@ -1048,7 +1048,7 @@ static void kit_track_note_on_(int t, int note, int vel)
         dr_pitch = 65536u;
         {   /* the pad's shape (API 45): its level and velocity, its envelope, its group, its reverb send */
             int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */
-            drum_shape(vi, tr_shape[t][pad].level, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
+            drum_shape(vi, tr_shape[t][pad].gain, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
                        tr_shape[t][pad].ps, tr_shape[t][pad].cs, tr_shape[t][pad].ds);
             se_start(vi, t, pad, tr_smp[t][pad].len != 0);
             if (g)                                  /* a mute group: the others of it stop, in 5 ms */

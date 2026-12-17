@@ -1,0 +1,84 @@
+{
+  "scenario": "STEPS opens at the bar playing and keeps the place across tracks",
+  "name": "companion, a two-bar sequence (TRACK's K4 LENGTH to 1, then 2): in STEPS (stopped, REC on) A3 written at 1.1 and the kick F3 at 2.1 on DRUMS, C4 at 1.1.3 on BASS; PLAY from DRUMS' TRACK; SEQ tapped in bar 2: STEPS opens at 2.1 (the kick's key lit), then follows to bar 1 (A3 lit); K2 two steps: the cursor stays at 1.1.3 as bar 2 plays (nothing lit); ALGORITHM to BASS: its STEPS at 1.1.3 (C4 lit); K1 to 1/8T: 1.1.2, C4 still in the step; K2 one step: 1.1.3 of 1/8T, C4 not lit",
+  "app": "companion",
+  "ms": 14500,
+  "keys": "820:e1:+3,900:SEQ,950:SEQ^,1050:e5:-8,1200:e5:+1,1350:SEQ,1400:SEQ^,1500:REC,1550:REC^,1650:A3@100,1750:A3^,1850:e3:+5,1950:e3:+5,2050:e3:+5,2150:F3@100,2250:F3^,2350:REC,2400:REC^,2500:e1:-2,2600:e3:-5,2700:e3:-5,2800:e3:-5,2900:REC,2950:REC^,3050:C4@100,3150:C4^,3250:REC,3300:REC^,3400:e1:+2,3500:SEQ,3550:SEQ^,3700:PLAY,3750:PLAY^,6700:SEQ,6750:SEQ^,9700:e3:+2,12500:e1:-2,13200:e2:-1,13800:e3:+1",
+  "checks": [
+    {
+      "type": "lights",
+      "from": 6850,
+      "to": 7200,
+      "keys": {
+        "F3": "on",
+        "A3": "dim"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 7000
+    },
+    {
+      "type": "lights",
+      "from": 9200,
+      "to": 9600,
+      "keys": {
+        "A3": "on",
+        "F3": "dim"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 9400
+    },
+    {
+      "type": "lights",
+      "from": 11900,
+      "to": 12300,
+      "keys": {
+        "A3": "dim",
+        "F3": "dim"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 12100
+    },
+    {
+      "type": "lights",
+      "from": 12700,
+      "to": 13100,
+      "keys": {
+        "C4": "on"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 12900
+    },
+    {
+      "type": "lights",
+      "from": 13400,
+      "to": 13700,
+      "keys": {
+        "C4": "on"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 13500
+    },
+    {
+      "type": "lights",
+      "from": 14000,
+      "to": 14300,
+      "keys": {
+        "C4": "off"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 14100
+    }
+  ]
+}

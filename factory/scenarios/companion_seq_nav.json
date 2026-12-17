@@ -1,0 +1,17 @@
+{
+  "scenario": "SEQ tapped and held move between the track's sequence, STEPS, SEQUENCE and SONG",
+  "name": "companion, MELODY: C5 and E5 recorded; SEQ tapped: the melody's sequence, again STEPS, again the sequence; SEQ held: SEQUENCE; tapped: SONG; held: the melody's sequence; HOME: MELODY PLAY; SEQ held there: SEQUENCE",
+  "app": "companion",
+  "ms": 7700,
+  "keys": "900:e1:+2,1000:REC,1050:REC^,1100:PLAY,1150:PLAY^,1300:C5@100,1500:C5^,1700:E5@100,1900:E5^,2300:REC,2350:REC^,2400:PLAY,2450:PLAY^,2600:SEQ,2650:SEQ^,3000:SEQ,3050:SEQ^,3400:SEQ,3450:SEQ^,3800:SEQ,4500:SEQ^,4800:SEQ,4850:SEQ^,5200:SEQ,5900:SEQ^,6200:HOME,6250:HOME^,6600:SEQ,7300:SEQ^",
+  "checks": [
+    {"type": "screen", "at": 2900},
+    {"type": "screen", "at": 3300},
+    {"type": "screen", "at": 3700},
+    {"type": "screen", "at": 4700},
+    {"type": "screen", "at": 5100},
+    {"type": "screen", "at": 6100},
+    {"type": "screen", "at": 6500},
+    {"type": "screen", "at": 7500}
+  ]
+}

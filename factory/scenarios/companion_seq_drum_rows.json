@@ -1,0 +1,17 @@
+{
+  "scenario": "A drums track's sequence shows the sounds it uses in keyboard order, and says how to begin when empty",
+  "name": "companion, DRUMS (#218): SEQ on an empty drums track: how to record live and how to open STEPS; REC + PLAY, the snare, the kick and the clap played in that order: their rows in keyboard order (kick, snare, clap), 8 px or more",
+  "app": "companion",
+  "ms": 4200,
+  "keys": "900:e1:+3,1000:SEQ,1050:SEQ^,1500:REC,1550:REC^,1600:PLAY,1650:PLAY^,1900:G3@100,1980:G3^,2300:F3@100,2380:F3^,2700:A3@100,2780:A3^,3200:REC,3250:REC^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1400
+    },
+    {
+      "type": "screen",
+      "at": 3900
+    }
+  ]
+}

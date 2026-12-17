@@ -1,0 +1,12 @@
+{
+  "scenario": "LENGTH doubled repeats the bars, and SAVE held undoes it",
+  "name": "companion, #219: MELODY's track sequence one bar long; C5 recorded at its start; K4 LENGTH turned to 2 bars: when it settles, bar 2 repeats bar 1 (bars repeated); PLAY: C5 heard again at the start of bar 2; SAVE held: one bar again",
+  "app": "companion",
+  "ms": 9400,
+  "keys": "820:e1:+2,900:SEQ,950:SEQ^,1050:e5:-3,1400:REC,1450:REC^,1600:PLAY,1650:PLAY^,1800:C5@100,2000:C5^,3200:REC,3250:REC^,3400:PLAY,3450:PLAY^,3600:e5:+1,4500:PLAY,4550:PLAY^,8000:PLAY,8050:PLAY^,8200:SAVE,8900:SAVE^",
+  "checks": [
+    { "type": "screen", "at": 4350 },
+    { "type": "pitch", "from": 7250, "to": 7600, "note": "C5" },
+    { "type": "screen", "at": 9100 }
+  ]
+}
