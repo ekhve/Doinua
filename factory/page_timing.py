@@ -9,7 +9,11 @@ The usual test is recorded on the host first: a 2-bar break taken, chopped in 4,
 held) and kept. That store, bank and samples go into the flash next to this build's app, then each page runs with the
 song playing. The firmware counts in kit__timing (device.c, seq.c); the emulator dumps the RAM at the end.
 
-  factory/page_timing.py [--json OUT]     (after tools/build.py companion and tools/build.py --host companion)"""
+  factory/page_timing.py [--json OUT]     (after tools/build.py companion and tools/build.py --host companion)
+
+With --gate (#223, R-802, R-803; in factory/check.sh) it runs the sequencer's pages only and fails a page that
+redraws fewer than 6 times a second with the song playing (R-609's figure for the song) or whose audio interrupt
+goes over cpu.py's USB budget (this run records over USB, D-131): the existing thresholds, nothing new."""
 import json
 import os
 import re
@@ -43,8 +47,16 @@ def every(t0, t1, step, s):
 PAGES = [
     ("Chords PLAY", []),
     ("Drums PLAY", [f"{OPEN}:e1:+3"]),
-    ("Sequencer", tap(OPEN, "SEQ")),
-    ("Sequence (the playhead)", tap(OPEN, "SEQ") + tap(OPEN + 300, "SEQ")),
+    # the sequencer's pages (#223): SEQ tapped: the track's sequence, again: STEPS; SEQ held: SEQUENCE, then tapped: SONG
+    ("TRACK, chords", tap(OPEN, "SEQ")),
+    ("TRACK, drums", [f"{OPEN}:e1:+3"] + tap(OPEN + 200, "SEQ")),
+    ("STEPS, melody", [f"{OPEN}:e1:+2"] + tap(OPEN + 200, "SEQ") + tap(OPEN + 400, "SEQ")),
+    ("STEPS, drums", [f"{OPEN}:e1:+3"] + tap(OPEN + 200, "SEQ") + tap(OPEN + 400, "SEQ")),
+    ("MOTION, melody, recording", [f"{OPEN}:e1:+2"] + tap(OPEN + 200, "SEQ") + tap(OPEN + 400, "SCL") + tap(OPEN + 600, "REC")
+     + [f"{t}:e{2 + (t // 160) % 4}:{'+' if (t // 640) % 2 else '-'}2" for t in range(PLAY + 300, END, 160)]),
+    ("MOTION, drums", [f"{OPEN}:e1:+3"] + tap(OPEN + 200, "SEQ") + tap(OPEN + 400, "SCL")),
+    ("SEQUENCE", [f"{OPEN}:SEQ", f"{OPEN + 700}:SEQ^"]),
+    ("SONG", [f"{OPEN}:SEQ", f"{OPEN + 700}:SEQ^"] + tap(OPEN + 900, "SEQ")),
     ("Sound Edit", tap(OPEN, "EDIT")),
     ("Sound Edit, a knob turning", tap(OPEN, "EDIT") + every(PLAY + 300, END, 80, "e2:+1")),
     ("FX", tap(OPEN, "FX")),
@@ -160,14 +172,38 @@ def page(args):
                 upd=round(sends * 1000 / END, 1), upd_pct=round(px * 100 / sends / (240 * 240), 1) if sends else 0)
 
 
+SEQ_PAGES = ("TRACK", "STEPS", "MOTION", "SEQUENCE", "SONG")   # the sequencer's pages (#223)
+FPS_SONG = 6                                    # R-609: at least 6 frames a second with the four-track song
+
+
+def budget_usb():
+    """cpu.py's BUDGET_USB, read from it so the two never differ."""
+    m = re.search(r"^BUDGET_USB = ([\d_]+)", (ROOT / "factory" / "cpu.py").read_text(), re.M)
+    return int(m.group(1).replace("_", ""))
+
+
+def gate(rows):
+    fail = 0
+    b = budget_usb()
+    for r in rows:
+        ok = r["notes"] > 0 and r["fps"] >= FPS_SONG and r["isr_m"] * 1e6 < b
+        fail |= not ok
+        print(f"{'ok  ' if ok else 'FAIL'}  {r['page']}: {r['fps']} frames a second (at least {FPS_SONG}), audio interrupt "
+              f"{r['isr_m']} M instructions a second (budget {b / 1e6:.1f} M), {r['notes']} notes, the latest {r['late_max']} ms")
+    return fail
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--json") + 1]) if "--json" in sys.argv else None
+    pages = [p for p in PAGES if p[0].startswith(SEQ_PAGES)] if "--gate" in sys.argv else PAGES
     shutil.rmtree(WORK, ignore_errors=True)
     WORK.mkdir(parents=True)
     img = flash(usual_test(WORK))
     at = symbol("kit__timing")
-    with ThreadPoolExecutor(min(len(PAGES), os.cpu_count() or 4)) as p:
-        rows = list(p.map(page, [(pg, img, at) for pg in PAGES]))
+    with ThreadPoolExecutor(min(len(pages), os.cpu_count() or 4)) as p:
+        rows = list(p.map(page, [(pg, img, at) for pg in pages]))
+    if "--gate" in sys.argv:
+        sys.exit(gate(rows))
     if out:
         out.write_text(json.dumps(rows, indent=1) + "\n")
     print(f"{'page':28} notes late avg/max  gap  fps  draw send  ISR M  upd/s  upd %   (ms; M instructions a second; upd: frames that sent pixels, and the"

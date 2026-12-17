@@ -523,6 +523,13 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-784 | When a track's sound changes, the companion app shall keep the motion of the targets the new sound provides. | #222, D-281 | A | Approved (owner) | A drums track's CUTOFF filters the beat on its mix |
 | R-785 | If a track's sound has no filter of its own, then the companion app shall move a filter on the track's mix for CUTOFF and RESONANCE. | #222, D-280, D-281 | A | Approved (owner) | A drums track's CUTOFF filters the beat on its mix |
 
+**The sequencer measured with a full song (#223)** (drafts for the owner; within the existing thresholds: R-609's 6 a second for the song, cpu.py's USB budget.) Why: the music comes first (#124), so each sequencer page is measured with a four-track song playing on every Factory run, and a page that would starve the sound or freeze is caught before it reaches an FM-1.
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-802 | While the four-track song plays, the companion app shall redraw each sequencer page at least 6 times a second. | #223, R-609 | A | Draft | The sequencer pages keep their frame rate and the audio while a full song plays |
+| R-803 | While the four-track song plays on a sequencer page, the companion app shall keep the audio interrupt within the CPU gate's USB budget. | #223, D-142 | A | Draft | The sequencer pages keep their frame rate and the audio while a full song plays |
+
 **The sequencer: a track's sequence, SEQ tapped and held (ST-86, ST-87)** (D-266; the owner agreed the design on 2026-12-13 and approved these on 2026-12-14.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |
