@@ -1799,13 +1799,31 @@ Feature: The drum map v2 (ST-95, D-121, D-122)
 
 Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
-  @D-124 @D-265 @approved:owner @ST-96 @UC-10 @auto
-  Scenario: PLAY sets the key's level and tuning, and the track's grid and feel
+  @D-265 @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY shapes the key played last with LEVEL, TUNE, DECAY and REVERB, as EDIT does
     Given a drums track's PLAY page, the tom played last
     When K1 turns down and K2 turns up an octave
     Then the tom is about half as loud and sounds an octave higher, and K2 names its note
-    When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
-    Then the top of the page shows GRID 1/16 and FEEL MPC 66
+    When K3 shortens its decay and K4 adds reverb
+    Then EDIT shows the same decay and reverb for the tom
+
+  @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY keeps the key played by hand while the beat plays
+    Given a drums track's PLAY page and a beat playing
+    When the hat is played by hand
+    Then the page shows the hat, and the kick and snare the beat plays do not take its place
+
+  @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY shows the sound played last and a keyboard of the kit
+    Given a drums track's PLAY page with a kit
+    When a key is played
+    Then the page shows its sound's name big in its family's colour, its key, sound and kit, how it plays, and the kit's keyboard in the families' colours with that key marked
+
+  @ST-96 @UC-10 @approved:owner @auto
+  Scenario: DRUMS PLAY on the SAMPLE kit shows the take and its slices
+    Given a take chopped into slices on the SAMPLE kit
+    When a slice's key is played on DRUMS PLAY
+    Then the page shows SLICE and its number big, the whole take with the slice boundaries, the slice lit and each slice's key under it
 
   @D-265 @approved:owner @ST-96 @UC-21 @auto
   Scenario: A synthesized drum tunes two octaves each way, as a drum machine does

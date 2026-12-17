@@ -690,13 +690,13 @@ static int dr_event(const kit_event_t *e)
         return 1;
     }
     if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB1 && dl_key >= 0) { dl_group(e->delta); return 1; }   /* K1 GROUP (R-636) */
-    if (e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* PLAY: R-367..R-370 */
+    if (e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* PLAY: edit the last manual hit (#216) */
         int p = dr_last[track], v;
         dr_pad_t *d = &dr_pads[track][p];
         if (e->id == KIT_ENC_KNOB1) { dr_level_turn(d, e->delta); dr_apply(track, p); }
-        if (e->id == KIT_ENC_KNOB2) { dr_tune_turn(d, e->delta); dr_apply(track, p); }   /* D-265: TUNE (REVERB is on EDIT) */
-        if (e->id == KIT_ENC_KNOB3) { v = rl_grid[track]; clampi(&v, e->delta, 0, rl_ngrids() - 1); rl_grid[track] = (uint8_t)v; rl_apply(track); }
-        if (e->id == KIT_ENC_KNOB4) { v = rl_feel[track]; clampi(&v, e->delta, 0, rl_nfeels() - 1); rl_feel[track] = (uint8_t)v; rl_apply(track); }
+        if (e->id == KIT_ENC_KNOB2) { dr_tune_turn(d, e->delta); dr_apply(track, p); }   /* D-265: TUNE */
+        if (e->id == KIT_ENC_KNOB3) { v = d->dec; clampi(&v, e->delta, 0, DR_NDECS - 1); d->dec = (uint8_t)v; dr_apply(track, p); }
+        if (e->id == KIT_ENC_KNOB4) { v = d->rvb; clampi(&v, e->delta, 0, 10); d->rvb = (uint8_t)v; dr_apply(track, p); }
         dirty = 1;
         return 1;
     }
@@ -714,7 +714,7 @@ static void dr_frame(uint32_t now)
 
 /* the keys, coloured by what they are: kicks, snares and claps, hats and shakers, toms and percussion */
 static const kit_color_t DR_GROUP_COL[4] = { KIT_RGB(235, 110, 90), KIT_RGB(242, 175, 70), KIT_RGB(110, 200, 210), KIT_RGB(170, 140, 245) };
-static void dr_keys(int y, int h)
+static void dr_keyboard(int y, int h, int dots)
 {
     int k, wi = 0, last = dr_last[track];
     for (k = 0; k < KIT_NKEYS; k++) {
@@ -723,6 +723,7 @@ static void dr_keys(int y, int h)
         if (!kit_is_white(n)) continue;
         kit_rect(wi * 15, y, 14, h, k == last ? col : KEY_W);
         kit_rect(wi * 15, y + h - 6, 14, 6, col);   /* the group's colour at the foot of each key */
+        if (dots && dr_is_sample(&dr_pads[track][k])) kit_circle(wi * 15 + 7, y + h - 13, 2, KIT_RGB(255, 122, 182));
         wi++;
     }
     wi = 0;
@@ -732,6 +733,7 @@ static void dr_keys(int y, int h)
         x = wi * 15 - 5;
         kit_rect(x, y, 9, bh, kit_key_held(k) ? FG : k == last ? DR_GROUP_COL[g] : KEY_B);
         kit_rect(x + 2, y + bh - 5, 5, 4, DR_GROUP_COL[g]);
+        if (dots && dr_is_sample(&dr_pads[track][k])) kit_circle(x + 4, y + bh - 11, 2, KIT_RGB(255, 122, 182));
     }
 }
 
@@ -803,23 +805,46 @@ static void dr_bar(void)
                                                  * the page is drawn */
         kit_rect(X0 + W * (kit_seq_tick() % KIT_TICKS_PER_BAR / (KIT_TICKS_PER_BAR / 16)) / 16, Y0, 2, AH, KIT_RGB(60, 207, 122));
 }
+static void sm_play_map(int selected); /* sampler.c owns the TAKE boundaries and peak cache */
 static void draw_drums(void)
 {
-    int p = dr_last[track], note = KIT_DRUM_LO + p;
+    int p = dr_last[track], note = KIT_DRUM_LO + p, kit = dr_src_kit(track, p);
+    int take = dr_my[track] == DR_SAMPLE;
     dr_pad_t *d = &dr_pads[track][p];
-    char v[16], s[40], *q;
+    char v[20], s[64], *q;
+    kit_color_t col = DR_GROUP_COL[kit_drum_group(kit, d->src)];
     kit_clear(BG);
     top("PLAY");
-    dr_bar();
-    q = cat_int(cat(s, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
-    cat(cat(q, "  "), dr_title(track, p));
-    kit_text(6, 222, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, dr_shown_until ? ACC : MUTED);
     v[0] = 0; dr_level_text(v, d);
     card(0, "LEVEL", v, dr_lv(d) != 80);
-    dr_tune_text(v, dr_src_kit(track, p), d);
+    dr_tune_text(v, kit, d);
     card(1, "TUNE", v, d->tune != 0 || d->fine != 0);
-    card(2, "GRID", rl_grid_name(track), rl_grid[track] != 0);
-    card(3, "FEEL", rl_feel_name(track), rl_feel[track] != 0);
+    if (d->dec == DR_DEC_FULL) cat(v, "FULL"); else cat(cat_int(v, DR_DECS[d->dec]), " ms");
+    card(2, "DECAY", v, d->dec != DR_DEC_FULL);
+    cat_int(v, d->rvb);
+    card(3, "REVERB", v, d->rvb != 0);
+
+    if (take && dr_is_sample(d)) cat_int(cat(v, "SLICE "), p + 1);
+    else cat(v, take ? "EMPTY" : dr_title(track, p));
+    kit_text(8, 63, v, KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, col);
+    q = cat_int(cat(s, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
+    if (dr_is_sample(d)) {
+        q = cat_int(cat(q, "  "), (d->hi - d->lo) * 1000 / KIT_SMP_RATE);
+        q = cat(q, " ms");
+    } else if (!take) {
+        q = cat(cat(q, "  "), dr_name(track, p));
+        q = cat(cat(q, "  "), kit_drum_kit_name(kit));
+    }
+    kit_text(8, 95, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, dr_shown_until ? ACC : MUTED);
+    q = cat(s, d->hold == DR_NOTE_ON ? "NOTE ON" : "ONE SHOT");
+    if (d->rev) q = cat(q, "  REVERSE");
+    if (d->grp) {
+        char group[2] = { (char)('A' + d->grp - 1), 0 };
+        cat(cat(q, "  GROUP "), group);
+    }
+    kit_text(8, 118, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
+    if (take) sm_play_map(p);
+    else dr_keyboard(150, 90, 1);
     if (dl_key >= 0) dl_draw();                 /* a held key's drum sound list over the page (R-637) */
 }
 
@@ -1343,7 +1368,7 @@ static void draw_drums_ideas(void)
              KIT_FONT_XSMALL, KIT_ALIGN_LEFT, kit_seq_playing() ? ACC : MUTED);
     dr_feel_graph(84, d->istyle, d->ivar, 1);
     dr_falling(134, 168, d->istyle, d->ivar);
-    dr_keys(170, 70);
+    dr_keyboard(170, 70, 0);
 }
 
 static void draw_drums_auto(void)
@@ -1363,7 +1388,7 @@ static void draw_drums_auto(void)
     }
     dr_feel_graph(98, d->astyle, now >= 0 ? now : DV_MAIN, d->ghosts);
     kit_text(8, 152, dr_pad_var >= 0 ? "" : "hold a pad: F3 main, G3 busy, A3 fill, B3 break, C4 drop", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
-    dr_keys(170, 70);
+    dr_keyboard(170, 70, 0);
 }
 
 static void dr_ideas_lights(void)               /* IDEAS: the key of the next hit breathes, a hit now is lit */
