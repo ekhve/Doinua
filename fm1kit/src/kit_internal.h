@@ -163,11 +163,12 @@ int32_t *kit__fx_rev_in(void);
 int32_t *kit__fx_dly_in(void);
 void kit__sample_side(int track, const int32_t *diff);
 int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
-void kit__fdn_voice(int type);                  /* fxbus.c (D-286): the reverb network's voicing, ROOM..SPRING */
-int kit__fdn_tail_ms(int size);                 /* its decay (RT60, ms) at SIZE 0..127 */
-void kit__fdn_shape(int ms);
-void kit__fdn_clear(void);
-int32_t kit__fdn_tick(int16_t *memory, int32_t input, int32_t damping);
+/* fxbus.c (D-287): the reverb's tank after SLOOP's, in the SRAM below the RAM region (app.ld .lowram) */
+#define KIT_LOWRAM __attribute__((section(".lowram")))
+int kit__sloop_init(void);                      /* proves its SRAM once; 0: unusable, the reverb stays CLASSIC */
+int kit__sloop_ok(void);
+void kit__sloop_clear(void);
+int32_t kit__sloop_tick(int32_t send, int32_t g, int32_t lpk);
 void kit__rv_room(int size);                    /* synth.c: the reverb's DECAY 0..127 */
 void kit__eng_render_part(int part, int32_t *buf, int n);
 int kit__eng_fx(int part, uint8_t sends[4], uint8_t bus12[12]);   /* the preset's sends; 1: bus12 holds an FMini patch's FX */

@@ -667,113 +667,74 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
     }
 }
 
-/* D-273, D-286: the reverb's four voicings, one network at half rate. The caller lends the classic tank's 2,966
- * samples. Four allpasses diffuse the input before eight unequal lines; a Householder reflection mixes their damped
- * returns, and the taps sum with alternating signs so the late tail stays diffuse. A voicing sets the lines' and the
- * diffusers' lengths (each set fits the 2,966 samples), the diffusers' gain and the decay's range over SIZE:
- *   ROOM: short lines, a quick dense build and a short tail.
- *   PLATE: middle lines and strong diffusion: dense from the first ms, bright (the page's DAMP is low).
- *   HALL: Codex's voicing, the owner's choice (2026-12-13): long lines, a slower build, the longest tail.
- *   SPRING: near-equal lines and short, strong diffusers: the twang and flutter of a spring tank. */
-enum { FDN_LINES = 8, FDN_DIFFUSERS = 4 };
-typedef struct {
-    uint16_t length[FDN_LINES], diffuse[FDN_DIFFUSERS];
-    uint16_t gain;                              /* the diffusers' gain, Q15 */
-    uint16_t rt_min, rt_span;                   /* the decay (RT60, ms) at SIZE 0 and its rise to SIZE 127 */
-    uint8_t depth;                              /* each line's length swings by up to this many samples (the owner's
-                                                 * "metallic", 2026-12-17: a fixed line rings, a moving one does not) */
-} fdn_voice_t;
-static const fdn_voice_t FDN_VOICE[4] = {
-    { { 89, 107, 127, 139, 163, 181, 199, 223 }, { 29, 41, 67, 97 }, 16384, 200, 1300, 16 },          /* ROOM */
-    { { 149, 173, 199, 229, 257, 281, 307, 337 }, { 37, 61, 113, 173 }, 22938, 600, 3000, 24 },       /* PLATE */
-    { { 181, 227, 257, 283, 331, 349, 397, 443 }, { 47, 83, 149, 219 }, 16384, 400, 4000, 24 },       /* HALL */
-    { { 211, 223, 239, 251, 263, 277, 293, 307 }, { 11, 13, 17, 19 }, 24576, 500, 2000, 10 },         /* SPRING */
-};
-static struct {
-    const fdn_voice_t *v;
-    int32_t low[FDN_LINES];
-    uint16_t at[FDN_LINES], ap[FDN_DIFFUSERS], feedback[FDN_LINES], base[FDN_LINES], dbase[FDN_DIFFUSERS];
-    uint32_t phase[FDN_LINES];
-} fdn KIT_BIG;
-/* the lines' slow sweeps: about 0.6 .. 1.1 Hz at 22 050 Hz, each its own, so they never line up */
-static const uint32_t FDN_RATE[FDN_LINES] = { 116900, 132400, 147100, 160300, 175900, 189200, 203600, 219000 };
+/* D-287: the reverb the owner chose by ear (2026-12-17, "3 is good"), after SLOOP's (isod89/sloop-fm1 fx.c, GPL-3.0,
+ * also Melodee's): at 44.1 kHz, two diffusers (556, 441 samples), then four delay lines of 35 .. 63 ms (coprime) mixed
+ * by a Hadamard matrix, so every echo feeds all four and the tail thickens instead of ringing; each line damped in the
+ * loop; line 0 slowly swept (+-SL_MOD samples), so no resonance stays put. The lines take 19 KB of the SRAM below the
+ * RAM region (KIT_LOWRAM, app.ld, as SLOOP: unused by Doinua before); kit__sloop_init proves it once (a pattern in
+ * and back) and without it the reverb stays CLASSIC. Feedback products round towards zero: the tail ends in silence,
+ * so switching the reverb on again needs no wipe. */
+#define SL_MOD 12
+#define SL_L0 (1559u + SL_MOD + 2u)
+static const uint16_t SL_LINE[4] = { SL_L0, 1931, 2389, 2791 };
+static const uint16_t SL_BASE[4] = { 0, SL_L0, SL_L0 + 1931, SL_L0 + 1931 + 2389 };
+#define SL_AP0 (SL_L0 + 1931 + 2389 + 2791)
+#define SL_N (SL_AP0 + 556 + 441)
+static int16_t sl_mem[SL_N] KIT_LOWRAM;
+static struct { uint16_t li[4], ai[2]; int32_t lp[4]; uint32_t ph; uint8_t ok; } sl;
 
-void kit__fdn_voice(int type)
+static int32_t sl_q15(int32_t x) { return x >= 0 ? x >> 15 : -((-x) >> 15); }
+static int16_t sl_sat(int32_t x) { return (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x); }
+
+void kit__sloop_clear(void)
 {
-    int i, at = 0;
-    fdn.v = &FDN_VOICE[type & 3];
-    for (i = 0; i < FDN_LINES; ++i) fdn.base[i] = (uint16_t)at, at += fdn.v->length[i];
-    for (i = 0; i < FDN_DIFFUSERS; ++i) fdn.dbase[i] = (uint16_t)at, at += fdn.v->diffuse[i];
+    unsigned i;
+    for (i = 0; i < SL_N; i++) sl_mem[i] = 0;
+    for (i = 0; i < 4; i++) sl.li[i] = 0, sl.lp[i] = 0;
+    sl.ai[0] = sl.ai[1] = 0;
 }
 
-int kit__fdn_tail_ms(int size) { return fdn.v->rt_min + size * fdn.v->rt_span / 127; }
-
-void kit__fdn_shape(int ms)
+int kit__sloop_init(void)
 {
-    int i;
-    for (i = 0; i < FDN_LINES; ++i) {
-        /* (1-x/2)/(1+x/2) for exp(-x), with x = ln(1000) * delay / RT60. */
-        int x = (int)fdn.v->length[i] * 5132 / ms;
-        fdn.feedback[i] = (uint16_t)((16384 - x) * 32768 / (16384 + x));
+    unsigned i, bad = 0;
+    for (i = 0; i < SL_N; i++) sl_mem[i] = (int16_t)(i * 40503u);
+    for (i = 0; i < SL_N; i++) bad |= (uint16_t)sl_mem[i] != (uint16_t)(i * 40503u);
+    kit__sloop_clear();
+    sl.ok = !bad;
+    return sl.ok;
+}
+
+int kit__sloop_ok(void) { return sl.ok; }
+
+/* one sample of the send in (the classic tank's scale), the return out; g the loop gain, lpk the damping (Q15) */
+KIT_HOT int32_t kit__sloop_tick(int32_t a, int32_t g, int32_t lpk)
+{
+    int16_t *c = sl_mem + SL_AP0;
+    int32_t o0, o1, o2, o3, s0, s1, d0, d1, h[4];
+    unsigned k, ri, rj, tri, off;
+    for (k = 0; k < 2; k++) {
+        static const uint16_t AP[2] = { 556, 441 };
+        int32_t b = c[sl.ai[k]], v = a + b / 2;     /* (halves towards zero: no -1 left going round) */
+        c[sl.ai[k]] = sl_sat(v);
+        a = b - v / 2;
+        if (++sl.ai[k] >= AP[k]) sl.ai[k] = 0;
+        c += AP[k];
     }
-}
-
-void kit__fdn_clear(void)
-{
-    int i;
-    for (i = 0; i < FDN_LINES; ++i) fdn.at[i] = 0, fdn.low[i] = 0, fdn.phase[i] = (uint32_t)i << 29;
-    for (i = 0; i < FDN_DIFFUSERS; ++i) fdn.ap[i] = 0;
-}
-
-static inline int32_t fdn_q15(int32_t value)
-{
-    return value / 32768;    /* truncate toward zero so the final samples die away */
-}
-
-static inline int16_t fdn_clip(int32_t sample)
-{
-    return sample > 32767 ? 32767 : sample < -32767 ? -32767 : (int16_t)sample;
-}
-
-int32_t kit__fdn_tick(int16_t *memory, int32_t input, int32_t damping)
-{
-    const fdn_voice_t *v = fdn.v;
-    int i;
-    int32_t sum = 0, taps = 0, g = v->gain;
-    int16_t *write[FDN_LINES];
-    input = fdn_clip(input);
-    for (i = 0; i < FDN_DIFFUSERS; ++i) {
-        unsigned at = fdn.ap[i];
-        int16_t *cell = &memory[fdn.dbase[i] + at];
-        int32_t delayed = *cell;
-        int32_t next = input + fdn_q15(delayed * g);
-        *cell = fdn_clip(next);
-        input = delayed - fdn_q15(next * g);
-        fdn.ap[i] = at + 1u < v->diffuse[i] ? at + 1u : 0;
+    sl.ph += 48690u;                                /* a triangle at 0.5 Hz: line 0 shortened by 0 .. 2 SL_MOD */
+    tri = sl.ph >> 16; tri = tri < 32768u ? tri : 65535u - tri;
+    off = (tri * SL_MOD) >> 6;                      /* Q8 samples */
+    ri = sl.li[0] + (off >> 8); if (ri >= SL_L0) ri -= SL_L0;
+    rj = ri + 1u >= SL_L0 ? 0u : ri + 1u;
+    o0 = sl_mem[ri] + (((sl_mem[rj] - sl_mem[ri]) * (int32_t)(off & 255u)) >> 8);
+    o1 = sl_mem[SL_BASE[1] + sl.li[1]];
+    o2 = sl_mem[SL_BASE[2] + sl.li[2]];
+    o3 = sl_mem[SL_BASE[3] + sl.li[3]];
+    s0 = o0 + o1, d0 = o0 - o1, s1 = o2 + o3, d1 = o2 - o3;   /* Hadamard / 2 */
+    h[0] = (s0 + s1) / 2, h[1] = (d0 + d1) / 2, h[2] = (s0 - s1) / 2, h[3] = (d0 - d1) / 2;
+    for (k = 0; k < 4; k++) {
+        sl.lp[k] += sl_q15((h[k] - sl.lp[k]) * lpk);
+        sl_mem[SL_BASE[k] + sl.li[k]] = sl_sat(sl_q15(sl.lp[k] * g) + (k & 1 ? -a : a));
+        if (++sl.li[k] >= SL_LINE[k]) sl.li[k] = 0;
     }
-    for (i = 0; i < FDN_LINES; ++i) {
-        unsigned at = fdn.at[i], len = v->length[i], tri, off, k, r0, r1;
-        int16_t *line = &memory[fdn.base[i]];
-        int32_t delayed;
-        write[i] = &line[at];
-        /* a triangle sweep shortens the line by 0..depth samples (Q8): read between two cells, linearly */
-        fdn.phase[i] += FDN_RATE[i];
-        tri = fdn.phase[i] >> 16; tri = tri < 32768u ? tri : 65535u - tri;
-        off = (tri * v->depth) >> 7;                /* Q8 samples, 0 .. depth * 256 */
-        k = off >> 8;
-        r0 = at + k; r0 = r0 < len ? r0 : r0 - len;
-        r1 = r0 + 1u; r1 = r1 < len ? r1 : 0;
-        delayed = line[r0] + (((int32_t)line[r1] - line[r0]) * (int32_t)(off & 255u) >> 8);
-        fdn.low[i] += fdn_q15((delayed - fdn.low[i]) * damping);
-        sum += fdn.low[i];
-        taps += i & 1 ? -delayed : delayed;
-        fdn.at[i] = at + 1u < v->length[i] ? at + 1u : 0;
-    }
-    for (i = 0; i < FDN_LINES; ++i) {
-        /* Clamp the reflected signal before multiplying by Q15. */
-        int32_t reflected = fdn_clip(fdn.low[i] - sum / 4);
-        int32_t injection = (i & 2 ? -input : input) / 2;
-        *write[i] = fdn_clip(injection + fdn_q15(reflected * fdn.feedback[i]));
-    }
-    return taps / 2;
+    return o0 + o2 + o1 - o3;
 }

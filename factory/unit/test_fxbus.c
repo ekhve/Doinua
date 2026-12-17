@@ -333,29 +333,23 @@ int main(void)
         CHECK(!tail, "CHORUS: it stops when its input does");
     }
     {
-        /* D-273, D-286: each voicing of the network: silent until its shortest line (swept shorter by its depth), a longer tail at a larger SIZE,
-         * and it dies away (the last samples truncate towards zero) */
-        static const char *const NAME[4] = { "ROOM", "PLATE", "HALL", "SPRING" };
-        static const int FIRST[4] = { 89 - 16, 149 - 24, 181 - 24, 211 - 10 };   /* the shortest line less its sweep */
-        static int16_t tank[2966];
-        for (int type = 0; type < 4; ++type) {
-            int32_t early = 0, late[2] = {0, 0}, end = 0;
-            for (int pass = 0; pass < 2; ++pass) {
-                memset(tank, 0, sizeof tank);
-                kit__fdn_voice(type);
-                kit__fdn_clear();
-                kit__fdn_shape(kit__fdn_tail_ms(pass ? 127 : 0));
-                for (int n = 0; n < 4 * FS; ++n) {
-                    int32_t y = kit__fdn_tick(tank, n == 0 ? 16000 : 0, 21300);
-                    if (n < FIRST[type]) early |= y;
-                    if (n >= 4 * FIRST[type] && n < FS / 4) late[pass] += y < 0 ? -y : y;   /* the tail after the build */
-                    if (n >= 4 * FS - FS / 10) end |= y;
-                }
+        /* D-287: the tank after SLOOP's: its SRAM proved, silent until its shortest line (less its sweep), a longer
+         * tail at a larger SIZE, and it ends in exact silence (no -1 going round for ever) */
+        int32_t early = 0, late[2] = {0, 0}, end = 0;
+        CHECK(kit__sloop_init() && kit__sloop_ok(), "the reverb's SRAM proves good");
+        for (int pass = 0; pass < 2; ++pass) {
+            int32_t g = 17000 + (pass ? 127 : 20) * 104;
+            kit__sloop_clear();
+            for (int n = 0; n < 12 * FS; ++n) {
+                int32_t y = kit__sloop_tick(n < 64 ? 12000 : 0, g, 32767 - 40 * 254);
+                if (n < 1500) early |= y;
+                if (n >= FS / 2 && n < FS) late[pass] += y < 0 ? -y : y;
+                if (pass && n >= 12 * FS - FS / 10) end |= y;
             }
-            CHECK(!early, "%s has no output before its first line", NAME[type]);
-            CHECK(late[1] > late[0], "%s: SIZE makes the tail longer", NAME[type]);
-            CHECK(!end, "%s dies away", NAME[type]);
         }
+        CHECK(!early, "the reverb has no output before its first line");
+        CHECK(late[1] > 4 * late[0], "the reverb: SIZE makes the tail longer");
+        CHECK(!end, "the reverb ends in silence");
     }
     printf("fxbus: %s\n", fails ? "FAILED" : "ok");
     return fails != 0;
