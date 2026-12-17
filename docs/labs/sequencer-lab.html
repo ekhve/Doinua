@@ -717,7 +717,7 @@ function drawTrack(s, L, ph, Y) {
     st.slots[t].forEach((k, i) => { const m = s.motion[t][k]; if (!m) return;
       g.strokeStyle = SLOT_COL[i]; g.lineWidth = 2; g.beginPath(); let pen = false;
       m.forEach((v, j) => { const tt = j / m.length * L; if (isNaN(v) || tt < ws || tt >= we) { pen = false; return; } const x = X(tt), y = top2 + H2 - 3 - (H2 - 6) * v; pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; }); g.stroke(); });
-    if (ph >= ws && ph < we) { g.fillStyle = "#3ccf7a"; g.fillRect(X(ph), top2, 1.5, H2); }
+    if (ph >= ws && ph < we) { g.fillStyle = st.rec ? "#ef5b5b" : "#6b7890"; g.fillRect(X(ph), top2, 1.5, H2); }   // the owner: grey, red while recording (a knob line can be green)
     g.globalAlpha = .85; g.fillStyle = "#0a0d13"; rr(160, top2 + H2 - 16, 74, 13, 4); g.fill(); g.globalAlpha = 1;
     T(Math.max(0, MOVES - movesUsed()) + " moves left", 197, top2 + H2 - 9, 7, C.mute, 600, "center");
     if (st.pick >= 0 && st.edit) {                         // EDIT + turn: the list, as presets and scales

@@ -450,7 +450,7 @@ static void mo_overlay(int X0, int top, int XW, int H, int ws, int span)
             py = y;
         }
     }
-    if (kit_seq_playing()) { int ph = kit_seq_tick() / 6 * 6; if (ph >= ws && ph < ws + span) kit_rect(X0 + (ph - ws) * XW / span, top, 2, H, KIT_RGB(60, 207, 122)); }
+    if (kit_seq_playing()) { int ph = kit_seq_tick() / 6 * 6; if (ph >= ws && ph < ws + span) kit_rect(X0 + (ph - ws) * XW / span, top, 2, H, armed ? KIT_RGB(239, 91, 91) : KIT_RGB(107, 120, 144)); }   /* grey, red while recording */
     cat(cat_int(v, mo_left()), " moves left");  /* R-779 */
     kit_round_rect(X0 + XW - 76, top + H - 16, 74, 13, 4, KIT_RGB(10, 13, 19));
     ctext(X0 + XW - 39, top + H - 10, v, KIT_FONT_TINY, SQ_MUTE);
