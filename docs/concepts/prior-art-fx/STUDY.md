@@ -60,6 +60,10 @@ SLOOP has 27 effects. Felucca has 14 and a key map the user can edit.
 | FLANGER, PHASER, WOBBLE | small line | M | 256-sample line (Melodee `IL_LEN`), fits in what `.lowram` has left |
 | LOOP 4/8/16/32, STUTTER, REVERSE, TAPE STOP, HALF, REWIND, OCT UP | **yes** (0.37–0.74 s) | L | Needs memory freed first (option 2 above) |
 
+Doinua's PERFORM page already does some of this on K3/K4 (FILTER, WAH, DUB, SPACE, DIRT, WOBBLE). What the others
+add is **one key per effect, held or latched, while you keep playing**, and the effects that need the tempo (GATE, the loops).
+The no-ring effects can reuse PERFORM's DSP (`kit_perform_fx`), so they cost little more than the key layer.
+
 **Suggestion:** a first story with the no-ring effects plus the THROWs and FREEZE: 12 effects at almost no memory.
 The loops come in a second story, once the owner picks where their memory comes from. This could also close #54
 (PERFORM X and Y effects).
@@ -121,7 +125,7 @@ Cost **M**. It needs the CPU gate run on both cores. Studied separately in #213.
 
 ### Already in Doinua, nothing to take
 
-MOTION and parameter locks (#250, after Felucca's `motion.c`), recording undo (reclayer, like Melodee's), auto chords
+PERFORM's X/Y pairs (FILTER, WAH, DUB, SPACE, DIRT, WOBBLE on K3/K4: `soundfx.c`, `kit_perform_fx`), MOTION and parameter locks (#250, after Felucca's `motion.c`), recording undo (reclayer, like Melodee's), auto chords
 (`chauto.c`), delay and chorus buses, the Juno chorus (fm-106), the second core, and the reverb tank in `.lowram`.
 
 ## Suggested order (for the owner)
