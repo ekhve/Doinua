@@ -483,6 +483,26 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-292 | While STEPS shows, when EDIT and a key are pressed, the companion app shall remove that key's note at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 | R-293 | While STEPS shows, the companion app shall light the keys of the notes at the cursor. | D-083, ST-87 | A | Approved (owner) | STEPS writes only with REC on and removes with EDIT |
 
+**The sequencer: STEPS fixes one note (#217)** (lab v8; drafts for the owner.)
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-758 | While the transport plays, when STEPS opens, the companion app shall show the bar playing with the cursor on its first step. | #217, ST-87 | A | Draft | STEPS opens at the bar playing and keeps the place across tracks |
+| R-759 | While STEPS shows the bar playing and nothing has been edited, when the next bar plays, the companion app shall show that bar. | #217, ST-87 | A | Draft | STEPS opens at the bar playing and keeps the place across tracks |
+| R-760 | While STEPS shows, when a note is written, removed or changed or a knob is turned, the companion app shall keep the cursor and the bar shown while the transport plays. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+| R-761 | While the transport is stopped, when STEPS opens, the companion app shall show the cursor where it was last left. | #217, ST-87 | A | Draft | STEPS opens at the bar playing and keeps the place across tracks |
+| R-762 | While STEPS shows, when ALGORITHM is turned, the companion app shall show the next track's STEPS at the same place in time. | #217, ST-87 | A | Draft | STEPS opens at the bar playing and keeps the place across tracks |
+| R-763 | While STEPS shows, when ALGORITHM is turned, the companion app shall restore the grid, the octave and the key played last of the track shown. | #217, ST-87 | A | Draft | STEPS opens at the bar playing and keeps the place across tracks |
+| R-764 | While STEPS shows, the companion app shall show the cursor's place as bar, beat and part of the beat of the grid. | #217, ST-87 | A | Draft | STEPS opens at the bar playing and keeps the place across tracks |
+| R-765 | While STEPS shows, when K2 STEP is turned, the companion app shall move the cursor by one step of the grid without writing a note. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+| R-766 | While STEPS is stopped with REC armed, when the last of the keys held together is let go, the companion app shall move the cursor on by one step. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+| R-767 | While STEPS shows, when K1 GRID is turned, the companion app shall keep the timing of the notes recorded. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+| R-768 | While STEPS shows, the companion app shall select the note at the cursor of the key played last, or else the first note at the cursor. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+| R-769 | While STEPS shows, when K3 LENGTH or K4 VELOCITY is turned, the companion app shall change the selected note alone. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+| R-770 | While STEPS shows, the companion app shall show the selected note's length on K3 and its velocity on K4. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+| R-771 | While STEPS shows, the companion app shall outline the selected note. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+| R-772 | While STEPS shows a drums track, the companion app shall show the drum rows in keyboard order. | #217, ST-87 | A | Draft | Fixing one note in STEPS changes only that note |
+
 **The sequencer: a track's sequence, SEQ tapped and held (ST-86, ST-87)** (D-266; the owner agreed the design on 2026-12-13 and approved these on 2026-12-14.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |
