@@ -2530,6 +2530,20 @@ Feature: Clean Punch (ST-94)
     When C3 is played, D3 overlaps it, and D3 is released
     Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
 
+Feature: Sub Bass and Bass Guitar after r10.groove (#209)
+
+  @D-288 @auto
+  Scenario: Sub Bass plays low notes in tune and releases them
+    Given Sub Bass is selected in the Sound Browser's Bass group
+    When C3 is played and released, then D3
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+
+  @D-288 @auto
+  Scenario: Bass Guitar plays low notes in tune and releases them
+    Given Bass Guitar is selected in the Sound Browser's Bass group
+    When C3 is played and released, then D3
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+
   @ST-108 @UC-21 @D-195 @approved:owner @auto
   Scenario: SPEAKER off keeps the FM-1 silent while a computer records it
     (The owner, 2026-12-07: "It is actually very loud when i record from usb ... if i do it in public for instance.")

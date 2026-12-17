@@ -27,6 +27,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** A later change can't make the sequencer slow or make the song click unnoticed.
 - **Acceptance:** Your approval; Factory passes.
 
+### [#209](https://github.com/ekhve/Doinua/issues/209) Sub Bass and Bass Guitar, after r10.groove
+- **Who:** Owner
+- **Description:** Two Bass Something 2 presets at the end of Bass, matched by measurement to r10.groove's SUB and BASS at their defaults (D-288). Sub Bass is within 1 dB of r10's. Bass Guitar is close in its low harmonics and its fade, a little darker on top.
+- **What to do:** 1) Listen to `Doinua-209-r10-vs-doinua-sub-and-bass-guitar.wav` (Claude sends it in the chat): r10 first, then Doinua at the same loudness, for short notes, held notes and a phrase, Sub Bass then Bass Guitar. 2) Say "approve the sounds and the three Bass screens" (the browser with Clean Punch, Sub Bass and Bass Guitar), or what to change (darker, brighter, longer, shorter).
+- **Benefit:** The first two sounds of a boom bap and trap palette.
+- **Acceptance:** Your OK on the sound and the screens; Factory passes.
+
 ### FM-1 test of Studio and Learn
 - **Who:** Owner
 - **Description:** First pass done 2026-12-11 with 57dd9766: no audio delays; the screen lag and the FX bar became #178 and #179, fixed in [#182](https://github.com/ekhve/Doinua/pull/182). This is the stability pass before the INIT sounds (#10) and sound matching (#170). Do it with the sequencer test above, same build.

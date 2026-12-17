@@ -529,8 +529,12 @@ The browser shows group names in uppercase and factory preset names in title cas
 stay uppercase. USER names appear as saved.
 Save As starts with the displayed name, including its capitalization. The name editor supports uppercase and lowercase letters.
 
-**Clean Punch**, at the end of Bass, is an original dry mono preset with a sine sub and a short glide between
+**Clean Punch**, near the end of Bass, is an original dry mono preset with a sine sub and a short glide between
 overlapping notes.
+
+**Sub Bass** and **Bass Guitar** end the Bass group. Sub Bass is a clean sine sub with its octave and twelfth, so the
+line still reads on a small speaker; overlapping notes stay one note. Bass Guitar is a plucked electric bass that fades
+like a string. Both follow r10.groove's SUB and BASS at their defaults.
 
 ### Starting a sound from scratch
 
