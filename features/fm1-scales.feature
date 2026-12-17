@@ -1362,7 +1362,7 @@ Feature: The sequencer: STEPS (ST-87)
     When SEQ is pressed with EDIT held
     Then it says no sequence is empty and nothing is copied
 
-  @ST-87 @D-283 @auto
+  @ST-87 @D-283 @approved:owner @auto
   Scenario: Steps selected on STEPS are copied right after themselves and moved, and SAVE held undoes the move
     Given the melody's STEPS with notes on steps 1 to 4 and the cursor on step 1
     When K2 turns three steps with EDIT held and EDIT is let go
@@ -1374,7 +1374,7 @@ Feature: The sequencer: STEPS (ST-87)
     When SAVE is held
     Then the move is undone and the copy stays
 
-  @ST-87 @D-283 @auto
+  @ST-87 @D-283 @approved:owner @auto
   Scenario: One step selected on STEPS moves onto the next and is erased, and SAVE held brings it back
     Given the melody's STEPS with notes on steps 1 to 4 and the cursor on step 3
     When EDIT is held without a turn and let go
@@ -1386,7 +1386,7 @@ Feature: The sequencer: STEPS (ST-87)
     When SAVE is held
     Then its note is back on step 4
 
-  @ST-87 @D-283 @manual
+  @ST-87 @D-283 @approved:owner @manual
   Scenario: A selection on STEPS is dropped by a key and by 5 seconds of nothing
     Given steps selected on STEPS
     When a key is pressed
