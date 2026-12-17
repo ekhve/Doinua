@@ -535,6 +535,20 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-791 | When LENGTH settles at a whole multiple of the length it had before it was turned, the companion app shall repeat the old bars' notes and motion into the new bars of each track with nothing past the old end. | ST-85, D-282 | A | Approved (owner) | LENGTH doubled repeats the bars, and SAVE held undoes it |
 | R-792 | When SAVE is held after the bars were repeated, the companion app shall remove the repeated notes and motion and restore the earlier length. | ST-85, D-282 | A | Approved (owner) | LENGTH doubled repeats the bars, and SAVE held undoes it |
 
+**The sequencer: STEPS, select then erase, move or copy (#253, #148, ST-87)** (D-283, the owner's choice of option A on 2026-12-17; drafts for the owner.) Why: a fill that went wrong, a snare half a beat late or a riff to repeat is fixed in a few turns, without playing it again; one way to choose steps and three actions known from the other pages (the owner, 2026-12-17).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-793 | While STEPS shows, when K2 turns with EDIT held, the companion app shall select the steps from the step where the turn began to the cursor. | ST-87, D-283 | A | Draft | Steps selected on STEPS are copied right after themselves and moved, and SAVE held undoes the move |
+| R-794 | While STEPS shows and no step is selected, when EDIT is let go after a hold without a turn, the companion app shall select the cursor's step. | ST-87, D-283 | A | Draft | One step selected on STEPS moves onto the next and is erased, and SAVE held brings it back |
+| R-795 | While steps are selected on STEPS, when K2 turns, the companion app shall move the selected notes and their motion by the steps turned, replacing the notes they land on. | ST-87, D-283 | A | Draft | Steps selected on STEPS are copied right after themselves and moved, and SAVE held undoes the move |
+| R-796 | While steps are selected on STEPS, when EDIT is tapped, the companion app shall clear the selected steps. | ST-87, D-283 | A | Draft | One step selected on STEPS moves onto the next and is erased, and SAVE held brings it back |
+| R-797 | While steps are selected on STEPS, when SEQ is pressed with EDIT held, the companion app shall copy the selected notes and their motion to the steps right after the selection. | ST-87, D-283 | A | Draft | Steps selected on STEPS are copied right after themselves and moved, and SAVE held undoes the move |
+| R-798 | When steps are copied on STEPS, the companion app shall select the copy. | ST-87, D-283 | A | Draft | Steps selected on STEPS are copied right after themselves and moved, and SAVE held undoes the move |
+| R-799 | When SAVE is held after a selection on STEPS was moved, cleared or copied, the companion app shall undo that change. | ST-87, D-283 | A | Draft | One step selected on STEPS moves onto the next and is erased, and SAVE held brings it back |
+| R-800 | While steps are selected on STEPS, when a key is pressed, the companion app shall drop the selection. | ST-87, D-283 | H | Draft | A selection on STEPS is dropped by a key and by 5 seconds of nothing |
+| R-801 | While steps are selected on STEPS, when 5 seconds pass with no change, the companion app shall drop the selection. | ST-87, D-283 | H | Draft | A selection on STEPS is dropped by a key and by 5 seconds of nothing |
+
 **The sequencer: a track's sequence, SEQ tapped and held (ST-86, ST-87)** (D-266; the owner agreed the design on 2026-12-13 and approved these on 2026-12-14.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |

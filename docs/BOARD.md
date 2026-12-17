@@ -6,6 +6,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#253](https://github.com/ekhve/Doinua/issues/253) STEPS: select steps, then erase, move or copy them
+- **Description:** On STEPS, hold EDIT and turn K2 to select steps; then K2 moves them, EDIT tapped clears them, EDIT + SEQ copies them right after; SAVE held undoes.
+- **Benefit:** A fill, a late snare or a riff to repeat is fixed in a few turns, without playing it again.
+- **Acceptance:** R-793..R-801 and the screens approved by you; Factory passes; your test on an FM-1.
+- **Who:** Claude
+
 ### [#219](https://github.com/ekhve/Doinua/issues/219) Variations: copy a sequence and change a part
 - **Description:** On SEQUENCE, EDIT + SEQ copies the sequence to the next empty one; on SONG, hold a sequence and tap an empty one. The copy takes the notes, length, feel and motion and becomes the one selected. Turning LENGTH to double (or 4x) repeats the bars; SAVE held undoes it.
 - **Benefit:** One good loop becomes an intro, a fill, a breakdown and an ending in minutes.

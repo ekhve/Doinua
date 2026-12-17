@@ -1362,6 +1362,39 @@ Feature: The sequencer: STEPS (ST-87)
     When SEQ is pressed with EDIT held
     Then it says no sequence is empty and nothing is copied
 
+  @ST-87 @D-283 @auto
+  Scenario: Steps selected on STEPS are copied right after themselves and moved, and SAVE held undoes the move
+    Given the melody's STEPS with notes on steps 1 to 4 and the cursor on step 1
+    When K2 turns three steps with EDIT held and EDIT is let go
+    Then steps 1-4 are selected
+    When SEQ is pressed with EDIT held
+    Then the notes are copied to steps 5-8 and the copy is selected
+    When K2 turns two steps
+    Then the copy moves to steps 7-10
+    When SAVE is held
+    Then the move is undone and the copy stays
+
+  @ST-87 @D-283 @auto
+  Scenario: One step selected on STEPS moves onto the next and is erased, and SAVE held brings it back
+    Given the melody's STEPS with notes on steps 1 to 4 and the cursor on step 3
+    When EDIT is held without a turn and let go
+    Then step 3 is selected
+    When K2 turns one step
+    Then its note moves to step 4 and the note there goes
+    When EDIT is tapped
+    Then step 4 is cleared
+    When SAVE is held
+    Then its note is back on step 4
+
+  @ST-87 @D-283 @manual
+  Scenario: A selection on STEPS is dropped by a key and by 5 seconds of nothing
+    Given steps selected on STEPS
+    When a key is pressed
+    Then the selection is gone and the key plays
+    Given steps selected again
+    When nothing changes for 5 seconds
+    Then the selection is gone
+
   @ST-86 @approved:owner @auto
   Scenario: A drums track's sequence shows the sounds it uses in keyboard order, and says how to begin when empty
     Given the drums track and its sequence page, with no notes
