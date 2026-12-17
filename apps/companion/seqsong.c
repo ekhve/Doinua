@@ -35,6 +35,12 @@ static int mo_event(const kit_event_t *e);
 static void mo_cards(void);
 static void mo_overlay(int X0, int top, int XW, int H, int ws, int span);
 static void mo_clear_seq(int seq);
+static int mo_copy_seq(int from, int to);
+static int mo_repeat(int seq, int t, int o, int l, int tag);
+static int mo_track_from(int seq, int t, int o);
+static int undo_push_repeat(int seq, int bars);
+static void toast(const char *m);
+static void rl_edit_taken(void);
 static void mo_touched(int t, int p);
 static int mo_of_send(int which);
 
@@ -218,10 +224,66 @@ static int sq_play_song(void)
  * loop came round), and queue the next block during the last bar of the block's last repeat */
 static kit_song_t *sq_last_p;
 static int sq_last_tick = -1, sq_pending;       /* sq_pending: the next block is queued */
+/* #219 (D-282): LENGTH turned up to a multiple of what it was: when it settles, the new bars repeat the bars before, in
+ * the tracks with nothing past the old end (notes kept past it come back instead); SAVE held undoes it */
+static int8_t sq_len_seq = -1;
+static uint8_t sq_len_from;
+static uint32_t sq_len_at;
+static void sq_len_turned(void)                 /* before LENGTH changes */
+{
+    if (sq_len_seq != cur_seq) { sq_len_seq = (int8_t)cur_seq; sq_len_from = song.bars; }
+    sq_len_at = kit_ms();
+}
+static void sq_len_settle(uint32_t now)
+{
+    kit_song_t *q;
+    int o, l, t, i, k, tag = 0, full = 0, n0[KIT_NTRACKS];
+    if (sq_len_seq < 0 || now - sq_len_at < 600) return;
+    q = &seqs[sq_len_seq];
+    o = sq_len_from * KIT_TICKS_PER_BAR; l = q->bars * KIT_TICKS_PER_BAR;
+    for (t = 0; t < KIT_NTRACKS; t++) n0[t] = q->count[t];
+    if (l > o && l % o == 0) {
+        for (t = 0; t < KIT_NTRACKS; t++) {
+            int past = mo_track_from(sq_len_seq, t, o / 6);
+            for (i = 0; i < n0[t]; i++) if (q->notes[t][i].start >= o) past = 1;
+            if (past || (!n0[t] && !mo_track_from(sq_len_seq, t, 0))) continue;
+            if (!tag) tag = undo_push_repeat(sq_len_seq, sq_len_from);
+            kit_seq_hold(1);
+            for (k = o; k < l; k += o)
+                for (i = 0; i < n0[t]; i++) {
+                    kit_song_note_t nt = q->notes[t][i];
+                    if (kit_song_add(q, t, nt.start + k, nt.len, nt.note, nt.vel) < 0) full = 1;
+                }
+            kit_seq_hold(0);
+            if (!mo_repeat(sq_len_seq, t, o / 6, l / 6, tag)) full = 1;
+        }
+        if (tag) {                              /* the sequencer's pill on its pages, else the toast (the SONG settings) */
+            const char *m = full ? "bars repeated, not all fitted" : "bars repeated";
+            if (sq_view >= 0) sq_say(m); else toast(m);
+        }
+    }
+    sq_len_seq = -1;
+    dirty = 1;
+}
+
+/* #219: a sequence copied, its notes, length, feel and motion; the copy becomes the one selected (R-277) */
+static void sq_copy(int from, int to)
+{
+    int ok;
+    kit_seq_hold(1); seqs[to] = seqs[from]; kit_seq_hold(0);
+    ok = mo_copy_seq(from, to);
+    cat_int(cat(cat_int(sq_msgbuf, from + 1), " copied to "), to + 1);
+    if (!ok) cat(sq_msgbuf, ", motion full");
+    sq_say(sq_msgbuf);
+    if (kit_seq_playing()) { sq_queued = to; kit_seq_next(&seqs[to]); }   /* playing: from the next bar, as a tap (R-276) */
+    else sq_go(to);
+}
+
 static void sq_poll(uint32_t now)
 {
     kit_song_t *p = kit_seq_song();
     int tick = kit_seq_tick();
+    sq_len_settle(now);
     if (sq_msg_until && (int32_t)(now - sq_msg_until) >= 0) { sq_msg_until = 0; dirty = 1; }
     if (sq_del >= 0 && now - sq_del_at > 3000) { sq_del = -1; dirty = 1; }
     if (!p) { sq_songplay = 0; sq_queued = -1; sq_pending = 0; sq_last_p = 0; sq_last_tick = -1; return; }
@@ -270,7 +332,7 @@ static void sq_key_down(int key)
     for (k = 0; k < KIT_NKEYS; k++)             /* a lit sequence held */
         if (k != key && kit_key_held(k) && sq_white_index(k) >= 0 && sq_used(sq_white_index(k))) held = sq_white_index(k);
     if (!sq_used(s)) {                          /* a dark key: a held sequence copies itself there (R-277) */
-        if (held >= 0) { kit_seq_hold(1); seqs[s] = seqs[held]; kit_seq_hold(0); cat_int(cat(cat_int(sq_msgbuf, held + 1), " copied to "), s + 1); sq_say(sq_msgbuf); sq_add_key = -1; }
+        if (held >= 0) { sq_copy(held, s); sq_add_key = -1; }
         else sq_say("empty: record it on SEQUENCE");
         return;
     }
@@ -451,6 +513,15 @@ static void sq_seq_frame(uint32_t now)
 static int sq_event(const kit_event_t *e)
 {
     if (mode != MODE_PRODUCER || picker || song_page || rl_open || rl_ask) return 0;   /* the REC layer's buttons stay its own */
+    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SEQ && sq_view == SQV_SEQ && kit_btn_held(KIT_BTN_EDIT)) {   /* #219 (D-282) */
+        int to;
+        for (to = 0; to < KIT_NSEQS && sq_used(to); to++) ;
+        rl_edit_taken();
+        if (to == KIT_NSEQS) sq_say("no empty sequence");
+        else sq_copy(cur_seq, to);
+        sq_seq_down = 0;
+        return 1;
+    }
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SEQ) { sq_seq_at = kit_ms(); sq_seq_down = 1; sq_seq_long = 0; return 1; }
     if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_SEQ) {   /* tapped (a hold acted at HOLD_MS: sq_seq_frame) */
         if (sq_seq_down && !sq_seq_long)
@@ -591,7 +662,7 @@ static void sq_track_knob(int id, int d)
     if (id == KIT_ENC_KNOB1) { v = sq_sw[track]; clampi(&v, d, 0, 6); sq_sw[track] = (uint8_t)v; sq_apply(track); }
     if (id == KIT_ENC_KNOB2) { v = sq_str[track]; clampi(&v, d, 0, 10); sq_str[track] = (uint8_t)v; sq_apply(track); }
     if (id == KIT_ENC_KNOB3) { v = sq_q[track]; clampi(&v, d, 0, 7); sq_q[track] = (uint8_t)v; sq_apply(track); }
-    if (id == KIT_ENC_KNOB4) { v = song.bars; clampi(&v, d, 1, KIT_SONG_MAX_BARS); kit_song_set_bars(&song, v); }
+    if (id == KIT_ENC_KNOB4) { v = song.bars; clampi(&v, d, 1, KIT_SONG_MAX_BARS); sq_len_turned(); kit_song_set_bars(&song, v); }
     dirty = 1;
 }
 static void sq_rows(void)                       /* the rows shown: SQ_ROWS semitones from sq_lo[track] */

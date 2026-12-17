@@ -51,6 +51,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#219](https://github.com/ekhve/Doinua/issues/219) Variations: copy a sequence and change a part
+- **Description:** On SEQUENCE, EDIT + SEQ copies the sequence to the next empty one; on SONG, hold a sequence and tap an empty one. The copy takes the notes, length, feel and motion and becomes the one selected. Turning LENGTH to double (or 4x) repeats the bars; SAVE held undoes it.
+- **Benefit:** One good loop becomes an intro, a fill, a breakdown and an ending in minutes.
+- **Acceptance:** R-786..R-792 and the screens approved by you; Factory passes; your test on an FM-1.
+- **Who:** Claude
+
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
