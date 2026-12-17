@@ -1275,6 +1275,22 @@ Feature: The sequencer: STEPS (ST-87)
     And C4 is played after the first beat
     Then C4 plays in the same position in the following loop
 
+  @ST-86 @approved:owner @auto
+  Scenario: A drums track's sequence shows the sounds it uses in keyboard order, and says how to begin when empty
+    Given the drums track and its sequence page, with no notes
+    Then the page says how to record live and how to open STEPS
+    When REC and PLAY are on and the snare, the kick and the clap are played in that order
+    Then their rows show in keyboard order, kick, snare, clap, each 8 pixels high or more
+
+  @ST-86 @approved:owner @auto
+  Scenario: More drum sounds than fit scroll only to a key played by hand
+    Given the drums track's sequence page and eighteen sounds recorded, the last played by hand
+    Then the rows show the last sound, and how many rows are out of sight above
+    When the sequence plays
+    Then the rows stay where they are
+    When the kick is played by hand
+    Then the rows show the kick at the top, and how many rows are out of sight below
+
   @D-269 @ST-86 @approved:owner @auto
   Scenario: SEQUENCE shows the four tracks, SCL mutes the track and PLAY starts at the cursor
     Given a one-bar melody with C5 300 ms in, on SEQUENCE, stopped
