@@ -1,0 +1,13 @@
+{
+  "scenario": "EDIT + SEQ on SEQUENCE copies the sequence to the next empty one and selects it",
+  "name": "companion, #219: C4 recorded in sequence 1; SEQ held: SEQUENCE; EDIT + SEQ: 1 copied to 2, the copy selected; SEQ: SONG, sequence 2 lit; F3 held and A3 tapped: 1 copied to 3, sequence 3 selected",
+  "app": "companion",
+  "ms": 5200,
+  "keys": "900:REC,950:REC^,1000:PLAY,1050:PLAY^,1200:C4@100,1500:C4^,1600:REC,1650:REC^,1800:PLAY,1850:PLAY^,1950:SEQ,2550:SEQ^,2800:EDIT,2900:SEQ,3000:SEQ^,3100:EDIT^,3500:SEQ,3550:SEQ^,4100:F3@100,4200:A3@100,4300:A3^,4400:F3^",
+  "checks": [
+    { "type": "screen", "at": 3250 },
+    { "type": "lights", "from": 3700, "to": 3950, "keys": { "F3": "half", "G3": "on", "A3": "off" } },
+    { "type": "lights", "from": 4600, "to": 5000, "keys": { "F3": "half", "G3": "half", "A3": "on" } },
+    { "type": "screen", "at": 4700 }
+  ]
+}

@@ -1124,6 +1124,7 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), CLICK, MIDI, 
     settings_save();
 }
 
+static void sq_len_turned(void);                /* seqsong.c (#219) */
 static void song_knob(int id, int d)            /* the song page: K1 key, K2 tempo, K3 length, K4 4/4 */
 {
     if (song_sub != SUB_SONG) { sub_knob(id, d); return; }
@@ -1137,6 +1138,7 @@ static void song_knob(int id, int d)            /* the song page: K1 key, K2 tem
     if (id == KIT_ENC_KNOB2) kit_song_set_tempo(&song, kit_tempo_clamp(song.bpm + d));   /* 1 BPM a click (the owner, D-181) */
     if (id == KIT_ENC_KNOB3) {
         int b = song.bars + d;
+        sq_len_turned();                        /* doubled: the bars repeat when it settles (#219) */
         kit_song_set_bars(&song, b < 1 ? 1 : b > KIT_SONG_MAX_BARS ? KIT_SONG_MAX_BARS : b);
     }
 }

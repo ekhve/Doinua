@@ -268,6 +268,44 @@ static void mo_clear_seq(int seq)               /* a sequence deleted on SONG: i
     for (i = 0; i < mo_n; i++) if (MO_SEQ(mo_mv[i]) != seq) mo_mv[j++] = mo_mv[i];
     mo_n = j;
 }
+/* #219 (Variations): a copied sequence takes its motion; returns 0 when not all of it fitted */
+static int mo_copy_seq(int from, int to)
+{
+    int i, n, ok = 1;
+    mo_clear_seq(to);
+    mo_purge();                                 /* (the replaced moves go first: room, and the indexes stay put) */
+    n = mo_n;
+    for (i = 0; i < n; i++) {
+        uint32_t m = mo_mv[i];
+        if ((m & MO_GONE) || MO_SEQ(m) != from) continue;
+        if (mo_n == MO_MAX || mo_left() <= 0) { ok = 0; break; }
+        mo_mv[mo_n++] = ((m & MO_BODY) & ~(15u << 15)) | (uint32_t)to << 15;
+    }
+    mo_psong = 0;
+    return ok;
+}
+/* #219 (D-282): LENGTH doubled: track t's moves of the first o 16ths repeated up to l 16ths, tagged for SAVE held.
+ * Returns 0 when not all of them fitted. */
+static int mo_repeat(int seq, int t, int o, int l, int tag)
+{
+    int i, k, n = mo_n, ok = 1;
+    for (i = 0; i < n; i++) {
+        uint32_t m = mo_mv[i];
+        if ((m & MO_GONE) || MO_SEQ(m) != seq || MO_TRK(m) != t || MO_AT(m) >= o) continue;
+        for (k = o; k < l; k += o) {
+            if (mo_n == MO_MAX || mo_left() <= 0) { ok = 0; break; }
+            mo_mv[mo_n++] = (((m & MO_BODY) & ~(127u << 19)) | (uint32_t)(MO_AT(m) + k) << 19) | MO_NEW | (uint32_t)tag << MO_TAGSH;
+        }
+    }
+    mo_psong = 0;
+    return ok;
+}
+static int mo_track_from(int seq, int t, int o)  /* a move of track t at or past 16th o */
+{
+    int i;
+    for (i = 0; i < mo_n; i++) if (!(mo_mv[i] & MO_GONE) && MO_SEQ(mo_mv[i]) == seq && MO_TRK(mo_mv[i]) == t && MO_AT(mo_mv[i]) >= o) return 1;
+    return 0;
+}
 static void mo_clear_all(void)                  /* NEW SONG */
 {
     int t;
