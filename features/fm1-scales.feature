@@ -1275,6 +1275,36 @@ Feature: The sequencer: STEPS (ST-87)
     And C4 is played after the first beat
     Then C4 plays in the same position in the following loop
 
+  @ST-87 @approved:owner @auto
+  Scenario: STEPS opens at the bar playing and keeps the place across tracks
+    Given a two-bar sequence with drums and bass, playing in bar 2
+    When SEQ is tapped twice on the drums track
+    Then STEPS shows bar 2 with the cursor at 2.1, its rows in keyboard order
+    When bar 1 plays
+    Then STEPS shows bar 1
+    When K2 STEP turns two steps
+    Then the cursor stays at 1.1.3 while bar 2 plays
+    When ALGORITHM turns to the bass track
+    Then STEPS shows the bass at 1.1.3 with the bass's own grid and octave
+    When K1 GRID turns to 1/8T
+    Then the cursor reads 1.1.2, the triplet step it falls in, and the notes keep their timing
+    When K2 STEP turns one step
+    Then the cursor reads 1.1.3 and no note is written
+
+  @ST-87 @approved:owner @auto
+  Scenario: Fixing one note in STEPS changes only that note
+    Given a melody with the chord C4 E4 G4 on beat 1, stopped, in STEPS at 1.1
+    When E4 is played with REC off
+    Then E4 is outlined and K3 and K4 show E4's length and velocity
+    When K4 VELOCITY turns down four steps
+    Then only E4 is quieter
+    When EDIT and E4 are pressed
+    Then E4 is removed and C4 and G4 stay
+    When REC is on and D4 and F4 are held together, then let go
+    Then D4 and F4 are written at 1.1 and the cursor moves to 1.2
+    When K2 STEP turns back one step and EDIT is tapped
+    Then the step 1.1 is empty
+
   @ST-86 @approved:owner @auto
   Scenario: A drums track's sequence shows the sounds it uses in keyboard order, and says how to begin when empty
     Given the drums track and its sequence page, with no notes

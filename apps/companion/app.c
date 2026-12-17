@@ -1419,6 +1419,7 @@ void app_event(const kit_event_t *e)
             if (is_bass() || is_melody()) bass_release_all();
             if (is_melody()) mel_release_all();
             wrap(&track, e->delta, KIT_NTRACKS);
+            if (sq_view == SQV_STEPS && mode == MODE_PRODUCER) octave = pads[track].octave;   /* STEPS: each track its own octave (R-763) */
             if (armed) { kit_seq_record(track); rec_snap_begin(); }
         } else if (e->id == KIT_ENC_PRESETS) {
             wrap(&snd[track], e->delta, sound_count());

@@ -751,6 +751,17 @@ static void dr_more(int y, int up, int count)  /* rows out of sight: a small tri
     cat_int(m, count);
     kit_text(X_MORE - 6, y - 2, m, KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
 }
+static void dr_step_label(int t, int k, int y, int h, int focus)   /* STEPS (#217): a drum row, its name in its group's colour, as dr_bar */
+{
+    char nm[8];
+    const char *s = dr_title(t, k);
+    int i, g = kit_drum_group(dr_src_kit(t, k), dr_pads[t][k].src);
+    kit_rect(2, y, 42, h - 1, focus ? KIT_RGB(29, 42, 68) : KIT_RGB(18, 23, 34));
+    kit_rect(2, y, 2, h - 1, DR_GROUP_COL[g]);
+    for (i = 0; i < 6 && s[i]; i++) nm[i] = s[i];
+    nm[i] = 0;
+    kit_text(7, y + h / 2 - 4, nm, KIT_FONT_TINY, KIT_ALIGN_LEFT, DR_GROUP_COL[g]);
+}
 static void dr_bar(void)
 {
     const int X0 = 44, W = 190, Y0 = 70, AH = 146;

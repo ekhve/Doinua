@@ -129,3 +129,11 @@ Retired by the owner's DRUMS PLAY design (#216, 2026-12-14; taken over and finis
 | R-369 | While a drums track's PLAY page shows, when K3 turns, the companion app shall change the track's GRID. | D-121, ST-96 | A | Retired (#216) | PLAY sets the key's level and tuning, and the track's grid and feel |
 | R-370 | While a drums track's PLAY page shows, when K4 turns, the companion app shall change the track's FEEL. | D-121, ST-96 | A | Retired (#216) | PLAY sets the key's level and tuning, and the track's grid and feel |
 | R-373 | While a drums track's PLAY page shows, the companion app shall draw one row for each key recorded, in the order the keys were first recorded, sharing the bar's height. | D-121, ST-96 | A | Retired (#216) | GRID places notes as they are recorded, and FEEL moves them afterwards |
+
+## STEPS's one bar of four numbered beats (D-083), retired by #217
+
+Retired on 2026-12-17 by the owner (#217): STEPS shows a bar of sixteen steps of the grid around the cursor, its place read as bar.beat.part (R-764).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-289 | While STEPS shows, the companion app shall show one bar with its four beats numbered and the cursor's beat divided by K1 GRID. | D-083, ST-87 | A | Retired (#217) | STEPS writes only with REC on and removes with EDIT |
