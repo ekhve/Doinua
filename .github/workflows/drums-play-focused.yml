@@ -1,0 +1,65 @@
+name: DRUMS PLAY focused
+on:
+  push:
+    branches: [codex-216-drums-play]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: System packages for the emulator
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxkbcommon-dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cache the JieLi toolchain and SDK files
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/fw-AC79_AIoT_SDK
+          key: jieli-${{ hashFiles('tools/setup.sh') }}
+      - name: Cache the emulator build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            third_party/fm1-emu/target
+          key: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-${{ github.sha }}
+          restore-keys: emu-${{ hashFiles('.gitmodules', 'factory/patches/*.patch') }}-
+      - name: Setup
+        run: tools/setup.sh
+      - name: Capture changed screens and check host against fm1-emu
+        run: |
+          python3 factory/run.py \
+            factory/scenarios/companion_drums_edit_pages.json \
+            factory/scenarios/companion_drums_erase_redo.json \
+            factory/scenarios/companion_drums_feel.json \
+            factory/scenarios/companion_drums_keys.json \
+            factory/scenarios/companion_drums_kit_ask.json \
+            factory/scenarios/companion_drums_kits.json \
+            factory/scenarios/companion_drums_mykit.json \
+            factory/scenarios/companion_drums_mykit_keep.json \
+            factory/scenarios/companion_drums_play_shape.json \
+            factory/scenarios/companion_drums_slice_name.json \
+            factory/scenarios/companion_drums_slice_presets.json \
+            factory/scenarios/companion_sampler_mykit_clear.json \
+            factory/scenarios/companion_sampler_put.json \
+            factory/scenarios/companion_seq_track_dots.json \
+            factory/scenarios/companion_seq_track_drums.json \
+            factory/scenarios/companion_drums_grid_rec.json \
+            factory/scenarios/companion_sampler_chop.json
+      - name: Screen review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drums-play-screen-review
+          path: |
+            work/factory/**/*.png
+            work/factory/summary.json
+            docs/labs/drums-play-mock.html
+          if-no-files-found: ignore
