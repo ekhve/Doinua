@@ -81,3 +81,7 @@ echo "== vibe frame rate (the Vibe scene, cycle-modelled, R-609)"
 for a in $IMPACT_VIBE; do
     if [ -f "$ROOT/apps/$a/vibe.c" ]; then python3 "$ROOT/factory/vibe_fps.py" "$a"; fi
 done
+echo "== the sequencer's pages with the song (cycle-modelled, #223: R-609's 6 a second, cpu.py's USB budget)"
+for a in $IMPACT_VIBE; do
+    if [ "$a" = companion ]; then python3 "$ROOT/factory/page_timing.py" --gate; fi
+done

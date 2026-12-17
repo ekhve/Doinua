@@ -2585,6 +2585,13 @@ Feature: Clean Punch (ST-94)
     Then it redraws at least 10 times a second with one sound playing
     And at least 6 times a second while the four-track song plays
 
+  @gate:page_timing @auto
+  Scenario: The sequencer pages keep their frame rate and the audio while a full song plays
+    Given the usual test's four-track song, recorded and kept
+    When it plays on TRACK, STEPS, MOTION (recording), SEQUENCE and SONG on the emulated FM-1
+    Then each page redraws at least 6 times a second
+    And the audio interrupt stays within the USB budget
+
   @ST-107 @UC-24 @D-191 @approved:owner @auto
   Scenario: The Vibe scene follows the feeling of the music
     (Kursaal Lab v13: the Lullaby, Dance and Dreamy songs)
