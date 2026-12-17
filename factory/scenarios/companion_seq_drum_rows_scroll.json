@@ -1,0 +1,21 @@
+{
+  "scenario": "More drum sounds than fit scroll only to a key played by hand",
+  "name": "companion, DRUMS (#218): eighteen sounds recorded, the last played by hand at the bottom with the two above counted; as the beat plays the rows stay; the kick played by hand: back at the top, the two below counted",
+  "app": "companion",
+  "ms": 6600,
+  "keys": "900:e1:+3,1000:SEQ,1050:SEQ^,1200:REC,1250:REC^,1300:PLAY,1350:PLAY^,1500:F3@100,1550:F3^,1600:F#3@100,1650:F#3^,1700:G3@100,1750:G3^,1800:G#3@100,1850:G#3^,1900:A3@100,1950:A3^,2000:A#3@100,2050:A#3^,2100:B3@100,2150:B3^,2200:C4@100,2250:C4^,2300:C#4@100,2350:C#4^,2400:D4@100,2450:D4^,2500:D#4@100,2550:D#4^,2600:E4@100,2650:E4^,2700:F4@100,2750:F4^,2800:F#4@100,2850:F#4^,2900:G4@100,2950:G4^,3000:G#4@100,3050:G#4^,3100:A4@100,3150:A4^,3200:A#4@100,3250:A#4^,3500:REC,3550:REC^,6000:F3@100,6080:F3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 3400
+    },
+    {
+      "type": "screen",
+      "at": 5800
+    },
+    {
+      "type": "screen",
+      "at": 6400
+    }
+  ]
+}

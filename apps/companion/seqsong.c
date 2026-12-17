@@ -408,6 +408,7 @@ static void sq_draw(void)                       /* the lab's SONG: blocks a bar 
 static void sq_seq_knob(int id, int d);
 static void sq_track_knob(int id, int d);
 static void sq_focus_key(int key);
+static uint16_t dr_hand;                        /* drum keys played by hand, counted: the drum rows scroll only for those (#218) */
 static const char *dr_name(int t, int p);
 static void st_key_down(int key, int vel);
 static void st_knob(int id, int d);
