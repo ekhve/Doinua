@@ -1,9 +1,9 @@
 {
   "scenario": "A take is undone with SAVE held, and quantize keeps what was played",
-  "name": "companion, MELODY, SEQ held: SEQUENCE: LENGTH 1 bar; REC, PLAY, C5 played 300 ms in; REC off: the next loop plays it; QUANTIZE 1/16 and back to off; SAVE held: the take is gone, the loop after is silent",
+  "name": "companion, MELODY, SEQ: TRACK, LENGTH 1 bar (K4 is SEQUENCE's CURSOR, D-269); SEQ held: SEQUENCE; REC, PLAY, C5 played 300 ms in; REC off: the next loop plays it; QUANTIZE 1/16 and back to off; SAVE held: the take is gone, the loop after is silent",
   "app": "companion",
   "ms": 8050,
-  "keys": "900:e1:+2,950:SEQ,1550:SEQ^,1650:e5:-1,1670:e5:-1,1690:e5:-1,1750:REC,1800:REC^,1850:PLAY,1900:PLAY^,2150:C5@100,2350:C5^,2650:REC,2700:REC^,2850:e2:+4,5250:e2:-4,5450:SAVE,6150:SAVE^",
+  "keys": "900:e1:+2,950:SEQ,1000:SEQ^,1050:e5:-1,1070:e5:-1,1090:e5:-1,1100:SEQ,1700:SEQ^,1750:REC,1800:REC^,1850:PLAY,1900:PLAY^,2150:C5@100,2350:C5^,2650:REC,2700:REC^,2850:e2:+4,5250:e2:-4,5450:SAVE,6150:SAVE^",
   "checks": [
     {
       "type": "sound",
