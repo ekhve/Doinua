@@ -161,6 +161,8 @@ void kit__fx_track(int track, int32_t *x, int32_t *mix);
 void kit__fx_buses(int32_t *mix);
 int32_t *kit__fx_rev_in(void);
 int32_t *kit__fx_dly_in(void);
+/* The upcoming fader ramp, gain in Q19 and step per sample. */
+void kit__fx_pad_send_ramp(int track, int *gain, int *step);
 void kit__sample_side(int track, const int32_t *diff);
 int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
 /* fxbus.c (D-287): the reverb's tank after SLOOP's, in the SRAM below the RAM region (app.ld .lowram) */

@@ -41,6 +41,15 @@ static int mo_track_from(int seq, int t, int o);
 static int undo_push_repeat(int seq, int bars);
 static void toast(const char *m);
 static void rl_edit_taken(void);
+static void undo_push(int t);
+static int undo_top_tag(void);
+static void mo_block(int seq, int t, int a, int b, int w, int copy, int tag);
+static void st_drop(void);
+static int st_selon, st_anchor = -1;
+static uint32_t st_sel_at;
+static void st_block(int w, int copy);
+static int st_sa, st_sb;
+static void st_move(int d);
 static void mo_touched(int t, int p);
 static int mo_of_send(int which);
 
@@ -284,6 +293,7 @@ static void sq_poll(uint32_t now)
     kit_song_t *p = kit_seq_song();
     int tick = kit_seq_tick();
     sq_len_settle(now);
+    if (st_selon && st_anchor < 0 && !kit_btn_held(KIT_BTN_EDIT) && now - st_sel_at > 5000) st_drop();   /* #253: 5 s of nothing */
     if (sq_msg_until && (int32_t)(now - sq_msg_until) >= 0) { sq_msg_until = 0; dirty = 1; }
     if (sq_del >= 0 && now - sq_del_at > 3000) { sq_del = -1; dirty = 1; }
     if (!p) { sq_songplay = 0; sq_queued = -1; sq_pending = 0; sq_last_p = 0; sq_last_tick = -1; return; }
@@ -496,6 +506,7 @@ static int sq_seq_down, sq_seq_long;
 static void sq_goto(int v)
 {
     if (v == SQV_STEPS && sq_view != SQV_STEPS) st_open();
+    if (v != SQV_STEPS) st_drop();
     sq_view = v;
     chord_release();
     kit_track_notes_off(track);
@@ -513,6 +524,12 @@ static void sq_seq_frame(uint32_t now)
 static int sq_event(const kit_event_t *e)
 {
     if (mode != MODE_PRODUCER || picker || song_page || rl_open || rl_ask) return 0;   /* the REC layer's buttons stay its own */
+    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SEQ && sq_view == SQV_STEPS && st_selon && kit_btn_held(KIT_BTN_EDIT)) {   /* #253 */
+        sq_edit_used = 1;
+        st_block(st_sb - st_sa, 1);
+        sq_seq_down = 0;
+        return 1;
+    }
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SEQ && sq_view == SQV_SEQ && kit_btn_held(KIT_BTN_EDIT)) {   /* #219 (D-282) */
         int to;
         for (to = 0; to < KIT_NSEQS && sq_used(to); to++) ;
@@ -794,12 +811,75 @@ static void st_remove(int t, int i)
     kit_seq_hold(0);
 }
 
-static void st_open(void) { st_follow = kit_seq_playing(); st_held = 0; }   /* R-758, R-761 */
+/* #253 (the owner, 2026-12-17: option A): EDIT held and K2 turned selects steps from the cursor; EDIT let go, the selection
+ * stays. Then K2 moves it, EDIT tapped erases it, EDIT + SEQ copies it right after itself; SAVE held undoes it; a key, SEQ,
+ * another page or 5 s of nothing drops it. In ticks: [st_sa, st_sb). */
+static int st_snapped;
+static void st_drop(void) { if (st_selon) dirty = 1; st_selon = 0; st_anchor = -1; st_snapped = 0; }
+static int st_stepno(int tk) { return tk % KIT_TICKS_PER_BAR / ST_GT[st_gi] + 1; }
+static void st_say_range(const char *pre, int a, int b, const char *post)
+{
+    char *d = cat(sq_msgbuf, pre);
+    if (b - a > ST_GT[st_gi]) d = cat_int(cat(cat_int(cat(d, "steps "), st_stepno(a)), "-"), st_stepno(b - ST_GT[st_gi]));
+    else d = cat_int(cat(d, "step "), st_stepno(a));
+    cat(d, post);
+    sq_say(sq_msgbuf);
+}
+static void st_cut(int t, int a, int b)         /* the notes starting in [a, b) go */
+{
+    int i, j = 0;
+    for (i = 0; i < song.count[t]; i++) { int s0 = song.notes[t][i].start; if (s0 < a || s0 >= b) song.notes[t][j++] = song.notes[t][i]; }
+    song.count[t] = (uint8_t)j;
+}
+static void st_extend(int d)                    /* EDIT held + K2: from where it began to the cursor */
+{
+    st_snap();
+    if (st_anchor < 0) { st_anchor = st_pos; st_snapped = 0; }
+    st_move(d);
+    st_sa = st_anchor < st_pos ? st_anchor : st_pos;
+    st_sb = (st_anchor > st_pos ? st_anchor : st_pos) + ST_GT[st_gi];
+    st_selon = 1; st_sel_at = kit_ms();
+}
+static void st_block(int w, int copy)           /* the selection moved by w ticks, or copied there; the selection follows */
+{
+    static kit_song_note_t tmp[KIT_SONG_MAX_NOTES] KIT_BIG;   /* (in the RAM pool, not the stack) */
+    int i, n = 0, len = song.bars * KIT_TICKS_PER_BAR, a = st_sa + w, b = st_sb + w, full = 0;
+    if (b > len) b = len;
+    if (a < 0 || a >= len) { sq_say(a < 0 ? "the start" : "the end of the sequence"); return; }
+    if (!st_snapped || copy) { undo_push(track); st_snapped = !copy; }   /* a move: one undo step however far it goes; a copy its own */
+    for (i = 0; i < song.count[track]; i++) {
+        kit_song_note_t nt = song.notes[track][i];
+        if (nt.start >= st_sa && nt.start < st_sb && nt.start + w < b) { nt.start = (uint16_t)(nt.start + w); tmp[n++] = nt; }
+    }
+    kit_seq_hold(1);
+    if (!copy) st_cut(track, st_sa, st_sb);
+    st_cut(track, a, b);
+    for (i = 0; i < n; i++) if (kit_song_add(&song, track, tmp[i].start, tmp[i].len, tmp[i].note, tmp[i].vel) < 0) full = 1;
+    kit_seq_hold(0);
+    if (w % 6 == 0 && st_sa % 6 == 0) mo_block(cur_seq, track, st_sa / 6, (st_sb + 5) / 6, w / 6, copy, undo_top_tag());   /* its MOTION too */
+    st_sa = a; st_sb = b; st_pos = a; st_sel_at = kit_ms(); st_follow = 0;
+    if (copy) st_say_range(full ? "full: copied to " : "copied to ", a, b, "");
+    update_key();
+    dirty = 1;
+}
+static void st_erase(void)                      /* EDIT tapped with a selection */
+{
+    int n = (st_sb - st_sa) / ST_GT[st_gi];
+    undo_push(track);
+    kit_seq_hold(1); st_cut(track, st_sa, st_sb); kit_seq_hold(0);
+    cat(cat_int(sq_msgbuf, n), n > 1 ? " steps cleared" : " step cleared");
+    sq_say(sq_msgbuf);
+    st_drop();
+    update_key();
+}
+
+static void st_open(void) { st_follow = kit_seq_playing(); st_held = 0; st_drop(); }   /* R-758, R-761 */
 
 static void st_key_down(int key, int vel)
 {
     int n = st_note(key), i;
     st_snap();
+    if (!kit_btn_held(KIT_BTN_EDIT)) st_drop();   /* a key drops the selection (#253) */
     if (is_drums()) dr_last[track] = key; else sq_focus[track] = (int16_t)n;   /* the key played last: the selected note (R-768) */
     if (kit_btn_held(KIT_BTN_EDIT)) {           /* EDIT + key: that key's note at the cursor goes (R-292) */
         int any = 0;
@@ -863,11 +943,17 @@ static void st_release_keys(void)
     st_held = 0;
 }
 
-static void st_edit_down(void) { sq_edit_used = 0; st_edit_at = kit_ms(); }
+static void st_edit_down(void) { sq_edit_used = 0; st_edit_at = kit_ms(); st_anchor = -1; }
 static void st_edit_up(void)                    /* EDIT tapped: the step is cleared, the rest of a chord too (R-773) */
 {
     int i, any = 0;
+    if (st_anchor >= 0) { st_anchor = -1; st_snapped = 0; st_say_range("", st_sa, st_sb, " selected"); dirty = 1; return; }   /* #253 */
+    if (!sq_edit_used && kit_ms() - st_edit_at >= HOLD_MS && !st_selon) {   /* held, not turned: the cursor's step */
+        st_snap(); st_sa = st_pos; st_sb = st_pos + ST_GT[st_gi]; st_selon = 1; st_snapped = 0; st_sel_at = kit_ms();
+        st_say_range("", st_sa, st_sb, " selected"); dirty = 1; return;
+    }
     if (sq_edit_used || kit_ms() - st_edit_at >= HOLD_MS) return;
+    if (st_selon) { st_erase(); return; }
     st_snap();
     for (i = song.count[track] - 1; i >= 0; i--) if (st_at_cursor(track, i)) { st_remove(track, i); any = 1; }
     st_follow = 0;
@@ -880,8 +966,12 @@ static void st_knob(int id, int d)
     int i, v;
     if (id >= KIT_ENC_KNOB1 && id <= KIT_ENC_KNOB4) sq_turned(id);
     st_follow = 0;                              /* an edit: the cursor and the bar shown stay (R-760) */
-    if (id == KIT_ENC_KNOB1) { v = st_gi; clampi(&v, d, 0, 5); st_gi = (int8_t)v; st_snap(); }   /* the notes keep their timing (R-767) */
-    if (id == KIT_ENC_KNOB2 || id == KIT_ENC_SELECT) st_move(d);
+    if (id == KIT_ENC_KNOB1) { v = st_gi; clampi(&v, d, 0, 5); st_gi = (int8_t)v; st_snap(); st_drop(); }   /* the notes keep their timing (R-767) */
+    if (id == KIT_ENC_KNOB2 || id == KIT_ENC_SELECT) {
+        if (kit_btn_held(KIT_BTN_EDIT)) { sq_edit_used = 1; st_extend(d); }   /* #253: EDIT held: select */
+        else if (st_selon) st_block(d * ST_GT[st_gi], 0);   /* a selection: it moves */
+        else st_move(d);
+    }
     st_snap();
     i = st_sel();
     if (i >= 0 && id == KIT_ENC_KNOB3) {        /* the selected note alone (R-769), in steps of the grid */
@@ -973,6 +1063,10 @@ static void st_draw(void)                       /* the lab v8's STEPS */
     }
     sq_dimmed = mo_shown();
     for (i = 0; i <= 16; i += 4) kit_rect(X0 + i * XW / 16 - (i == 16), top, 1, H, (ws + i * g) % KIT_TICKS_PER_BAR ? KIT_RGB(35, 43, 60) : KIT_RGB(52, 64, 90));
+    if (st_selon) {                             /* #253: the selection, a blue band over its steps (the lab) */
+        int a = st_sa > ws ? st_sa : ws, b = st_sb < ws + span ? st_sb : ws + span;
+        if (b > a) { int x0 = X0 + (a - ws) * XW / span, x1 = X0 + (b - ws) * XW / span; kit_rect(x0, top, x1 - x0, H, KIT_RGB(31, 52, 92)); }
+    }
     for (i = 0; i < song.count[track]; i++) {   /* the notes where they were written, their velocity their strength */
         const kit_song_note_t *n = &song.notes[track][i];
         int x, w, y, rr = drums ? n->note - lo : lo + NR - 1 - n->note;
@@ -988,6 +1082,10 @@ static void st_draw(void)                       /* the lab v8's STEPS */
     }
     cx = X0 + (st_pos - ws) * XW / span;        /* the cursor's step, outlined */
     kit_rect_outline(cx, top, cw + 1, H, 1, FG);
+    if (st_selon) {
+        int a = st_sa > ws ? st_sa : ws, b = st_sb < ws + span ? st_sb : ws + span;
+        if (b > a) { int x0 = X0 + (a - ws) * XW / span, x1 = X0 + (b - ws) * XW / span; kit_rect_outline(x0, top, x1 - x0 + 1, H, 2, SQ_ACC); }
+    }
     sq_dimmed = 0;
     if (mo_shown()) mo_overlay(X0, top, XW, H, ws, span);   /* MOTION (#222) */
     else if (kit_seq_playing()) { int ph = kit_seq_tick() / 6 * 6; if (ph >= ws && ph < ws + span) kit_rect(X0 + (ph - ws) * XW / span, top, 2, H, KIT_RGB(60, 207, 122)); }
