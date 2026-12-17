@@ -135,7 +135,7 @@ static void undo_pop(void)
         kit_seq_hold(0);
         nredo = 0;
         if (armed) rec_snap_begin();
-        undo_msg = "The last change is undone";
+        undo_msg = "Bars back";                 /* (the lab: "bars back") */
         undo_until = kit_ms() + 1500;
         return;
     }
@@ -391,7 +391,7 @@ static void draw_rec_layer(void)                /* full-screen layer: its own he
         char cl[24];
         const char *m;
         cat(cat(cl, track_name(track)), " cleared");
-        m = undo_msg[0] == 'N' ? "nothing to undo" : undo_msg[0] == 'R' ? "redone" : undo_msg[4] == 'l' ? "take undone" : cl;
+        m = undo_msg[0] == 'N' ? "nothing to undo" : undo_msg[0] == 'R' ? "redone" : undo_msg[0] == 'B' ? "bars back" : undo_msg[4] == 'l' ? "take undone" : cl;
         int w = kit_text_width(m, KIT_FONT_XSMALL) + 16;
         kit_round_rect(120 - w / 2, 214, w, 20, 6, SQ_ACCD);
         ctext(120, 224, m, KIT_FONT_XSMALL, FG);
