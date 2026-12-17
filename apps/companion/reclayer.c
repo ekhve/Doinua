@@ -50,6 +50,12 @@ static const char *undo_msg;
 #define RL_NUNDO 4
 static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } undo[RL_NUNDO] KIT_BIG;   /* in the RAM pool */
 static int nundo, rec_snap = -1;                /* the track whose recording snapshot is on top, or -1 */
+static uint8_t undo_tag[RL_NUNDO];              /* each step's tag for its MOTION moves (motion.c) */
+static int mo_new_tag(void);
+static void mo_undo(int tag);
+static void mo_keep(int tag);
+static int mo_tagged(int tag);
+static void mo_clear_track(int seq, int t, int tag);
 static struct { int8_t track; uint8_t count; kit_song_note_t notes[KIT_SONG_MAX_NOTES]; } redo[RL_NUNDO] KIT_BIG;   /* what undo took (R-377) */
 static int nredo;
 static uint32_t sv_tap;                         /* the last SAVE tap, for two taps: redo */
@@ -71,7 +77,9 @@ static void undo_push_keep(int t)
 {
     if (nundo == RL_NUNDO) {                    /* full: the oldest goes */
         int j;
+        mo_keep(undo_tag[0]);                   /* its motion stays, what it replaced goes */
         for (j = 0; j < RL_NUNDO - 1; j++) {
+            undo_tag[j] = undo_tag[j + 1];
             undo[j].track = undo[j + 1].track;
             undo[j].count = undo[j + 1].count;
             rl_copy(undo[j].notes, undo[j + 1].notes, undo[j + 1].count);
@@ -79,6 +87,7 @@ static void undo_push_keep(int t)
         nundo--;
     }
     undo[nundo].track = (int8_t)t;
+    undo_tag[nundo] = (uint8_t)mo_new_tag();
     undo[nundo].count = song.count[t];
     rl_copy(undo[nundo].notes, song.notes[t], song.count[t]);
     nundo++;
@@ -90,7 +99,7 @@ static int undo_same(int t)                     /* the top snapshot is track t a
 }
 static void rec_snap_end(void)                  /* a recording pass ends: nothing recorded, no undo step */
 {
-    if (rec_snap >= 0 && undo_same(rec_snap)) nundo--;
+    if (rec_snap >= 0 && undo_same(rec_snap) && !mo_tagged(undo_tag[nundo - 1])) nundo--;   /* (motion recorded: a change) */
     rec_snap = -1;
 }
 static void rec_snap_begin(void) { rec_snap_end(); undo_push_keep(track); rec_snap = track; }
@@ -102,6 +111,7 @@ static void undo_pop(void)
     if (!nundo) { undo_msg = "Nothing to undo"; undo_until = kit_ms() + 1500; if (armed) rec_snap_begin(); return; }
     nundo--;
     t = undo[nundo].track;
+    mo_undo(undo_tag[nundo]);                   /* the take's motion too (#222) */
     if (nredo == RL_NUNDO) {                    /* keep the last four: the oldest goes */
         int j;
         for (j = 0; j < RL_NUNDO - 1; j++) { redo[j].track = redo[j + 1].track; redo[j].count = redo[j + 1].count; rl_copy(redo[j].notes, redo[j + 1].notes, redo[j + 1].count); }
@@ -244,6 +254,7 @@ static void rl_clear_track(void)                /* the track's notes gone, undoa
     undo_push(track);
     kit_track_notes_off(track);
     kit_song_clear(&song, track);
+    mo_clear_track(cur_seq, track, undo_tag[nundo - 1]);   /* its motion too, back with SAVE held (#222) */
     if (armed) rec_snap_begin();
     update_key();
 }

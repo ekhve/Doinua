@@ -27,12 +27,6 @@ Feature: The sequencer (ST-85 to ST-91, drafts for the owner)
 
 
 
-  @ST-88 @planned @approved:owner
-  Scenario: A knob turned while recording becomes a MOTION lane
-    Given REC on while sequence 1 plays
-    When CUTOFF is turned on a sound page
-    Then MOTION lists CUTOFF with its values in Hz, and EDIT tapped on it clears it
-
   @ST-90 @planned @approved:owner
   Scenario: Stutter on the melody while the drums keep playing
     Given a beat with drums and melody playing

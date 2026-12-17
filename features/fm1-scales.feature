@@ -1305,22 +1305,36 @@ Feature: The sequencer: STEPS (ST-87)
     When K2 STEP turns back one step and EDIT is tapped
     Then the step 1.1 is empty
 
-  @ST-88 @auto
-  Scenario: A cutoff sweep recorded on the melody stays under its notes and plays back
-    Given a melody playing with REC on, its sequence page open
-    When SCL opens MOTION and K2 turns CUTOFF up across the first bar
-    Then the CUTOFF lane has a dot, shows the sweep under the notes, and fewer moves are left
-    And the next loop plays the sweep without the knob being touched
-    When ALGORITHM goes to the bass and back, and SCL opens MOTION again
-    Then the melody's CUTOFF lane still shows the sweep
-    When EDIT is tapped on the lane
-    Then the lane is empty and the moves left go back up
+  @ST-88 @approved:owner @auto
+  Scenario: A knob turned while recording becomes a MOTION lane
+    Given REC on while sequence 1 plays
+    When CUTOFF is turned on a sound page
+    Then MOTION lists CUTOFF with its values in Hz, and EDIT tapped on it clears it
 
   @ST-88 @auto
-  Scenario: A drums track's MOTION has no filter or vibrato lanes
-    Given the drums track's sequence page
-    When SCL opens MOTION
-    Then its lanes are DRIVE, REVERB, DELAY, PAN and LEVEL
+  Scenario: A level move recorded on MOTION plays back on the next loop
+    Given the melody's sequence one bar long with MOTION open
+    When EDIT is held and K1 turned
+    Then the list of targets shows and K1 holds LEVEL
+    When REC is on while it plays and K1 turns LEVEL off in beat 2 and back to 0 dB in beat 3
+    Then on the next loop a key played in beat 2 is silent and one played after beat 3 is heard
+
+  @ST-88 @auto
+  Scenario: A drums track's CUTOFF filters the beat on its mix
+    Given the drums track's sequence page with MOTION open
+    Then K1 holds CUTOFF, open, and K2 to K4 REVERB, DELAY and DRIVE
+    When K1 turns CUTOFF to its bottom
+    Then a shaker played again is under 2 % of its level
+
+  @ST-88 @auto
+  Scenario: SAVE held undoes the take's motion
+    Given the melody's sequence with MOTION open, REC on and playing
+    When K3 turns REVERB up over beat 2
+    Then its line shows over the notes and fewer moves are left
+    When SEQ opens STEPS
+    Then MOTION stays open over the steps
+    When SAVE is held
+    Then the take is undone, the line is gone and 500 moves are left
 
   @ST-86 @approved:owner @auto
   Scenario: A drums track's sequence shows the sounds it uses in keyboard order, and says how to begin when empty

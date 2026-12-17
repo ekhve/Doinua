@@ -503,19 +503,25 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-772 | While STEPS shows a drums track, the companion app shall show the drum rows in keyboard order. | #217, ST-87 | A | Approved (owner) | Fixing one note in STEPS changes only that note |
 | R-773 | While STEPS shows, when EDIT is tapped, the companion app shall remove the notes at the cursor. | #217, ST-87 | A | Approved (owner) | Fixing one note in STEPS changes only that note |
 
-**The sequencer: MOTION under the notes (#222, #44)** (lab v9; D-280; drafts for the owner.) Why: a filter sweep or a reverb throw can be part of the song and seen against the notes it shapes; the FM-1 is a sketchpad, so the song holds a few hundred moves, not a DAW's automation (the owner, 2026-12-17).
+**The sequencer: MOTION over the notes (#222, #44)** (lab v10, the owner's design of 2026-12-17; D-280, D-281; R-294..R-296 approved with ST-88, the rest drafts for the owner.) Why: a filter sweep or a reverb throw can be part of the song and seen against the notes it shapes; the FM-1 is a sketchpad, so each track has four knobs to move and the song a few hundred moves, not a DAW's automation, and a sound swapped keeps what still makes sense (the owner, 2026-12-17).
 
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
-| R-774 | While a track's sequence page or STEPS shows, when SCL is pressed, the companion app shall show the track's MOTION lanes under its notes at the same place and time scale. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
-| R-775 | While MOTION shows, when SCL is pressed, the companion app shall close the lanes. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
-| R-776 | While MOTION shows, the companion app shall list only the lanes the track's engine has. | #222, ST-88 | A | Draft | A drums track's MOTION has no filter or vibrato lanes |
-| R-777 | While MOTION shows, the companion app shall mark each lane that holds motion. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
-| R-778 | While MOTION shows, the companion app shall name the selected lane with its value in its own units. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
-| R-779 | While MOTION shows, the companion app shall show the number of moves the song has left. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
-| R-780 | While the transport plays, the companion app shall set each recorded lane's knob to the value recorded at each 16th. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
-| R-781 | While REC records and the song plays, when a lane's knob turns over a 16th that holds a move, the companion app shall replace that move. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
-| R-782 | If the song holds 500 moves, then the companion app shall keep a knob's turn in the sound without recording it. | #222, ST-88 | A | Draft | A cutoff sweep recorded on the melody stays under its notes and plays back |
+| R-294 | While REC records and the song plays, when a knob turns, the companion app shall record the knob's value into the sequence playing. | ST-88 | A | Approved (owner) | A knob turned while recording becomes a MOTION lane |
+| R-295 | While MOTION shows, the companion app shall list the track's recorded lanes with their values in their own units. | ST-88 | A | Approved (owner) | A knob turned while recording becomes a MOTION lane |
+| R-296 | When EDIT is tapped on a MOTION lane, the companion app shall clear that lane. | ST-88 | A | Approved (owner) | A knob turned while recording becomes a MOTION lane |
+| R-774 | While a track's sequence page or STEPS shows, when SCL is pressed, the companion app shall show MOTION over the track's notes. | #222, ST-88 | A | Draft | A level move recorded on MOTION plays back on the next loop |
+| R-775 | While MOTION shows, when SCL is pressed, the companion app shall show the track's notes without MOTION. | #222, ST-88 | A | Draft | SAVE held undoes the take's motion |
+| R-776 | While MOTION shows, when K1, K2, K3 or K4 turns, the companion app shall change the target that knob holds. | #222, ST-88 | A | Draft | A level move recorded on MOTION plays back on the next loop |
+| R-777 | While MOTION shows and EDIT is held, when a knob turns, the companion app shall list the targets the track's sound provides with that knob's target marked and the targets that hold motion dotted. | #222, ST-88, D-281 | A | Draft | A level move recorded on MOTION plays back on the next loop |
+| R-778 | While MOTION shows, the companion app shall draw the motion of the four knobs' targets as lines in the knobs' colours over the dimmed notes. | #222, ST-88 | A | Draft | SAVE held undoes the take's motion |
+| R-779 | While MOTION shows, the companion app shall show the number of moves the song has left. | #222, ST-88, D-280 | A | Draft | SAVE held undoes the take's motion |
+| R-780 | While the transport plays, the companion app shall set each target that holds motion to the value recorded at each 16th. | #222, ST-88 | A | Draft | A level move recorded on MOTION plays back on the next loop |
+| R-781 | While REC records and the song plays, when a knob turns over a 16th that holds a move, the companion app shall replace that move. | #222, ST-88 | A | Draft | A level move recorded on MOTION plays back on the next loop |
+| R-782 | If the song holds 500 moves, then the companion app shall keep a knob's turn in the sound without recording it. | #222, ST-88, D-280 | A | Draft | A level move recorded on MOTION plays back on the next loop |
+| R-783 | When SAVE is held after a take, the companion app shall remove the take's moves and bring back the moves the take replaced. | #222, ST-88 | A | Draft | SAVE held undoes the take's motion |
+| R-784 | When a track's sound changes, the companion app shall keep the motion of the targets the new sound provides. | #222, D-281 | A | Draft | A drums track's CUTOFF filters the beat on its mix |
+| R-785 | If a track's sound has no filter of its own, then the companion app shall move a filter on the track's mix for CUTOFF and RESONANCE. | #222, D-280, D-281 | A | Draft | A drums track's CUTOFF filters the beat on its mix |
 
 **The sequencer: a track's sequence, SEQ tapped and held (ST-86, ST-87)** (D-266; the owner agreed the design on 2026-12-13 and approved these on 2026-12-14.)
 

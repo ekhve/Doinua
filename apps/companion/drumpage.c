@@ -768,10 +768,12 @@ static void dr_bar(void)
     int n = 0, h, r, i, fit, s0, y = Y0 + 1, b = kit_seq_playing() ? kit_seq_tick() / KIT_TICKS_PER_BAR : 0;
     int8_t used[KIT_DRUM_PADS];
     uint32_t has = 0;
+    int dim = mo_shown();                       /* MOTION: the beat dimmed under its lines (#222) */
     for (i = 0; i < song.count[track]; i++) has |= 1u << kit_drum_pad_of(song.notes[track][i].note);
     for (i = 0; i < KIT_DRUM_PADS; i++) if (has >> i & 1u) used[n++] = (int8_t)i;   /* keyboard order (#218) */
     kit_round_rect(6, Y0 - 1, 228, AH + 2, 4, CARD);
-    for (i = 0; i <= 16; i++) kit_rect(X0 + W * i / 16, Y0, 1, AH, i % 4 ? KIT_RGB(29, 35, 46) : KIT_RGB(58, 66, 82));
+    for (i = 0; i <= 16; i++) kit_rect(X0 + W * i / 16, Y0, 1, AH, sq_mix(i % 4 ? KIT_RGB(29, 35, 46) : KIT_RGB(58, 66, 82), CARD, dim ? 40 : 100));
+    if (!n && dim) { mo_overlay(X0, Y0, W, AH, b * KIT_TICKS_PER_BAR, KIT_TICKS_PER_BAR); return; }
     if (!n) {                                   /* the track's sequence, empty: how to record live, how to open STEPS (#218) */
         ctext(120, Y0 + AH / 2 - 12, "REC + PLAY, then play: your beat appears here", KIT_FONT_TINY, MUTED);
         ctext(120, Y0 + AH / 2 + 2, "SEQ: STEPS, to put sounds in by hand", KIT_FONT_TINY, MUTED);
@@ -795,7 +797,7 @@ static void dr_bar(void)
     dr_scroll[track] = (uint8_t)s0;
     for (r = s0; r < n && r < s0 + fit; r++, y += h + 1) {
         int k = used[r], g = kit_drum_group(dr_src_kit(track, k), dr_pads[track][k].src);
-        kit_color_t col = DR_GROUP_COL[g];
+        kit_color_t col = DR_GROUP_COL[g], ncol = dim ? sq_mix(col, BG, 40) : col;
         {
             char nm[8];
             const char *t = dr_title(track, k);
@@ -814,7 +816,7 @@ static void dr_bar(void)
             x = X0 + (at - b * KIT_TICKS_PER_BAR * 16) * W / (KIT_TICKS_PER_BAR * 16);
             gx = X0 + (gt - b * KIT_TICKS_PER_BAR) * W / KIT_TICKS_PER_BAR;
             if (x < X0 - 4 || x > X0 + W + 4) continue;
-            if (h >= 9 && x != gx) kit_rect(gx < x ? gx : x, y + h / 2, (x > gx ? x - gx : gx - x) + 1, 1, MUTED);
+            if (h >= 9 && x != gx) kit_rect(gx < x ? gx : x, y + h / 2, (x > gx ? x - gx : gx - x) + 1, 1, dim ? sq_mix(MUTED, BG, 40) : MUTED);
             vh = (h - 4) * (v->vel ? v->vel : 100) / 127;
             if (vh < 2) vh = 2;
             {   /* its left edge where it plays (on the grid line), as long as it was held (the owner, 2026-11-27) */
@@ -822,13 +824,14 @@ static void dr_bar(void)
                 if (wd < 4) wd = 4;
                 if (x + wd > X0 + W) wd = X0 + W - x;
                 if (wd < 2) wd = 2;
-                kit_round_rect(x, y + (h - vh) / 2, wd, vh, vh < 4 ? vh / 2 : 2, col);
+                kit_round_rect(x, y + (h - vh) / 2, wd, vh, vh < 4 ? vh / 2 : 2, ncol);
             }
         }
     }
     if (s0) dr_more(Y0 + 3, 1, s0);
     if (n > s0 + fit) dr_more(Y0 + AH - 7, 0, n - s0 - fit);
-    if (kit_seq_playing())                      /* the playhead at its 1/16 step (D-253): the same picture whenever in the step
+    if (dim) mo_overlay(X0, Y0, W, AH, b * KIT_TICKS_PER_BAR, KIT_TICKS_PER_BAR);   /* its lines, the playhead, the moves left */
+    else if (kit_seq_playing())                      /* the playhead at its 1/16 step (D-253): the same picture whenever in the step
                                                  * the page is drawn */
         kit_rect(X0 + W * (kit_seq_tick() % KIT_TICKS_PER_BAR / (KIT_TICKS_PER_BAR / 16)) / 16, Y0, 2, AH, KIT_RGB(60, 207, 122));
 }
@@ -891,11 +894,13 @@ static void draw_drums_seq(void)
     char v[16], s[40], *q;
     kit_clear(BG);
     cat_int(cat(v, "SEQ "), cur_seq + 1);
+    if (mo_shown()) { char *e = v; while (*e) e++; cat(e, " MOTION"); }
     top(v);
     dr_bar();
     q = cat_int(cat(s, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
     cat(cat(q, "  "), dr_title(track, p));
     kit_text(6, 222, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, dr_shown_until ? ACC : MUTED);
+    if (mo_shown()) { mo_cards(); sq_toast(); return; }   /* MOTION (#222) */
     v[0] = 0; dr_level_text(v, d);
     card(0, "LEVEL", v, dr_lv(d) != 80);
     dr_tune_text(v, dr_src_kit(track, p), d);
