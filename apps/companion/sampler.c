@@ -527,10 +527,56 @@ static void sm_frame(void)
 }
 
 /* drawn as the Sound Edit pages and the lab (D-084): SAMPLE and the page on top, two segments, the panel, the dials */
+/* CHOP may have left a zoomed range in the shared peak buffer. */
+static void sm_cache_wave(int32_t from, int32_t to)
+{
+    static int32_t cached_from, cached_to;
+    if (sm_peaks_ok && cached_from == from && cached_to == to) return;
+    kit_smp_peaks(KIT_SMP_SAMPLE, from, to, sm_peaks, 220);
+    cached_from = from;
+    cached_to = to;
+    sm_peaks_ok = 1;
+}
+
+static void sm_play_map(int selected)
+{
+    int i, x, left = -1, right = -1;
+    if (!sm.len || !sm.n) {
+        kit_text(10, 170, "LFO opens TAKE", KIT_FONT_SMALL, KIT_ALIGN_LEFT, MUTED);
+        return;
+    }
+    sm_cache_wave(0, sm.len);
+    kit_rect(10, 142, 220, 70, DE_BG);
+    if (selected < sm.n) {
+        left = sm.st[selected] * 220 / sm.len;
+        right = sm_end(selected) * 220 / sm.len;
+        if (right <= left) right = left + 1;
+        kit_rect(10 + left, 142, right - left, 70, KIT_RGB(64, 49, 28));
+    }
+    for (x = 0; x < 220; ++x) {
+        int h = sm_peaks[x] * 35 / 255;
+        if (h < 1) h = 1;
+        kit_rect(10 + x, 177 - h, 1, 2 * h, x >= left && x < right ? ACC : MUTED);
+    }
+    for (i = 0; i < sm.n; ++i) {
+        int a = sm.st[i] * 220 / sm.len, b = sm_end(i) * 220 / sm.len;
+        int n = KIT_DRUM_LO + i, mid = (a + b) / 2;
+        char key[12];
+        if (a) kit_rect(10 + a, 142, 1, 70, i == selected ? ACC : FG);
+        /* Keep the selected key readable even for tightly packed hits. */
+        if (i != selected && (b - a < 24 || (left >= 0 && mid > (left + right) / 2 - 24 &&
+                                             mid < (left + right) / 2 + 24))) continue;
+        cat_int(cat(key, kit_note_name(n, KIT_NAMES_LETTERS)), kit_octave(n));
+        if (mid < 5) mid = 5;
+        if (mid > 215) mid = 215;
+        kit_text(10 + mid, 217, key, KIT_FONT_TINY, KIT_ALIGN_CENTER, i == selected ? FG : MUTED);
+    }
+}
+
 static void sm_wave(int32_t from, int32_t to, int y, int h, kit_color_t col)
 {
     int x;
-    if (!sm_peaks_ok) { kit_smp_peaks(KIT_SMP_SAMPLE, from, to, sm_peaks, 220); sm_peaks_ok = 1; }
+    sm_cache_wave(from, to);
     for (x = 0; x < 220; x++) { int v = sm_peaks[x] * (h / 2) / 255; if (v < 1) v = 1; kit_rect(10 + x, y + h / 2 - v, 1, 2 * v, col); }
 }
 static void draw_take_strip(int top, int st, kit_color_t col)   /* #102: while a take holds the screen's first rows,

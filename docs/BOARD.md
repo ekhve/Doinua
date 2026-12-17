@@ -6,6 +6,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#216](https://github.com/ekhve/Doinua/issues/216) DRUMS PLAY for performing
+- **Description:** Adjust the last key with LEVEL, TUNE, DECAY and REVERB. See the keyboard or the chopped TAKE. TRACK keeps the drum grid.
+- **Benefit:** Shape a sound without leaving the beat.
+- **Acceptance:** EDIT shares the values, playback keeps the selected key, and the owner reviews both layouts against the lab.
+- **Who:** Codex
+
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -184,6 +190,18 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#216](https://github.com/ekhve/Doinua/issues/216) DRUMS PLAY: the sound you play, four knobs, the keyboard
+- **Description:** DRUMS PLAY shows the key played by hand big in its colour, its key, sound and kit, and the kit's keyboard with a pink dot on sample keys; K1 LEVEL, K2 TUNE, K3 DECAY, K4 REVERB of that key, as EDIT; on the SAMPLE kit the whole take with its slices. GRID and FEEL stay on the REC layer.
+- **Benefit:** Play and shape a sound without the sequencer in the way.
+- **Acceptance:** R-752..R-757 and the screens approved by you; Factory passes.
+- **Who:** Codex, finished by Claude ([#228](https://github.com/ekhve/Doinua/pull/228)); your test on an FM-1 welcome
+
+### [#243](https://github.com/ekhve/Doinua/issues/243) Erasing one drum key keeps the others
+- **Description:** EDIT and a drum key held with REC on erased every key an octave away too (a kick with a percussion sound twelve keys up). Now a drum key erases only its own notes.
+- **Benefit:** Remove a sound from the loop without losing the kicks you already have.
+- **Acceptance:** A scenario records a kick and the key an octave above it, erases the upper one and hears the kick still; Factory passes.
+- **Who:** Claude; your test on an FM-1 welcome
 
 ### [#221](https://github.com/ekhve/Doinua/issues/221) SEQUENCE at a glance
 - **Description:** SEQUENCE shows the four tracks down to the bottom, each with its notes as long as they play; SCL mutes a track as MIX does; K4 CURSOR, and PLAY starts there; the bar and the bars on top; MUTED on a muted track's page.

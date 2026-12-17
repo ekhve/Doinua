@@ -217,7 +217,11 @@ static void erase_poll(void)                    /* EDIT + keys: the track's note
     n = song.count[track];
     for (i = 0; i < n; i++) {
         int at = kit_seq_place(&song, track, i) / 16, hit;
-        if (!(pcs >> pc12(song.notes[track][i].note) & 1u) || song.notes[track][i].start >= len) continue;
+        if (song.notes[track][i].start >= len) continue;
+        if (is_drums()) {                       /* a drum key is its own sound: only its notes, not those an octave away (#243) */
+            int key = song.notes[track][i].note - KIT_DRUM_LO;   /* the pads are F3 up, whatever the octave */
+            if (key < 0 || key >= KIT_NKEYS || !(erase_keys >> key & 1u)) continue;
+        } else if (!(pcs >> pc12(song.notes[track][i].note) & 1u)) continue;
         hit = tick >= erase_from ? at > erase_from && at <= tick : at > erase_from || at <= tick;   /* (from, tick], over the loop's end too */
         if (!hit) continue;
         if (!erase_snap) { if (!(rec_snap == track && undo_same(track))) undo_push(track); else nredo = 0; erase_snap = 1; }   /* the pass's snapshot is before it */
