@@ -31,7 +31,7 @@ static const patch_t sub_bass = {
     .wave2 = WAVE_SINE, .range2 = RANGE_4, .coarse2 = 7, .lvl2 = 6,
     .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 119,
     .filter = FLT_LP24, .cutoff = 98,
-    .amp_a = 0, .amp_d = 40, .amp_s = 127, .amp_r = 48,
+    .amp_a = 3, .amp_d = 40, .amp_s = 127, .amp_r = 48,   /* (attack 3: no click as the sine starts, the owner heard one at 0) */
     .env_trig = { ENVT_SINGLE, ENVT_SINGLE },
 };
 
@@ -40,7 +40,7 @@ static const patch_t bass_guitar = {
     .sub_wave = SUB_SINE, .sub_oct = 1,
     .filter = FLT_LP24, .cutoff = 38, .reso = 11, .drive = 36, .key_trk = 3, .noise = 12,
     .menv_d = 101, .menv_r = 30, .menv_cut = 3,
-    .amp_a = 0, .amp_d = 120, .amp_s = 0, .amp_r = 48,
+    .amp_a = 2, .amp_d = 120, .amp_s = 0, .amp_r = 48,    /* (attack 2: the pluck without a click) */
     .env_trig = { ENVT_MULTI, ENVT_MULTI },
 };
 
