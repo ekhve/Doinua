@@ -374,7 +374,7 @@ byId('demo').onchange = e => {
   stop();
   byId('file').value = '';
   useDemo(e.currentTarget.value);
-  byId('keep-source').checked = true;
+  lockSource();
 };
 byId('file').onchange = async e => {
   const file = e.currentTarget.files[0];
@@ -393,7 +393,7 @@ byId('file').onchange = async e => {
     const result = await offline.startRendering();
     if (id !== sourceChange) return;
     sample = Float32Array.from(result.getChannelData(0));
-    byId('keep-source').checked = true;
+    lockSource();
     if (result.numberOfChannels > 1) {
       const other = result.getChannelData(1);
       for (let i = 0; i < sample.length; i++) sample[i] = (sample[i] + other[i]) * .5;
@@ -462,13 +462,24 @@ function applyPreset(preset, hear) {
   }
   if (hear) audition(0, preset.name + ' · C4');
 }
+const sourceLock = byId('keep-source');
+const bankButtons = [];
+function refreshPresets() {
+  for (const button of bankButtons) button.disabled = !sourceLock.checked;
+}
+function lockSource() {
+  sourceLock.checked = true;
+  refreshPresets();
+}
+sourceLock.onchange = refreshPresets;
 for (const preset of PRESETS) {
   const button = document.createElement('button');
   button.textContent = preset.name;
-  button.disabled = FACTORY_SOURCES[preset.source] && !FACTORY_BANK[preset.source];
+  if (FACTORY_SOURCES[preset.source] && !FACTORY_BANK[preset.source]) bankButtons.push(button);
   button.onclick = () => applyPreset(preset, true);
   byId('presets').append(button);
 }
+refreshPresets();
 applyPreset(PRESETS.find(preset => FACTORY_BANK[preset.source] || preset.name === 'Soft Keys'), false);
 </script>
 </body>
