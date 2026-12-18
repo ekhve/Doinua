@@ -16,6 +16,7 @@
 #include "fm1kit.h"
 #include "app_assets.h"   /* generated from apps/hello/assets/*.png (D-028) */
 
+const int app_cores = 2;       /* the sound on both cores, as Studio (D-247; D-290: the owner, for the full-rate reverb) */
 static int tonic = 0;           /* pitch class: C */
 static int scale = 0;           /* KIT_SCALES[0]: Major */
 static int names = KIT_NAMES_LETTERS;
