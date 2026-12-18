@@ -9,7 +9,7 @@
     {"type": "screen", "at": 5300},
     {"type": "sound", "from": 5780, "to": 6100},
     {"type": "screen", "at": 6900},
-    {"type": "level_ratio", "a": [5780, 6100], "b": [7050, 7500], "ratio": 0.045, "tol": 0.25},
+    {"type": "level_ratio", "a": [5780, 6100], "b": [7050, 7500], "ratio": 0.088, "tol": 0.25},
     {"type": "sound", "from": 8800, "to": 9100},
     {"type": "peak", "from": 5500, "to": 9250, "max_dbfs": -1}
   ]

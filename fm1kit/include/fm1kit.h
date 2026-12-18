@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 81
+#define FM1KIT_API 82
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -372,9 +372,9 @@ int kit_reverb_of(void);
 /* Shared room shape: SIZE 0..127, DAMP 0..100 percent, PRE-DELAY 0..120 ms. */
 typedef struct { uint8_t size, damp, pre_ms; } kit_reverb_shape_t;
 void kit_reverb_shape(const kit_reverb_shape_t *shape);
-/* API 81 (D-273, D-287): the shared reverb's type. CLASSIC (the default) is the half Freeverb from before; ROOM,
- * PLATE, HALL and SPRING run the tank after SLOOP's (D-287), set apart by SIZE, DAMP and PRE-DELAY. */
-enum { KIT_REVERB_ROOM, KIT_REVERB_PLATE, KIT_REVERB_HALL, KIT_REVERB_SPRING, KIT_REVERB_CLASSIC };
+/* API 82 (D-289): the shared reverb's type, the name SPACE shows. One tank after SLOOP's (D-287) for all four, set
+ * apart by SIZE, DAMP and PRE-DELAY; CLASSIC (the half Freeverb) is retired. ROOM is the default. */
+enum { KIT_REVERB_ROOM, KIT_REVERB_PLATE, KIT_REVERB_HALL, KIT_REVERB_SPRING };
 void kit_reverb_type(int type);
 int kit_reverb_type_of(void);
 void kit_reverb_shape_of(kit_reverb_shape_t *shape);
