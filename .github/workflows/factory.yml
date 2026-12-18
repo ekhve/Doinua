@@ -60,9 +60,14 @@ jobs:
           - part: cpu-studio
             parts: cpu
             apps: companion
-          - part: cpu-hello
+          - part: cpu-hello-1
             parts: cpu
             apps: hello
+            shard: 0/2
+          - part: cpu-hello-2
+            parts: cpu
+            apps: hello
+            shard: 1/2
     name: gates (${{ matrix.part }})
     runs-on: ubuntu-latest
     steps:
@@ -94,6 +99,7 @@ jobs:
       - name: Gates
         env:
           FACTORY_PARTS: ${{ matrix.parts }}
+          FACTORY_CPU_SHARD: ${{ matrix.shard || '0/1' }}
         run: factory/check.sh ${{ matrix.apps }}
       - name: Firmware and screens
         if: always() && matrix.part == 'scenarios'
