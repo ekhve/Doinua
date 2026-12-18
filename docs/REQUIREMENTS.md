@@ -632,6 +632,15 @@ implement all sounds".)
 | R-326 | When Clean Punch plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-101, ST-94, UC-07 | A | Draft | Clean Punch plays low notes in tune and releases them |
 | R-327 | When a Clean Punch note is released, the firmware shall return its output to silence within 400 milliseconds. | D-101, ST-94, UC-07 | A | Draft | Clean Punch plays low notes in tune and releases them |
 
+**Sub Bass and Bass Guitar after r10.groove (#209, Draft).**
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-804 | When Sub Bass plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-288, #209, UC-07 | A | Approved (owner) | Sub Bass plays low notes in tune and releases them |
+| R-805 | When a Sub Bass note is released, the firmware shall return its output to silence within 400 milliseconds. | D-288, #209, UC-07 | A | Approved (owner) | Sub Bass plays low notes in tune and releases them |
+| R-806 | When Bass Guitar plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
+| R-807 | When a Bass Guitar note is released, the firmware shall return its output to silence within 400 milliseconds. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
+
 **FM-106's Juno-106 engine (ST-71b)** (D-090; drafts for the owner, from "Let's go with the other engines!", 2026-11-22.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |
