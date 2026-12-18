@@ -77,6 +77,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
       <li><b>K1 MODE:</b> up, down, up-down, down-up, as played, random, converge, diverge, pinky (the top note between every note), thumb (the bottom note between), chord (all at once, in rhythm).</li>
       <li><b>K2 RATE:</b> 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, following the tempo and swing.</li>
       <li><b>K3 OCTAVES:</b> 1 to 4. <b>K4 GATE:</b> short to legato.</li>
+      <li><b>One-shot grooves:</b> choose DRUMS, turn ARP on and hold a hat. From Straight, tap SELECT left to reach 28, then step back through 23. Try 1/16 first. Trap Burst plays four quick hits, then six at the end of the bar. The tall bars mark the rolls.</li>
       <li><b>SELECT RHYTHM:</b> straight, or a rhythm with rests and accents (offbeat, 3-3-2, skip, gallop, reggaeton, dotted).</li>
     </ul></div>
     <div class="card"><h3>On DRUMS: note repeat</h3><ul>
@@ -109,8 +110,43 @@ const RHYTHMS = [
   ["3-3-2", "2010012010020100"], ["reggaeton", "2001001020010010"], ["son clave", "2001001000201000"], ["rumba clave", "2001000100201000"],
   ["bossa", "2001001000100100"], ["afrobeat", "2010011020100110"], ["shuffle", "2g12g12g12g12g12"], ["skip", "2101101121011011"],
   ["gallop", "2110211021102110"], ["dotted", "2001001001001000"], ["pushes", "1001101001001010"], ["trap roll", "2g1g2g1g2g1g2111"],
-  ["stutter", "2220000022200000"], ["build", "2000200020202222"]];
+  ["stutter", "2220000022200000"], ["build", "2000200020202222"],
+  ["Pocket Hats", "201g10g120101g1g", .58],
+  ["Skippy Hats", "20g1012010g120g1", .54],
+  ["Drunken Hats", "2g1010g12g1g101g", "loose"],
+  ["Trap Burst", "2010201020102010", "roll"],
+  ["Afro Shake", "20g201g020g201g1", .52],
+  ["Broken Beat", "20g10g201g0201g2", .55]
+];
 const LEVEL = { "0": 0, "g": .35, "1": .72, "2": 1 };
+// Offset from the grid in fractions of a step. Keep each bar on the transport.
+const LOOSE_MS = [0,34,11,0,19,0,-8,26,0,29,14,39,23,0,-6,32];
+function hitsAt(rhythm, step, rate) {
+  const [,pattern,feel] = RHYTHMS[rhythm];
+  const k = step % 16;
+  const level = LEVEL[pattern[k]];
+  // Split each roll across its two grid cells so that release can stop the next cell.
+  if (feel === "roll" && (k === 6 || k === 7 || k >= 14)) {
+    const n = k < 8 ? 2 : 3;
+    return Array.from({length:n}, (_,i) => ({
+      offset:i/n, velocity:.35 + .60*((k%2)*n+i)/(2*n-1), length:1/n
+    }));
+  }
+  if (!level) return [];
+  let offset = 0;
+  if (feel === undefined) offset = k%2 * .12; // preserve the original lab rhythms
+  else if (!RATES[rate][0].endsWith("T")) {
+    if (feel === "loose") offset = LOOSE_MS[k] * .006; // 90 BPM sixteenths
+    else if (typeof feel === "number") offset = k%2 * (2*feel-1);
+  }
+  return [{offset,velocity:level,length:1}];
+}
+function previewPattern(rhythm,rate) {
+  return Array.from({length:16}, (_,k) => {
+    const hits = hitsAt(rhythm,k,rate);
+    return hits.length > 1 ? "2" : RHYTHMS[rhythm][1][k];
+  }).join("");
+}
 const DRUMS = ["kick", "snare", "hat", "open hat", "clap", "tom", "rim", "shaker"];
 const PITCHES = ["flat", "rise", "fall"];
 const st = { pitch: 0, popT: -1e9, trk: 0, on: false, latch: false, mode: 0, rate: 3, oct: 1, gate: 2, rhythm: 0, ramp: 0, held: [], latched: [], playing: false, step: 0, lastNote: -1, flashT: 0, flash: "", glo: false, holdT: 0 };
@@ -172,13 +208,13 @@ function run() {
     while (next < ac.currentTime + .08) {
       const seq = order(source()), when = next - ac.currentTime;
       if (!seq.length || !st.on) { clearInterval(timer); timer = null; st.playing = false; return; }
-      const r = RHYTHMS[st.rhythm][1][tick % 16], swing = tick % 2 ? unit * .12 : 0;
-      if (r !== "0") {
-        const item = seq[idx % seq.length], acc = LEVEL[r], held = (performance.now() - st.holdT) / 1000;
+      for (const hit of hitsAt(st.rhythm,tick,st.rate)) {
+        const swing = unit * hit.offset;
+        const item = seq[idx % seq.length], acc = hit.velocity, held = (performance.now() - st.holdT) / 1000;
         let vel = acc;
         if (drumsTrk()) vel = acc * (st.ramp === 1 ? Math.min(1, .25 + held * .4) : st.ramp === 2 ? Math.max(.12, 1 - held * .35) : 1);
         const pitch = drumsTrk() ? (st.pitch === 1 ? Math.min(2, 1 + held * .25) : st.pitch === 2 ? Math.max(.5, 1 - held * .15) : 1) : 1;
-        (Array.isArray(item) ? item : [item]).forEach(n => blip(n, vel, unit * GATES[st.gate], when + swing, pitch));
+        (Array.isArray(item) ? item : [item]).forEach(n => blip(n, vel, unit * hit.length * GATES[st.gate], when + swing, pitch));
         const shown = Array.isArray(item) ? item : [item];
         setTimeout(() => { st.lastNote = shown; st.pulse = performance.now(); }, Math.max(0, (when + swing) * 1000));
         idx++;
@@ -260,7 +296,7 @@ function draw() {
   g.fillStyle = "#222936"; g.fillRect(6, 21, 228, 1);
   knobDefs().forEach((k, i) => { const x = 4 + i * 58; g.fillStyle = C.card; rr(x, 26, 54, 30, 5); g.fill(); T(k.n, x + 27, 34, 7.5, C.mute, 500, "center"); T(String(k.v()), x + 27, 47, 9.5, C.acc, 600, "center"); });
   // the pattern of the rhythm, 16 cells, the one playing lit
-  const rh = RHYTHMS[st.rhythm][1];
+  const rh = previewPattern(st.rhythm,st.rate);
   T("RHYTHM " + (st.rhythm + 1) + "  " + RHYTHMS[st.rhythm][0], 8, 68, 9, C.fg, 700);
   for (let k = 0; k < 16; k++) { const x = 6 + k * 14.3, on = st.playing && (tick - 1) % 16 === k, h = 4 + 16 * LEVEL[rh[k]]; g.fillStyle = on ? C.acc : rh[k] === "0" ? "#11151d" : rh[k] === "2" ? "#4d6fae" : rh[k] === "g" ? "#1c2333" : "#2b3650"; rr(x, 98 - h, 12.5, h, 3); g.fill(); }
   // the notes in order, the one sounding lit
@@ -285,7 +321,7 @@ function draw() {
     T("RHYTHM  " + (st.rhythm + 1) + " / " + RHYTHMS.length, 12, 34, 9, C.mute, 600);
     for (let r = -3; r <= 3; r++) {
       const i = st.rhythm + r; if (i < 0 || i >= RHYTHMS.length) continue;
-      const y = 56 + (r + 3) * 25, on = r === 0, pat = RHYTHMS[i][1];
+      const y = 56 + (r + 3) * 25, on = r === 0, pat = previewPattern(i,st.rate);
       if (on) { g.fillStyle = C.accd; rr(8, y - 11, 224, 22, 4); g.fill(); }
       T(String(i + 1), 14, y, 9, on ? "#fff" : C.mute, 600); T(RHYTHMS[i][0], 32, y, 9.5, on ? "#fff" : C.fg, on ? 700 : 500);
       for (let k = 0; k < 16; k++) { const h = 2 + 12 * LEVEL[pat[k]]; g.fillStyle = pat[k] === "0" ? "#1a1f2a" : on ? "#9cc0ff" : "#5d6b86"; g.fillRect(130 + k * 6.3, y + 7 - h, 4.5, h); }
