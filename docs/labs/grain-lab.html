@@ -58,6 +58,9 @@ a{color:#ffc984} [hidden]{display:none}
 <button id="save">Remember settings</button>
 <button id="recall" disabled>Recall on current sample</button>
 <p>One temporary slot in this tab. Changing the sample keeps the saved settings.</p>
+<button id="export">Download preset</button>
+<label>Load preset on current sample <input type="file" id="import" accept=".grain"></label>
+<p>Preset files contain the eight controls only. Load your recording separately.</p>
 </fieldset>
 <fieldset>
 <legend>Source</legend>
@@ -253,6 +256,28 @@ function renderGrains(source, knobs, semitones, seconds = 3.2) {
   return { left, right, overlap, peak };
 }
 
+// Lab interchange format, independent of the firmware USER record.
+// Version 1 stores scan as an unsigned distance from its minimum.
+const fields = [['position',0,100], ['size',15,180], ['density',2,50], ['spread',0,100],
+                ['scan',-35,35], ['jitter',0,35], ['detune',0,20]];
+function packRecipe(p) {
+  const values = fields.map(([key,min,max]) => {
+    if (!Number.isInteger(p[key]) || p[key] < min || p[key] > max) throw Error(key);
+    return p[key] - min;
+  });
+  return Uint8Array.of(71,82,1,...values,Number(p.freeze));
+}
+function unpackRecipe(bytes) {
+  if (bytes.length !== 11 || bytes[0] !== 71 || bytes[1] !== 82 || bytes[2] !== 1 || bytes[10] > 1)
+    throw Error('Invalid GRAIN preset');
+  const p = {freeze:!!bytes[10]};
+  fields.forEach(([key,min,max],i) => {
+    p[key] = bytes[3+i] + min;
+    if (p[key] > max) throw Error(key);
+  });
+  return p;
+}
+
 const comparisons = ['Felt Clouds', 'Hymn', 'Tape Drift', 'Init Grain'];
 function compareGrains(source) {
   const stride = Math.round(3.5 * RATE);
@@ -387,6 +412,25 @@ function audition(semitones, name) {
   present(renderGrains(sample, settings(), semitones), name);
 }
 byId('compare').onclick = () => present(compareGrains(sample), comparisons.join(' → '));
+byId('export').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([packRecipe(settings())]));
+  link.download = 'doinua.grain';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+byId('import').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  try {
+    if (file.size !== 11) throw Error('size');
+    const recipe = unpackRecipe(new Uint8Array(await file.arrayBuffer()));
+    applyPreset({...recipe, name:file.name}, true);
+  } catch {
+    status.textContent = 'Could not load this preset. Choose a Doinua .grain file.';
+  }
+};
 let remembered;
 byId('save').onclick = () => {
   remembered = {...settings(), name:'Remembered settings'};

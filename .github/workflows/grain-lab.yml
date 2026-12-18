@@ -39,6 +39,18 @@ jobs:
           const prefs = {position:44, size:85, density:22, spread:52, scan:4, jitter:6, detune:0, freeze:false};
           const same = (a,b) => a.every((v,i)=>v===b[i]);
           const fail = message => { throw Error(message); };
+          for (const p of PRESETS) {
+            const bytes = packRecipe(p), restored = unpackRecipe(bytes);
+            if (bytes.length !== 11 || restored.freeze !== p.freeze ||
+                fields.some(([key]) => restored[key] !== p[key])) fail(p.name + ' recall');
+            fs.writeFileSync('work/grain-lab/' + p.name + '.grain', bytes);
+          }
+          const good = packRecipe(PRESETS[0]);
+          for (const bad of [good.slice(1), good.with(2, 2), good.with(3, 101), good.with(10, 2)]) {
+            let rejected = false;
+            try { unpackRecipe(bad); } catch { rejected = true; }
+            if (!rejected) fail('invalid recipe accepted');
+          }
           const keys = demoSample('keys'), voice = demoSample('voice');
           let take = renderGrains(keys,prefs,0), repeated = renderGrains(keys,prefs,0);
           if (!same(take.left,repeated.left)) fail('render must be repeatable');
