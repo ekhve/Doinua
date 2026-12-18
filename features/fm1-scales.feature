@@ -1189,7 +1189,7 @@ Feature: The chord pads and the progressions (ST-80)
     When K2 PROGRESSION is turned on Pads
     Then a list shows numbered progressions, None, Mine, Follow bass and Follow melody first, each with its style and numerals
 
-  @D-274 @ST-80 @auto
+  @D-274 @ST-80 @UC-03 @approved:owner @auto
   Scenario: Pads play progression steps and jump between groups
     Given F major on HELP Pads with Pop I-V-vi-IV selected
     When F3, G3, A3, AGAIN, NEXT and C4 are played

@@ -49,10 +49,10 @@ sure yet. He adds a single bass note under it, then asks for chords that fit the
 whole loop. A beat on the drums finishes the idea.
 
 ### UC-03 — Chords first
-**Stories:** ST-01, ST-03, ST-04. **Actor:** Producer.
+**Stories:** ST-01, ST-03, ST-04, ST-80. **Actor:** Producer.
 
-Mia picks a style she likes and plays its progression with one finger on the chord pad, adding a colour here and there,
-and records it as the loop goes round. On the bass she sees the root of each chord light as it comes, so her first
+Mia turns K2 to browse progressions and K1 to jump to a style she likes. On Pads she plays the steps from F3 upwards,
+skips back to a favourite chord and presses NEXT to continue from there. She records her own rhythm as the loop goes round. On the bass she sees the root of each chord light as it comes, so her first
 bassline follows the chords; later she plays freely around it. She ends with a few motifs on the melody, and goes back
 to manual chords to change one chord by hand.
 
