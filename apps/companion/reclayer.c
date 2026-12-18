@@ -72,7 +72,8 @@ static int rl_same(const kit_song_note_t *a, const kit_song_note_t *b, int n)
 }
 
 static void undo_push_keep(int t);
-static void rl_edit_taken(void) { edit_used = 1; }   /* EDIT went with another button (EDIT + SEQ, #219): no tap */
+static void rl_edit_taken(void) { edit_used = 1; }
+static int undo_top_tag(void) { return nundo ? undo_tag[nundo - 1] : 0; }   /* the step just pushed: its tag for MOTION (#253) */   /* EDIT went with another button (EDIT + SEQ, #219): no tap */
 static void undo_push(int t) { nredo = 0; undo_push_keep(t); }   /* a new change: nothing to redo */
 static void undo_push_keep(int t)
 {
@@ -126,6 +127,7 @@ static void undo_pop(void)
     if (!nundo) { undo_msg = "Nothing to undo"; undo_until = kit_ms() + 1500; if (armed) rec_snap_begin(); return; }
     nundo--;
     t = undo[nundo].track;
+    st_drop();                                  /* STEPS' selection goes (#253) */
     mo_undo(undo_tag[nundo]);                   /* the take's motion too (#222) */
     if (t == KIT_NTRACKS) {                     /* the bars repeated (#219): the length back, the repeated notes cut off */
         kit_song_t *q = &seqs[undo[nundo].notes[0].note];

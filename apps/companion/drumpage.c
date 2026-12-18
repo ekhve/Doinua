@@ -361,6 +361,7 @@ static void dr_space_apply(int t)               /* SPACE: the bus's delay at the
     kit_fx_bus(&b);
     r.size = (uint8_t)(sz > 127 ? 127 : sz); r.damp = DAMP[k->rtype]; r.pre_ms = PRE[k->rtype];
     kit_reverb_shape(&r);
+    kit_reverb_type(k->rtype);                  /* room, plate, hall, spring: KIT_REVERB_ROOM.. (D-286) */
 }
 static int dr_punch_on(int t) { return dr_kfx[t].f.comp || dr_kfx[t].f.clip; }
 static int dr_color_on(int t) { const kit_drum_fx_t *f = &dr_kfx[t].f; return f->tape || f->lofi || f->drive || f->crush; }

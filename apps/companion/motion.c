@@ -300,6 +300,29 @@ static int mo_repeat(int seq, int t, int o, int l, int tag)
     mo_psong = 0;
     return ok;
 }
+/* #253: STEPS' selection moved (copy 0) or copied (copy 1) by w 16ths: track t's moves in 16ths [a, b) go (or are copied)
+ * to [a + w, b + w); what was there is replaced; tagged for SAVE held */
+static void mo_block(int seq, int t, int a, int b, int w, int copy, int tag)
+{
+    int i, n;
+    mo_purge();
+    n = mo_n;
+    for (i = 0; i < n; i++) {                   /* what the block lands on goes (kept for SAVE held) */
+        uint32_t m = mo_mv[i];
+        int at = MO_AT(m);
+        if ((m & MO_GONE) || MO_SEQ(m) != seq || MO_TRK(m) != t) continue;
+        if (at >= a + w && at < b + w && (copy || at < a || at >= b)) mo_mv[i] = (m & MO_BODY) | MO_GONE | (uint32_t)tag << MO_TAGSH;
+    }
+    for (i = 0; i < n; i++) {
+        uint32_t m = mo_mv[i];
+        int at = MO_AT(m);
+        if ((m & MO_GONE) || MO_SEQ(m) != seq || MO_TRK(m) != t || at < a || at >= b || at + w < 0 || at + w > 127) continue;
+        if (!copy) mo_mv[i] = (m & MO_BODY) | MO_GONE | (uint32_t)tag << MO_TAGSH;
+        if (mo_n == MO_MAX || mo_left() <= 0) break;
+        mo_mv[mo_n++] = (((m & MO_BODY) & ~(127u << 19)) | (uint32_t)(at + w) << 19) | MO_NEW | (uint32_t)tag << MO_TAGSH;
+    }
+    mo_psong = 0;
+}
 static int mo_track_from(int seq, int t, int o)  /* a move of track t at or past 16th o */
 {
     int i;

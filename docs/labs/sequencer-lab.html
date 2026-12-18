@@ -312,9 +312,10 @@ function setFx(fx, on, target, fromSeq) {
 
 // ---------------------------------------------------------------- recording: takes, undo, clear
 function noteOfKey(i) { return TRK[st.trk].kind === "drums" ? drumOfKey(i) : LOW + i - (TRK[st.trk].kind === "bass" ? 12 : 0) + 12 * (st.oct || 0); }
-function startTake() { st.lenUndo = null; st.take = { trk: st.trk, seq: st.cur, notes: [], motion: JSON.stringify(curSeq().motion[st.trk]), pass: 0 }; }
+function startTake() { st.lenUndo = null; st.blockUndo = null; st.take = { trk: st.trk, seq: st.cur, notes: [], motion: JSON.stringify(curSeq().motion[st.trk]), pass: 0 }; }
 function stopRec() { if (st.take) st.lastTake = st.take; st.take = null; }
 function undoTake() {
+  if (st.blockUndo) { const u = st.blockUndo; seqs[u.seq].tracks[u.trk] = u.notes; st.blockUndo = null; selDrop(); flash("take undone"); return; }   // #253 (the firmware's word for SAVE held)
   if (st.lenUndo) { const u = st.lenUndo, b = JSON.parse(u.before); u.s.tracks = b.tracks; u.s.motion = b.motion; u.s.bars = u.bars; st.lenUndo = null; flash("bars back"); return; }   // #219: the repeat undone
   if (st.cleared) { const c = st.cleared; seqs[c.seq].tracks[c.trk] = c.notes; seqs[c.seq].motion[c.trk] = c.motion; st.cleared = null; flash("track back"); return; }
   const tk = st.take && st.take.notes.length ? st.take : st.lastTake;
@@ -345,6 +346,7 @@ addEventListener("keydown", e => { const i = KB.indexOf(e.key.toLowerCase()); if
 addEventListener("keyup", e => { const i = KB.indexOf(e.key.toLowerCase()); if (i >= 0) { down.delete(i); release(i); } });
 
 function press(i, vel) {
+  if (st.sel && !st.edit) selDrop();                     // #253: a key drops the selection
   startAudio();
   if (st.fxHeld || st.fxLatch) { const f = WHITES.indexOf(i); if (f >= 0 && f < FXS.length) { st.fxOn.add(f); st.held.set(i, { fx: f }); setFx(f, true, st.target); } return; }
   if (st.view === V_SONG && !st.home) {                  // SONG: the keys are the sequences
@@ -425,6 +427,8 @@ function lenSettle() {
   if (did) { st.lenUndo = { s, bars: f.bars, before }; flash("bars repeated"); }
 }
 function seqTap() {
+  if (st.edit && onSteps() && st.sel) { st.editUsed = true; selCopy(); return; }   // #253: EDIT + SEQ copies the selection right after it
+  if (st.sel) selDrop();
   if (st.edit && st.view === V_SEQ && !st.home) {           // #219 (D-282): EDIT + SEQ on SEQUENCE copies it to the next empty one
     st.editUsed = true; const to = [...Array(16).keys()].find(i => !used(i));
     if (to === undefined) { flash("no empty sequence"); return; }
@@ -445,6 +449,33 @@ $("trkL").onclick = () => trkStep(-1); $("trkR").onclick = () => trkStep(1);
 $("selL").onclick = () => select(-1); $("selR").onclick = () => select(1);
 const inCell = x => x.t >= st.stepPos - 1e-6 && x.t < st.stepPos + gridRes() - 1e-6;
 const selNote = () => { const a = curSeq().tracks[st.trk].filter(inCell); return a.find(x => x.n === st.focus[st.trk]) || a[0]; };   // #217: the note the knobs and EDIT act on: the key played last, or the first
+// #253 (the owner, 2026-12-17: option A): EDIT held + K2 selects steps from the cursor; let go, the selection stays.
+// Then K2 moves it, EDIT tapped erases it, EDIT + SEQ copies it right after it; SAVE held undoes; a key, SEQ or 5 s drops it.
+const selCell = x => st.sel && x.t >= st.sel.a - 1e-6 && x.t < st.sel.b - 1e-6;
+const stepNo = t => Math.round(t % 16 / gridRes()) + 1;
+function selSnap() { st.blockUndo = { seq: st.cur, trk: st.trk, notes: JSON.parse(JSON.stringify(curSeq().tracks[st.trk])) }; st.lenUndo = null; }
+function selTouch() { if (st.sel) st.sel.t = performance.now(); }
+function selDrop() { st.sel = null; }
+function selExtend(d) {                                   // EDIT held + K2: the range from where EDIT went down to the cursor
+  const r = gridRes(); if (!st.sel || st.sel.anchor === undefined) st.sel = { anchor: st.stepPos }; moveStep(d);
+  st.sel.a = Math.min(st.sel.anchor, st.stepPos); st.sel.b = Math.max(st.sel.anchor, st.stepPos) + r; selTouch();
+}
+function selMove(d) {                                     // K2 with a selection: the notes in it move, what they land on goes
+  const s = curSeq(), L = seqLen(s), r = gridRes(), w = d * r, a = st.sel.a + w, b = st.sel.b + w;   // (a copy before it is its own undo step)
+  if (a < -1e-6 || b > L + 1e-6) { flash(a < 0 ? "the start" : "the end"); return; }
+  if (!st.selMoving) { selSnap(); st.selMoving = true; }
+  const ns = s.tracks[st.trk], inside = ns.filter(selCell);
+  s.tracks[st.trk] = ns.filter(x => !selCell(x) && !(x.t >= a - 1e-6 && x.t < b - 1e-6)).concat(inside.map(x => ({ ...x, t: x.t + w })));
+  st.sel.a = a; st.sel.b = b; st.stepPos = a; selTouch();
+}
+function selErase() { const s = curSeq(), n = Math.round((st.sel.b - st.sel.a) / gridRes()); selSnap(); s.tracks[st.trk] = s.tracks[st.trk].filter(x => !selCell(x)); flash(n + (n > 1 ? " steps" : " step") + " cleared"); selDrop(); }
+function selCopy() {                                      // EDIT + SEQ: right after itself; the selection goes with the copy
+  const s = curSeq(), L = seqLen(s), w = st.sel.b - st.sel.a, a = st.sel.b, b = Math.min(L, st.sel.b + w);
+  if (a >= L - 1e-6) { flash("the end of the sequence"); return; }
+  selSnap(); st.selMoving = false; const inside = s.tracks[st.trk].filter(selCell).map(x => ({ ...x, t: x.t + w })).filter(x => x.t < b - 1e-6);
+  s.tracks[st.trk] = s.tracks[st.trk].filter(x => !(x.t >= a - 1e-6 && x.t < b - 1e-6)).concat(inside);
+  st.sel.a = a; st.sel.b = b; st.stepPos = a; selTouch(); flash("copied to " + (b - a > gridRes() ? "steps " + stepNo(a) + "-" + stepNo(b - gridRes()) : "step " + stepNo(a)));
+}
 function moveStep(d) { st.stFollow = false; const L = seqLen(curSeq()), r = gridRes(); st.stepPos = ((Math.round(st.stepPos / r) * r + d * r) % L + L) % L; }
 function select(d) {
   if (st.view === V_SONG) { st.songCur = Math.max(0, Math.min(song.length - 1, st.songCur + d)); return; }
@@ -462,10 +493,14 @@ const hold = (el, down, up) => { el.addEventListener("pointerdown", e => { e.pre
 let editT = 0, seqT = null;
 hold($("seq"), () => { seqT = setTimeout(() => { seqT = null; seqHold(); }, 500); }, () => { if (seqT) { clearTimeout(seqT); seqT = null; seqTap(); } });
 hold($("glo"), () => { st.help = true; }, () => { st.help = false; });
-hold($("edit"), () => { st.edit = true; st.editUsed = false; editT = performance.now(); }, () => {
+hold($("edit"), () => { st.edit = true; st.editUsed = false; editT = performance.now(); if (onSteps() && st.sel) st.sel.anchor = undefined; }, () => {
   if (!st.edit) return; st.edit = false;
   const tap = performance.now() - editT < 300 && !st.editUsed;
   if (tap && st.view === V_SONG && song.length) { song.splice(st.songCur, 1); st.songCur = Math.max(0, Math.min(st.songCur, song.length - 1)); flash("block removed"); }
+  if (onSteps() && !laneOpen() && st.sel && st.sel.anchor !== undefined) {   // let go after selecting: it stays
+    const n = Math.round((st.sel.b - st.sel.a) / gridRes()); delete st.sel.anchor; st.selMoving = false; flash(n > 1 ? "steps " + stepNo(st.sel.a) + "-" + stepNo(st.sel.b - gridRes()) + " selected" : "step " + stepNo(st.sel.a) + " selected"); st.pick = -1; return; }
+  if (!tap && !st.editUsed && onSteps() && !laneOpen() && !st.sel) { st.sel = { a: st.stepPos, b: st.stepPos + gridRes() }; selTouch(); flash("step " + stepNo(st.stepPos) + " selected"); st.pick = -1; return; }   // held, not turned: the cursor's step
+  if (tap && onSteps() && !laneOpen() && st.sel) { selErase(); st.pick = -1; return; }
   if (tap && onSteps() && !laneOpen()) { const s = curSeq(), n = s.tracks[st.trk].filter(inCell).length; st.stFollow = false;   // #217 (the owner): EDIT tapped clears the step, the rest of a chord too
     s.tracks[st.trk] = s.tracks[st.trk].filter(x => !inCell(x)); flash(n ? "step cleared" : "nothing there"); }
   if (tap && laneOpen()) { const pr = slotP(st.trk, st.lastSlot), m = curSeq().motion[st.trk]; if (m[pr.k]) { delete m[pr.k]; flash(pr.n + " cleared"); } else flash(pr.n + ": nothing recorded"); }   // frees its moves
@@ -510,7 +545,7 @@ function knobDefs() {
   if (onSteps() && !laneOpen()) {
     return [
       { n: "GRID", v: () => GRIDS[st.gi][0], turn: d => { st.stFollow = false; st.gi = Math.max(0, Math.min(GRIDS.length - 1, st.gi + d)); const r = gridRes(); st.stepPos = Math.round(st.stepPos / r) * r; } },
-      { n: "STEP", v: () => stepName(), turn: d => moveStep(d) },
+      { n: "STEP", v: () => stepName(), turn: d => { if (st.edit) { st.editUsed = true; selExtend(d); } else if (st.sel) selMove(d); else moveStep(d); } },
       { n: "LENGTH", v: () => selNote() ? (Math.round(selNote().d / gridRes() * 10) / 10) + " × " + GRIDS[st.gi][0] : "-", turn: d => { const x = selNote(); st.stFollow = false; if (x) x.d = Math.max(gridRes(), Math.min(64, x.d + d * gridRes())); } },
       { n: "VELOCITY", v: () => selNote() ? Math.round(selNote().v * 127) : "-", turn: d => { const x = selNote(); st.stFollow = false; if (x) x.v = Math.max(.05, Math.min(1, x.v + d * .04)); } }]; }
   return [0, 1, 2, 3].map(i => ({ n: slotP(st.trk, i).n, col: SLOT_COL[i], v: () => slotP(st.trk, i).f(st.live[st.trk][st.slots[st.trk][i]]), turn: d => slotTurn(i, d) }));
@@ -563,7 +598,7 @@ function drawHome() {
 }
 // GLO held: what every control does on this page
 const HELP_TRACK = ["TRACK", "REC + PLAY: record as played", "SAVE held: undo the take", "EDIT + REC: clear the track", "K1 swing  K2 strength (drums:", "  level, tune)  K3 quant  K4 len", "SCL: the MOTION lane", "ALGO track  SELECT sequence", "SEQ: STEPS · held: SEQUENCE"];
-const HELP_STEPS = ["STEPS", "REC on, stopped: keys write at", "  the cursor, which moves on", "EDIT + key: remove that note", "EDIT tap: clear the step", "K1 grid  K2 step (a rest)", "K3 length  K4 velocity of", "  the note played last (▸)", "ALGO track  SCL MOTION  SEQ back"];
+const HELP_STEPS = ["STEPS", "A bar of the track, step by step", "REC: write at cursor, or live", "K1 GRID   K2 STEP: the cursor", "K3 LENGTH   K4 VELOCITY", "EDIT + key: remove that note", "EDIT tapped: clear the step", "EDIT + K2: select steps, then", "  K2 move, EDIT clear, +SEQ copy", "SCL: MOTION", "SEQ: the track   held: SEQUENCE"];   // #253
 const HELP_MOTION = ["MOTION", "K1..K4: four knobs to move", "EDIT + turn: what it holds", "REC + play + turn: record", "Turn again: replace", "EDIT tap: clear the knob", "  turned last (frees moves)", "SAVE held: undo the take", "SCL: back to the notes"];
 const HELP = [
   ["SONG", "Lit key: add after the cursor", "Playing: it plays next", "Hold a key + empty key: copy", "EDIT + key twice: delete", "EDIT tap: remove the block", "K1 cursor  K2 repeats", "K3 move  K4 sequence", "SEQ: SEQUENCE · held: TRACK"],
@@ -729,6 +764,9 @@ function drawTrack(s, L, ph, Y) {
     rr(X(q) + .5, y + 1.5, w, Math.max(2, RH - 3), Math.min(3, RH / 3)); g.fill(); g.globalAlpha = 1;
     if (steps && n === selNote()) { g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke(); } });   // #217: the selected note
   g.restore();
+  if (steps && st.sel && performance.now() - st.sel.t > 5000 && !st.edit) selDrop();   // #253: 5 s of nothing drops it
+  if (steps && st.sel) { const a = Math.max(ws, st.sel.a), b = Math.min(we, st.sel.b);    // the selection: a blue band over its steps
+    if (b > a) { g.fillStyle = "rgba(77,141,255,.28)"; g.fillRect(X(a), top, X(b) - X(a), rows.length * RH); g.strokeStyle = "#4d8dff"; g.lineWidth = 1.5; g.strokeRect(X(a) + .5, top + .5, X(b) - X(a) - 1, rows.length * RH - 1); } }
   if (steps) { g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.strokeRect(X(st.stepPos) + .5, top + .5, XW / 16 - 1, rows.length * RH - 1); }
   if (ph >= ws && ph < we) { g.fillStyle = "#3ccf7a"; g.fillRect(X(ph), top, 1.5, rows.length * RH || H); }
   // under the picture: one line (STEPS: where and what), or the MOTION lane

@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 80
+#define FM1KIT_API 81
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -372,6 +372,11 @@ int kit_reverb_of(void);
 /* Shared room shape: SIZE 0..127, DAMP 0..100 percent, PRE-DELAY 0..120 ms. */
 typedef struct { uint8_t size, damp, pre_ms; } kit_reverb_shape_t;
 void kit_reverb_shape(const kit_reverb_shape_t *shape);
+/* API 81 (D-273, D-287): the shared reverb's type. CLASSIC (the default) is the half Freeverb from before; ROOM,
+ * PLATE, HALL and SPRING run the tank after SLOOP's (D-287), set apart by SIZE, DAMP and PRE-DELAY. */
+enum { KIT_REVERB_ROOM, KIT_REVERB_PLATE, KIT_REVERB_HALL, KIT_REVERB_SPRING, KIT_REVERB_CLASSIC };
+void kit_reverb_type(int type);
+int kit_reverb_type_of(void);
 void kit_reverb_shape_of(kit_reverb_shape_t *shape);
 int kit_reverb_tail_ms_of(void);            /* send tail processing time before pre-delay */
 /* API 36 (D-093): the effects bus (ST-69), after Felucca's and fmini-1's: each track's DRIVE, then its sends into

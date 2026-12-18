@@ -130,18 +130,35 @@ if app == "companion":                 # R-399 (ST-97): a drums track's four eff
         ev += [f"{t}:{k}@100", f"{t + 30}:{k}^", f"{t + 50}:e4:+5", f"{t + 70}:e5:+5"]
     ev += ["2400:HOME", "2430:HOME^", "2450:FX", "2480:FX^", "2500:e2:+6", "2520:e4:+5",       # PUNCH: COMP 6, CLIP 5
            "2600:FX", "2630:FX^", "2650:e2:+5", "2670:e3:+3", "2690:e4:+5", "2710:e5:+3",     # COLOR: all four
-           "2800:FX", "2830:FX^", "2850:e3:+1", "2900:HOME", "2930:HOME^"]                    # SPACE: plate
+           "2800:FX", "2830:FX^", "2850:e3:+1", "2900:HOME", "2930:HOME^"]                    # SPACE: delay feedback
     for r in range(9):                 # the eight keys struck again every 100 ms, so all eight sound through the window
         ev += [f"{3000 + 100 * r + 5 * i}:{k}@100" for i, k in enumerate(KEYS8)] + [f"{3060 + 100 * r + 5 * i}:{k}^" for i, k in enumerate(KEYS8)]
-    rr = subprocess.run([str(EMU), "--usb", "--fwsc", str(out / f"{app}.fwsc"), "--shot", "3800"], cwd=work,
-                        env=dict(os.environ, FM1_STRICT="1", FM1_ISR_WHOLE=str(WHOLE), FM1_BENCH_KEYS=",".join(sorted(ev, key=lambda e: int(e.split(":")[0]))),
-                                 FM1_USB_WAV=str(work / "usb-drums-fx.raw")),
-                        capture_output=True, text=True)
-    (work / "usb-drums-fx.raw").unlink(missing_ok=True)
-    rate = interrupt_rate(rr)
+
+    def drums_fx_rate(events, usb):
+        keys = ",".join(sorted(events, key=lambda e: int(e.split(":")[0])))
+        capture = work / "usb-drums-fx.raw"
+        env = dict(os.environ, FM1_STRICT="1", FM1_ISR_WHOLE=str(WHOLE), FM1_BENCH_KEYS=keys)
+        if usb:
+            env["FM1_USB_WAV"] = str(capture)
+        result = subprocess.run([str(EMU), "--usb", "--fwsc", str(out / f"{app}.fwsc"), "--shot", "3800"],
+                                cwd=work, env=env, capture_output=True, text=True)
+        if usb:
+            capture.unlink(missing_ok=True)
+        return interrupt_rate(result)
+
+    rate = drums_fx_rate(ev, usb=True)
     ok = rate is not None and rate < BUDGET
     fails += not ok
     print(f"  {'ok  ' if ok else 'FAIL'} DRUMS with PUNCH, COLOR, DELAY and REVERB, eight keys sending to all four: {rate_label(rate)}")
+
+    # K3 is reverb type. Send two separate clicks to go Room -> Plate -> Hall
+    # before HOME returns to the drums page. Keep the existing workload above.
+    hall_events = ev + ["2860:e4:+1", "2880:e4:+1"]
+    for usb, limit, suffix in ((False, BUDGET, ""), (True, BUDGET_USB, " over USB")):
+        rate = drums_fx_rate(hall_events, usb)
+        ok = rate is not None and rate < limit
+        fails += not ok
+        print(f"  {'ok  ' if ok else 'FAIL'} DRUMS Hall, eight keys sending to all four effects{suffix}: {rate_label(rate)}")
 if app == "companion":                 # R-497 (ST-103): MIX open (its meters on), the four tracks panned with sends,
     ev = ["900:GLO", "950:GLO^"]         # eight voices in four parts, recorded over USB as the computer plays along
     for k, pan in enumerate((-10, 10, -6, 6)):   # TRACK: K2 REVERB, K3 DELAY up, K4 PAN; ALGORITHM the next track

@@ -9,7 +9,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ### FM-1 test: the sequencer
 - **Who:** Owner
 - **Description:** Everything new in the sequencer, on a real FM-1: SEQ from a track (D-266), drum TUNE on K2, the track colours (#238), STEPS, MOTION (#222), copies and longer loops (Variations, #219) and selecting steps (#253).
-- **What to do:** 1) Wait until Claude writes "ready" here with the build name (after Variations #252 and STEPS selection #254 merge). 2) GitHub, Actions, Factory, the newest green run on main: download its firmware and install Doinua-Studio the way you installed 57dd9766. 3) Play this: on CHORDS tap SEQ, PLAY, REC and play 4 bars; tap SEQ again (STEPS) and fix a note; tap SCL (MOTION), hold REC + PLAY and turn K1; hold SEQ (SEQUENCE) and press EDIT + SEQ to copy it; turn K4 LENGTH from 2 to 4 bars; on DRUMS turn K2 TUNE; in STEPS hold EDIT and turn K2 to select steps, then turn K2 to move them, tap EDIT to clear, EDIT + SEQ to copy. 4) Tell Claude "OK", or what felt wrong (timing, LEDs, knob feel, anything hard to read).
+- **What to do:** 1) **Ready** (2026-12-18: Variations and STEPS selection are in main). 2) GitHub, Actions, Factory, the newest green run on main (Doinua-Studio-a890e79e or later): download its firmware and install Doinua-Studio the way you installed 57dd9766. 3) Play this: on CHORDS tap SEQ, PLAY, REC and play 4 bars; tap SEQ again (STEPS) and fix a note; tap SCL (MOTION), hold REC + PLAY and turn K1; hold SEQ (SEQUENCE) and press EDIT + SEQ to copy it; turn K4 LENGTH from 2 to 4 bars; on DRUMS turn K2 TUNE; in STEPS hold EDIT and turn K2 to select steps, then turn K2 to move them, tap EDIT to clear, EDIT + SEQ to copy. 4) Tell Claude "OK", or what felt wrong (timing, LEDs, knob feel, anything hard to read).
 - **Benefit:** Real hardware finds what the emulator can't.
 - **Acceptance:** Your OK, or problem reports (S1 first).
 
@@ -49,6 +49,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Bypassed on older songs, edits survive reload, owner approved the three pages on 2026-12-12, listening review pending, Factory passes.
 - [Listening lab](labs/sample-width.html)
 
+### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb (SLOOP's), [PR #261](https://github.com/ekhve/Doinua/pull/261)
+- **Who:** Owner
+- **Description:** ROOM, PLATE, HALL and SPRING now run SLOOP's reverb, the one you chose ("3 is good"), at the old CLASSIC reverb's loudness for the same send. Songs keep CLASSIC until SPACE picks a type.
+- **What to do:** 1) Listen to `Doinua-reverb-sloop-level-matched.wav` (Claude sends it in the chat): MY KIT's snare, dry then each type. 2) On an FM-1, install the Studio firmware from PR #261's Factory run, open DRUMS, FX, SPACE, turn K2 up and K3 through ROOM, PLATE, HALL, SPRING. 3) Tell Claude "OK", or "too wet / too dry", or what sounds wrong.
+- **Benefit:** Drums and sounds sit in a real space, without the metallic ring.
+- **Acceptance:** Your OK on the sound and the level; the FM-1 runs it (the reverb's memory test passes on real hardware).
+
 ### [#167](https://github.com/ekhve/Doinua/issues/167) Your drum kits
 - **Description:** The samples for the drum kits, when you have them; which kits go in Studio and which in Learn.
 - **Benefit:** The drums sound the way you want.
@@ -80,12 +87,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## Backlog
-
-### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
-- **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
-- **Benefit:** Drums and sounds sit in a real space.
-- **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
-- **Who:** Codex (from 2026-12-12): lab and measurements first, then by your ear
 
 ### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
 - **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.
@@ -190,6 +191,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#253](https://github.com/ekhve/Doinua/issues/253) STEPS: select steps, then erase, move or copy them
+- **Description:** On STEPS, hold EDIT and turn K2 to select steps; then K2 moves them, EDIT tapped clears them, EDIT + SEQ copies them right after; SAVE held undoes.
+- **Benefit:** A fill, a late snare or a riff to repeat is fixed in a few turns, without playing it again.
+- **Acceptance:** R-793..R-801 and the screens approved by you; Factory passes; your test on an FM-1.
+- **Who:** Claude (merged in [#254](https://github.com/ekhve/Doinua/pull/254))
 
 ### [#219](https://github.com/ekhve/Doinua/issues/219) Variations: copy a sequence and change a part
 - **Description:** On SEQUENCE, EDIT + SEQ copies the sequence to the next empty one; on SONG, hold a sequence and tap an empty one. The copy takes the notes, length, feel and motion and becomes the one selected. Turning LENGTH to double (or 4x) repeats the bars; SAVE held undoes it.
