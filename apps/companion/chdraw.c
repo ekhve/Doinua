@@ -258,7 +258,12 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
             char t[12];
             int d = ph_pad_deg(k);
             t[0] = 0;
-            if (d >= 0) ch_deg_label(d, t);
+            if (d >= 0) {
+                ph_chord_t cpad;
+                ph_slot(k, &cpad, 0);
+                if (cpad.deg >= 0 && cpad.col == CC_NONE) ch_deg_label(cpad.deg, t);
+                else ch_chord_name(&cpad, t, sizeof t);
+            }
             if (k == PK_NEXT || k == PK_AGAIN) {         /* NEXT and AGAIN, written down the key */
                 const char *w = k == PK_NEXT ? "NEXT" : "AGAIN";
                 int i;
@@ -270,11 +275,22 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
             int label_w = (236 + nw - 1) / nw + 1;   /* the same allowance on every key, as in the lab */
             kit_color_t label_col = c == KIT_RGB(207, 213, 223) ? KIT_RGB(28, 32, 41) : FG;
             if (ch_text_w(t, KIT_FONT_TINY) > label_w) {
-                char *suffix = t;
-                while (suffix[1]) suffix++;
-                char quality[2] = { *suffix, 0 };
-                *suffix = 0;
-                ch_text(cx, cy - kit_font_height(KIT_FONT_TINY), t, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
+                /* Keep the root and accidental together, then stack the quality. */
+                int rootlen = t[1] == '#' || t[1] == 'b' ? 2 : 1;
+                char rootname[3] = {t[0],rootlen == 2 ? t[1] : 0,0};
+                char *quality = t + rootlen;
+                if (quality[0]=='m' && quality[1]=='a' && quality[2]=='j') {
+                    quality += 2;
+                    *quality = 'M';
+                }
+                int fh = kit_font_height(KIT_FONT_TINY);
+                int split = ch_text_w(quality, KIT_FONT_TINY) > label_w;
+                ch_text(cx, cy - (1+split)*fh, rootname, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
+                if (split) {
+                    char first[2] = {*quality++,0};
+                    ch_text(cx, cy-fh, first, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
+                }
+                ch_fit(quality,KIT_FONT_TINY,label_w);
                 ch_text(cx, cy, quality, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
             } else {
                 ch_text(cx, cy, t, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
@@ -318,7 +334,7 @@ static void ch_menu(void)
     char s[64], *d;
     kit_round_rect(4, 60, 232, 176, 8, SQ_ACC);
     kit_round_rect(5, 61, 230, 174, 7, KIT_RGB(12, 15, 22));
-    d = cat_int(cat(s, "PROGRESSION  "), cur + 1);
+    d = cat_int(cat(cat(s, ph_group(cur)), "  "), cur + 1);
     cat_int(cat(d, " / "), PH_NPROGS);
     ch_text(12, 72, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, SQ_MUTE);
     for (r = -3; r <= 3; r++) {
@@ -356,7 +372,9 @@ static void ch_draw_play(void)
     play_levels(lv);
     kit_clear(BG);
     ch_top("PLAY");
-    ch_card(0, "HELP", PH_NAMES[h]);
+    if ((h == PH_PADS || h == PH_SHAPES) && kit_ms() < ph_menu_until)
+        ch_card(0, "GROUP", ph_group(play_prog[track]));
+    else ch_card(0, "HELP", PH_NAMES[h]);
     if (h == PH_FREE || h == PH_KEY) {
         ch_card(1, "TRANSPOSE", play_trans[track] ? "whites" : "off");
         if (h == PH_KEY) ch_card(2, "COLOUR", CC_NAMES[play_colour[track]]); else ch_card(2, 0, 0);
@@ -476,7 +494,7 @@ static void ch_draw_play(void)
     if (sub[0] && sub[0] == 'o') sub_col = CH_WARN;
     ch_hero(big, sub, sub_col, sub2, sub2_col);
     if (h == PH_PADS) {
-        ch_strip(142, 1, cur);
+        ch_strip(142, 1, play_step[track] < 0 ? -1 : cur);
         ch_keys(166, 72, lv, 1);
     } else {
         if (h != PH_FREE) ch_row(row_lit, row_half);

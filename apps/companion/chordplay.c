@@ -192,8 +192,8 @@ static const ph_prog_t PH_PROGS[] = {
 };
 #define PH_NPROGS ((int)(sizeof PH_PROGS / sizeof PH_PROGS[0]))
 enum { PG_NONE = 0, PG_MINE, PG_FBASS, PG_FMEL, PG_FIRST };
-#define PH_PROG_START 4                         /* 5 Pop I-V-vi-IV, where the Chord Lab starts (D-084) */
-static int play_prog[KIT_NTRACKS] = { PH_PROG_START, PH_PROG_START, PH_PROG_START, PH_PROG_START };
+static int play_prog[KIT_NTRACKS];
+static uint8_t ph_chosen[KIT_NTRACKS]; /* before browsing, Shapes demonstrates Pop and Pads offers degrees */
 
 typedef struct { int8_t deg; uint8_t col; int8_t root; uint16_t iv; } ph_chord_t;   /* deg >= 0, or root + iv */
 #define PH_MINE 8
@@ -443,21 +443,69 @@ static void ph_feel_poll(uint32_t now)
         }
 }
 
+/* F3..E5. Negative results distinguish a free degree (-1) from a
+ * suggestion (-2). The same slot drives sound, key lights and labels. */
+static int ph_slot(int key, ph_chord_t *out, int *oct)
+{
+    int degree = ph_pad_deg(key), pi = play_prog[track], step = -1;
+    int n = pi >= PG_FIRST ? PH_PROGS[pi].n : pi == PG_MINE ? ph_nmine[track] : 0;
+    if (degree < 0) return -1;
+    if (n) {
+        int pos = (key >= 12 ? 7 : 0) + (degree + 4) % 7;
+        int span = n <= 2 ? 4 : n, bank = pos / span;
+        if (span <= 4) bank--;
+        if (oct) *oct = 12 * (bank > 1 ? 1 : bank);
+        step = pos % span;
+        if (step < n) {
+            if (out) ph_prog_chord(step, out);
+        } else {
+            if (out) {
+                static const uint8_t order[] = {1,4,0,3,5,2,6};
+                int skip = step - n, used = 0;
+                for (int j = 0; j < n; ++j) {
+                    ph_chord_t c;
+                    ph_prog_chord(j, &c);
+                    used |= 1 << (c.deg >= 0 ? pmod(ph_scale(c.deg, 0), 12) : c.root);
+                }
+                for (int j = 0; j < 7; ++j) {
+                    if (used & (1 << pmod(ph_scale(order[j], 0), 12))) continue;
+                    if (!skip--) { *out = (ph_chord_t){order[j],CC_7,0,0}; break; }
+                }
+            }
+            step = -2;
+        }
+    } else {
+        int note = KIT_KEY0_NOTE + key;
+        if (oct) *oct = note < 60 ? -12 : note >= 72 ? 12 : 0;
+        if (out) *out = (ph_chord_t){degree,CC_NONE,0,0};
+    }
+    if (out && out->deg >= 0) {
+        int col = ph_held_colour();
+        if (col != CC_NONE) out->col = (uint8_t)col;
+    }
+    return step;
+}
+
 static void ph_pad_down(int key, int vel)
 {
     int d = ph_pad_deg(key);
     ph_chord_t c;
     if (d >= 0) {
-        int col = ph_held_colour(), note = KIT_KEY0_NOTE + key;
-        ph_pad_oct[track] = note < 60 ? -12 : note >= 72 ? 12 : 0;   /* the pad's own octave (R-254) */
-        c.deg = (int8_t)d; c.col = (uint8_t)(col >= 0 ? col : CC_NONE); c.root = 0; c.iv = 0;
-        if (ph_nmine[track] == PH_MINE) { int i; for (i = 1; i < PH_MINE; i++) ph_mine[track][i - 1] = ph_mine[track][i]; ph_nmine[track]--; }
-        ph_mine[track][ph_nmine[track]++] = c;  /* Mine: the last eight */
+        int step = ph_slot(key, &c, &ph_pad_oct[track]);
+        if (step >= 0) play_step[track] = step;
+        if (play_prog[track] != PG_MINE) {
+            if (ph_nmine[track] == PH_MINE) {
+                for (int i = 1; i < PH_MINE; i++) ph_mine[track][i-1] = ph_mine[track][i];
+                ph_nmine[track]--;
+            }
+            ph_mine[track][ph_nmine[track]++] = c;
+        }
         ph_play(key, &c, vel);
     } else if (key == PK_NEXT) {                /* the progression's next chord, in the last pad's octave (R-258) */
-        play_step[track]++;
+        int col = ph_held_colour();
+        play_step[track] = pmod(play_step[track] + 1, ph_prog_len());
         ph_prog_chord(play_step[track], &c);
-        if (c.deg >= 0 && ph_lock[track] != CC_NONE) c.col = (uint8_t)ph_lock[track];
+        if (c.deg >= 0 && col != CC_NONE) c.col = (uint8_t)col;
         ph_play(key, &c, vel);
     } else if (key == PK_AGAIN) {
         if (ph_now_on[track]) ph_play(key, &ph_now[track], vel);
@@ -488,8 +536,11 @@ static void ph_pads_lights(uint8_t *lv)
     ph_prog_chord(play_step[track] + 1, &nx);
     for (k = 0; k < KIT_NKEYS; k++) {
         int d = ph_pad_deg(k);
-        if (d >= 0 || PH_BLACK[k] >= 0 || k == PK_NEXT || k == PK_AGAIN) ph_light(lv, k, KIT_LIGHT_DIM);
-        if (d >= 0 && play_prog[track] != PG_NONE && d == nx.deg) ph_light(lv, k, KIT_LIGHT_HALF);
+        int slot = ph_slot(k, 0, 0);
+        if ((d >= 0 && slot != -2) || PH_BLACK[k] >= 0 || k == PK_NEXT || k == PK_AGAIN) ph_light(lv, k, KIT_LIGHT_DIM);
+        if (slot >= 0 ? slot == pmod(play_step[track]+1, ph_prog_len()) :
+            (d >= 0 && (play_prog[track] == PG_FBASS || play_prog[track] == PG_FMEL) && d == nx.deg))
+            ph_light(lv, k, KIT_LIGHT_HALF);
         if (k == PK_NEXT && play_prog[track] != PG_NONE) ph_light(lv, k, KIT_LIGHT_HALF);
         if (PH_BLACK[k] >= 0 && PH_BLACK[k] == ph_lock[track]) ph_light(lv, k, KIT_LIGHT_ON);
         if (k == PK_LOCK && ph_lock[track] != CC_NONE) ph_light(lv, k, KIT_LIGHT_ON);
@@ -544,6 +595,21 @@ static void ph_draw_keys(int y)
 
 /* the progression menu (R-257): while PROGRESSION turns, the progressions numbered, with their style and numerals */
 static uint32_t ph_menu_until;
+static const char *ph_group(int i) { return i < PG_FIRST ? "Source" : PH_PROGS[i].style; }
+static int ph_same_group(int a, int b)
+{
+    const char *x = ph_group(a), *y = ph_group(b);
+    while (*x && *x == *y) { ++x; ++y; }
+    return *x == *y;
+}
+static void ph_choose(int i, int h)
+{
+    ph_chosen[track] = 1;
+    play_prog[track] = i;
+    play_step[track] = h == PH_PADS ? -1 : 0;
+    ph_menu_until = kit_ms() + 2000;
+    if (!ph_menu_until) ph_menu_until = 1;
+}
 static void ph_draw_menu(void)
 {
     int i, first = play_prog[track] - 2, y = 70;
@@ -619,11 +685,33 @@ static void play_knob(int id, int d)
 {
     int h = play_helps[track];
     ch_turned(id);
+    if (id == KIT_ENC_KNOB1 && (h == PH_PADS || h == PH_SHAPES) && kit_ms() < ph_menu_until) {
+        int i = play_prog[track];
+        while (d > 0) {
+            int j = i + 1;
+            while (j < PH_NPROGS && ph_same_group(i,j)) ++j;
+            if (j == PH_NPROGS) break;
+            i = j;
+            --d;
+        }
+        while (d < 0 && i) {
+            while (i && ph_same_group(i-1,i)) --i;
+            if (i) --i;
+            while (i && ph_same_group(i-1,i)) --i;
+            ++d;
+        }
+        ph_choose(i,h);
+        return;
+    }
     if (id == KIT_ENC_KNOB1) {
         chord_release();
         kit_track_notes_off(track);
         clampi(&play_helps[track], d, 0, PH_N - 1);
         play_cand[track] = 0;
+        if (!ph_chosen[track]) {
+            play_prog[track] = play_helps[track] == PH_SHAPES ? PG_FIRST : PG_NONE;
+            play_step[track] = 0;
+        } else if (play_helps[track] == PH_SHAPES && play_step[track] < 0) play_step[track] = 0;
         return;
     }
     if (h == PH_FREE || h == PH_KEY) {
@@ -634,9 +722,7 @@ static void play_knob(int id, int d)
     }
     if (id == KIT_ENC_KNOB2) {
         clampi(&play_prog[track], d, 0, PH_NPROGS - 1);
-        play_step[track] = 0;
-        ph_menu_until = kit_ms() + 1600;   /* the menu while it turns (R-257), as long as the lab's */
-        if (!ph_menu_until) ph_menu_until = 1;
+        ph_choose(play_prog[track],h);
     }
     if (h == PH_SHAPES) {
         if (id == KIT_ENC_KNOB3) clampi(&play_colour[track], d, 0, CC_N - 1);

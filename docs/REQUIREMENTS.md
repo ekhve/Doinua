@@ -464,6 +464,9 @@ firmware"; R-192 amended to reach it, Decision #90.)
 | R-705 | While Sound Edit shows a supported pitched engine, the companion app shall offer LFO with rate, depth, target and wave. | D-272, #141 | A | Approved (owner) | The LFO and MOD pages travel with a saved Analog sound |
 | R-706 | While Sound Edit shows a supported pitched engine, the companion app shall offer two signed mod wheel routes. | D-272, #141 | A | Approved (owner) | The LFO and MOD pages travel with a saved Analog sound |
 | R-707 | When a USER sound is recalled, the companion app shall restore the saved LFO and MOD settings. | D-272, #141 | A | Approved (owner) | The LFO and MOD pages travel with a saved Analog sound |
+| R-708 | While HELP is Pads with a fixed progression selected, the companion app shall assign its steps in order to the white keys from F3 through E5, repeating in successive registers. | D-274, ST-80 | A | Draft | Pads play progression steps and jump between groups |
+| R-709 | When a progression pad is played, the companion app shall set NEXT to the step after the played step. | D-274, ST-80 | A | Draft | Pads play progression steps and jump between groups |
+| R-710 | While the progression browser is open, the companion app shall use K1 to select a progression group. | D-274, ST-80 | A | Draft | Pads play progression steps and jump between groups |
 | R-690 | When Sound Edit opens on a Phase sound, the companion app shall show its PHASE and LINE pages, each with its picture. | D-263, #141 | A | Approved (owner) | Init Phase shows its own pages, drawn as the lab draws them |
 | R-691 | When Sound Edit opens on a Lo-fi sound, the companion app shall show its CHIP and MOTION pages, each with its picture. | D-263, #141 | A | Approved (owner) | Init Lo-fi shows its own pages, drawn as the lab draws them |
 | R-692 | When Sound Edit opens on a Trio sound, the companion app shall show its OSC and TONE pages, each with its picture. | D-263, #141 | A | Approved (owner) | Init Trio shows its own pages, drawn as the lab draws them |
@@ -631,6 +634,15 @@ implement all sounds".)
 |---|---|---|---|---|---|
 | R-326 | When Clean Punch plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-101, ST-94, UC-07 | A | Draft | Clean Punch plays low notes in tune and releases them |
 | R-327 | When a Clean Punch note is released, the firmware shall return its output to silence within 400 milliseconds. | D-101, ST-94, UC-07 | A | Draft | Clean Punch plays low notes in tune and releases them |
+
+**Sub Bass and Bass Guitar after r10.groove (#209, Draft).**
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-804 | When Sub Bass plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-288, #209, UC-07 | A | Approved (owner) | Sub Bass plays low notes in tune and releases them |
+| R-805 | When a Sub Bass note is released, the firmware shall return its output to silence within 400 milliseconds. | D-288, #209, UC-07 | A | Approved (owner) | Sub Bass plays low notes in tune and releases them |
+| R-806 | When Bass Guitar plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
+| R-807 | When a Bass Guitar note is released, the firmware shall return its output to silence within 400 milliseconds. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
 
 **FM-106's Juno-106 engine (ST-71b)** (D-090; drafts for the owner, from "Let's go with the other engines!", 2026-11-22.)
 

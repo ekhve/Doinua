@@ -1189,6 +1189,14 @@ Feature: The chord pads and the progressions (ST-80)
     When K2 PROGRESSION is turned on Pads
     Then a list shows numbered progressions, None, Mine, Follow bass and Follow melody first, each with its style and numerals
 
+  @D-274 @ST-80 @auto
+  Scenario: Pads play progression steps and jump between groups
+    Given F major on HELP Pads with Pop I-V-vi-IV selected
+    When F3, G3, A3, AGAIN, NEXT and C4 are played
+    Then the roots sound F3, C4, D4, D4, Bb3 and F4
+    When K2 opens the browser and K1 advances twice
+    Then the groups shown are Neo soul then Hip hop
+
 Feature: How the pads play a chord (ST-81)
   @D-077 @ST-81 @approved:owner @auto
   Scenario: FEEL pianist plays the bass first and the inner notes softer
@@ -2561,6 +2569,20 @@ Feature: Clean Punch (ST-94)
   Scenario: Clean Punch plays low notes in tune and releases them
     Given Clean Punch is selected in the Sound Browser's Bass group
     When C3 is played, D3 overlaps it, and D3 is released
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+
+Feature: Sub Bass and Bass Guitar after r10.groove (#209)
+
+  @D-288 @auto
+  Scenario: Sub Bass plays low notes in tune and releases them
+    Given Sub Bass is selected in the Sound Browser's Bass group
+    When C3 is played and released, then D3
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+
+  @D-288 @auto
+  Scenario: Bass Guitar plays low notes in tune and releases them
+    Given Bass Guitar is selected in the Sound Browser's Bass group
+    When C3 is played and released, then D3
     Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
 
   @ST-108 @UC-21 @D-195 @approved:owner @auto

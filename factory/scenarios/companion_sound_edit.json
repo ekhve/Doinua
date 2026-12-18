@@ -9,7 +9,7 @@
     {"type": "screen", "at": 4160},
     {"type": "screen", "at": 4550},
     {"type": "sound", "from": 4860, "to": 5280},
-    {"type": "level_ratio", "a": [4860, 5280], "b": [6300, 6770], "ratio": 0.075, "tol": 0.25},
+    {"type": "level_ratio", "a": [4860, 5280], "b": [6300, 6770], "ratio": 0.09, "tol": 0.25},
     {"type": "screen", "at": 6200},
     {"type": "screen", "at": 7600},
     {"type": "screen", "at": 8810},
