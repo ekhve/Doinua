@@ -74,6 +74,10 @@ if app == "companion":                 # the Sound Browser on track 0 (its first
 else:                                  # hello: PRESETS steps through every engine's presets from Basic: Piano
     sounds = [(clicks(i - START), *ln.split("\t")[2:4]) for i, ln in enumerate(subprocess.run(
         [str(out / "app-host"), "--list-sounds"], capture_output=True, text=True, check=True).stdout.splitlines())]
+# D-291: FACTORY_CPU_SHARD=K/N measures every Nth sound from the Kth (CI runs the shards side by side, all N of them, so
+# every sound is still measured); the companion's extra workloads run in shard 0. Unset: every sound, as before.
+SHARD_K, SHARD_N = (int(v) for v in os.environ.get("FACTORY_CPU_SHARD", "0/1").split("/"))
+sounds = sounds[SHARD_K::SHARD_N]
 CHORD = ",".join(f"{1200 + 10 * i}:{n}@100" for i, n in enumerate(["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"]))
 MIX = ",".join([f"{1200 + 10 * i}:{n}@100" for i, n in enumerate(["C4", "E4", "G4", "B4"])]
                + ["1250:m912D64", "1260:m924C64", "1270:m924F64", "1280:m992A64"])
@@ -122,7 +126,7 @@ with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
     twelves = list(pool.map(lambda i: load(i, TWELVE), range(len(sounds))))
     usbs = list(pool.map(lambda i: load(i, CHORD, True), range(len(sounds))))
 fails = 0
-if app == "companion":                 # R-399 (ST-97): a drums track's four effects, eight keys sending to them all
+if app == "companion" and SHARD_K == 0:   # R-399 (ST-97): a drums track's four effects, eight keys sending to them all
     KEYS8 = ["F3", "F#3", "G3", "G#3", "A3", "A#3", "B3", "C4"]
     ev = ["900:e1:+3", "1000:F3@100", "1050:F3^"] + [f"{1100 + 60 * i}:EDIT" if j == 0 else f"{1130 + 60 * i}:EDIT^" for i in range(4) for j in range(2)]
     for i, k in enumerate(KEYS8):      # EDIT PAD FX: each key's DELAY and REVERB sends up (PUNCH and COLOR are 10 already)
@@ -159,7 +163,7 @@ if app == "companion":                 # R-399 (ST-97): a drums track's four eff
         ok = rate is not None and rate < limit
         fails += not ok
         print(f"  {'ok  ' if ok else 'FAIL'} DRUMS Hall, eight keys sending to all four effects{suffix}: {rate_label(rate)}")
-if app == "companion":                 # R-497 (ST-103): MIX open (its meters on), the four tracks panned with sends,
+if app == "companion" and SHARD_K == 0:   # R-497 (ST-103): MIX open (its meters on), the four tracks panned with sends,
     ev = ["900:GLO", "950:GLO^"]         # eight voices in four parts, recorded over USB as the computer plays along
     for k, pan in enumerate((-10, 10, -6, 6)):   # TRACK: K2 REVERB, K3 DELAY up, K4 PAN; ALGORITHM the next track
         t = 1000 + 250 * k
@@ -189,5 +193,5 @@ for what, got, budget in (("8 voices", loads, BUDGET), ("four tracks", mixes, BU
     worst = max((rate for rate in got if rate is not None), default=None)
     peak = ": ".join(sounds[got.index(worst)][1:3]) if worst is not None else "no preset measured"
     print(f"  {what}: peak {peak}, {rate_label(worst)} (budget {rate_label(budget)})")
-print(f"{'PASS' if not fails else 'FAIL'}: cpu, {len(sounds)} sounds across all four workloads; {fails} failures")
+print(f"{'PASS' if not fails else 'FAIL'}: cpu, {len(sounds)} sounds{f' (shard {SHARD_K + 1} of {SHARD_N})' if SHARD_N > 1 else ''} across all four workloads; {fails} failures")
 sys.exit(1 if fails else 0)
