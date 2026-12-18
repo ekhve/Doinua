@@ -172,6 +172,7 @@ const TPL = [
   ["9", [0,2,4,7,10]], ["maj9", [0,2,4,7,11]], ["m9", [0,2,3,7,10]], ["11", [0,2,5,7,10]], ["m11", [0,2,3,5,7,10]],
   ["13", [0,2,4,7,9,10]], ["maj13", [0,2,4,7,9,11]], ["m13", [0,2,3,7,9,10]], ["7sus4", [0,5,7,10]], ["sus4(9)", [0,2,5,7]],
   ["maj7#11", [0,4,6,7,11]], ["maj9#11", [0,2,4,6,7,11]], ["11 (no 3)", [0,2,5,7,10]], ["5", [0,7]],
+  ["m7(b9)", [0,1,3,7,10]], ["m7b5(b9)", [0,1,3,6,10]], ["m7(b9,b13)", [0,1,3,7,8,10]],
   ["7", [0,4,10]], ["m7", [0,3,10]], ["maj7", [0,4,11]], ["m9", [0,2,3,10]], ["maj9", [0,2,4,11]], ["9", [0,2,4,10]]
 ];
 const SYM = {}; TPL.forEach(([s0, iv]) => { if (!(s0 in SYM)) SYM[s0] = iv; });   // the full chord first (maj7 with its 5th)
@@ -211,7 +212,7 @@ function degreeOfPcs(root, pcs) {
 // a chord: {notes (semitones, root first), label, num, deg (or -1), outside}
 function mkDeg(d, colour) {
   const notes = degChord(d, colour); const iv = notes.map(n => n - notes[0]);
-  return { notes, label: nameOf(notes[0], iv), num: numeral(d), deg: d, outside: false, colour };
+  return { notes, label: nameOf(notes[0], iv), num: numeral(d), deg: d, outside: !notes.every(inKey), colour };
 }
 function mkRoot(root, iv) {
   const notes = iv.map(i => root + i), pcs = notes.map(pc12);
@@ -491,6 +492,10 @@ const colourHeld = () => { const b = [...st.black]; return b.length ? BLACK_COL[
 
 // ---------------------------------------------------------------- knobs per page
 // #262. Follow modes keep degree pads. Never infer step identity from a chord root.
+function padStep(step) {
+  const base = progChord(st.prog,step), colour = colourHeld();
+  return colour && base.deg >= 0 ? mkDeg(base.deg,colour) : base;
+}
 function padSlot(i) {
   const pos = WHITE_ORDER.indexOf(i), p = PROGS[st.prog];
   if (pos < 0) return null;
@@ -507,8 +512,8 @@ function padSlot(i) {
     const other = [1,4,0,3,5,2,6].filter(d => !roots.includes(mod(degPc(d))));
     return {ch:mkDeg(other[slot-n], colour || "7"), step:null, oct, extra:true};
   }
-  const step = pos % n, base = progChord(st.prog,step);
-  return {ch:colour && base.deg >= 0 ? mkDeg(base.deg,colour) : base, step, oct};
+  const step = pos % n;
+  return {ch:padStep(step), step, oct};
 }
 const groupOf = p => p.special ? "Source" : p.style || "Sketchpad";
 const groupStarts = PROGS.map((p,i) => !i || groupOf(p) !== groupOf(PROGS[i-1]) ? i : -1).filter(i => i >= 0);
@@ -736,7 +741,7 @@ function press(i) {
   }
   if (padsPage()) {
     if (i in BLACK_COL) { st.black.add(i); st.held.set(i, []); return; }
-    if (m === "PLAY" && i === 24) { st.pstep++; st.held.set(i, playChord(progChord(st.prog, st.pstep), st.lastOct)); return; }       // NEXT
+    if (m === "PLAY" && i === 24) { st.pstep++; st.held.set(i, playChord(padStep(st.pstep), st.lastOct)); return; }       // NEXT
     if (m === "PLAY" && i === 26) { if (st.padNow) st.held.set(i, playChord(st.padNow, st.lastOct)); return; }                       // AGAIN
     if (m === "PLAY" && i === 25) { st.lock = st.lock ? null : (colourHeld() || COLOURS[Math.max(1, st.colour)]); flash(st.lock ? "lock " + st.lock : "unlocked"); return; }
     const pad = padSlot(i); if (!pad) return;
@@ -744,10 +749,6 @@ function press(i) {
     st.lastOct = pad.oct;
     if (PROGS[st.prog].name !== "Mine") st.mine = [...st.mine,pad.ch].slice(-8);
     st.held.set(i,playChord(pad.ch,pad.oct));
-
-
-
-
     return;
   }
   if (st.plus === 1 && st.held.size === 0) releaseLatch();
@@ -779,7 +780,7 @@ function select(dir) {
   const m = MODES[st.mode], h = HELPS[st.help];
   if (m === "PLAY" && h === "Key") st.keyCand += dir;
   else if (m === "PLAY" && h === "Shapes") st.pstep += dir;
-  else if (m === "PLAY" && h === "Pads") { st.pstep += dir; playChord(progChord(st.prog, st.pstep), st.lastOct, true); }
+  else if (m === "PLAY" && h === "Pads") { st.pstep += dir; playChord(padStep(st.pstep), st.lastOct, true); }
   else if (m === "IDEAS") { const id = idea(); st.ideaSel = mod(st.ideaSel + dir, id.ev.length); if (!st.playing) playChord(stepChord(id.prog.steps[id.ev[st.ideaSel][0]], id.prog), 0, true); }
   else if (m === "AUTO") { const c = st.partNext || st.part || { idx: -1, hi: false }; const next = { idx: mod(c.idx + dir, 7), hi: c.hi }; if (st.playing) st.partNext = next; else st.part = next; }
 }
@@ -905,7 +906,7 @@ function draw() {
   }
   if (m === "PLAY" && h === "Pads") {
     WHITE_ORDER.forEach(i => set(i, "dim")); Object.keys(BLACK_COL).forEach(i => set(+i, "dim")); [24, 26].forEach(i => set(i, "dim")); if (st.lock) set(25, "on");
-    const nx = progChord(st.prog, st.pstep + 1);
+    const nx = padStep(st.pstep + 1);
     WHITE_ORDER.forEach(i => {
       const pad = padSlot(i);
       if (pad.extra) lit.delete(i);

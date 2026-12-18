@@ -38,7 +38,17 @@ for(let minor of [false,true])for(let tonic=0;tonic<12;tonic++){
 for (key.minor of [false,true]) for(key.tonic=0;key.tonic<12;key.tonic++) {
  const seen=new Set();
  for(const p of PROGS.slice(4)){
-   const notes=p.steps.map(x=>stepChord(x,p).notes.map(pc12).join(',')).join('|');
+   const notes = p.steps.map(step => {
+     if (step.sym !== undefined && !SYM[step.sym]) throw Error('missing symbol in ' + p.name);
+     const ch = stepChord(step,p);
+     const intervals = [...new Set(ch.notes.map(n => mod(n-ch.notes[0])))].sort((a,b) => a-b);
+     const suffix = ch.label.slice(pcName(ch.notes[0]).length);
+     if (!ch.label.startsWith(pcName(ch.notes[0])) ||
+         !TPL.some(([name, iv]) => name === suffix && iv.join() === intervals.join()))
+       throw Error('wrong chord name in ' + p.name + ' ' + ch.label);
+     if (ch.outside !== !ch.notes.every(inKey)) throw Error('wrong key indicator in ' + p.name);
+     return ch.notes.map(pc12).join(',');
+   }).join('|');
    if(newSets.includes(p)&&(seen.has(notes)||!scaleFit(scale(),p))) throw Error(p.name);
    seen.add(notes);
  }
@@ -46,6 +56,22 @@ for (key.minor of [false,true]) for(key.tonic=0;key.tonic<12;key.tonic++) {
    if(iv[0]!==0||iv.some((v,i)=>v>=12||(i&&v<=iv[i-1])))throw Error('scale');
  }
 }
+
+// Replaying Mine must preserve the identity of repeated roots and their colours.
+key = {tonic:0,minor:false};
+st.prog = 1;
+st.mine = [mkDeg(0,"7"), mkDeg(0,"add9")];
+if (padSlot(0).ch.label !== "Cmaj7" || padSlot(2).ch.label !== "Cadd9" ||
+    padSlot(2).step !== 1 || !padSlot(4).extra || padSlot(4).step !== null)
+  throw Error("Mine identity or suggestion");
+st.lock = "sus4";
+if (padStep(1).label !== "Csus4") throw Error("NEXT ignored LOCK");
+st.black.add(1);
+if (padSlot(2).ch.label !== "Csus2" || padStep(1).label !== "Csus2")
+  throw Error("held colour precedence");
+st.black.clear();
+st.lock = null;
+if (padStep(1).label !== "Cadd9") throw Error("Mine rewritten");
 
 if(count!==41664) throw Error('coverage');
 `);
