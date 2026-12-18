@@ -90,6 +90,9 @@ Rules for the selection:
 - `factory/check.sh` with no arguments still runs everything; the selection is `factory/check.sh --changed`.
 - The selection is for the agent's own runs, where the time goes. CI keeps running everything for every build on each
   push (D-250), as the net under it; a failure there stops the next merge until it is fixed.
+- CI runs that everything as four jobs side by side (D-291): `FACTORY_PARTS` picks `check.sh`'s parts (the general
+  checks; the scenarios; the CPU sweep on Studio; on hello), and together they are the whole check. It runs on each pull
+  request and each push to main, and a newer push to a pull request cancels the older run. Every job must pass.
 
 ## 5. Before a release
 

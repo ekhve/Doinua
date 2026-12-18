@@ -1,4 +1,5 @@
-# Every push and pull request: set up the toolchain and the emulator, then run every automated gate
+# Every pull request and every push to main (D-291: a branch's push and its pull request ran the same 85 minutes
+# twice; a newer push cancels the older run): set up the toolchain and the emulator, then run every automated gate
 # (factory/check.sh): build, the music oracle, safety, and the scenarios on the host simulator and
 # on the real firmware in the emulator. The firmware packages and the screens go up as artifacts
 # for a person to look at and, on a real FM-1, to try.
@@ -6,8 +7,13 @@ name: Factory
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: factory-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -39,6 +45,25 @@ jobs:
           path: work/factory-bootstrap/
 
   gates:
+    # D-291: factory/check.sh's parts side by side (FACTORY_PARTS), each job building what it checks; together every
+    # part of the full check, so nothing is skipped: the CPU sweeps, the longest, one app each
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: checks
+            parts: lint unit oracle safety usb smoke vibe
+            apps: ""
+          - part: scenarios
+            parts: scenarios
+            apps: ""
+          - part: cpu-studio
+            parts: cpu
+            apps: companion
+          - part: cpu-hello
+            parts: cpu
+            apps: hello
+    name: gates (${{ matrix.part }})
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,9 +92,11 @@ jobs:
       - name: Setup
         run: tools/setup.sh
       - name: Gates
-        run: factory/check.sh
+        env:
+          FACTORY_PARTS: ${{ matrix.parts }}
+        run: factory/check.sh ${{ matrix.apps }}
       - name: Firmware and screens
-        if: always()
+        if: always() && matrix.part == 'scenarios'
         uses: actions/upload-artifact@v4
         with:
           name: firmware-and-screens
