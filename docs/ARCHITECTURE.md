@@ -163,6 +163,22 @@ stateDiagram-v2
 Orthogonal to these, the transport: **stopped**, **playing**, and **armed** (REC: the current track records while it
 plays). The song's key is read again when the song stops (D-034), so pages never move under the hands.
 
+### CHORDS PLAY progression browser (ST-80, D-274)
+
+In Shapes and Pads, K2 opens the list. Each turn of either browsing knob resets the two-second timer.
+
+| State | Input | Result |
+|---|---|---|
+| List closed | K1 | Change HELP |
+| Either state | K2 | Select a progression and open the list |
+| List open | K1 | Jump to the first entry of the adjacent group and keep the list open |
+| List open | Timer expires | Close the list and restore HELP on K1 |
+
+On Pads, choosing a progression resets the cursor so NEXT starts at step one. With a fixed progression or
+a populated Mine, the white key selects a step. NEXT advances from that position, even when two steps share
+a root. An extra suggestion leaves the cursor in place. AGAIN replays the sounding chord. Playing Mine leaves
+its history unchanged. None and live Follow use degree pads. Follow reads the source track as the song plays.
+
 ### Producer sound panels
 
 On a pitched Producer track, Sound Edit and Sound FX are alternate panels over the current track page.

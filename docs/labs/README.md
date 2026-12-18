@@ -45,15 +45,25 @@ The [catalogue](chord-catalogue.md) lists the lab IDs. The four source
 options (None, Mine and the two Follow modes) keep their slots outside
 the browser. Preserve these indices when adding to the catalogue.
 
-With the two repositories checked out next to each other, run from
-Doinua's root to regenerate Sketchpad's local copy and check all keys.
+For the 29-scale comparison use Sketchpad's `codex-doinua-library` branch.
+Its `progressions.json` contains the reference score. Sketchpad's original
+17-scale library lacks that file. Check for drift before regenerating it.
+Run these commands from Doinua's root with the checkouts side by side.
 
 ```sh
 node --test docs/labs/chord-library.test.cjs
-node docs/labs/chord-catalogue.cjs --export > ../Sketchpad/progressions.json
-node docs/labs/chord-catalogue.cjs ../Sketchpad > docs/labs/chord-catalogue.md
+node docs/labs/chord-catalogue.cjs ../Sketchpad
 ```
 
-Omit the export step to check for drift before changing either checkout.
-The check also compares the 29 scale definitions and Sketchpad's 18
+To inspect a candidate export without overwriting the reference, run
+`node docs/labs/chord-catalogue.cjs --export`. The check compares the 29 scale definitions and Sketchpad's 18
 eight-pad sets. There is no network dependency at playback time.
+
+### Storage experiment for #263
+
+The compact score test encodes IDs 52–123 in 911 bytes including names,
+group offsets and step boundaries. It decodes each ID independently and
+checks the resulting notes and labels in 24 keys. The first 52 entries
+retain their existing representation. The experiment measures the table
+alone. Measure the linked firmware with the decoder and browser in both
+builds before adopting it. The lab IDs are independent of song storage.
