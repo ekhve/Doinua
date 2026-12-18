@@ -36,6 +36,13 @@ for(let minor of [false,true])for(let tonic=0;tonic<12;tonic++){
  }
 }
 for (key.minor of [false,true]) for(key.tonic=0;key.tonic<12;key.tonic++) {
+ const catalogue = PROGS.slice(4).map(libraryInfo);
+ if (new Set(catalogue.map(x => x.group)).size !== 26) throw Error('missing group');
+ for (const {mood,complexity,chords} of catalogue) {
+   const size = Math.max(...chords.map(c => new Set(c.notes.map(pc12)).size));
+   if (!mood || complexity !== (size<=3?'Up to 3 tones':size===4?'4 tones':'5+ tones'))
+     throw Error('missing or incorrect filter');
+ }
  const seen=new Set();
  for(const p of PROGS.slice(4)){
    const notes = p.steps.map(step => {

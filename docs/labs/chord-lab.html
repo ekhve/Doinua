@@ -65,6 +65,22 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
     <label><input type="checkbox" id="demo"> Demo song (bass and melody) while playing</label>
   </div>
 
+  <details open>
+    <summary>Progression library · <span id="libraryCount"></span></summary>
+    <div class="bar">
+      <label>Genre <select id="librarygroup"><option value="">All genres</option></select></label>
+      <label>Mood <select id="librarymood"><option value="">All moods</option></select></label>
+      <label>Complexity <select id="librarycomplexity"><option value="">Any chord size</option></select></label>
+      <label>Steps <select id="librarysteps"><option value="">Any length</option></select></label>
+      <button id="libraryClear">Clear filters</button>
+    </div>
+    <div class="bar">
+      <select style="max-width:100%" aria-label="Progression" id="libraryList"></select>
+      <button id="libraryHear">Hear loop</button>
+      <button id="libraryUse">Use on pads</button>
+      <span id="libraryNotes" aria-live="polite"></span>
+    </div>
+  </details>
   <div class="dev">
     <div class="top">
       <canvas class="screen" id="scr" width="240" height="240" aria-label="The FM-1 screen"></canvas>
@@ -370,6 +386,29 @@ function stepChord(s, prog, colourOverride) {
   if (s.r !== undefined) return mkRoot(key.tonic + s.r, s.iv);
   const home = prog && prog.mode === "minor" && !key.minor ? key.tonic + 9 : prog && prog.mode === "major" && key.minor ? key.tonic + 3 : key.tonic;
   return mkRoot(home + s.off, SYM[s.sym] || [0,4,7]);
+}
+
+// Browse by the sound of the chords in the current mode. Mood tags are
+// editorial starting points. Complexity counts distinct sounding tones.
+function libraryInfo(p) {
+  const group = p.style || "Sketchpad";
+  const name = p.name.startsWith(group + " ") ? p.name.slice(group.length+1) : p.name;
+  const moods = {
+    Warm: ["Neo soul","Soul","Boom bap","Gospel","Hip hop"],
+    Driving: ["Disco","House","Drum & bass","Rock","Funk","Reggaeton","Shatta"],
+    Relaxed: ["Dub","Reggae","Latin","West coast","Afrobeats"],
+    Reflective: ["Ambient","Ballad","Indie","Trap"],
+    Bright: ["Pop","Electronic"],
+    Rich: ["Jazz","Jazz turns"]
+  };
+  const sketchMood = ["Warm","Relaxed","Driving","Warm","Rich","Relaxed","Reflective",
+                      "Warm","Relaxed","Warm","Reflective","Bright","Rich","Reflective"];
+  const mood = p.sk ? sketchMood[SKETCHPAD.findIndex(s => s[0] === p.name)] :
+    Object.keys(moods).find(m => moods[m].includes(group));
+  const chords = p.steps.map(s => stepChord(s,p));
+  const width = Math.max(...chords.map(c => new Set(c.notes.map(pc12)).size));
+  const complexity = width <= 3 ? "Up to 3 tones" : width === 4 ? "4 tones" : "5+ tones";
+  return {group,name,mood,complexity,chords};
 }
 
 // voicings, always on the FM-1's keys (F3..G5)
@@ -786,12 +825,14 @@ function select(dir) {
 }
 document.getElementById("selL").onclick = () => select(-1);
 document.getElementById("selR").onclick = () => select(1);
-document.getElementById("scl").onclick = () => {
+function switchMode(mode) {
+  stopPreview();
   if (MODES[st.mode] === "IDEAS") st.speed = 100;                 // SPEED is only for practising on IDEAS
-  st.mode = (st.mode + 1) % 3;
+  st.mode = mode;
   st.held.forEach(ids => ids.forEach(v => noteOff(v))); st.held.clear(); st.black.clear(); releaseLatch();
   if (st.playing) playToggle(); autoNow = null;
-};
+}
+document.getElementById("scl").onclick = () => switchMode((st.mode + 1) % MODES.length);
 document.getElementById("play").onclick = playToggle;
 document.getElementById("octD").onclick = () => { st.oct = Math.max(-2, (st.oct || 0) - 1); };
 document.getElementById("octU").onclick = () => { st.oct = Math.min(2, (st.oct || 0) + 1); };
@@ -833,9 +874,72 @@ document.getElementById("hearScale").onclick = () => {
   startAudio();
   [...auditionScales[choice.value][2],12].forEach((n,i) => noteOn(60+key.tonic+n,.55,i*.22,.2));
 };
+const browse = id => document.getElementById("library"+id);
+const filters = ["group","mood","complexity","steps"];
+let previewTimer;
+function stopPreview() {
+  clearTimeout(previewTimer);
+  browse("Hear").textContent = "Hear loop";
+}
+function browseRows(reset) {
+  stopPreview();
+  const rows = PROGS.flatMap((p,id) => p.special ? [] :
+    [{...libraryInfo(p), id, steps:String(p.steps.length)}]);
+  for (const field of filters) {
+    const el = browse(field);
+    if (reset) {
+      const current = el.value;
+      el.options.length = 1;
+      for (const value of [...new Set(rows.map(r => r[field]))].sort()) el.add(new Option(value,value));
+      el.value = current;
+    }
+  }
+  const matches = rows.filter(r => filters.every(f => !browse(f).value || browse(f).value === r[f]));
+  const list = browse("List");
+  const prior = Number(list.value);
+  list.replaceChildren(...matches.map(r => new Option(r.group+" · "+r.name,r.id)));
+  if (matches.some(r => r.id === prior)) list.value = prior;
+  browse("Count").textContent = matches.length+" / "+rows.length;
+  for (const el of [list,browse("Hear"),browse("Use")]) el.disabled = !matches.length;
+  describeSelection();
+}
+function describeSelection() {
+  stopPreview();
+  const p = PROGS[browse("List").value];
+  const info = p && libraryInfo(p);
+  browse("Notes").textContent = info ? info.chords.map(c => c.label+(c.outside?"*":"")).join(" → ")+
+    " · "+info.mood+" · "+info.complexity+" · "+p.steps.length+" steps"+
+    (info.chords.some(c => c.outside) ? " · * outside key" : "") : "No matches. Clear filters to browse all.";
+}
+for (const f of filters) browse(f).onchange = () => browseRows(false);
+browse("Clear").onclick = () => { for (const f of filters) browse(f).value = ""; browseRows(false); };
+browse("List").onchange = describeSelection;
+browse("Use").onclick = () => {
+  switchMode(MODES.indexOf("PLAY"));
+  describeSelection();
+  st.help = HELPS.indexOf("Pads");
+  chooseProgression(Number(browse("List").value));
+  browse("Notes").textContent += " · Loaded on pads";
+};
+browse("Hear").onclick = () => {
+  if (browse("Hear").textContent === "Stop") return stopPreview();
+  startAudio();
+  const {chords} = libraryInfo(PROGS[browse("List").value]);
+  const gap = 60 / bpm();
+  let i = 0;
+  browse("Hear").textContent = "Stop";
+  function next() {
+    if (i === chords.length) return stopPreview();
+    voice(chords[i++].notes,0).forEach(n => noteOn(n,.62,0,gap*.84));
+    previewTimer = setTimeout(next, gap*1000);
+  }
+  next();
+};
+browseRows(true);
+
 ksel.value = "0,0";
 showScale(true);
-ksel.onchange = () => { const [t, mi] = ksel.value.split(","); key = { tonic: +t, minor: mi === "1" }; st.mine = []; st.padNow = st.lastPad = null; showScale(true); };
+ksel.onchange = () => { const [t, mi] = ksel.value.split(","); key = { tonic: +t, minor: mi === "1" }; st.mine = []; st.padNow = st.lastPad = null; showScale(true); browseRows(true); };
 
 // ---------------------------------------------------------------- knobs UI
 const knobsEl = document.getElementById("knobs"); const ang = [0,0,0,0];

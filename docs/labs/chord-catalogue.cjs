@@ -11,9 +11,13 @@ function section(start, end) {
     section('const MODES','const IDEA_STYLES') +
     section('const BLACK_COL','function knobDefs') +
     section('function progChord','let autoNow');
-const { scales, rows, play } = vm.runInNewContext(model + `
+const { scales, rows, play, info } = vm.runInNewContext(model + `
 ({
   scales: auditionScales,
+  info(id,minor) {
+    key = {tonic:0,minor};
+    return libraryInfo(PROGS[id]);
+  },
   rows: PROGS.map((p,id) => ({id, name:p.name, group:p.style || 'Sketchpad', special:p.special})),
   play(id, tonic, minor) {
     key = {tonic,minor};
@@ -22,16 +26,51 @@ const { scales, rows, play } = vm.runInNewContext(model + `
 })`);
 const library = rows.filter(r => !r.special);
 const describe = (id,minor) => play(id,0,minor).map(c => c.label + (c.outside ? '*' : '')).join(' → ');
+// --export writes the portable, tonic-relative score to stdout.
+// Regenerate in Sketchpad with node chord-catalogue.cjs --export > progressions.json
+function score() {
+  return library.map(({id}) => {
+    const {name,group,mood} = info(id,false);
+    if (!mood) throw Error('Missing mood for '+group+' '+name);
+    const record = {id,name,group,mood};
+    for (const mode of ['major','minor']) {
+      const {complexity,chords} = info(id,mode==='minor');
+      const steps = chords.map(({notes,label,outside}) => {
+        const root = notes[0];
+        const intervals = notes.map(n => n-root);
+        return {root:root%12, sym:label.replace(/^[A-G][#b]?/,''), intervals, outside};
+      });
+      record[mode] = {complexity,steps};
+    }
+    return record;
+  });
+}
+if (process.argv[2] === '--export') {
+  console.log('[\n'+score().map(row => JSON.stringify(row)).join(',\n')+'\n]');
+  process.exitCode = 0;
+  return;
+}
 async function check(root) {
   const path = require('node:path');
   const assert = require('node:assert/strict');
   const {SCALES} = await import(path.resolve(root,'core/scales.mjs'));
   const {CHORD_SETS,buildSet} = await import(path.resolve(root,'core/chordsets.mjs'));
+  assert.equal(SCALES.length,scales.length);
+  const saved = JSON.parse(fs.readFileSync(path.resolve(root,'progressions.json'),'utf8'));
+  assert.deepEqual(saved,JSON.parse(JSON.stringify(score())));
+  for (const row of saved) for (const mode of ['major','minor']) for(let t=0;t<12;t++) {
+    const actual = play(row.id,t,mode==='minor');
+    row[mode].steps.forEach(({root,intervals,outside},i) => {
+      const ch = actual[i];
+      assert.deepEqual(intervals.map(n => (t+root+n)%12),Array.from(ch.notes,n => n%12));
+      assert.equal(outside,ch.outside);
+    });
+  }
   for (const s of SCALES) {
     const row = scales.find(([name]) => name === s.name);
     assert.ok(row, s.name);
     assert.deepEqual([...row[2]], s.iv, s.name);
-    assert.equal(row[1], Number(s.mode === 'minor'), s.name);
+    assert.equal(row[1], ['major','minor','neutral'].indexOf(s.mode), s.name);
   }
   const pcs = notes => [...new Set(Array.from(notes,n => (n%12+12)%12))].sort((a,b)=>a-b);
   for (const set of CHORD_SETS) {

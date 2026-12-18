@@ -31,3 +31,29 @@ owner approved in D-072). Older drafts were not kept.
 
 Not here: the sound audition page (171 MB of recordings, too big for the repo). The owner's 208 picks from it are
 `assets/sounds/browser.json`; the recording tools are `tools/audition/`.
+
+## Progression library
+
+In Chord Lab, choose a key and narrow the 120 progressions by genre, mood,
+complexity or length. **Hear loop** auditions one pass. **Use on pads**
+switches to PLAY and assigns the ordered chords to the white keys. An
+asterisk flags a chord with tones outside the current major or natural
+minor scale. Complexity counts distinct pitch classes in the largest
+chord. Mood is an editorial suggestion. Scale choice is for audition only.
+
+The [catalogue](chord-catalogue.md) lists the lab IDs. The four source
+options (None, Mine and the two Follow modes) keep their slots outside
+the browser. Preserve these indices when adding to the catalogue.
+
+With the two repositories checked out next to each other, run from
+Doinua's root to regenerate Sketchpad's local copy and check all keys.
+
+```sh
+node --test docs/labs/chord-library.test.cjs
+node docs/labs/chord-catalogue.cjs --export > ../Sketchpad/progressions.json
+node docs/labs/chord-catalogue.cjs ../Sketchpad > docs/labs/chord-catalogue.md
+```
+
+Omit the export step to check for drift before changing either checkout.
+The check also compares the 29 scale definitions and Sketchpad's 18
+eight-pad sets. There is no network dependency at playback time.
