@@ -48,11 +48,32 @@ test('C groove events match the lab over two cycles and all firmware rates', t =
   const bin = dir + '/events';
   execFileSync('cc', ['-std=c11','-Wall','-Wextra','-Werror','-I',__dirname+'/../../apps/companion',__dirname+'/arp-events.c','-o',bin]);
   const lines = execFileSync(bin,{encoding:'utf8'}).trim().split('\n');
-  const hitsAt = new Function(model + 'RATES.push(["1/2",8]); return hitsAt;')();
+  const hitsAt = new Function(model + 'return hitsAt;')();
   for (let r=22;r<28;r++) for (let rate=0;rate<7;rate++) for (let k=0;k<32;k++) {
     const hits = hitsAt(r,k,rate);
     const expected = [hits.length,...hits.flatMap(h => [Math.round(h.offset*1000),Math.round(h.velocity*100),Math.round(1/h.length)])];
     assert.equal(lines.shift(),expected.join(' '), JSON.stringify({r,rate,k}));
   }
   assert.equal(lines.length,0);
+});
+
+test('slow Trap Burst waits for each hit and stops after release', () => {
+  const scheduler = html.slice(html.indexOf('let timer ='),html.indexOf('const keysEl'));
+  new Function(model + scheduler + `
+    const ac = {currentTime:0}, st = {rhythm:25,rate:0,gate:0,on:true,holdT:0};
+    const startAudio=()=>{}, drumsTrk=()=>true, order=n=>n;
+    let held=true, pump;
+    const source=()=>held?[0,1]:[];
+    const setInterval=f=>(pump=f,1), clearInterval=()=>{}, setTimeout=()=>{};
+    const performance={now:()=>ac.currentTime*1000};
+    const events=[];
+    function blip(n,v,d,w) { events.push([n,ac.currentTime+w]); }
+    run();
+    for(let i=1;i<=185;i++) { ac.currentTime=i*.02; pump(); }
+    held=false;
+    ac.currentTime+=.02;
+    pump();
+    if(timer || events.length!==4 || events.some(([note,time],i)=>
+      note!==i%2 || Math.abs(time-(.03+i*1.2))>1e-6)) throw Error(JSON.stringify(events));
+  `)();
 });
