@@ -187,6 +187,18 @@ int kit__ping_init(kit__ping_t *r, int first, int end, const kit_ima_t *initial,
                    const kit__loop_t *loop, const kit_ima_t *seek, int count);
 int kit__ping_next(kit__ping_t *r, const uint8_t *data, int held, int16_t *sample);
 
+/* Zero-initialize at note-on, then initialize the selected reader.
+ * One decoded sample of lookahead, no allocation in the mixer. */
+typedef struct {
+    union { kit__loop_forward_t forward; kit__ping_t ping; } reader;
+    uint32_t phase;
+    int16_t a, b;
+    uint8_t ping, ready, last;
+} kit__loop_voice_t;
+/* Q16 source frames per output frame. Returns the number of frames written. */
+int kit__loop_render(kit__loop_voice_t *v, const uint8_t *data, int held,
+                     uint32_t step, int16_t *out, int frames);
+
 uint32_t kit__usb_in_gain(void);                /* API 48: the computer's audio's gain now, Q12 (0: not heard) */
 uint32_t kit__usb_speaker(void);               /* API 59: SPEAKER (1 on) */
 int32_t kit__master_gain(void);                 /* MASTER x kit_volume as the last render took it, 0..1023 (API 59) */

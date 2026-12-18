@@ -439,6 +439,36 @@ int kit__ping_next(kit__ping_t *r, const uint8_t *data, int held, int16_t *sampl
     return 1;
 }
 
+static int voice_read(kit__loop_voice_t *v, const uint8_t *data, int held, int16_t *out)
+{
+    return v->ping ? kit__ping_next(&v->reader.ping, data, held, out)
+                   : kit__loop_forward_next(&v->reader.forward, data, held, out);
+}
+
+int kit__loop_render(kit__loop_voice_t *v, const uint8_t *data, int held,
+                     uint32_t step, int16_t *out, int frames)
+{
+    if (!v || !data || !out || frames <= 0 || !step || step > (8u << 16)) return 0;
+    if (!v->ready) {
+        if (!voice_read(v, data, held, &v->a)) return 0;
+        v->last = !voice_read(v, data, held, &v->b);
+        if (v->last) v->b = v->a;
+        v->ready = 1;
+    }
+    for (int i = 0; i < frames; ++i) {
+        while (v->phase >= 65536u) {
+            if (v->last) return i;
+            v->phase -= 65536u;
+            v->a = v->b;
+            v->last = !voice_read(v, data, held, &v->b);
+        }
+        /* Same Q15 interpolation as the drum sample voice. */
+        out[i] = v->a + (((v->b - v->a) * (int32_t)(v->phase >> 1)) >> 15);
+        v->phase += step;
+    }
+    return frames;
+}
+
 static int32_t log2_q16(uint32_t x)              /* log2(x), Q16, x > 0 */
 {
     int32_t r = 0;
