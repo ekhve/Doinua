@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include <math.h>
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "kit_internal.h"
@@ -129,15 +130,13 @@ static int check_pitch(int ping, unsigned step)
 {
     enum { FIRST = 7011, END = 7401, N = 2048 };
     kit__loop_t loop = { 7077, 7322, ping ? 0 : 31, ping ? KIT__LOOP_PING_PONG : KIT__LOOP_FORWARD };
-    kit_ima_t initial, restart, seek[4];
+    kit_ima_t initial, seek[4];
     kit_smp_state_at(0, FIRST, &initial);
-    if (!kit__smp_loop_restart(0, FIRST, END, &initial, &loop, &restart)) return 0;
-    kit__loop_voice_t v = { .ping = ping };
-    if (ping) {
-        int count = kit__ping_prepare(sample_flash, END, &loop, &restart, seek, 4);
-        if (!kit__ping_init(&v.reader.ping, FIRST, END, &initial, &loop, seek, count)) return 0;
-    } else if (!kit__loop_forward_init(&v.reader.forward, FIRST, END, &initial, &restart, &loop)) return 0;
-    kit__loop_voice_t ref = v;
+    kit__loop_plan_t plan;
+    if (ping && kit__loop_prepare(&plan, 0, FIRST, END, &initial, &loop, seek, 3)) return 0;
+    if (!kit__loop_prepare(&plan, 0, FIRST, END, &initial, &loop, ping ? seek : NULL, 4)) return 0;
+    kit__loop_voice_t v, ref;
+    if (!kit__loop_start(&v, &plan) || !kit__loop_start(&ref, &plan)) return 0;
     int16_t pcm[N * 2 + 2], out[37];
     for (int i = 0; i < N * 2 + 2; ++i) {
         int ok = ping ? kit__ping_next(&ref.reader.ping, sample_flash, 1, &pcm[i])
@@ -155,7 +154,10 @@ static int check_pitch(int ping, unsigned step)
     }
     for (int i = 0; i < 50; ++i)
         if (kit__loop_render(&v, sample_flash, 0, step, out, 37) < 37)
-            return kit__loop_render(&v, sample_flash, 0, step, out, 37) == 0;
+            return kit__loop_render(&v, sample_flash, 0, step, out, 37) == 0 &&
+                   kit__loop_start(&v, &plan) &&
+                   kit__loop_render(&v, sample_flash, 1, 65536, out, 37) == 37 &&
+                   !memcmp(out, pcm, sizeof out);
     return 0;
 }
 

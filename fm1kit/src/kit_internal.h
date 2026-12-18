@@ -195,6 +195,17 @@ typedef struct {
     int16_t a, b;
     uint8_t ping, ready, last;
 } kit__loop_voice_t;
+/* Prepare once per trim on the main thread. The caller owns the seek
+ * storage and keeps it immutable until every voice using it has stopped. */
+typedef struct {
+    kit__loop_t loop;
+    kit_ima_t initial, restart;
+    const kit_ima_t *seek;
+    int first, end, count;
+} kit__loop_plan_t;
+int kit__loop_prepare(kit__loop_plan_t *plan, int slot, int first, int end,
+                      const kit_ima_t *initial, const kit__loop_t *loop, kit_ima_t *seek, int capacity);
+int kit__loop_start(kit__loop_voice_t *v, const kit__loop_plan_t *plan);
 /* Q16 source frames per output frame. Returns the number of frames written. */
 int kit__loop_render(kit__loop_voice_t *v, const uint8_t *data, int held,
                      uint32_t step, int16_t *out, int frames);

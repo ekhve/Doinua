@@ -439,6 +439,36 @@ int kit__ping_next(kit__ping_t *r, const uint8_t *data, int held, int16_t *sampl
     return 1;
 }
 
+int kit__loop_prepare(kit__loop_plan_t *plan, int slot, int first, int end,
+                      const kit_ima_t *initial, const kit__loop_t *loop, kit_ima_t *seek, int capacity)
+{
+    kit_ima_t restart;
+    if (!plan || !kit__smp_loop_restart(slot, first, end, initial, loop, &restart)) return 0;
+    int count = 0;
+    if (loop->mode == KIT__LOOP_PING_PONG) {
+        count = kit__ping_prepare(kit_smp_data(slot), end, loop, &restart, seek, capacity);
+        if (!count) return 0;
+    }
+    *plan = (kit__loop_plan_t){ *loop, *initial, restart, count ? seek : 0, first, end, count };
+    return 1;
+}
+
+/* Note-on never scans the trim or rebuilds the seek table. */
+int kit__loop_start(kit__loop_voice_t *v, const kit__loop_plan_t *plan)
+{
+    if (!v || !plan) return 0;
+    if (plan->loop.mode == KIT__LOOP_PING_PONG) {
+        if (!kit__ping_init(&v->reader.ping, plan->first, plan->end, &plan->initial,
+                            &plan->loop, plan->seek, plan->count)) return 0;
+    } else if (plan->loop.mode != KIT__LOOP_FORWARD ||
+               !kit__loop_forward_init(&v->reader.forward, plan->first, plan->end,
+                                       &plan->initial, &plan->restart, &plan->loop) ||
+               !v->reader.forward.loop.mode) return 0;
+    v->ping = plan->loop.mode == KIT__LOOP_PING_PONG;
+    v->phase = v->ready = v->last = 0;
+    return 1;
+}
+
 static int voice_read(kit__loop_voice_t *v, const uint8_t *data, int held, int16_t *out)
 {
     return v->ping ? kit__ping_next(&v->reader.ping, data, held, out)
