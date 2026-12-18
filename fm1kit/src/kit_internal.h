@@ -167,7 +167,7 @@ void kit__sample_side(int track, const int32_t *diff);
 int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
 /* fxbus.c (D-287): the reverb's tank after SLOOP's, in the SRAM below the RAM region (app.ld .lowram) */
 #define KIT_LOWRAM __attribute__((section(".lowram")))
-int kit__sloop_init(void);                      /* proves its SRAM once; 0: unusable, the reverb stays CLASSIC */
+int kit__sloop_init(void);                      /* proves its SRAM once; 0: unusable, no reverb */
 int kit__sloop_ok(void);
 void kit__sloop_clear(void);
 void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk);

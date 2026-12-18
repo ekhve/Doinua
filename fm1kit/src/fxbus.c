@@ -49,6 +49,7 @@ void kit_track_sends(int t, int drive, int chorus, int delay, int reverb)
 {
     uint32_t k;
     if (t < 0 || t >= KIT_NTRACKS) return;
+    if (reverb > 0) (void)kit__sloop_init();   /* D-289: the reverb's SRAM proved before its first send */
     k = kit__lock();
     snd[t][0] = (uint8_t)clamp32(drive, 0, 127);
     snd[t][1] = (uint8_t)clamp32(chorus, 0, 127);
@@ -683,7 +684,7 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
  * by a Hadamard matrix, so every echo feeds all four and the tail thickens instead of ringing; each line damped in the
  * loop; line 0 slowly swept (+-SL_MOD samples), so no resonance stays put. The lines take 19 KB of the SRAM below the
  * RAM region (KIT_LOWRAM, app.ld, as SLOOP: unused by Doinua before); kit__sloop_init proves it once (a pattern in
- * and back) and without it the reverb stays CLASSIC. Feedback products round towards zero: the tail ends in silence,
+ * and back) and without it there is no reverb (D-289). Feedback products round towards zero: the tail ends in silence,
  * so switching the reverb on again needs no wipe. */
 #define SL_MOD 12
 #define SL_L0 (1559u + SL_MOD + 2u)
@@ -693,8 +694,11 @@ static const uint16_t SL_BASE[4] = { 0, SL_L0, SL_L0 + 1931, SL_L0 + 1931 + 2389
 static int16_t sl_mem[SL_N] KIT_LOWRAM;
 static struct { uint16_t li[4], ai[2]; int32_t lp[4]; uint32_t ph; uint8_t ok; } sl;
 
-static int32_t sl_q15(int32_t x) { return x >= 0 ? x >> 15 : -((-x) >> 15); }
-static int16_t sl_sat(int32_t x) { return (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x); }
+/* (inline and without a divide: the same numbers as x / 32768 and x / 2, rounding towards zero; called as functions
+ * with a divide for each half they cost the FULL ORGAN twelve voices 2.7 M instructions a second, D-289) */
+static inline __attribute__((always_inline)) int32_t sl_q15(int32_t x) { return (x + ((x >> 31) & 32767)) >> 15; }
+static inline __attribute__((always_inline)) int32_t sl_half(int32_t x) { return (x + (int32_t)((uint32_t)x >> 31)) >> 1; }
+static inline __attribute__((always_inline)) int16_t sl_sat(int32_t x) { x = x < -32768 ? -32768 : x; return (int16_t)(x > 32767 ? 32767 : x); }
 
 void kit__sloop_clear(void)
 {
@@ -702,6 +706,7 @@ void kit__sloop_clear(void)
     for (i = 0; i < SL_N; i++) sl_mem[i] = 0;
     for (i = 0; i < 4; i++) sl.li[i] = 0, sl.lp[i] = 0;
     sl.ai[0] = sl.ai[1] = 0;
+    sl.ph = 0;                                  /* a wiped tank starts its sweep again (D-289) */
 }
 
 int kit__sloop_init(void)
@@ -721,39 +726,57 @@ int kit__sloop_ok(void) { return sl.ok == 1; }
  * (Q15). The state lives in registers for the block (SLOOP's fx.c works a block at a time too). */
 KIT_HOT void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk)
 {
-    int16_t *const c0 = sl_mem + SL_AP0, *const c1 = c0 + 556;
-    unsigned a0 = sl.ai[0], a1 = sl.ai[1], l0 = sl.li[0], l1 = sl.li[1], l2 = sl.li[2], l3 = sl.li[3];
+    int16_t *const m0 = sl_mem;
+    int16_t *c0 = sl_mem + SL_AP0 + sl.ai[0], *c1 = sl_mem + SL_AP0 + 556 + sl.ai[1];
+    int16_t *w0 = m0 + sl.li[0], *w1 = sl_mem + SL_BASE[1] + sl.li[1];
+    int16_t *w2 = sl_mem + SL_BASE[2] + sl.li[2], *w3 = sl_mem + SL_BASE[3] + sl.li[3];
     int32_t p0 = sl.lp[0], p1 = sl.lp[1], p2 = sl.lp[2], p3 = sl.lp[3];
-    int16_t *const m1 = sl_mem + SL_BASE[1], *const m2 = sl_mem + SL_BASE[2], *const m3 = sl_mem + SL_BASE[3];
     uint32_t ph = sl.ph;
-    int j;
-    for (j = 0; j < n; j++) {
-        int32_t a = x[j], b, v, o0, o1, o2, o3, s0, s1, d0, d1;
-        unsigned tri, off, ri, rj;
-        b = c0[a0], v = a + b / 2;                  /* (halves towards zero: no -1 left going round) */
-        c0[a0] = sl_sat(v); a = b - v / 2; if (++a0 >= 556u) a0 = 0;
-        b = c1[a1], v = a + b / 2;
-        c1[a1] = sl_sat(v); a = b - v / 2; if (++a1 >= 441u) a1 = 0;
-        ph += 48690u;                               /* a triangle at 0.5 Hz: line 0 shortened by 0 .. 2 SL_MOD */
-        tri = ph >> 16; tri = tri < 32768u ? tri : 65535u - tri;
-        off = (tri * SL_MOD) >> 6;                  /* Q8 samples */
-        ri = l0 + (off >> 8); if (ri >= SL_L0) ri -= SL_L0;
-        rj = ri + 1u >= SL_L0 ? 0u : ri + 1u;
-        o0 = sl_mem[ri] + (((sl_mem[rj] - sl_mem[ri]) * (int32_t)(off & 255u)) >> 8);
-        o1 = m1[l1]; o2 = m2[l2]; o3 = m3[l3];
-        s0 = o0 + o1, d0 = o0 - o1, s1 = o2 + o3, d1 = o2 - o3;   /* Hadamard / 2 */
-        p0 += sl_q15(((s0 + s1) / 2 - p0) * lpk);
-        p1 += sl_q15(((d0 + d1) / 2 - p1) * lpk);
-        p2 += sl_q15(((s0 - s1) / 2 - p2) * lpk);
-        p3 += sl_q15(((d0 - d1) / 2 - p3) * lpk);
-        sl_mem[l0] = sl_sat(sl_q15(p0 * g) + a); if (++l0 >= SL_L0) l0 = 0;
-        m1[l1] = sl_sat(sl_q15(p1 * g) - a); if (++l1 >= 1931u) l1 = 0;
-        m2[l2] = sl_sat(sl_q15(p2 * g) + a); if (++l2 >= 2389u) l2 = 0;
-        m3[l3] = sl_sat(sl_q15(p3 * g) - a); if (++l3 >= 2791u) l3 = 0;
-        x[j] = o0 + o2 + o1 - o3;
+    while (n > 0) {
+        /* a run up to the first of the six to come round: no index checked each sample (D-289) */
+        int k = n, r, e;
+        if ((r = (int)(sl_mem + SL_AP0 + 556 - c0)) < k) k = r;
+        if ((r = (int)(sl_mem + SL_AP0 + 556 + 441 - c1)) < k) k = r;
+        if ((r = (int)(m0 + SL_L0 - w0)) < k) k = r;
+        if ((r = (int)(sl_mem + SL_BASE[1] + 1931 - w1)) < k) k = r;
+        if ((r = (int)(sl_mem + SL_BASE[2] + 2389 - w2)) < k) k = r;
+        if ((r = (int)(sl_mem + SL_BASE[3] + 2791 - w3)) < k) k = r;
+        n -= k;
+        for (e = 0; e < k; e++) {
+            int32_t a = *x, b, v, o0, o1, o2, o3, s0, s1, d0, d1;
+            unsigned tri, off, ri, rj;
+            b = *c0, v = a + sl_half(b);            /* (halves towards zero: no -1 left going round) */
+            *c0++ = sl_sat(v); a = b - sl_half(v);
+            b = *c1, v = a + sl_half(b);
+            *c1++ = sl_sat(v); a = b - sl_half(v);
+            ph += 48690u;                           /* a triangle at 0.5 Hz: line 0 shortened by 0 .. 2 SL_MOD */
+            tri = ph >> 16; tri = tri < 32768u ? tri : 65535u - tri;
+            off = (tri * SL_MOD) >> 6;              /* Q8 samples */
+            ri = (unsigned)(w0 - m0) + (off >> 8); if (ri >= SL_L0) ri -= SL_L0;
+            rj = ri + 1u >= SL_L0 ? 0u : ri + 1u;
+            o0 = m0[ri] + (((m0[rj] - m0[ri]) * (int32_t)(off & 255u)) >> 8);
+            o1 = *w1; o2 = *w2; o3 = *w3;
+            s0 = o0 + o1, d0 = o0 - o1, s1 = o2 + o3, d1 = o2 - o3;   /* Hadamard / 2 */
+            p0 += sl_q15((sl_half(s0 + s1) - p0) * lpk);
+            p1 += sl_q15((sl_half(d0 + d1) - p1) * lpk);
+            p2 += sl_q15((sl_half(s0 - s1) - p2) * lpk);
+            p3 += sl_q15((sl_half(d0 - d1) - p3) * lpk);
+            *w0++ = sl_sat(sl_q15(p0 * g) + a);
+            *w1++ = sl_sat(sl_q15(p1 * g) - a);
+            *w2++ = sl_sat(sl_q15(p2 * g) + a);
+            *w3++ = sl_sat(sl_q15(p3 * g) - a);
+            *x++ = o0 + o2 + o1 - o3;
+        }
+        if (c0 == sl_mem + SL_AP0 + 556) c0 = sl_mem + SL_AP0;
+        if (c1 == sl_mem + SL_AP0 + 556 + 441) c1 = sl_mem + SL_AP0 + 556;
+        if (w0 == m0 + SL_L0) w0 = m0;
+        if (w1 == sl_mem + SL_BASE[1] + 1931) w1 = sl_mem + SL_BASE[1];
+        if (w2 == sl_mem + SL_BASE[2] + 2389) w2 = sl_mem + SL_BASE[2];
+        if (w3 == sl_mem + SL_BASE[3] + 2791) w3 = sl_mem + SL_BASE[3];
     }
-    sl.ai[0] = (uint16_t)a0, sl.ai[1] = (uint16_t)a1;
-    sl.li[0] = (uint16_t)l0, sl.li[1] = (uint16_t)l1, sl.li[2] = (uint16_t)l2, sl.li[3] = (uint16_t)l3;
+    sl.ai[0] = (uint16_t)(c0 - (sl_mem + SL_AP0)), sl.ai[1] = (uint16_t)(c1 - (sl_mem + SL_AP0 + 556));
+    sl.li[0] = (uint16_t)(w0 - m0), sl.li[1] = (uint16_t)(w1 - (sl_mem + SL_BASE[1]));
+    sl.li[2] = (uint16_t)(w2 - (sl_mem + SL_BASE[2])), sl.li[3] = (uint16_t)(w3 - (sl_mem + SL_BASE[3]));
     sl.lp[0] = p0, sl.lp[1] = p1, sl.lp[2] = p2, sl.lp[3] = p3;
     sl.ph = ph;
 }
