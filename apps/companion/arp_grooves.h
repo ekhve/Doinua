@@ -33,4 +33,21 @@ static inline int ar_groove_hits(unsigned rhythm, unsigned step, unsigned rate, 
     out[0] = (ar_hit_t){offset, c == '2' ? 100 : c == '1' ? 72 : 35, 1};
     return 1;
 }
+/* Map one hit to an absolute deadline from its nominal grid boundary.
+ * Use the original boundary for each hit to avoid accumulating rounding
+ * error. Callers prepare the next cell before early hits become due.
+ * Inputs are a step in ms or fine ticks and a gate in the same units.
+ * As in ar_frame, compare wrapping deadlines with signed differences. */
+static inline uint32_t ar_groove_due(uint32_t boundary, uint32_t step, ar_hit_t hit)
+{
+    unsigned distance = (unsigned)(hit.offset < 0 ? -hit.offset : hit.offset);
+    uint32_t shift = (step * distance + 500u) / 1000u;
+    return hit.offset < 0 ? boundary - shift : boundary + shift;
+}
+
+static inline uint32_t ar_groove_gate(uint32_t gate, ar_hit_t hit)
+{
+    uint32_t duration = gate / hit.parts;
+    return duration ? duration : 1u;
+}
 #endif
