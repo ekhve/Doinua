@@ -50,9 +50,9 @@ agreed; `DONE.md` holds the increment and release checklists.
 needs the owner `needs-you`: decisions, screens to approve, tests on a real FM-1, play tests. The owner
 follows it on the project board and is consulted as a stakeholder for design.
 
-**The board** (D-219): `docs/BOARD.md`, drawn on GitHub Pages, is the owner's view: In progress, In review (you), Backlog,
+**The board** (D-219): `docs/BOARD.md`, drawn on GitHub Pages, is the owner's view: Needs you, In progress, Backlog,
 Later, Done, each card with Description, Benefit and Acceptance. Move your cards in the PR that does the work (into In
-progress when you start, In review when it needs the owner, Done at merge), and keep its order the backlog's order.
+progress when you start, Needs you, with numbered **What to do** steps, when it needs the owner (D-284), Done at merge), and keep its order the backlog's order.
 
 **Merging** is the agents' (the owner, 2026-11-06: "I rather you do the updates and merges"; D-264, 2026-12-13: Codex
 merges too): each agent (Claude, Codex) merges its own PRs, in stack order, once `factory/check.sh` and CI pass on the

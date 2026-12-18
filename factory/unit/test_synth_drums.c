@@ -82,7 +82,7 @@ static void sample_edit_test(int t)
     int i, pass, dry_load = 0;
     for (i = 0; i < 2048; i++) sample[i] = i % 36 < 18 ? 0x33 : 0xbb;
     kit_drum_pad_set(t, 0, -1, 0, 0, 64);
-    kit_drum_pad_shape(t, 0, 8, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+    kit_drum_pad_shape(t, 0, 80, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
     kit_drum_pad_sample(t, 0, 0, 0, 4096, &st);
     for (pass = 0; pass <= 10; pass++) {
         long diff = 0, mono = 0, energy = 0;
@@ -114,6 +114,47 @@ static void sample_edit_test(int t)
         if (pass == 9) printf("sample double: sum |L-R| %ld, sum |L+R-2*dry| %ld over 2048 frames\n", diff, mono);
         run(400, 0);
     }
+}
+
+static int bus_has_audio(const int32_t *bus)
+{
+    for (int i = 0; i < KIT_BLOCK; ++i)
+        if (bus[i]) return 1;
+    return 0;
+}
+
+static void sample_mixer_mute_test(int t)
+{
+    const int m = KIT_TRACK_MELODY;
+    const kit_sample_edit_t flat = KIT_SAMPLE_DEFAULT;
+    kit_track_sound(m, KIT_ENGINE_BASIC, 0);
+    kit_drum_pad_edit(t, 0, &flat);
+    kit_drum_pad_trim(t, 0, 0, 256);
+    kit_drum_pad_shape(t, 0, 80, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 127);
+    kit_drum_pad_sends(t, 0, 0, 0, 10);
+    kit_track_volume(t, 0);
+    kit_track_note_on(t, KIT_DRUM_LO, 127);
+    run(12, NULL);
+    CHECK(bus_has_audio(kit__fx_rev_in()) && bus_has_audio(kit__fx_dly_in()),
+          "the unmuted sample feeds both pad sends");
+
+    kit_track_volume(t, KIT_VOL_OFF);
+    kit_track_note_on(m, 72, 127);
+    CHECK(run(12, NULL) > 0, "melody keeps playing while muting the drum track");
+    CHECK(kit__track_voices(t) == 1, "the one-shot sample is still active after the fader glide");
+    CHECK(!bus_has_audio(kit__fx_rev_in()), "the muted sample still feeds per-pad reverb");
+    CHECK(!bus_has_audio(kit__fx_dly_in()), "the muted sample still feeds per-pad delay");
+
+    run(400, NULL);
+    kit_track_note_on(t, KIT_DRUM_LO, 127);
+    run(12, NULL);
+    CHECK(!bus_has_audio(kit__fx_rev_in()) && !bus_has_audio(kit__fx_dly_in()),
+          "a new hit bypasses mixer mute through a pad send");
+
+    kit_track_volume(t, 0);
+    run(12, NULL);
+    CHECK(bus_has_audio(kit__fx_rev_in()) && bus_has_audio(kit__fx_dly_in()),
+          "unmute restores both pad sends");
 }
 
 int main(void)
@@ -173,18 +214,19 @@ int main(void)
     {
         long full, low, cut;
         kit_track_note_on(t, KIT_DRUM_LO + 2, 127); full = run(20, 0); run(KIT_FS / KIT_BLOCK * 3, 0);
-        kit_drum_pad_shape(t, 2, 4, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+        kit_drum_pad_shape(t, 2, 40, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);   /* API 76: LEVEL 0..100 */
         kit_track_note_on(t, KIT_DRUM_LO + 2, 127); low = run(20, 0); run(KIT_FS / KIT_BLOCK * 3, 0);
-        CHECK(low * 3 < full * 2 && low > full / 4, "LEVEL 4 is about half of 8 (%ld %ld)", low, full);
-        kit_drum_pad_shape(t, 2, 8, 10, 0, 20, 10, 0, 0);
+        CHECK(low * 3 < full * 2 && low > full / 4, "LEVEL 40 is about half of 80 (%ld %ld)", low, full);
+        kit_drum_pad_shape(t, 2, 80, 10, 0, 20, 10, 0, 0);
         kit_track_note_on(t, KIT_DRUM_LO + 2, 127); run(KIT_FS / 1000 * 40 / KIT_BLOCK, 0);
         CHECK(kit__track_voices(t) == 0, "HOLD 20 ms and DECAY 10 ms: silent after 40 ms (%d)", kit__track_voices(t));
-        kit_drum_pad_shape(t, 2, 8, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+        kit_drum_pad_shape(t, 2, 80, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
         kit_track_note_on(t, KIT_DRUM_LO + 2, 20); cut = run(20, 0); run(KIT_FS / KIT_BLOCK * 3, 0);
         CHECK(cut > full * 9 / 10, "VELOCITY fixed: a soft hit plays as loud as a hard one (%ld %ld)", cut, full);
-        kit_drum_pad_shape(t, 2, 8, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+        kit_drum_pad_shape(t, 2, 80, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
     }
     sample_edit_test(t);
+    sample_mixer_mute_test(t);
     printf("%s: drum kits, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
 }

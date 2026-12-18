@@ -74,7 +74,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
 
 <div class="wrap">
   <h1>Sampler Lab</h1>
-  <p class="lead">Version 14 (2026-12-09, owner feedback): DECAY in fine steps (5 ms to 3 s) and DECAY FROM on SELECT in TRIM, END by default (an MPC's Decay Mode: the fade ends where the sound ends) or START. Version 13 (2026-12-08, #121): drum keys shape as an MPC's samples: TRIM is START, END, ATTACK, DECAY (DECAY ends at FULL); SOUND is TUNE, GAIN, REVERSE, PLAY (ONE SHOT or NOTE ON); HOLD goes; SELECT is the MUTE GROUP; PRESETS opens the sound list as the sound browser (kits as groups, K1 GROUP), on EDIT KIT and with a held key. Version 12 (2026-11-27): on PLAY a hit starts where it plays (its left edge on the grid line) and is as long as it was held. Version 11 (2026-11-26): the FX are the kit's and each pad's (PUNCH, COLOR, DELAY, REVERB), KIT sounds by kit (K3), HOLD key (sustain), ENV from anywhere: NOTES (16 LEVELS first) and CHORDS (the CHORDS track's pads). Version 10: ENV has three pages, NOTES (a small MELODY), CHORDS (a small CHORDS, with progressions) and VELOCITY; a loop's tempo is found and fits the song by speed or by slices. Version 9: LEVELS keys play their own notes (C is C) with MELODY's help lights. Version 8: a take shows its <b>note</b> or its <b>key</b> (and can set the song's key); <b>TUNE</b> shows the note a pad sounds and snaps it in tune. Version 7: <b>ENV</b> plays a pad across the keys (LEVELS: tune, scale, chords, velocity, in the song's key); GRID now places hits as you record, FEEL moves them afterwards. From v6: the top line as on the other tracks (DRUMS PLAY, the kit, the
+  <p class="lead">Version 15 (2026-12-18, #172): a sample put on a key starts with PUNCH 0 (a kit sound with 10); on EDIT PAD FX, SELECT turns to ALL KEYS: K1–K4 move that send on every key by the same amount, each key keeping its difference from the others (0 to 10). Version 14 (2026-12-09, owner feedback): DECAY in fine steps (5 ms to 3 s) and DECAY FROM on SELECT in TRIM, END by default (an MPC's Decay Mode: the fade ends where the sound ends) or START. Version 13 (2026-12-08, #121): drum keys shape as an MPC's samples: TRIM is START, END, ATTACK, DECAY (DECAY ends at FULL); SOUND is TUNE, GAIN, REVERSE, PLAY (ONE SHOT or NOTE ON); HOLD goes; SELECT is the MUTE GROUP; PRESETS opens the sound list as the sound browser (kits as groups, K1 GROUP), on EDIT KIT and with a held key. Version 12 (2026-11-27): on PLAY a hit starts where it plays (its left edge on the grid line) and is as long as it was held. Version 11 (2026-11-26): the FX are the kit's and each pad's (PUNCH, COLOR, DELAY, REVERB), KIT sounds by kit (K3), HOLD key (sustain), ENV from anywhere: NOTES (16 LEVELS first) and CHORDS (the CHORDS track's pads). Version 10: ENV has three pages, NOTES (a small MELODY), CHORDS (a small CHORDS, with progressions) and VELOCITY; a loop's tempo is found and fits the song by speed or by slices. Version 9: LEVELS keys play their own notes (C is C) with MELODY's help lights. Version 8: a take shows its <b>note</b> or its <b>key</b> (and can set the song's key); <b>TUNE</b> shows the note a pad sounds and snaps it in tune. Version 7: <b>ENV</b> plays a pad across the keys (LEVELS: tune, scale, chords, velocity, in the song's key); GRID now places hits as you record, FEEL moves them afterwards. From v6: the top line as on the other tracks (DRUMS PLAY, the kit, the
   tempo); the bar's rows share the screen; GRID off … 1/32; velocity; SOUND with ATTACK, HOLD, DECAY; the track's FX as PUNCH
   (COMP, CLIP), DIRT and SPACE (DELAY and REVERB together); CHOP's put mode plays what a key has now, and dots mark your slices (#114). Press <b>Start sound</b>, then try the
   <a href="#scen">usage scenarios</a>.</p>
@@ -162,6 +162,8 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
         time, K2 FEEDBACK, K3 REVERB type (room, plate, hall, spring), K4 SIZE.</li>
         <li>EDIT → <b>PAD FX</b>: on the hats, COLOR to 0 (clean hats in a dusty kit); on the snare, DELAY and REVERB up. A pad can take
         several at once. When an effect is off in FX the pad page says <i>off in FX</i>.</li>
+        <li>v15: on PAD FX turn <b>↑</b> (SELECT): <i>ALL KEYS</i>. K1 PUNCH up 3 lifts every key's PUNCH by 3 (a sample at 0 goes to 3, a
+        kit sound at 10 stays at 10); each bar runs from the lowest key to the highest. SELECT again: back to the key. Samples start at PUNCH 0.</li>
         <li>On PLAY, <b>K2 REVERB</b> is the key's reverb, at hand while you play.</li>
       </ol>
       <h4>6. ENV: a sound across the keys</h4>
@@ -368,7 +370,7 @@ const DECS = [];                                                  // v14: fine s
 for (let v = 5; v <= 100; v += 5) DECS.push(v); for (let v = 125; v <= 500; v += 25) DECS.push(v); for (let v = 600; v <= 3000; v += 100) DECS.push(v); DECS.push(Infinity);
 const FROMS = ["END", "START"];                                     // v14, DECAY FROM (as an MPC): END, the fade finishes where the sound ends; START, it begins after ATTACK (v13)
 const DFULL = DECS.length - 1, PLAYS = ["ONE SHOT", "NOTE ON"];     // #121, D-215: no HOLD; PLAY on SOUND
-const fresh = i => ({ tune: 0, att: 0, play: 0, dec: DFULL, from: 0, lvl: 8, vel: 7, grp: HATKEY(i) ? 1 : 0, rev: false, gain: 0, pp: 10, pc: 10, dly: 0, rvb: 0 });   // pp, pc: how much of the track's PUNCH and COLOR; dly, rvb: sends
+const fresh = i => ({ tune: 0, att: 0, play: 0, dec: DFULL, from: 0, lvl: 8, vel: 7, grp: HATKEY(i) ? 1 : 0, rev: false, gain: 0, pp: 10, pc: 10, dly: 0, rvb: 0 });   // v15 (#172): a sample starts with PUNCH 0 (pp: 0 where one is put). pp, pc: how much of the track's PUNCH and COLOR; dly, rvb: sends
 const mkKey = (k, i) => ({ ...fresh(i), syn: [k, OLD[i]] });
 const cloneKey = x => ({ ...x, smp: x.smp ? { ...x.smp } : undefined, syn: x.syn ? [...x.syn] : undefined });
 const kits = SYN.map((n, k) => ({ name: n, built: true, keys: Array.from({ length: NK }, (_, i) => mkKey(k, i)) }));
@@ -384,16 +386,16 @@ const maxGain = x => { const p = peakOf(x.smp.d, x.smp.a0, x.smp.a1); return p >
   const raw = oneByOne(), hs = Math.round(1.25 * SR), he = Math.round(1.7 * SR);
   for (let i = hs; i < he; i++) raw[i] *= .14;
   const d = adpcm(raw), K = kits[4];
-  const put = (key, j) => { const a0 = Math.round((.248 + j * .5) * SR), a1 = a0 + Math.round(.45 * SR); K.keys[key] = { ...fresh(key), smp: { d, a0, a1, lo: a0, hi: a1, take: 0 } }; };
+  const put = (key, j) => { const a0 = Math.round((.248 + j * .5) * SR), a1 = a0 + Math.round(.45 * SR); K.keys[key] = { ...fresh(key), pp: 0, smp: { d, a0, a1, lo: a0, hi: a1, take: 0 } }; };
   put(0, 0); put(2, 1); put(1, 2); put(4, 3);
-  { const v = adpcm(clip(sung(220, 1.2))); K.keys[12] = { ...fresh(12), smp: { d: v, a0: 0, a1: v.length, lo: 0, hi: v.length, take: 0 } }; }
+  { const v = adpcm(clip(sung(220, 1.2))); K.keys[12] = { ...fresh(12), pp: 0, smp: { d: v, a0: 0, a1: v.length, lo: 0, hi: v.length, take: 0 } }; }
   K.saved = K.keys.map(cloneKey);
 }
 const SPEEDN = ["fast", "medium", "slow"], SHAPEN = ["soft", "hard"], DLYN = ["1/16", "1/8", "1/8 dotted", "1/4", "1/4 dotted"], DLYB = [.25, .5, .75, 1, 1.5], RVBN = ["room", "plate", "hall", "spring"];
 const GRIDS = [["off", 0], ["1/8", 8], ["1/16", 16], ["1/32", 32], ["1/8T", 12], ["1/16T", 24]];
 const FEELS = [["Straight", .5, 0], ["Swing 55", .55, 0], ["Swing 62", .62, 0], ["MPC 66", .66, 0], ["Laid back", .5, .012], ["Pushed", .5, -.008]];
 const BPM = 90, BAR = 4 * 60 / BPM;
-const st = { page: "play", tab: 0, kit: 4, sel: 0, held: new Map(), editHeld: false, editUsed: false, latch: false,
+const st = { page: "play", tab: 0, allKeys: false, kit: 4, sel: 0, held: new Map(), editHeld: false, editUsed: false, latch: false,
   usb: { out: 0, mon: 1, lvl: 0, spk: 1 }, onSound: true, rec: null, peak: 0, peakT: 0,
   fx: { tab: 0, comp: 0, speed: 1, clip: 0, shape: 0, tape: 0, lofi: 0, drive: 0, crush: 0, dtime: 1, dfb: 4, rtype: 0, rsize: 5 },
   chop: { n: 0, sl: [], cur: 0, zoom: 0 }, place: null, save: null, list: null, pick: null, layer: false, ask: null,
@@ -571,7 +573,7 @@ function placeAt(i0, all) {
     const i = i0 + (all ? j : 0); if (i >= NK) break;
     const [a, b] = c.sl[j];
     if (kitSec(st.kit) - len(smpLen(key(i))) + len(b - a) > KIT_S) { flash(kit().name + " is full (7 s)"); break; }
-    kit().keys[i] = { ...fresh(i), smp: { d: take.d, a0: a, a1: b, lo: 0, hi: take.d.length, take: take.id } }; n++;
+    kit().keys[i] = { ...fresh(i), pp: 0, smp: { d: take.d, a0: a, a1: b, lo: 0, hi: take.d.length, take: take.id } }; n++;
     if (st.fit === 1 && take.bpm) kit().keys[i].tune = 12 * Math.log2(BPM / take.bpm);
   }
   if (n) { take.used = true; touch(); if (st.fit === 2 && take.bpm && all) st.askBeat = { i0, n }; }
@@ -591,7 +593,7 @@ function openList(i) {
 }
 const listOpen = () => !!st.list && performance.now() - st.list.t < 2500;   // the drum sound list shows (R-634, R-637), as the sound browser
 function applySound(i) { const l = st.list, e = l.L[l.i];
-  kit().keys[i] = e.smp ? { ...fresh(i), smp: { ...e.smp, lo: e.smp.a0, hi: e.smp.a1, take: 0 }, rev: e.rev, gain: e.gain } : { ...fresh(i), syn: [...e.syn] };
+  kit().keys[i] = e.smp ? { ...fresh(i), pp: 0, smp: { ...e.smp, lo: e.smp.a0, hi: e.smp.a1, take: 0 }, rev: e.rev, gain: e.gain } : { ...fresh(i), syn: [...e.syn] };
   touch(); l.t = performance.now(); playKey(i); }
 function chooseSound(i, d) {
   if (!st.list || st.list.key !== i) openList(i);   // the first turn opens it and moves, as the sound browser
@@ -847,7 +849,8 @@ function knob(k, d) {
       }
       touch();
     }
-    if (tab === "PAD FX") { const f = ["pp", "pc", "dly", "rvb"][k]; x[f] = clampI(x[f] + d, 0, 10); touch(); }
+    if (tab === "PAD FX") { const f = ["pp", "pc", "dly", "rvb"][k];   // v15 (#172): ALL KEYS moves every key's send by the same amount
+      if (st.allKeys) kit().keys.forEach(y => { y[f] = clampI(y[f] + d, 0, 10); }); else x[f] = clampI(x[f] + d, 0, 10); touch(); }
   }
 }
 function writeBeat(b) {            // each slice where it falls in the loop, at the song's tempo: the first bar
@@ -907,6 +910,7 @@ function sel(d) {
   if (st.page === "take" && take && take.key && !st.rec) { st.askKey = true; return; }
   if (editing() && EDITTABS[st.tab] === "SOUND") { const x = key(st.sel); x.grp = (x.grp + d + 5) % 5; touch(); }
   if (editing() && EDITTABS[st.tab] === "TRIM") { const x = key(st.sel); x.from = 1 - x.from; touch(); }   // v14: DECAY FROM END / START
+  if (editing() && EDITTABS[st.tab] === "PAD FX") st.allKeys = !st.allKeys;   // v15 (#172): the key played last, or ALL KEYS
 }
 function oct(d) {
   if (st.page === "levels") { LV.oct = clampI(LV.oct + d, -3, 3); return; }
@@ -1119,7 +1123,7 @@ function draw() {
     if (tab === "NOTES") knobRow(lv16 ? ["MODE", "LEVELS", "", ""] : ["MODE", "KEY", "SCALE", "SOUNDS"], lv16 ? [NM[LV.nm], LT[LV.lt].toLowerCase()] : [NM[LV.nm], PCN[LV.tonic], SCALES[LV.scale][0].replace("harmonic ", "harm. "), nn(rs)]);
     if (tab === "CHORDS") knobRow(["CHORD", "PROGRESS.", "VOICING", "SCALE"], [BASES[LV.base], PROGS[LV.prog][0], VOICES[LV.voice], SCALES[LV.scale][0].replace("harmonic ", "harm. ")]);
   } else if (P === "edit") {
-    const tab = EDITTABS[st.tab]; top(EDITTABS, tab); keyHead(38);
+    const tab = EDITTABS[st.tab]; top(EDITTABS, tab); if (tab === "PAD FX" && st.allKeys) T("ALL KEYS · " + kit().name, 6, 38, 13, C.fg, 700); else keyHead(38);
     if (tab === "KIT") {
       const rd = render(x); g.fillStyle = C.card; rr(6, 62, 228, 76, 5); g.fill(); wave(rd, 0, rd.length, 10, 66, 220, 68, x.smp ? C.acc : "#6f7a8c", x.lvl / 8);
       strip(146, 34);
@@ -1149,10 +1153,15 @@ function draw() {
         knobRow(KNOBS.TRIM, [sec(m.a0 - m.lo), sec(m.a1 - m.lo), ATTS[x.att] + " ms", dv]);
       }
     }
-    if (tab === "PAD FX") {
-      [["PUNCH", x.pp, punchOn() ? "comp, clip" : "off in FX"], ["COLOR", x.pc, colorOn() ? "tape, lofi, drive, crush" : "off in FX"], ["DELAY", x.dly, DLYN[st.fx.dtime]], ["REVERB", x.rvb, RVBN[st.fx.rtype]]].forEach(([a, v, s2], j) => { const y = 64 + j * 26, off = s2 === "off in FX"; T(a, 10, y, 9, off ? C.mute : C.fg, 700); T(s2, 10, y + 10, 7, off ? C.rec : C.mute, 500); level10(92, y - 2, 120, v); T(String(v), 230, y, 9, C.acc, 700, "right"); });
-      T("sends: how much of each effect this pad gets", 120, 176, 7.5, C.mute, 600, "center");
-      knobRow(KNOBS["PAD FX"], [String(x.pp), String(x.pc), String(x.dly), String(x.rvb)]);
+    if (tab === "PAD FX") {   // v15 (#172): SELECT: ALL KEYS, each send drawn from its lowest key to its highest
+      const all = st.allKeys, ks = kit().keys, lo = f => Math.min(...ks.map(y => y[f])), hi = f => Math.max(...ks.map(y => y[f]));
+      const txt = f => all ? (lo(f) === hi(f) ? String(lo(f)) : lo(f) + "-" + hi(f)) : String(x[f]);
+      [["PUNCH", "pp", punchOn() ? "comp, clip" : "off in FX"], ["COLOR", "pc", colorOn() ? "tape, lofi, drive, crush" : "off in FX"], ["DELAY", "dly", DLYN[st.fx.dtime]], ["REVERB", "rvb", RVBN[st.fx.rtype]]].forEach(([a, f, s2], j) => { const y = 64 + j * 26, off = s2 === "off in FX"; T(a, 10, y, 9, off ? C.mute : C.fg, 700); T(s2, 10, y + 10, 7, off ? C.rec : C.mute, 500);
+        if (all) { g.globalAlpha = .4; level10(92, y - 2, 100, hi(f)); g.globalAlpha = 1; if (lo(f)) level10(92, y - 2, 100, lo(f)); }   // solid: every key; faint: some keys
+        else level10(92, y - 2, 120, x[f]);
+        T(txt(f), 230, y, 9, C.acc, 700, "right"); });
+      T(all ? "every key moves by the same amount (SELECT: one key)" : "this key's sends · SELECT: ALL KEYS", 120, 176, 7.5, C.mute, 600, "center");
+      knobRow(KNOBS["PAD FX"], ["pp", "pc", "dly", "rvb"].map(txt));
     }
   } else if (P === "fx") {
     const f = st.fx, tab = ["PUNCH", "COLOR", "SPACE"][f.tab]; top(["PUNCH", "COLOR", "SPACE"], tab, C.blue);
@@ -1228,6 +1237,7 @@ function draw() {
   $("edit").classList.toggle("on", st.editHeld || P === "edit"); $("rec").classList.toggle("on", !!st.rec || !!st.place || S.armed || st.layer);
   $("play").classList.toggle("on", S.playing || !!st.prev); $("lfo").classList.toggle("on", sampling()); $("fx").classList.toggle("on", P === "fx");
   $("scl").classList.toggle("on", P === "ideas" || P === "auto"); $("env").classList.toggle("on", P === "levels");
+  if (!(P === "edit" && EDITTABS[st.tab] === "PAD FX")) st.allKeys = false;   // v15 (#172): ALL KEYS is only while on PAD FX
   $("hint").textContent = HINT[st.save ? "save" : st.layer ? "layer" : P === "edit" ? EDITTABS[st.tab] : P] || "";
   requestAnimationFrame(draw);
 }
@@ -1238,7 +1248,7 @@ const HINT = {
   KIT: "EDIT · KIT: touch a key; PRESETS: its sound, from every sound you have. K1 LEVEL, K2 VELOCITY (fixed, or how much it follows how hard you play). SAVE held: save the kit.",
   SOUND: "EDIT · SOUND: K1 TUNE, K2 ATTACK, K3 HOLD, K4 DECAY (in ms, straight lines). SELECT: mute group.",
   TRIM: "EDIT · TRIM: K1 START, K2 END (a sample's), K3 ATTACK, K4 DECAY (5 ms to 3 s, FULL). SELECT: DECAY FROM END (the fade ends with the sound) or START (after ATTACK).",
-  "PAD FX": "EDIT · PAD FX: K1 DIRT (this pad), K2 DELAY, K3 REVERB (sends), K4 TRACK FX (how much of the track's COMP, CLIP and DIRT).",
+  "PAD FX": "EDIT · PAD FX: K1 PUNCH, K2 COLOR, K3 DELAY, K4 REVERB: this key's sends. SELECT: ALL KEYS (every key moves by the same amount).",
   fx: "FX: the track's effects. PUNCH (COMP, CLIP), DIRT (type, amount), SPACE (DELAY, FEEDBACK, REVERB). FX again: next. HOME: back.",
   take: "LFO · TAKE: the input and its level. K2 IN LEVEL. REC: arm (starts on sound), REC: stop. PLAY: hear it. LFO: CHOP.",
   chop: "LFO · CHOP: keys play the slices. K4 SLICES, K1/K2 edges, K3 ZOOM. OCT+ split, OCT− merge. SELECT: the next slice (it plays). REC: put it on a key (press a key, press again: stored; K4 PUT one or each).",

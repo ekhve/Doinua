@@ -133,7 +133,7 @@ button:focus-visible, .key:focus-visible { outline: 3px solid var(--accent); out
 "use strict";
 /* ================= the song: A minor, Am7 | Fmaj7 | Am7 | Fmaj7, 4 bars of 16 steps ================= */
 const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
-const TRACK = [{ name: "DRUMS", col: "#ffb547" }, { name: "BASS", col: "#a98bff" }, { name: "CHORDS", col: "#45d6c2" }, { name: "MELODY", col: "#ff7ab8" }];
+const TRACK = [{ name: "DRUMS", col: "#d77cc2" }, { name: "BASS", col: "#f2a33c" }, { name: "CHORDS", col: "#a07cff" }, { name: "MELODY", col: "#3fc4d6" }];   // the track colours (D-270)
 const CH = { Am: { name: "Am", root: 9, minor: true, notes: [57, 60, 64, 67] }, F: { name: "F", root: 5, notes: [53, 57, 60, 64] } };   /* Am7, Fmaj7: two chords */
 const SONG_BARS = [CH.Am, CH.F, CH.Am, CH.F];
 let BARS = SONG_BARS;
@@ -1047,7 +1047,7 @@ function drawMixer() {                                                 /* layout
    A simplified copy of the Producer mode as the manual describes it: ALGORITHM the track, SCL its pages (PLAY, IDEAS,
    AUTO), PRESETS the sound, REC + PLAY records, EDIT + key erases, SAVE undoes, GLO the song page (held: help),
    HOME held the modes. Chords AUTO and drums AUTO are played for real; the rest shows its knobs. */
-const PR_TRACKS = [{ name: "CHORDS", col: "#45d6c2" }, { name: "BASS", col: "#a98bff" }, { name: "MELODY", col: "#ff7ab8" }, { name: "DRUMS", col: "#ffb547" }];
+const PR_TRACKS = [{ name: "CHORDS", col: "#a07cff" }, { name: "BASS", col: "#f2a33c" }, { name: "MELODY", col: "#3fc4d6" }, { name: "DRUMS", col: "#d77cc2" }];
 const PR_PAGES = ["PLAY", "IDEAS", "AUTO"], MODES = [{ name: "Producer", col: "#4d8cff" }, { name: "Guided", col: "#ffb547" }, { name: "Game", col: "#ff7ab8" }];
 const PR_KITS = [["Dusty", "soft"], ["808", "trap"], ["Live", "hiphop"], ["Latin", "dembow"]];
 const PR_SOUNDS = [["Wurli", "Rhodes", "Pad"], ["Finger bass", "Sub", "Synth bass"], ["Harp", "Bell", "Lead"], null];

@@ -1,0 +1,12 @@
+{
+  "scenario": "A drums track's CUTOFF filters the beat on its mix",
+  "name": "companion, DRUMS: SEQ: its track sequence; SCL: MOTION (K1 CUTOFF open, K2 REVERB, K3 DELAY, K4 DRIVE); A#3 played; K1 turned down to its bottom (the track's mix filter, 120 Hz): A#3 again under 2 % of its level",
+  "app": "companion",
+  "ms": 4600,
+  "keys": "820:e1:+3,900:SEQ,950:SEQ^,1100:SCL,1150:SCL^,1300:A#3@100,1450:A#3^,2300:e2:-10,2450:e2:-10,2600:e2:-10,2750:e2:-2,3300:A#3@100,3450:A#3^",
+  "checks": [
+    {"type": "screen", "at": 1250},
+    {"type": "level_ratio", "a": [1300, 1500], "b": [3300, 3500], "ratio": 0.01, "tol": 0.9},
+    {"type": "screen", "at": 4000}
+  ]
+}

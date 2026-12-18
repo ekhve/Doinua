@@ -105,6 +105,7 @@ void kit__midi_send(uint8_t status, uint8_t d1, uint8_t d2);
 void kit__midi_send_rt(uint8_t b);                 /* one real-time byte out (USB) */
 void kit__seq_clock(uint32_t now_ms);              /* a MIDI clock (F8) came in */
 int kit__track_pitch(int track);
+int kit__eng_edit_pitch(int track);  /* Sound Edit overlay, 1/16 semitone */
 int kit__track_bend_raw(int track);
 extern int kit__bg;                                /* 1 while the song player starts notes (D-047: live notes keep theirs) */
 int kit__eng_preset_mono(int eng, int preset);
@@ -160,8 +161,16 @@ void kit__fx_track(int track, int32_t *x, int32_t *mix);
 void kit__fx_buses(int32_t *mix);
 int32_t *kit__fx_rev_in(void);
 int32_t *kit__fx_dly_in(void);
+/* The upcoming fader ramp, gain in Q19 and step per sample. */
+void kit__fx_pad_send_ramp(int track, int *gain, int *step);
 void kit__sample_side(int track, const int32_t *diff);
 int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
+/* fxbus.c (D-287): the reverb's tank after SLOOP's, in the SRAM below the RAM region (app.ld .lowram) */
+#define KIT_LOWRAM __attribute__((section(".lowram")))
+int kit__sloop_init(void);                      /* proves its SRAM once; 0: unusable, no reverb */
+int kit__sloop_ok(void);
+void kit__sloop_clear(void);
+void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk);
 void kit__rv_room(int size);                    /* synth.c: the reverb's DECAY 0..127 */
 void kit__eng_render_part(int part, int32_t *buf, int n);
 int kit__eng_fx(int part, uint8_t sends[4], uint8_t bus12[12]);   /* the preset's sends; 1: bus12 holds an FMini patch's FX */

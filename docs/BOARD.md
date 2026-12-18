@@ -4,6 +4,51 @@ The owner's view of the work (D-219). Each card: what it is, why it matters, and
 full definition of done is `DONE.md`. Claude and Codex move their own cards in the PR that does the work; the page
 is redrawn on every merge to main. Order inside a column is priority, top first.
 
+## Needs you
+
+### FM-1 test: the sequencer
+- **Who:** Owner
+- **Description:** Everything new in the sequencer, on a real FM-1: SEQ from a track (D-266), drum TUNE on K2, the track colours (#238), STEPS, MOTION (#222), copies and longer loops (Variations, #219) and selecting steps (#253).
+- **What to do:** 1) **Ready** (2026-12-18: Variations and STEPS selection are in main). 2) GitHub, Actions, Factory, the newest green run on main (Doinua-Studio-a890e79e or later): download its firmware and install Doinua-Studio the way you installed 57dd9766. 3) Play this: on CHORDS tap SEQ, PLAY, REC and play 4 bars; tap SEQ again (STEPS) and fix a note; tap SCL (MOTION), hold REC + PLAY and turn K1; hold SEQ (SEQUENCE) and press EDIT + SEQ to copy it; turn K4 LENGTH from 2 to 4 bars; on DRUMS turn K2 TUNE; in STEPS hold EDIT and turn K2 to select steps, then turn K2 to move them, tap EDIT to clear, EDIT + SEQ to copy. 4) Tell Claude "OK", or what felt wrong (timing, LEDs, knob feel, anything hard to read).
+- **Benefit:** Real hardware finds what the emulator can't.
+- **Acceptance:** Your OK, or problem reports (S1 first).
+
+### LED levels from the light test
+- **Who:** Owner
+- **Description:** A test firmware with only a light screen, to choose how bright the scale keys (HALF) and the glow (DIM) are. Not Doinua: reinstall Doinua after.
+- **What to do:** 1) Install `Doinua-LightTest-39612b8.fwsc` (Claude sends it in the chat; built from branch `light-test`). 2) K3 VIEW picks what the keys show: LADDER (off, DIM, HALF, BREATH, ON from the left), MELODY (C major), ALL HALF, ALL DIM, ALL ON. 3) Turn K1 HALF (1 in N: 1 is as bright as ON; Doinua uses 8 today) and K2 DIM (500 to 4000 ns; Doinua uses 3200) until MELODY looks right in daylight and in a dim room. 4) Tell Claude the two numbers on the screen.
+- **Benefit:** The melody keys light as brightly as you want.
+- **Acceptance:** Your two numbers; Claude puts them in the firmware.
+
+### [#255](https://github.com/ekhve/Doinua/pull/255) A gate for the sequencer pages with a full song (#223)
+- **Who:** Owner
+- **Description:** Measured: every sequencer page (TRACK, STEPS, MOTION, SEQUENCE, SONG) draws 63 to 91 frames a second with the full song playing, and the audio stays within the CPU budget. The Factory would check this on every change.
+- **What to do:** Say "approve R-802, R-803 and the gate", or what to change.
+- **Benefit:** A later change can't make the sequencer slow or make the song click unnoticed.
+- **Acceptance:** Your approval; Factory passes.
+
+### FM-1 test of Studio and Learn
+- **Who:** Owner
+- **Description:** First pass done 2026-12-11 with 57dd9766: no audio delays; the screen lag and the FX bar became #178 and #179, fixed in [#182](https://github.com/ekhve/Doinua/pull/182). This is the stability pass before the INIT sounds (#10) and sound matching (#170). Do it with the sequencer test above, same build.
+- **What to do:** 1) Install Studio from the same Factory run, play the sampler, Sound Edit, drum EDIT, MY KIT, NEW SONG and MIX. Also DRUMS, FX, SPACE: turn K2 up and K3 through ROOM, PLATE, HALL, SPRING (the new reverb's memory test runs on first use: if it fails, the reverb stays silent). 2) Install Learn, play the games and the lessons. 3) Tell Claude "OK", or what went wrong.
+- **Benefit:** Real hardware finds what the emulator can't.
+- **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
+
+### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
+- **Who:** Codex
+- **Description:** Shape one sampled key at a time. The owner chose B, the delayed double, for voices and melodic samples.
+- **Benefit:** Adjust tone and width without affecting other keys.
+- **What to do:** Open the listening lab below with headphones, play the voice and the melodic sample, and say whether the delayed double (B) sounds right or what to change.
+- **Acceptance:** Bypassed on older songs, edits survive reload, owner approved the three pages on 2026-12-12, listening review pending, Factory passes.
+- [Listening lab](labs/sample-width.html)
+
+### [#167](https://github.com/ekhve/Doinua/issues/167) Your drum kits
+- **Description:** The samples for the drum kits, when you have them; which kits go in Studio and which in Learn.
+- **Benefit:** The drums sound the way you want.
+- **What to do:** When you have them, put the samples (WAV, one per key) in a folder and tell Claude which kits go in Studio and which in Learn.
+- **Acceptance:** The samples; then the story.
+- **Who:** Owner
+
 ## In progress
 
 ### [#142](https://github.com/ekhve/Doinua/issues/142) A granular engine from samples
@@ -12,74 +57,28 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Controls and engine shape agreed (lab first), within the CPU and flash budgets.
 - **Who:** Codex (GRAIN lab, source selection and device budget).
 
-
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
-- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' (E4, D-293, in review): Studio's peak about 88 M of 110.8 M. **Next:** an idle track costing nothing (SLOOP E8), for Learn's one core (its peak 99 M).
 - **Benefit:** Room for more voices, engines and effects without clicks.
 - **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores: your safety review and screens done; a test on your FM-1 with the builds.
 - **Who:** Claude
 
 ### [#141](https://github.com/ekhve/Doinua/issues/141) Every engine's controls in Sound Edit (engine wiring)
 - **Description:** The order you chose (D-243): Juno, OberVave, CoralFlower VA, Bass Something 2, then the natives; pages first, LFO and MOD after a flash measurement; the lab draws each page first (rule 10). Where each engine stands:
-  - **Juno-106:** done ([#153](https://github.com/ekhve/Doinua/pull/153)): DCO, SUB, FILTER, ENV and VOICE with BEND and BEND CUT; follows the pitch wheel. Left: **LFO** and **MOD**.
-  - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
-  - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine. Left: **LFO**, **MOD** (its USER record is 39 of 40 bytes: a decision on the size first).
-  - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel. Left: **LFO**, **MOD**; no live spectrum.
-  - **Next:** LFO and MOD for every engine (phase 2): **Codex** (the owner, 2026-12-13).
+  - **Juno-106:** done ([#153](https://github.com/ekhve/Doinua/pull/153)): DCO, SUB, FILTER, ENV and VOICE with BEND and BEND CUT; follows the pitch wheel.
+  - **OberVave:** done ([#180](https://github.com/ekhve/Doinua/pull/180)): OSC 1, OSC 2, SYNC and ANALOG (BEND range) pages; follows the pitch wheel.
+  - **CoralFlower VA:** done ([#184](https://github.com/ekhve/Doinua/pull/184)): OSC 1..4 and MIX pages; BEND RANGE drawn on VOICE for every engine.
+  - **Bass Something 2:** done ([#187](https://github.com/ekhve/Doinua/pull/187)): OSC MIX, OSC 1, OSC 2 first, VOICE MODE, GLIDE, SLIDE, BEND RANGE; follows the pitch wheel.
+  - **Phase 2, Codex:** [#206](https://github.com/ekhve/Doinua/pull/206) adds LFO, MOD and USER recall to all ten engines. The owner approved the four built frames and R-705..707. Reference generation is pending.
   - **FMini:** complete.
-  - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): done ([#204](https://github.com/ekhve/Doinua/pull/204)): each engine's two pages drawn as the lab you approved, full-word names, and **A.ENV** (kept in a saved sound); requirements and screens approved by you. Left: **LFO**, **MOD**.
+  - **Natives** (Analog, Phase, Lo-fi, Trio, Organ wheel, Noise): done ([#204](https://github.com/ekhve/Doinua/pull/204)): each engine's two pages drawn as the lab you approved, full-word names, and **A.ENV** (kept in a saved sound); requirements and screens approved by you.
   - **Basic:** VOICE only (by design).
   - **Live envelope dot:** FMini and Juno only so far.
 - **Benefit:** You can shape any sound fully, so INIT sounds ([#10](https://github.com/ekhve/Doinua/issues/10)) and saving ([#9](https://github.com/ekhve/Doinua/issues/9)) make full sense.
 - **Acceptance:** Per engine: the lab pages first, requirements and screens approved by you, every control audible and kept with the sound, CPU and flash gates green. Studio's ~110 KB room (#162) is what makes LFO and MOD on every engine fit.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
-## In review (you)
-
-### Drum tuning like a drum machine's; TUNE on K2
-- **Who:** Claude
-- **Description:** Every drums key tunes ±24 semitones. Synthesized sounds tune like a drum machine's: the tone moves fully, the noise by half, and a sound tuned down decays longer and gets darker. TUNE replaces REVERB on DRUMS PLAY's K2 (D-265).
-- **Benefit:** Tuned drums sound right, and TUNE is at hand while you play.
-- **Acceptance:** R-720..R-724 and the K2 screens approved; you play it on an FM-1; Factory passes.
-
-### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
-- **Who:** Codex
-- **Description:** Shape one sampled key at a time. The owner chose B, the delayed double, for voices and melodic samples.
-- **Benefit:** Adjust tone and width without affecting other keys.
-- **Acceptance:** Bypassed on older songs, edits survive reload, owner approved the three pages on 2026-12-12, listening review pending, Factory passes.
-- [Listening lab](labs/sample-width.html)
-
-### LED levels from the light test
-- **Description:** The light-test build: tell the HALF (1 in N) and DIM (ns) levels you like.
-- **Benefit:** The melody keys light as brightly as you want.
-- **Acceptance:** Your levels; then they go in the firmware.
-- **Who:** Owner
-
-### FM-1 test of Studio and Learn
-- **Description:** First pass done 2026-12-11 with 57dd9766: no audio delays, no issues; the screen lag and the FX bar became #178 and #179, fixed in [#182](https://github.com/ekhve/Doinua/pull/182). Now the builds `Doinua-Studio-299228a7` and `Doinua-Learn-299228a7`. After both cores and the speed-ups: flash Studio, then Learn, and play them: the sampler, Sound Edit, drum EDIT, MY KIT, NEW SONG, MIX, the games and lessons on Learn. This is the stability pass before the INIT sounds (#10) and sound matching (#170).
-- **Benefit:** Real hardware finds what the emulator can't.
-- **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
-- **Who:** Owner
-
-### [#167](https://github.com/ekhve/Doinua/issues/167) Your drum kits
-- **Description:** The samples for the drum kits, when you have them; which kits go in Studio and which in Learn.
-- **Benefit:** The drums sound the way you want.
-- **Acceptance:** The samples; then the story.
-- **Who:** Owner
-
 ## Backlog
-
-### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
-- **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
-- **Benefit:** Drums and sounds sit in a real space.
-- **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
-- **Who:** Codex (from 2026-12-12): lab and measurements first, then by your ear
-
-### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
-- **Description:** A small battery icon while the battery is low.
-- **Benefit:** The FM-1 doesn't die mid-session without warning.
-- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares.
-- **Who:** Codex (after #150, or alongside if #150 waits on your ear)
 
 ### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
 - **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.
@@ -152,6 +151,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Later
 
+### [#247](https://github.com/ekhve/Doinua/issues/247) MUTE and SOLO keys in pairs per track
+- **Description:** Each track's MUTE and SOLO keys side by side, with a dark key between tracks, laid out like the screen.
+- **Benefit:** Solo one track and mute another without pressing the wrong key.
+- **Acceptance:** A layout chosen in the lab; R-480 and R-481 replaced with your approval.
+- **Who:** not yet
+
 ### [#143](https://github.com/ekhve/Doinua/issues/143) Reset a MY KIT directly
 - **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.
 - **Benefit:** Starting a kit over is one obvious action.
@@ -173,6 +178,109 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### Studio's voices on both cores for six more engines (SLOOP study E4, D-293)
+- **Description:** Organ, Analog, Trio, Lo-fi, Noise and CoralFlower VA split their voices across Studio's two cores, as the FMini and Juno do. The same samples (checked on every sound).
+- **Benefit:** Studio's heaviest case falls from 109.8 to about 88 M of 110.8 M: room for more effects and voices.
+- **Acceptance:** Byte-identical audio with the split; CPU gate; Factory passes.
+- **Who:** Claude (PR in review)
+
+### [#272](https://github.com/ekhve/Doinua/pull/272) The app's code compiled for size (SLOOP E7, D-292)
+- **Description:** -Oz for the screens' code: Learn has 2,480 B more flash room. The Vibe scene draws 10.3 frames a second (at least 10).
+- **Benefit:** Learn can take new features again.
+- **Acceptance:** Factory passes.
+- **Who:** Claude (merged)
+
+### [#271](https://github.com/ekhve/Doinua/pull/271) Faster CI (D-291)
+- **Description:** CI on pull requests and main only, an older run cancelled, the check in six jobs side by side: about 25 to 40 minutes instead of 85, twice.
+- **Benefit:** Merges sooner, every check kept.
+- **Acceptance:** Every job passes; nothing skipped.
+- **Who:** Claude (merged)
+
+### [#150](https://github.com/ekhve/Doinua/issues/150) SLOOP's reverb, the only one (D-287, D-289)
+- **Description:** ROOM, PLATE, HALL and SPRING run SLOOP's reverb ("3 is good"); CLASSIC retired ("Sounds bad anyway"), so held sounds are drier; the tank made cheaper with the same samples; hello on both cores (D-290).
+- **Benefit:** Drums and sounds in a real space, without the metallic ring.
+- **Acceptance:** Your OK on the sound; Factory passes; the FM-1 test above checks it on hardware.
+- **Who:** Claude (merged in [#261](https://github.com/ekhve/Doinua/pull/261) and [#269](https://github.com/ekhve/Doinua/pull/269))
+
+### [#209](https://github.com/ekhve/Doinua/issues/209) Sub Bass and Bass Guitar, after r10.groove (D-288)
+- **Description:** Two Bass Something 2 presets matched to r10's SUB and BASS; the click at the start softened after your listen.
+- **Benefit:** The first two sounds of a boom bap and trap palette.
+- **Acceptance:** Your OK on the sound and screens (given); Factory passes.
+- **Who:** Claude (merged in [#259](https://github.com/ekhve/Doinua/pull/259))
+
+### [#253](https://github.com/ekhve/Doinua/issues/253) STEPS: select steps, then erase, move or copy them
+- **Description:** On STEPS, hold EDIT and turn K2 to select steps; then K2 moves them, EDIT tapped clears them, EDIT + SEQ copies them right after; SAVE held undoes.
+- **Benefit:** A fill, a late snare or a riff to repeat is fixed in a few turns, without playing it again.
+- **Acceptance:** R-793..R-801 and the screens approved by you; Factory passes; your test on an FM-1.
+- **Who:** Claude (merged in [#254](https://github.com/ekhve/Doinua/pull/254))
+
+### [#219](https://github.com/ekhve/Doinua/issues/219) Variations: copy a sequence and change a part
+- **Description:** On SEQUENCE, EDIT + SEQ copies the sequence to the next empty one; on SONG, hold a sequence and tap an empty one. The copy takes the notes, length, feel and motion and becomes the one selected. Turning LENGTH to double (or 4x) repeats the bars; SAVE held undoes it.
+- **Benefit:** One good loop becomes an intro, a fill, a breakdown and an ending in minutes.
+- **Acceptance:** R-786..R-792 and the screens approved by you; Factory passes; your test on an FM-1.
+- **Who:** Claude (merged in [#252](https://github.com/ekhve/Doinua/pull/252))
+
+### [#222](https://github.com/ekhve/Doinua/issues/222) MOTION: four knobs a track, drawn over the notes
+- **Description:** SCL on a track's sequence or STEPS: K1..K4 become four knobs of the track, drawn as lines in their colours over the dimmed notes. EDIT + turn picks what a knob holds (CUTOFF, RESONANCE, DRIVE, REVERB, DELAY, VIBRATO, PAN, LEVEL). REC + PLAY + turn records; EDIT tapped clears the knob turned last; SAVE held undoes the take. The sound pages record too. The drums get CUTOFF through a filter on their mix. A track's targets come from what its sound provides, so a new preset keeps its motion (D-281). The song keeps about 500 moves.
+- **Benefit:** A filter sweep or a reverb throw becomes part of the song.
+- **Acceptance:** R-774..R-785 and the MOTION screens approved by you; Factory passes; your test on an FM-1 (the movements and the screen size).
+- **Who:** Claude
+
+### [#81](https://github.com/ekhve/Doinua/issues/81) Low battery icon
+- **Description:** A small battery icon while the battery is low.
+- **Benefit:** The FM-1 doesn't die mid-session without warning.
+- **Acceptance:** The icon shows only when low, with the threshold taken from the other FM-1 firmwares. Divider API in review. Icon and threshold are proposed in [#194](https://github.com/ekhve/Doinua/pull/194).
+- **Who:** Codex (after #150, or alongside if #150 waits on your ear)
+
+### [#238](https://github.com/ekhve/Doinua/issues/238) One calm, clear set of track colours (D-270)
+- **Who:** Claude
+- **Description:** CHORDS violet, BASS orange, MELODY cyan, DRUMS pink, the same on every screen: the sequencer, the track pages, the mixer, the guided song and the labs. CHORDS no longer shares the knobs' blue.
+- **Benefit:** A track is the same colour wherever you meet it, and stands apart from the buttons.
+- **Acceptance:** The changed screens approved by you; Factory passes.
+
+### The sequencer from a track out (D-266)
+- **Who:** Claude
+- **Description:** SEQ tapped on a track opens that track's sequence, tapped again STEPS; SEQ held opens SEQUENCE, tapped there SONG, held again back to the track. Drums: DRUMS PLAY with the sequence's name, a pink dot on your samples, K1 LEVEL, K2 TUNE, K3 QUANTIZE, K4 LENGTH. Chords, bass, melody: one piano down the left that follows your notes and OCT, K1 SWING, K2 STRENGTH, K3 QUANTIZE, K4 LENGTH. Next: STEPS bigger and simpler, then the MOTION lane.
+- **Benefit:** Record and fix one track without losing your place, then step out to the sequence and the song.
+- **Acceptance:** R-725..R-738 and the screens approved; you play it on an FM-1; Factory passes.
+- [Sequencer Lab](labs/sequencer-lab.html)
+
+### Drum tuning like a drum machine's; TUNE on K2
+- **Who:** Claude
+- **Description:** Every drums key tunes ±24 semitones. Synthesized sounds tune like a drum machine's: the tone moves fully, the noise by half, and a sound tuned down decays longer and gets darker. TUNE replaces REVERB on DRUMS PLAY's K2 (D-265).
+- **Benefit:** Tuned drums sound right, and TUNE is at hand while you play.
+- **Acceptance:** R-720..R-724 and the K2 screens approved; you play it on an FM-1; Factory passes.
+
+### [#217](https://github.com/ekhve/Doinua/issues/217) STEPS: fix one note
+- **Description:** STEPS is the track zoomed in: sixteen steps of the grid, rows to the bottom. Playing, it opens at the bar playing and follows it until you edit. K3 LENGTH and K4 VELOCITY change the note played last in the step. Keys held together write one step and the cursor moves on. EDIT + key removes one note; EDIT tapped clears the step. ALGORITHM changes track at the same place.
+- **Benefit:** Fix a wrong note without playing the take again.
+- **Acceptance:** R-758..R-773 and the STEPS screens approved by you; Factory passes.
+- **Who:** Claude ([#246](https://github.com/ekhve/Doinua/pull/246)); your test on an FM-1 welcome
+
+### [#218](https://github.com/ekhve/Doinua/issues/218) Drum rows in keyboard order
+- **Description:** A drums track's sequence page shows the sounds it uses in keyboard order, each row 8 px or more. When there are more than fit, the rows scroll only to a key played by hand, never as the beat plays. Triangles count the rows out of sight. An empty track says how to begin.
+- **Benefit:** Find a drum sound in the same place every time.
+- **Acceptance:** R-746..R-751 and the screens approved by you; Factory passes.
+- **Who:** Claude ([#245](https://github.com/ekhve/Doinua/pull/245)); your test on an FM-1 welcome
+
+### [#216](https://github.com/ekhve/Doinua/issues/216) DRUMS PLAY: the sound you play, four knobs, the keyboard
+- **Description:** DRUMS PLAY shows the key played by hand big in its colour, its key, sound and kit, and the kit's keyboard with a pink dot on sample keys; K1 LEVEL, K2 TUNE, K3 DECAY, K4 REVERB of that key, as EDIT; on the SAMPLE kit the whole take with its slices. GRID and FEEL stay on the REC layer.
+- **Benefit:** Play and shape a sound without the sequencer in the way.
+- **Acceptance:** R-752..R-757 and the screens approved by you; Factory passes.
+- **Who:** Codex, finished by Claude ([#228](https://github.com/ekhve/Doinua/pull/228)); your test on an FM-1 welcome
+
+### [#243](https://github.com/ekhve/Doinua/issues/243) Erasing one drum key keeps the others
+- **Description:** EDIT and a drum key held with REC on erased every key an octave away too (a kick with a percussion sound twelve keys up). Now a drum key erases only its own notes.
+- **Benefit:** Remove a sound from the loop without losing the kicks you already have.
+- **Acceptance:** A scenario records a kick and the key an octave above it, erases the upper one and hears the kick still; Factory passes.
+- **Who:** Claude; your test on an FM-1 welcome
+
+### [#221](https://github.com/ekhve/Doinua/issues/221) SEQUENCE at a glance
+- **Description:** SEQUENCE shows the four tracks down to the bottom, each with its notes as long as they play; SCL mutes a track as MIX does; K4 CURSOR, and PLAY starts there; the bar and the bars on top; MUTED on a muted track's page.
+- **Benefit:** See the whole sequence and play from any bar.
+- **Acceptance:** R-740..R-745 and the screens approved by you (2026-12-15); Factory passed.
+- **Who:** Claude ([#234](https://github.com/ekhve/Doinua/pull/234)); your test on an FM-1 still welcome
 
 ### [#186](https://github.com/ekhve/Doinua/issues/186) USER sounds in their own record
 - **Description:** USER sounds were the end of the 1 KB settings record (about 9 fully edited sounds). They now have their own record in the store's existing flash sectors (no new flash region), with room for 35 fully edited sounds. The sounds you have move over once, at the first start; a power cut on the way loses none.

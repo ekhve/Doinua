@@ -37,7 +37,7 @@ CFLAGS = ["-Os", "-ffunction-sections", "-fno-builtin", "-Wall", "-Wno-unused-fu
 # allocation (D-193): JieLi clang 4.0.1 has it on, and in smp.c it kept a value in r3 across kit_smp_write, which
 # fl_write uses as scratch, so a take ran its ring past its end and the FM-1 reset (#96).
 APP_CFLAGS = CFLAGS + ["-mllvm", "-enable-ipra=false"]
-APP_APP = APP_CFLAGS + ["-mllvm", "-inline-threshold=15"]   # D-208: the app (screens, pages) inlines less, for size; fm1kit, audio included, as before
+APP_APP = [f if f != "-Os" else "-Oz" for f in APP_CFLAGS] + ["-mllvm", "-inline-threshold=5"]   # D-208, D-285, D-292 (-Oz): the app (screens, pages) inlines less, for size; fm1kit, audio included, as before
 # The Juno and BS2 engines compute in single-precision float on the AC79 FPU.
 # (-mcpu=r3 -mfprev1, the SDK's flags; without them clang emits soft-float calls this link has no library for).
 # The FPU is used on the audio path alone, so no other code's float state can be disturbed.

@@ -116,6 +116,7 @@ volatile int kit__audio_rc = 1;                /* fm1_audio_init_checked's answe
 uint32_t kit__lock(void) { return irq_save(); }
 void kit__unlock(uint32_t k) { irq_restore(k); }
 int kit__pot(void) { return pot_value; }
+int kit_battery_raw(void) { return fm1_an.batt; }
 int kit_usb_audio_connected(void) { return usb.config && (uac.alt || uo.alt); }   /* API 48 */
 int kit_usb_recording(void) { return usb.config && uac.alt; }   /* API 59: the computer has opened the FM-1's audio */
 uint32_t kit_ms(void) { return ms; }

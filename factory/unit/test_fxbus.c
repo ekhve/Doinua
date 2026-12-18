@@ -332,6 +332,26 @@ int main(void)
         CHECK(diff, "CHORUS: a delayed, moving copy is added");
         CHECK(!tail, "CHORUS: it stops when its input does");
     }
+    {
+        /* D-287: the tank after SLOOP's: its SRAM proved, silent until its shortest line (less its sweep), a longer
+         * tail at a larger SIZE, and it ends in exact silence (no -1 going round for ever) */
+        int32_t early = 0, late[2] = {0, 0}, end = 0;
+        CHECK(kit__sloop_init() && kit__sloop_ok(), "the reverb's SRAM proves good");
+        for (int pass = 0; pass < 2; ++pass) {
+            int32_t g = 17000 + (pass ? 127 : 20) * 104;
+            kit__sloop_clear();
+            for (int n = 0; n < 12 * FS; ++n) {
+                int32_t y = n < 64 ? 12000 : 0;
+                kit__sloop_block(&y, 1, g, 32767 - 40 * 254);
+                if (n < 1500) early |= y;
+                if (n >= FS / 2 && n < FS) late[pass] += y < 0 ? -y : y;
+                if (pass && n >= 12 * FS - FS / 10) end |= y;
+            }
+        }
+        CHECK(!early, "the reverb has no output before its first line");
+        CHECK(late[1] > 4 * late[0], "the reverb: SIZE makes the tail longer");
+        CHECK(!end, "the reverb ends in silence");
+    }
     printf("fxbus: %s\n", fails ? "FAILED" : "ok");
     return fails != 0;
 }

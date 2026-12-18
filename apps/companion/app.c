@@ -197,6 +197,12 @@ static int play_helps[KIT_NTRACKS] = { PH_KEY, PH_KEY, PH_KEY, PH_KEY };
 #define WARN KIT_RGB(242, 163, 58)
 #define KEY_W KIT_RGB(205, 211, 222)
 #define KEY_B KIT_RGB(34, 38, 50)
+#define COL_CHORDS KIT_RGB(160, 124, 255)        /* the track colours, the same on every screen (D-270, the owner: palette B) */
+#define COL_BASS KIT_RGB(242, 163, 60)
+#define COL_MELODY KIT_RGB(63, 196, 214)
+#define COL_DRUMS KIT_RGB(215, 124, 194)
+static const kit_color_t TRK_COL[NROLES] = { COL_CHORDS, COL_BASS, COL_MELODY, COL_DRUMS };
+static kit_color_t trk_col(int t) { return TRK_COL[set.role[t] < NROLES ? set.role[t] : 0]; }   /* a track's colour, by its template */
 static const kit_color_t MODE_COLS[NMODES] = { KIT_RGB(96, 160, 255), KIT_RGB(46, 196, 182), KIT_RGB(167, 139, 250) };
 static const char *const MODE_NAMES[NMODES] = { "Producer", "Guided", "Game" };
 static const char *const MODE_DESC[NMODES] = { "Your own song, in any order", "Build a song step by step",
@@ -262,6 +268,7 @@ static int sound_index(int engine, int preset)
 
 static void ar_load_preset(int t, int engine, int preset);
 static void sound_mod_reset(int t);
+static void mo_sound_changed(int t);           /* motion.c (D-281) */
 
 static void pick_sound(int t)
 {
@@ -271,6 +278,7 @@ static void pick_sound(int t)
     ar_load_preset(t, e, p);
     kit_track_sound(t, e, p);
     sound_mod_reset(t);
+    mo_sound_changed(t);                        /* MOTION: what the new sound provides (D-281) */
     /* the sound now on the track, for the CPU gate to check it measures what it names (D-245) */
     cat(cat(cat(cat(cat_int(cat(line, "companion: sound "), t), "\t"), kit_engine_name(e)), "\t"), kit_preset_name(e, p));
     kit_log(line);
@@ -415,9 +423,10 @@ static void ci_knob(int id, int d);
 static void sq_new_song(void);
 static int sq_play_song(void);
 static int sq_event(const kit_event_t *e);
+static int sq_play_from(void);                  /* seqsong.c: where PLAY starts (SEQUENCE: its CURSOR, D-269) */
 static int st_key_up(int key);
 static void st_release_keys(void);
-enum { SQV_SONG = 0, SQV_SEQ, SQV_STEPS, SQV_N };   /* SONG (ST-85), SEQUENCE (ST-86), STEPS (ST-87); MOTION follows */
+enum { SQV_SONG = 0, SQV_SEQ, SQV_STEPS, SQV_TRACK, SQV_N };   /* SONG (ST-85), SEQUENCE (ST-86), STEPS (ST-87), the track's sequence (D-266) */
 static int sq_view;
 static int rl_open, rl_ask;                     /* reclayer.c's: the REC layer open, asking (SEQ is theirs then) */
 static void au_knob(int id, int d);
@@ -889,6 +898,7 @@ static void roles_sync(void)
     int t;
     song.unpitched = 0;
     for (t = 0; t < KIT_NTRACKS; t++) if (set.role[t] == ROLE_DRUMS) song.unpitched |= (uint8_t)(1u << t);
+    for (t = 0; t < KIT_NTRACKS; t++) mo_sound_changed(t);   /* a track made drums: no VIBRATO (D-281) */
 }
 
 /* the harmony the help reads (D-046): a chords track reads its own recording; the others read every other pitched
@@ -1114,6 +1124,7 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), CLICK, MIDI, 
     settings_save();
 }
 
+static void sq_len_turned(void);                /* seqsong.c (#219) */
 static void song_knob(int id, int d)            /* the song page: K1 key, K2 tempo, K3 length, K4 4/4 */
 {
     if (song_sub != SUB_SONG) { sub_knob(id, d); return; }
@@ -1127,6 +1138,7 @@ static void song_knob(int id, int d)            /* the song page: K1 key, K2 tem
     if (id == KIT_ENC_KNOB2) kit_song_set_tempo(&song, kit_tempo_clamp(song.bpm + d));   /* 1 BPM a click (the owner, D-181) */
     if (id == KIT_ENC_KNOB3) {
         int b = song.bars + d;
+        sq_len_turned();                        /* doubled: the bars repeat when it settles (#219) */
         kit_song_set_bars(&song, b < 1 ? 1 : b > KIT_SONG_MAX_BARS ? KIT_SONG_MAX_BARS : b);
     }
 }
@@ -1366,7 +1378,7 @@ void app_event(const kit_event_t *e)
                 if (sq_view != SQV_SONG && armed && set.count_in)
                     kit_seq_count_in(&song, set.count_in, set.click_lvl);
                 else
-                    kit_seq_play(&song);
+                    kit_seq_play_at(&song, sq_play_from());
             }
             break;
         case KIT_BTN_SCL:
@@ -1412,6 +1424,7 @@ void app_event(const kit_event_t *e)
             if (is_bass() || is_melody()) bass_release_all();
             if (is_melody()) mel_release_all();
             wrap(&track, e->delta, KIT_NTRACKS);
+            if (sq_view == SQV_STEPS && mode == MODE_PRODUCER) octave = pads[track].octave;   /* STEPS: each track its own octave (R-763) */
             if (armed) { kit_seq_record(track); rec_snap_begin(); }
         } else if (e->id == KIT_ENC_PRESETS) {
             wrap(&snd[track], e->delta, sound_count());
@@ -1488,13 +1501,56 @@ static void draw_timeline(void)
 }
 
 static const char *top_title;                   /* instead of the track's name (the song page) */
+/* D-270: follow the divider at its native scan rate. Q8 keeps a slow
+ * discharge moving even when the input only changes by one count. */
+static int battery_low;
+
+static void battery_poll(uint32_t now)
+{
+    static uint32_t next;
+    static int smooth;
+    int raw, was = battery_low;
+    if ((int32_t)(now - next) < 0) return;
+    next = now + 200;
+    raw = kit_battery_raw();
+    if (raw <= 0 || raw > 1023) smooth = 0;
+    else if (!smooth) smooth = raw * 256;
+    else {
+        int delta = raw * 256 - smooth;
+        smooth += delta > 0 ? (delta + 3) / 4 : (delta - 3) / 4;
+    }
+    battery_low = smooth > 0 && (smooth + 128) / 256 < 561;
+    if (was != battery_low) dirty = 1;
+}
+
+static void battery_draw(int left, int right)
+{
+    int x = 111;
+    kit_color_t color = KIT_RGB(255, 189, 82);
+    if (!battery_low) return;
+    if (right - left < 15) {
+        /* A full header gets the warning just below its separator. */
+        x = right > 15 ? right - 15 : 0;
+        kit_rect_outline(x, 23, 13, 8, 1, color);
+        kit_rect(x + 2, 25, 2, 4, color);
+        kit_rect(x + 13, 25, 2, 4, color);
+        return;
+    }
+    if (x + 15 > right) x = right - 15;
+    if (x < left) x = left;
+    kit_rect_outline(x, 9, 13, 8, 1, color);
+    kit_rect(x + 2, 11, 2, 4, color);
+    kit_rect(x + 13, 11, 2, 4, color);
+}
+
 static void top(const char *page_name)
 {
     char s[40], *d;
-    int w;
+    int w, left;
     kit_rect(0, 0, KIT_W, 2, MODE_COL);         /* the mode: the top line's colour */
     w = kit_text(8, 5, top_title ? top_title : track_name(track), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
-    if (page_name) kit_text(13 + w, 5, page_name, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
+    left = 13 + w;
+    if (page_name) left += kit_text(left, 5, page_name, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED) + 2;
     if (is_drums() && !top_title) cat(s, dr_kit_title(track));   /* the drums: the kit, not a key */
     else key_name(s);
     d = s + 0;
@@ -1513,6 +1569,7 @@ static void top(const char *page_name)
     if (armed) kit_circle(232 - w - 9, 12, 3, REC);
     if (steal_until) kit_circle(232 - w - (armed ? 19 : 9), 12, 3, WARN);   /* a voice was taken: the FM-1 is full */
     draw_timeline();
+    battery_draw(left, 232 - w - (steal_until && armed ? 24 : steal_until || armed ? 14 : 2));
 }
 
 #include "explain.c"
@@ -2551,6 +2608,7 @@ static void guided_frame(uint32_t now) { (void)now; }
 #include "help.h"
 #include "mixer.c"                              /* MIX (ST-102) */
 #include "vibe.c"                               /* Vibe (ST-107) */
+#include "motion.c"                             /* MOTION (#222) */
 
 static int help_id(void)                        /* the screen on show, as app_frame draws it */
 {
@@ -2561,7 +2619,9 @@ static int help_id(void)                        /* the screen on show, as app_fr
     if (rl_open || rl_ask) return HP_REC;       /* the REC layer, over any page */
     if (sq_view == SQV_SONG) return HP_SQ_SONG;
     if (sq_view == SQV_SEQ) return HP_SQ_SEQ;
+    if ((sq_view == SQV_STEPS || sq_view == SQV_TRACK) && mo_open) return HP_SQ_MOTION;
     if (sq_view == SQV_STEPS) return HP_SQ_STEPS;
+    if (sq_view == SQV_TRACK) return HP_SQ_TRACK;
     if (sound_fx_open()) return HP_FX;
     if (sound_edit_open()) return HP_EDIT;
     if (arps[track].on && ar_open[track]) return is_drums() ? HP_ARP_DRUMS : HP_ARP;   /* ar_page(), which is 0 under the help */
@@ -2607,6 +2667,7 @@ void app_frame(uint32_t now_ms)
 
 static void app_frame_page(uint32_t now_ms)
 {
+    battery_poll(now_ms);
     preset_workflow_poll();
     preset_panel_frame();
     if (startup_visible && now_ms - startup_at >= STARTUP_MS) {
@@ -2614,6 +2675,7 @@ static void app_frame_page(uint32_t now_ms)
         dirty = 1;
     }
     harm_sync();
+    sq_seq_frame(now_ms);                       /* SEQ held: SEQUENCE, or back to the track (D-266) */
     if (!picker && !home_long && kit_btn_held(KIT_BTN_HOME) && now_ms - home_at >= HOLD_MS) {
         home_long = 1;                          /* HOME held: the mode picker */
         picker = 1;
@@ -2686,6 +2748,7 @@ static void app_frame_page(uint32_t now_ms)
     man_arp_poll(now_ms);
     ci_poll(now_ms);                            /* the chord ideas (ST-82) */
     sq_poll(now_ms);                            /* the song's chain (ST-85) */
+    mo_poll(now_ms);                            /* MOTION's moves (#222) */
     au_poll(now_ms);                            /* the song parts (ST-83) */
     bass_poll();
     ph_feel_poll(now_ms);                       /* FEEL's later notes (ST-81) */
@@ -2749,6 +2812,7 @@ static void app_frame_page(uint32_t now_ms)
         else if (sq_view == SQV_SONG && mode == MODE_PRODUCER) sq_draw();
         else if (sq_view == SQV_SEQ && mode == MODE_PRODUCER) sq_seq_draw();
         else if (sq_view == SQV_STEPS && mode == MODE_PRODUCER) st_draw();
+        else if (sq_view == SQV_TRACK && mode == MODE_PRODUCER) { if (is_drums()) draw_drums_seq(); else sq_track_draw(); }   /* D-266 */
         else if (sound_fx_open()) sound_fx_draw();
         else if (sound_edit_open()) sound_edit_draw();
         else if (ar_page()) ar_draw();              /* ARP on: its page (ST-77) */

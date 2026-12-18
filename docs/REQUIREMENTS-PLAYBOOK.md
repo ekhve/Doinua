@@ -114,6 +114,8 @@ reviewed in the PR like any change.
 | Verification method | Mode: A = Test, H / K = Demonstration, I = Inspection, J = judgement |
 | Status | Draft, Approved (agent), Approved (owner) |
 | Verified by | The scenario title, or a note for I |
+
+Each new group of requirements opens with a **Why:** sentence in plain words: what the child or player gains, and the owner's reason where they gave one (the owner, 2026-12-17). It goes to the owner with the drafts.
 | Work item | The story issue, in the PR that adds it |
 
 ## 8. Findings

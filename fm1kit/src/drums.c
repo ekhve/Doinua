@@ -438,14 +438,14 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
 static int drum_is_hat(int key) { int s = pad_of(0, key).slot; return s == SL_HATC || s == SL_HATO; }
 static uint32_t ms_smp(uint32_t ms) { return ms * (KIT_FS / 1000u); }
 /* the pad's shape at its start: level and velocity (vel_sens 0..10), attack, hold (or FULL, KEY) and decay, group, send */
-static void drum_shape(int i, int level, int vel_sens, int vel, int att, int hold, int dec, int group, int reverb, int ps, int cs, int ds)
+static void drum_shape(int i, int gain, int vel_sens, int vel, int att, int hold, int dec, int group, int reverb, int ps, int cs, int ds)
 {
     dvoice_t *d = &dv[i];
     d->psend = ps * 2621;                       /* 0..10 as 0..0.8 (the lab's) */
     d->csend = cs * 2621;
     d->dsend = ds * 3276;
     int32_t follow = 10 * 127 - vel_sens * (127 - vel);   /* x/1270 of the level */
-    d->oamp = (int32_t)((uint32_t)level * 4096u * (uint32_t)follow / 1270u);   /* level 8: 32768 at full velocity */
+    d->oamp = (int32_t)((uint32_t)gain * 2u * (uint32_t)follow / 1270u);   /* gain Q14: unity (LEVEL 80) is 32768 at full velocity, as level 8 was (D-267) */
     d->oatt = ms_smp((uint32_t)att);
     d->ofull = hold == KIT_DRUM_HOLD_FULL;
     d->okey = hold == KIT_DRUM_HOLD_KEY;
@@ -501,7 +501,9 @@ static int drum_play(int i, int32_t *dst, int32_t *rev, int32_t *pin, int32_t *c
 {
     static int32_t tmp[KIT_BLOCK];
     dvoice_t *d = &dv[i];
-    int j, alive;
+    int j, alive, send_gain = 1024 << 9, send_step = 0;
+    int wet = d->rsend || d->dsend;
+    if (wet) kit__fx_pad_send_ramp(vs[i].track, &send_gain, &send_step);
     int32_t e0 = d->olast, e1, de, e;
     for (j = 0; j < KIT_BLOCK; j++) tmp[j] = 0;
     const uint8_t *source = d->adp;
@@ -516,10 +518,15 @@ static int drum_play(int i, int32_t *dst, int32_t *rev, int32_t *pin, int32_t *c
         int32_t s = ((tmp[j] >> 1) * (e >> 1)) >> 13;
         if (d->oamp > 32768) s += s >> 2;     /* levels 9 and 10: louder than the kit plays it */
         dst[j] += s;
-        if (d->rsend) rev[j] += ((s >> 1) * (d->rsend >> 1)) >> 13;
         if (pin && d->psend) pin[j] += ((s >> 1) * (d->psend >> 1)) >> 13;   /* the kit's effects (API 47) */
         if (cin && d->csend) cin[j] += ((s >> 1) * (d->csend >> 1)) >> 13;
-        if (d->dsend) din[j] += ((s >> 1) * (d->dsend >> 1)) >> 13;
+        if (wet) {
+            /* The pad sends bypass the track buffer, so apply its fader here. */
+            send_gain += send_step;
+            int32_t wet_sample = (s * (send_gain >> 9)) >> 10;
+            if (d->rsend) rev[j] += ((wet_sample >> 1) * (d->rsend >> 1)) >> 13;
+            if (d->dsend) din[j] += ((wet_sample >> 1) * (d->dsend >> 1)) >> 13;
+        }
         e += de;
     }
     d->opos += KIT_BLOCK;

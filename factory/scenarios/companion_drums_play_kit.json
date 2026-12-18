@@ -1,0 +1,13 @@
+{
+  "scenario": "DRUMS PLAY shows the sound played last and a keyboard of the kit",
+  "name": "companion, DRUMS PLAY (#216, R-755, R-756): the Dusty kit's keys played: the sound played last big in its colour, its key, sound and kit, ONE SHOT, and the keyboard with that key marked",
+  "app": "companion",
+  "ms": 2860,
+  "keys": "900:e1:+3,1000:F3@127,1100:F3^,1300:F#3@127,1400:F#3^,1600:G3@127,1700:G3^,1900:G#3@127,2000:G#3^,2200:A3@127,2300:A3^,2500:A#3@127",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2560
+    }
+  ]
+}

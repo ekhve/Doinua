@@ -98,6 +98,22 @@ typedef struct {                    /* a part's sound: its engine, preset and en
     kit_sound_lfo_t fmini_lfo;
 } part_t;
 static part_t part[NPART];
+
+/* D-272: overlay state belongs to the track, not each voice. Factory
+ * modulation continues to run inside each engine. */
+typedef struct {
+    uint32_t vib_phase;
+    int32_t low, second;
+    int16_t pitch;
+    int8_t vibrato;
+    uint8_t enabled;
+} edit_motion_t;
+static edit_motion_t edit_motion[NPART] KIT_BIG;
+
+int kit__eng_edit_pitch(int pt)
+{
+    return edit_motion[pt].pitch;
+}
 static uint32_t vage;
 /* FMINI's own host (fmini-1's voice.c, its FMini-only build, which the owner auditioned): its patch's extras (the LFO,
  * LFO -> pitch / amplitude, contour -> pitch, LEVEL, the keys' octave) and its amplitude envelope: the Minimoog's
@@ -156,8 +172,18 @@ int kit_track_motion_of(int pt, kit_sound_motion_t *motion)
     const voice_t *latest = 0;
     uint32_t lock, contour;
     int i;
-    if (kit__juno_on(pt)) return kit__juno_motion_of(pt, motion);
-    if (!okp(pt) || !fmx[pt] || !motion) return 0;
+    if (!okp(pt) || !motion) return 0;
+    if (!fmx[pt]) {
+        if (kit__juno_on(pt)) {
+            int active = kit__juno_motion_of(pt, motion);
+            if (!active) *motion = (kit_sound_motion_t){0};
+            motion->lfo_phase = trk[pt].lfo_ph >> 24;
+            return active || part[pt].fmini_lfo.depth;
+        }
+        if (!edit_motion[pt].enabled || !part[pt].fmini_lfo.depth) return 0;
+        *motion = (kit_sound_motion_t){0, 0, 0, 0, trk[pt].lfo_ph >> 24};
+        return 1;
+    }
     lock = kit__lock();
     for (i = 0; i < NVOICE; i++) {
         const voice_t *v = &trk[pt].v[i];
@@ -181,13 +207,14 @@ void kit_track_mod_shape(int pt, const kit_sound_mod_t *mod)
     trk[pt].mod_cutoff = clamp(mod->cutoff, -127, 127);
     trk[pt].mod_resonance = clamp(mod->resonance, -127, 127);
     trk[pt].mod_rate = clamp(mod->rate, -127, 127);
+    edit_motion[pt].vibrato = clamp(mod->vibrato, -127, 127);
     kit__fx_mod(pt, mod->drive, mod->delay, mod->reverb);
     kit__unlock(lock);
 }
 
 int kit_track_lfo_of(int pt, kit_sound_lfo_t *lfo)
 {
-    if (!okp(pt) || !fmx[pt] || !lfo) return 0;
+    if (!okp(pt) || (!fmx[pt] && !edit_motion[pt].enabled) || !lfo) return 0;
     *lfo = part[pt].fmini_lfo;
     return 1;
 }
@@ -195,7 +222,7 @@ int kit_track_lfo_of(int pt, kit_sound_lfo_t *lfo)
 int kit_track_lfo(int pt, const kit_sound_lfo_t *lfo)
 {
     uint32_t lock;
-    if (!okp(pt) || !fmx[pt] || !lfo) return 0;
+    if (!okp(pt) || (!fmx[pt] && !edit_motion[pt].enabled) || !lfo) return 0;
     lock = kit__lock();
     part[pt].fmini_lfo = (kit_sound_lfo_t){clamp(lfo->rate, 0, 127), clamp(lfo->depth, 0, 127),
                                           clamp(lfo->target, 0, KIT_LFO_NTARGETS - 1),
@@ -206,7 +233,7 @@ int kit_track_lfo(int pt, const kit_sound_lfo_t *lfo)
 
 int kit_track_lfo_centihz(int pt, int dial)
 {
-    return okp(pt) && fmx[pt] ? FM_LFO_CHZ[clamp(dial, 0, 127)] : 0;
+    return okp(pt) && (fmx[pt] || edit_motion[pt].enabled) ? FM_LFO_CHZ[clamp(dial, 0, 127)] : 0;
 }
 
 /* the block-rate envelope's steps from the part's A D S R (0..127 each) */
@@ -656,6 +683,9 @@ void kit__eng_select(int pt, int i, int p)          /* i < 0: the part plays no 
     memset(drw_v[pt], 0, sizeof drw_v[pt]);
     memset(P, 0, sizeof *P);
     fmx[pt] = 0;
+    edit_motion[pt] = (edit_motion_t){0};
+    edit_motion[pt].enabled = i >= 0 && i != ENG_I_FMINI;
+    P->fmini_lfo.rate = 54;
     P->pre = engine_preset(i, p);
     if (!P->pre) return;
     P->cur = engine_of(i);
@@ -922,7 +952,7 @@ static int32_t env_tick(const part_t *P, voice_t *v)  /* once a block; returns Q
 /* D-254: an FMini part's voices on both cores, as the Juno's (D-247). The voices' block settings are made here first,
  * in order (each voice's drift too: fmini_drift); then the later half render on the second core into fm_out1, the
  * rest here into out, and the sums are added (integers: the same samples as one core) */
-static struct { track_t *t; uint32_t first, count; } fm_job;
+static struct { track_t *t; const engine_t *e; uint32_t first, count; } fm_job;
 static vmod_t fm_m[NVOICE];                   /* the block's voices, in order: their settings and indexes */
 static uint8_t fm_k[NVOICE];
 static int32_t fm_out1[CTL];
@@ -933,7 +963,17 @@ static void fm_voices(uint32_t arg)
     for (i = 0; i < CTL; i++)
         fm_out1[i] = 0;
     for (j = fm_job.first; j < fm_job.first + fm_job.count; j++)
-        fmini_render(fm_job.t, &fm_job.t->v[fm_k[j]], fm_out1, CTL, &fm_m[j]);
+        fm_job.e->render(fm_job.t, &fm_job.t->v[fm_k[j]], fm_out1, CTL, &fm_m[j]);
+}
+
+/* D-293 (SLOOP study E4): the engines whose voice render writes only its own voice and adds into out, so their voices
+ * split across the cores as the FMini's: Organ (WHEEL), Analog, Trio, Lo-fi, Noise, and CoralFlower VA (its latest
+ * voice also sets the part's PAN and LFO-rate offsets, which only the part's block tick reads, on this core, before the
+ * voices). Not Phase: one scratch for its fold (pd_xa / pd_xb) shared by its voices */
+static int splits(const engine_t *e)
+{
+    return e == &ENG_FMINI || e == &ENG_WHEEL || e == &ENG_ANALOG || e == &ENG_TRIO || e == &ENG_LOFI || e == &ENG_NOISE
+        || e == &ENG_CF_VA;
 }
 
 /* adds n samples (n a multiple of CTL) of part pt into mix (Q15) */
@@ -943,7 +983,7 @@ static void render_part(int pt, int32_t *mix, int n)
     part_t *P = &part[pt];
     const engine_t *cur = P->cur;
     int32_t out[CTL];
-    int b, i, k, pb = kit__track_pitch(pt);     /* the track's bend and vibrato (synth.c) */
+    int b, i, k, pb = kit__track_pitch(pt) + kit__eng_edit_pitch(pt);     /* the track's bend and vibrato (synth.c) */
     if (!cur)
         return;
     for (b = 0; b < n; b += CTL) {
@@ -972,7 +1012,7 @@ static void render_part(int pt, int32_t *mix, int n)
             }
         }
         uint32_t nr = 0, j;
-        int split = cur == &ENG_FMINI && kit__core2_on();
+        int split = splits(cur) && kit__core2_on();
         if (cur->block)
             cur->block(t);
         memset(out, 0, sizeof out);
@@ -1024,11 +1064,12 @@ static void render_part(int pt, int32_t *mix, int n)
         if (nr) {                                   /* (split) */
             uint32_t half = nr >= 2u ? (nr + 1u) / 2u : 0u, handed;
             fm_job.t = t;
+            fm_job.e = cur;
             fm_job.first = nr - half;
             fm_job.count = half;
             handed = half && kit__core2_run(fm_voices, 0);
             for (j = 0; j < nr - half; j++)
-                fmini_render(t, &t->v[fm_k[j]], out, CTL, &fm_m[j]);
+                cur->render(t, &t->v[fm_k[j]], out, CTL, &fm_m[j]);
             if (half) {
                 if (!handed || kit__core2_wait() != 0)
                     fm_voices(0);                   /* not handed over, or dropped (one core from now on): here */
@@ -1063,13 +1104,73 @@ static void render_part(int pt, int32_t *mix, int n)
     }
 }
 
-KIT_HOT void kit__eng_render_part(int pt, int32_t *buf, int n)
+static inline void render_engine(int pt, int32_t *buf, int n)
 {
-    if (!okp(pt)) return;
     if (kit__obv_on(pt)) kit__obv_render(pt, buf, n);
     else if (kit__bs2_on(pt)) kit__bs2_render(pt, buf, n);
     else if (kit__juno_on(pt)) kit__juno_render(pt, buf, n);       /* D-090 */
     else render_part(pt, buf, n);
+}
+
+static void render_edited_part(int pt, int32_t *buf, int n)
+{
+    track_t *t = &trk[pt];
+    edit_motion_t *m = &edit_motion[pt];
+    const kit_sound_lfo_t setting = part[pt].fmini_lfo;
+    int b, j;
+    for (b = 0; b < n; b += CTL) {
+        int32_t wet[CTL] = {0};
+        int rate = clamp(setting.rate + t->mod_rate, 0, 127);
+        int cutoff = t->mod_cutoff, resonance = t->mod_resonance;
+        int gain = 32767, signal = 0, pitch = 0;
+        if (setting.depth) {
+            uint32_t ph = (t->lfo_ph += FM_LFO_INC[rate]);
+            int wave = setting.wave == KIT_LFO_TRI ? osc_tri(ph)
+                     : setting.wave == KIT_LFO_SAW ? (int32_t)(ph >> 16) - 32768
+                     : setting.wave == KIT_LFO_SQUARE ? (ph < 0x80000000u ? 32767 : -32767) : osc_sine(ph);
+            signal = mulq15(wave, setting.depth * 258);
+            if (setting.target == KIT_LFO_PITCH) pitch = signal * 13 / 32768;
+            else if (setting.target == KIT_LFO_CUTOFF) cutoff += signal / 512;
+            else gain -= mulq15((wave + 32768) >> 1, setting.depth * 258);
+        }
+        if (m->vibrato) {
+            m->vib_phase += 17140961u;      /* 5.5 Hz at 44.1 kHz, 32 frames */
+            pitch += osc_tri(m->vib_phase) * m->vibrato * 8 / (32768 * 127);
+        }
+        m->pitch = pitch;
+        /* Pitch alone can render directly into the caller's mix. */
+        int filter = cutoff || resonance || (setting.depth && setting.target == KIT_LFO_CUTOFF);
+        if (!filter && gain == 32767) {
+            render_engine(pt, buf + b, CTL);
+            continue;
+        }
+        render_engine(pt, wet, CTL);
+        if (filter) {
+            int pole = clamp(64 + cutoff, 5, 125);
+            int alpha = 128 + pole * pole;
+            for (j = 0; j < CTL; j++) {
+                int sample = clamp(wet[j], -32767, 32767);
+                int32_t low = m->low + mulq15(sample - m->low, alpha);
+                m->second += mulq15(low - m->second, alpha);
+                m->low = low;
+                wet[j] = m->second + (low - m->second) * (resonance + 64) / 64;
+            }
+        }
+        for (j = 0; j < CTL; j++)
+            buf[b + j] += gain == 32767 ? wet[j] : mulq15(wet[j], gain);
+    }
+}
+
+KIT_HOT void kit__eng_render_part(int pt, int32_t *buf, int n)
+{
+    if (!okp(pt)) return;
+    if (edit_motion[pt].enabled && (part[pt].fmini_lfo.depth || edit_motion[pt].vibrato ||
+        trk[pt].mod_cutoff || trk[pt].mod_resonance)) {
+        render_edited_part(pt, buf, n);
+    } else {
+        if (edit_motion[pt].pitch) edit_motion[pt].pitch = 0;
+        render_engine(pt, buf, n);
+    }
 }
 
 void kit__eng_render(int32_t *mix, int n)        /* the parts without sends (synth.c takes the others, D-093) */

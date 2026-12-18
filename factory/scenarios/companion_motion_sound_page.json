@@ -1,0 +1,12 @@
+{
+  "scenario": "A knob turned while recording becomes a MOTION lane",
+  "name": "companion, BASS (Sqr Bass, a native filter) with REC on while sequence 1 plays: EDIT twice opens FILTER and its CUTOFF (K1) is turned down; HOME, SEQ: the track's sequence; SCL: MOTION, K1 CUTOFF in Hz with its line over the notes; EDIT tapped clears it (CUTOFF cleared, the line gone, 500 moves left)",
+  "app": "companion",
+  "ms": 6200,
+  "keys": "820:e1:+1,1000:REC,1050:REC^,1200:PLAY,1250:PLAY^,1400:EDIT,1450:EDIT^,1700:EDIT,1750:EDIT^,2000:e2:-3,2200:e2:-3,2400:e2:-3,2600:e2:-3,2800:e2:-3,3000:e2:-3,3300:HOME,3350:HOME^,3500:SEQ,3550:SEQ^,3700:SCL,3750:SCL^,4300:EDIT,4400:EDIT^",
+  "checks": [
+    {"type": "screen", "at": 2900},
+    {"type": "screen", "at": 4100},
+    {"type": "screen", "at": 4600}
+  ]
+}

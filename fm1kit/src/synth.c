@@ -49,7 +49,7 @@ static uint8_t tr_inst[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST
 
 /* the drum kits: drums.c (API 23, D-053); each drums track's pads: which kit's sound, tuned, its decay (x/64) */
 static struct { int8_t kit, src, tune, fine; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_DRUM_PADS];   /* fine: API 56 */
-static struct { uint8_t level, vel, group, reverb, ps, cs, ds; uint16_t att, hold, dec; } tr_shape[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 45, 47 */
+static struct { uint8_t vel, group, reverb, ps, cs, ds; uint16_t gain, att, hold, dec; } tr_shape[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 45, 47 */
 /* the kit's effects (API 47, D-129): each drums track's PUNCH and COLOR, their inputs, their state */
 static kit_drum_fx_t dfx[KIT_NTRACKS];
 static struct { const uint8_t *data; uint32_t start, len; kit_ima_t st; uint16_t gain, roff, rn; uint8_t rev; } tr_smp[KIT_NTRACKS][KIT_DRUM_PADS];   /* API 49; gain, rev: API 51 */
@@ -75,6 +75,7 @@ void kit_track_level(int t, int level)
 int kit_track_level_of(int t) { return t >= 0 && t < KIT_NTRACKS ? tr_level[t] : 0; }
 static int tr_pads_init;
 
+
 void kit__synth_init(void)
 {
     int i;
@@ -99,7 +100,7 @@ static void pads_init(void)
     for (t = 0; t < KIT_NTRACKS; t++)
         for (p = 0; p < KIT_DRUM_PADS; p++) {
             tr_pad[t][p].kit = -1; tr_pad[t][p].src = (int8_t)p; tr_pad[t][p].tune = 0; tr_pad[t][p].fine = 0; tr_pad[t][p].decay = 64;
-            tr_shape[t][p].level = 8; tr_shape[t][p].vel = 10; tr_shape[t][p].att = 0; tr_shape[t][p].hold = KIT_DRUM_HOLD_FULL;
+            tr_shape[t][p].gain = 16384; tr_shape[t][p].vel = 10; tr_shape[t][p].att = 0; tr_shape[t][p].hold = KIT_DRUM_HOLD_FULL;
             tr_shape[t][p].dec = 80; tr_shape[t][p].group = (uint8_t)(drum_is_hat(p) ? 1 : 0); tr_shape[t][p].reverb = 0;
             tr_shape[t][p].ps = 10; tr_shape[t][p].cs = 10; tr_shape[t][p].ds = 0;
         }
@@ -109,7 +110,7 @@ void kit_drum_pad_shape(int t, int pad, int level, int vel, int attack_ms, int h
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
     if (!tr_pads_init) pads_init();
-    tr_shape[t][pad].level = (uint8_t)(level < 0 ? 0 : level > 10 ? 10 : level);
+    tr_shape[t][pad].gain = (uint16_t)((level < 0 ? 0 : level > 100 ? 100 : level) * 1024 / 5);   /* API 76, D-267: 0..100, 80 is 16384 (unity) as level 8 was */
     tr_shape[t][pad].vel = (uint8_t)(vel < 0 ? 0 : vel > 10 ? 10 : vel);
     tr_shape[t][pad].att = (uint16_t)(attack_ms < 0 ? 0 : attack_ms > 2000 ? 2000 : attack_ms);
     tr_shape[t][pad].hold = (uint16_t)(hold_ms == KIT_DRUM_HOLD_FULL || hold_ms == KIT_DRUM_HOLD_KEY || hold_ms == KIT_DRUM_HOLD_END ? hold_ms : hold_ms < 0 ? 0 : hold_ms > 5000 ? 5000 : hold_ms);
@@ -459,16 +460,10 @@ void kit_tune(int cents)
 /* ---- the reverb (API 24, D-060): a small Freeverb (four damped combs, two allpasses; Jezar's public-domain design)
  * on the whole mix, worked at half the rate (22 050 Hz: half the work and memory, and the tail darker), its output
  * eased back up between the pairs. 3.3 KB of delay lines. Off (level 0) it costs nothing. ---- */
-#define RV_NC 4
-#define RV_NA 2
-static const uint16_t RV_CLEN[RV_NC] = { 558, 594, 638, 678 };   /* Freeverb's 1116 1188 1277 1356, halved */
-static const uint16_t RV_ALEN[RV_NA] = { 278, 220 };             /* its 556 441, halved */
-static int16_t rv_c0[558], rv_c1[594], rv_c2[638], rv_c3[678], rv_a0[278], rv_a1[220];
-static int16_t *const RV_C[RV_NC] = { rv_c0, rv_c1, rv_c2, rv_c3 };
-static int16_t *const RV_A[RV_NA] = { rv_a0, rv_a1 };
-static uint16_t rv_ci[RV_NC], rv_ai[RV_NA];
-static int32_t rv_lp[RV_NC], rv_prev;
-static volatile uint8_t rv_level, rv_room = 85;  /* the wet share 0..100; the combs' feedback, % */
+static uint8_t rv_type = KIT_REVERB_ROOM;       /* API 82 (D-289): the type SPACE shows; the shape sets the sound */
+#define SL_EMPTY_BLOCKS 200u                    /* 145 ms: past the tank's longest path (diffusers and lines, about 100 ms) */
+#define SL_OUT_SH 6                             /* the tank's return at the old CLASSIC's level for the same send (RMS) */
+static volatile uint8_t rv_level;               /* the wet share 0..100 */
 static uint8_t rv_sent;                         /* the sends fed it last block (D-093) */
 static uint32_t rv_tail;                        /* samples of its tail still to run after the sends stop */
 static uint16_t rv_tail_ms = 500;
@@ -476,17 +471,22 @@ static kit_reverb_shape_t rv_shape = {77, 70, 0};
 #define RV_PRE_LEN 4096u
 static int16_t rv_pre[RV_PRE_LEN] KIT_BIG;
 static uint16_t rv_pre_write, rv_pre_count;
+static uint32_t sl_empty = SL_EMPTY_BLOCKS + 1u;   /* blocks the tank had nothing in and gave nothing out: past its
+                                                 * longest path it is empty, and it waits (its sweep too) for the
+                                                 * pre-delayed input, so PRE-DELAY moves the whole tail and nothing else */
+static int32_t rv_hold;                         /* the last pair's input, for the halfway sample */
 static void rv_clear(void);
 
 static int16_t sat16(int32_t x) { return (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x); }
-/* x / 32768 towards zero: a floor (>> 15) rounds every small negative down, so a comb's last -1s go round for ever
- * (a steady hum after the tail, D-094); towards zero they die out */
-static int32_t q15z(int32_t x) { return x >= 0 ? x >> 15 : -((-x) >> 15); }
+/* D-287, D-289: the tank's SRAM is proved (kit__sloop_init, once) the first time the reverb is set or sent to, not
+ * at boot; until it proves good the tank stays silent. Its interrupt only runs it once proved. */
+#define rv_prove() ((void)kit__sloop_init())
 
 void kit_reverb(int level)
 {
     uint32_t k;
     level = level < 0 ? 0 : level > 100 ? 100 : level;
+    rv_prove();
     k = kit__lock();
     if (!rv_level && level && !rv_sent) rv_clear();   /* switched on: from silence, not an old tail */
     rv_level = (uint8_t)level;
@@ -494,10 +494,9 @@ void kit_reverb(int level)
 }
 int kit_reverb_of(void) { return rv_level; }
 
-void kit__rv_room(int size)                     /* the bus's DECAY (D-093): the combs' feedback 70 .. 95 % */
+void kit__rv_room(int size)                     /* the bus's DECAY (D-093): the tank's SIZE */
 {
     rv_shape.size = (uint8_t)(size < 0 ? 0 : size > 127 ? 127 : size);
-    rv_room = (uint8_t)(70 + rv_shape.size * 25 / 127);
     rv_tail_ms = 500;
 }
 
@@ -506,6 +505,7 @@ void kit_reverb_shape(const kit_reverb_shape_t *shape)
     uint32_t k;
     int size, pre;
     if (!shape) return;
+    rv_prove();
     k = kit__lock();
     size = shape->size > 127 ? 127 : shape->size;
     if (size != rv_shape.size) {
@@ -519,35 +519,53 @@ void kit_reverb_shape(const kit_reverb_shape_t *shape)
     kit__unlock(k);
 }
 
+void kit_reverb_type(int type)                  /* D-289: one tank; the type is SPACE's name for its shape */
+{
+    rv_prove();
+    rv_type = (uint8_t)(type < KIT_REVERB_ROOM || type > KIT_REVERB_SPRING ? KIT_REVERB_ROOM : type);
+}
+int kit_reverb_type_of(void) { return rv_type; }
+
 void kit_reverb_shape_of(kit_reverb_shape_t *shape) { if (shape) *shape = rv_shape; }
 int kit_reverb_tail_ms_of(void) { return rv_tail_ms; }
 
 static void rv_clear(void)
 {
-    int i, j;
-    for (i = 0; i < RV_NC; i++) { for (j = 0; j < RV_CLEN[i]; j++) RV_C[i][j] = 0; rv_ci[i] = 0; rv_lp[i] = 0; }
-    for (i = 0; i < RV_NA; i++) { for (j = 0; j < RV_ALEN[i]; j++) RV_A[i][j] = 0; rv_ai[i] = 0; }
-    rv_prev = 0;
+    if (kit__sloop_ok()) kit__sloop_clear();
     rv_pre_write = rv_pre_count = 0;
+    rv_hold = 0;
+    sl_empty = SL_EMPTY_BLOCKS + 1u;            /* wiped: empty */
 }
 /* KIT_BLOCK samples of the mix: the reverb added. send: the tracks' sends (fxbus.c, D-093), or 0: the whole mix at
  * kit_reverb's level, as before */
 static void rv_block(int32_t *mix, const int32_t *send)
 {
-    int32_t fb = (int32_t)rv_room * 32768 / 100, wet = send ? 768 : (int32_t)rv_level * 3 * 256 / 100;   /* wet: Q8, up to x 3 */
-    int32_t damp = (100 - rv_shape.damp) * 32768 / 100;
-    uint32_t pre = (uint32_t)rv_shape.pre_ms * 2205u / 100u;
+    /* D-287, D-289: the tank after SLOOP's, every sample, at 44.1 kHz; the only reverb (CLASSIC retired). Its input
+     * and pre-delay run at half the rate, as CLASSIC's did: RV_PRE_LEN pairs hold 186 ms (the 120 ms PRE-DELAY fits), a
+     * pair's mean in, back to 44.1 kHz halfway then the new value */
+    int32_t wet = send ? 768 : (int32_t)rv_level * 3 * 256 / 100;   /* wet: Q8, up to x 3 */
+    uint32_t pre = (uint32_t)rv_shape.pre_ms * 2205u / 100u;        /* in pairs */
     int whole_mix_level = rv_level;
-    int32_t previous = rv_prev;
-    int j, i;
-    if (damp < 1638) damp = 1638;               /* a dark room still lets the combs decay */
+    int j;
+    int32_t g = 17000 + rv_shape.size * 104, lpk = 32767 - rv_shape.damp * 254, held = rv_hold;
+    static uint32_t sl_quiet;                   /* blocks with no input in and nothing heard out (SLOOP: an idle part
+                                                 * costs nothing): past the pre-delay the tank is left alone, the rest of
+                                                 * its tail below one step of the output */
+    int32_t t[KIT_BLOCK];
+    int silent = 1, heard = 0;
+    if (!kit__sloop_ok()) return;
+    if (pre > RV_PRE_LEN - 1u) pre = RV_PRE_LEN - 1u;
+    if (lpk < 1638) lpk = 1638;
+    for (j = 0; j < KIT_BLOCK && silent; j++)
+        silent = (!send || !send[j]) && (send && !whole_mix_level ? 1 : !mix[j]);
+    if (silent && !held && sl_quiet > 1u + 2u * pre / KIT_BLOCK)
+        return;
     for (j = 0; j < KIT_BLOCK; j += 2) {
-        int32_t in, out = 0, y;
+        int32_t in, y;
         if (!send) in = mix[j] + mix[j + 1];
-        else if (whole_mix_level)
-            in = (mix[j] + mix[j + 1]) / 100 * whole_mix_level + send[j] + send[j + 1];
+        else if (whole_mix_level) in = (mix[j] + mix[j + 1]) / 100 * whole_mix_level + send[j] + send[j + 1];
         else in = send[j] + send[j + 1];
-        in >>= 4;                             /* the combs add up */
+        in >>= 4;                               /* the pair's mean, at the tank's scale */
         if (pre) {
             uint32_t w = rv_pre_write;
             y = pre <= rv_pre_count ? rv_pre[(w - pre) & (RV_PRE_LEN - 1u)] : 0;
@@ -556,31 +574,27 @@ static void rv_block(int32_t *mix, const int32_t *send)
             if (rv_pre_count < RV_PRE_LEN) rv_pre_count++;
             in = y;
         }
-        for (i = 0; i < RV_NC; i++) {
-            int16_t *b = RV_C[i];
-            unsigned index = rv_ci[i];
-            int32_t low = rv_lp[i];
-            y = b[index];
-            low += q15z((y - low) * damp);
-            rv_lp[i] = low;
-            b[index] = sat16(in + q15z(low * fb));
-            rv_ci[i] = index + 1 < RV_CLEN[i] ? index + 1 : 0;
-            out += y;
-        }
-        for (i = 0; i < RV_NA; i++) {
-            int16_t *b = RV_A[i];
-            unsigned index = rv_ai[i];
-            y = b[index];
-            b[index] = sat16(out + (y >> 1));
-            rv_ai[i] = index + 1 < RV_ALEN[i] ? index + 1 : 0;
-            out = y - out;
-        }
-        out = (out * wet) >> 8;
-        mix[j] += (previous + out) >> 1;        /* back to 44 100 Hz: halfway, then the new one */
-        mix[j + 1] += out;
-        previous = out;
+        t[j] = (held + in) / 2 * 13 / 32;
+        t[j + 1] = in * 13 / 32;
+        held = in;
     }
-    rv_prev = previous;
+    rv_hold = held;
+    {
+        int fed = 0;
+        for (j = 0; j < KIT_BLOCK && !fed; j++) fed = t[j] != 0;
+        if (!fed && sl_empty > SL_EMPTY_BLOCKS) {
+            sl_quiet = silent ? sl_quiet + 1u : 0u;
+            return;
+        }
+        kit__sloop_block(t, KIT_BLOCK, g, lpk);
+        for (j = 0; j < KIT_BLOCK; j++) {
+            int32_t o = (t[j] * wet) >> SL_OUT_SH;
+            heard |= o;
+            mix[j] += o;
+        }
+        sl_empty = !fed && !heard ? sl_empty + 1u : 0u;
+    }
+    sl_quiet = silent && !heard ? sl_quiet + 1u : 0u;
 }
 
 /* ---- sound effects (API 24, D-060, D-062): one voice of its own, never on a track, as the click. PFFT: a low buzz
@@ -1026,7 +1040,7 @@ static void kit_track_note_on_(int t, int note, int vel)
         dr_pitch = 65536u;
         {   /* the pad's shape (API 45): its level and velocity, its envelope, its group, its reverb send */
             int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */
-            drum_shape(vi, tr_shape[t][pad].level, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
+            drum_shape(vi, tr_shape[t][pad].gain, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
                        tr_shape[t][pad].ps, tr_shape[t][pad].cs, tr_shape[t][pad].ds);
             se_start(vi, t, pad, tr_smp[t][pad].len != 0);
             if (g)                                  /* a mute group: the others of it stop, in 5 ms */
