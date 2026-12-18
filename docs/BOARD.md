@@ -27,17 +27,10 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** A later change can't make the sequencer slow or make the song click unnoticed.
 - **Acceptance:** Your approval; Factory passes.
 
-### [#209](https://github.com/ekhve/Doinua/issues/209) Sub Bass and Bass Guitar, after r10.groove
-- **Who:** Owner
-- **Description:** Two Bass Something 2 presets at the end of Bass, matched by measurement to r10.groove's SUB and BASS at their defaults (D-288). Sub Bass is within 1 dB of r10's. Bass Guitar is close in its low harmonics and its fade, a little darker on top.
-- **What to do:** 1) Listen to `Doinua-209-r10-vs-doinua-sub-and-bass-guitar.wav` (Claude sends it in the chat): r10 first, then Doinua at the same loudness, for short notes, held notes and a phrase, Sub Bass then Bass Guitar. 2) Say "approve the sounds and the three Bass screens" (the browser with Clean Punch, Sub Bass and Bass Guitar), or what to change (darker, brighter, longer, shorter).
-- **Benefit:** The first two sounds of a boom bap and trap palette.
-- **Acceptance:** Your OK on the sound and the screens; Factory passes.
-
 ### FM-1 test of Studio and Learn
 - **Who:** Owner
 - **Description:** First pass done 2026-12-11 with 57dd9766: no audio delays; the screen lag and the FX bar became #178 and #179, fixed in [#182](https://github.com/ekhve/Doinua/pull/182). This is the stability pass before the INIT sounds (#10) and sound matching (#170). Do it with the sequencer test above, same build.
-- **What to do:** 1) Install Studio from the same Factory run, play the sampler, Sound Edit, drum EDIT, MY KIT, NEW SONG and MIX. 2) Install Learn, play the games and the lessons. 3) Tell Claude "OK", or what went wrong.
+- **What to do:** 1) Install Studio from the same Factory run, play the sampler, Sound Edit, drum EDIT, MY KIT, NEW SONG and MIX. Also DRUMS, FX, SPACE: turn K2 up and K3 through ROOM, PLATE, HALL, SPRING (the new reverb's memory test runs on first use: if it fails, the reverb stays silent). 2) Install Learn, play the games and the lessons. 3) Tell Claude "OK", or what went wrong.
 - **Benefit:** Real hardware finds what the emulator can't.
 - **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
 
@@ -49,13 +42,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Bypassed on older songs, edits survive reload, owner approved the three pages on 2026-12-12, listening review pending, Factory passes.
 - [Listening lab](labs/sample-width.html)
 
-### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb (SLOOP's), [PR #261](https://github.com/ekhve/Doinua/pull/261)
-- **Who:** Owner
-- **Description:** ROOM, PLATE, HALL and SPRING now run SLOOP's reverb, the one you chose ("3 is good"), at the old CLASSIC reverb's loudness for the same send. Songs keep CLASSIC until SPACE picks a type.
-- **What to do:** 1) Listen to `Doinua-reverb-sloop-level-matched.wav` (Claude sends it in the chat): MY KIT's snare, dry then each type. 2) On an FM-1, install the Studio firmware from PR #261's Factory run, open DRUMS, FX, SPACE, turn K2 up and K3 through ROOM, PLATE, HALL, SPRING. 3) Tell Claude "OK", or "too wet / too dry", or what sounds wrong.
-- **Benefit:** Drums and sounds sit in a real space, without the metallic ring.
-- **Acceptance:** Your OK on the sound and the level; the FM-1 runs it (the reverb's memory test passes on real hardware).
-
 ### [#167](https://github.com/ekhve/Doinua/issues/167) Your drum kits
 - **Description:** The samples for the drum kits, when you have them; which kits go in Studio and which in Learn.
 - **Benefit:** The drums sound the way you want.
@@ -66,7 +52,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ## In progress
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
-- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). **Now:** the FMini and Juno one-core speed-ups. You get Studio and Learn builds to try once both are in.
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' (E4, D-293, in review): Studio's peak about 88 M of 110.8 M. **Next:** an idle track costing nothing (SLOOP E8), for Learn's one core (its peak 99 M).
 - **Benefit:** Room for more voices, engines and effects without clicks.
 - **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores: your safety review and screens done; a test on your FM-1 with the builds.
 - **Who:** Claude
@@ -191,6 +177,36 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### Studio's voices on both cores for six more engines (SLOOP study E4, D-293)
+- **Description:** Organ, Analog, Trio, Lo-fi, Noise and CoralFlower VA split their voices across Studio's two cores, as the FMini and Juno do. The same samples (checked on every sound).
+- **Benefit:** Studio's heaviest case falls from 109.8 to about 88 M of 110.8 M: room for more effects and voices.
+- **Acceptance:** Byte-identical audio with the split; CPU gate; Factory passes.
+- **Who:** Claude (PR in review)
+
+### [#272](https://github.com/ekhve/Doinua/pull/272) The app's code compiled for size (SLOOP E7, D-292)
+- **Description:** -Oz for the screens' code: Learn has 2,480 B more flash room. The Vibe scene draws 10.3 frames a second (at least 10).
+- **Benefit:** Learn can take new features again.
+- **Acceptance:** Factory passes.
+- **Who:** Claude (merged)
+
+### [#271](https://github.com/ekhve/Doinua/pull/271) Faster CI (D-291)
+- **Description:** CI on pull requests and main only, an older run cancelled, the check in six jobs side by side: about 25 to 40 minutes instead of 85, twice.
+- **Benefit:** Merges sooner, every check kept.
+- **Acceptance:** Every job passes; nothing skipped.
+- **Who:** Claude (merged)
+
+### [#150](https://github.com/ekhve/Doinua/issues/150) SLOOP's reverb, the only one (D-287, D-289)
+- **Description:** ROOM, PLATE, HALL and SPRING run SLOOP's reverb ("3 is good"); CLASSIC retired ("Sounds bad anyway"), so held sounds are drier; the tank made cheaper with the same samples; hello on both cores (D-290).
+- **Benefit:** Drums and sounds in a real space, without the metallic ring.
+- **Acceptance:** Your OK on the sound; Factory passes; the FM-1 test above checks it on hardware.
+- **Who:** Claude (merged in [#261](https://github.com/ekhve/Doinua/pull/261) and [#269](https://github.com/ekhve/Doinua/pull/269))
+
+### [#209](https://github.com/ekhve/Doinua/issues/209) Sub Bass and Bass Guitar, after r10.groove (D-288)
+- **Description:** Two Bass Something 2 presets matched to r10's SUB and BASS; the click at the start softened after your listen.
+- **Benefit:** The first two sounds of a boom bap and trap palette.
+- **Acceptance:** Your OK on the sound and screens (given); Factory passes.
+- **Who:** Claude (merged in [#259](https://github.com/ekhve/Doinua/pull/259))
 
 ### [#253](https://github.com/ekhve/Doinua/issues/253) STEPS: select steps, then erase, move or copy them
 - **Description:** On STEPS, hold EDIT and turn K2 to select steps; then K2 moves them, EDIT tapped clears them, EDIT + SEQ copies them right after; SAVE held undoes.
