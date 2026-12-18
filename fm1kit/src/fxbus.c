@@ -683,7 +683,7 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
  * by a Hadamard matrix, so every echo feeds all four and the tail thickens instead of ringing; each line damped in the
  * loop; line 0 slowly swept (+-SL_MOD samples), so no resonance stays put. The lines take 19 KB of the SRAM below the
  * RAM region (KIT_LOWRAM, app.ld, as SLOOP: unused by Doinua before); kit__sloop_init proves it once (a pattern in
- * and back) and without it the reverb stays CLASSIC. Feedback products round towards zero: the tail ends in silence,
+ * and back) and without it there is no reverb (D-289). Feedback products round towards zero: the tail ends in silence,
  * so switching the reverb on again needs no wipe. */
 #define SL_MOD 12
 #define SL_L0 (1559u + SL_MOD + 2u)
