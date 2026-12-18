@@ -49,6 +49,7 @@ void kit_track_sends(int t, int drive, int chorus, int delay, int reverb)
 {
     uint32_t k;
     if (t < 0 || t >= KIT_NTRACKS) return;
+    if (reverb > 0) (void)kit__sloop_init();   /* D-289: the reverb's SRAM proved before its first send */
     k = kit__lock();
     snd[t][0] = (uint8_t)clamp32(drive, 0, 127);
     snd[t][1] = (uint8_t)clamp32(chorus, 0, 127);

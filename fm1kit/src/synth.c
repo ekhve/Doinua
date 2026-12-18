@@ -75,8 +75,6 @@ void kit_track_level(int t, int level)
 int kit_track_level_of(int t) { return t >= 0 && t < KIT_NTRACKS ? tr_level[t] : 0; }
 static int tr_pads_init;
 
-static uint8_t rv_ok;                           /* the reverb tank's SRAM proved (D-287); without it no reverb */
-static void rv_prove(void);
 
 void kit__synth_init(void)
 {
@@ -284,7 +282,6 @@ static void sound_fx(int t, int shared_fx)
         kit_fx_bus(&f);
         kit__rv_room(x[1]);
     }
-    if (sends[3]) rv_prove();                   /* (a reverb send: the tank's SRAM proved first, D-287) */
     kit_track_sends(t, sends[0], sends[1], sends[2], sends[3]);
 }
 
@@ -476,17 +473,9 @@ static uint16_t rv_pre_write, rv_pre_count;
 static void rv_clear(void);
 
 static int16_t sat16(int32_t x) { return (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x); }
-static void rv_prove(void)                      /* D-287: the SRAM proved the first time the reverb is set, not at
-                                                 * boot (there it shifted the emulated FM-1's start-up) */
-{
-    static uint8_t tried;
-    if (!tried) {
-        uint32_t k = kit__lock();
-        tried = 1;
-        rv_ok = (uint8_t)kit__sloop_init();
-        kit__unlock(k);
-    }
-}
+/* D-287, D-289: the tank's SRAM is proved (kit__sloop_init, once) the first time the reverb is set or sent to, not
+ * at boot; until it proves good the tank stays silent. Its interrupt only runs it once proved. */
+#define rv_prove() ((void)kit__sloop_init())
 
 void kit_reverb(int level)
 {
@@ -537,7 +526,7 @@ int kit_reverb_tail_ms_of(void) { return rv_tail_ms; }
 
 static void rv_clear(void)
 {
-    if (rv_ok) kit__sloop_clear();
+    if (kit__sloop_ok()) kit__sloop_clear();
     rv_pre_write = rv_pre_count = 0;
 }
 /* KIT_BLOCK samples of the mix: the reverb added. send: the tracks' sends (fxbus.c, D-093), or 0: the whole mix at
@@ -556,7 +545,7 @@ static void rv_block(int32_t *mix, const int32_t *send)
                                              * its tail below one step of the output */
     int32_t t[KIT_BLOCK];
     int silent = 1, heard = 0;
-    if (!rv_ok) return;
+    if (!kit__sloop_ok()) return;
     if (lpk < 1638) lpk = 1638;
     for (j = 0; j < KIT_BLOCK && silent; j++)
         silent = (!send || !send[j]) && (send && !whole_mix_level ? 1 : !mix[j]);
