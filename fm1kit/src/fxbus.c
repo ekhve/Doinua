@@ -698,7 +698,7 @@ static struct { uint16_t li[4], ai[2]; int32_t lp[4]; uint32_t ph; uint8_t ok; }
  * with a divide for each half they cost the FULL ORGAN twelve voices 2.7 M instructions a second, D-289) */
 static inline __attribute__((always_inline)) int32_t sl_q15(int32_t x) { return (x + ((x >> 31) & 32767)) >> 15; }
 static inline __attribute__((always_inline)) int32_t sl_half(int32_t x) { return (x + (int32_t)((uint32_t)x >> 31)) >> 1; }
-static inline __attribute__((always_inline)) int16_t sl_sat(int32_t x) { return (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x); }
+static inline __attribute__((always_inline)) int16_t sl_sat(int32_t x) { x = x < -32768 ? -32768 : x; return (int16_t)(x > 32767 ? 32767 : x); }
 
 void kit__sloop_clear(void)
 {
