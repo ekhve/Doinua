@@ -341,7 +341,8 @@ int main(void)
             int32_t g = 17000 + (pass ? 127 : 20) * 104;
             kit__sloop_clear();
             for (int n = 0; n < 12 * FS; ++n) {
-                int32_t y = kit__sloop_tick(n < 64 ? 12000 : 0, g, 32767 - 40 * 254);
+                int32_t y = n < 64 ? 12000 : 0;
+                kit__sloop_block(&y, 1, g, 32767 - 40 * 254);
                 if (n < 1500) early |= y;
                 if (n >= FS / 2 && n < FS) late[pass] += y < 0 ? -y : y;
                 if (pass && n >= 12 * FS - FS / 10) end |= y;

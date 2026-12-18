@@ -83,7 +83,6 @@ void kit__synth_init(void)
         int32_t y = x * (27648 + x2) / (27648 + 9 * x2);   /* (within 32 bits: |x| <= 2048) */
         SOFT[i] = (int16_t)(y * 32 > 32767 ? 32767 : y * 32 < -32767 ? -32767 : y * 32);
     }
-    kit__sloop_init();                          /* D-287: proves the reverb's SRAM once */
     for (i = 0; i < KIT_NINSTS; i++) {
         int32_t blocks = (int32_t)INSTS[i].attack_ms * BLOCKS_PER_S / 1000;
         attack_step[i] = ONE / (blocks > 0 ? blocks : 1);
@@ -467,7 +466,7 @@ static const uint16_t RV_ALEN[RV_NA] = { 278, 220 };             /* its 556 441,
 static int16_t rv_memory[2966];
 static int16_t *const RV_C[RV_NC] = { rv_memory, rv_memory + 558, rv_memory + 1152, rv_memory + 1790 };
 static int16_t *const RV_A[RV_NA] = { rv_memory + 2468, rv_memory + 2746 };
-#define SL_OUT_SH 8                             /* the tank's return to the classic tank's level (by ear and RMS) */
+#define SL_OUT_SH 6                             /* the tank's return at the classic tank's level for the same send (RMS) */
 static uint8_t rv_type = KIT_REVERB_CLASSIC;    /* API 81 (D-286): CLASSIC, or a voicing of the eight-line network */
 #define rv_sl (rv_type != KIT_REVERB_CLASSIC)       /* D-287: ROOM .. SPRING run the tank after SLOOP's (fxbus.c) */
 static uint16_t rv_ci[RV_NC], rv_ai[RV_NA];
@@ -526,7 +525,11 @@ void kit_reverb_shape(const kit_reverb_shape_t *shape)
 void kit_reverb_type(int type)
 {
     uint32_t lock;
-    uint8_t wanted = (uint8_t)(type < 0 || type > KIT_REVERB_CLASSIC || !kit__sloop_ok() ? KIT_REVERB_CLASSIC : type);
+    uint8_t wanted;
+    if (type >= 0 && type < KIT_REVERB_CLASSIC && !rv_sl && !kit__sloop_ok())
+        kit__sloop_init();                      /* D-287: the reverb's SRAM proved when a tank is first chosen, not at
+                                                 * boot (19 KB written and read back is a start-up delay) */
+    wanted = (uint8_t)(type < 0 || type > KIT_REVERB_CLASSIC || !kit__sloop_ok() ? KIT_REVERB_CLASSIC : type);
     if ((wanted != KIT_REVERB_CLASSIC) == rv_sl) {  /* ROOM .. SPRING share the tank: the tail goes on */
         rv_type = wanted;
         return;
@@ -569,7 +572,16 @@ static void rv_block(int32_t *mix, const int32_t *send)
     if (rv_sl) {                                /* D-287: the tank after SLOOP's, every sample, at 44.1 kHz */
         int32_t g = 17000 + rv_shape.size * 104, lpk = 32767 - rv_shape.damp * 254;
         uint32_t pre2 = 2u * pre < RV_PRE_LEN ? 2u * pre : RV_PRE_LEN - 1u;   /* (93 ms at most, at this rate) */
+        static uint32_t sl_quiet;               /* blocks with no input in and nothing heard out (SLOOP: an idle part
+                                                 * costs nothing): past the pre-delay the tank is left alone, the rest of
+                                                 * its tail below one step of the output */
+        int32_t t[KIT_BLOCK];
+        int silent = 1, heard = 0;
         if (lpk < 1638) lpk = 1638;
+        for (j = 0; j < KIT_BLOCK && silent; j++)
+            silent = (!send || !send[j]) && (send && !whole_mix_level ? 1 : !mix[j]);
+        if (silent && sl_quiet > 1u + pre2 / KIT_BLOCK)
+            return;
         for (j = 0; j < KIT_BLOCK; j++) {
             int32_t in, y;
             if (!send) in = mix[j];
@@ -584,8 +596,15 @@ static void rv_block(int32_t *mix, const int32_t *send)
                 if (rv_pre_count < RV_PRE_LEN) rv_pre_count++;
                 in = y;
             }
-            mix[j] += (kit__sloop_tick(in * 13 / 32, g, lpk) * wet) >> SL_OUT_SH;
+            t[j] = in * 13 / 32;
         }
+        kit__sloop_block(t, KIT_BLOCK, g, lpk);
+        for (j = 0; j < KIT_BLOCK; j++) {
+            int32_t o = (t[j] * wet) >> SL_OUT_SH;
+            heard |= o;
+            mix[j] += o;
+        }
+        sl_quiet = silent && !heard ? sl_quiet + 1u : 0u;
         return;
     }
     for (j = 0; j < KIT_BLOCK; j += 2) {
