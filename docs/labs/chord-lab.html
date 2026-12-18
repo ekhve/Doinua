@@ -58,6 +58,9 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
   <div class="bar">
     <button class="start" id="start">Start sound</button>
     <label>Key <select id="keysel"></select></label>
+    <label>Scale <select id="scaleChoice"></select></label>
+    <button id="hearScale">Hear scale</button>
+    <span id="scaleNotes"></span>
     <label>Tempo <input id="bpm" type="number" min="60" max="160" value="90" style="width:64px"></label>
     <label><input type="checkbox" id="demo"> Demo song (bass and melody) while playing</label>
   </div>
@@ -253,10 +256,112 @@ const SKETCHPAD = [   // [name, mode, slots [offset, sym], progression (slot num
   ["Cinematic minor","minor",[[0,"m"],[8,"maj7"],[3,"maj7"],[10,""]],[0,1,3,2]]
 ];
 const SPECIAL = ["None", "Mine", "Follow bass", "Follow melody"];
+// Appendix to the PLAY list. Keep the existing IDs and AUTO patterns intact.
+// A digit is a one-based scale degree. A suffix stacks tones from the song scale.
+// Lab audition only. 0 major, 1 minor, 2 both. Show the actual fit independently.
+const auditionScales = [
+  ["Major",0,[0,2,4,5,7,9,11]],
+  ["Natural minor",1,[0,2,3,5,7,8,10]],
+  ["Major pentatonic",0,[0,2,4,7,9]],
+  ["Minor pentatonic",1,[0,3,5,7,10]],
+  ["Dorian",1,[0,2,3,5,7,9,10]],
+  ["Harmonic minor",1,[0,2,3,5,7,8,11]],
+  ["Phrygian",1,[0,1,3,5,7,8,10]],
+  ["Blues",1,[0,3,5,6,7,10]],
+  ["Mixolydian",0,[0,2,4,5,7,9,10]],
+  ["Lydian",0,[0,2,4,6,7,9,11]],
+  ["Melodic minor",1,[0,2,3,5,7,9,11]],
+  ["Hirajoshi",1,[0,2,3,7,8]],
+  ["Locrian",1,[0,1,3,5,6,8,10]],
+  ["Major blues",0,[0,2,3,4,7,9]],
+  ["Lydian dominant",0,[0,2,4,6,7,9,10]],
+  ["Phrygian dominant",0,[0,1,4,5,7,8,10]],
+  ["Whole tone",0,[0,2,4,6,8,10]],
+  ["Double harmonic major",0,[0,1,4,5,7,8,11]],
+  ["Hungarian minor",1,[0,2,3,6,7,8,11]],
+  ["Harmonic major",0,[0,2,4,5,7,8,11]],
+  ["Ukrainian Dorian",1,[0,2,3,6,7,9,10]],
+  ["In Sen",1,[0,1,5,7,10]],
+  ["Iwato",1,[0,1,5,6,10]],
+  ["Egyptian",2,[0,2,5,7,10]],
+  ["Yo",2,[0,2,5,7,9]],
+  ["Diminished H-W",2,[0,1,3,4,6,7,9,10]],
+  ["Diminished W-H",2,[0,2,3,5,6,8,9,11]],
+  ["Bebop dominant",0,[0,2,4,5,7,9,10,11]],
+  ["Minor 6 pentatonic",1,[0,3,5,7,9]]
+];
+function scaleFit(intervals, prog) {
+  const tones = prog.steps.flatMap(step => stepChord(step,prog).notes);
+  return tones.every(n => intervals.includes(mod(n-key.tonic)));
+}
+const ADDITIONS = {
+  "Boom bap": [
+    ["Stoop","1:9 4:7 1:9 5:7"], ["Crate","6:9 2:7 3:7 6:7"],
+    ["Corner","1:7 3:7 4:9 4:7"], ["Backbeat","2:9 3:7 6:7 5:7"],
+    ["Dust","1:7 6:7 4:7 5:7"], ["After hours","4:9 3:7 6:9 2:7"]
+  ],
+  "Trap": [
+    ["Low light","1 6"], ["Tunnel","1 1 4 3"], ["Half time","1 5 6 3"],
+    ["Static","1 3 6 5"], ["Noir","1:add9 4 6 4"], ["Pulse","1 1:sus4 1 5"]
+  ],
+  "Soul": [
+    ["Sunday","4:7 5:7 3:7 6:7 2:7 5:7 1:9 1:7"],
+    ["Porch","1:7 3:7 4:7 5:7"], ["Honey","1:9 6:7 2:9 5:7"],
+    ["Letter","3:7 4:7 2:7 5:7"], ["Home","4:9 5:7 1:7"], ["Answer","2:7 4:7 1:9 6:7"]
+  ],
+  "Disco": [
+    ["Roller","2:7 3:7 4:7 5:7"], ["Glitter","6:7 5 4:7 5"],
+    ["Mirror","1:7 4:9 3:7 2:7"], ["Velvet","4:7 5:7 6:7 6:9"],
+    ["Boogie","1:9 1:7 4:9 5:7"], ["Uptown","6:9 4:7 5:7 3:7"]
+  ],
+  "House": [
+    ["Warehouse","1:7 4:7 6:7 5:7"], ["Pool","4:add9 1 5 6:7"],
+    ["Lift","4 5 1:add9 6:7"], ["Deep","2:9 4:7 6:7 5:7"],
+    ["Strobe","1:7 3:7 5:7 4:7"], ["Dawn","1:sus2 4:add9 6 5:sus4"]
+  ],
+  "Latin": [
+    ["Patio","1 4 5 4"], ["Bolero","1 6 2 5"], ["Calle","1 5 4 5"],
+    ["Rumba","1 4 1 5"], ["Bossa walk","1:7 4:7 3:7 6:7 2:9 5:7 1:7 5:7"],
+    ["Olas","6 2 5 1"]
+  ],
+  "Dub": [
+    ["Echo","1 4 6 4"], ["Island","1 5 1 4"], ["Offbeat","1:7 5:7"],
+    ["Reef","4 3 2 3"], ["Smoke","1:7 4:7 1:7 3:7"], ["Tide","6:7 4 1 5:7"]
+  ],
+  "Indie": [
+    ["North","1 3 4 4"], ["Coast","4 1 5 5"], ["Basement","1 4 2 4"],
+    ["Open sky","1:add9 3 6 4"], ["Window","4 1 3 6"], ["Long way","1 5 4 1 6 5 4 4"]
+  ],
+  "Ballad": [
+    ["Slow dance","1 3 6 4"], ["Memory","1 5 6 3 4 1 4 5"],
+    ["Old radio","1 6 2:7 5:7"], ["Waltz","1 5 1 1 4 5 1 5"],
+    ["Two hearts","6 3 4 1"], ["Reunion","1 4 5:sus4 5"]
+  ],
+  "Jazz turns": [
+    ["Cadence","2:7 5:9 1:7 6:7"], ["Late set","3:7 6:7 2:9 5:7"],
+    ["Circle","4:7 7:7 3:7 6:7 2:7 5:7 1:7 1:9"],
+    ["Rain","1:7 2:7 3:7 2:7"], ["Tag","2:9 5:7 3:7 6:9"], ["Blue room","1:9 4:9 2:7 5:7"]
+  ],
+  "Gospel": [
+    ["Choir","1 4 1 5 6 4 5 1"], ["Amen","4:7 1:add9"], ["Grace","1 3:7 4 5:sus4"],
+    ["Rise","1 2:7 3:7 4 5 6 4 5"], ["Reply","4 5 1 4"], ["Hymn","1 5 1 4 1 5 4 1"]
+  ],
+  "Ambient": [
+    ["Glass","1:sus2 4:sus2"], ["Still","1:add9 6:7 4:add9 1:add9"],
+    ["Fog","4:7 1:sus2 3:7 6:7"], ["Drift","1 5:sus4 3 4:add9"],
+    ["Orbit","6:7 3:7 1:add9 4:7"], ["Air","1:add9 4:7 1:sus2 4:9"]
+  ]
+};
+const newSets = Object.entries(ADDITIONS).flatMap(([style,rows]) =>
+  rows.map(([name,pattern]) => ({style,name,steps:pattern.split(" ").map(token => {
+    const [degree,colour] = token.split(":");
+    return D(Number(degree)-1,colour);
+  })})));
 const PROGS = [
   ...SPECIAL.map(n => ({ name: n, special: true })),
   ...OURS.flatMap(([style, ps]) => ps.map(([n, steps]) => ({ name: style + " " + n, style, steps }))),
-  ...SKETCHPAD.map(([n, mode, slots, prog]) => ({ name: n, sk: true, mode, steps: prog.map(i => ({ off: slots[i][0], sym: slots[i][1] })) }))
+  ...SKETCHPAD.map(([n, mode, slots, prog]) => ({ name: n, sk: true, mode, steps: prog.map(i => ({ off: slots[i][0], sym: slots[i][1] })) })),
+  ...newSets
 ];
 // a progression step as a chord in the current key (a Sketchpad set in the other mode sits on the relative key)
 function stepChord(s, prog, colourOverride) {
@@ -409,6 +514,7 @@ const groupOf = p => p.special ? "Source" : p.style || "Sketchpad";
 const groupStarts = PROGS.map((p,i) => !i || groupOf(p) !== groupOf(PROGS[i-1]) ? i : -1).filter(i => i >= 0);
 function chooseProgression(i) {
   st.prog = clamp(i,0,PROGS.length-1);
+  showScale();
   st.pstep = HELPS[st.help] === "Pads" ? -1 : 0;
   st.popT = performance.now();
   st.popWhich = "play";
@@ -705,8 +811,30 @@ function drawHelp() {
 document.getElementById("start").onclick = () => { startAudio(); ac.resume(); document.getElementById("start").textContent = "Sound on"; };
 const ksel = document.getElementById("keysel");
 for (let mi = 0; mi < 2; mi++) for (let t = 0; t < 12; t++) { const o = document.createElement("option"); o.value = t + "," + mi; o.textContent = (mi ? NAMES_F : NAMES_S)[t] + (mi ? " minor" : " major"); ksel.appendChild(o); }
+const choice = document.getElementById("scaleChoice");
+function showScale(reset = false) {
+  const p = PROGS[st.prog];
+  if (reset) {
+    choice.replaceChildren();
+    auditionScales.forEach(([name,mode],i) => {
+      if (mode === 2 || mode === Number(key.minor)) choice.add(new Option(name,i));
+    });
+  }
+  for (const opt of choice.options) {
+    const [name,,iv] = auditionScales[opt.value];
+    opt.text = name + (p.special ? "" : scaleFit(iv,p) ? " · full fit" : " · colour");
+  }
+  document.getElementById("scaleNotes").textContent =
+    auditionScales[choice.value][2].map(n => pcName(key.tonic+n)).join("  ");
+}
+choice.onchange = () => showScale();
+document.getElementById("hearScale").onclick = () => {
+  startAudio();
+  [...auditionScales[choice.value][2],12].forEach((n,i) => noteOn(60+key.tonic+n,.55,i*.22,.2));
+};
 ksel.value = "0,0";
-ksel.onchange = () => { const [t, mi] = ksel.value.split(","); key = { tonic: +t, minor: mi === "1" }; st.mine = []; };
+showScale(true);
+ksel.onchange = () => { const [t, mi] = ksel.value.split(","); key = { tonic: +t, minor: mi === "1" }; st.mine = []; st.padNow = st.lastPad = null; showScale(true); };
 
 // ---------------------------------------------------------------- knobs UI
 const knobsEl = document.getElementById("knobs"); const ang = [0,0,0,0];

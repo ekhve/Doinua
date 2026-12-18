@@ -1,0 +1,52 @@
+// Run from the repository root with node --test docs/labs/chord-library.test.cjs
+const test = require('node:test');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const html = fs.readFileSync(__dirname + '/chord-lab.html', 'utf8');
+function section(start, end) {
+  const i = html.indexOf(start), j = html.indexOf(end, i);
+  if (i < 0 || j < 0) throw Error(start);
+  return html.slice(i,j);
+}
+test('all pad mappings, Follow, scale tables and new progression fit', () => {
+  new vm.Script(section('<script>', '</script>').slice(8));
+  const model = section('const NAMES_S','const VOICINGS') +
+    section('const MODES','const IDEA_STYLES') +
+    section('const BLACK_COL','function knobDefs') +
+    section('function progChord','let autoNow');
+  vm.runInNewContext(model + `
+let demoBassNow=1,demoMelNow=4;
+if (WHITE_ORDER.length!==14 || PROGS.length!==124 || auditionScales.length!==29) throw Error('catalogue');
+let count=0;
+for(let minor of [false,true])for(let tonic=0;tonic<12;tonic++){
+ key={minor,tonic};
+ for(st.prog=0;st.prog<PROGS.length;st.prog++){
+  for(let [pos,i] of WHITE_ORDER.entries()){
+    let p=padSlot(i),n=progLen(st.prog);
+    if(!p.ch.label||!p.ch.notes.every(Number.isFinite))throw Error(st.prog);
+    if(st.prog<4 && p.ch.deg!==padDeg(i))throw Error('degree');
+    if(st.prog>=4 && !p.extra && (p.step!==pos%n||p.ch.label!==progChord(st.prog,pos%n).label))throw Error('step');
+    if(p.extra && !p.ch.notes.every(inKey))throw Error('extra');
+    count++;
+  }
+ }
+ for(let d=0;d<7;d++){
+  demoBassNow=demoMelNow=d;
+  if(progChord(2,0).deg!==d||!progChord(3,0).notes.map(pc12).includes(mod(degPc(d))))throw Error('follow');
+ }
+}
+for (key.minor of [false,true]) for(key.tonic=0;key.tonic<12;key.tonic++) {
+ const seen=new Set();
+ for(const p of PROGS.slice(4)){
+   const notes=p.steps.map(x=>stepChord(x,p).notes.map(pc12).join(',')).join('|');
+   if(newSets.includes(p)&&(seen.has(notes)||!scaleFit(scale(),p))) throw Error(p.name);
+   seen.add(notes);
+ }
+ for(const [,mode,iv] of auditionScales) {
+   if(iv[0]!==0||iv.some((v,i)=>v>=12||(i&&v<=iv[i-1])))throw Error('scale');
+ }
+}
+
+if(count!==41664) throw Error('coverage');
+`);
+});
