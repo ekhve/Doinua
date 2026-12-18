@@ -37,6 +37,7 @@ static const uint8_t DR_DEC_OLD[10] = { 0, 1, 3, 7, 15, 21, 27, 36, 42, DR_DEC_F
 enum { DE_KIT = 0, DE_SOUND, DE_TRIM, DE_FILTER, DE_EQ, DE_STEREO, DE_PADFX, DE_N };
 static const char *const DR_ED[DE_N] = { "KIT", "SOUND", "TRIM", "FILTER", "EQ", "STEREO", "PAD FX" };
 static int dr_ed = -1;                          /* EDIT on a drums track: its tab, or -1 (ST-96) */
+static int dr_all;                              /* EDIT PAD FX shows the track's keys together (R-809); a tap of EDIT ends it (R-812) */
 /* MY KIT 1-3 (R-388..R-391): a kit's keys as saved, each its own kit's sound (never -1), kept with the song (songsave.c) */
 #define DR_NMY 2                                /* MY KIT 1 and 2; dr_my 3 is the SAMPLE kit (D-132) */
 #define DR_SAMPLE 3
@@ -398,7 +399,7 @@ static void dr_skip_sample(void)
 }
 static void dr_edit_tap(void)
 {
-    dr_fxp = -1; dl_key = -1;
+    dr_fxp = -1; dl_key = -1; dr_all = 0;
     dr_ed = dr_ed < 0 ? DE_KIT : (dr_ed + 1) % DE_N;
     dr_skip_sample();
     dirty = 1;
@@ -495,6 +496,7 @@ static void dl_apply(void)                      /* the sound shown on the key: a
         d->kit = -1; d->src = (int8_t)key;
         d->sslot = m->sslot; d->sidx = m->sidx; d->spred = m->spred; d->sstart = m->sstart; d->slen = m->slen;
         d->lo = m->lo; d->hi = m->hi; d->lpred = m->lpred; d->lidx = m->lidx; d->rev = m->rev; d->gq = m->gq; d->fine = m->fine; d->edit = m->edit;
+        if (dr_is_sample(d)) d->pp = 0;         /* a sample starts without PUNCH (R-808) */
         dr_apply(track, key);
         rl_apply(track);
         dr_hit(key, 100);
@@ -584,10 +586,16 @@ static int dr_edit_event(const kit_event_t *e)
                e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
         dr_edit_knob(&d->edit, e->id - KIT_ENC_KNOB1, e->delta);
         dr_apply(track, p);
-    } else if (dr_ed == DE_PADFX && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* the key's sends (R-396) */
-        uint8_t *a[4] = { &d->pp, &d->pc, &d->dly, &d->rvb };
-        v = *a[e->id - KIT_ENC_KNOB1]; clampi(&v, e->delta, 0, 10); *a[e->id - KIT_ENC_KNOB1] = (uint8_t)v;
-        dr_apply(track, p);
+    } else if (dr_ed == DE_PADFX && e->id == KIT_ENC_SELECT) {   /* the key played last, or the track's keys together (R-809) */
+        dr_all = !dr_all;
+    } else if (dr_ed == DE_PADFX && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* the key's sends (R-396); every key's by the same turn (R-810) */
+        int q, from = dr_all ? 0 : p, to = dr_all ? KIT_DRUM_PADS : p + 1;
+        for (q = from; q < to; q++) {
+            dr_pad_t *b = &dr_pads[track][q];
+            uint8_t *a[4] = { &b->pp, &b->pc, &b->dly, &b->rvb };
+            v = *a[e->id - KIT_ENC_KNOB1]; clampi(&v, e->delta, 0, 10); *a[e->id - KIT_ENC_KNOB1] = (uint8_t)v;
+            dr_apply(track, q);
+        }
     }
     dirty = 1;
     return 1;
@@ -919,6 +927,8 @@ static void fx_dial(int cx, const char *label, const char *value, int percent, k
 #define DE_BG KIT_RGB(14, 16, 23)
 #define DE_DIM KIT_RGB(108, 115, 134)
 #define DE_GRID KIT_RGB(38, 44, 58)
+#define DE_FAINT KIT_RGB(120, 78, 100)    /* PAD FX's colour at half: a send some keys have (R-811) */
+#define DE_DIMMER KIT_RGB(70, 76, 92)
 static const kit_color_t DE_PAGE_COL[DE_N] = { KIT_RGB(111, 183, 255), KIT_RGB(126, 224, 138), KIT_RGB(255, 179, 71), KIT_RGB(83, 214, 232), KIT_RGB(199, 155, 255), KIT_RGB(106, 226, 180), KIT_RGB(255, 158, 203) };
 static const kit_color_t DE_KNOB_COL[4] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), KIT_RGB(83, 214, 232), KIT_RGB(199, 155, 255) };
 
@@ -1042,7 +1052,7 @@ static void draw_drums_edit(void)
     kit_clear(DE_BG);
     q = cat_int(cat(s, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
     cat(cat(q, "  "), dr_title(track, p));
-    kit_text(6, 4, s, KIT_FONT_SMALL, KIT_ALIGN_LEFT, DE_INK);
+    kit_text(6, 4, dr_ed == DE_PADFX && dr_all ? "ALL KEYS" : s, KIT_FONT_SMALL, KIT_ALIGN_LEFT, DE_INK);   /* R-809 */
     kit_text(234, 7, DR_ED[dr_ed], KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, col);
     int count = smp ? DE_N : 4, page = !smp && dr_ed == DE_PADFX ? 3 : dr_ed;
     for (i = 0; i < count; i++) {
@@ -1178,14 +1188,23 @@ static void draw_drums_edit(void)
         kit_text(20, 127, "L", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
         kit_text(220, 127, "R", KIT_FONT_TINY, KIT_ALIGN_RIGHT, DE_DIM);
     } else {                                    /* the key's sends (R-396); an effect off on FX says so (R-398) */
-        const uint8_t sv[4] = { d->pp, d->pc, d->dly, d->rvb };
+        int lo[4] = { d->pp, d->pc, d->dly, d->rvb }, hi[4], j;
+        for (i = 0; i < 4; i++) hi[i] = lo[i];
+        for (j = 0; dr_all && j < KIT_DRUM_PADS; j++) {   /* the track's keys together: each send's lowest and highest (R-811) */
+            const dr_pad_t *b = &dr_pads[track][j];
+            const int sv[4] = { b->pp, b->pc, b->dly, b->rvb };
+            for (i = 0; i < 4; i++) { if (sv[i] < lo[i]) lo[i] = sv[i]; if (sv[i] > hi[i]) hi[i] = sv[i]; }
+        }
+        kit_text(120, 140, dr_all ? "every key moves by the same amount" : "this key's sends  SELECT: ALL KEYS", KIT_FONT_TINY, KIT_ALIGN_CENTER, DE_DIM);
         for (i = 0; i < 4; i++) {
             int y = 46 + i * 26, live = i == 0 ? dr_punch_on(track) : i == 1 ? dr_color_on(track) : 1;
             kit_text(10, y, LAB[DE_PADFX][i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, live ? DE_INK : DE_DIM);
             kit_rect(92, y + 7, 112, 5, DE_GRID);
-            if (sv[i]) kit_rect(92, y + 7, sv[i] * 112 / 10, 5, live ? col : DE_DIM);
-            cat_int(val[i], sv[i]);
-            pct[i] = sv[i] * 10;
+            if (hi[i] > lo[i]) kit_rect(92, y + 7, hi[i] * 112 / 10, 5, live ? DE_FAINT : DE_DIMMER);   /* some keys: faint */
+            if (lo[i]) kit_rect(92, y + 7, lo[i] * 112 / 10, 5, live ? col : DE_DIM);
+            q = cat_int(val[i], lo[i]);
+            if (hi[i] > lo[i]) cat_int(cat(q, "-"), hi[i]);
+            pct[i] = hi[i] * 10;
             on[i] = live;
             kit_text(230, y + 3, live ? val[i] : "off", KIT_FONT_TINY, KIT_ALIGN_RIGHT, live ? DE_INK : KIT_RGB(239, 91, 91));
         }
