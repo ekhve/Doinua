@@ -2267,6 +2267,12 @@ Feature: INIT sound presets (D-150)
     Then the Juno filter controls are available
 
   @D-150 @UC-07 @auto
+  Scenario: Choosing an Init sound again brings back its starting values
+    Given Init Juno on the melody track, its RANGE changed to 16' on EDIT
+    When PRESETS moves to another sound and back to Init Juno
+    Then EDIT shows Init Juno's starting values again (RANGE 8')
+
+  @D-150 @UC-07 @auto
   Scenario: Init VA sounds from the INIT group
     Given the INIT group in the Sound Browser
     When I choose Init VA and play C4
