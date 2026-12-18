@@ -45,7 +45,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb (SLOOP's), [PR #261](https://github.com/ekhve/Doinua/pull/261)
 - **Who:** Owner
 - **Description:** ROOM, PLATE, HALL and SPRING now run SLOOP's reverb, the one you chose ("3 is good"), at the old CLASSIC reverb's loudness for the same send. Songs keep CLASSIC until SPACE picks a type.
-- **What to do:** 1) Listen to `Doinua-reverb-sloop-firmware.wav` (Claude sends it in the chat): MY KIT's snare, dry then each type. 2) On an FM-1, install the Studio firmware from PR #261's Factory run, open DRUMS, FX, SPACE, turn K2 up and K3 through ROOM, PLATE, HALL, SPRING. 3) Tell Claude "OK", or "too wet / too dry", or what sounds wrong.
+- **What to do:** 1) Listen to `Doinua-reverb-sloop-level-matched.wav` (Claude sends it in the chat): MY KIT's snare, dry then each type. 2) On an FM-1, install the Studio firmware from PR #261's Factory run, open DRUMS, FX, SPACE, turn K2 up and K3 through ROOM, PLATE, HALL, SPRING. 3) Tell Claude "OK", or "too wet / too dry", or what sounds wrong.
 - **Benefit:** Drums and sounds sit in a real space, without the metallic ring.
 - **Acceptance:** Your OK on the sound and the level; the FM-1 runs it (the reverb's memory test passes on real hardware).
 
