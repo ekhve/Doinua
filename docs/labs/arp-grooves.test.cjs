@@ -39,3 +39,20 @@ for (const [start,n] of [[6,4],[14,6]]) {
 }
 `)();
 });
+
+test('C groove events match the lab over two cycles and all firmware rates', t => {
+  const {execFileSync} = require('node:child_process');
+  const assert = require('node:assert/strict');
+  const dir = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'arp-'));
+  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  const bin = dir + '/events';
+  execFileSync('cc', ['-std=c11','-Wall','-Wextra','-Werror','-I',__dirname+'/../../apps/companion',__dirname+'/arp-events.c','-o',bin]);
+  const lines = execFileSync(bin,{encoding:'utf8'}).trim().split('\n');
+  const hitsAt = new Function(model + 'RATES.push(["1/2",8]); return hitsAt;')();
+  for (let r=22;r<28;r++) for (let rate=0;rate<7;rate++) for (let k=0;k<32;k++) {
+    const hits = hitsAt(r,k,rate);
+    const expected = [hits.length,...hits.flatMap(h => [Math.round(h.offset*1000),Math.round(h.velocity*100),Math.round(1/h.length)])];
+    assert.equal(lines.shift(),expected.join(' '), JSON.stringify({r,rate,k}));
+  }
+  assert.equal(lines.length,0);
+});
