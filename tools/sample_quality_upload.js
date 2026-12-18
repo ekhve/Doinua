@@ -38,7 +38,8 @@ function compare(pcm) {
   });
   const clips = [current, adpcmRoundtrip(ref), ref];
   const levels = clips.map(rms);
-  if (levels.some(v => v < 1)) throw Error('This section is silent. Try a different start time.');
+  if (levels[2] < 1) throw Error('This section is silent. Try a different start time.');
+  if (levels.some(v => v < 1)) throw Error('A codec lost this signal. Try another section for a level-matched comparison.');
   const target = Math.min(...clips.map((clip,i) =>
     Math.min(levels[i], 30000 * levels[i] / clip.reduce((p,v) => Math.max(p, Math.abs(v)), 0))));
   return clips.map((clip,i) => {
@@ -73,7 +74,7 @@ function section(buffer, seconds) {
 function initUpload() {
   const el = id => document.getElementById(id);
   const player = el('upload-clips'), status = el('upload-status');
-  let decoded, request = 0, urls = [];
+  let decoded, order, request = 0, urls = [];
   function clear() {
     for (const audio of player.querySelectorAll('audio')) audio.pause();
     for (const url of urls) URL.revokeObjectURL(url);
@@ -87,11 +88,6 @@ function initUpload() {
     try {
       const start = Number(el('upload-start').value);
       const clips = compare(section(decoded,start));
-      const order = [0,1,2];
-      for (let i = order.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [order[i],order[j]] = [order[j],order[i]];
-      }
       const legend = [];
       order.forEach((index,i) => {
         const label = 'ABC'[i], row = document.createElement('label');
@@ -124,13 +120,22 @@ function initUpload() {
     decoded = null;
     clear();
     el('upload-render').disabled = true;
-    if (!file) return;
+    if (!file) {
+      status.textContent = '';
+      return;
+    }
     status.textContent = 'Opening ' + file.name + '…';
     try {
       const context = new OfflineAudioContext(1,1,RATE);
       const buffer = await context.decodeAudioData(await file.arrayBuffer());
       if (id !== request) return;
       decoded = buffer;
+      // Keep the blind labels stable while moving between attacks and tails.
+      order = [0,1,2];
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i],order[j]] = [order[j],order[i]];
+      }
       el('upload-start').value = '0';
       el('upload-start').max = Math.max(0,buffer.duration - .01);
       el('upload-render').disabled = false;

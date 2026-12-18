@@ -156,7 +156,7 @@ def main():
         'Each button repeats the same hit at matched level. Listen to the kick attack, snare crack and bass tail.</p>'
         '<p>Software renders using the existing USER kit kick and snare by default, with a synthesized bass fixture. '
         'The render isolates the rate and codec. It leaves out device output, playback effects and USB transport.</p>'
-        + '<section><h2>Try your recording</h2><p>The file stays in this browser. Compare up to five seconds at a time.</p>'
+        + '<section><h2>Try your recording</h2><p>The file stays in this browser. Compare up to five seconds at a time. A, B and C keep the same formats as you change the start time. Reopen the file to shuffle them.</p>'
           '<label>Open audio <input id="upload-file" type="file" accept="audio/*,.wav"></label>'
           '<label>Start (seconds) <input id="upload-start" type="number" step=".01" min="0" value="0">'
           '<button id="upload-render" disabled>Compare again</button></label>'
