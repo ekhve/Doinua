@@ -703,6 +703,7 @@ void kit__sloop_clear(void)
     for (i = 0; i < SL_N; i++) sl_mem[i] = 0;
     for (i = 0; i < 4; i++) sl.li[i] = 0, sl.lp[i] = 0;
     sl.ai[0] = sl.ai[1] = 0;
+    sl.ph = 0;                                  /* a wiped tank starts its sweep again (D-289) */
 }
 
 int kit__sloop_init(void)
