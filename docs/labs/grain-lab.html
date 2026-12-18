@@ -53,6 +53,11 @@ a{color:#ffc984} [hidden]{display:none}
 <legend>Presets</legend>
 <div id="presets"></div>
 <p>Presets play C4 when selected. Choose a sample to keep it while trying patches. Init Grain resets the controls and keeps the sample.</p>
+<button id="compare">Compare four presets on this sample</button>
+<p>Four C4 notes in order · Felt Clouds, Hymn, Tape Drift, Init Grain. Your settings stay unchanged.</p>
+<button id="save">Remember settings</button>
+<button id="recall" disabled>Recall on current sample</button>
+<p>One temporary slot in this tab. Changing the sample keeps the saved settings.</p>
 </fieldset>
 <fieldset>
 <legend>Source</legend>
@@ -248,6 +253,22 @@ function renderGrains(source, knobs, semitones, seconds = 3.2) {
   return { left, right, overlap, peak };
 }
 
+const comparisons = ['Felt Clouds', 'Hymn', 'Tape Drift', 'Init Grain'];
+function compareGrains(source) {
+  const stride = Math.round(3.5 * RATE);
+  const frames = stride * comparisons.length;
+  const left = new Float32Array(frames), right = new Float32Array(frames);
+  let peak = 0, overlap = 0;
+  comparisons.forEach((name, i) => {
+    const take = renderGrains(source, PRESETS.find(p => p.name === name), 0);
+    left.set(take.left, i * stride);
+    right.set(take.right, i * stride);
+    peak = Math.max(peak, take.peak);
+    overlap = Math.max(overlap, take.overlap);
+  });
+  return {left, right, peak, overlap};
+}
+
 function encodeWave(left, right) {
   const out = new DataView(new ArrayBuffer(44 + left.length * 4));
   const tag = (offset, t) => [...t].forEach((ch, i) => out.setUint8(offset + i, ch.charCodeAt(0)));
@@ -363,7 +384,17 @@ byId('file').onchange = async e => {
 byId('dry').onclick = () => play(sample).catch(reportAudioError);
 function reportAudioError() { status.textContent = 'This browser could not start audio.'; }
 function audition(semitones, name) {
-  const take = renderGrains(sample, settings(), semitones);
+  present(renderGrains(sample, settings(), semitones), name);
+}
+byId('compare').onclick = () => present(compareGrains(sample), comparisons.join(' → '));
+let remembered;
+byId('save').onclick = () => {
+  remembered = {...settings(), name:'Remembered settings'};
+  byId('recall').disabled = false;
+  status.textContent = 'Settings remembered for this tab.';
+};
+byId('recall').onclick = () => applyPreset(remembered, true);
+function present(take, name) {
   play(take.left, take.right).catch(reportAudioError);
   status.textContent = name + ' · peak ' + Math.round(100 * take.peak) + '% · up to ' + take.overlap + ' overlapping grains';
   if (latestUrl) URL.revokeObjectURL(latestUrl);

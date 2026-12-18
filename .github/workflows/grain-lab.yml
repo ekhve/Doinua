@@ -66,6 +66,16 @@ jobs:
                              Buffer.from(encodeWave(t.left, t.right)));
           }
           if (same(take.left, renderGrains(keys, {...prefs, detune:20}, 0).left)) fail('detune is audible');
+          for (const id of ['felt-piano', 'vox-choir']) {
+            const source = sourceSample(id), reel = compareGrains(source);
+            comparisons.forEach((name, i) => {
+              const single = renderGrains(source, PRESETS.find(p => p.name === name), 0);
+              const offset = Math.round(3.5 * RATE) * i;
+              for (const ch of ['left', 'right'])
+                if (!same(single[ch], reel[ch].subarray(offset))) fail(id + ' comparison ' + name);
+            });
+            fs.writeFileSync('work/grain-lab/' + id + '-compare.wav', Buffer.from(encodeWave(reel.left, reel.right)));
+          }
           const wav = new DataView(encodeWave(take.left,take.right));
           if (wav.getUint16(22,true)!==2 || wav.getUint32(24,true)!==RATE || wav.byteLength!==44+4*take.left.length) fail('WAV');
           for (const [name, source, settings, note] of [
