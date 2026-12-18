@@ -632,6 +632,15 @@ implement all sounds".)
 | R-326 | When Clean Punch plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-101, ST-94, UC-07 | A | Draft | Clean Punch plays low notes in tune and releases them |
 | R-327 | When a Clean Punch note is released, the firmware shall return its output to silence within 400 milliseconds. | D-101, ST-94, UC-07 | A | Draft | Clean Punch plays low notes in tune and releases them |
 
+**Sub Bass and Bass Guitar after r10.groove (#209, Draft).**
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-804 | When Sub Bass plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-288, #209, UC-07 | A | Approved (owner) | Sub Bass plays low notes in tune and releases them |
+| R-805 | When a Sub Bass note is released, the firmware shall return its output to silence within 400 milliseconds. | D-288, #209, UC-07 | A | Approved (owner) | Sub Bass plays low notes in tune and releases them |
+| R-806 | When Bass Guitar plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
+| R-807 | When a Bass Guitar note is released, the firmware shall return its output to silence within 400 milliseconds. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
+
 **FM-106's Juno-106 engine (ST-71b)** (D-090; drafts for the owner, from "Let's go with the other engines!", 2026-11-22.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |
@@ -757,6 +766,11 @@ implement all sounds".)
 | R-397 | The firmware shall run each of a drums track's four effects once, fed by the sends of its keys. | D-121, ST-97 | A | Approved (owner) | The kit's effects run once, and each pad sends to them |
 | R-398 | While an effect's amounts are 0 on FX, the companion app shall show that effect as off on EDIT PAD FX. | D-121, ST-97 | A | Approved (owner) | The kit's effects run once, and each pad sends to them |
 | R-399 | While a drums track sends to its four effects with eight keys sounding, the firmware shall keep the audio work under 80 % of the CPU. | D-121, D-091, ST-97 | A | Approved (owner) | The kit's effects run once, and each pad sends to them |
+| R-808 | When a sample is put on a drums key, the companion app shall set that key's PUNCH send to 0. | D-294, #172, ST-97 | A | Approved (owner) | A sample starts without PUNCH and a kit sound with it |
+| R-809 | When SELECT turns while EDIT PAD FX shows, the companion app shall switch the page between the sends of the key played last and the sends of the track's keys together. | D-294, #172, ST-97 | A | Approved (owner) | PAD FX ALL KEYS moves a send on every key by the same amount |
+| R-810 | While EDIT PAD FX shows the track's keys together, the companion app shall move the send of K1, K2, K3 or K4 on each key of the track by the knob's turn, each send held between 0 and 10. | D-294, #172, ST-97 | A | Approved (owner) | PAD FX ALL KEYS moves a send on every key by the same amount |
+| R-811 | While EDIT PAD FX shows the track's keys together, the companion app shall show each send's lowest and highest value over the track's keys. | D-294, #172, ST-97 | A | Approved (owner) | PAD FX ALL KEYS moves a send on every key by the same amount |
+| R-812 | When EDIT is left, the companion app shall show the key played last the next time EDIT PAD FX shows. | D-294, #172, ST-97 | A | Approved (owner) | PAD FX shows the key again when EDIT is left |
 | R-400 | While the FM-1 is connected by USB, the firmware shall send the FM-1's stereo output to the USB host as audio. | D-121, ST-98 | H | Approved (owner) | The FM-1 is a USB audio device both ways |
 | R-401 | While the FM-1 is connected by USB, the firmware shall receive the USB host's audio as the input. | D-121, ST-98 | H | Approved (owner) | The FM-1 is a USB audio device both ways |
 | R-402 | While GLO USB AUDIO's MONITOR is when sampling, the firmware shall play the input through the FM-1 only while TAKE or CHOP shows. | D-121, ST-98 | H | Approved (owner) | The FM-1 is a USB audio device both ways |

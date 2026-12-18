@@ -952,7 +952,7 @@ static int32_t env_tick(const part_t *P, voice_t *v)  /* once a block; returns Q
 /* D-254: an FMini part's voices on both cores, as the Juno's (D-247). The voices' block settings are made here first,
  * in order (each voice's drift too: fmini_drift); then the later half render on the second core into fm_out1, the
  * rest here into out, and the sums are added (integers: the same samples as one core) */
-static struct { track_t *t; uint32_t first, count; } fm_job;
+static struct { track_t *t; const engine_t *e; uint32_t first, count; } fm_job;
 static vmod_t fm_m[NVOICE];                   /* the block's voices, in order: their settings and indexes */
 static uint8_t fm_k[NVOICE];
 static int32_t fm_out1[CTL];
@@ -963,7 +963,17 @@ static void fm_voices(uint32_t arg)
     for (i = 0; i < CTL; i++)
         fm_out1[i] = 0;
     for (j = fm_job.first; j < fm_job.first + fm_job.count; j++)
-        fmini_render(fm_job.t, &fm_job.t->v[fm_k[j]], fm_out1, CTL, &fm_m[j]);
+        fm_job.e->render(fm_job.t, &fm_job.t->v[fm_k[j]], fm_out1, CTL, &fm_m[j]);
+}
+
+/* D-293 (SLOOP study E4): the engines whose voice render writes only its own voice and adds into out, so their voices
+ * split across the cores as the FMini's: Organ (WHEEL), Analog, Trio, Lo-fi, Noise, and CoralFlower VA (its latest
+ * voice also sets the part's PAN and LFO-rate offsets, which only the part's block tick reads, on this core, before the
+ * voices). Not Phase: one scratch for its fold (pd_xa / pd_xb) shared by its voices */
+static int splits(const engine_t *e)
+{
+    return e == &ENG_FMINI || e == &ENG_WHEEL || e == &ENG_ANALOG || e == &ENG_TRIO || e == &ENG_LOFI || e == &ENG_NOISE
+        || e == &ENG_CF_VA;
 }
 
 /* adds n samples (n a multiple of CTL) of part pt into mix (Q15) */
@@ -1002,7 +1012,7 @@ static void render_part(int pt, int32_t *mix, int n)
             }
         }
         uint32_t nr = 0, j;
-        int split = cur == &ENG_FMINI && kit__core2_on();
+        int split = splits(cur) && kit__core2_on();
         if (cur->block)
             cur->block(t);
         memset(out, 0, sizeof out);
@@ -1054,11 +1064,12 @@ static void render_part(int pt, int32_t *mix, int n)
         if (nr) {                                   /* (split) */
             uint32_t half = nr >= 2u ? (nr + 1u) / 2u : 0u, handed;
             fm_job.t = t;
+            fm_job.e = cur;
             fm_job.first = nr - half;
             fm_job.count = half;
             handed = half && kit__core2_run(fm_voices, 0);
             for (j = 0; j < nr - half; j++)
-                fmini_render(t, &t->v[fm_k[j]], out, CTL, &fm_m[j]);
+                cur->render(t, &t->v[fm_k[j]], out, CTL, &fm_m[j]);
             if (half) {
                 if (!handed || kit__core2_wait() != 0)
                     fm_voices(0);                   /* not handed over, or dropped (one core from now on): here */

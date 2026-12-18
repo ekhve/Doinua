@@ -1,0 +1,29 @@
+{
+  "scenario": "PAD FX shows the key again when EDIT is left",
+  "name": "companion, PAD FX ALL KEYS (#172, R-812): a sample on F3 and FX PUNCH COMP 6; ALL KEYS on G3's PAD FX; HOME; EDIT again to PAD FX: G3 shows, not ALL KEYS",
+  "app": "companion",
+  "ms": 12500,
+  "input": {
+    "kind": "tone",
+    "note": "A4",
+    "ms": 1500,
+    "gain": 0.2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,4000:REC,4050:REC^,4300:LFO,4350:LFO^,4600:REC,4650:REC^,4800:F3@100,4900:F3^,5200:F3@100,5300:F3^,5600:HOME,5650:HOME^,5750:FX,5800:FX^,5900:e2:+6,6000:HOME,6050:HOME^,6200:F3@100,6700:F3^,7000:EDIT,7050:EDIT^,7200:EDIT,7250:EDIT^,7400:EDIT,7450:EDIT^,7600:EDIT,7650:EDIT^,7800:EDIT,7850:EDIT^,8000:EDIT,8050:EDIT^,8200:EDIT,8250:EDIT^,8700:G3@100,8800:G3^,9300:e0:+1,9600:HOME,9650:HOME^,9900:EDIT,9950:EDIT^,10100:EDIT,10150:EDIT^,10300:EDIT,10350:EDIT^,10500:EDIT,10550:EDIT^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 9500
+    },
+    {
+      "type": "screen",
+      "at": 10900
+    },
+    {
+      "type": "same_screen",
+      "a": 9100,
+      "b": 10900
+    }
+  ]
+}

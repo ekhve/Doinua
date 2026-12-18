@@ -268,6 +268,20 @@
    "preset": "Clean Punch"
   },
   {
+   "group": "Bass",
+   "name": "Sub Bass",
+   "from": "Doinua, after r10.groove's SUB",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Sub Bass"
+  },
+  {
+   "group": "Bass",
+   "name": "Bass Guitar",
+   "from": "Doinua, after r10.groove's BASS",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Bass Guitar"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
