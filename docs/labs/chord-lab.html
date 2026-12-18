@@ -99,7 +99,7 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
       <li>The black keys hold 10 colours, in order: sus2, sus4, 6, 7, maj7, 9, add9, 11, 13, dim.</li>
       <li>NEXT and AGAIN play in the octave of your last pad.</li>
       <li>FEEL is block, strum up, strum down, or human. Arp is gone from FEEL (it gets its own button).</li>
-      <li>PROGRESSION starts with <b>None</b>, <b>Mine</b>, <b>Follow bass</b> and <b>Follow melody</b>, then 45 progressions: our 13 styles and Sketchpad's 14 sets.</li>
+      <li>PROGRESSION starts with <b>None</b>, <b>Mine</b>, <b>Follow bass</b> and <b>Follow melody</b>, then the style groups. Turn K1 while the list is open to jump groups. On Pads, play white keys from F3 in order or jump to any step. Pale extra pads offer alternatives outside short loops.</li>
       <li>IDEAS: the next chord shows at half light for the whole bar before it comes. SPEED goes back to 100% when you leave IDEAS.</li>
       <li>AUTO: PLAY runs the progression by itself, with a rhythm. Holding a pad changes the chord, as in GarageBand's autoplay.</li>
     </ul></div>
@@ -110,7 +110,7 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
       <li><b>Pads:</b> each white key is a chord; hold a black key for a colour. F5 NEXT, G5 AGAIN, F#5 LOCK. K2 PROGRESSION, K3 VOICING, K4 FEEL.</li>
     </ul></div>
     <div class="card"><h3>PROGRESSION, the first four</h3><ul>
-      <li><b>None:</b> no progression. All the key's chords are on the white keys, and NEXT plays a likely next chord.</li>
+      <li><b>None:</b> no progression. All the key's chords are on the white keys, and NEXT repeats the last degree.</li>
       <li><b>Mine:</b> the last chords you played on the pads, up to 8. Play four pads, then NEXT loops them: your own progression.</li>
       <li><b>Follow bass:</b> with the demo song playing, the suggested chord is the key's chord built on the bass note playing now.</li>
       <li><b>Follow melody:</b> the key's chord that holds the melody note playing now.</li>
@@ -374,7 +374,7 @@ const padDeg = i => (i >= 24 || isBlack(LOW + i)) ? -1 : [0, -1, 1, -1, 2, 3, -1
 const KEYL = "CDEFGAB";
 const COLKEY = { sus2: "F#", sus4: "G#", "6": "A#", "7": "C#", maj7: "D#", "9": "F#↑", add9: "G#↑", "11": "A#↑", "13": "C#↑", dim: "D#↑" };
 const st = {
-  mode: 0, help: 1, trans: 0, plus: 0, prog: 4, colour: 0, voicing: 0, feel: 0, pstep: 0, keyCand: 0,
+  mode: 0, help: 3, trans: 0, plus: 0, prog: 0, colour: 0, voicing: 0, feel: 0, pstep: 0, keyCand: 0,
   istyle: 1, iidea: 0, ideaSel: 0, speed: 100, hear: 1, astyle: 1, aprog: 4, afeel: 0, apat: 0, apos: 0, starter: -1, dens: 1, afollow: 0, vars: new Set(),
   held: new Map(), black: new Set(), lock: null, lastPad: null, lastOct: 0, padNow: null, mine: [],
   nextHint: null, latched: [], popT: -1e9, popWhich: "play", playing: false, knobFlash: -1, knobFlashT: 0, flash: "", flashT: 0
@@ -385,6 +385,34 @@ const tTrans = () => { if (!st.trans || MODES[st.mode] !== "PLAY" || HELPS[st.he
 const colourHeld = () => { const b = [...st.black]; return b.length ? BLACK_COL[b[b.length - 1]] : st.lock; };
 
 // ---------------------------------------------------------------- knobs per page
+// #262. Follow modes keep degree pads. Never infer step identity from a chord root.
+function padSlot(i) {
+  const pos = WHITE_ORDER.indexOf(i), p = PROGS[st.prog];
+  if (pos < 0) return null;
+  const n = p.special ? (p.name === "Mine" ? st.mine.length : 0) : p.steps.length;
+  const colour = colourHeld();
+  if (!n) return {ch:mkDeg(padDeg(i), colour || "none"), step:null,
+    oct: LOW+i < 60 ? -12 : LOW+i >= 72 ? 12 : 0};
+  // Keep the first step of a four-step loop at C4. Do not scatter one vamp over 14 octaves.
+  const span = n <= 2 ? 4 : n, slot = pos % span;
+  const banks = Math.floor(WHITE_ORDER.length / span);
+  const oct = 12 * clamp(Math.floor(pos / span) - (banks >= 3 ? 1 : 0), -1, 1);
+  if (n <= 2 && slot >= n) {
+    const roots = Array.from({length:n}, (_,j) => mod(progChord(st.prog,j).notes[0]));
+    const other = [1,4,0,3,5,2,6].filter(d => !roots.includes(mod(degPc(d))));
+    return {ch:mkDeg(other[slot-n], colour || "7"), step:null, oct, extra:true};
+  }
+  const step = pos % n, base = progChord(st.prog,step);
+  return {ch:colour && base.deg >= 0 ? mkDeg(base.deg,colour) : base, step, oct};
+}
+const groupOf = p => p.special ? "Source" : p.style || "Sketchpad";
+const groupStarts = PROGS.map((p,i) => !i || groupOf(p) !== groupOf(PROGS[i-1]) ? i : -1).filter(i => i >= 0);
+function chooseProgression(i) {
+  st.prog = clamp(i,0,PROGS.length-1);
+  st.pstep = HELPS[st.help] === "Pads" ? -1 : 0;
+  st.popT = performance.now();
+  st.popWhich = "play";
+}
 function knobDefs() {
   const m = MODES[st.mode], h = HELPS[st.help];
   const NONE = { n: "—", v: () => "", turn: () => {} };
@@ -392,7 +420,15 @@ function knobDefs() {
     const K1 = { n: "HELP", v: () => h, turn: d => { st.help = clamp(st.help + d, 0, 3); st.keyCand = 0; } };
     const TR = { n: "TRANSPOSE", v: () => st.trans ? "whites" : "off", turn: d => { st.trans = clamp(st.trans + d, 0, 1); } };
     const PL = { n: "PLUS", v: () => PLUS[st.plus], turn: d => { st.plus = clamp(st.plus + d, 0, 2); releaseLatch(); } };
-    const PR = { n: "PROGRESSION", v: () => String(st.prog + 1), turn: d => { st.prog = clamp(st.prog + d, 0, PROGS.length - 1); st.pstep = 0; st.popT = performance.now(); st.popWhich = "play"; } };
+    const PR = { n:"PROGRESSION", v:() => String(st.prog+1), turn:d => chooseProgression(st.prog+d) };
+    if ((h === "Pads" || h === "Shapes") && st.popWhich === "play" && performance.now()-st.popT < 2000) {
+      K1.n = "GROUP";
+      K1.v = () => groupOf(PROGS[st.prog]);
+      K1.turn = d => {
+        const at = groupStarts.filter(i => i <= st.prog).length-1;
+        chooseProgression(groupStarts[clamp(at+d,0,groupStarts.length-1)]);
+      };
+    }
     const CO = { n: "COLOUR", v: () => COLOURS[st.colour], turn: d => { st.colour = clamp(st.colour + d, 0, COLOURS.length - 1); } };
     const VO = { n: "VOICING", v: () => VOICINGS[st.voicing], turn: d => { st.voicing = clamp(st.voicing + d, 0, 4); } };
     const FE = { n: "FEEL", v: () => FEELS[st.feel], turn: d => { st.feel = clamp(st.feel + d, 0, FEELS.length - 1); } };
@@ -597,11 +633,15 @@ function press(i) {
     if (m === "PLAY" && i === 24) { st.pstep++; st.held.set(i, playChord(progChord(st.prog, st.pstep), st.lastOct)); return; }       // NEXT
     if (m === "PLAY" && i === 26) { if (st.padNow) st.held.set(i, playChord(st.padNow, st.lastOct)); return; }                       // AGAIN
     if (m === "PLAY" && i === 25) { st.lock = st.lock ? null : (colourHeld() || COLOURS[Math.max(1, st.colour)]); flash(st.lock ? "lock " + st.lock : "unlocked"); return; }
-    const d = padDeg(i); if (d < 0) return;
-    st.lastOct = LOW + i < 60 ? -12 : LOW + i >= 72 ? 12 : 0;
-    const ch = mkDeg(d, colourHeld() || "none");
-    st.mine = [...st.mine, ch].slice(-8);
-    st.held.set(i, playChord(ch, st.lastOct));
+    const pad = padSlot(i); if (!pad) return;
+    if (pad.step !== null) st.pstep = pad.step;
+    st.lastOct = pad.oct;
+    if (PROGS[st.prog].name !== "Mine") st.mine = [...st.mine,pad.ch].slice(-8);
+    st.held.set(i,playChord(pad.ch,pad.oct));
+
+
+
+
     return;
   }
   if (st.plus === 1 && st.held.size === 0) releaseLatch();
@@ -624,7 +664,7 @@ function release(i) {
 function playChord(ch, oct = 0, audition = false) {
   if (ch.deg >= 0) st.lastPad = ch;
   st.padNow = ch;
-  const ms = fitKeys(voice(ch.notes, st.voicing).map(x => x + oct));
+  const ms = voice(ch.notes, st.voicing).map(x => x + oct);
   return ms.map((m, k) => { const [w, v] = feelOf(k, ms.length, st.feel); return noteOn(m, v, w, audition ? 0.7 : 0); }).filter(() => !audition);
 }
 
@@ -653,7 +693,7 @@ const HELPTXT = {
   Free: ["PLAY · FREE", "Keys play notes; the chord is named", "K1 HELP: Free Key Shapes Pads", "K2 TRANSPOSE: whites = C major", "K4 PLUS: hold, octave"],
   Key: ["PLAY · KEY", "The key's notes faint, home half", "Hold a note: its chord lights", "SELECT: another chord with it", "K3 COLOUR: colour the suggestion", "Let go: next chords in the row"],
   Shapes: ["PLAY · SHAPES", "Full: play this. Half: next", "SELECT: next chord", "K2 PROGRESSION (menu)", "K3 COLOUR  K4 VOICING"],
-  Pads: ["PLAY · PADS", "White keys: chords (C = I)", "Black keys held: a colour", "F5 NEXT  G5 AGAIN  F#5 LOCK", "K2 PROGRESSION  K3 VOICING", "K4 FEEL"],
+  Pads: ["PLAY · PADS", "White keys: steps or degrees", "Black keys held: a colour", "F5 NEXT  G5 AGAIN  F#5 LOCK", "K2 list, K1 group in list", "K3 VOICING  K4 FEEL"],
   IDEAS: ["IDEAS", "PLAY: the idea loops", "Lit: play now. Half: next", "SELECT: walk its chords", "K1 STYLE  K2 IDEA", "K3 SPEED  K4 HEAR"],
   AUTO: ["AUTO · SONG PARTS", "White keys: intro verse pre chorus", "bridge break outro (low calm, high energy)", "A part changes on the next bar", "Black held: fill build half oct-up stop", "K1 STYLE  K2 DENSITY", "K3 SWING  K4 FOLLOW", "REC records what it plays"] };
 function drawHelp() {
@@ -738,12 +778,19 @@ function draw() {
   if (m === "PLAY" && h === "Pads") {
     WHITE_ORDER.forEach(i => set(i, "dim")); Object.keys(BLACK_COL).forEach(i => set(+i, "dim")); [24, 26].forEach(i => set(i, "dim")); if (st.lock) set(25, "on");
     const nx = progChord(st.prog, st.pstep + 1);
-    if (nx.deg >= 0) WHITE_ORDER.forEach(i => { if (padDeg(i) === nx.deg) set(i, "half"); });
+    WHITE_ORDER.forEach(i => {
+      const pad = padSlot(i);
+      if (pad.extra) lit.delete(i);
+      else if (pad.step !== null ? pad.step === mod(st.pstep+1,progLen(st.prog))
+               : st.prog >= 2 && nx.deg === pad.ch.deg) set(i,"half");
+    });
     set(24, "half");
     if (st.padNow) { big = st.padNow.label; sub = st.padNow.num + (st.padNow.outside ? "  outside" : ""); rowLit = st.padNow.deg; } else { big = "Pads"; }
     sub2 = (st.prog + 1) + " " + PROGS[st.prog].name + (st.lock ? "   lock " + st.lock : "");
+    if (st.prog === 2 || st.prog === 3) sub2 += "  → " + nx.label;
     if (PROGS[st.prog].name === "Mine") { strip = st.mine; stripCur = mod(st.pstep, Math.max(1, st.mine.length)); }
     else if (!PROGS[st.prog].special) { strip = PROGS[st.prog].steps.map(s => stepChord(s, PROGS[st.prog])); stripCur = mod(st.pstep, strip.length); }
+    if (st.pstep < 0) stripCur = -1;
   }
   if (m === "IDEAS") {
     const id = idea(); strip = id.ev.map(([si]) => stepChord(id.prog.steps[si], id.prog)); stripCur = st.playing ? ideaBar : st.ideaSel;
@@ -771,7 +818,7 @@ function draw() {
     el.classList.toggle("held", st.held.has(i));
     let lab = "";
     if (autoPage()) { const k = WHITE_ORDER.indexOf(i); if (k >= 0) lab = PARTS[k % 7].toLowerCase() + (k >= 7 ? " +" : ""); if (MOVES[i]) lab = MOVES[i]; }
-    else if (padsPage()) { const d = padDeg(i); if (d >= 0) lab = mkDeg(d).label; if (BLACK_COL[i]) lab = BLACK_COL[i]; if (m === "PLAY") { if (i === 24) lab = "NEXT"; if (i === 25) lab = "LOCK"; if (i === 26) lab = "AGAIN"; } }
+    else if (padsPage()) { const d = padDeg(i); if (d >= 0) lab = padSlot(i).ch.label; if (BLACK_COL[i]) lab = BLACK_COL[i]; if (m === "PLAY") { if (i === 24) lab = "NEXT"; if (i === 25) lab = "LOCK"; if (i === 26) lab = "AGAIN"; } }
     else lab = pcName(LOW + i + tShift());
     el.querySelector(".lab").textContent = lab;
   });
@@ -825,17 +872,17 @@ function draw() {
   }
   if (st.glo) { drawHelp(); return; }
   // the progression menu: while PROGRESSION turns, every progression with its number, style and numerals
-  if (performance.now() - st.popT < 1600) {
+  if (performance.now() - st.popT < 2000) {
     const cur = st.popWhich === "auto" ? st.aprog : st.prog;
     g.fillStyle = "rgba(10,13,19,.96)"; rr(4, 60, 232, 176, 8); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke();
-    g.font = "600 9px Inter, sans-serif"; g.fillStyle = C.mute; g.fillText("PROGRESSION  " + (cur + 1) + " / " + PROGS.length, 12, 72);
+    g.font = "600 9px Inter, sans-serif"; g.fillStyle = C.mute; g.fillText(groupOf(PROGS[cur]).toUpperCase() + "   " + (cur + 1) + " / " + PROGS.length, 12, 72);
     for (let r = -3; r <= 3; r++) {
       const i = cur + r; if (i < 0 || i >= PROGS.length) continue;
       const y = 92 + (r + 3) * 20, on = r === 0, pr = PROGS[i];
       if (on) { g.fillStyle = C.accd; rr(8, y - 9, 224, 18, 4); g.fill(); }
       g.fillStyle = on ? "#fff" : C.mute; g.font = "600 9px Inter, sans-serif"; g.fillText(String(i + 1).padStart(2, " "), 12, y);
-      g.fillStyle = on ? "#fff" : C.fg; g.font = (on ? "700 " : "500 ") + "9.5px Inter, sans-serif"; g.fillText(fit(pr.special ? pr.name : (pr.style || pr.name), 82), 30, y);
-      g.fillStyle = on ? "#cfe0ff" : C.mute; g.font = "500 9px Inter, sans-serif"; g.fillText(fit(progNums(pr), 118), 114, y);
+      g.fillStyle = on ? "#fff" : C.fg; g.font = (on ? "700 " : "500 ") + "9.5px Inter, sans-serif"; g.fillText(fit(pr.name, 82), 30, y);
+      g.fillStyle = on ? "#cfe0ff" : C.mute; g.font = "500 9px Inter, sans-serif"; g.fillText(fit(pr.special ? progNums(pr) : pr.steps.map(s => stepChord(s,pr).label).join(" "), 118), 114, y);
     }
   }
 }
@@ -911,10 +958,11 @@ function drawKeys(y, h, lit, labels) {
     const x = 2 + k * ww; const s = st.held.has(i) ? C.good : fill[lit.get(i)] || "#cfd5df";
     g.fillStyle = s; g.fillRect(x, y, ww - 1, h);
     if (labels) {
-      let t = padDeg(i) >= 0 ? mkDeg(padDeg(i)).label : "";
+      let t = padSlot(i)?.ch.label || "";
       if (m === "PLAY" && (i === 24 || i === 26)) { const w = i === 24 ? "NEXT" : "AGAIN"; vtext(w, x + ww / 2 - .5, y + h - 8 - (w.length - 1) * 8.5, s === "#cfd5df" ? "#1c2029" : "#fff"); t = ""; }   // the owner, 2026-11-20: the last letter at the bottom
       g.textAlign = "center"; g.fillStyle = s === "#cfd5df" ? "#1c2029" : "#fff"; g.font = "700 7.5px Inter, sans-serif";
-      g.fillText(fit(t, ww), x + ww / 2 - 0.5, y + h - 9); g.textAlign = "left";
+      g.save(); g.translate(x + ww / 2, y + h - 15); g.rotate(-Math.PI/2);
+      g.fillText(t, 0, 0, 28); g.restore(); g.textAlign = "left";
     } else {                                        // the note's name on each white key
       g.textAlign = "center"; g.fillStyle = s === "#cfd5df" ? "#4a5160" : "#fff"; g.font = "600 7px Inter, sans-serif";
       g.fillText(pcName(LOW + i + tShift()), x + ww / 2 - 0.5, y + h - 6); g.textAlign = "left";
