@@ -42,6 +42,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Bypassed on older songs, edits survive reload, owner approved the three pages on 2026-12-12, listening review pending, Factory passes.
 - [Listening lab](labs/sample-width.html)
 
+### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb (SLOOP's), [PR #261](https://github.com/ekhve/Doinua/pull/261)
+- **Who:** Owner
+- **Description:** ROOM, PLATE, HALL and SPRING now run SLOOP's reverb, the one you chose ("3 is good"), at the old CLASSIC reverb's loudness for the same send. Songs keep CLASSIC until SPACE picks a type.
+- **What to do:** 1) Listen to `Doinua-reverb-sloop-level-matched.wav` (Claude sends it in the chat): MY KIT's snare, dry then each type. 2) On an FM-1, install the Studio firmware from PR #261's Factory run, open DRUMS, FX, SPACE, turn K2 up and K3 through ROOM, PLATE, HALL, SPRING. 3) Tell Claude "OK", or "too wet / too dry", or what sounds wrong.
+- **Benefit:** Drums and sounds sit in a real space, without the metallic ring.
+- **Acceptance:** Your OK on the sound and the level; the FM-1 runs it (the reverb's memory test passes on real hardware).
+
 ### [#167](https://github.com/ekhve/Doinua/issues/167) Your drum kits
 - **Description:** The samples for the drum kits, when you have them; which kits go in Studio and which in Learn.
 - **Benefit:** The drums sound the way you want.
@@ -73,12 +80,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## Backlog
-
-### [#150](https://github.com/ekhve/Doinua/issues/150) A proper reverb
-- **Description:** A reverb that sounds like a room, plate or hall, with no metallic ring, using the CPU the profile (#104) frees. The first attempt (branch `drums-reverb`) was only a bit better.
-- **Benefit:** Drums and sounds sit in a real space.
-- **Acceptance:** You like how it sounds on the FM-1, and it fits the CPU budget.
-- **Who:** Codex (from 2026-12-12): lab and measurements first, then by your ear
 
 ### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
 - **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.

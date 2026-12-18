@@ -463,9 +463,12 @@ void kit_tune(int cents)
 #define RV_NA 2
 static const uint16_t RV_CLEN[RV_NC] = { 558, 594, 638, 678 };   /* Freeverb's 1116 1188 1277 1356, halved */
 static const uint16_t RV_ALEN[RV_NA] = { 278, 220 };             /* its 556 441, halved */
-static int16_t rv_c0[558], rv_c1[594], rv_c2[638], rv_c3[678], rv_a0[278], rv_a1[220];
-static int16_t *const RV_C[RV_NC] = { rv_c0, rv_c1, rv_c2, rv_c3 };
-static int16_t *const RV_A[RV_NA] = { rv_a0, rv_a1 };
+static int16_t rv_memory[2966];
+static int16_t *const RV_C[RV_NC] = { rv_memory, rv_memory + 558, rv_memory + 1152, rv_memory + 1790 };
+static int16_t *const RV_A[RV_NA] = { rv_memory + 2468, rv_memory + 2746 };
+#define SL_OUT_SH 6                             /* the tank's return at the classic tank's level for the same send (RMS) */
+static uint8_t rv_type = KIT_REVERB_CLASSIC;    /* API 81 (D-286): CLASSIC, or a voicing of the eight-line network */
+#define rv_sl (rv_type != KIT_REVERB_CLASSIC)       /* D-287: ROOM .. SPRING run the tank after SLOOP's (fxbus.c) */
 static uint16_t rv_ci[RV_NC], rv_ai[RV_NA];
 static int32_t rv_lp[RV_NC], rv_prev;
 static volatile uint8_t rv_level, rv_room = 85;  /* the wet share 0..100; the combs' feedback, % */
@@ -519,6 +522,31 @@ void kit_reverb_shape(const kit_reverb_shape_t *shape)
     kit__unlock(k);
 }
 
+void kit_reverb_type(int type)
+{
+    uint32_t lock;
+    uint8_t wanted;
+    if (type >= 0 && type < KIT_REVERB_CLASSIC && !rv_sl && !kit__sloop_ok())
+        kit__sloop_init();                      /* D-287: the reverb's SRAM proved when a tank is first chosen, not at
+                                                 * boot (19 KB written and read back is a start-up delay) */
+    wanted = (uint8_t)(type < 0 || type > KIT_REVERB_CLASSIC || !kit__sloop_ok() ? KIT_REVERB_CLASSIC : type);
+    if ((wanted != KIT_REVERB_CLASSIC) == rv_sl) {  /* ROOM .. SPRING share the tank: the tail goes on */
+        rv_type = wanted;
+        return;
+    }
+    lock = kit__lock();
+    rv_type = KIT_REVERB_CLASSIC;               /* the interrupt leaves the tank alone while it is wiped */
+    rv_clear();
+    rv_tail = 0;
+    rv_sent = 0;
+    kit__unlock(lock);
+    if (wanted != KIT_REVERB_CLASSIC) kit__sloop_clear();
+    lock = kit__lock();
+    rv_type = wanted;
+    kit__unlock(lock);
+}
+int kit_reverb_type_of(void) { return rv_type; }
+
 void kit_reverb_shape_of(kit_reverb_shape_t *shape) { if (shape) *shape = rv_shape; }
 int kit_reverb_tail_ms_of(void) { return rv_tail_ms; }
 
@@ -541,6 +569,44 @@ static void rv_block(int32_t *mix, const int32_t *send)
     int32_t previous = rv_prev;
     int j, i;
     if (damp < 1638) damp = 1638;               /* a dark room still lets the combs decay */
+    if (rv_sl) {                                /* D-287: the tank after SLOOP's, every sample, at 44.1 kHz */
+        int32_t g = 17000 + rv_shape.size * 104, lpk = 32767 - rv_shape.damp * 254;
+        uint32_t pre2 = 2u * pre < RV_PRE_LEN ? 2u * pre : RV_PRE_LEN - 1u;   /* (93 ms at most, at this rate) */
+        static uint32_t sl_quiet;               /* blocks with no input in and nothing heard out (SLOOP: an idle part
+                                                 * costs nothing): past the pre-delay the tank is left alone, the rest of
+                                                 * its tail below one step of the output */
+        int32_t t[KIT_BLOCK];
+        int silent = 1, heard = 0;
+        if (lpk < 1638) lpk = 1638;
+        for (j = 0; j < KIT_BLOCK && silent; j++)
+            silent = (!send || !send[j]) && (send && !whole_mix_level ? 1 : !mix[j]);
+        if (silent && sl_quiet > 1u + pre2 / KIT_BLOCK)
+            return;
+        for (j = 0; j < KIT_BLOCK; j++) {
+            int32_t in, y;
+            if (!send) in = mix[j];
+            else if (whole_mix_level) in = mix[j] / 100 * whole_mix_level + send[j];
+            else in = send[j];
+            in >>= 3;
+            if (pre2) {
+                uint32_t w = rv_pre_write;
+                y = pre2 <= rv_pre_count ? rv_pre[(w - pre2) & (RV_PRE_LEN - 1u)] : 0;
+                rv_pre[w] = sat16(in);
+                rv_pre_write = (uint16_t)((w + 1u) & (RV_PRE_LEN - 1u));
+                if (rv_pre_count < RV_PRE_LEN) rv_pre_count++;
+                in = y;
+            }
+            t[j] = in * 13 / 32;
+        }
+        kit__sloop_block(t, KIT_BLOCK, g, lpk);
+        for (j = 0; j < KIT_BLOCK; j++) {
+            int32_t o = (t[j] * wet) >> SL_OUT_SH;
+            heard |= o;
+            mix[j] += o;
+        }
+        sl_quiet = silent && !heard ? sl_quiet + 1u : 0u;
+        return;
+    }
     for (j = 0; j < KIT_BLOCK; j += 2) {
         int32_t in, out = 0, y;
         if (!send) in = mix[j] + mix[j + 1];
@@ -556,24 +622,26 @@ static void rv_block(int32_t *mix, const int32_t *send)
             if (rv_pre_count < RV_PRE_LEN) rv_pre_count++;
             in = y;
         }
-        for (i = 0; i < RV_NC; i++) {
-            int16_t *b = RV_C[i];
-            unsigned index = rv_ci[i];
-            int32_t low = rv_lp[i];
-            y = b[index];
-            low += q15z((y - low) * damp);
-            rv_lp[i] = low;
-            b[index] = sat16(in + q15z(low * fb));
-            rv_ci[i] = index + 1 < RV_CLEN[i] ? index + 1 : 0;
-            out += y;
-        }
-        for (i = 0; i < RV_NA; i++) {
-            int16_t *b = RV_A[i];
-            unsigned index = rv_ai[i];
-            y = b[index];
-            b[index] = sat16(out + (y >> 1));
-            rv_ai[i] = index + 1 < RV_ALEN[i] ? index + 1 : 0;
-            out = y - out;
+        {
+            for (i = 0; i < RV_NC; i++) {
+                int16_t *b = RV_C[i];
+                unsigned index = rv_ci[i];
+                int32_t low = rv_lp[i];
+                y = b[index];
+                low += q15z((y - low) * damp);
+                rv_lp[i] = low;
+                b[index] = sat16(in + q15z(low * fb));
+                rv_ci[i] = index + 1 < RV_CLEN[i] ? index + 1 : 0;
+                out += y;
+            }
+            for (i = 0; i < RV_NA; i++) {
+                int16_t *b = RV_A[i];
+                unsigned index = rv_ai[i];
+                y = b[index];
+                b[index] = sat16(out + (y >> 1));
+                rv_ai[i] = index + 1 < RV_ALEN[i] ? index + 1 : 0;
+                out = y - out;
+            }
         }
         out = (out * wet) >> 8;
         mix[j] += (previous + out) >> 1;        /* back to 44 100 Hz: halfway, then the new one */
