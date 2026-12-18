@@ -1,0 +1,37 @@
+{
+  "scenario": "PAD FX ALL KEYS moves a send on every key by the same amount",
+  "name": "companion, PAD FX ALL KEYS (#172, R-809..R-811): F3 a sample on MY KIT 1, FX PUNCH COMP 6: F3 (PUNCH 0), the other keys kit sounds (PUNCH 10); SELECT: ALL KEYS, PUNCH 0-10; K1 +3: PUNCH 3-10; F3 played and SELECT again: F3 sends PUNCH 3; G3 still sends 10",
+  "app": "companion",
+  "ms": 12500,
+  "input": {
+    "kind": "tone",
+    "note": "A4",
+    "ms": 1500,
+    "gain": 0.2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,4000:REC,4050:REC^,4300:LFO,4350:LFO^,4600:REC,4650:REC^,4800:F3@100,4900:F3^,5200:F3@100,5300:F3^,5600:HOME,5650:HOME^,5750:FX,5800:FX^,5900:e2:+6,6000:HOME,6050:HOME^,6200:F3@100,6700:F3^,7000:EDIT,7050:EDIT^,7200:EDIT,7250:EDIT^,7400:EDIT,7450:EDIT^,7600:EDIT,7650:EDIT^,7800:EDIT,7850:EDIT^,8000:EDIT,8050:EDIT^,8200:EDIT,8250:EDIT^,8700:G3@100,8800:G3^,9300:e0:+1,9700:e2:+3,10100:F3@100,10200:F3^,10400:e0:+1,10800:G3@100,10900:G3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 9100
+    },
+    {
+      "type": "screen",
+      "at": 9500
+    },
+    {
+      "type": "screen",
+      "at": 9900
+    },
+    {
+      "type": "screen",
+      "at": 10600
+    },
+    {
+      "type": "same_screen",
+      "a": 9100,
+      "b": 11200
+    }
+  ]
+}

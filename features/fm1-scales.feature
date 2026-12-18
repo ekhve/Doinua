@@ -2055,6 +2055,30 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then PAD FX shows PUNCH off
     And the CPU gate stays under 80 % with eight keys sending to the four effects
 
+  @ST-97 @UC-21 @D-294 @approved:owner @auto
+  Scenario: A sample starts without PUNCH and a kit sound with it
+    (The owner, 2026-12-11: "so i can add punch and color per sample, but also activate and lift all of them at once".)
+    Given a drums track with MY KIT 1
+    When a slice is put on a key
+    Then that key's EDIT PAD FX shows PUNCH 0
+    And a key with a kit sound shows PUNCH 10
+
+  @ST-97 @UC-21 @D-294 @approved:owner @auto
+  Scenario: PAD FX ALL KEYS moves a send on every key by the same amount
+    Given a drums track whose keys send PUNCH 0 (a sample) and PUNCH 10 (kit sounds)
+    When SELECT turns on EDIT PAD FX
+    Then the page shows ALL KEYS with PUNCH 0-10
+    When K1 turns up 3
+    Then the page shows PUNCH 3-10, the sample's key sends PUNCH 3 and the kit sounds still send 10
+    When SELECT turns again
+    Then the page shows the key played last
+
+  @ST-97 @UC-21 @D-294 @approved:owner @auto
+  Scenario: PAD FX shows the key again when EDIT is left
+    Given EDIT PAD FX showing ALL KEYS
+    When HOME is pressed and EDIT is opened again to PAD FX
+    Then the page shows the key played last
+
   @ST-98 @UC-21 @D-130 @manual @approved:owner
   Scenario: The FM-1 is a USB audio device both ways
     Given the FM-1 connected to a phone by USB

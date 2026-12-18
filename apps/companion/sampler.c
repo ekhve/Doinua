@@ -97,6 +97,7 @@ static void sm_kit_pads(int t)                  /* the SAMPLE kit: slice k on th
             d->spred = st[p].pred; d->sidx = st[p].idx;
             d->lo = 0; d->hi = sm.len; d->lpred = 0; d->lidx = 0;   /* TRIM may reach the whole take (R-427) */
             d->hold = 0; d->dec = DR_DEC_FULL; d->dfrom = DR_FROM_END;
+            d->pp = 0;                          /* a sample starts without PUNCH (R-808) */
         } else { d->sslot = KIT_SMP_SAMPLE; d->sstart = 0; d->slen = 0; d->level = DR_LVL(0); }   /* no slice: a silent key */
         dr_apply(t, p);
     }
@@ -171,7 +172,7 @@ static void sm_play_whole(void)                  /* PLAY on TAKE (#98): the whol
     if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE);
     dr_reset(d, p);
     d->kit = -1; d->src = (int8_t)p; d->grp = 0;
-    d->sslot = KIT_SMP_SAMPLE; d->sstart = 0; d->slen = sm.len; d->spred = 0; d->sidx = 0;
+    d->sslot = KIT_SMP_SAMPLE; d->sstart = 0; d->slen = sm.len; d->spred = 0; d->sidx = 0; d->pp = 0;   /* R-808 */
     d->lo = 0; d->hi = sm.len; d->lpred = 0; d->lidx = 0;
     d->hold = 0; d->dec = DR_DEC_FULL; d->dfrom = DR_FROM_END;
     dr_apply(track, p);
@@ -313,7 +314,7 @@ static int sm_copy(int k, int n, int key)
     d = &dr_mykit[n - 1].pads[key];
     d->sslot = (int8_t)slot; d->sstart = at * 2 + (a & 1); d->slen = b - a; d->spred = st.pred; d->sidx = st.idx;
     d->lo = d->sstart; d->hi = d->sstart + d->slen; d->lpred = st.pred; d->lidx = st.idx;   /* the take may go: TRIM keeps to the copy (R-427) */
-    d->rev = 0; d->gq = 256; d->fine = 0;
+    d->rev = 0; d->gq = 256; d->fine = 0; d->pp = 0;   /* a sample starts without PUNCH (R-808) */
     d->edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
     if (sm_fit == 1 && sm_bpm) {                /* FIT speed: it plays at the song's tempo, its pitch moves with it (R-446) */
         int c = sm_cents(song.bpm, sm_bpm), tn = (c + (c >= 0 ? 50 : -50)) / 100;
