@@ -1,4 +1,7 @@
-<title>Chord Lab</title>
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Chord Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
@@ -13,7 +16,7 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0e1116; --panel: #161a21; --fg: #e8ecf2; --muted: #9aa3b1; --line: #2a303a; color-scheme: dark } }
 :root[data-theme="dark"] { --bg: #0e1116; --panel: #161a21; --fg: #e8ecf2; --muted: #9aa3b1; --line: #2a303a; color-scheme: dark }
-body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--body); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--body); }
 .wrap { max-width: 1080px; margin: 0 auto; padding-block: 22px 50px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
@@ -50,18 +53,69 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
 .card ul { padding-left: 18px; margin: 4px 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: #aab2bf; margin-top: 8px; }
 .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+details { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:16px }
+summary { font:600 1rem var(--display); cursor:pointer }
+details[open] summary { margin-bottom:14px }
+#libraryCount { color:var(--muted); font:500 .85rem var(--body) }
+.bar button { font:600 .85rem var(--body); background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer }
+.bar .start, #libraryUse { color:white; background:#315fc4; border-color:#315fc4 }
+.bar button:disabled { opacity:.5; cursor:default }
+details .bar:last-child { margin-bottom:0 }
+#libraryNotes { flex-basis:100%; font-weight:500; overflow-wrap:anywhere }
+#libraryList { min-width:0; font-size:.94rem }
+.bar label, .bar select { min-width:0; max-width:100% }
+.k.w .lab { top:auto; bottom:25px; color:#15243e; font-weight:700 }
+.k.b { color:#e4e9f2 }
+.k.w.on .lab, .k.w.held .lab { color:#081c36 }
+@media (max-width: 850px) {
+  .top { min-width:0; grid-template-columns:minmax(0,1fr) }
+  .screen { width:min(100%,360px); height:auto; justify-self:center }
+  .dev { padding:12px }
+  .controls { min-width:0 }
+  .row { justify-content:center; gap:6px }
+  #knobs { display:grid; grid-template-columns:repeat(4,minmax(0,82px)) }
+  .knob { width:auto }
+  .knob button { padding:6px 0; width:45% }
+  .keys { min-width:0; height:158px }
+  .k.w { height:158px }
+  .k.b { height:76px }
+  .k .lab { writing-mode:vertical-rl; transform:rotate(180deg); margin:auto; width:fit-content; white-space:nowrap; font-size:10px }
+  .k.w .lab { bottom:22px }
+  .notes { grid-template-columns:minmax(0,1fr) }
+  #libraryList { flex-basis:100% }
+  .bar button, .bar select { min-height:36px }
+}
 </style>
 
 <div class="wrap">
   <h1>Chord Lab</h1>
-  <p class="lead">Version 2, with your notes from 2026-11-19. Press <b>Start sound</b>, then play with the mouse, touch, or the computer keys printed on each key. <b>SCL</b> steps PLAY → IDEAS → AUTO, and K1 is HELP on PLAY.</p>
+  <p class="lead">Choose a key and try <b>Hear loop</b>. Select <b>Use on pads</b> to play each step from F3 upwards with your mouse, touch or computer keyboard. The letters below the chords are shortcuts.</p>
   <div class="bar">
     <button class="start" id="start">Start sound</button>
     <label>Key <select id="keysel"></select></label>
+    <label>Scale <select id="scaleChoice"></select></label>
+    <button id="hearScale">Hear scale</button>
+    <span id="scaleNotes"></span>
     <label>Tempo <input id="bpm" type="number" min="40" max="160" value="90" style="width:64px"></label>
     <label><input type="checkbox" id="demo"> Demo song (bass and melody) while playing</label>
   </div>
 
+  <details open>
+    <summary>Progression library · <span id="libraryCount"></span></summary>
+    <div class="bar">
+      <label>Genre <select id="librarygroup"><option value="">All genres</option></select></label>
+      <label>Mood <select id="librarymood"><option value="">All moods</option></select></label>
+      <label>Complexity <select id="librarycomplexity"><option value="">Any chord size</option></select></label>
+      <label>Steps <select id="librarysteps"><option value="">Any length</option></select></label>
+      <button id="libraryClear">Clear filters</button>
+    </div>
+    <div class="bar">
+      <select style="max-width:100%" aria-label="Progression" id="libraryList"></select>
+      <button id="libraryHear">Hear loop</button>
+      <button id="libraryUse">Use on pads</button>
+      <span id="libraryNotes" aria-live="polite"></span>
+    </div>
+  </details>
   <div class="dev">
     <div class="top">
       <canvas class="screen" id="scr" width="240" height="240" aria-label="The FM-1 screen"></canvas>
@@ -83,25 +137,11 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
   </div>
 
   <div class="notes">
-    <div class="card"><h3>What changed</h3><ul>
-      <li><b>v4:</b> each white key plays the chord of its own step, as if in C: <b>C</b> = I, <b>D</b> = ii, <b>E</b> = iii, <b>F</b> = IV, <b>G</b> = V, <b>A</b> = vi, <b>B</b> = vii° (in any key). The Pads screen names the key over every chord, and every chord of the progression with the keys that play it (Am7 = A + C#).</li>
-      <li><b>v4:</b> fixed: chords of the key were called "outside" (a bug), and a colour now shows in the chord's name (Cmaj7).</li>
-      <li><b>v4:</b> FEEL plays like hands: tight, pianist (bass first, the rest a hair later, the top note sung), rolled, strum up, strum down.</li>
-      <li><b>v4:</b> IDEAS are snippets: a progression with a rhythm (push, hip hop, stabs, halves), 4 to 6 a style. SELECT walks the chords and lights them, stopped too.</li>
-      <li><b>v4:</b> AUTO: 9 players (pop piano, ballad, arp, Alberti, reggae, house, funk, neo soul, pads), SWING you can hear, SELECT picks the chord it starts on.</li>
-      <li>The keys' names are on the keys outside the pads.</li>
-      <li><b>v3:</b> on Pads and AUTO, the screen draws the FM-1's keys with what each one plays (C, Dm… on the white keys; s2, s4, 6, 7, M7, 9, +9, 11, 13, ° on the black; NX, LK, AG at the top). On the other pages a small keyboard shows the lights.</li>
-      <li><b>v3:</b> turning PROGRESSION opens a numbered menu: number, style, and the progression in numerals (ii9 V13 Imaj7).</li>
-      <li>The keyboard is the right way up.</li>
-      <li>No more breathing lights: <b>full</b> means play it, <b>half</b> means next or suggested.</li>
-      <li>Shapes' inversions always fit on the FM-1's 27 keys.</li>
-      <li><b>K2 TRANSPOSE</b> on Free and Key: <i>whites</i> puts any major key on C's white keys, and any minor key on A's.</li>
-      <li>The black keys hold 10 colours, in order: sus2, sus4, 6, 7, maj7, 9, add9, 11, 13, dim.</li>
-      <li>NEXT and AGAIN play in the octave of your last pad.</li>
-      <li>FEEL is block, strum up, strum down, or human. Arp is gone from FEEL (it gets its own button).</li>
-      <li>PROGRESSION starts with <b>None</b>, <b>Mine</b>, <b>Follow bass</b> and <b>Follow melody</b>, then the style groups. Turn K1 while the list is open to jump groups. On Pads, play white keys from F3 in order or jump to any step. Pale extra pads offer alternatives outside short loops.</li>
-      <li>IDEAS: the next chord shows at half light for the whole bar before it comes. SPEED goes back to 100% when you leave IDEAS.</li>
-      <li>AUTO: PLAY runs the progression by itself, with a rhythm. Holding a pad changes the chord, as in GarageBand's autoplay.</li>
+    <div class="card"><h3>Try a progression</h3><ul>
+      <li>In F major, choose Pop I-V-vi-IV and press <b>Use on pads</b>. Play the first three white keys for F, C and D minor. Try AGAIN, then NEXT for B flat.</li>
+      <li>Turn K2 to browse and K1 to jump groups while the menu is open. The highlighted row names the chords in your song key.</li>
+      <li>In a two-step loop, the two lighter pads suggest other chords. NEXT stays on the loop.</li>
+      <li>After loading a loop, <b>full fit</b> means every chord tone belongs to the selected scale. <b>Colour</b> means some fall outside. Hearing the scale leaves your key and chords unchanged.</li>
     </ul></div>
     <div class="card"><h3>PLAY · HELP</h3><ul>
       <li><b>Free:</b> it names what you play. K2 TRANSPOSE, K4 PLUS (hold, oct).</li>
@@ -254,10 +294,112 @@ const SKETCHPAD = [   // [name, mode, slots [offset, sym], progression (slot num
   ["Cinematic minor","minor",[[0,"m"],[8,"maj7"],[3,"maj7"],[10,""]],[0,1,3,2]]
 ];
 const SPECIAL = ["None", "Mine", "Follow bass", "Follow melody"];
+// Appendix to the PLAY list. Keep the existing IDs and AUTO patterns intact.
+// A digit is a one-based scale degree. A suffix stacks tones from the song scale.
+// Lab audition only. 0 major, 1 minor, 2 both. Show the actual fit independently.
+const auditionScales = [
+  ["Major",0,[0,2,4,5,7,9,11]],
+  ["Natural minor",1,[0,2,3,5,7,8,10]],
+  ["Major pentatonic",0,[0,2,4,7,9]],
+  ["Minor pentatonic",1,[0,3,5,7,10]],
+  ["Dorian",1,[0,2,3,5,7,9,10]],
+  ["Harmonic minor",1,[0,2,3,5,7,8,11]],
+  ["Phrygian",1,[0,1,3,5,7,8,10]],
+  ["Blues",1,[0,3,5,6,7,10]],
+  ["Mixolydian",0,[0,2,4,5,7,9,10]],
+  ["Lydian",0,[0,2,4,6,7,9,11]],
+  ["Melodic minor",1,[0,2,3,5,7,9,11]],
+  ["Hirajoshi",1,[0,2,3,7,8]],
+  ["Locrian",1,[0,1,3,5,6,8,10]],
+  ["Major blues",0,[0,2,3,4,7,9]],
+  ["Lydian dominant",0,[0,2,4,6,7,9,10]],
+  ["Phrygian dominant",0,[0,1,4,5,7,8,10]],
+  ["Whole tone",0,[0,2,4,6,8,10]],
+  ["Double harmonic major",0,[0,1,4,5,7,8,11]],
+  ["Hungarian minor",1,[0,2,3,6,7,8,11]],
+  ["Harmonic major",0,[0,2,4,5,7,8,11]],
+  ["Ukrainian Dorian",1,[0,2,3,6,7,9,10]],
+  ["In Sen",1,[0,1,5,7,10]],
+  ["Iwato",1,[0,1,5,6,10]],
+  ["Egyptian",2,[0,2,5,7,10]],
+  ["Yo",2,[0,2,5,7,9]],
+  ["Diminished H-W",2,[0,1,3,4,6,7,9,10]],
+  ["Diminished W-H",2,[0,2,3,5,6,8,9,11]],
+  ["Bebop dominant",0,[0,2,4,5,7,9,10,11]],
+  ["Minor 6 pentatonic",1,[0,3,5,7,9]]
+];
+function scaleFit(intervals, prog) {
+  const tones = prog.steps.flatMap(step => stepChord(step,prog).notes);
+  return tones.every(n => intervals.includes(mod(n-key.tonic)));
+}
+const ADDITIONS = {
+  "Boom bap": [
+    ["Stoop","1:9 4:7 1:9 5:7"], ["Crate","6:9 2:7 3:7 6:7"],
+    ["Corner","1:7 3:7 4:9 4:7"], ["Backbeat","2:9 3:7 6:7 5:7"],
+    ["Dust","1:7 6:7 4:7 5:7"], ["After hours","4:9 3:7 6:9 2:7"]
+  ],
+  "Trap": [
+    ["Low light","1 6"], ["Tunnel","1 1 4 3"], ["Half time","1 5 6 3"],
+    ["Static","1 3 6 5"], ["Noir","1:add9 4 6 4"], ["Pulse","1 1:sus4 1 5"]
+  ],
+  "Soul": [
+    ["Sunday","4:7 5:7 3:7 6:7 2:7 5:7 1:9 1:7"],
+    ["Porch","1:7 3:7 4:7 5:7"], ["Honey","1:9 6:7 2:9 5:7"],
+    ["Letter","3:7 4:7 2:7 5:7"], ["Home","4:9 5:7 1:7"], ["Answer","2:7 4:7 1:9 6:7"]
+  ],
+  "Disco": [
+    ["Roller","2:7 3:7 4:7 5:7"], ["Glitter","6:7 5 4:7 5"],
+    ["Mirror","1:7 4:9 3:7 2:7"], ["Velvet","4:7 5:7 6:7 6:9"],
+    ["Boogie","1:9 1:7 4:9 5:7"], ["Uptown","6:9 4:7 5:7 3:7"]
+  ],
+  "House": [
+    ["Warehouse","1:7 4:7 6:7 5:7"], ["Pool","4:add9 1 5 6:7"],
+    ["Lift","4 5 1:add9 6:7"], ["Deep","2:9 4:7 6:7 5:7"],
+    ["Strobe","1:7 3:7 5:7 4:7"], ["Dawn","1:sus2 4:add9 6 5:sus4"]
+  ],
+  "Latin": [
+    ["Patio","1 4 5 4"], ["Bolero","1 6 2 5"], ["Calle","1 5 4 5"],
+    ["Rumba","1 4 1 5"], ["Bossa walk","1:7 4:7 3:7 6:7 2:9 5:7 1:7 5:7"],
+    ["Olas","6 2 5 1"]
+  ],
+  "Dub": [
+    ["Echo","1 4 6 4"], ["Island","1 5 1 4"], ["Offbeat","1:7 5:7"],
+    ["Reef","4 3 2 3"], ["Smoke","1:7 4:7 1:7 3:7"], ["Tide","6:7 4 1 5:7"]
+  ],
+  "Indie": [
+    ["North","1 3 4 4"], ["Coast","4 1 5 5"], ["Basement","1 4 2 4"],
+    ["Open sky","1:add9 3 6 4"], ["Window","4 1 3 6"], ["Long way","1 5 4 1 6 5 4 4"]
+  ],
+  "Ballad": [
+    ["Slow dance","1 3 6 4"], ["Memory","1 5 6 3 4 1 4 5"],
+    ["Old radio","1 6 2:7 5:7"], ["Waltz","1 5 1 1 4 5 1 5"],
+    ["Two hearts","6 3 4 1"], ["Reunion","1 4 5:sus4 5"]
+  ],
+  "Jazz turns": [
+    ["Cadence","2:7 5:9 1:7 6:7"], ["Late set","3:7 6:7 2:9 5:7"],
+    ["Circle","4:7 7:7 3:7 6:7 2:7 5:7 1:7 1:9"],
+    ["Rain","1:7 2:7 3:7 2:7"], ["Tag","2:9 5:7 3:7 6:9"], ["Blue room","1:9 4:9 2:7 5:7"]
+  ],
+  "Gospel": [
+    ["Choir","1 4 1 5 6 4 5 1"], ["Amen","4:7 1:add9"], ["Grace","1 3:7 4 5:sus4"],
+    ["Rise","1 2:7 3:7 4 5 6 4 5"], ["Reply","4 5 1 4"], ["Hymn","1 5 1 4 1 5 4 1"]
+  ],
+  "Ambient": [
+    ["Glass","1:sus2 4:sus2"], ["Still","1:add9 6:7 4:add9 1:add9"],
+    ["Fog","4:7 1:sus2 3:7 6:7"], ["Drift","1 5:sus4 3 4:add9"],
+    ["Orbit","6:7 3:7 1:add9 4:7"], ["Air","1:add9 4:7 1:sus2 4:9"]
+  ]
+};
+const newSets = Object.entries(ADDITIONS).flatMap(([style,rows]) =>
+  rows.map(([name,pattern]) => ({style,name,steps:pattern.split(" ").map(token => {
+    const [degree,colour] = token.split(":");
+    return D(Number(degree)-1,colour);
+  })})));
 const PROGS = [
   ...SPECIAL.map(n => ({ name: n, special: true })),
   ...OURS.flatMap(([style, ps]) => ps.map(([n, steps]) => ({ name: style + " " + n, style, steps }))),
-  ...SKETCHPAD.map(([n, mode, slots, prog]) => ({ name: n, sk: true, mode, steps: prog.map(i => ({ off: slots[i][0], sym: slots[i][1] })) }))
+  ...SKETCHPAD.map(([n, mode, slots, prog]) => ({ name: n, sk: true, mode, steps: prog.map(i => ({ off: slots[i][0], sym: slots[i][1] })) })),
+  ...newSets
 ];
 // a progression step as a chord in the current key (a Sketchpad set in the other mode sits on the relative key)
 function stepChord(s, prog, colourOverride) {
@@ -265,6 +407,29 @@ function stepChord(s, prog, colourOverride) {
   if (s.r !== undefined) return mkRoot(key.tonic + s.r, s.iv);
   const home = prog && prog.mode === "minor" && !key.minor ? key.tonic + 9 : prog && prog.mode === "major" && key.minor ? key.tonic + 3 : key.tonic;
   return mkRoot(home + s.off, SYM[s.sym] || [0,4,7]);
+}
+
+// Browse by the sound of the chords in the current mode. Mood tags are
+// editorial starting points. Complexity counts distinct sounding tones.
+function libraryInfo(p) {
+  const group = p.style || "Sketchpad";
+  const name = p.name.startsWith(group + " ") ? p.name.slice(group.length+1) : p.name;
+  const moods = {
+    Warm: ["Neo soul","Soul","Boom bap","Gospel","Hip hop"],
+    Driving: ["Disco","House","Drum & bass","Rock","Funk","Reggaeton","Shatta"],
+    Relaxed: ["Dub","Reggae","Latin","West coast","Afrobeats"],
+    Reflective: ["Ambient","Ballad","Indie","Trap"],
+    Bright: ["Pop","Electronic"],
+    Rich: ["Jazz","Jazz turns"]
+  };
+  const sketchMood = ["Warm","Relaxed","Driving","Warm","Rich","Relaxed","Reflective",
+                      "Warm","Relaxed","Warm","Reflective","Bright","Rich","Reflective"];
+  const mood = p.sk ? sketchMood[SKETCHPAD.findIndex(s => s[0] === p.name)] :
+    Object.keys(moods).find(m => moods[m].includes(group));
+  const chords = p.steps.map(s => stepChord(s,p));
+  const width = Math.max(...chords.map(c => new Set(c.notes.map(pc12)).size));
+  const complexity = width <= 3 ? "Up to 3 tones" : width === 4 ? "4 tones" : "5+ tones";
+  return {group,name,mood,complexity,chords};
 }
 
 // Fit Shapes to F3..G5. Pads supply a root in the selected register.
@@ -415,6 +580,7 @@ const groupOf = p => p.special ? "Source" : p.style || "Sketchpad";
 const groupStarts = PROGS.map((p,i) => !i || groupOf(p) !== groupOf(PROGS[i-1]) ? i : -1).filter(i => i >= 0);
 function chooseProgression(i) {
   st.prog = clamp(i,0,PROGS.length-1);
+  showScale();
   st.pstep = HELPS[st.help] === "Pads" ? -1 : 0;
   st.popT = performance.now();
   st.popWhich = "play";
@@ -687,18 +853,20 @@ function select(dir) {
   const m = MODES[st.mode], h = HELPS[st.help];
   if (m === "PLAY" && h === "Key") st.keyCand += dir;
   else if (m === "PLAY" && h === "Shapes") st.pstep += dir;
-  else if (m === "PLAY" && h === "Pads") { st.pstep += dir; playChord(progChord(st.prog, st.pstep), st.lastOct, true); }
+  else if (m === "PLAY" && h === "Pads") { st.pstep += dir; playChord(padStep(st.pstep), st.lastOct, true); }
   else if (m === "IDEAS") { const id = idea(); st.ideaSel = mod(st.ideaSel + dir, id.ev.length); if (!st.playing) playChord(stepChord(id.prog.steps[id.ev[st.ideaSel][0]], id.prog), 0, true); }
   else if (m === "AUTO") { const c = st.partNext || st.part || { idx: -1, hi: false }; const next = { idx: mod(c.idx + dir, 7), hi: c.hi }; if (st.playing) st.partNext = next; else st.part = next; }
 }
 document.getElementById("selL").onclick = () => select(-1);
 document.getElementById("selR").onclick = () => select(1);
-document.getElementById("scl").onclick = () => {
+function switchMode(mode) {
+  stopPreview();
   if (MODES[st.mode] === "IDEAS") st.speed = 100;                 // SPEED is only for practising on IDEAS
-  st.mode = (st.mode + 1) % 3;
+  st.mode = mode;
   st.held.forEach(ids => ids.forEach(v => noteOff(v))); st.held.clear(); st.black.clear(); releaseLatch();
   if (st.playing) playToggle(); autoNow = null;
-};
+}
+document.getElementById("scl").onclick = () => switchMode((st.mode + 1) % MODES.length);
 document.getElementById("play").onclick = playToggle;
 document.getElementById("octD").onclick = () => { st.oct = Math.max(-2, (st.oct || 0) - 1); };
 document.getElementById("octU").onclick = () => { st.oct = Math.min(2, (st.oct || 0) + 1); };
@@ -719,8 +887,93 @@ function drawHelp() {
 document.getElementById("start").onclick = () => { startAudio(); ac.resume(); document.getElementById("start").textContent = "Sound on"; };
 const ksel = document.getElementById("keysel");
 for (let mi = 0; mi < 2; mi++) for (let t = 0; t < 12; t++) { const o = document.createElement("option"); o.value = t + "," + mi; o.textContent = (mi ? NAMES_F : NAMES_S)[t] + (mi ? " minor" : " major"); ksel.appendChild(o); }
+const choice = document.getElementById("scaleChoice");
+function showScale(reset = false) {
+  const p = PROGS[st.prog];
+  if (reset) {
+    choice.replaceChildren();
+    auditionScales.forEach(([name,mode],i) => {
+      if (mode === 2 || mode === Number(key.minor)) choice.add(new Option(name,i));
+    });
+  }
+  for (const opt of choice.options) {
+    const [name,,iv] = auditionScales[opt.value];
+    opt.text = name + (p.special ? "" : scaleFit(iv,p) ? " · full fit" : " · colour");
+  }
+  document.getElementById("scaleNotes").textContent =
+    auditionScales[choice.value][2].map(n => pcName(key.tonic+n)).join("  ");
+}
+choice.onchange = () => showScale();
+document.getElementById("hearScale").onclick = () => {
+  startAudio();
+  [...auditionScales[choice.value][2],12].forEach((n,i) => noteOn(60+key.tonic+n,.55,i*.22,.2));
+};
+const browse = id => document.getElementById("library"+id);
+const filters = ["group","mood","complexity","steps"];
+let previewTimer;
+function stopPreview() {
+  clearTimeout(previewTimer);
+  browse("Hear").textContent = "Hear loop";
+}
+function browseRows(reset) {
+  stopPreview();
+  const rows = PROGS.flatMap((p,id) => p.special ? [] :
+    [{...libraryInfo(p), id, steps:String(p.steps.length)}]);
+  for (const field of filters) {
+    const el = browse(field);
+    if (reset) {
+      const current = el.value;
+      el.options.length = 1;
+      for (const value of [...new Set(rows.map(r => r[field]))].sort()) el.add(new Option(value,value));
+      el.value = current;
+    }
+  }
+  const matches = rows.filter(r => filters.every(f => !browse(f).value || browse(f).value === r[f]));
+  const list = browse("List");
+  const prior = Number(list.value);
+  list.replaceChildren(...matches.map(r => new Option(r.group+" · "+r.name,r.id)));
+  if (matches.some(r => r.id === prior)) list.value = prior;
+  browse("Count").textContent = matches.length+" / "+rows.length;
+  for (const el of [list,browse("Hear"),browse("Use")]) el.disabled = !matches.length;
+  describeSelection();
+}
+function describeSelection() {
+  stopPreview();
+  const p = PROGS[browse("List").value];
+  const info = p && libraryInfo(p);
+  browse("Notes").textContent = info ? info.chords.map(c => c.label+(c.outside?"*":"")).join(" → ")+
+    " · "+info.mood+" · "+info.complexity+" · "+p.steps.length+" steps"+
+    (info.chords.some(c => c.outside) ? " · * outside key" : "") : "No matches. Clear filters to browse all.";
+}
+for (const f of filters) browse(f).onchange = () => browseRows(false);
+browse("Clear").onclick = () => { for (const f of filters) browse(f).value = ""; browseRows(false); };
+browse("List").onchange = describeSelection;
+browse("Use").onclick = () => {
+  switchMode(MODES.indexOf("PLAY"));
+  describeSelection();
+  st.help = HELPS.indexOf("Pads");
+  chooseProgression(Number(browse("List").value));
+  browse("Notes").textContent += " · Loaded on pads";
+};
+browse("Hear").onclick = () => {
+  if (browse("Hear").textContent === "Stop") return stopPreview();
+  startAudio();
+  const {chords} = libraryInfo(PROGS[browse("List").value]);
+  const gap = 60 / bpm();
+  let i = 0;
+  browse("Hear").textContent = "Stop";
+  function next() {
+    if (i === chords.length) return stopPreview();
+    voice(chords[i++].notes,0).forEach(n => noteOn(n,.62,0,gap*.84));
+    previewTimer = setTimeout(next, gap*1000);
+  }
+  next();
+};
+browseRows(true);
+
 ksel.value = "0,0";
-ksel.onchange = () => { const [t, mi] = ksel.value.split(","); key = { tonic: +t, minor: mi === "1" }; st.mine = []; };
+showScale(true);
+ksel.onchange = () => { const [t, mi] = ksel.value.split(","); key = { tonic: +t, minor: mi === "1" }; st.mine = []; st.padNow = st.lastPad = null; showScale(true); browseRows(true); };
 
 // ---------------------------------------------------------------- knobs UI
 const knobsEl = document.getElementById("knobs"); const ang = [0,0,0,0];
