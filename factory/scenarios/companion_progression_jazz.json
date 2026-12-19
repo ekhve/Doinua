@@ -1,0 +1,23 @@
+{
+  "scenario": "Pads play progression steps and jump between groups",
+  "name": "companion, Jazz turns Circle: eight chords including separate Cmaj7 and Cmaj9, then NEXT wraps",
+  "app": "companion",
+  "ms": 10500,
+  "keys": "900:e2:+2,1100:e3:+108,3300:E4@110,3650:E4^,3800:F5@110,4250:F5^,4400:F5@110,4750:F5^",
+  "checks": [
+    {"type":"screen","at":2750},
+    {"type":"lights","from":3400,"to":3550,"keys":{"E4":"on","F4":"half","F3":"dim"}},
+    {"type":"screen","at":3500},
+    {"type":"lights","from":3900,"to":4100,"keys":{"E4":"dim","F4":"on","F3":"half"}},
+    {"type":"screen","at":4000},
+    {"type":"lights","from":4500,"to":4700,"keys":{"F3":"on","G3":"half","F4":"dim"}}
+  ],
+  "reboot": {
+    "ms": 3400,
+    "keys": "1300:F4@110,2100:F4^",
+    "checks": [
+      {"type":"lights","from":1650,"to":1950,"keys":{"F4":"on","F3":"half","G4":"off"}},
+      {"type":"sound","from":1650,"to":1950}
+    ]
+  }
+}

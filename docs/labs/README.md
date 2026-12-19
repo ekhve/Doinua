@@ -36,7 +36,7 @@ Not here: the sound audition page (171 MB of recordings, too big for the repo). 
 
 In Chord Lab, choose a key and narrow the 120 progressions by genre, mood,
 complexity or length. **Hear loop** auditions one pass. **Use on pads**
-switches to PLAY and assigns the ordered chords to the white keys. An
+switches to PLAY and places the distinct chords in first-occurrence order. An
 asterisk flags a chord with tones outside the current major or natural
 minor scale. Complexity counts distinct pitch classes in the largest
 chord. Mood is an editorial suggestion. Scale choice is for audition only.
@@ -59,24 +59,17 @@ To inspect a candidate export without overwriting the reference, run
 `node docs/labs/chord-catalogue.cjs --export`. The check compares the 29 scale definitions and Sketchpad's 18
 eight-pad sets. There is no network dependency at playback time.
 
-### Storage experiment for #263
+### Firmware and browser parity for #263
 
-The compact score test encodes IDs 52–123 in 911 bytes including names,
-group offsets and step boundaries. It decodes each ID independently and
-checks the resulting notes and labels in 24 keys. The first 52 entries
-retain their existing representation. The experiment measures the table
-alone. Measure the linked firmware with the decoder and browser in both
-builds before adopting it. The lab IDs are independent of song storage.
+The firmware stores each step in one byte. Codes 0–76 encode degree and
+colour. Codes 77–244 encode a shape and root offset. The first 52 selections
+keep their IDs and the 72 additions occupy IDs 52–123. The 911-byte
+variable-length score remains a lab experiment. Firmware uses fixed rows
+of up to eight steps for direct lookup. The scale audition stays in the lab.
 
-On the #262 firmware at `e7022ae`, sharing the fourteen fixed chord shapes
-cut Learn from 564,488 to 562,984 bytes. The existing 97% gate permits
-564,117 bytes. That leaves 1,133 bytes, or just 222 after subtracting the
-911-byte experimental table. This arithmetic excludes decoding, labels,
-alignment and any wider step handling. It does not establish that the
-library fits. Keep the 72 additions in the lab pending a measured build.
-
-Run `node --test docs/labs/chord-pads.test.cjs docs/labs/chord-library.test.cjs`
-for both the pad event tests and the catalogue tests. To compare the lab
-with the firmware, choose F major and Pop I-V-vi-IV at 40 BPM with Rolled
-feel. Play F3, G3, A3, AGAIN, NEXT and C4. The roots are F3, C4, D4, D4,
-Bb3 and F4.
+After building companion, run `sh docs/labs/check-chord-firmware.sh`.
+It compares all 14 white keys, the written steps and both NEXT registers
+between the C mapper and the browser model across 120 progressions in 24
+keys. For a listening check use F major and Pop I-V-vi-IV at 40 BPM with
+Rolled feel. Play F3, G3, A3, AGAIN, NEXT and F4. The roots are F3, C4,
+D4, D4, Bb3 and F4.

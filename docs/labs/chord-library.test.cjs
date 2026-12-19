@@ -155,3 +155,24 @@ test('compact score preserves IDs, names and chord tones in both modes', () => {
     console.log('72 additional progressions, packed data bytes:',bytes.length);
   `, {console});
 });
+
+if (process.env.CHORD_FIRMWARE) test('firmware and lab agree on every pad, written step and NEXT key', () => {
+  const actual = fs.readFileSync(process.env.CHORD_FIRMWARE, "utf8").trim().split('\n');
+  vm.runInNewContext(model + `
+    function symbol(ch) {
+      return mod(ch.notes[0])*4096 + ch.notes.reduce((mask,n)=>mask|(1<<mod(n-ch.notes[0])),0);
+    }
+    let i = 0;
+    for(let m=0;m<2;m++)for(let t=0;t<12;t++)for(let p=4;p<PROGS.length;p++){
+      key={minor:!!m,tonic:t};
+      st.prog=p;
+      const row=[m,t,p,...progPads().pads.map(entry=>symbol(entry.ch))];
+      for(let j=0;j<PROGS[p].steps.length;j++){
+        row.push(symbol(progChord(p,j)));
+        for(st.lastOct of [-12,0])row.push(padOfStep(j));
+      }
+      if(row.join(' ')!==actual[i++])throw Error('Firmware mismatch in '+p+' tonic '+t+' minor '+m);
+    }
+    if(i!==actual.length)throw Error('Unexpected firmware set count');
+  `, {actual});
+});

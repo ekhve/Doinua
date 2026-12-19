@@ -90,7 +90,7 @@ details .bar:last-child { margin-bottom:0 }
 
 <div class="wrap">
   <h1>Chord Lab</h1>
-  <p class="lead">Choose a key and try <b>Hear loop</b>. Select <b>Use on pads</b> to play each step from F3 upwards with your mouse, touch or computer keyboard. The letters below the chords are shortcuts.</p>
+  <p class="lead">Choose a key and try <b>Hear loop</b>. Select <b>Use on pads</b> to play the chords from F3 or F4 with your mouse, touch or computer keyboard. The letters below the chords are shortcuts.</p>
   <div class="bar">
     <button class="start" id="start">Start sound</button>
     <label>Key <select id="keysel"></select></label>
@@ -1195,7 +1195,7 @@ function draw() {
   });
   g.fillStyle = C.fg; g.font = "700 38px 'Space Grotesk', Inter, sans-serif"; g.fillText(fit(big, 228), 8, 88);
   g.font = "500 13px Inter, sans-serif"; g.fillStyle = sub.includes("outside") ? C.warn : C.mute; g.fillText(sub, 10, padsPage() && progPads() ? 114 : 118);
-  g.fillStyle = subCol; g.font = "500 11px Inter, sans-serif"; g.fillText(fit(sub2, 226), 10, padsPage() && progPads() ? 133 : 138);
+  g.fillStyle = subCol; g.font = "500 11px Inter, sans-serif"; if (!(padsPage() && strip?.length>4)) g.fillText(fit(sub2, 226), 10, padsPage() && progPads() ? 133 : 138);
   if (performance.now() - st.flashT < 900 && st.flash) { g.fillStyle = C.accd; rr(150, 108, 84, 20, 6); g.fill(); g.fillStyle = C.fg; g.textAlign = "center"; g.fillText(st.flash, 192, 118); g.textAlign = "left"; }
   const padView = padsPage();
   if (autoPage()) {                                    // the starters: a tile each, numbered as its key, the one playing lit
@@ -1238,15 +1238,16 @@ function draw() {
     for (let r = -2; r <= 2; r++) {
       const i = cur + r; if (i < 0 || i >= PROGS.length) continue;
       const detail = !PROGS[cur].special;
-      const y = detail ? 144 + r * 27 + (r > 0 ? 18 : 0) : 152 + r * 27;
+      const longList = PROGS[cur].steps?.length>4;
+      const y = longList ? 138+r*24+(r>0?32:0) : detail ? 144 + r * 27 + (r > 0 ? 18 : 0) : 152 + r * 27;
       const on = r === 0, pr = PROGS[i];
-      if (on) { g.fillStyle = C.accd; rr(8, y - 9, 224, detail ? 34 : 18, 4); g.fill(); }
+      if (on) { g.fillStyle = C.accd; rr(8, y - 9, 224, longList ? 48 : detail ? 34 : 18, 4); g.fill(); }
       g.fillStyle = on ? "#fff" : C.mute; g.font = "600 9px Inter, sans-serif"; g.fillText(String(i + 1).padStart(2, " "), 12, y);
-      g.fillStyle = on ? "#fff" : C.fg; g.font = (on ? "700 " : "500 ") + "9.5px Inter, sans-serif"; g.fillText(fit(pr.style || pr.name, 76), 30, y);
+      g.fillStyle = on ? "#fff" : C.fg; g.font = (on ? "700 " : "500 ") + "9.5px Inter, sans-serif"; g.fillText(fit(i>=52 ? pr.name : pr.style || pr.name, 76), 30, y);
       g.fillStyle = on ? "#cfe0ff" : C.mute; g.font = "500 9px Inter, sans-serif"; g.fillText(fit(progNums(pr), 122), 108, y);
       if (on && detail) {
         g.font = "700 10px Inter, sans-serif";
-        g.fillText(pr.steps.map(s => stepChord(s,pr).label).join("   "), 30, y + 15, 196);
+        pr.steps.forEach((s,j) => g.fillText(stepChord(s,pr).label,30+(j%4)*50,y+15+Math.floor(j/4)*14,48));
       }
     }
   }
@@ -1255,14 +1256,15 @@ const ABBR = { sus2: "s2", sus4: "s4", "6": "6", "7": "7", maj7: "M7", "9": "9",
 // the pads, readable: the 7 chords as tiles (both octaves play the same), the black keys as chips between them with
 // their two colours (lower octave below, upper octave above), NEXT, LOCK and AGAIN at the side
 function drawStrip(strip, cur, y) {
-  const n = Math.min(strip.length, 8), w = 228 / n;
+  const n = Math.min(strip.length, 8), cols = padsPage() && n>4 ? Math.ceil(n/2) : n, w = 228 / cols;
   for (let i = 0; i < n; i++) {
-    const x = 6 + i * w, fixed = padsPage() && progPads();
+    const top = y - (n>cols && i<cols ? 19 : 0);
+    const x = 6 + (i%cols)*w, fixed = padsPage() && progPads();
     const on = i===cur && !(fixed && padSlot(st.source)?.extra);
     const nx = (fixed || cur>=0) && i === (cur+1)%n;
-    g.fillStyle = on ? C.acc : nx ? C.half : "#141922"; rr(x, y, w - 3, 18, 4); g.fill();
+    g.fillStyle = on ? C.acc : nx ? C.half : "#141922"; rr(x, top, w - 3, 18, 4); g.fill();
     g.textAlign = "center"; g.fillStyle = on || nx ? "#fff" : C.mute; g.font = "700 9px Inter, sans-serif"; const name=strip[i].label;
-    g.fillText(name,x+w/2-1.5,y+9,w-6); g.textAlign = "left";
+    g.fillText(name,x+w/2-1.5,top+9,w-6); g.textAlign = "left";
   }
 }
 function drawPadGuide(y, lit, rowLit, strip, stripCur) {

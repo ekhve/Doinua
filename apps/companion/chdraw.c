@@ -190,7 +190,7 @@ static void ch_hero(const char *big, const char *sub, kit_color_t sub_col, const
 {
     char s[64];
     if (big && big[0]) { cat(s, big); ch_fit(s, KIT_FONT_LARGE, 228); ch_text(8, 88, s, KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG); }
-    if (sub && sub[0]) ch_text(10, 118, sub, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, sub_col);
+    if (sub && sub[0]) ch_text(10, is_play_pads() && ph_prog_len()>4 ? 113 : 118, sub, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, sub_col);
     if (sub2 && sub2[0]) { cat(s, sub2); ch_fit(s, KIT_FONT_XSMALL, 226); ch_text(10, 136, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, sub2_col); }
 }
 
@@ -264,11 +264,13 @@ static void ch_strip(int y, int tiles, int cur)
     }
     if (n > 8) n = 8;
     if (n <= 0) return;
-    w = 228 / n;
+    int rows = tiles && n > 4 ? 2 : 1;
+    int cols = (n+rows-1)/rows;
+    w = 228 / cols;
     for (i = 0; i < n; i++) {
         ph_chord_t c;
         char nm[20];
-        int x = 6 + i * w, on = i == cur, nx = tiles && cur >= 0 && i == (cur + 1) % n;
+        int x = 6 + (i%cols)*w, on = i == cur, nx = tiles && cur >= 0 && i == (cur + 1) % n;
         ph_prog_chord(i, &c);
         ch_chord_name(&c, nm, sizeof nm);
         if (tiles) {
@@ -276,8 +278,9 @@ static void ch_strip(int y, int tiles, int cur)
                 nx = i == (cur+1)%n;
                 if (ph_source[track] && ph_map.role[ph_position(ph_source[track]-1)] != PH_MAIN) on = 0;
             }
-            kit_round_rect(x, y, w - 3, 18, 4, on ? SQ_ACC : nx ? CH_HALF : CH_PANEL);
-            ch_symbol(x+w/2-1,y+9,nm,w-5,on ? SQ_ACC : nx ? CH_HALF : CH_PANEL,on || nx ? FG : SQ_MUTE);
+            int top = y - (rows-1-i/cols)*19;
+            kit_round_rect(x, top, w - 3, 18, 4, on ? SQ_ACC : nx ? CH_HALF : CH_PANEL);
+            ch_symbol(x+w/2-1,top+9,nm,w-5,on ? SQ_ACC : nx ? CH_HALF : CH_PANEL,on || nx ? FG : SQ_MUTE);
         } else {
             ch_fit(nm,KIT_FONT_TINY,w-6);
             if (on) kit_round_rect(x, y, w - 3, 14, 3, SQ_ACCD);
@@ -389,28 +392,28 @@ static void ch_menu(void)
     d = cat_int(cat(cat(s, ph_group(cur)), "  "), cur + 1);
     cat_int(cat(d, " / "), PH_NPROGS);
     ch_text(12, 72, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, SQ_MUTE);
+    int long_list = PH_PROGS[cur].n > 4;
     for (r = -2; r <= 2; r++) {
         int i = cur + r, on = !r, detail = cur >= PG_FIRST;
-        int y = detail ? 144 + r * 27 + (r > 0 ? 18 : 0) : 152 + r * 27;
+        int y = long_list ? 138 + r*24 + (r>0 ? 32 : 0) : detail ? 144 + r * 27 + (r > 0 ? 18 : 0) : 152 + r * 27;
         const ph_prog_t *p;
         if (i < 0 || i >= PH_NPROGS) continue;
         p = &PH_PROGS[i];
-        if (on) kit_round_rect(8, y - 9, 224, detail ? 34 : 18, 4, SQ_ACCD);
+        if (on) kit_round_rect(8, y - 9, 224, long_list ? 48 : detail ? 34 : 18, 4, SQ_ACCD);
         if (on && detail) {
             /* Keep R-257's numerals and show the actual chords in the song key. */
-            int j, x = 30;
+            int j;
             for (j = 0; j < p->n; ++j) {
                 ph_chord_t c;
                 char name[16];
                 ph_prog_chord(j, &c);
                 ch_chord_name(&c, name, sizeof name);
-                ch_text(x, y + 15, name, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
-                x += ch_text_w(name, KIT_FONT_TINY) + 10;
+                ch_text(30+(j%4)*50, y+15+(j/4)*14, name, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
             }
         }
         cat_int(s, i + 1);
         ch_text(i + 1 < 10 ? 16 : 12, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : SQ_MUTE);
-        cat(s, i < PG_FIRST || !p->style[0] || p->mode ? p->name : p->style);
+        cat(s, i < PG_FIRST || p->mode || i >= 52 ? p->name : p->style);
         ch_fit(s, KIT_FONT_TINY, 82);
         ch_text(30, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : FG);
         ph_numerals(i, s, sizeof s);
@@ -574,6 +577,7 @@ static void ch_draw_play(void)
     { char *e = big; while (*e) e++; if (e - big >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; } }
     if (sub[0] && sub[0] == 'o') sub_col = CH_WARN;
     if (h == PH_PADS) {
+        if (ph_prog_len()>4) sub2[0] = 0;
         ch_strip(142, 1, play_step[track] < 0 ? -1 : cur);
         ch_keys(166, 72, lv, 1);
     } else {

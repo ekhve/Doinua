@@ -95,7 +95,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ### [#263](https://github.com/ekhve/Doinua/issues/263) More progressions and scales
 - **Who:** Codex
-- **Description:** Audition 72 new progressions and 12 more scales in the [Chord lab](labs/chord-lab.html).
+- **Description:** Play 72 new progressions in Pads or Shapes. Audition 12 more scales in the [Chord lab](labs/chord-lab.html).
 - **Benefit:** Start with a style, hear the scale and see whether it contains every chord tone.
 - **Acceptance:** Preserve existing IDs, verify transposition and actual note membership in all keys, measure flash and test recall before shipping.
 

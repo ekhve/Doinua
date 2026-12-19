@@ -117,12 +117,11 @@ static int ph_voice(const int *pcs, int n, int voicing, uint8_t *out)
  * (pad.c's, and Rock) and Sketchpad's 14 chord sets (core/chordsets.mjs), as in the Chord Lab. A step is a degree of
  * the key with a colour, or a root (semitones above the progression's home) with its intervals: Sketchpad's sets are
  * written for a mode, and one in the other mode sits on the relative key. */
-/* A step stores either a degree and colour or an offset and a shape index.
- * Only the shared shapes need an interval mask and a symbol pointer. */
-typedef struct { int8_t deg; uint8_t col; int8_t off; uint8_t shape; } ph_step_t;
-typedef struct { const char *style, *name; uint8_t mode, n; ph_step_t s[4]; } ph_prog_t;   /* mode 0 any, 1 major, 2 minor */
-#define D_(d, c) { d, c, 0, 0 }
-#define R_(o, shape) { -1, 0, o, shape }
+/* One byte per step. The first 7*CC_N values encode a scale degree
+ * and colour, the remaining values encode a shape and root offset. */
+typedef struct { const char *style, *name; uint8_t mode, n, s[8]; } ph_prog_t;
+#define D_(d,c) ((d)*CC_N+(c))
+#define R_(o,shape) (7*CC_N+(shape)*12+(o))
 #define IV_(a, b, c, d, e, f) (uint16_t)((1u << (a)) | (1u << (b)) | (1u << (c)) | (1u << (d)) | (1u << (e)) | (1u << (f)))
 enum { PH_MAJ, PH_M9, PH_MAJ7, PH_MAJ9, PH_DOM7, PH_M7, PH_MIN, PH_DOM9, PH_SUS4, PH_MAJ13, PH_MAJ7S11, PH_M11, PH_SUS49, PH_M13 };
 static const struct { const char *sym; uint16_t iv; } PH_ROOTS[] = {
@@ -193,7 +192,81 @@ static const ph_prog_t PH_PROGS[] = {
     { "Sketchpad", "Storybook", 1, 4, { R_(0, PH_MAJ13), R_(5, PH_MAJ7S11), R_(9, PH_M11), R_(7, PH_SUS49) } },
     { "Sketchpad", "Wandering minor", 2, 4, { R_(0, PH_M11), R_(8, PH_MAJ13), R_(5, PH_M13), R_(3, PH_MAJ7S11) } },
     { "Sketchpad", "Cinematic minor", 2, 4, { R_(0, PH_MIN), R_(8, PH_MAJ7), R_(10, PH_MAJ), R_(3, PH_MAJ7) } },
+    /* #263: append only. The first 52 selections keep their saved IDs. */
+    { "Boom bap", "Stoop", 0, 4, { D_(0, CC_9), D_(3, CC_7), D_(0, CC_9), D_(4, CC_7) } },
+    { "Boom bap", "Crate", 0, 4, { D_(5, CC_9), D_(1, CC_7), D_(2, CC_7), D_(5, CC_7) } },
+    { "Boom bap", "Corner", 0, 4, { D_(0, CC_7), D_(2, CC_7), D_(3, CC_9), D_(3, CC_7) } },
+    { "Boom bap", "Backbeat", 0, 4, { D_(1, CC_9), D_(2, CC_7), D_(5, CC_7), D_(4, CC_7) } },
+    { "Boom bap", "Dust", 0, 4, { D_(0, CC_7), D_(5, CC_7), D_(3, CC_7), D_(4, CC_7) } },
+    { "Boom bap", "After hours", 0, 4, { D_(3, CC_9), D_(2, CC_7), D_(5, CC_9), D_(1, CC_7) } },
+    { "Trap", "Low light", 0, 2, { D_(0, CC_NONE), D_(5, CC_NONE) } },
+    { "Trap", "Tunnel", 0, 4, { D_(0, CC_NONE), D_(0, CC_NONE), D_(3, CC_NONE), D_(2, CC_NONE) } },
+    { "Trap", "Half time", 0, 4, { D_(0, CC_NONE), D_(4, CC_NONE), D_(5, CC_NONE), D_(2, CC_NONE) } },
+    { "Trap", "Static", 0, 4, { D_(0, CC_NONE), D_(2, CC_NONE), D_(5, CC_NONE), D_(4, CC_NONE) } },
+    { "Trap", "Noir", 0, 4, { D_(0, CC_ADD9), D_(3, CC_NONE), D_(5, CC_NONE), D_(3, CC_NONE) } },
+    { "Trap", "Pulse", 0, 4, { D_(0, CC_NONE), D_(0, CC_SUS4), D_(0, CC_NONE), D_(4, CC_NONE) } },
+    { "Soul", "Sunday", 0, 8, { D_(3, CC_7), D_(4, CC_7), D_(2, CC_7), D_(5, CC_7), D_(1, CC_7), D_(4, CC_7), D_(0, CC_9), D_(0, CC_7) } },
+    { "Soul", "Porch", 0, 4, { D_(0, CC_7), D_(2, CC_7), D_(3, CC_7), D_(4, CC_7) } },
+    { "Soul", "Honey", 0, 4, { D_(0, CC_9), D_(5, CC_7), D_(1, CC_9), D_(4, CC_7) } },
+    { "Soul", "Letter", 0, 4, { D_(2, CC_7), D_(3, CC_7), D_(1, CC_7), D_(4, CC_7) } },
+    { "Soul", "Home", 0, 3, { D_(3, CC_9), D_(4, CC_7), D_(0, CC_7) } },
+    { "Soul", "Answer", 0, 4, { D_(1, CC_7), D_(3, CC_7), D_(0, CC_9), D_(5, CC_7) } },
+    { "Disco", "Roller", 0, 4, { D_(1, CC_7), D_(2, CC_7), D_(3, CC_7), D_(4, CC_7) } },
+    { "Disco", "Glitter", 0, 4, { D_(5, CC_7), D_(4, CC_NONE), D_(3, CC_7), D_(4, CC_NONE) } },
+    { "Disco", "Mirror", 0, 4, { D_(0, CC_7), D_(3, CC_9), D_(2, CC_7), D_(1, CC_7) } },
+    { "Disco", "Velvet", 0, 4, { D_(3, CC_7), D_(4, CC_7), D_(5, CC_7), D_(5, CC_9) } },
+    { "Disco", "Boogie", 0, 4, { D_(0, CC_9), D_(0, CC_7), D_(3, CC_9), D_(4, CC_7) } },
+    { "Disco", "Uptown", 0, 4, { D_(5, CC_9), D_(3, CC_7), D_(4, CC_7), D_(2, CC_7) } },
+    { "House", "Warehouse", 0, 4, { D_(0, CC_7), D_(3, CC_7), D_(5, CC_7), D_(4, CC_7) } },
+    { "House", "Pool", 0, 4, { D_(3, CC_ADD9), D_(0, CC_NONE), D_(4, CC_NONE), D_(5, CC_7) } },
+    { "House", "Lift", 0, 4, { D_(3, CC_NONE), D_(4, CC_NONE), D_(0, CC_ADD9), D_(5, CC_7) } },
+    { "House", "Deep", 0, 4, { D_(1, CC_9), D_(3, CC_7), D_(5, CC_7), D_(4, CC_7) } },
+    { "House", "Strobe", 0, 4, { D_(0, CC_7), D_(2, CC_7), D_(4, CC_7), D_(3, CC_7) } },
+    { "House", "Dawn", 0, 4, { D_(0, CC_SUS2), D_(3, CC_ADD9), D_(5, CC_NONE), D_(4, CC_SUS4) } },
+    { "Latin", "Patio", 0, 4, { D_(0, CC_NONE), D_(3, CC_NONE), D_(4, CC_NONE), D_(3, CC_NONE) } },
+    { "Latin", "Bolero", 0, 4, { D_(0, CC_NONE), D_(5, CC_NONE), D_(1, CC_NONE), D_(4, CC_NONE) } },
+    { "Latin", "Calle", 0, 4, { D_(0, CC_NONE), D_(4, CC_NONE), D_(3, CC_NONE), D_(4, CC_NONE) } },
+    { "Latin", "Rumba", 0, 4, { D_(0, CC_NONE), D_(3, CC_NONE), D_(0, CC_NONE), D_(4, CC_NONE) } },
+    { "Latin", "Bossa walk", 0, 8, { D_(0, CC_7), D_(3, CC_7), D_(2, CC_7), D_(5, CC_7), D_(1, CC_9), D_(4, CC_7), D_(0, CC_7), D_(4, CC_7) } },
+    { "Latin", "Olas", 0, 4, { D_(5, CC_NONE), D_(1, CC_NONE), D_(4, CC_NONE), D_(0, CC_NONE) } },
+    { "Dub", "Echo", 0, 4, { D_(0, CC_NONE), D_(3, CC_NONE), D_(5, CC_NONE), D_(3, CC_NONE) } },
+    { "Dub", "Island", 0, 4, { D_(0, CC_NONE), D_(4, CC_NONE), D_(0, CC_NONE), D_(3, CC_NONE) } },
+    { "Dub", "Offbeat", 0, 2, { D_(0, CC_7), D_(4, CC_7) } },
+    { "Dub", "Reef", 0, 4, { D_(3, CC_NONE), D_(2, CC_NONE), D_(1, CC_NONE), D_(2, CC_NONE) } },
+    { "Dub", "Smoke", 0, 4, { D_(0, CC_7), D_(3, CC_7), D_(0, CC_7), D_(2, CC_7) } },
+    { "Dub", "Tide", 0, 4, { D_(5, CC_7), D_(3, CC_NONE), D_(0, CC_NONE), D_(4, CC_7) } },
+    { "Indie", "North", 0, 4, { D_(0, CC_NONE), D_(2, CC_NONE), D_(3, CC_NONE), D_(3, CC_NONE) } },
+    { "Indie", "Coast", 0, 4, { D_(3, CC_NONE), D_(0, CC_NONE), D_(4, CC_NONE), D_(4, CC_NONE) } },
+    { "Indie", "Basement", 0, 4, { D_(0, CC_NONE), D_(3, CC_NONE), D_(1, CC_NONE), D_(3, CC_NONE) } },
+    { "Indie", "Open sky", 0, 4, { D_(0, CC_ADD9), D_(2, CC_NONE), D_(5, CC_NONE), D_(3, CC_NONE) } },
+    { "Indie", "Window", 0, 4, { D_(3, CC_NONE), D_(0, CC_NONE), D_(2, CC_NONE), D_(5, CC_NONE) } },
+    { "Indie", "Long way", 0, 8, { D_(0, CC_NONE), D_(4, CC_NONE), D_(3, CC_NONE), D_(0, CC_NONE), D_(5, CC_NONE), D_(4, CC_NONE), D_(3, CC_NONE), D_(3, CC_NONE) } },
+    { "Ballad", "Slow dance", 0, 4, { D_(0, CC_NONE), D_(2, CC_NONE), D_(5, CC_NONE), D_(3, CC_NONE) } },
+    { "Ballad", "Memory", 0, 8, { D_(0, CC_NONE), D_(4, CC_NONE), D_(5, CC_NONE), D_(2, CC_NONE), D_(3, CC_NONE), D_(0, CC_NONE), D_(3, CC_NONE), D_(4, CC_NONE) } },
+    { "Ballad", "Old radio", 0, 4, { D_(0, CC_NONE), D_(5, CC_NONE), D_(1, CC_7), D_(4, CC_7) } },
+    { "Ballad", "Waltz", 0, 8, { D_(0, CC_NONE), D_(4, CC_NONE), D_(0, CC_NONE), D_(0, CC_NONE), D_(3, CC_NONE), D_(4, CC_NONE), D_(0, CC_NONE), D_(4, CC_NONE) } },
+    { "Ballad", "Two hearts", 0, 4, { D_(5, CC_NONE), D_(2, CC_NONE), D_(3, CC_NONE), D_(0, CC_NONE) } },
+    { "Ballad", "Reunion", 0, 4, { D_(0, CC_NONE), D_(3, CC_NONE), D_(4, CC_SUS4), D_(4, CC_NONE) } },
+    { "Jazz turns", "Cadence", 0, 4, { D_(1, CC_7), D_(4, CC_9), D_(0, CC_7), D_(5, CC_7) } },
+    { "Jazz turns", "Late set", 0, 4, { D_(2, CC_7), D_(5, CC_7), D_(1, CC_9), D_(4, CC_7) } },
+    { "Jazz turns", "Circle", 0, 8, { D_(3, CC_7), D_(6, CC_7), D_(2, CC_7), D_(5, CC_7), D_(1, CC_7), D_(4, CC_7), D_(0, CC_7), D_(0, CC_9) } },
+    { "Jazz turns", "Rain", 0, 4, { D_(0, CC_7), D_(1, CC_7), D_(2, CC_7), D_(1, CC_7) } },
+    { "Jazz turns", "Tag", 0, 4, { D_(1, CC_9), D_(4, CC_7), D_(2, CC_7), D_(5, CC_9) } },
+    { "Jazz turns", "Blue room", 0, 4, { D_(0, CC_9), D_(3, CC_9), D_(1, CC_7), D_(4, CC_7) } },
+    { "Gospel", "Choir", 0, 8, { D_(0, CC_NONE), D_(3, CC_NONE), D_(0, CC_NONE), D_(4, CC_NONE), D_(5, CC_NONE), D_(3, CC_NONE), D_(4, CC_NONE), D_(0, CC_NONE) } },
+    { "Gospel", "Amen", 0, 2, { D_(3, CC_7), D_(0, CC_ADD9) } },
+    { "Gospel", "Grace", 0, 4, { D_(0, CC_NONE), D_(2, CC_7), D_(3, CC_NONE), D_(4, CC_SUS4) } },
+    { "Gospel", "Rise", 0, 8, { D_(0, CC_NONE), D_(1, CC_7), D_(2, CC_7), D_(3, CC_NONE), D_(4, CC_NONE), D_(5, CC_NONE), D_(3, CC_NONE), D_(4, CC_NONE) } },
+    { "Gospel", "Reply", 0, 4, { D_(3, CC_NONE), D_(4, CC_NONE), D_(0, CC_NONE), D_(3, CC_NONE) } },
+    { "Gospel", "Hymn", 0, 8, { D_(0, CC_NONE), D_(4, CC_NONE), D_(0, CC_NONE), D_(3, CC_NONE), D_(0, CC_NONE), D_(4, CC_NONE), D_(3, CC_NONE), D_(0, CC_NONE) } },
+    { "Ambient", "Glass", 0, 2, { D_(0, CC_SUS2), D_(3, CC_SUS2) } },
+    { "Ambient", "Still", 0, 4, { D_(0, CC_ADD9), D_(5, CC_7), D_(3, CC_ADD9), D_(0, CC_ADD9) } },
+    { "Ambient", "Fog", 0, 4, { D_(3, CC_7), D_(0, CC_SUS2), D_(2, CC_7), D_(5, CC_7) } },
+    { "Ambient", "Drift", 0, 4, { D_(0, CC_NONE), D_(4, CC_SUS4), D_(2, CC_NONE), D_(3, CC_ADD9) } },
+    { "Ambient", "Orbit", 0, 4, { D_(5, CC_7), D_(2, CC_7), D_(0, CC_ADD9), D_(3, CC_7) } },
+    { "Ambient", "Air", 0, 4, { D_(0, CC_ADD9), D_(3, CC_7), D_(0, CC_SUS2), D_(3, CC_9) } },
 };
+_Static_assert(R_(11,PH_M13) <= 255, "step code overflow");
 #define PH_NPROGS ((int)(sizeof PH_PROGS / sizeof PH_PROGS[0]))
 enum { PG_NONE = 0, PG_MINE, PG_FBASS, PG_FMEL, PG_FIRST };
 static int play_prog[KIT_NTRACKS];
@@ -237,10 +310,24 @@ static int ph_track_notes(int r, uint8_t *out, int max)
     return n;
 }
 
+static void ph_fixed(int pi, int i, ph_chord_t *c)
+{
+    const ph_prog_t *p = &PH_PROGS[pi];
+    int code = p->s[pmod(i,p->n ? p->n : 1)];
+    if (code < 7*CC_N) {
+        *c = (ph_chord_t){code/CC_N,code%CC_N,0,0};
+    } else {
+        int home = pads[track].tonic;
+        if (p->mode == 2 && !pads[track].minor) home += 9;
+        if (p->mode == 1 && pads[track].minor) home += 3;
+        code -= 7*CC_N;
+        *c = (ph_chord_t){-1,0,(home+code)%12,PH_ROOTS[code/12].iv};
+    }
+}
+
 /* the progression's chord i (any integer) */
 static void ph_prog_chord(int i, ph_chord_t *c)
 {
-    const ph_prog_t *p = &PH_PROGS[play_prog[track]];
     uint8_t nt[16];
     int n, d, k;
     c->deg = 0; c->col = CC_NONE; c->root = 0; c->iv = 0;
@@ -266,14 +353,7 @@ static void ph_prog_chord(int i, ph_chord_t *c)
         return;
     }
     }
-    {
-        const ph_step_t *s = &p->s[pmod(i, p->n)];
-        int home = pads[track].tonic;
-        if (p->mode == 2 && !pads[track].minor) home += 9;          /* a minor set in a major key: its relative minor */
-        if (p->mode == 1 && pads[track].minor) home += 3;
-        if (s->deg >= 0) { c->deg = s->deg; c->col = s->col; }
-        else { c->deg = -1; c->root = (int8_t)pmod(home + s->off, 12); c->iv = PH_ROOTS[s->shape].iv; }
-    }
+    ph_fixed(play_prog[track],i,c);
 }
 
 static int ph_prog_len(void)
@@ -308,15 +388,16 @@ static void ph_numerals(int pi, char *out, int len)
     }
     kit_triads(pads[track].tonic, pads[track].minor ? 1 : 0, tri);
     for (i = 0; i < p->n && d < end; i++) {
-        const ph_step_t *s = &p->s[i];
+        int code = p->s[i];
         if (i) d = cat(d, "  ");
-        if (s->deg >= 0) {
-            d = cat(d, tri[s->deg].roman);
-            if (s->col != CC_NONE && s->col != CC_DIM) d = cat(d, CC_NAMES[s->col]);
+        if (code < 7*CC_N) {
+            int col = code%CC_N;
+            d = cat(d, tri[code/CC_N].roman);
+            if (col != CC_NONE && col != CC_DIM) d = cat(d, CC_NAMES[col]);
         } else {
             int home = pads[track].tonic + (p->mode == 2 && !pads[track].minor ? 9 : p->mode == 1 && pads[track].minor ? 3 : 0);
-            d = cat(d, RB[pmod(home + s->off - pads[track].tonic, 12)]);
-            d = cat(d, PH_ROOTS[s->shape].sym);
+            d = cat(d, RB[pmod(home + code - 7*CC_N - pads[track].tonic, 12)]);
+            d = cat(d, PH_ROOTS[(code-7*CC_N)/12].sym);
         }
     }
 }
@@ -507,10 +588,15 @@ static void ph_layout(void)
     }
     /* Fill missing scale degrees below. Above, offer V7 into the first
      * chord, borrowed colours, then approaches to the remaining chords. */
-    for (int i = 0, j = n; j < 7 && i < 7; ++i) {
+    /* Reserve unused diatonic chords for the lower bank too. In minor,
+     * for example, VII7 may double as the dominant of III. */
+    unsigned reserved = 0;
+    for (int i = 0, j = n; i < 7; ++i) {
         int d = order[i];
         if (roots & (1 << (ph_scale(d,0) % 12))) continue;
-        ph_add(j++, (ph_chord_t){d,rich*2 >= len ? CC_7 : CC_NONE,0,0},PH_FILL);
+        ph_chord_t fill = {d,rich*2 >= len ? CC_7 : CC_NONE,0,0};
+        if (j < 7) ph_add(j++,fill,PH_FILL);
+        else if (ph_intervals(&fill)==PH_ROOTS[PH_DOM7].iv) reserved |= 1u << ph_root(&fill);
     }
     int pos = n > 7 ? n : 7+n;
     for (int i = 0; i < 2*n+3 && pos < 14; ++i) {
@@ -530,6 +616,7 @@ static void ph_layout(void)
             root = ph_root(&ph_map.chord[target]) + 11;
             iv = 0x249; /* diminished seventh below the target */
         }
+        if (iv == PH_ROOTS[PH_DOM7].iv && (reserved >> (root%12) & 1u)) continue;
         if (ph_add(pos,(ph_chord_t){-1,0,root%12,iv},target) == pos) ++pos;
     }
     /* A one-chord vamp can have more spare keys than approach chords. */
