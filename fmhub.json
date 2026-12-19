@@ -1,0 +1,10 @@
+{
+  "displayname": "Doinua",
+  "what": "A small studio that teaches while you make music. Build a song from chords, bass, melody and drums, start with any of them, and choose how much help you get on each track: play freely, in the key, shown what to play, or from one finger. A sequencer, a sampler, Sound Edit, a mixer and many engines.",
+  "author": "ekhve",
+  "kinds": ["groove", "synth", "chords"],
+  "devices": ["m-vave-fm-1"],
+  "image": "docs/hub/card.png",
+  "color": "#F2A33A",
+  "sounds": "own: the USER kit's drum sounds were recorded by the maker (CC0, kits/user/LICENSE); the .ogg files in docs/audition are recordings of this firmware's own engines"
+}
