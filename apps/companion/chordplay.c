@@ -117,26 +117,30 @@ static int ph_voice(const int *pcs, int n, int voicing, uint8_t *out)
  * (pad.c's, and Rock) and Sketchpad's 14 chord sets (core/chordsets.mjs), as in the Chord Lab. A step is a degree of
  * the key with a colour, or a root (semitones above the progression's home) with its intervals: Sketchpad's sets are
  * written for a mode, and one in the other mode sits on the relative key. */
-typedef struct { int8_t deg; uint8_t col; int8_t off; uint16_t iv; const char *sym; } ph_step_t;
+/* A step stores either a degree and colour or an offset and a shape index.
+ * Only the shared shapes need an interval mask and a symbol pointer. */
+typedef struct { int8_t deg; uint8_t col; int8_t off; uint8_t shape; } ph_step_t;
 typedef struct { const char *style, *name; uint8_t mode, n; ph_step_t s[4]; } ph_prog_t;   /* mode 0 any, 1 major, 2 minor */
-#define D_(d, c) { d, c, 0, 0, 0 }
-#define R_(o, sym, iv) { -1, 0, o, iv, sym }
+#define D_(d, c) { d, c, 0, 0 }
+#define R_(o, shape) { -1, 0, o, shape }
 #define IV_(a, b, c, d, e, f) (uint16_t)((1u << (a)) | (1u << (b)) | (1u << (c)) | (1u << (d)) | (1u << (e)) | (1u << (f)))
-#define M9_ IV_(0, 2, 3, 7, 10, 10)
-#define M7_ IV_(0, 3, 7, 10, 10, 10)
-#define MAJ7_ IV_(0, 4, 7, 11, 11, 11)
-#define DOM7_ IV_(0, 4, 7, 10, 10, 10)
-#define MAJ9_ IV_(0, 2, 4, 7, 11, 11)
-#define MIN_ IV_(0, 3, 7, 7, 7, 7)
-#define MAJ_ IV_(0, 4, 7, 7, 7, 7)
-#define SUS4_ IV_(0, 5, 7, 7, 7, 7)
-#define MAJ13_ IV_(0, 2, 4, 7, 9, 11)
-#define MAJ7S11_ IV_(0, 4, 6, 7, 11, 11)
-#define M11_ IV_(0, 2, 3, 5, 7, 10)
-#define MADD9_ IV_(0, 2, 3, 7, 7, 7)
-#define SUS49_ IV_(0, 2, 5, 7, 7, 7)
-#define M13_ IV_(0, 2, 3, 7, 9, 10)
-#define DOM9_ IV_(0, 2, 4, 7, 10, 10)
+enum { PH_MAJ, PH_M9, PH_MAJ7, PH_MAJ9, PH_DOM7, PH_M7, PH_MIN, PH_DOM9, PH_SUS4, PH_MAJ13, PH_MAJ7S11, PH_M11, PH_SUS49, PH_M13 };
+static const struct { const char *sym; uint16_t iv; } PH_ROOTS[] = {
+    [PH_M9] = { "m9", IV_(0, 2, 3, 7, 10, 10) },
+    [PH_M7] = { "m7", IV_(0, 3, 7, 10, 10, 10) },
+    [PH_MAJ7] = { "maj7", IV_(0, 4, 7, 11, 11, 11) },
+    [PH_DOM7] = { "7", IV_(0, 4, 7, 10, 10, 10) },
+    [PH_MAJ9] = { "maj9", IV_(0, 2, 4, 7, 11, 11) },
+    [PH_MIN] = { "m", IV_(0, 3, 7, 7, 7, 7) },
+    [PH_MAJ] = { "", IV_(0, 4, 7, 7, 7, 7) },
+    [PH_SUS4] = { "sus4", IV_(0, 5, 7, 7, 7, 7) },
+    [PH_MAJ13] = { "maj13", IV_(0, 2, 4, 7, 9, 11) },
+    [PH_MAJ7S11] = { "maj7#11", IV_(0, 4, 6, 7, 11, 11) },
+    [PH_M11] = { "m11", IV_(0, 2, 3, 5, 7, 10) },
+    [PH_SUS49] = { "sus4(9)", IV_(0, 2, 5, 7, 7, 7) },
+    [PH_M13] = { "m13", IV_(0, 2, 3, 7, 9, 10) },
+    [PH_DOM9] = { "9", IV_(0, 2, 4, 7, 10, 10) },
+};
 static const ph_prog_t PH_PROGS[] = {
     { "", "None", 0, 0, { D_(0, CC_NONE) } }, { "", "Mine", 0, 0, { D_(0, CC_NONE) } },
     { "", "Follow bass", 0, 0, { D_(0, CC_NONE) } }, { "", "Follow melody", 0, 0, { D_(0, CC_NONE) } },
@@ -173,27 +177,27 @@ static const ph_prog_t PH_PROGS[] = {
     { "Reggaeton", "vi-V-IV-V", 0, 4, { D_(5, CC_NONE), D_(4, CC_NONE), D_(3, CC_NONE), D_(4, CC_NONE) } },
     { "Drum & bass", "vi-IV-V-iii", 0, 4, { D_(5, CC_9), D_(3, CC_MAJ7), D_(4, CC_9), D_(2, CC_7) } },
     { "Drum & bass", "ii-V-I", 0, 3, { D_(1, CC_9), D_(4, CC_9), D_(0, CC_MAJ7) } },
-    { "Rock", "I-bVII-IV", 0, 4, { D_(0, CC_NONE), R_(10, "", MAJ_), D_(3, CC_NONE), D_(0, CC_NONE) } },
+    { "Rock", "I-bVII-IV", 0, 4, { D_(0, CC_NONE), R_(10, PH_MAJ), D_(3, CC_NONE), D_(0, CC_NONE) } },
     /* Sketchpad's sets (core/chordsets.mjs): the slots its progression plays, in order */
-    { "Sketchpad", "Neo-soul keys", 2, 4, { R_(0, "m9", M9_), R_(8, "maj7", MAJ7_), R_(3, "maj9", MAJ9_), R_(10, "7", DOM7_) } },
-    { "Sketchpad", "Lo-fi loop", 2, 4, { R_(0, "m7", M7_), R_(3, "maj7", MAJ7_), R_(5, "m7", M7_), R_(10, "maj7", MAJ7_) } },
-    { "Sketchpad", "House stabs", 2, 4, { R_(0, "m7", M7_), R_(5, "m7", M7_), R_(3, "maj7", MAJ7_), R_(10, "7", DOM7_) } },
-    { "Sketchpad", "Soul changes", 1, 4, { R_(0, "maj7", MAJ7_), R_(9, "m7", M7_), R_(2, "m7", M7_), R_(7, "7", DOM7_) } },
-    { "Sketchpad", "ii - V - I", 1, 4, { R_(2, "m7", M7_), R_(7, "7", DOM7_), R_(0, "maj7", MAJ7_), R_(0, "maj7", MAJ7_) } },
-    { "Sketchpad", "West coast", 2, 4, { R_(0, "m9", M9_), R_(10, "maj7", MAJ7_), R_(5, "m9", M9_), R_(0, "m7", M7_) } },
-    { "Sketchpad", "Dark loop", 2, 4, { R_(0, "m", MIN_), R_(1, "maj7", MAJ7_), R_(0, "m", MIN_), R_(8, "maj7", MAJ7_) } },
-    { "Sketchpad", "Gospel turns", 1, 4, { R_(0, "maj7", MAJ7_), R_(4, "m7", M7_), R_(2, "m7", M7_), R_(7, "7", DOM7_) } },
-    { "Sketchpad", "Bossa", 1, 4, { R_(2, "m7", M7_), R_(7, "9", DOM9_), R_(0, "maj9", MAJ9_), R_(0, "maj9", MAJ9_) } },
-    { "Sketchpad", "Boom bap", 2, 4, { R_(0, "m7", M7_), R_(8, "maj9", MAJ9_), R_(10, "7", DOM7_), R_(0, "m7", M7_) } },
-    { "Sketchpad", "Ambient major", 1, 4, { R_(0, "maj9", MAJ9_), R_(5, "maj7", MAJ7_), R_(9, "m9", M9_), R_(7, "sus4", SUS4_) } },
-    { "Sketchpad", "Storybook", 1, 4, { R_(0, "maj13", MAJ13_), R_(5, "maj7#11", MAJ7S11_), R_(9, "m11", M11_), R_(7, "sus4(9)", SUS49_) } },
-    { "Sketchpad", "Wandering minor", 2, 4, { R_(0, "m11", M11_), R_(8, "maj13", MAJ13_), R_(5, "m13", M13_), R_(3, "maj7#11", MAJ7S11_) } },
-    { "Sketchpad", "Cinematic minor", 2, 4, { R_(0, "m", MIN_), R_(8, "maj7", MAJ7_), R_(10, "", MAJ_), R_(3, "maj7", MAJ7_) } },
+    { "Sketchpad", "Neo-soul keys", 2, 4, { R_(0, PH_M9), R_(8, PH_MAJ7), R_(3, PH_MAJ9), R_(10, PH_DOM7) } },
+    { "Sketchpad", "Lo-fi loop", 2, 4, { R_(0, PH_M7), R_(3, PH_MAJ7), R_(5, PH_M7), R_(10, PH_MAJ7) } },
+    { "Sketchpad", "House stabs", 2, 4, { R_(0, PH_M7), R_(5, PH_M7), R_(3, PH_MAJ7), R_(10, PH_DOM7) } },
+    { "Sketchpad", "Soul changes", 1, 4, { R_(0, PH_MAJ7), R_(9, PH_M7), R_(2, PH_M7), R_(7, PH_DOM7) } },
+    { "Sketchpad", "ii - V - I", 1, 4, { R_(2, PH_M7), R_(7, PH_DOM7), R_(0, PH_MAJ7), R_(0, PH_MAJ7) } },
+    { "Sketchpad", "West coast", 2, 4, { R_(0, PH_M9), R_(10, PH_MAJ7), R_(5, PH_M9), R_(0, PH_M7) } },
+    { "Sketchpad", "Dark loop", 2, 4, { R_(0, PH_MIN), R_(1, PH_MAJ7), R_(0, PH_MIN), R_(8, PH_MAJ7) } },
+    { "Sketchpad", "Gospel turns", 1, 4, { R_(0, PH_MAJ7), R_(4, PH_M7), R_(2, PH_M7), R_(7, PH_DOM7) } },
+    { "Sketchpad", "Bossa", 1, 4, { R_(2, PH_M7), R_(7, PH_DOM9), R_(0, PH_MAJ9), R_(0, PH_MAJ9) } },
+    { "Sketchpad", "Boom bap", 2, 4, { R_(0, PH_M7), R_(8, PH_MAJ9), R_(10, PH_DOM7), R_(0, PH_M7) } },
+    { "Sketchpad", "Ambient major", 1, 4, { R_(0, PH_MAJ9), R_(5, PH_MAJ7), R_(9, PH_M9), R_(7, PH_SUS4) } },
+    { "Sketchpad", "Storybook", 1, 4, { R_(0, PH_MAJ13), R_(5, PH_MAJ7S11), R_(9, PH_M11), R_(7, PH_SUS49) } },
+    { "Sketchpad", "Wandering minor", 2, 4, { R_(0, PH_M11), R_(8, PH_MAJ13), R_(5, PH_M13), R_(3, PH_MAJ7S11) } },
+    { "Sketchpad", "Cinematic minor", 2, 4, { R_(0, PH_MIN), R_(8, PH_MAJ7), R_(10, PH_MAJ), R_(3, PH_MAJ7) } },
 };
 #define PH_NPROGS ((int)(sizeof PH_PROGS / sizeof PH_PROGS[0]))
 enum { PG_NONE = 0, PG_MINE, PG_FBASS, PG_FMEL, PG_FIRST };
-#define PH_PROG_START 4                         /* 5 Pop I-V-vi-IV, where the Chord Lab starts (D-084) */
-static int play_prog[KIT_NTRACKS] = { PH_PROG_START, PH_PROG_START, PH_PROG_START, PH_PROG_START };
+static int play_prog[KIT_NTRACKS];
+static uint8_t ph_chosen[KIT_NTRACKS]; /* before browsing, Shapes demonstrates Pop and Pads offers degrees */
 
 typedef struct { int8_t deg; uint8_t col; int8_t root; uint16_t iv; } ph_chord_t;   /* deg >= 0, or root + iv */
 #define PH_MINE 8
@@ -268,7 +272,7 @@ static void ph_prog_chord(int i, ph_chord_t *c)
         if (p->mode == 2 && !pads[track].minor) home += 9;          /* a minor set in a major key: its relative minor */
         if (p->mode == 1 && pads[track].minor) home += 3;
         if (s->deg >= 0) { c->deg = s->deg; c->col = s->col; }
-        else { c->deg = -1; c->root = (int8_t)pmod(home + s->off, 12); c->iv = s->iv; }
+        else { c->deg = -1; c->root = (int8_t)pmod(home + s->off, 12); c->iv = PH_ROOTS[s->shape].iv; }
     }
 }
 
@@ -312,7 +316,7 @@ static void ph_numerals(int pi, char *out, int len)
         } else {
             int home = pads[track].tonic + (p->mode == 2 && !pads[track].minor ? 9 : p->mode == 1 && pads[track].minor ? 3 : 0);
             d = cat(d, RB[pmod(home + s->off - pads[track].tonic, 12)]);
-            d = cat(d, s->sym);
+            d = cat(d, PH_ROOTS[s->shape].sym);
         }
     }
 }
@@ -443,21 +447,69 @@ static void ph_feel_poll(uint32_t now)
         }
 }
 
+/* F3..E5. Negative results distinguish a free degree (-1) from a
+ * suggestion (-2). The same slot drives sound, key lights and labels. */
+static int ph_slot(int key, ph_chord_t *out, int *oct)
+{
+    int degree = ph_pad_deg(key), pi = play_prog[track], step = -1;
+    int n = pi >= PG_FIRST ? PH_PROGS[pi].n : pi == PG_MINE ? ph_nmine[track] : 0;
+    if (degree < 0) return -1;
+    if (n) {
+        int pos = (key >= 12 ? 7 : 0) + (degree + 4) % 7;
+        int span = n <= 2 ? 4 : n, bank = pos / span;
+        if (span <= 4) bank--;
+        if (oct) *oct = 12 * (bank > 1 ? 1 : bank);
+        step = pos % span;
+        if (step < n) {
+            if (out) ph_prog_chord(step, out);
+        } else {
+            if (out) {
+                static const uint8_t order[] = {1,4,0,3,5,2,6};
+                int skip = step - n, used = 0;
+                for (int j = 0; j < n; ++j) {
+                    ph_chord_t c;
+                    ph_prog_chord(j, &c);
+                    used |= 1 << (c.deg >= 0 ? pmod(ph_scale(c.deg, 0), 12) : c.root);
+                }
+                for (int j = 0; j < 7; ++j) {
+                    if (used & (1 << pmod(ph_scale(order[j], 0), 12))) continue;
+                    if (!skip--) { *out = (ph_chord_t){order[j],CC_7,0,0}; break; }
+                }
+            }
+            step = -2;
+        }
+    } else {
+        int note = KIT_KEY0_NOTE + key;
+        if (oct) *oct = note < 60 ? -12 : note >= 72 ? 12 : 0;
+        if (out) *out = (ph_chord_t){degree,CC_NONE,0,0};
+    }
+    if (out && out->deg >= 0) {
+        int col = ph_held_colour();
+        if (col != CC_NONE) out->col = (uint8_t)col;
+    }
+    return step;
+}
+
 static void ph_pad_down(int key, int vel)
 {
     int d = ph_pad_deg(key);
     ph_chord_t c;
     if (d >= 0) {
-        int col = ph_held_colour(), note = KIT_KEY0_NOTE + key;
-        ph_pad_oct[track] = note < 60 ? -12 : note >= 72 ? 12 : 0;   /* the pad's own octave (R-254) */
-        c.deg = (int8_t)d; c.col = (uint8_t)(col >= 0 ? col : CC_NONE); c.root = 0; c.iv = 0;
-        if (ph_nmine[track] == PH_MINE) { int i; for (i = 1; i < PH_MINE; i++) ph_mine[track][i - 1] = ph_mine[track][i]; ph_nmine[track]--; }
-        ph_mine[track][ph_nmine[track]++] = c;  /* Mine: the last eight */
+        int step = ph_slot(key, &c, &ph_pad_oct[track]);
+        if (step >= 0) play_step[track] = step;
+        if (play_prog[track] != PG_MINE) {
+            if (ph_nmine[track] == PH_MINE) {
+                for (int i = 1; i < PH_MINE; i++) ph_mine[track][i-1] = ph_mine[track][i];
+                ph_nmine[track]--;
+            }
+            ph_mine[track][ph_nmine[track]++] = c;
+        }
         ph_play(key, &c, vel);
     } else if (key == PK_NEXT) {                /* the progression's next chord, in the last pad's octave (R-258) */
-        play_step[track]++;
+        int col = ph_held_colour();
+        play_step[track] = pmod(play_step[track] + 1, ph_prog_len());
         ph_prog_chord(play_step[track], &c);
-        if (c.deg >= 0 && ph_lock[track] != CC_NONE) c.col = (uint8_t)ph_lock[track];
+        if (c.deg >= 0 && col != CC_NONE) c.col = (uint8_t)col;
         ph_play(key, &c, vel);
     } else if (key == PK_AGAIN) {
         if (ph_now_on[track]) ph_play(key, &ph_now[track], vel);
@@ -488,8 +540,11 @@ static void ph_pads_lights(uint8_t *lv)
     ph_prog_chord(play_step[track] + 1, &nx);
     for (k = 0; k < KIT_NKEYS; k++) {
         int d = ph_pad_deg(k);
-        if (d >= 0 || PH_BLACK[k] >= 0 || k == PK_NEXT || k == PK_AGAIN) ph_light(lv, k, KIT_LIGHT_DIM);
-        if (d >= 0 && play_prog[track] != PG_NONE && d == nx.deg) ph_light(lv, k, KIT_LIGHT_HALF);
+        int slot = ph_slot(k, 0, 0);
+        if ((d >= 0 && slot != -2) || PH_BLACK[k] >= 0 || k == PK_NEXT || k == PK_AGAIN) ph_light(lv, k, KIT_LIGHT_DIM);
+        if (slot >= 0 ? slot == pmod(play_step[track]+1, ph_prog_len()) :
+            (d >= 0 && (play_prog[track] == PG_FBASS || play_prog[track] == PG_FMEL) && d == nx.deg))
+            ph_light(lv, k, KIT_LIGHT_HALF);
         if (k == PK_NEXT && play_prog[track] != PG_NONE) ph_light(lv, k, KIT_LIGHT_HALF);
         if (PH_BLACK[k] >= 0 && PH_BLACK[k] == ph_lock[track]) ph_light(lv, k, KIT_LIGHT_ON);
         if (k == PK_LOCK && ph_lock[track] != CC_NONE) ph_light(lv, k, KIT_LIGHT_ON);
@@ -544,6 +599,21 @@ static void ph_draw_keys(int y)
 
 /* the progression menu (R-257): while PROGRESSION turns, the progressions numbered, with their style and numerals */
 static uint32_t ph_menu_until;
+static const char *ph_group(int i) { return i < PG_FIRST ? "Source" : PH_PROGS[i].style; }
+static int ph_same_group(int a, int b)
+{
+    const char *x = ph_group(a), *y = ph_group(b);
+    while (*x && *x == *y) { ++x; ++y; }
+    return *x == *y;
+}
+static void ph_choose(int i, int h)
+{
+    ph_chosen[track] = 1;
+    play_prog[track] = i;
+    play_step[track] = h == PH_PADS ? -1 : 0;
+    ph_menu_until = kit_ms() + 2000;
+    if (!ph_menu_until) ph_menu_until = 1;
+}
 static void ph_draw_menu(void)
 {
     int i, first = play_prog[track] - 2, y = 70;
@@ -619,11 +689,33 @@ static void play_knob(int id, int d)
 {
     int h = play_helps[track];
     ch_turned(id);
+    if (id == KIT_ENC_KNOB1 && (h == PH_PADS || h == PH_SHAPES) && kit_ms() < ph_menu_until) {
+        int i = play_prog[track];
+        while (d > 0) {
+            int j = i + 1;
+            while (j < PH_NPROGS && ph_same_group(i,j)) ++j;
+            if (j == PH_NPROGS) break;
+            i = j;
+            --d;
+        }
+        while (d < 0 && i) {
+            while (i && ph_same_group(i-1,i)) --i;
+            if (i) --i;
+            while (i && ph_same_group(i-1,i)) --i;
+            ++d;
+        }
+        ph_choose(i,h);
+        return;
+    }
     if (id == KIT_ENC_KNOB1) {
         chord_release();
         kit_track_notes_off(track);
         clampi(&play_helps[track], d, 0, PH_N - 1);
         play_cand[track] = 0;
+        if (!ph_chosen[track]) {
+            play_prog[track] = play_helps[track] == PH_SHAPES ? PG_FIRST : PG_NONE;
+            play_step[track] = 0;
+        } else if (play_helps[track] == PH_SHAPES && play_step[track] < 0) play_step[track] = 0;
         return;
     }
     if (h == PH_FREE || h == PH_KEY) {
@@ -634,9 +726,7 @@ static void play_knob(int id, int d)
     }
     if (id == KIT_ENC_KNOB2) {
         clampi(&play_prog[track], d, 0, PH_NPROGS - 1);
-        play_step[track] = 0;
-        ph_menu_until = kit_ms() + 1600;   /* the menu while it turns (R-257), as long as the lab's */
-        if (!ph_menu_until) ph_menu_until = 1;
+        ph_choose(play_prog[track],h);
     }
     if (h == PH_SHAPES) {
         if (id == KIT_ENC_KNOB3) clampi(&play_colour[track], d, 0, CC_N - 1);
