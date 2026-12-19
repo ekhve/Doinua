@@ -147,6 +147,7 @@
   },
   "learn": {
    "name": "Learn",
+   "identity": "FM-1_1302",
    "for": "children and new players: games, lessons and guided play, the sampler and Sound Edit; the engines for playing (pads, bass, leads, keys) without the Juno-106 and OberVave (D-252)",
    "features": [
     "core",
