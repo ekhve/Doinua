@@ -641,6 +641,22 @@ implement all sounds".)
 | R-806 | When Bass Guitar plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
 | R-807 | When a Bass Guitar note is released, the firmware shall return its output to silence within 400 milliseconds. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
 
+**The Grain engine (#142, Draft).** (D-300; the owner, 2026-12-19: a MY KIT slice as the source, the two CC0 factory sounds if flash fits; the lab: Sound Edit lab, engine Grain.) Why: a child's own recording, such as their voice, turns into pads, textures and strange voices; the factory sounds make it sound good before anything is recorded.
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-818 | When a key plays a Grain sound, the firmware shall sound the note as overlapping grains read from the sound's source. | D-300, #142, UC-07 | A | Draft | A Grain sound plays its source as grains, at the key's pitch |
+| R-819 | When C4 plays a Grain sound with no DETUNE, the firmware shall read its grains at the source's recorded pitch. | D-300, #142, UC-07 | A | Draft | A Grain sound plays its source as grains, at the key's pitch |
+| R-820 | While a Grain note is held, the firmware shall sound no more than four of its grains at once. | D-300, #142 | A | Draft | A Grain sound plays its source as grains, at the key's pitch |
+| R-821 | When SOURCE turns on a Grain sound, the companion app shall step through FELT PIANO, VOX CHOIR and each MY KIT key that holds a slice. | D-300, #142, UC-07 | A | Draft | SOURCE steps through the factory sounds and the MY KIT slices |
+| R-822 | When the source of a Grain sound changes, the companion app shall keep the sound's other settings. | D-300, #142, UC-07 | A | Draft | SOURCE steps through the factory sounds and the MY KIT slices |
+| R-823 | While a Grain track's source is a MY KIT slice, when another Grain sound is chosen, the companion app shall keep that slice as the source. | D-300, #142, UC-07 | A | Draft | Trying the Grain sounds on my own recording keeps it |
+| R-824 | When a Grain sound is saved as a USER sound, the firmware shall save its source with it. | D-300, #142, UC-07 | A | Draft | Trying the Grain sounds on my own recording keeps it |
+| R-825 | When a Grain sound's MY KIT slice has been cleared, the companion app shall show NO SOURCE on its GRAIN page. | D-300, #142 | A | Draft | A Grain sound whose slice was cleared says so and stays silent |
+| R-826 | While a Grain sound's source is missing, the firmware shall keep the Grain sound's notes silent. | D-300, #142, HAZ-01 | A | Draft | A Grain sound whose slice was cleared says so and stays silent |
+| R-827 | While the GRAIN page shows, the companion app shall draw the source's outline with the grain window at POSITION, as wide as SIZE. | D-300, #142 | A | Draft | The GRAIN and MOTION pages draw the source and the grains |
+| R-828 | While the MOTION page shows, the companion app shall draw the path SCAN moves the grains along and the band SCATTER spreads them over. | D-300, #142 | A | Draft | The GRAIN and MOTION pages draw the source and the grains |
+
 **FM-106's Juno-106 engine (ST-71b)** (D-090; drafts for the owner, from "Let's go with the other engines!", 2026-11-22.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |

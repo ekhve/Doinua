@@ -2766,3 +2766,38 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
     Given the CHORDS page with no battery reading
     When the divider reports a low reading then recovers to 561
     Then the amber icon appears while the reading is low and disappears on recovery
+
+Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edit lab's Grain engine)
+
+  @D-300 @UC-07 @auto
+  Scenario: A Grain sound plays its source as grains, at the key's pitch
+    Given Felt Clouds is selected on the MELODY track
+    When C4 is held for two seconds, then C5
+    Then C4 sounds at the Felt Piano's own pitch and C5 an octave above
+    And no more than four grains sound at once
+
+  @D-300 @UC-07 @auto
+  Scenario: SOURCE steps through the factory sounds and the MY KIT slices
+    Given a slice on F4 of MY KIT 1 and Hymn selected
+    When the GRAIN page's SOURCE turns right twice
+    Then it shows FELT PIANO, then MY F4
+    And POSITION, SIZE, DENSITY and the MOTION page keep their values
+
+  @D-300 @UC-07 @auto
+  Scenario: Trying the Grain sounds on my own recording keeps it
+    Given Init Grain with SOURCE on MY F4
+    When Felt Clouds and then Hymn are chosen in PRESETS, and Hymn is saved as a USER sound
+    Then each plays MY F4
+    And after power off the USER sound plays MY F4
+
+  @D-300 @HAZ-01 @auto
+  Scenario: A Grain sound whose slice was cleared says so and stays silent
+    Given a USER Grain sound on MY F4
+    When MY KIT 1 is cleared and C4 is played
+    Then the GRAIN page shows NO SOURCE and the FM-1 stays silent
+
+  @D-300 @auto
+  Scenario: The GRAIN and MOTION pages draw the source and the grains
+    Given Felt Clouds is selected
+    When EDIT opens the GRAIN page, then the MOTION page
+    Then each matches its approved screen
