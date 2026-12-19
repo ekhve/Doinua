@@ -15,7 +15,7 @@ void *memcpy(void *d, const void *s, unsigned n);
 #endif
 
 #define NVOICE 8                    /* a part (track) at most; the kit allocator keeps all parts within KIT_NVOICES */
-#define NPART 4                     /* == KIT_NTRACKS */
+#define NPART KIT_NTRACKS           /* every track of the kit (six, D-296) */
 #define SINE FE_SINE_UNUSED         /* felucca-engines' SINE is the same 1025 values as KIT_SINE (D-202): */
 #define TANH_Q15 FE_TANH_UNUSED     /* and its TANH_Q15 the same 257 as OberVave's kit__tanh_q15 (D-206) */
 #include "fe_tables.h"              /* generated: felucca-engines tools/gen_engine_tables.py */
@@ -71,7 +71,7 @@ static const struct { const engine_t *e; const char *name; } ENGS[] = {
 #define ENG_I_JUNO NENGS
 int kit__juno_npresets(void);
 const char *kit__juno_preset_name(int p);
-void kit__juno_select(int t, int p);
+int kit__juno_select(int t, int p);
 int kit__juno_on(int t);
 void kit__juno_note_on(int t, int note, int vel);
 void kit__juno_note_glide(int t, int note, int vel, int from16);
@@ -149,7 +149,7 @@ static const char *jn_name(int p)               /* as juno.c names it: the bank'
 #define kit__juno_npresets() ((int)(sizeof JUNO_NAMES / sizeof JUNO_NAMES[0]))
 #define kit__juno_preset_name(p) jn_name(p)
 #define kit__juno_on(t) 0
-#define kit__juno_select(t, p) ((void)(t), (void)(p))
+#define kit__juno_select(t, p) ((void)(t), (void)(p), 1)
 #endif
 #if FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_OBERVAVE)
 #define kit__obv_npresets() ((int)(sizeof OBV_NAMES / sizeof OBV_NAMES[0]))

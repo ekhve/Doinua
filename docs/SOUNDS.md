@@ -17,6 +17,15 @@ D-069). Everything else is GPL-3.0 (the firmwares' own sounds) or CC0 (samples).
 | Sampled drums (ST-75) | 2 |
 | Our own designs, after the originals (ST-76) | 12 |
 
+## Matching a sound you send (#170)
+
+`tools/match_sound.py RECORDING.wav --note C4 --hold 1.2` renders every sound of the Sound Browser with the host simulator
+(the FM-1's own code), the note held as long as in the recording, and ranks them by how close they are: the spectrum over
+time in 40 bands and the loudness envelope, after the onset, the level taken out, noise 50 dB under the peak ignored. It
+writes `work/match/ranking.md` (the closest five and the best of each engine) and `work/match/ab.wav` (the recording, a
+pause, then the best). The owner decides by ear. `--selftest NAME` checks the tool on our own render of NAME: it must rank
+first. This is the first step of #170; searching the chosen preset's own Sound Edit parameters comes next.
+
 ## Engines we have: presets (ST-67)
 
 | Sound | Category | From | Engine there | Licence |

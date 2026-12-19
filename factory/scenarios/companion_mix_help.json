@@ -16,23 +16,23 @@
       "keys": {
         "F3": "on",
         "F#3": "off",
-        "G3": "on",
+        "G3": "dim",
         "G#3": "off",
-        "A3": "on",
+        "A3": "off",
         "A#3": "off",
         "B3": "on",
         "C4": "dim",
         "C#4": "off",
-        "D4": "dim",
+        "D4": "off",
         "D#4": "off",
-        "E4": "dim",
+        "E4": "on",
         "F4": "dim",
         "F#4": "off",
         "G4": "off",
         "G#4": "off",
-        "A4": "off",
+        "A4": "on",
         "A#4": "off",
-        "B4": "off",
+        "B4": "dim",
         "C5": "off",
         "C#5": "off",
         "D5": "off",
@@ -47,6 +47,10 @@
       "type": "screen",
       "at": 2100
     },
-    {"type": "same_screen", "a": 1100, "b": 2180}
+    {
+      "type": "same_screen",
+      "a": 1100,
+      "b": 2180
+    }
   ]
 }

@@ -2299,6 +2299,12 @@ Feature: INIT sound presets (D-150)
     Then the Juno filter controls are available
 
   @D-150 @UC-07 @auto
+  Scenario: Choosing an Init sound again brings back its starting values
+    Given Init Juno on the melody track, its RANGE changed to 16' on EDIT
+    When PRESETS moves to another sound and back to Init Juno
+    Then EDIT shows Init Juno's starting values again (RANGE 8')
+
+  @D-150 @UC-07 @auto
   Scenario: Init VA sounds from the INIT group
     Given the INIT group in the Sound Browser
     When I choose Init VA and play C4
@@ -2443,6 +2449,21 @@ Feature: User preset saving (D-119)
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
 
+  @D-119 @auto
+  Scenario: Overwrite keeps the new edit in the USER sound
+    Given an edited Init Juno saved in USER and recalled after a restart
+    When I lower its cutoff and confirm Overwrite
+    And I restart and select the saved user preset
+    Then its cutoff is the lowered one
+
+  @D-119 @auto
+  Scenario: Cancel leaves the saved USER sound as it was
+    Given an edited Init Juno saved in USER and recalled after a restart
+    When I lower its cutoff, press SAVE and confirm Cancel
+    Then Sound Edit shows again with the lowered cutoff
+    When I restart and select the saved user preset
+    Then its cutoff is the saved one
+
 Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the owner 2026-12-05)
 
   @D-182 @UC-23 @auto
@@ -2491,19 +2512,19 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
   @D-184 @D-185 @UC-23 @auto
   Scenario: The mute and solo keys switch on a tap, last only while held, and solo beats mute
     Given the song plays with the mixer keys on MIX
-    When G3 is tapped
+    When B3 is tapped
     Then BASS is muted
-    When D4 is tapped
+    When C4 is tapped
     Then BASS plays alone, solo though muted
-    When D4 is tapped again
+    When C4 is tapped again
     Then BASS is muted again and the others play
-    When F4 is held for a bar and released
+    When B4 is held for a bar and released
     Then the DRUMS play alone while it is held, and the mix is back as it was after
 
   @D-185 @UC-23 @auto
   Scenario: On the mixer keys only the eight mixer keys are lit, ON or DIM
     Given MIX with the mixer keys and BASS muted
-    Then F3, A3 and B3 are ON, G3 is DIM, C4 to F4 are DIM
+    Then F3, E4 and A4 are ON, B3 is DIM, G3, C4, F4 and B4 are DIM
     And the other 19 keys are dark
 
   @D-182 @UC-23 @auto
