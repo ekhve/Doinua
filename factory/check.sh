@@ -89,6 +89,13 @@ fi
 if want cpu; then
 echo "== cpu (every sound, 8 voices, cycle-modelled)"
 for a in $IMPACT_CPU; do python3 "$ROOT/factory/cpu.py" "$a"; done
+case " $IMPACT_CPU " in *" companion "*)   # D-296: six tracks, a dense synth song (about 2 min), only with Studio's sweep
+    if [ "${FACTORY_CPU_SHARD:-0/1}" = 0/1 ] || [ "${FACTORY_CPU_SHARD%%/*}" = 0 ]; then
+        echo "== cpu, six tracks (a dense song on six synths with every effect, cycle-modelled)"
+        python3 "$ROOT/tools/build.py" companion-stress
+        python3 "$ROOT/factory/cpu_six.py"
+    fi ;;
+esac
 fi
 want vibe || IMPACT_VIBE=""
 [ -z "$IMPACT_VIBE" ] || echo "== vibe frame rate (the Vibe scene, cycle-modelled, R-609)"

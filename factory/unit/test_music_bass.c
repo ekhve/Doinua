@@ -14,7 +14,7 @@ static int fails;
 static kit_song_t song;
 static void add(int start, int len, int note)
 {
-    kit_song_note_t *x = &song.notes[KIT_TRACK_CHORDS][song.count[KIT_TRACK_CHORDS]++];
+    kit_song_note_t *x = &kit_song_notes(&song, KIT_TRACK_CHORDS)[song.count[KIT_TRACK_CHORDS]++];   /* (only the chords have notes here: nothing after them to move) */
     x->start = (uint16_t)start; x->len = (uint16_t)len; x->note = (uint8_t)note; x->vel = 100;
 }
 

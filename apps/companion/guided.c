@@ -324,7 +324,7 @@ static void g_draw_seq(int y0)
         kit_text(4, y + 1, ROWS[r], KIT_FONT_TINY, KIT_ALIGN_LEFT, col);
         for (s = 0; s < 16; s++) kit_rect(gx + s * cw, y, cw - 1, rh - 2, s == cur ? KIT_RGB(45, 53, 80) : s % 4 == 0 ? KIT_RGB(27, 34, 54) : KIT_RGB(20, 26, 42));
         for (i = 0; i < g_song.count[trk]; i++) {
-            const kit_song_note_t *nt = &g_song.notes[trk][i];
+            const kit_song_note_t *nt = &kit_song_notes(&g_song, trk)[i];
             int b = nt->start / KIT_TICKS_PER_BAR, st = (nt->start % KIT_TICKS_PER_BAR) / G_SIXT, len = (nt->len + G_SIXT - 1) / G_SIXT, w;
             if (b != bar) continue;
             if (r < 3) {

@@ -30,6 +30,30 @@ void kit_song_init(kit_song_t *s, int bpm, int bars)
 
 int kit_song_length(const kit_song_t *s) { return s->bars * KIT_TICKS_PER_BAR; }
 
+static int kit_song_resize_(kit_song_t *s, int track, int n)
+{
+    int u, total = 0, from, to, end, i;
+    if (track < 0 || track >= KIT_NTRACKS || n < 0 || n > KIT_SONG_MAX_NOTES) return -1;
+    for (u = 0; u < KIT_NTRACKS; u++) total += s->count[u];
+    if (total - s->count[track] + n > KIT_SONG_POOL_NOTES) return -1;
+    from = (int)(kit_song_notes(s, track) - s->notes) + s->count[track];   /* the later tracks' first */
+    to = from + n - s->count[track];
+    end = total;                                /* the later tracks' notes are from..end */
+    if (to > from) for (i = end - 1; i >= from; i--) s->notes[i + (to - from)] = s->notes[i];   /* (no memmove on the FM-1) */
+    else if (to < from) for (i = from; i < end; i++) s->notes[i - (from - to)] = s->notes[i];
+    for (i = from; i < to; i++) s->notes[i] = (kit_song_note_t){0, 0, 0, 0};
+    s->count[track] = (uint8_t)n;
+    return 0;
+}
+int kit_song_resize(kit_song_t *s, int track, int n)
+{
+    int r;
+    KIT_MAIN_IN();
+    r = kit_song_resize_(s, track, n);
+    KIT_MAIN_OUT();
+    return r;
+}
+
 static int kit_song_add_(kit_song_t *s, int track, int start, int len, int note, int vel)
 {
     kit_song_note_t *v;
@@ -41,7 +65,8 @@ static int kit_song_add_(kit_song_t *s, int track, int start, int len, int note,
         return -1;
     if (len < 1) len = 1;
     if (len > kit_song_length(s)) len = kit_song_length(s);
-    v = s->notes[track];
+    if (kit_song_resize_(s, track, n + 1)) return -1;   /* room after the track's last (D-296) */
+    v = kit_song_notes(s, track);
     for (i = n; i > 0 && v[i - 1].start > start; i--)          /* keep them by start; equal starts in the order added */
         v[i] = v[i - 1];
     v[i].start = (uint16_t)start;
@@ -51,7 +76,6 @@ static int kit_song_add_(kit_song_t *s, int track, int start, int len, int note,
         int e = vel >= 0 && (vel & KIT_VEL_ENV) && vel < 256 ? KIT_VEL_ENV : 0, v7 = e ? vel & 127 : vel;
         v[i].vel = (uint8_t)(e | (v7 < 1 ? 1 : v7 > 127 ? 127 : v7));
     }
-    s->count[track] = (uint8_t)(n + 1);
     return 0;
 }
 int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel)
@@ -76,8 +100,7 @@ int kit_song_add_chord(kit_song_t *s, int track, int bar, const uint8_t *notes, 
 
 static void kit_song_clear_(kit_song_t *s, int track)
 {
-    if (track >= 0 && track < KIT_NTRACKS)
-        s->count[track] = 0;
+    kit_song_resize_(s, track, 0);
 }
 void kit_song_clear(kit_song_t *s, int track)
 {
@@ -114,7 +137,7 @@ static kit_song_t *cnt_song;
  * sixteenths of a tick ("fine"), so a swing of 55 % (0.6 of a tick at a sixteenth note) is placed exactly. */
 #define FINE 16
 static uint16_t grid[KIT_NTRACKS];              /* sixteenths of a tick (API 30); 0: as played */
-static uint8_t strength[KIT_NTRACKS] = { 100, 100, 100, 100 };   /* how far a note moves to the grid, % (API 30) */
+static uint8_t strength[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = 100 };   /* how far a note moves to the grid, % (API 30) */
 static uint8_t rgrid[KIT_NTRACKS];              /* API 46 (D-127): the grid a note is recorded on, ticks; 0: as played */
 static kit_feel_t feel[KIT_NTRACKS][128];       /* by note (API 23: a drums track's pads each their own) */
 static int last_fine;                           /* the fine place reached in this loop; -1 before its start */
@@ -143,7 +166,7 @@ static uint32_t feel_hash(int a, int b)         /* a number in 0..2^16 for a ste
 
 int kit_seq_place(const kit_song_t *s, int track, int i)
 {
-    const kit_song_note_t *v = &s->notes[track][i];
+    const kit_song_note_t *v = &kit_song_notes(s, track)[i];
     int len = kit_song_length(s), g = grid[track], st = v->start, pos, at = v->start * FINE, to;
     const kit_feel_t *f;
     if (!g)
@@ -403,7 +426,7 @@ static void start_notes(int from, int to)       /* the notes placed in fine plac
     int t, i, len = kit_song_length(song);
     for (t = 0; t < KIT_NTRACKS; t++)
         for (i = 0; i < song->count[t]; i++) {
-            const kit_song_note_t *v = &song->notes[t][i];
+            const kit_song_note_t *v = &kit_song_notes(song, t)[i];
             int pos;
             if (v->start >= len)
                 continue;                       /* beyond the end: kept, not played */
@@ -697,7 +720,7 @@ void kit_seq_note_off(int track, int note)
 int kit_song_key(const kit_song_t *s, int *tonic, int *minor)
 {
     uint8_t tracks[KIT_NTRACKS];                /* the pitched tracks (D-046), as before: the bass and melody first */
-    static const uint8_t ORDER[KIT_NTRACKS] = { KIT_TRACK_BASS, KIT_TRACK_MELODY, KIT_TRACK_CHORDS, KIT_TRACK_DRUMS };
+    static const uint8_t ORDER[KIT_NTRACKS] = { KIT_TRACK_BASS, KIT_TRACK_MELODY, KIT_TRACK_CHORDS, KIT_TRACK_DRUMS, KIT_TRACK_5, KIT_TRACK_6 };
     kit_note_ev_t ev[64];
     kit_key_cand_t c[1];
     int idx[KIT_NTRACKS] = { 0 }, n = 0, amb = 1, len = kit_song_length(s), nt = 0, k;
@@ -713,14 +736,14 @@ int kit_song_key(const kit_song_t *s, int *tonic, int *minor)
         int best = -1;
         for (k = 0; k < nt; k++) {
             int t = tracks[k];
-            while (idx[k] < s->count[t] && s->notes[t][idx[k]].start >= len) idx[k]++;   /* beyond the end: not played */
-            if (idx[k] < s->count[t] && (best < 0 || s->notes[t][idx[k]].start < s->notes[tracks[best]][idx[best]].start))
+            while (idx[k] < s->count[t] && kit_song_notes(s, t)[idx[k]].start >= len) idx[k]++;   /* beyond the end: not played */
+            if (idx[k] < s->count[t] && (best < 0 || kit_song_notes(s, t)[idx[k]].start < kit_song_notes(s, tracks[best])[idx[best]].start))
                 best = k;
         }
         if (best < 0)
             break;
-        ev[n].note = s->notes[tracks[best]][idx[best]].note;
-        ev[n].len = s->notes[tracks[best]][idx[best]].len;
+        ev[n].note = kit_song_notes(s, tracks[best])[idx[best]].note;
+        ev[n].len = kit_song_notes(s, tracks[best])[idx[best]].len;
         n++;
         idx[best]++;
     }
@@ -750,8 +773,8 @@ static void kit_song_transpose_(kit_song_t *s, int semis)
         if (s->unpitched >> t & 1u)
             continue;
         for (i = 0; i < s->count[t]; i++) {
-            int n = s->notes[t][i].note + semis;
-            s->notes[t][i].note = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n);
+            int n = kit_song_notes(s, t)[i].note + semis;
+            kit_song_notes(s, t)[i].note = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n);
         }
     }
     s->key_tonic = (uint8_t)((((s->key_tonic + semis) % 12) + 12) % 12);
