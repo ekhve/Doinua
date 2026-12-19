@@ -48,12 +48,26 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Fuller songs.
 - **Acceptance:** Your choice; then the lab, requirements and scenarios you approve.
 
+### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds: built, two tests added
+- **Who:** Owner
+- **Description:** SAVE in Sound Edit already saves an edited sound under a name, overwrites it, or saves it as a new one, and the sound comes back after a restart. Added: overwriting keeps the new edit after a restart (R-814), and Cancel leaves the saved sound as it was (R-815). Both Draft, with 8 new screens that only show screens you already know (SAVE PRESET, FILTER).
+- **What to do:** Say "approve R-520, R-521, R-814, R-815 and the screens", or what to change. Then save a sound on your FM-1 when you next test.
+- **Benefit:** #9 closes.
+- **Acceptance:** Your approval; Factory passes.
+
 ### [#276](https://github.com/ekhve/Doinua/pull/276) Match a sound you send (#170)
 - **Who:** Owner
 - **Description:** The tool is built: it ranks every preset against your recording and writes an A/B file (yours, then ours). On our own sounds it finds the right one first, by a wide margin.
 - **What to do:** Send three dry WAVs of sounds you like, one held note each (a chord too for a pad), with the note names and how long each is held.
 - **Benefit:** Presets of the sounds you like, quickly.
 - **Acceptance:** Three sounds matched and judged by ear; the kept presets approved by you.
+
+### [#247](https://github.com/ekhve/Doinua/issues/247) MUTE and SOLO keys in pairs per track: built (option A)
+- **Who:** Owner
+- **Description:** Your layout A from the mixer lab, now v6: a white-key pair per track, mute then solo, with one dark key between tracks. CHORDS F3 G3, BASS B3 C4, MELODY E4 F4, DRUMS A4 B4. The lights work as before, and the help draws the four pairs. R-816 and R-817 (Draft) replace R-479 and R-480, which move to the retired requirements (D-295).
+- **What to do:** Say "approve R-816, R-817 and the screens", or what to change. Try it on your FM-1 when you next test.
+- **Benefit:** Solo one track and mute another without pressing the wrong key.
+- **Acceptance:** Your approval; Factory passes.
 
 ### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
 - **Who:** Codex
@@ -94,11 +108,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## Backlog
-
-### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds
-- **Description:** SAVE in Sound Edit keeps an edited sound under a name, overwriting or as a new one.
-- **Benefit:** A sound you made comes back on another track or another day.
-- **Acceptance:** Saved sounds are listed with the user presets, survive a reboot and recall exactly. Cancel changes nothing.
 
 ### [#168](https://github.com/ekhve/Doinua/issues/168) Better sounds in the Learn games
 - **Description:** Jump, miss, the song done and the cheer get sounds that feel like a game, within Learn's free flash.
@@ -143,12 +152,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Every screen and help page in the chosen language, and the choice kept.
 
 ## Later
-
-### [#247](https://github.com/ekhve/Doinua/issues/247) MUTE and SOLO keys in pairs per track
-- **Description:** Each track's MUTE and SOLO keys side by side, with a dark key between tracks, laid out like the screen.
-- **Benefit:** Solo one track and mute another without pressing the wrong key.
-- **Acceptance:** A layout chosen in the lab; R-480 and R-481 replaced with your approval.
-- **Who:** not yet
 
 ### [#143](https://github.com/ekhve/Doinua/issues/143) Reset a MY KIT directly
 - **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.
