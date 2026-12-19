@@ -50,7 +50,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds: built, two tests added
 - **Who:** Owner
-- **Description:** SAVE in Sound Edit already saves an edited sound under a name, overwrites it, or saves it as a new one, and the sound comes back after a restart. Added: overwriting keeps the new edit after a restart (R-814), and Cancel leaves the saved sound as it was (R-815). Both Draft, with 9 new screens that only show screens you already know (SAVE PRESET, FILTER).
+- **Description:** SAVE in Sound Edit already saves an edited sound under a name, overwrites it, or saves it as a new one, and the sound comes back after a restart. Added: overwriting keeps the new edit after a restart (R-814), and Cancel leaves the saved sound as it was (R-815). Both Draft, with 8 new screens that only show screens you already know (SAVE PRESET, FILTER).
 - **What to do:** Say "approve R-520, R-521, R-814, R-815 and the screens", or what to change. Then save a sound on your FM-1 when you next test.
 - **Benefit:** #9 closes.
 - **Acceptance:** Your approval; Factory passes.
