@@ -84,6 +84,9 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
 
   <div class="notes">
     <div class="card"><h3>What changed</h3><ul>
+      <li><b>v6 (progression pads):</b> pick a progression on Pads (K2) and its chords move onto the white keys from <b>C4</b>, numbered 1, 2, 3… in the order they first come, each exactly as NEXT plays it (extensions and voicing; a chord that comes back keeps its one key). They are drawn solid with their number, and the progression strip above carries the same numbers.</li>
+      <li><b>v6:</b> the other white keys are suggestions, drawn dark with an outline: <b>+</b> a chord of the key the progression leaves out (F3–B3, and any free middle key; with 7ths when the progression has them), <b>→1</b> on D5 the chord that leads back to chord 1, <b>♭</b> on E5 a borrowed chord (♭VII or iv in major, V7 or ♭IImaj7 in minor).</li>
+      <li><b>v6:</b> NEXT lights the key of the chord it plays and half-lights the next one, so you see where each chord lives. AGAIN, LOCK and the black-key colours work on every pad. None, Mine and both Follows keep the pads as before (C = I).</li>
       <li><b>v4:</b> each white key plays the chord of its own step, as if in C: <b>C</b> = I, <b>D</b> = ii, <b>E</b> = iii, <b>F</b> = IV, <b>G</b> = V, <b>A</b> = vi, <b>B</b> = vii° (in any key). The Pads screen names the key over every chord, and every chord of the progression with the keys that play it (Am7 = A + C#).</li>
       <li><b>v4:</b> fixed: chords of the key were called "outside" (a bug), and a colour now shows in the chord's name (Cmaj7).</li>
       <li><b>v4:</b> FEEL plays like hands: tight, pianist (bass first, the rest a hair later, the top note sung), rolled, strum up, strum down.</li>
@@ -374,7 +377,7 @@ const padDeg = i => (i >= 24 || isBlack(LOW + i)) ? -1 : [0, -1, 1, -1, 2, 3, -1
 const KEYL = "CDEFGAB";
 const COLKEY = { sus2: "F#", sus4: "G#", "6": "A#", "7": "C#", maj7: "D#", "9": "F#↑", add9: "G#↑", "11": "A#↑", "13": "C#↑", dim: "D#↑" };
 const st = {
-  mode: 0, help: 1, trans: 0, plus: 0, prog: 4, colour: 0, voicing: 0, feel: 0, pstep: 0, keyCand: 0,
+  mode: 0, help: 3, trans: 0, plus: 0, prog: 4, colour: 0, voicing: 0, feel: 0, pstep: 0, keyCand: 0,
   istyle: 1, iidea: 0, ideaSel: 0, speed: 100, hear: 1, astyle: 1, aprog: 4, afeel: 0, apat: 0, apos: 0, starter: -1, dens: 1, afollow: 0, vars: new Set(),
   held: new Map(), black: new Set(), lock: null, lastPad: null, lastOct: 0, padNow: null, mine: [],
   nextHint: null, latched: [], popT: -1e9, popWhich: "play", playing: false, knobFlash: -1, knobFlashT: 0, flash: "", flashT: 0
@@ -383,6 +386,59 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const tShift = () => 12 * (st.oct || 0) + tTrans();   // OCT moves the keys an octave (2026-11-21), TRANSPOSE the key
 const tTrans = () => { if (!st.trans || MODES[st.mode] !== "PLAY" || HELPS[st.help] === "Pads") return 0; const t = mod(key.tonic - (key.minor ? 9 : 0)); return t > 5 ? t - 12 : t; };
 const colourHeld = () => { const b = [...st.black]; return b.length ? BLACK_COL[b[b.length - 1]] : st.lock; };
+
+// ---------------------------------------------------------------- v6: a progression on the white keys (Codex's request, the owner 2026-12-19)
+// With a progression picked (not None, Mine or the Follows), its chords, each once in the order they first come, are on C4
+// upwards, exactly as NEXT plays them (extensions and voicing). The other white keys suggest: F3..B3 and any free middle
+// key the chords the progression leaves out (in its colour), D5 the chord that leads to chord 1, E5 a borrowed chord.
+const chordKey = c => mod(c.notes[0]) + ":" + [...new Set(c.notes.map(pc12))].sort((a, b) => a - b).join();
+let ppMemo = null;
+function progPads() {
+  const p = PROGS[st.prog];
+  if (!p || p.special) return null;
+  const memoKey = st.prog + "|" + key.tonic + "|" + key.minor;
+  if (ppMemo && ppMemo.k === memoKey) return ppMemo.v;
+  const uniq = [], seen = new Set();
+  p.steps.forEach(s0 => { const c = stepChord(s0, p); const k = chordKey(c); if (!seen.has(k)) { seen.add(k); uniq.push(c); } });
+  const prog = uniq.slice(0, 8);
+  const pads = new Array(14).fill(null);
+  prog.forEach((c, j) => { pads[4 + j] = { ch: c, kind: "prog", step: j + 1 }; });
+  const used = new Set(prog.map(chordKey)), roots = new Set(prog.map(c => mod(c.notes[0])));
+  const sevens = p.steps.filter(s0 => (s0.c && s0.c !== "none") || (s0.sym && /7|9|11|13/.test(s0.sym))).length * 2 >= p.steps.length;
+  const add = (c, kind, tag) => { if (!c || used.has(chordKey(c))) return null; used.add(chordKey(c)); return { ch: c, kind, tag }; };
+  const missing = [];                                 // the key's chords whose root the progression never plays, in the order they help most
+  for (const d of [3, 4, 5, 1, 0, 2, 6]) if (!roots.has(mod(degPc(d)))) { const e = add(mkDeg(d, sevens && d !== 6 ? "7" : "none"), "fill", "+"); if (e) missing.push(e); }
+  const r1 = mod(prog[0].notes[0]);
+  const lead = add(mkRoot(r1 + 7, [0, 4, 7, 10]), "sub", "→1");          // D5: the dominant of chord 1, it pulls home
+  const borrowed = key.minor                                              // E5: a chord from the other mode
+    ? [add(mkRoot(key.tonic + 7, [0, 4, 7, 10]), "sub", "♭"), add(mkRoot(key.tonic + 1, [0, 4, 7, 11]), "sub", "♭")]
+    : [add(mkRoot(key.tonic + 10, [0, 4, 7]), "sub", "♭"), add(mkRoot(key.tonic + 5, [0, 3, 7]), "sub", "♭")];
+  const pool = [...missing.slice(4), borrowed[1], add(mkRoot(r1 + 1, [0, 4, 7, 10]), "sub", "→1")];   // the tritone stand-in slides into 1
+  prog.slice(1).forEach((c, j) => pool.push(add(mkRoot(mod(c.notes[0]) + 7, [0, 4, 7, 10]), "sub", "→" + (j + 2))));   // passing: each chord's dominant
+  prog.forEach((c, j) => pool.push(add(mkRoot(mod(c.notes[0]) - 1, [0, 3, 6, 9]), "sub", "→" + (j + 1))));            // passing: a diminished a semitone under it
+  const take = () => { while (pool.length) { const e = pool.shift(); if (e) return e; } return null; };
+  pads[12] = lead || take();
+  pads[13] = borrowed[0] || take();
+  const left = missing.slice(0, 4).sort((a, b) => a.ch.deg - b.ch.deg);
+  for (let k = 0; k < 4; k++) pads[k] = left[k] || take();
+  for (let k = 4; k < 12; k++) if (!pads[k]) pads[k] = take();
+  ppMemo = { k: memoKey, v: { pads, prog } };
+  return ppMemo.v;
+}
+const padEntry = i => { const pp = progPads(); const k = WHITE_ORDER.indexOf(i); return pp && k >= 0 ? pp.pads[k] : null; };
+// the chord a white key plays: the progression's pad, or (no progression) its degree as before
+function padChord(i, colour) {
+  const e = padEntry(i);
+  if (e) return colour && colour !== "none" && e.ch.deg >= 0 ? mkDeg(e.ch.deg, colour) : e.ch;
+  const d = padDeg(i); return d < 0 ? null : mkDeg(d, colour || "none");
+}
+// the white key that holds a progression step's chord (NEXT lights it)
+function padOfStep(stepIdx) {
+  const pp = progPads(); if (!pp) return -1;
+  const p = PROGS[st.prog], k = chordKey(stepChord(p.steps[mod(stepIdx, p.steps.length)], p));
+  const j = pp.pads.findIndex(e => e && e.kind === "prog" && chordKey(e.ch) === k);
+  return j < 0 ? -1 : WHITE_ORDER[j];
+}
 
 // ---------------------------------------------------------------- knobs per page
 function knobDefs() {
@@ -597,9 +653,8 @@ function press(i) {
     if (m === "PLAY" && i === 24) { st.pstep++; st.held.set(i, playChord(progChord(st.prog, st.pstep), st.lastOct)); return; }       // NEXT
     if (m === "PLAY" && i === 26) { if (st.padNow) st.held.set(i, playChord(st.padNow, st.lastOct)); return; }                       // AGAIN
     if (m === "PLAY" && i === 25) { st.lock = st.lock ? null : (colourHeld() || COLOURS[Math.max(1, st.colour)]); flash(st.lock ? "lock " + st.lock : "unlocked"); return; }
-    const d = padDeg(i); if (d < 0) return;
-    st.lastOct = LOW + i < 60 ? -12 : LOW + i >= 72 ? 12 : 0;
-    const ch = mkDeg(d, colourHeld() || "none");
+    const ch = padChord(i, colourHeld() || "none"); if (!ch) return;
+    st.lastOct = padEntry(i) ? 0 : LOW + i < 60 ? -12 : LOW + i >= 72 ? 12 : 0;   // a progression's pads all sound as NEXT plays them
     st.mine = [...st.mine, ch].slice(-8);
     st.held.set(i, playChord(ch, st.lastOct));
     return;
@@ -653,7 +708,7 @@ const HELPTXT = {
   Free: ["PLAY · FREE", "Keys play notes; the chord is named", "K1 HELP: Free Key Shapes Pads", "K2 TRANSPOSE: whites = C major", "K4 PLUS: hold, octave"],
   Key: ["PLAY · KEY", "The key's notes faint, home half", "Hold a note: its chord lights", "SELECT: another chord with it", "K3 COLOUR: colour the suggestion", "Let go: next chords in the row"],
   Shapes: ["PLAY · SHAPES", "Full: play this. Half: next", "SELECT: next chord", "K2 PROGRESSION (menu)", "K3 COLOUR  K4 VOICING"],
-  Pads: ["PLAY · PADS", "White keys: chords (C = I)", "Black keys held: a colour", "F5 NEXT  G5 AGAIN  F#5 LOCK", "K2 PROGRESSION  K3 VOICING", "K4 FEEL"],
+  Pads: ["PLAY · PADS", "White keys: chords (C = I)", "A progression: its chords on C4 up,", "numbered; dark keys suggest (+ → ♭)", "Black keys held: a colour", "F5 NEXT  G5 AGAIN  F#5 LOCK", "K2 PROGRESSION  K3 VOICING  K4 FEEL"],
   IDEAS: ["IDEAS", "PLAY: the idea loops", "Lit: play now. Half: next", "SELECT: walk its chords", "K1 STYLE  K2 IDEA", "K3 SPEED  K4 HEAR"],
   AUTO: ["AUTO · SONG PARTS", "White keys: intro verse pre chorus", "bridge break outro (low calm, high energy)", "A part changes on the next bar", "Black held: fill build half oct-up stop", "K1 STYLE  K2 DENSITY", "K3 SWING  K4 FOLLOW", "REC records what it plays"] };
 function drawHelp() {
@@ -738,10 +793,12 @@ function draw() {
   if (m === "PLAY" && h === "Pads") {
     WHITE_ORDER.forEach(i => set(i, "dim")); Object.keys(BLACK_COL).forEach(i => set(+i, "dim")); [24, 26].forEach(i => set(i, "dim")); if (st.lock) set(25, "on");
     const nx = progChord(st.prog, st.pstep + 1);
-    if (nx.deg >= 0) WHITE_ORDER.forEach(i => { if (padDeg(i) === nx.deg) set(i, "half"); });
+    if (progPads()) { const k = padOfStep(st.pstep + 1); if (k >= 0) set(k, "half"); const c = padOfStep(st.pstep); if (c >= 0 && st.padNow && chordKey(st.padNow) === chordKey(progChord(st.prog, st.pstep))) set(c, "on"); }
+    else if (nx.deg >= 0) WHITE_ORDER.forEach(i => { if (padDeg(i) === nx.deg) set(i, "half"); });
     set(24, "half");
     if (st.padNow) { big = st.padNow.label; sub = st.padNow.num + (st.padNow.outside ? "  outside" : ""); rowLit = st.padNow.deg; } else { big = "Pads"; }
     sub2 = (st.prog + 1) + " " + PROGS[st.prog].name + (st.lock ? "   lock " + st.lock : "");
+    if (st.padNow && progPads()) { const e = progPads().pads.find(x => x && chordKey(x.ch) === chordKey(st.padNow)); if (e) sub = st.padNow.num + (e.kind === "prog" ? "   chord " + e.step + " of the progression" : e.tag === "→1" ? "   leads to " + progPads().prog[0].label : e.tag === "♭" ? "   borrowed" : "   not in the progression") + (st.padNow.outside && e.kind === "prog" ? "" : ""); }
     if (PROGS[st.prog].name === "Mine") { strip = st.mine; stripCur = mod(st.pstep, Math.max(1, st.mine.length)); }
     else if (!PROGS[st.prog].special) { strip = PROGS[st.prog].steps.map(s => stepChord(s, PROGS[st.prog])); stripCur = mod(st.pstep, strip.length); }
   }
@@ -771,7 +828,7 @@ function draw() {
     el.classList.toggle("held", st.held.has(i));
     let lab = "";
     if (autoPage()) { const k = WHITE_ORDER.indexOf(i); if (k >= 0) lab = PARTS[k % 7].toLowerCase() + (k >= 7 ? " +" : ""); if (MOVES[i]) lab = MOVES[i]; }
-    else if (padsPage()) { const d = padDeg(i); if (d >= 0) lab = mkDeg(d).label; if (BLACK_COL[i]) lab = BLACK_COL[i]; if (m === "PLAY") { if (i === 24) lab = "NEXT"; if (i === 25) lab = "LOCK"; if (i === 26) lab = "AGAIN"; } }
+    else if (padsPage()) { const c = padChord(i); if (c) lab = (padEntry(i) && padEntry(i).kind === "prog" ? padEntry(i).step + " " : "") + c.label; if (BLACK_COL[i]) lab = BLACK_COL[i]; if (m === "PLAY") { if (i === 24) lab = "NEXT"; if (i === 25) lab = "LOCK"; if (i === 26) lab = "AGAIN"; } }
     else lab = pcName(LOW + i + tShift());
     el.querySelector(".lab").textContent = lab;
   });
@@ -805,7 +862,7 @@ function draw() {
     g.save(); g.translate(10, 182); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillStyle = C.mute; g.font = "700 7px Inter, sans-serif"; g.fillText("CALM", 0, 0); g.restore();
     g.save(); g.translate(10, 218); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillStyle = C.mute; g.font = "700 7px Inter, sans-serif"; g.fillText("ENERGY", 0, 0); g.restore();
   } else if (padView) {                                // Pads: the progression as on Shapes, then every key of the FM-1 with what it plays
-    if (strip) drawStrip(strip, stripCur, 142);
+    if (strip) drawStrip(strip, stripCur, 142, !!progPads());
     drawKeys(166, 72, lit, true);
   } else {
     if (!(m === "PLAY" && h === "Free")) for (let d = 0; d < 7; d++) {
@@ -842,12 +899,18 @@ function draw() {
 const ABBR = { sus2: "s2", sus4: "s4", "6": "6", "7": "7", maj7: "M7", "9": "9", add9: "+9", "11": "11", "13": "13", dim: "°" };
 // the pads, readable: the 7 chords as tiles (both octaves play the same), the black keys as chips between them with
 // their two colours (lower octave below, upper octave above), NEXT, LOCK and AGAIN at the side
-function drawStrip(strip, cur, y) {
-  const n = Math.min(strip.length, 8), w = 228 / n;
+function drawStrip(strip, cur, y, numbered) {
+  const n = Math.min(strip.length, 8), w = 228 / n, pp = numbered ? progPads() : null;
   for (let i = 0; i < n; i++) {
     const x = 6 + i * w, on = i === cur, nx = cur >= 0 && i === (cur + 1) % n;
     g.fillStyle = on ? C.acc : nx ? C.half : "#141922"; rr(x, y, w - 3, 18, 4); g.fill();
-    g.textAlign = "center"; g.fillStyle = on || nx ? "#fff" : C.mute; g.font = "700 9px Inter, sans-serif"; g.fillText(fit(strip[i].label, w - 6), x + w / 2 - 1.5, y + 9); g.textAlign = "left";
+    g.textAlign = "center"; g.fillStyle = on || nx ? "#fff" : C.mute; g.font = "700 9px Inter, sans-serif";
+    if (pp) {                                         // v6: the chord's number, the same number as on its key
+      const j = pp.prog.findIndex(c => chordKey(c) === chordKey(strip[i]));
+      const t = (j >= 0 ? (j + 1) + " " : "") + strip[i].label;
+      g.fillText(fit(t, w - 6), x + w / 2 - 1.5, y + 9);
+    } else g.fillText(fit(strip[i].label, w - 6), x + w / 2 - 1.5, y + 9);
+    g.textAlign = "left";
   }
 }
 function drawPadGuide(y, lit, rowLit, strip, stripCur) {
@@ -910,6 +973,24 @@ function drawKeys(y, h, lit, labels) {
   whites.forEach((i, k) => {
     const x = 2 + k * ww; const s = st.held.has(i) ? C.good : fill[lit.get(i)] || "#cfd5df";
     g.fillStyle = s; g.fillRect(x, y, ww - 1, h);
+    const e = labels && m === "PLAY" ? padEntry(i) : null;
+    if (e) {                                          // v6: the progression's chords solid with their number; suggestions dark, outlined, with their sign
+      const prog = e.kind === "prog", lt0 = lit.get(i), lt = lt0 === "dim" ? "" : lt0, held = st.held.has(i);
+      const bg = held ? C.good : lt === "on" ? C.acc : lt === "half" ? C.half : prog ? "#e6eaf1" : "#1a1f29";
+      g.fillStyle = bg; g.fillRect(x, y, ww - 1, h);
+      if (!prog && !held && lt !== "on" && lt !== "half") { g.strokeStyle = "#7f8796"; g.lineWidth = 1; g.strokeRect(x + 1.5, y + 1.5, ww - 4, h - 3); }
+      const ink = prog && !held && !lt ? "#141922" : "#fff";
+      g.textAlign = "center";
+      const by = y + h * 0.42 + 8;                    // under the (shorter) black keys
+      if (prog) { g.fillStyle = held || lt ? "#fff" : "#1d3a6e"; g.beginPath(); g.arc(x + ww / 2 - .5, by, 5.6, 0, 7); g.fill();
+        g.fillStyle = held || lt ? "#1d3a6e" : "#fff"; g.font = "700 8px Inter, sans-serif"; g.fillText(String(e.step), x + ww / 2 - .5, by + .5); }
+      else { g.fillStyle = held || lt ? "#fff" : "#c9d3e6"; g.font = "700 7.5px Inter, sans-serif"; g.fillText(fit(e.tag, ww), x + ww / 2 - .5, by + .5); }
+      const c = e.ch, root = pcName(c.notes[0]), suf = c.label.slice(root.length);
+      g.fillStyle = ink; g.font = "700 8px Inter, sans-serif"; g.fillText(root, x + ww / 2 - .5, y + h - 17);
+      g.font = "600 6.5px Inter, sans-serif"; g.fillText(fit(suf.replace("maj", "M"), ww), x + ww / 2 - .5, y + h - 8);
+      g.textAlign = "left";
+      return;
+    }
     if (labels) {
       let t = padDeg(i) >= 0 ? mkDeg(padDeg(i)).label : "";
       if (m === "PLAY" && (i === 24 || i === 26)) { const w = i === 24 ? "NEXT" : "AGAIN"; vtext(w, x + ww / 2 - .5, y + h - 8 - (w.length - 1) * 8.5, s === "#cfd5df" ? "#1c2029" : "#fff"); t = ""; }   // the owner, 2026-11-20: the last letter at the bottom
@@ -921,7 +1002,7 @@ function drawKeys(y, h, lit, labels) {
     }
   });
   for (let i = 0; i < NK; i++) if (isBlack(LOW + i)) {
-    const k = whites.indexOf(i - 1), x = 2 + (k + 1) * ww - ww * 0.32, bw = ww * 0.64, bh = h * 0.58;
+    const k = whites.indexOf(i - 1), x = 2 + (k + 1) * ww - ww * 0.32, bw = ww * 0.64, bh = h * (labels && m === "PLAY" && progPads() ? 0.42 : 0.58);
     const s = st.held.has(i) ? C.good : fill[lit.get(i)] === fill.dim ? "#20242c" : fill[lit.get(i)] || "#20242c";
     g.fillStyle = s; g.fillRect(x, y, bw, bh);
     if (labels) {
