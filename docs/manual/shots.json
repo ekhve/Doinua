@@ -1,0 +1,18 @@
+{"shots": [
+ {"id": "meet-pads", "keys": "1000:e2:+3,1500:A4@100", "at": 1900, "title": "One key, a whole chord"},
+ {"id": "meet-name", "keys": "1000:A3@100,1010:C4@100,1020:E4@100", "at": 1600, "title": "It names what you play"},
+ {"id": "meet-tracks", "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^,1500:SCL,1560:SCL^", "at": 1800, "title": "Four tracks, four jobs", "show": ["GLO ×2", "SCL"]},
+ {"id": "meet-chords", "keys": "1000:C4@100", "at": 1400, "show": ["ALGORITHM", "C4"], "title": "CHORDS"},
+ {"id": "meet-bass", "keys": "1000:e1:+1,1400:C4@100", "at": 1700, "title": "BASS"},
+ {"id": "meet-melody", "keys": "1000:e1:+2,1400:E4@100", "at": 1700, "title": "MELODY"},
+ {"id": "meet-drums", "keys": "1000:e1:+3,1400:F3@100", "at": 1700, "title": "DRUMS"},
+ {"id": "meet-play", "keys": "900:C4@100", "at": 1200, "show": ["C4"], "title": "PLAY: you play"},
+ {"id": "meet-ideas", "keys": "1000:SCL,1060:SCL^", "at": 1500, "title": "IDEAS: it suggests", "show": ["SCL"]},
+ {"id": "meet-auto", "keys": "1000:SCL,1060:SCL^,1200:SCL,1260:SCL^,1500:C4@100", "at": 2400, "title": "AUTO: one finger does more", "show": ["SCL ×2", "C4"]},
+ {"id": "meet-browser", "keys": "1000:e6:+1", "at": 1500, "title": "A sound for every track"},
+ {"id": "meet-song", "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^", "at": 1700, "title": "The song", "show": ["GLO ×2"]},
+ {"id": "meet-mix", "keys": "1000:GLO,1060:GLO^", "at": 1500, "title": "The mixer"},
+ {"id": "meet-seq", "keys": "1000:SEQ,1060:SEQ^", "at": 1500, "title": "The sequencer"},
+ {"id": "meet-reclayer", "keys": "1000:REC,1600:REC^", "at": 1900, "title": "Recording, your way", "show": ["REC (hold)"]},
+ {"id": "meet-modes", "variant": "companion-learn", "keys": "1000:HOME,1800:HOME^", "at": 1900, "show": ["HOME (hold)"], "title": "Learn: lessons and games"}
+]}
