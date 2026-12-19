@@ -3,7 +3,7 @@
   "name": "companion, DRUMS 1-bar loop (#243, R-374): a kick on beat 3 and the key an octave above it after beat 4 recorded; REC on, EDIT and the upper key held for a loop: that key's notes are gone and the kick still plays (a drum key erases its own sound, not every key an octave apart)",
   "app": "companion",
   "ms": 9200,
-  "keys": "420:GLO,433:GLO^,446:GLO,460:GLO^,500:SCL,540:SCL^,580:SCL,620:SCL^,665:e2:-2,730:HOME,770:HOME^,900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1150:HOME^,1200:e1:+3,1300:REC,1350:REC^,1400:PLAY,1450:PLAY^,2733:F3@100,2850:F3^,3400:F4@100,3480:F4^,3900:REC,3950:REC^,4300:REC,4320:REC^,4400:EDIT,4420:F4@100,6900:F4^,6920:EDIT^,6950:REC,6970:REC^",
+  "keys": "420:GLO,433:GLO^,446:GLO,460:GLO^,665:e5:-2,730:HOME,770:HOME^,900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1150:HOME^,1200:e1:+3,1300:REC,1350:REC^,1400:PLAY,1450:PLAY^,2733:F3@100,2850:F3^,3400:F4@100,3480:F4^,3900:REC,3950:REC^,4300:REC,4320:REC^,4400:EDIT,4420:F4@100,6900:F4^,6920:EDIT^,6950:REC,6970:REC^",
   "checks": [
     {
       "type": "sound",

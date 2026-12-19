@@ -1,0 +1,41 @@
+{
+  "scenario": "SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO",
+  "name": "companion: GLO twice opens SONG; SCL: TRACKS, SETUP MIDI, SETUP SYSTEM, SETUP USB AUDIO, and SONG again (GLO tidy, R-829)",
+  "app": "companion",
+  "ms": 2500,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1300:SCL,1320:SCL^,1500:SCL,1520:SCL^,1700:SCL,1720:SCL^,1900:SCL,1920:SCL^,2100:SCL,2120:SCL^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1200
+    },
+    {
+      "type": "screen",
+      "at": 1400
+    },
+    {
+      "type": "screen",
+      "at": 1600
+    },
+    {
+      "type": "screen",
+      "at": 1800,
+      "volatile_rect": [
+        164,
+        141,
+        76,
+        16
+      ],
+      "_volatile": "the version digits on SYSTEM's Build row (R-657)"
+    },
+    {
+      "type": "screen",
+      "at": 2000
+    },
+    {
+      "type": "same_screen",
+      "a": 1200,
+      "b": 2300
+    }
+  ]
+}
