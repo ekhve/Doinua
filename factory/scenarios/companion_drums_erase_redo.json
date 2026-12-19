@@ -2,38 +2,38 @@
   "scenario": "Erasing needs REC on, and SAVE undoes and redoes",
   "name": "companion, DRUMS 1-bar loop (ST-96, R-374..R-377): hats on beats 2 and 4 and a kick on 3 recorded; REC off, EDIT and the hat key held for a loop: the hats stay and the screen says REC on to erase; REC on, EDIT and the hat held for a loop: the hats are gone; SAVE held: back; SAVE tapped twice within 400 ms: gone again, a tap shows HOLD: UNDO",
   "app": "companion",
-  "ms": 15600,
-  "keys": "420:REC,930:REC^,945:e4:-2,960:REC,975:REC^,990:GLO,1005:GLO^,1020:GLO,1035:GLO^,1050:e4:-1,1065:e4:-1,1080:e4:-1,1100:HOME,1150:HOME^,1200:e1:+3,1300:REC,1350:REC^,1400:PLAY,1450:PLAY^,2067:F#3@100,2150:F#3^,2733:F3@100,2850:F3^,3400:F#3@100,3480:F#3^,3900:REC,3950:REC^,4100:EDIT,4120:F#3@100,6700:F#3^,6720:EDIT^,6800:REC,6820:REC^,6850:EDIT,6870:F#3@100,9380:F#3^,9390:EDIT^,9420:REC,9440:REC^,10200:SAVE,10800:SAVE^,13000:SAVE,13050:SAVE^,13200:SAVE,13250:SAVE^",
+  "ms": 15750,
+  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1140:GLO,1155:GLO^,1170:GLO,1185:GLO^,1200:e4:-1,1215:e4:-1,1230:e4:-1,1250:HOME,1300:HOME^,1350:e1:+3,1450:REC,1500:REC^,1550:PLAY,1600:PLAY^,2217:F#3@100,2300:F#3^,2883:F3@100,3000:F3^,3550:F#3@100,3630:F#3^,4050:REC,4100:REC^,4250:EDIT,4270:F#3@100,6850:F#3^,6870:EDIT^,6950:REC,6970:REC^,7000:EDIT,7020:F#3@100,9530:F#3^,9540:EDIT^,9570:REC,9590:REC^,10350:SAVE,10950:SAVE^,13150:SAVE,13200:SAVE^,13350:SAVE,13400:SAVE^",
   "checks": [
     {
       "type": "sound",
-      "from": 4730,
-      "to": 4745,
+      "from": 4880,
+      "to": 4895,
       "rms": 100
     },
     {
       "type": "screen",
-      "at": 4300
+      "at": 4450
     },
     {
       "type": "silence",
-      "from": 10060,
-      "to": 10150
+      "from": 10210,
+      "to": 10300
     },
     {
       "type": "sound",
-      "from": 12730,
-      "to": 12745,
+      "from": 12880,
+      "to": 12895,
       "rms": 100
     },
     {
       "type": "screen",
-      "at": 13100
+      "at": 13250
     },
     {
       "type": "silence",
-      "from": 15395,
-      "to": 15460
+      "from": 15545,
+      "to": 15610
     }
   ]
 }

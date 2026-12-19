@@ -2,19 +2,19 @@
   "scenario": "PLAY starts immediately with REC off",
   "name": "companion: PLAY with REC off starts immediately despite a configured count-in",
   "app": "companion",
-  "ms": 5600,
-  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1150:SCL^,1165:SCL,1180:SCL^,1200:e4:+1,1300:HOME,1350:HOME^,1380:REC,1410:REC^,1480:PLAY,1520:PLAY^,4180:C4@100,4400:C4^,4430:REC,4470:REC^,4500:PLAY,4550:PLAY^,5000:PLAY,5050:PLAY^",
+  "ms": 6000,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1110:HOME^,1120:REC,1640:REC^,1650:e5:+1,1660:REC,1675:REC^,1780:REC,1810:REC^,1880:PLAY,1920:PLAY^,4580:C4@100,4800:C4^,4830:REC,4870:REC^,4900:PLAY,4950:PLAY^,5400:PLAY,5450:PLAY^",
   "note": "Record C4 after the first count-in. Disarm before stopping, then PLAY must sound C4 immediately.",
   "checks": [
     {
       "type": "silence",
-      "from": 4700,
-      "to": 4980
+      "from": 5100,
+      "to": 5380
     },
     {
       "type": "pitch",
-      "from": 5040,
-      "to": 5200,
+      "from": 5440,
+      "to": 5600,
       "note": "C4",
       "cents": 20
     }

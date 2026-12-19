@@ -2,41 +2,41 @@
   "scenario": "SAVE held undoes the last change",
   "name": "companion, MELODY 1-bar loop: C4 recorded, then E4 in a second pass; SAVE held undoes the E4 pass (C4 stays, no E4); REC on and EDIT with C4 erases it (R-374) as the loop comes round, SAVE brings it back; holding OCT+ clears the track, SAVE brings it back",
   "app": "companion",
-  "ms": 18300,
-  "keys": "420:REC,930:REC^,945:e4:-2,960:REC,975:REC^,990:GLO,1005:GLO^,1020:GLO,1035:GLO^,1050:e4:-1,1065:e4:-1,1080:e4:-1,1100:HOME,1150:HOME^,1200:e1:+2,1300:REC,1350:REC^,1400:PLAY,1450:PLAY^,1500:C4@100,1700:C4^,2000:REC,2050:REC^,4300:REC,4350:REC^,4900:E4@100,5100:E4^,5500:REC,5550:REC^,6900:SAVE,7200:EDIT,7220:C4@100,7500:SAVE^,7600:REC,7620:REC^,9600:C4^,9650:EDIT^,9700:REC,9720:REC^,9800:SAVE,10400:SAVE^,12500:REC,13100:REC^,13200:OCTUP,13800:OCTUP^,13900:REC,13950:REC^,16200:SAVE,16800:SAVE^",
+  "ms": 18450,
+  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1140:GLO,1155:GLO^,1170:GLO,1185:GLO^,1200:e4:-1,1215:e4:-1,1230:e4:-1,1250:HOME,1300:HOME^,1350:e1:+2,1450:REC,1500:REC^,1550:PLAY,1600:PLAY^,1650:C4@100,1850:C4^,2150:REC,2200:REC^,4450:REC,4500:REC^,5050:E4@100,5250:E4^,5650:REC,5700:REC^,7050:SAVE,7350:EDIT,7370:C4@100,7650:SAVE^,7750:REC,7770:REC^,9750:C4^,9800:EDIT^,9850:REC,9870:REC^,9950:SAVE,10550:SAVE^,12650:REC,13250:REC^,13350:OCTUP,13950:OCTUP^,14050:REC,14100:REC^,16350:SAVE,16950:SAVE^",
   "checks": [
     {
       "type": "pitch",
-      "from": 6850,
-      "to": 6970,
+      "from": 7000,
+      "to": 7120,
       "note": "C4",
       "cents": 25
     },
     {
       "type": "silence",
-      "from": 8300,
-      "to": 9950
+      "from": 8450,
+      "to": 10100
     },
     {
       "type": "screen",
-      "at": 9900
+      "at": 10050
     },
     {
       "type": "pitch",
-      "from": 12190,
-      "to": 12310,
+      "from": 12340,
+      "to": 12460,
       "note": "C4",
       "cents": 25
     },
     {
       "type": "silence",
-      "from": 13500,
-      "to": 15200
+      "from": 13650,
+      "to": 15350
     },
     {
       "type": "pitch",
-      "from": 17527,
-      "to": 17647,
+      "from": 17677,
+      "to": 17797,
       "note": "C4",
       "cents": 25
     }

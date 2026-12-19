@@ -2,25 +2,25 @@
   "scenario": "Erasing needs REC on, and SAVE undoes and redoes",
   "name": "companion, DRUMS 1-bar loop (#243, R-374): a kick on beat 3 and the key an octave above it after beat 4 recorded; REC on, EDIT and the upper key held for a loop: that key's notes are gone and the kick still plays (a drum key erases its own sound, not every key an octave apart)",
   "app": "companion",
-  "ms": 9200,
-  "keys": "420:REC,930:REC^,945:e4:-2,960:REC,975:REC^,990:GLO,1005:GLO^,1020:GLO,1035:GLO^,1050:e4:-1,1065:e4:-1,1080:e4:-1,1100:HOME,1150:HOME^,1200:e1:+3,1300:REC,1350:REC^,1400:PLAY,1450:PLAY^,2733:F3@100,2850:F3^,3400:F4@100,3480:F4^,3900:REC,3950:REC^,4300:REC,4320:REC^,4400:EDIT,4420:F4@100,6900:F4^,6920:EDIT^,6950:REC,6970:REC^",
+  "ms": 9350,
+  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1140:GLO,1155:GLO^,1170:GLO,1185:GLO^,1200:e4:-1,1215:e4:-1,1230:e4:-1,1250:HOME,1300:HOME^,1350:e1:+3,1450:REC,1500:REC^,1550:PLAY,1600:PLAY^,2883:F3@100,3000:F3^,3550:F4@100,3630:F4^,4050:REC,4100:REC^,4450:REC,4470:REC^,4550:EDIT,4570:F4@100,7050:F4^,7070:EDIT^,7100:REC,7120:REC^",
   "checks": [
     {
       "type": "sound",
-      "from": 3400,
-      "to": 3415,
+      "from": 3550,
+      "to": 3565,
       "rms": 100
     },
     {
       "type": "sound",
-      "from": 8065,
-      "to": 8080,
+      "from": 8215,
+      "to": 8230,
       "rms": 100
     },
     {
       "type": "silence",
-      "from": 8730,
-      "to": 8820
+      "from": 8880,
+      "to": 8970
     }
   ]
 }

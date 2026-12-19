@@ -2,11 +2,11 @@
   "scenario": "SPEED slows the whole song while practising",
   "name": "companion, MELODY IDEAS (HEAR off) in a 1-bar 90 BPM song: SPEED 70 % plays at 63 BPM, the top line shows 63 of 90; C5 recorded half way through the bar at 63 BPM plays half way through it at 90 BPM once SPEED is back at 100 %",
   "app": "companion",
-  "ms": 8300,
-  "keys": "420:REC,930:REC^,945:e4:-2,960:REC,975:REC^,990:GLO,1005:GLO^,1020:GLO,1035:GLO^,1050:e4:-1,1065:e4:-1,1080:e4:-1,1100:HOME,1150:HOME^,1200:e1:+2,1300:SCL,1350:SCL^,1400:e4:-1,1420:e4:-1,1440:e4:-1,1460:e4:-1,1500:e5:+1,1520:e5:+1,1700:REC,1750:REC^,1800:PLAY,1850:PLAY^,3705:C5@100,3900:C5^,4300:REC,4350:REC^,6000:PLAY,6050:PLAY^,6100:e4:+1,6120:e4:+1,6140:e4:+1,6160:e4:+1,6400:PLAY,6450:PLAY^",
+  "ms": 8450,
+  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1140:GLO,1155:GLO^,1170:GLO,1185:GLO^,1200:e4:-1,1215:e4:-1,1230:e4:-1,1250:HOME,1300:HOME^,1350:e1:+2,1450:SCL,1500:SCL^,1550:e4:-1,1570:e4:-1,1590:e4:-1,1610:e4:-1,1650:e5:+1,1670:e5:+1,1850:REC,1900:REC^,1950:PLAY,2000:PLAY^,3855:C5@100,4050:C5^,4450:REC,4500:REC^,6150:PLAY,6200:PLAY^,6250:e4:+1,6270:e4:+1,6290:e4:+1,6310:e4:+1,6550:PLAY,6600:PLAY^",
   "checks": [
-    {"type": "screen", "at": 4100},
-    {"type": "silence", "from": 6450, "to": 7650},
-    {"type": "pitch", "from": 7760, "to": 7900, "note": "C5", "cents": 25}
+    {"type": "screen", "at": 4250},
+    {"type": "silence", "from": 6600, "to": 7800},
+    {"type": "pitch", "from": 7910, "to": 8050, "note": "C5", "cents": 25}
   ]
 }

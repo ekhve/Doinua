@@ -149,7 +149,7 @@ static int practice, practice_bpm;              /* IDEAS' SPEED below 100 %: the
 #define MY_SONG_MAX 120                         /* notes each */
 typedef struct {
     uint8_t version;
-    uint8_t click;          /* 0 off, 1 while recording, 2 always */
+    uint8_t click;          /* 0 off, 2 on (1, while recording, was; D-301) */
     uint8_t click_lvl;      /* 1..10 */
     uint8_t count_in;       /* bars: 0 off, 1, 2 */
     uint8_t ch[KIT_NTRACKS];/* each track's MIDI channel, 1..16 */
@@ -1021,6 +1021,7 @@ void app_init(void)
             k.version = SETTINGS_VERSION; set = k;
         }
     }
+    if (set.click == 1) set.click = 2;          /* the click is off or a level now (GLO tidy, D-301): a kept "while REC" plays */
     for (t = 0; t < KIT_NTRACKS; t++) { snd[t] = role_sound(set.role[t]); pick_sound(t); }
     { int i; for (i = 0; i < KIT_NSEQS; i++) kit_song_init(&seqs[i], SONG_BPM, SONG_BARS); }
     sq_new_song();                              /* R-282 */
@@ -1123,13 +1124,12 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM 
         if (id == KIT_ENC_KNOB4) { v = set.wake; clampi(&v, d, 0, 1); set.wake = (uint8_t)v; }
     } else if (song_sub == SUB_SYSTEM) {
         if (id == KIT_ENC_KNOB1) { v = set.scr_off; clampi(&v, d, 0, 5); set.scr_off = (uint8_t)v; }
-        if (id == KIT_ENC_KNOB2) { v = set.tune; clampi(&v, d, -50, 50); set.tune = (int8_t)v; kit_tune(v); }
-        if (id == KIT_ENC_KNOB3) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 1) | v << 1); }   /* VIBE (R-607, D-199) */
-        if (id == KIT_ENC_KNOB4 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 2) | v); }   /* EXPLAIN, last (the owner, 2026-12-11) */
-    } else if (song_sub == SUB_USB) {          /* K2 MONITOR; K3 IN LEVEL (R-404); K4 SPEAKER */
-        if (id == KIT_ENC_KNOB2) { v = usb_set.mon; clampi(&v, d, 0, 2); usb_set.mon = (uint8_t)v; }
-        if (id == KIT_ENC_KNOB3) { v = usb_set.lvl; clampi(&v, d, -12, 24); usb_set.lvl = (int8_t)v; }
-        if (id == KIT_ENC_KNOB4) { usb_spk = d > 0; kit_usb_speaker(usb_spk); }   /* K4 SPEAKER (#63) */
+        if (id == KIT_ENC_KNOB2) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 1) | v << 1); }   /* VIBE (R-607, D-199) */
+        if (id == KIT_ENC_KNOB3 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 2) | v); }   /* EXPLAIN, last (the owner, 2026-12-11) */
+    } else if (song_sub == SUB_USB) {          /* K1 MONITOR; K2 IN LEVEL (R-404); K3 SPEAKER */
+        if (id == KIT_ENC_KNOB1) { v = usb_set.mon; clampi(&v, d, 0, 2); usb_set.mon = (uint8_t)v; }
+        if (id == KIT_ENC_KNOB2) { v = usb_set.lvl; clampi(&v, d, -12, 24); usb_set.lvl = (int8_t)v; }
+        if (id == KIT_ENC_KNOB3) { usb_spk = d > 0; kit_usb_speaker(usb_spk); }   /* K4 SPEAKER (#63) */
         kit_usb_audio(usb_set.mon, usb_set.lvl);
         return;
     }
@@ -1137,7 +1137,7 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM 
 }
 
 static void sq_len_turned(void);                /* seqsong.c (#219) */
-static void song_knob(int id, int d)            /* the song page: K1 key, K2 tempo, K3 length, K4 the click's level (GLO tidy) */
+static void song_knob(int id, int d)            /* the song page: K1 key, K2 tempo, K3 length, K4 tune (GLO tidy) */
 {
     if (song_sub != SUB_SONG) { sub_knob(id, d); return; }
     if (id == KIT_ENC_KNOB1) {
@@ -1153,7 +1153,7 @@ static void song_knob(int id, int d)            /* the song page: K1 key, K2 tem
         sq_len_turned();                        /* doubled: the bars repeat when it settles (#219) */
         kit_song_set_bars(&song, b < 1 ? 1 : b > KIT_SONG_MAX_BARS ? KIT_SONG_MAX_BARS : b);
     }
-    if (id == KIT_ENC_KNOB4) { int v = set.click_lvl; clampi(&v, d, 1, 10); set.click_lvl = (uint8_t)v; kit_click(1, v); settings_save(); }
+    if (id == KIT_ENC_KNOB4) { int v = set.tune; clampi(&v, d, -50, 50); set.tune = (int8_t)v; kit_tune(v); settings_save(); }
 }
 
 /* HOME, GLO, the mode picker and the song page come first; returns 1 when the event is theirs */
@@ -1389,7 +1389,7 @@ void app_event(const kit_event_t *e)
             } else {
                 sq_play_song();                 /* on SONG: the song's order from the cursor's block */
                 if (sq_view != SQV_SONG && armed && set.count_in)
-                    kit_seq_count_in(&song, set.count_in, set.click_lvl);
+                    kit_seq_count_in(&song, set.count_in, set.click ? set.click_lvl : 6);   /* the click off: the count-in at 6 */
                 else
                     kit_seq_play_at(&song, sq_play_from());
             }
@@ -1914,12 +1914,12 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
         }
     } else if (song_sub == SUB_USB) {           /* as the lab draws it (D-084): what each setting does, the cable */
         int c = kit_usb_audio_connected();
-        card(1, "MONITOR", USB_MON[usb_set.mon], usb_set.mon != KIT_USB_MON_SAMPLING);
+        card(0, "MONITOR", USB_MON[usb_set.mon], usb_set.mon != KIT_USB_MON_SAMPLING);
         d = v;
         if (usb_set.lvl > 0) d = cat(d, "+");
         cat(cat_int(d, usb_set.lvl), " dB");
-        card(2, "IN LEVEL", v, usb_set.lvl != 0);
-        card(3, "SPEAKER", usb_spk ? "on" : "off", !usb_spk);
+        card(1, "IN LEVEL", v, usb_set.lvl != 0);
+        card(2, "SPEAKER", usb_spk ? "on" : "off", !usb_spk);
         kit_circle(28, 110, 8, c ? KIT_RGB(60, 207, 122) : LINE);   /* the cable, and nothing else (the owner, 2026-11-28) */
         kit_text(46, 100, c ? "Connected" : "Not connected", KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, c ? FG : MUTED);
         if (!usb_spk)                                               /* #63: what SPEAKER off does, and when */
@@ -1929,12 +1929,8 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
     } else {
         if (set.scr_off) cat(cat_int(v, SCR_MIN[set.scr_off]), " min"); else cat(v, "Never");
         card(0, "SCREEN OFF", v, set.scr_off != 0);
-        d = v;
-        if (set.tune > 0) d = cat(d, "+");
-        cat(cat_int(d, set.tune), " ct");
-        card(1, "TUNE", v, set.tune != 0);
-        card(2, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
-        if (FM1_FEAT_EXPLAIN) card(3, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);   /* Learn only (D-248), last */
+        card(1, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
+        if (FM1_FEAT_EXPLAIN) card(2, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);   /* Learn only (D-248), last */
         row(76, "Build", "", 0);               /* the variant and version (R-657): the name at a fixed */
         kit_text(160, 76, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
         kit_text(166, 76, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
@@ -1945,7 +1941,7 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
 }
 
 /* GLO: the song page. The four knobs, the key big (AUTO's, or the locked one with what the notes suggest), the loop's
- * time (GLO tidy: the tracks are SEQ's, the click the REC layer's; K4 the click's level) */
+ * time (GLO tidy: the tracks are SEQ's, the click the REC layer's; K4 TUNE) */
 static void draw_song(void)
 {
     char s[40], v[12], *d;
@@ -1964,8 +1960,10 @@ static void draw_song(void)
         card(1, "TEMPO", v, 0);
         cat(cat_int(v, song.bars), song.bars == 1 ? " bar" : " bars");
         card(2, "LENGTH", v, 0);
-        cat_int(v, set.click_lvl);
-        card(3, "CLICK VOL", v, 0);
+        d = v;
+        if (set.tune > 0) d = cat(d, "+");
+        cat(cat_int(d, set.tune), " ct");
+        card(3, "TUNE", v, set.tune != 0);
     }
     d = cat(s, kit_note_name_in_key(t, t, m, KIT_NAMES_LETTERS));
     cat(d, m ? " minor" : " major");
