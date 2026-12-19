@@ -1,0 +1,40 @@
+{
+  "scenario": "Cancel leaves the saved USER sound as it was",
+  "name": "Doinua: an edit then Cancel in SAVE PRESET leaves the USER sound unchanged after power-off",
+  "app": "companion",
+  "ms": 8400,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1700:e6:+1,1950:HOME,2020:HOME^,2250:EDIT,2320:EDIT^,2500:e0:+2,2750:e2:-6,3250:SAVE,3320:SAVE^,3550:e0:+1,3800:SAVE,3870:SAVE^,4400:SAVE,4470:SAVE^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 7500
+    }
+  ],
+  "reboot": [
+    {
+      "ms": 6000,
+      "keys": "900:e1:+2,1100:e6:+1,1220:e2:+1,2650:HOME,2720:HOME^,3000:EDIT,3070:EDIT^,3300:e0:+2,3700:e2:-10,4100:SAVE,4170:SAVE^,4500:SAVE,4570:SAVE^",
+      "checks": [
+        {
+          "type": "screen",
+          "at": 4300
+        },
+        {
+          "type": "same_screen",
+          "a": 3900,
+          "b": 5000
+        }
+      ]
+    },
+    {
+      "ms": 4000,
+      "keys": "900:e1:+2,1100:e6:+1,1220:e2:+1,2650:HOME,2720:HOME^,3000:EDIT,3070:EDIT^,3300:e0:+2",
+      "checks": [
+        {
+          "type": "screen",
+          "at": 3550
+        }
+      ]
+    }
+  ]
+}
