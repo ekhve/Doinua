@@ -418,6 +418,15 @@ static void sq_dashed(int x, int y, int w, int h, kit_color_t c)   /* a repeat: 
     for (i = 0; i < h; i += 4) { kit_rect(x, y + i, 1, 2, c); kit_rect(x + w - 1, y + i, 1, 2, c); }
 }
 
+#if KIT_NTRACKS == 6
+#define SQ_LP 12                                /* six lanes, 12 px apart; the keys lower (#166) */
+#define SQ_NEXT_Y 107
+#define SQ_KEYS_Y 118
+#else
+#define SQ_LP 13
+#define SQ_NEXT_Y 95
+#define SQ_KEYS_Y 108
+#endif
 static void sq_draw(void)                       /* the lab's SONG: blocks a bar wide, a lane per track, the 16 keys */
 {
     char v[40], *d;
@@ -451,27 +460,27 @@ static void sq_draw(void)                       /* the lab's SONG: blocks a bar 
         for (r = 0; r < reps; r++) {
             cat_int(v, sq + 1);
             ctext(X + r * one + one / 2, Y + 13, v, r ? KIT_FONT_TINY : KIT_FONT_XSMALL, r ? SQ_MUTE : FG);
-            if (r) { int yy; for (yy = Y + 4; yy < Y + 82; yy += 4) kit_rect(X + r * one, yy, 1, 2, SQ_MUTE); }
+            if (r) { int yy; for (yy = Y + 4; yy < Y + 30 + KIT_NTRACKS * SQ_LP; yy += 4) kit_rect(X + r * one, yy, 1, 2, SQ_MUTE); }
         }
         for (t = 0; t < KIT_NTRACKS; t++)
-            kit_rect(X + 1, Y + 30 + t * 13, w - 2, 9, seqs[sq].count[t] ? sq_mix(trk_col(t), BG, 80) : SQ_GRID);
+            kit_rect(X + 1, Y + 30 + t * SQ_LP, w - 2, SQ_LP - 4, seqs[sq].count[t] ? sq_mix(trk_col(t), BG, 80) : SQ_GRID);
     }
     for (t = 0; t < KIT_NTRACKS; t++) {          /* the legend: each lane is a track, by its template */
-        char n[6];
-        const char *nm = track_name(t);
+        char n[8];
+        const char *nm = KIT_NTRACKS > 4 ? track_short(t) : track_name(t);
         int k;
-        for (k = 0; k < 5 && nm[k]; k++) n[k] = nm[k];
+        for (k = 0; k < 7 && nm[k]; k++) n[k] = nm[k];
         n[k] = 0;
-        kit_text(4, Y + 30 + t * 13 + 4 - kit_font_height(KIT_FONT_TINY) / 2, n, KIT_FONT_TINY, KIT_ALIGN_LEFT, trk_col(t));
+        kit_text(4, Y + 30 + t * SQ_LP + (SQ_LP - 4) / 2 - kit_font_height(KIT_FONT_TINY) / 2, n, KIT_FONT_TINY, KIT_ALIGN_LEFT, trk_col(t));
     }
     if (scroll > 0) sq_tri(LX - 8, Y + 13, 3, -1, SQ_MUTE);
     if (x - scroll > W) sq_tri(232, Y + 13, 3, 1, SQ_MUTE);
     if (sq_del < 0 && kit_seq_playing() && sq_queued >= 0) {
         cat_int(cat(v, "next: "), sq_queued + 1);
-        kit_text(8, Y + 95 - kit_font_height(KIT_FONT_XSMALL) / 2, v, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SQ_ACC);
+        kit_text(8, Y + SQ_NEXT_Y - kit_font_height(KIT_FONT_XSMALL) / 2, v, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SQ_ACC);
     }
     for (i = 0; i < KIT_NSEQS; i++) {            /* the sequence keys, two rows of eight: lit when they hold notes (R-280) */
-        int bx = 6 + (i % 8) * 286 / 10, by = Y + 108 + (i / 8) * 22, u = sq_used(i), c = i == cur_seq;
+        int bx = 6 + (i % 8) * 286 / 10, by = Y + SQ_KEYS_Y + (i / 8) * 22, u = sq_used(i), c = i == cur_seq;
         kit_round_rect(bx, by, 26, 18, 3, c && u ? SQ_ACC : u ? SQ_USED : SQ_EMPTY);
         cat_int(v, i + 1);
         ctext(bx + 13, by + 9, v, KIT_FONT_TINY, u ? FG : SQ_EMPTYT);
@@ -591,7 +600,7 @@ static int sq_event(const kit_event_t *e)
 static const char *const SQ_QN[8] = { "off", "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/64" };
 static const uint16_t SQ_QF[8] = { 0, 384, 192, 128, 96, 64, 48, 24 };   /* in sixteenths of a tick (API 30) */
 static const uint8_t SQ_SW[7] = { 50, 54, 58, 62, 66, 70, 75 };
-static uint8_t sq_q[KIT_NTRACKS], sq_sw[KIT_NTRACKS], sq_str[KIT_NTRACKS] = { 10, 10, 10, 10 };
+static uint8_t sq_q[KIT_NTRACKS], sq_sw[KIT_NTRACKS], sq_str[KIT_NTRACKS] = PER_TRACK(10, 10, 10, 10, 10, 10);
 
 static void sq_apply(int t)
 {
@@ -649,7 +658,7 @@ static void sq_seq_draw(void)
             if (x + w > X0 + XW) w = X0 + XW - x;
             if (w > 0) kit_round_rect(x, y0 + 8, w, rh - 16, 2, sq_mix(col, BG, heard ? 35 + 65 * n->vel / 127 : 25));
         }
-        kit_text(8, y0 + rh / 2 - 10, track_name(t), KIT_FONT_TINY, KIT_ALIGN_LEFT, heard ? col : SQ_MUTE);
+        kit_text(8, y0 + rh / 2 - 10, KIT_NTRACKS > 4 ? track_short(t) : track_name(t), KIT_FONT_TINY, KIT_ALIGN_LEFT, heard ? col : SQ_MUTE);
         if (!heard) cat(v, "MUTED");
         else if (song.count[t]) cat(cat_int(v, song.count[t]), song.count[t] > 1 ? " notes" : " note");
         else cat(v, "empty");
@@ -667,7 +676,7 @@ static void sq_seq_draw(void)
  * DRUMS PLAY page with the sequence's name (drumpage.c's draw_drums_seq): K1 LEVEL, K2 TUNE, K3 QUANTIZE, K4 LENGTH. */
 #define SQ_ROWS 20                               /* to the bottom of the screen (the owner, 2026-12-14) */
 #define SQ_RH 8
-static int16_t sq_lo[KIT_NTRACKS] = { -1, -1, -1, -1 }, sq_focus[KIT_NTRACKS] = { -1, -1, -1, -1 };   /* the lowest row; the key played */
+static int16_t sq_lo[KIT_NTRACKS] = PER_TRACK(-1, -1, -1, -1, -1, -1), sq_focus[KIT_NTRACKS] = PER_TRACK(-1, -1, -1, -1, -1, -1);   /* the lowest row; the key played */
 static int8_t sq_oct[KIT_NTRACKS];
 static void dr_seq_knob(int id, int d);        /* drumpage.c: LEVEL, TUNE of the key played last */
 static void sq_focus_key(int key) { if (!is_drums()) sq_focus[track] = (int16_t)key_note(key); }
@@ -772,7 +781,7 @@ static void sq_track_draw(void)
  * whole ticks (24 a beat), so STEPS stops at 1/32 (SEQUENCE's QUANTIZE goes to 1/64). */
 static const char *const ST_GN[6] = { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" };
 static const uint8_t ST_GT[6] = { 24, 12, 8, 6, 4, 3 };
-static int8_t st_git[KIT_NTRACKS] = { 3, 3, 3, 3 };   /* each track's grid (R-763) */
+static int8_t st_git[KIT_NTRACKS] = PER_TRACK(3, 3, 3, 3, 3, 3);   /* each track's grid (R-763) */
 #define st_gi (st_git[track])
 static int st_follow, st_held;                  /* following the bar playing (R-759); keys writing a step held (R-766) */
 static uint32_t st_edit_at;

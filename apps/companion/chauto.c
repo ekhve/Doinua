@@ -80,7 +80,7 @@ static const uint8_t AU_MOVE[KIT_NKEYS] = { 0, MV_FILL, 0, MV_BUILD, 0, MV_HALF,
                                             0, MV_FILL, 0, MV_BUILD, 0, MV_HALF, 0, 0, MV_OCT, 0, MV_STOP, 0, 0, 0, 0 };
 static const char *const AU_MOVE_LAB[17] = { "", "fl", "bu", "", "1/2", "", "", "", "8va", "", "", "", "", "", "", "", "st" };
 
-static int au_style[KIT_NTRACKS] = { 1, 1, 1, 1 }, au_dens[KIT_NTRACKS] = { 1, 1, 1, 1 }, au_swing[KIT_NTRACKS], au_follow[KIT_NTRACKS];
+static int au_style[KIT_NTRACKS] = PER_TRACK(1, 1, 1, 1, 1, 1), au_dens[KIT_NTRACKS] = PER_TRACK(1, 1, 1, 1, 1, 1), au_swing[KIT_NTRACKS], au_follow[KIT_NTRACKS];
 static int au_part = -1, au_hi, au_next = -1, au_next_hi, au_bar0;   /* the part playing (-1: none), from which bar */
 static int au_prev = -1, au_last16 = -1;
 static uint32_t au_abs, au_build_ms;

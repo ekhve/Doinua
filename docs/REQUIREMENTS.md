@@ -979,6 +979,23 @@ implement all sounds".)
 | R-608 | The companion app shall keep the VIBE setting across power-off. | UC-24, ST-107, D-191 | A | Approved (owner) | SCENE ONLY hides the info and is kept after power-off |
 | R-609 | While the Vibe scene shows, the companion app shall redraw the scene at least 10 times a second with one sound playing and at least 6 times a second with the four-track song of `factory/cpu_timeline.py`. | UC-24, ST-107, D-191 | A | Approved (owner) | The Vibe scene keeps its frame rate while a song plays |
 
+**Six tracks (#166)** (D-302; drafts for the owner, from the six-tracks lab version 2. Studio only: Learn keeps four. Tracks 1-4's mute and solo keys stay R-816 and R-817.)
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-832 | While the firmware is Studio, the companion app shall play, record and show six tracks. | D-302, #166 | A | Draft | Studio has six tracks and ALGORITHM picks each in turn |
+| R-833 | While the firmware is Studio, the companion app shall start tracks 5 and 6 with the MELODY and DRUMS templates. | D-302, #166 | A | Draft | Studio has six tracks and ALGORITHM picks each in turn |
+| R-834 | While MIX VOLUMES shows six tracks, when K1, K2, K3 or K4 turns, the companion app shall set the volume of the first, second, third or fourth track under the outline: tracks 1 to 4, or 3 to 6 while track 5 or 6 is picked. | D-302, #166 | A | Draft | MIX VOLUMES turns the four tracks under the outline |
+| R-835 | While TRACKS shows six tracks, when K1 turns, the companion app shall pick the track whose template K2 sets. | D-302, #166 | A | Draft | TRACKS picks a track with K1 and sets its template with K2 |
+| R-836 | While TRACKS shows six tracks, when K2 turns, the companion app shall change the picked track's template. | D-302, #166 | A | Draft | TRACKS picks a track with K1 and sets its template with K2 |
+| R-837 | While the mixer keys are set with six tracks, when C5 or E5 is tapped, the companion app shall switch the mute of track 5 or track 6. | D-302, #166 | A | Draft | The mute and solo keys of tracks 5 and 6 follow the other four |
+| R-838 | While the mixer keys are set with six tracks, when D5 or F5 is tapped, the companion app shall switch the solo of track 5 or track 6. | D-302, #166 | A | Draft | The mute and solo keys of tracks 5 and 6 follow the other four |
+| R-839 | The companion app shall keep tracks 5 and 6's notes, sounds and settings with the song across power-off. | D-302, #166 | A | Draft | Tracks 5 and 6 are kept with the song, and Learn opens the same song with its four tracks |
+| R-840 | When a song kept with four tracks is opened with six tracks, the companion app shall open it with tracks 5 and 6 empty. | D-302, #166 | A | Draft | A song kept with four tracks opens with tracks 5 and 6 empty |
+| R-841 | When a song kept with six tracks is opened by an app with four tracks, the companion app shall open tracks 1 to 4 as kept. | D-302, #166 | A | Draft | Tracks 5 and 6 are kept with the song, and Learn opens the same song with its four tracks |
+| R-842 | The companion app shall keep each of the six tracks' template and MIDI channel across power-off. | D-302, #166 | A | Draft | Tracks 5 and 6 are kept with the song, and Learn opens the same song with its four tracks |
+| R-843 | While the firmware is Studio, the companion app shall show a row or lane for each of the six tracks on SETUP MIDI, SEQUENCE and SONG. | D-302, #166 | A | Draft | SETUP MIDI, SEQUENCE and SONG show six tracks |
+
 ## Glossary
 
 Terms used in requirements. A **subject** may stand before `shall` (reqlint R3); the others are defined terms.

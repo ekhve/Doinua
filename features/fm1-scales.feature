@@ -2818,3 +2818,50 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
     When C4 is held
     Then bright marks move over the grain window while it sounds
     And they are gone once it has faded
+
+Feature: Six tracks (#166, D-302; drafts for the owner, from the six-tracks lab version 2; Studio only, Learn keeps four)
+
+  @D-302 @UC-23 @auto
+  Scenario: Studio has six tracks and ALGORITHM picks each in turn
+    Given Studio, on the CHORDS track
+    When ALGORITHM turns four steps, then one, then one more
+    Then MELODY 2's page shows, then DRUMS 2's, then CHORDS' again
+    And a key held on MELODY 2 plays
+
+  @D-302 @UC-23 @auto
+  Scenario: MIX VOLUMES turns the four tracks under the outline
+    Given MIX VOLUMES with six strips and the outline over tracks 1 to 4
+    When ALGORITHM picks track 5 and K4 turns down
+    Then the outline is over tracks 3 to 6 and track 6's volume is lower
+
+  @D-302 @UC-09 @auto
+  Scenario: TRACKS picks a track with K1 and sets its template with K2
+    Given TRACKS with a row for each of the six tracks
+    When K1 turns to track 5 and K2 turns one step
+    Then track 5's row is marked and its template is DRUMS
+
+  @D-302 @UC-23 @auto
+  Scenario: The mute and solo keys of tracks 5 and 6 follow the other four
+    Given MIX with the mixer keys, track 5 picked and its sends at 0
+    When C5 is tapped and a key is held on track 5
+    Then it is silent, and after C5 again it plays
+    And after D5 is tapped, a key held on CHORDS is silent
+
+  @D-302 @UC-20 @auto
+  Scenario: SETUP MIDI, SEQUENCE and SONG show six tracks
+    Given Studio
+    When SETUP MIDI, a sequence and the song show
+    Then each shows six tracks: six channels, six lanes, six rows under the blocks
+
+  @D-302 @UC-20 @auto
+  Scenario: Tracks 5 and 6 are kept with the song, and Learn opens the same song with its four tracks
+    Given a C4 recorded on track 5 in Studio
+    When the FM-1 is switched off and on
+    Then the sequence shows the note on MEL 2
+    And Learn on the same FM-1 opens the song with its four tracks
+
+  @D-302 @UC-20 @auto
+  Scenario: A song kept with four tracks opens with tracks 5 and 6 empty
+    Given a C5 recorded on MELODY in Learn
+    When Studio starts on the same FM-1
+    Then the sequence shows the note on MEL 1, and MEL 2 and DRUM 2 empty

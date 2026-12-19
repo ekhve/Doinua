@@ -97,20 +97,25 @@ static uint8_t vb_ma = VM_SOFT, vb_mb = VM_SOFT, vb_rot, vb_lastmood = 255;
 static uint8_t vb_w5[32], vb_w6[64], vb_d5[32], vb_d6[64];   /* by RGB565 channel: the still water (x .9, then KS_SW) and above the bridge (x 210 / 256) */
 static int16_t vb_pal[3][3];                    /* the colours now (0..255) */
 static int32_t vb_palq[3][3];                   /* and in 1/256ths: a frame's step is not lost to rounding, at any frame rate */
-static uint32_t vb_hist[24] KIT_BIG;                    /* the last notes' times (energy: notes a second) */
+#if KIT_NTRACKS == 6
+#define VB_MEM                                  /* six tracks: these in RAM, the pool holds the tracks (#166, D-302) */
+#else
+#define VB_MEM KIT_BIG
+#endif
+static uint32_t vb_hist[24] VB_MEM;                    /* the last notes' times (energy: notes a second) */
 static uint8_t vb_nhist;
 static int vb_tick = -1, vb_bar = -1, vb_loops, vb_beats;
 static uint32_t vb_nbar;                        /* bars played while Vibe shows (the lab's bar count) */
 static uint32_t vb_bus_at, vb_lastmel;
 static uint8_t vb_bus_on;
-static int8_t vb_wv[64] KIT_BIG;                        /* SCOPE: the sound's wave */
-static struct { int32_t f, e, d; } vb_voice[8] KIT_BIG;
+static int8_t vb_wv[64] VB_MEM;                        /* SCOPE: the sound's wave */
+static struct { int32_t f, e, d; } vb_voice[8] VB_MEM;
 static struct { uint8_t on, tv; int16_t lv, e; } vb_ws[KS_NWIN] KIT_BIG;
-static struct { int16_t x, y; uint8_t z, ph; int16_t e; } vb_dot[95] KIT_BIG;
+static struct { int16_t x, y; uint8_t z, ph; int16_t e; } vb_dot[95] VB_MEM;
 static struct { uint8_t x, y, p; } vb_star[16];
-static struct { int16_t x, y, l; uint8_t live; } vb_spark[12] KIT_BIG;
-static struct { int16_t x, y, l; } vb_streak[3] KIT_BIG, vb_glint[16] KIT_BIG;
-static struct { int16_t x, y, l; uint8_t c[3]; } vb_trail[8] KIT_BIG;
+static struct { int16_t x, y, l; uint8_t live; } vb_spark[12] VB_MEM;
+static struct { int16_t x, y, l; } vb_streak[3] VB_MEM, vb_glint[16] VB_MEM;
+static struct { int16_t x, y, l; uint8_t c[3]; } vb_trail[8] VB_MEM;
 static struct { uint8_t px[4][2]; int16_t l; } vb_cons;
 static char vb_kname[16], vb_kval[16];
 static int32_t vb_kl;                           /* the knob in the water: 1 when turned, fading */
@@ -120,7 +125,7 @@ static kit_color_t vb_cells[VGU * VGV] KIT_BIG;         /* the cube's light, a c
 static kit_color_t vb_side[VGV] KIT_BIG;
 static uint8_t vb_avg[VW][3] KIT_BIG;           /* the cube's colour above each column, for the water */
 static kit_color_t vb_rowbuf[VW] KIT_BIG;       /* a row of the sketch as it is, for the water's wobble */
-static uint8_t vb_xl[131] KIT_BIG;                      /* the cube's left edge by row */
+static uint8_t vb_xl[131] VB_MEM;                      /* the cube's left edge by row */
 
 static int vb_heard(int t) { return mix_heard(t); }
 static int vb_scene_only(void) { return (set.explain >> 1) & 1; }   /* VIBE: SCENE ONLY (R-607): bit 1 of EXPLAIN's byte (D-199) */

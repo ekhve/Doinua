@@ -1,0 +1,39 @@
+{
+  "scenario": "The mute and solo keys of tracks 5 and 6 follow the other four",
+  "name": "companion (#166): MIX; C5 tapped mutes track 5; track 5 picked, its sends at 0, the play keys: silent; C5 again: it plays; D5 solos track 5: CHORDS is silent; the lights: C5 lit, D5 lit",
+  "app": "companion",
+  "ms": 4400,
+  "keys": "900:GLO,950:GLO^,960:SCL,980:SCL^,1000:C5@100,1050:C5^,1100:e1:+4,1150:e3:-20,1170:e4:-20,1200:e0:+1,1300:C4@100,1600:C4^,1700:e0:-1,1800:C5@100,1850:C5^,1900:e0:+1,2000:C4@100,2300:C4^,3100:e0:-1,3150:D5@100,3200:D5^,3250:e1:-4,3350:e0:+1,3450:C4@100,3750:C4^,3850:e0:-1",
+  "checks": [
+    {
+      "type": "silence",
+      "from": 1350,
+      "to": 1600
+    },
+    {
+      "type": "sound",
+      "from": 2050,
+      "to": 2250
+    },
+    {
+      "type": "silence",
+      "from": 3500,
+      "to": 3750
+    },
+    {
+      "type": "lights",
+      "from": 3950,
+      "to": 4200,
+      "keys": {
+        "C5": "on",
+        "D5": "on",
+        "E5": "on",
+        "F5": "dim"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 4200
+    }
+  ]
+}

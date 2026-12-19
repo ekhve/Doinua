@@ -26,7 +26,7 @@ static int play_trans[KIT_NTRACKS];             /* K2 TRANSPOSE on Free and Key:
 static int play_colour[KIT_NTRACKS];            /* K3 COLOUR on Key and Shapes: CC_* */
 static int play_cand[KIT_NTRACKS];              /* Key: which of the chords that hold the notes held (SELECT) */
 static int play_step[KIT_NTRACKS];              /* Shapes: the progression's chord now (SELECT) */
-static int play_last_deg[KIT_NTRACKS] = { -1, -1, -1, -1 };   /* Key: the key's chord played last, for the next ones */
+static int play_last_deg[KIT_NTRACKS] = PER_TRACK(-1, -1, -1, -1, -1, -1);   /* Key: the key's chord played last, for the next ones */
 
 static int pmod(int a, int n) { return ((a % n) + n) % n; }
 
@@ -193,13 +193,13 @@ static const ph_prog_t PH_PROGS[] = {
 #define PH_NPROGS ((int)(sizeof PH_PROGS / sizeof PH_PROGS[0]))
 enum { PG_NONE = 0, PG_MINE, PG_FBASS, PG_FMEL, PG_FIRST };
 #define PH_PROG_START 4                         /* 5 Pop I-V-vi-IV, where the Chord Lab starts (D-084) */
-static int play_prog[KIT_NTRACKS] = { PH_PROG_START, PH_PROG_START, PH_PROG_START, PH_PROG_START };
+static int play_prog[KIT_NTRACKS] = PER_TRACK(PH_PROG_START, PH_PROG_START, PH_PROG_START, PH_PROG_START, PH_PROG_START, PH_PROG_START);
 
 typedef struct { int8_t deg; uint8_t col; int8_t root; uint16_t iv; } ph_chord_t;   /* deg >= 0, or root + iv */
 #define PH_MINE 8
 static ph_chord_t ph_mine[KIT_NTRACKS][PH_MINE];   /* Mine: the last chords played on the pads */
 static int ph_nmine[KIT_NTRACKS];
-static ph_chord_t ph_last_pad[KIT_NTRACKS] = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } };
+static ph_chord_t ph_last_pad[KIT_NTRACKS];   /* (zero)*/
 
 /* a chord's pitch classes, root first; and its degree in the key (-1: none) */
 static int ph_chord_pcs(const ph_chord_t *c, int *pcs, int *deg)
