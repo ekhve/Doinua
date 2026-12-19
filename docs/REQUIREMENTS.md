@@ -696,6 +696,7 @@ implement all sounds".)
 | R-814 | When Overwrite is confirmed for a USER sound, the Companion app shall keep the edited sound in place of the saved one. | D-119, #9, UC-07 | A | Approved (owner) | Overwrite keeps the new edit in the USER sound |
 | R-815 | When Cancel is confirmed in the preset save options, the Companion app shall leave the saved USER sounds unchanged. | D-119, #9, UC-07 | A | Approved (owner) | Cancel leaves the saved USER sound as it was |
 | R-524 | When Init VA is selected from the INIT group, the companion app shall load the VA starting patch. | D-150, UC-07 | A | Draft | Init VA sounds from the INIT group |
+| R-813 | When an Init sound is chosen again in PRESETS, the companion app shall load that sound's starting values. | D-150, #10, UC-07 | A | Approved (owner) | Choosing an Init sound again brings back its starting values |
 | R-525 | While a factory preset label is visible in the Sound Browser or Sound Edit, the companion app shall display it in title case with established acronyms capitalized. | ST-46, UC-07 | A | Draft | Factory preset labels use title case |
 | R-526 | While FILTER is open for a VA preset, when a filter knob is turned, the companion app shall edit that knob's native VA parameter. | ST-46, UC-07 | A | Draft | Init VA opens the native filter |
 | R-527 | While A.ENV or F.ENV is open for a VA preset, when a knob is turned, the companion app shall adjust the corresponding native envelope stage. | ST-46, UC-07 | A | Draft | Init VA has independent amplifier and filter envelopes |
