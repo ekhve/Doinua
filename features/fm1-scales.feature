@@ -2291,6 +2291,12 @@ Feature: INIT sound presets (D-150)
     Then the Juno filter controls are available
 
   @D-150 @UC-07 @auto
+  Scenario: Choosing an Init sound again brings back its starting values
+    Given Init Juno on the melody track, its RANGE changed to 16' on EDIT
+    When PRESETS moves to another sound and back to Init Juno
+    Then EDIT shows Init Juno's starting values again (RANGE 8')
+
+  @D-150 @UC-07 @auto
   Scenario: Init VA sounds from the INIT group
     Given the INIT group in the Sound Browser
     When I choose Init VA and play C4
@@ -2434,6 +2440,21 @@ Feature: User preset saving (D-119)
     Then the preset is saved to USER
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
+
+  @D-119 @auto
+  Scenario: Overwrite keeps the new edit in the USER sound
+    Given an edited Init Juno saved in USER and recalled after a restart
+    When I lower its cutoff and confirm Overwrite
+    And I restart and select the saved user preset
+    Then its cutoff is the lowered one
+
+  @D-119 @auto
+  Scenario: Cancel leaves the saved USER sound as it was
+    Given an edited Init Juno saved in USER and recalled after a restart
+    When I lower its cutoff, press SAVE and confirm Cancel
+    Then Sound Edit shows again with the lowered cutoff
+    When I restart and select the saved user preset
+    Then its cutoff is the saved one
 
 Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the owner 2026-12-05)
 

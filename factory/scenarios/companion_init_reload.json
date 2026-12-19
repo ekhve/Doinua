@@ -1,0 +1,26 @@
+{
+  "scenario": "Choosing an Init sound again brings back its starting values",
+  "name": "companion, #10: Init Juno, EDIT: RANGE 16'; PRESETS: the list moves to Init Basic, back to Init Juno; EDIT shows Init Juno's starting values (RANGE 8') again",
+  "app": "companion",
+  "ms": 5000,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1700:e6:+1,1950:HOME,2020:HOME^,2250:EDIT,2320:EDIT^,2500:e2:-1,2800:HOME,2870:HOME^,3000:e6:+1,3300:e6:-1,3800:HOME,3870:HOME^,4100:EDIT,4170:EDIT^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2450
+    },
+    {
+      "type": "screen",
+      "at": 2700
+    },
+    {
+      "type": "screen",
+      "at": 3600
+    },
+    {
+      "type": "same_screen",
+      "a": 2450,
+      "b": 4400
+    }
+  ]
+}
