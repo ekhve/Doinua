@@ -65,7 +65,7 @@ static const uint8_t G_MEL[12][4] = { { 0, 3, 76, 2 }, { 0, 5, 74, 2 }, { 0, 7, 
 #define G_INK KIT_RGB(241, 239, 232)
 #define G_DIMT KIT_RGB(143, 151, 179)
 #define G_OFF KIT_RGB(59, 66, 86)
-static const kit_color_t G_TRK_COL[4] = { KIT_RGB(255, 181, 71), KIT_RGB(169, 139, 255), KIT_RGB(69, 214, 194), KIT_RGB(255, 122, 184) };
+static const kit_color_t G_TRK_COL[4] = { COL_DRUMS, COL_BASS, COL_CHORDS, COL_MELODY };   /* DRUMS, BASS, CHORDS, MELODY: the track colours (D-270) */
 
 static kit_song_t g_song;
 static struct {
@@ -324,7 +324,7 @@ static void g_draw_seq(int y0)
         kit_text(4, y + 1, ROWS[r], KIT_FONT_TINY, KIT_ALIGN_LEFT, col);
         for (s = 0; s < 16; s++) kit_rect(gx + s * cw, y, cw - 1, rh - 2, s == cur ? KIT_RGB(45, 53, 80) : s % 4 == 0 ? KIT_RGB(27, 34, 54) : KIT_RGB(20, 26, 42));
         for (i = 0; i < g_song.count[trk]; i++) {
-            const kit_song_note_t *nt = &g_song.notes[trk][i];
+            const kit_song_note_t *nt = &kit_song_notes(&g_song, trk)[i];
             int b = nt->start / KIT_TICKS_PER_BAR, st = (nt->start % KIT_TICKS_PER_BAR) / G_SIXT, len = (nt->len + G_SIXT - 1) / G_SIXT, w;
             if (b != bar) continue;
             if (r < 3) {

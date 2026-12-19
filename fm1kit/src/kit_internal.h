@@ -112,7 +112,7 @@ int kit__eng_preset_mono(int eng, int preset);
 /* juno.c (D-090): FM-106's Juno-106, one a track (engines.c routes a track that plays it here) */
 int kit__juno_npresets(void);
 const char *kit__juno_preset_name(int p);
-void kit__juno_select(int t, int p);
+int kit__juno_select(int t, int p);   /* 0: no Juno slot was free (D-296) */
 int kit__juno_on(int t);
 int kit__juno_envelope_of(int t, uint8_t values[4]);
 int kit__juno_envelope(int t, int control, int value);
@@ -210,6 +210,24 @@ int kit__loop_start(kit__loop_voice_t *v, const kit__loop_plan_t *plan);
 int kit__loop_render(kit__loop_voice_t *v, const uint8_t *data, int held,
                      uint32_t step, int16_t *out, int frames);
 
+/* the Grain engine's sample (D-300): a track's, set in the main loop (synth.c), read by the engine (engines.c) */
+enum { KIT_GRAIN_NONE = 0, KIT_GRAIN_EFB, KIT_GRAIN_STREAM };
+#define GRAIN_CP 256u                           /* a slice: the decoder's state every GRAIN_CP samples (the REVERSE pool) */
+typedef struct {
+    const uint8_t *data;                        /* EFB: the blocks; STREAM: the slot's bytes */
+    uint32_t start, len;                        /* STREAM: in the slot; len: samples */
+    kit_ima_t st;                               /* STREAM: the decoder at start */
+    uint16_t rate, roff, rn;                    /* rate Hz; STREAM: the checkpoints in the REVERSE pool */
+    uint8_t kind, gen;                          /* gen: bumped when it changes (the grains of an older one stop) */
+    int8_t factory;                             /* the factory sample's number, or -1 */
+} kit_grain_src_t;
+/* engines.c (grain/eng_grain.c) owns a track's Grain sample; synth.c owns the MY KIT slices and their states in the
+ * REVERSE pool. Each side has a weak default of the other's, for the unit tests that link one of them (D-300). */
+const kit_grain_src_t *kit__grain_src(int t);                       /* engines.c */
+void kit__grain_preset(int t, int factory);     /* engines.c: a Grain sound chosen (its factory sample; -1 keeps) */
+int kit__grain_stream(int t, const kit_grain_src_t *s);             /* engines.c: a slice ready (0: none); 1 if taken */
+kit_ima_t kit__grain_checkpoint(const kit_grain_src_t *s, uint32_t c);   /* synth.c */
+void kit__grain_unslice(int t);                 /* synth.c: a factory sample chosen, the slice let go */
 uint32_t kit__usb_in_gain(void);                /* API 48: the computer's audio's gain now, Q12 (0: not heard) */
 uint32_t kit__usb_speaker(void);               /* API 59: SPEAKER (1 on) */
 int32_t kit__master_gain(void);                 /* MASTER x kit_volume as the last render took it, 0..1023 (API 59) */
@@ -222,8 +240,16 @@ void kit__fx_track(int track, int32_t *x, int32_t *mix);
 void kit__fx_buses(int32_t *mix);
 int32_t *kit__fx_rev_in(void);
 int32_t *kit__fx_dly_in(void);
+/* The upcoming fader ramp, gain in Q19 and step per sample. */
+void kit__fx_pad_send_ramp(int track, int *gain, int *step);
 void kit__sample_side(int track, const int32_t *diff);
 int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
+/* fxbus.c (D-287): the reverb's tank after SLOOP's, in the SRAM below the RAM region (app.ld .lowram) */
+#define KIT_LOWRAM __attribute__((section(".lowram")))
+int kit__sloop_init(void);                      /* proves its SRAM once; 0: unusable, no reverb */
+int kit__sloop_ok(void);
+void kit__sloop_clear(void);
+void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk);
 void kit__rv_room(int size);                    /* synth.c: the reverb's DECAY 0..127 */
 void kit__eng_render_part(int part, int32_t *buf, int n);
 int kit__eng_fx(int part, uint8_t sends[4], uint8_t bus12[12]);   /* the preset's sends; 1: bus12 holds an FMini patch's FX */

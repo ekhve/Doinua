@@ -52,9 +52,9 @@ int main(void)
 
     kit_song_lock_key(&s, 0, 0);
     kit_song_transpose(&s, 2);
-    CHECK(s.notes[KIT_TRACK_BASS][0].note == 50 && s.notes[KIT_TRACK_MELODY][0].note == 66 && s.key_tonic == 2,
+    CHECK(kit_song_notes(&s, KIT_TRACK_BASS)[0].note == 50 && kit_song_notes(&s, KIT_TRACK_MELODY)[0].note == 66 && s.key_tonic == 2,
           "transposing moves the notes and the locked key up a tone");
-    CHECK(s.notes[KIT_TRACK_DRUMS][0].note == 37, "but not the drums (a drum's pitch class is which drum)");
+    CHECK(kit_song_notes(&s, KIT_TRACK_DRUMS)[0].note == 37, "but not the drums (a drum's pitch class is which drum)");
     kit_song_transpose(&s, -2);
 
     kit_song_set_bars(&s, 1);
@@ -68,7 +68,7 @@ int main(void)
     CHECK(last_on != 48 || last_on_t % 2400 < 600, "the note beyond the end is not played");
     kit_seq_stop();
     kit_song_set_bars(&s, 2);
-    CHECK(s.notes[KIT_TRACK_BASS][3].start == 96, "two bars again: it is back");
+    CHECK(kit_song_notes(&s, KIT_TRACK_BASS)[3].start == 96, "two bars again: it is back");
 
     kit_song_init(&s, 60, 2);                                       /* a beat a second */
     kit_song_add(&s, KIT_TRACK_BASS, 48, 4, 40, 100);              /* beat 3 */

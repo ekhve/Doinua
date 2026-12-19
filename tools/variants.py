@@ -84,6 +84,12 @@ def defines(build):
     return out + engine_defines(build)              # the engines this build leaves out (D-251)
 
 
+def identity(build):
+    """The package identity a build carries, when its variant has its own (D-299: Learn, FM-1_1302); else None."""
+    app, var = resolve(build)
+    return model()["variants"][var].get("identity") if var else None
+
+
 def factory_only(build):
     app, var = resolve(build)
     return bool(var and model()["variants"][var].get("factory_only"))

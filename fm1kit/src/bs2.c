@@ -22,6 +22,28 @@ static const patch_t clean_punch = {
     .glide = 46, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE },
 };
 
+/* #209 (D-288): r10.groove's SUB and BASS (FINGER) at their defaults, matched by measurement (harmonics 1..10 at the
+ * attack, the body and late; the -10 and -30 dB times) on Bass Something 2. Sub Bass: the sub is the note, oscillator 1
+ * a sine an octave up (-19 dB), oscillator 2 a sine a twelfth up (-24 dB), legato as r10's SUB. Bass Guitar: a narrow
+ * pulse (17 %: the notch near the 6th harmonic a plucked string has) through a closing low-pass, a new pluck each note */
+static const patch_t sub_bass = {
+    .wave1 = WAVE_SINE, .range1 = RANGE_4, .lvl1 = 13,
+    .wave2 = WAVE_SINE, .range2 = RANGE_4, .coarse2 = 7, .lvl2 = 6,
+    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 119,
+    .filter = FLT_LP24, .cutoff = 98,
+    .amp_a = 3, .amp_d = 40, .amp_s = 127, .amp_r = 48,   /* (attack 3: no click as the sine starts, the owner heard one at 0) */
+    .env_trig = { ENVT_SINGLE, ENVT_SINGLE },
+};
+
+static const patch_t bass_guitar = {
+    .wave1 = WAVE_PULSE, .range1 = RANGE_8, .lvl1 = 121, .pw1 = 17,
+    .sub_wave = SUB_SINE, .sub_oct = 1,
+    .filter = FLT_LP24, .cutoff = 38, .reso = 11, .drive = 36, .key_trk = 3, .noise = 12,
+    .menv_d = 101, .menv_r = 30, .menv_cut = 3,
+    .amp_a = 2, .amp_d = 120, .amp_s = 0, .amp_r = 48,    /* (attack 2: the pluck without a click) */
+    .env_trig = { ENVT_MULTI, ENVT_MULTI },
+};
+
 static const patch_t bs2_init = {
     .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 90,
     .filter = FLT_LP24, .cutoff = 100,
@@ -29,11 +51,13 @@ static const patch_t bs2_init = {
     .env_trig = {ENVT_AUTOGLIDE, ENVT_AUTOGLIDE}
 };
 
-int kit__bs2_npresets(void) { return BS2_N + 1; }
+int kit__bs2_npresets(void) { return BS2_N + 3; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar (appended: saved songs keep their numbers) */
 const char *kit__bs2_preset_name(int p)
 {
     if (p == KIT__INIT_PRESET) return "Init BS2";
     if (p == BS2_N) return "Clean Punch";
+    if (p == BS2_N + 1) return "Sub Bass";
+    if (p == BS2_N + 2) return "Bass Guitar";
     return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
 }
 
@@ -47,6 +71,10 @@ void kit__bs2_select(int t, int p)
         patch = bs2_init;
     } else if (p == BS2_N) {
         patch = clean_punch;
+    } else if (p == BS2_N + 1) {
+        patch = sub_bass;
+    } else if (p == BS2_N + 2) {
+        patch = bass_guitar;
     } else {
         if (p < 0 || p >= BS2_N) return;
         if (!bsx_import(BS2_PATCHES[p], sizeof BS2_PATCHES[p], &patch, name)) return;

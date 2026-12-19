@@ -15,7 +15,7 @@ enum {
     HP_CH_FREE, HP_CH_KEY, HP_CH_SHAPES, HP_CH_PADS, HP_CH_IDEAS, HP_CH_AUTO,
     HP_BASS_PLAY, HP_BASS_IDEAS, HP_BASS_AUTO, HP_MEL_PLAY, HP_MEL_IDEAS, HP_MEL_AUTO,
     HP_DR_PLAY, HP_DR_IDEAS, HP_DR_AUTO, HP_DR_EDIT, HP_DR_FX, HP_DR_TAKE, HP_DR_CHOP,
-    HP_ENV_NOTES, HP_ENV_CHORDS, HP_MIX,
+    HP_ENV_NOTES, HP_ENV_CHORDS, HP_MIX, HP_SQ_MOTION,
     HP_N
 };
 
@@ -45,14 +45,18 @@ static const help_t HELPS[HP_N] = {
         "  playing: it plays next bar", "Hold a lit key + a dark one: copy", "EDIT + lit key, twice: delete it",
         "EDIT: the cursor's block goes", "K1 cursor   K2 REPEATS", "K3 MOVE   K4 SEQUENCE", "SEQ: SEQUENCE   held: the track" } },
     [HP_SQ_SEQ] = { "Sequence", { "The sequence's four tracks", "REC, then PLAY: record here", "K1 QUANTIZE   K2 SWING",
-        "K3 STRENGTH: toward the grid", "K4 CURSOR: PLAY starts there", "SCL: mute the track",
+        "K3 STRENGTH: toward the grid", "K4 CURSOR: PLAY starts there", "SCL: mute the track", "EDIT + SEQ: copy to an empty one",
         "SAVE held: undo the last take", "EDIT + REC: clear the track here", "SEQ: SONG   held: the track" } },
-    [HP_SQ_STEPS] = { "Steps", { "A bar of the track, step by step", "REC stopped: write at cursor", "REC playing: record in time",
-        "K1 GRID: the step's size", "K2 STEP (or SELECT): the cursor", "K3 LENGTH   K4 VELOCITY",
-        "EDIT + key: remove that note", "SEQ: the track   held: SEQUENCE" } },
+    [HP_SQ_STEPS] = { "Steps", { "A bar of the track, step by step", "REC: write at cursor, or live",
+        "K1 GRID   K2 STEP: the cursor", "K3 LENGTH   K4 VELOCITY",
+        "EDIT + key: remove that note", "EDIT tapped: clear the step", "EDIT + K2: select steps, then",
+        "  K2 move, EDIT clear, +SEQ copy", "SCL: MOTION", "SEQ: the track   held: SEQUENCE" } },   /* #253 */
+    [HP_SQ_MOTION] = { "Motion", { "K1..K4: four knobs to move", "EDIT + turn: what it holds", "REC + PLAY + turn: record",
+        "Turn again: replace", "EDIT tapped: clear the knob", "  turned last (frees moves)", "SAVE held: undo the take",
+        "SCL: back to the notes" } },
     [HP_SQ_TRACK] = { "Track sequence", { "This track in the sequence", "REC, then PLAY: record here",
         "K1 SWING   K2 STRENGTH", "  drums: LEVEL, TUNE of the key", "K3 QUANTIZE   K4 LENGTH", "SAVE held: undo the last take",
-        "EDIT + REC: clear the track here", "SEQ: STEPS   held: SEQUENCE", "HOME: the track" } },
+        "EDIT + REC: clear the track here", "SCL: MOTION", "SEQ: STEPS   held: SEQUENCE", "HOME: the track" } },
     [HP_REC] = { "REC layer", { "K1 GRID: where your notes land", "K2 FEEL: how the track plays back",
         "K3 CLICK   K4 COUNT-IN", "Hold OCT+: clear the track", "REC on, playing: EDIT + key", "  erases that key's notes",
         "SAVE held: undo   tap twice: redo", "REC or HOME: close" } },

@@ -58,7 +58,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Mixer Lab</h1>
-  <p class="lead">Version 5 (2026-12-05), for <b>MIX</b> (issue #53). Three views on <b>SCL</b>: <b>TRACK</b> (perform one track), <b>VOLUMES</b> (the four faders: balance, fades), <b>CUSTOM</b> (each knob any track and any parameter: hold <b>EDIT</b>, turn the knob for the parameter, ALGORITHM for its track). Everything is here; it will come in three stories. Press <b>Start sound</b>, <b>GLO</b>, <b>PLAY</b>.</p>
+  <p class="lead">Version 6 (2026-12-19: the mute and solo keys in a pair per track, #247), for <b>MIX</b> (issue #53). Three views on <b>SCL</b>: <b>TRACK</b> (perform one track), <b>VOLUMES</b> (the four faders: balance, fades), <b>CUSTOM</b> (each knob any track and any parameter: hold <b>EDIT</b>, turn the knob for the parameter, ALGORITHM for its track). Everything is here; it will come in three stories. Press <b>Start sound</b>, <b>GLO</b>, <b>PLAY</b>.</p>
   <button class="start" id="start">Start sound</button>
   <div class="dev">
     <div class="top">
@@ -90,7 +90,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
     </ul></div>
     <div class="card"><h3>The strips and the keys</h3><ul>
       <li>Each strip: the fader is the volume (white cap, dB) and what plays now (the colour); under it the dB, the pan, M and S.</li>
-      <li><b>SELECT</b> (two icons on top): faders = the keys mute (F3–B3) and solo (C4–F4); keyboard = the keys play the picked track.</li>
+      <li><b>SELECT</b> (two icons on top): faders = the keys mute and solo, a pair per track (F3 G3, B3 C4, E4 F4, A4 B4) with a dark key between; keyboard = the keys play the picked track.</li>
       <li>Tap a mute or solo key: on or off. Hold it: only while held. Solo beats mute.</li>
     </ul></div>
     <div class="card"><h3>Three stories, one at a time</h3><ul>
@@ -108,7 +108,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 </div>
 
 <script>
-const TR = ["CHORDS", "BASS", "MELODY", "DRUMS"], COL = ["#4d8dff", "#3ccf7a", "#f2b84b", "#ef6a6a"];
+const TR = ["CHORDS", "BASS", "MELODY", "DRUMS"], COL = ["#a07cff", "#f2a33c", "#3fc4d6", "#d77cc2"]   /* the track colours (D-270) */;
 const VIEWS = ["VOLUMES", "TRACK", "CUSTOM"];   // VOLUMES first (the owner, 2026-12-09, D-217)
 /* the parameters, and the story each comes in: 1 the basic mixer, 2 PAN (measured first), 3 the sound's own (CUTOFF...) */
 const PARAMS = [["VOLUME", "vol", 1], ["REVERB", "reverb", 1], ["DELAY", "delay", 1], ["CHORUS", "chorus", 1], ["DRIVE", "drive", 1],
@@ -246,7 +246,7 @@ function snap(n) { const sc = SG().minor ? MIN : MAJ, r = SG().root; while (!sc.
 function triad(n) { const sc = SG().minor ? MIN : MAJ, r = SG().root, out = [n]; let m = n;
   for (let i = 0; i < 2; i++) { m++; let c = 0; while (c < 2) { if (sc.includes(((m - r) % 12 + 12) % 12)) c++; if (c < 2) m++; } out.push(m); } return out; }
 function notesOf(t, key) { const n = snap(key); return t === 0 ? triad(n) : t === 1 ? [n - 24] : [n + 12]; }
-const WHITE = n => MAJ.includes(n % 12), MK = [53, 55, 57, 59], SK = [60, 62, 64, 65], HOLD = 400;
+const WHITE = n => MAJ.includes(n % 12), MK = [53, 59, 64, 69], SK = [55, 60, 65, 71], HOLD = 400;
 const mixHeld = {};
 function keyDown(n) {
   startAudio(); ac.resume();
@@ -364,13 +364,14 @@ function drawHelp() {      /* GLO held: the screen's help, as the firmware's (R-
     ["SELECT", "keys: mixer or play"], ["GLO", "SONG  HOME play  FX the FX"]];
   L.forEach(([a, b], i) => { T(a, 10, 32 + i * 15, 9, "#e8ecf2", 700); T(b, 76, 32 + i * 15, 9, "#9aa3b1", 600); });
   T("KEYS (mixer):  tap on/off, hold: while held", 10, 142, 8.5, "#e8ecf2", 700);
+  const PN = ["F3  G3", "B3  C4", "E4  F4", "A4  B4"];    /* a pair per track: mute (its letter), solo (S); #247 */
   for (let i = 0; i < 8; i++) {
-    const x = 12 + i * 27, on = i < 4;
-    g.fillStyle = on ? "#f4f6fa" : "#5b6270"; rr(x, 158, 24, 34, 3); g.fill();
-    T(i < 4 ? TR[i][0] : "S", x + 12, 170, 9, on ? "#14171c" : "#e8ecf2", 700, "center");
+    const p = i >> 1, on = !(i & 1), x = 10 + p * 58 + (i & 1) * 24;
+    g.fillStyle = on ? "#f4f6fa" : "#5b6270"; rr(x, 158, 22, 34, 3); g.fill();
+    T(on ? TR[p][0] : "S", x + 11, 170, 9, on ? "#14171c" : "#e8ecf2", 700, "center");
+    if (on) T(PN[p], x + 23, 196, 8, "#5d6573", 600, "center");
   }
-  T("mute", 12 + 2 * 27, 196, 8, "#9aa3b1", 600, "center"); T("solo", 12 + 6 * 27, 196, 8, "#9aa3b1", 600, "center");
-  T("F3  G3  A3  B3", 66, 208, 8, "#5d6573", 600, "center"); T("C4  D4  E4  F4", 174, 208, 8, "#5d6573", 600, "center");
+  T("each pair: mute, then solo", 120, 208, 8, "#9aa3b1", 600, "center");
   T("lit: playing / solo   dim: muted / free", 120, 224, 8, "#9aa3b1", 600, "center");
 }
 function meters() {

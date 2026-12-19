@@ -5,6 +5,9 @@
 #   factory/check.sh [BUILD...]    (default: every build: each variant of the model (Studio, Learn) and each other app)
 #   factory/check.sh --changed     only what this branch's changes need against origin/main (factory/impact.py, D-249,
 #                                  docs/VERIFICATION.md section 4); a change the map does not know runs everything
+#   FACTORY_PARTS="scenarios cpu ..."  only those parts, after the build (D-291: CI runs the parts side by side, every
+#                                  part in some job); unset: every part, as before. Parts: lint unit oracle safety usb
+#                                  scenarios smoke cpu vibe
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export JIELI_TOOLCHAIN="${JIELI_TOOLCHAIN:-$HOME/.jieli/toolchain}"
@@ -27,14 +30,17 @@ if [ "$IMPACT_FULL" = 1 ]; then
     done
 fi
 APPS="$IMPACT_BUILDS"
+want() { [ -z "$FACTORY_PARTS" ] && return 0; case " $FACTORY_PARTS " in *" $1 "*) return 0 ;; esac; return 1; }
+if want lint; then
 echo "== reqlint (requirement wording, docs/REQUIREMENTS-PLAYBOOK.md)"
 python3 "$ROOT/factory/reqlint.py"
 echo "== trace (requirements, scenarios, checks, decisions)"
 python3 "$ROOT/factory/trace.py"
+fi
 echo "== build"
 python3 "$ROOT/factory/userkit.py"            # the user kit (R-137, R-138): before the real build, which follows
 for a in $APPS $IMPACT_TESTS; do python3 "$ROOT/tools/build.py" "$a"; done
-if [ "$IMPACT_UNIT" = 1 ]; then
+if [ "$IMPACT_UNIT" = 1 ] && want unit; then
 echo "== unit tests (portable fm1kit code on the host)"
 mkdir -p "$ROOT/work/unit"
 for t in "$ROOT"/factory/unit/test_*.c; do
@@ -47,18 +53,23 @@ for t in "$ROOT"/factory/unit/test_*.c; do
 done
 for t in "$ROOT"/factory/unit/test_*.sh; do sh "$t"; done
 fi
-if [ "$IMPACT_ORACLE" = 1 ]; then
+if [ "$IMPACT_ORACLE" = 1 ] && want oracle; then
 echo "== music oracle (C port vs Sketchpad)"
 python3 "$ROOT/factory/oracle/check.py"
 fi
+if want safety; then
 echo "== safety"
 for a in $APPS; do python3 "$ROOT/factory/safety.py" "$a"; done
+fi
+if want usb; then
 echo "== usb midi (out and in, emulated USB cable)"
 for a in $IMPACT_USB; do python3 "$ROOT/factory/usb_midi.py" "$a"; done
 echo "== usb audio (the FM-1 recorded over USB, emulated)"
 for a in $IMPACT_USB; do python3 "$ROOT/factory/usb_audio.py" "$a"; done
-echo "== scenarios (host simulator and emulated firmware; each on its feature's variant, D-249)"
-if [ "$IMPACT_SCENARIOS" = all ]; then
+fi
+want scenarios && echo "== scenarios (host simulator and emulated firmware; each on its feature's variant, D-249)"
+if ! want scenarios; then :
+elif [ "$IMPACT_SCENARIOS" = all ]; then
     python3 "$ROOT/factory/run.py" --no-build
 elif [ -n "$IMPACT_SCENARIOS" ]; then
     python3 "$ROOT/factory/run.py" --no-build $IMPACT_SCENARIOS
@@ -68,16 +79,26 @@ if [ "$IMPACT_FULL" = 1 ]; then
         case "$a" in *-*) IMPACT_SMOKE_BUILDS="$IMPACT_SMOKE_BUILDS $a" ;; esac
     done
 fi
-if [ -n "$IMPACT_SMOKE_BUILDS" ]; then
+if [ -n "$IMPACT_SMOKE_BUILDS" ] && want smoke; then
     [ -n "$IMPACT_SMOKE" ] || IMPACT_SMOKE="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import impact; print(" ".join(impact.smoke_files()))' "$ROOT/factory")"
     for a in $IMPACT_SMOKE_BUILDS; do
         echo "== smoke set on $a (@smoke)"
         python3 "$ROOT/factory/run.py" --no-build --app "$a" $IMPACT_SMOKE
     done
 fi
+if want cpu; then
 echo "== cpu (every sound, 8 voices, cycle-modelled)"
 for a in $IMPACT_CPU; do python3 "$ROOT/factory/cpu.py" "$a"; done
-echo "== vibe frame rate (the Vibe scene, cycle-modelled, R-609)"
+case " $IMPACT_CPU " in *" companion "*)   # D-296: six tracks, a dense synth song (about 2 min), only with Studio's sweep
+    if [ "${FACTORY_CPU_SHARD:-0/1}" = 0/1 ] || [ "${FACTORY_CPU_SHARD%%/*}" = 0 ]; then
+        echo "== cpu, six tracks (a dense song on six synths with every effect, cycle-modelled)"
+        python3 "$ROOT/tools/build.py" companion-stress
+        python3 "$ROOT/factory/cpu_six.py"
+    fi ;;
+esac
+fi
+want vibe || IMPACT_VIBE=""
+[ -z "$IMPACT_VIBE" ] || echo "== vibe frame rate (the Vibe scene, cycle-modelled, R-609)"
 for a in $IMPACT_VIBE; do
     if [ -f "$ROOT/apps/$a/vibe.c" ]; then python3 "$ROOT/factory/vibe_fps.py" "$a"; fi
 done

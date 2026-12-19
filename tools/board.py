@@ -5,7 +5,7 @@ import html
 import re
 import sys
 
-COLOURS = {"In progress": "#4f8cff", "In review (you)": "#ff9f43", "Backlog": "#8a94a6", "Later": "#5b6475",
+COLOURS = {"In progress": "#4f8cff", "Needs you": "#ff9f43", "Backlog": "#8a94a6", "Later": "#5b6475",
            "Done": "#2ecc71"}
 
 

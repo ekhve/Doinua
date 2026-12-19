@@ -30,6 +30,10 @@
  *                            count-in), MIDI (each track's channel, what comes in, MIDI wakes the screen) and SYSTEM
  *                            (screen off, TUNE), kept with kit_store (D-045) */
 #include "fm1kit.h"
+/* D-296 (#166): the kit keeps six tracks (KIT_TRACK_5, KIT_TRACK_6); the app plays and shows the first four until the
+ * six-track pages. Everything below sizes and walks its tracks by this. */
+#undef KIT_NTRACKS
+#define KIT_NTRACKS 4
 #include "build_version.h"
 #include "app_assets.h"   /* generated: the user kit from kits/user/ (D-056), when there is one */
 /* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN; only Studio has the second core */
@@ -44,6 +48,9 @@
 #endif
 #ifndef FM1_FEAT_SECOND_CORE
 #define FM1_FEAT_SECOND_CORE 0
+#endif
+#ifndef FM1_FEAT_STRESS6
+#define FM1_FEAT_STRESS6 0                      /* the factory-only six-track stress song (#166, D-296) */
 #endif
 #if FM1_FEAT_SECOND_CORE
 const int app_cores = 2;                        /* the sound on both cores (D-247): Studio */
@@ -197,6 +204,12 @@ static int play_helps[KIT_NTRACKS] = { PH_KEY, PH_KEY, PH_KEY, PH_KEY };
 #define WARN KIT_RGB(242, 163, 58)
 #define KEY_W KIT_RGB(205, 211, 222)
 #define KEY_B KIT_RGB(34, 38, 50)
+#define COL_CHORDS KIT_RGB(160, 124, 255)        /* the track colours, the same on every screen (D-270, the owner: palette B) */
+#define COL_BASS KIT_RGB(242, 163, 60)
+#define COL_MELODY KIT_RGB(63, 196, 214)
+#define COL_DRUMS KIT_RGB(215, 124, 194)
+static const kit_color_t TRK_COL[NROLES] = { COL_CHORDS, COL_BASS, COL_MELODY, COL_DRUMS };
+static kit_color_t trk_col(int t) { return TRK_COL[set.role[t] < NROLES ? set.role[t] : 0]; }   /* a track's colour, by its template */
 static const kit_color_t MODE_COLS[NMODES] = { KIT_RGB(96, 160, 255), KIT_RGB(46, 196, 182), KIT_RGB(167, 139, 250) };
 static const char *const MODE_NAMES[NMODES] = { "Producer", "Guided", "Game" };
 static const char *const MODE_DESC[NMODES] = { "Your own song, in any order", "Build a song step by step",
@@ -221,7 +234,10 @@ static char *cat_int(char *d, int v)
 static const uint8_t INIT_ENGINES[] = {
     KIT_ENGINE_FMINI, KIT_ENGINE_JUNO, KIT_ENGINE_BASIC, KIT_ENGINE_CF_VA,
     KIT_ENGINE_BS2, KIT_ENGINE_OBERVAVE,
-    1, 2, 3, 4, 5, 6 /* Analog, Phase, Lo-fi, Trio, Organ wheel and Noise */
+    1, 2, 3, 4, 5, 6, /* Analog, Phase, Lo-fi, Trio, Organ wheel and Noise */
+#if !(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_GRAIN))
+    KIT_ENGINE_GRAIN  /* D-300 */
+#endif
 };
 #define INIT_ENGINE_COUNT ((int)sizeof INIT_ENGINES)
 
@@ -262,6 +278,7 @@ static int sound_index(int engine, int preset)
 
 static void ar_load_preset(int t, int engine, int preset);
 static void sound_mod_reset(int t);
+static void mo_sound_changed(int t);           /* motion.c (D-281) */
 
 static void pick_sound(int t)
 {
@@ -271,6 +288,7 @@ static void pick_sound(int t)
     ar_load_preset(t, e, p);
     kit_track_sound(t, e, p);
     sound_mod_reset(t);
+    mo_sound_changed(t);                        /* MOTION: what the new sound provides (D-281) */
     /* the sound now on the track, for the CPU gate to check it measures what it names (D-245) */
     cat(cat(cat(cat(cat_int(cat(line, "companion: sound "), t), "\t"), kit_engine_name(e)), "\t"), kit_preset_name(e, p));
     kit_log(line);
@@ -890,6 +908,7 @@ static void roles_sync(void)
     int t;
     song.unpitched = 0;
     for (t = 0; t < KIT_NTRACKS; t++) if (set.role[t] == ROLE_DRUMS) song.unpitched |= (uint8_t)(1u << t);
+    for (t = 0; t < KIT_NTRACKS; t++) mo_sound_changed(t);   /* a track made drums: no VIBRATO (D-281) */
 }
 
 /* the harmony the help reads (D-046): a chords track reads its own recording; the others read every other pitched
@@ -979,6 +998,9 @@ static void role_set(int t, int r)              /* a track takes a template: its
 static int startup_visible;
 static uint32_t startup_at;
 
+#if FM1_FEAT_STRESS6
+static void stress6_start(void);
+#endif
 void app_init(void)
 {
     kit_volume_limit(85);
@@ -1024,6 +1046,9 @@ void app_init(void)
     startup_at = kit_ms();
     startup_visible = 1;
     dirty = 1;
+#if FM1_FEAT_STRESS6
+    stress6_start();                            /* the factory's six-track stress song (#166) */
+#endif
 }
 
 static void guided_home_tap(void);
@@ -1115,6 +1140,7 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), CLICK, MIDI, 
     settings_save();
 }
 
+static void sq_len_turned(void);                /* seqsong.c (#219) */
 static void song_knob(int id, int d)            /* the song page: K1 key, K2 tempo, K3 length, K4 4/4 */
 {
     if (song_sub != SUB_SONG) { sub_knob(id, d); return; }
@@ -1128,6 +1154,7 @@ static void song_knob(int id, int d)            /* the song page: K1 key, K2 tem
     if (id == KIT_ENC_KNOB2) kit_song_set_tempo(&song, kit_tempo_clamp(song.bpm + d));   /* 1 BPM a click (the owner, D-181) */
     if (id == KIT_ENC_KNOB3) {
         int b = song.bars + d;
+        sq_len_turned();                        /* doubled: the bars repeat when it settles (#219) */
         kit_song_set_bars(&song, b < 1 ? 1 : b > KIT_SONG_MAX_BARS ? KIT_SONG_MAX_BARS : b);
     }
 }
@@ -1413,6 +1440,7 @@ void app_event(const kit_event_t *e)
             if (is_bass() || is_melody()) bass_release_all();
             if (is_melody()) mel_release_all();
             wrap(&track, e->delta, KIT_NTRACKS);
+            if (sq_view == SQV_STEPS && mode == MODE_PRODUCER) octave = pads[track].octave;   /* STEPS: each track its own octave (R-763) */
             if (armed) { kit_seq_record(track); rec_snap_begin(); }
         } else if (e->id == KIT_ENC_PRESETS) {
             wrap(&snd[track], e->delta, sound_count());
@@ -1474,7 +1502,7 @@ static void draw_timeline(void)
     kit_rect(0, TL_Y - 4, KIT_W, 9, BG);
     kit_rect(TL_X0, TL_Y, w, 1, LINE);
     for (i = 0; i < song.count[track]; i++) {
-        const kit_song_note_t *n = &song.notes[track][i];
+        const kit_song_note_t *n = &kit_song_notes(&song, track)[i];
         int a, b;
         if (n->start >= len) continue;
         a = TL_X0 + n->start * w / len;
@@ -1997,7 +2025,7 @@ static void draw_song(void)
         kit_text(8, y, track_name(i), KIT_FONT_TINY, KIT_ALIGN_LEFT, i == track ? FG : MUTED);
         kit_rect(60, y + 5, 172, 1, LINE);
         for (k = 0; k < song.count[i]; k++) {
-            const kit_song_note_t *n = &song.notes[i][k];
+            const kit_song_note_t *n = &kit_song_notes(&song, i)[k];
             int a, b;
             if (n->start >= len) continue;
             a = 60 + n->start * 172 / len;
@@ -2596,6 +2624,10 @@ static void guided_frame(uint32_t now) { (void)now; }
 #include "help.h"
 #include "mixer.c"                              /* MIX (ST-102) */
 #include "vibe.c"                               /* Vibe (ST-107) */
+#if FM1_FEAT_STRESS6
+#include "stress6.c"                            /* the six-track stress song (factory only, #166) */
+#endif
+#include "motion.c"                             /* MOTION (#222) */
 
 static int help_id(void)                        /* the screen on show, as app_frame draws it */
 {
@@ -2606,6 +2638,7 @@ static int help_id(void)                        /* the screen on show, as app_fr
     if (rl_open || rl_ask) return HP_REC;       /* the REC layer, over any page */
     if (sq_view == SQV_SONG) return HP_SQ_SONG;
     if (sq_view == SQV_SEQ) return HP_SQ_SEQ;
+    if ((sq_view == SQV_STEPS || sq_view == SQV_TRACK) && mo_open) return HP_SQ_MOTION;
     if (sq_view == SQV_STEPS) return HP_SQ_STEPS;
     if (sq_view == SQV_TRACK) return HP_SQ_TRACK;
     if (sound_fx_open()) return HP_FX;
@@ -2734,6 +2767,7 @@ static void app_frame_page(uint32_t now_ms)
     man_arp_poll(now_ms);
     ci_poll(now_ms);                            /* the chord ideas (ST-82) */
     sq_poll(now_ms);                            /* the song's chain (ST-85) */
+    mo_poll(now_ms);                            /* MOTION's moves (#222) */
     au_poll(now_ms);                            /* the song parts (ST-83) */
     bass_poll();
     ph_feel_poll(now_ms);                       /* FEEL's later notes (ST-81) */

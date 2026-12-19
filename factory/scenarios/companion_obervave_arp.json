@@ -13,7 +13,8 @@
     {
       "type": "sound",
       "from": 4050,
-      "to": 4820
+      "to": 4820,
+      "rms": 160
     },
     {
       "type": "screen",

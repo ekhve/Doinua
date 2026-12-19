@@ -36,7 +36,12 @@ static const fm106_preset_t jn_init = {
     },
 };
 
-static fm106_engine_t jn[JUNO_TRACKS] KIT_BIG;
+/* D-296 (#166): the Juno's state (6.6 KB) for two tracks, not for each: a track that plays a Juno borrows a slot and gives it
+ * back when it plays something else; with both slots taken, a third track's Juno stays silent (kit__juno_select: 0). */
+#define JUNO_SLOTS 2
+static fm106_engine_t jn_eng[JUNO_SLOTS] KIT_BIG;
+static uint8_t jn_slot[JUNO_TRACKS];            /* the track's slot + 1; 0: none */
+#define JS(t) jn_slot[t]
 static uint8_t jn_on[JUNO_TRACKS];             /* the track plays a Juno */
 static uint16_t jn_quiet[JUNO_TRACKS];         /* samples since its last voice ended (the chorus's tail done: no work) */
 static uint8_t jn_preset[JUNO_TRACKS];          /* the preset it plays */
@@ -65,17 +70,24 @@ const char *kit__juno_preset_name(int p)
     return nm;
 }
 
-void kit__juno_select(int t, int p)             /* p < 0: the track plays no Juno */
+int kit__juno_select(int t, int p)              /* p < 0: the track plays no Juno; 0: no slot was free (D-296) */
 {
-    if (!okj(t)) return;
+    int k, u;
+    if (!okj(t)) return 0;
     jn_on[t] = 0;
-    if (p != KIT__INIT_PRESET && (p < 0 || p >= JUNO_N)) return;
-    fm106_engine_init(&jn[t]);
-    if (p == KIT__INIT_PRESET) fm106_load_patch(&jn[t], (uint32_t)p, &jn_init);
-    else fm106_load_preset(&jn[t], (uint32_t)p);
-    jn[t].bender_dco = 0;                       /* the kit bends the DCOs by its BEND range (jn_render); the bender moves VCF only */
+    if (p != KIT__INIT_PRESET && (p < 0 || p >= JUNO_N)) { jn_slot[t] = 0; return 1; }
+    for (k = 1; !jn_slot[t] && k <= JUNO_SLOTS; k++) {   /* a slot no other track holds */
+        for (u = 0; u < JUNO_TRACKS && (u == t || jn_slot[u] != k); u++) {}
+        if (u == JUNO_TRACKS) jn_slot[t] = (uint8_t)k;
+    }
+    if (!jn_slot[t]) return 0;
+    fm106_engine_init(&jn_eng[JS(t) - 1]);
+    if (p == KIT__INIT_PRESET) fm106_load_patch(&jn_eng[JS(t) - 1], (uint32_t)p, &jn_init);
+    else fm106_load_preset(&jn_eng[JS(t) - 1], (uint32_t)p);
+    jn_eng[JS(t) - 1].bender_dco = 0;                   /* the kit bends the DCOs by its BEND range (jn_render); the bender moves VCF only */
     jn_preset[t] = (uint8_t)p;
     jn_on[t] = 1;
+    return 1;
 }
 
 int kit__juno_on(int t) { return JN_IN && okj(t) && jn_on[t]; }
@@ -86,15 +98,17 @@ enum { JN_ENV_ATTACK = 16 };                   /* D, S and R follow in the nativ
 int kit__juno_envelope_of(int t, uint8_t values[4])
 {
     int i;
-    if (!values) return 0;
-    for (i = 0; i < 4; i++) values[i] = fm106_param_get(&jn[t], JN_ENV_ATTACK + i);
+    if (!values || !kit__juno_on(t)) return 0;
+    for (i = 0; i < 4; i++) values[i] = fm106_param_get(&jn_eng[JS(t) - 1], JN_ENV_ATTACK + i);
     return 1;
 }
 
 int kit__juno_envelope(int t, int control, int value)
 {
-    uint32_t lock = kit__lock();
-    fm106_param_set(&jn[t], JN_ENV_ATTACK + control, value);
+    uint32_t lock;
+    if (!kit__juno_on(t)) return 0;
+    lock = kit__lock();
+    fm106_param_set(&jn_eng[JS(t) - 1], JN_ENV_ATTACK + control, value);
     kit__unlock(lock);
     return 1;
 }
@@ -122,10 +136,10 @@ int kit__juno_motion_of(int t, kit_sound_motion_t *motion)
     const fm106_voice_t *latest = 0;
     uint32_t lock;
     int i;
-    if (!motion) return 0;
+    if (!motion || !kit__juno_on(t)) return 0;
     lock = kit__lock();
     for (i = 0; i < FM106_NUM_VOICES; i++) {
-        const fm106_voice_t *v = &jn[t].voice[i];
+        const fm106_voice_t *v = &jn_eng[JS(t) - 1].voice[i];
         if (v->adsr.stage != FM106_ENV_IDLE && (!latest || (int32_t)(v->age - latest->age) > 0)) latest = v;
     }
     if (latest) {
@@ -145,7 +159,7 @@ int kit__juno_filter_of(int t, kit_sound_filter_t *filter)
 {
     const fm106_engine_t *e;
     if (!kit__juno_on(t) || !filter) return 0;
-    e = &jn[t];
+    e = &jn_eng[JS(t) - 1];
     *filter = (kit_sound_filter_t){fm106_param_get(e, JN_FILTER_CUTOFF), fm106_param_get(e, JN_FILTER_RESONANCE),
                                    fm106_param_get(e, JN_FILTER_ENV_AMOUNT), fm106_param_get(e, JN_FILTER_KEY_TRACK)};
     return 1;
@@ -157,7 +171,7 @@ int kit__juno_filter(int t, const kit_sound_filter_t *filter)
     uint32_t lock;
     if (!kit__juno_on(t) || !filter) return 0;
     lock = kit__lock();
-    e = &jn[t];
+    e = &jn_eng[JS(t) - 1];
     fm106_param_set(e, JN_FILTER_CUTOFF, filter->cutoff > 127 ? 127 : filter->cutoff);
     fm106_param_set(e, JN_FILTER_RESONANCE, filter->resonance > 127 ? 127 : filter->resonance);
     fm106_param_set(e, JN_FILTER_ENV_AMOUNT, filter->amount > 127 ? 127 : filter->amount);
@@ -180,18 +194,18 @@ unsigned kit__juno_cutoff_bin(int cutoff)
 void kit__juno_note_on(int t, int note, int vel)
 {
     if (!kit__juno_on(t) || note < 0 || note > 127) return;
-    fm106_key_on(&jn[t], (uint32_t)note, (uint32_t)(vel < 1 ? 1 : vel));
+    fm106_key_on(&jn_eng[JS(t) - 1], (uint32_t)note, (uint32_t)(vel < 1 ? 1 : vel));
 }
 int kit_track_juno_mode_of(int t)
 {
-    return kit__juno_on(t) ? jn[t].voice_mode : -1;
+    return kit__juno_on(t) ? jn_eng[JS(t) - 1].voice_mode : -1;
 }
 
 int kit_track_juno_mode(int t, int mode)
 {
     if (!kit__juno_on(t) || (unsigned)mode >= KIT_JUNO_NMODES) return 0;
     uint32_t lock = kit__lock();
-    fm106_set_voice_mode(&jn[t], (uint8_t)mode);
+    fm106_set_voice_mode(&jn_eng[JS(t) - 1], (uint8_t)mode);
     kit__unlock(lock);
     return 1;
 }
@@ -203,11 +217,11 @@ int kit_track_juno_glide(int t, int ms)
     if (ms < 0) ms = 0;
     if (ms > 2000) ms = 2000;
     /* Use the native DCO slew, with the time to cover about 99% of the transition. */
-    jn[t].panel_glide_coef = ms ? 4605.0f / (ms * (float)KIT_FS + 2302.5f) : 0.0f;
+    jn_eng[JS(t) - 1].panel_glide_coef = ms ? 4605.0f / (ms * (float)KIT_FS + 2302.5f) : 0.0f;
     if (!ms)
         for (unsigned i = 0; i < FM106_NUM_VOICES; ++i) {
-            jn[t].voice[i].gliding = 0;
-            jn[t].voice[i].curr_inc = jn[t].voice[i].base_inc;
+            jn_eng[JS(t) - 1].voice[i].gliding = 0;
+            jn_eng[JS(t) - 1].voice[i].curr_inc = jn_eng[JS(t) - 1].voice[i].base_inc;
         }
     kit_track_voice(t, KIT_VMODE_POLY, ms, KIT_SLIDE_ALWAYS);
     kit__unlock(lock);
@@ -230,7 +244,7 @@ static int jn_param_max(int param)
 int kit_track_juno_param_of(int t, int param)
 {
     if (!kit__juno_on(t) || jn_param_max(param) < 0) return -1;
-    return fm106_param_get(&jn[t], (uint8_t)param);
+    return fm106_param_get(&jn_eng[JS(t) - 1], (uint8_t)param);
 }
 
 int kit_track_juno_param(int t, int param, int value)
@@ -241,16 +255,20 @@ int kit_track_juno_param(int t, int param, int value)
     if (value < 0) value = 0;
     if (value > max) value = max;
     lock = kit__lock();
-    fm106_param_set(&jn[t], (uint8_t)param, (uint8_t)value);
+    fm106_param_set(&jn_eng[JS(t) - 1], (uint8_t)param, (uint8_t)value);
     kit__unlock(lock);
     return 1;
 }
 
 void kit__juno_note_glide(int t, int note, int vel, int from16)
 {
-    fm106_engine_t *e = &jn[t];
-    uint32_t before = e->age_counter;
-    int was_mono = e->voice_mode == FM106_MODE_MONO && e->mono_note >= 0;
+    fm106_engine_t *e;
+    uint32_t before;
+    int was_mono;
+    if (!kit__juno_on(t)) return;
+    e = &jn_eng[JS(t) - 1];
+    before = e->age_counter;
+    was_mono = e->voice_mode == FM106_MODE_MONO && e->mono_note >= 0;
     kit__juno_note_on(t, note, vel);
     if (!e->panel_glide_coef || from16 < 0 || was_mono) return;
     for (unsigned i = 0; i < FM106_NUM_VOICES; ++i) {
@@ -266,14 +284,14 @@ void kit__juno_note_glide(int t, int note, int vel, int from16)
 void kit__juno_note_off(int t, int note)
 {
     if (!kit__juno_on(t) || note < 0 || note > 127) return;
-    fm106_key_off(&jn[t], (uint32_t)note);
+    fm106_key_off(&jn_eng[JS(t) - 1], (uint32_t)note);
 }
 void kit__juno_all_off(int t)
 {
     uint32_t n;
     if (!kit__juno_on(t)) return;
-    for (n = 0; n < 128u; n++) if (fm106_bit_get(jn[t].keys_down, n)) fm106_key_off(&jn[t], n);
-    for (n = 0; n < FM106_NUM_VOICES; n++) if (jn[t].voice[n].gate) fm106_note_off(&jn[t], jn[t].voice[n].note);
+    for (n = 0; n < 128u; n++) if (fm106_bit_get(jn_eng[JS(t) - 1].keys_down, n)) fm106_key_off(&jn_eng[JS(t) - 1], n);
+    for (n = 0; n < FM106_NUM_VOICES; n++) if (jn_eng[JS(t) - 1].voice[n].gate) fm106_note_off(&jn_eng[JS(t) - 1], jn_eng[JS(t) - 1].voice[n].note);
 }
 
 static int jn_sounding(const fm106_voice_t *v) { return !(v->adsr.stage == FM106_ENV_IDLE && !v->gate && v->vca_slew <= 10); }
@@ -283,7 +301,7 @@ int kit__juno_nactive(int t)
     uint32_t i;
     int n = 0;
     if (!kit__juno_on(t)) return 0;
-    for (i = 0; i < FM106_NUM_VOICES; i++) n += jn_sounding(&jn[t].voice[i]);
+    for (i = 0; i < FM106_NUM_VOICES; i++) n += jn_sounding(&jn_eng[JS(t) - 1].voice[i]);
     return n;
 }
 int kit__juno_nreleasing(int t)
@@ -291,14 +309,14 @@ int kit__juno_nreleasing(int t)
     uint32_t i;
     int n = 0;
     if (!kit__juno_on(t)) return 0;
-    for (i = 0; i < FM106_NUM_VOICES; i++) n += jn_sounding(&jn[t].voice[i]) && !jn[t].voice[i].gate;
+    for (i = 0; i < FM106_NUM_VOICES; i++) n += jn_sounding(&jn_eng[JS(t) - 1].voice[i]) && !jn_eng[JS(t) - 1].voice[i].gate;
     return n;
 }
 int kit__juno_has(int t, int note)
 {
     uint32_t i;
     if (!kit__juno_on(t)) return 0;
-    for (i = 0; i < FM106_NUM_VOICES; i++) if (jn[t].voice[i].gate && jn[t].voice[i].note == note) return 1;
+    for (i = 0; i < FM106_NUM_VOICES; i++) if (jn_eng[JS(t) - 1].voice[i].gate && jn_eng[JS(t) - 1].voice[i].note == note) return 1;
     return 0;
 }
 int kit__juno_steal(int t)                      /* silence one voice: a releasing one, else the oldest */
@@ -307,7 +325,7 @@ int kit__juno_steal(int t)                      /* silence one voice: a releasin
     uint32_t i;
     if (!kit__juno_on(t)) return 0;
     for (i = 0; i < FM106_NUM_VOICES; i++) {
-        fm106_voice_t *v = &jn[t].voice[i];
+        fm106_voice_t *v = &jn_eng[JS(t) - 1].voice[i];
         if (!jn_sounding(v)) continue;
         if (!best || (!v->gate && best->gate) || (v->gate == best->gate && v->age < best->age)) best = v;
     }
@@ -397,7 +415,7 @@ static void jn_voices(uint32_t arg)
 }
 static void jn_render(int t, int32_t *mix, int n)
 {
-    fm106_engine_t *e = &jn[t];
+    fm106_engine_t *e = &jn_eng[JS(t) - 1];             /* the caller checked kit__juno_on(t): the track holds a slot */
     uint32_t i, vi, any = 0;
     int capture = kit__spectrum_wants(t);
     float vca_scale;

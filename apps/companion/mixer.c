@@ -13,8 +13,9 @@ static const char *const MXV_NAME[MXV_N] = { "VOLUMES", "TRACK", "CUSTOM" };
 static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORUS", "DRIVE", "PAN" };
 static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
 static const uint8_t MX_TRACKP[4] = { MXP_VOL, MXP_REVERB, MXP_DELAY, MXP_PAN };   /* TRACK's K1..K4 (R-471, R-494) */
-static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 2, 4, 6 };   /* F3 G3 A3 B3 (R-479) */
-static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 7, 9, 11, 12 }; /* C4 D4 E4 F4 (R-480) */
+/* a white-key pair per track, mute then solo, one dark white key between tracks (#247, R-816, R-817) */
+static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 6, 11, 16 };  /* F3 B3 E4 A4 */
+static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 7, 12, 18 };  /* G3 C4 F4 B4 */
 #define MIX_HOLD_MS 400                         /* a mute or solo key held this long lasts only while held (R-481) */
 #define MIX_METER_MS 40                         /* the strips' meters, 25 times a second (R-478; #178, D-256) */
 
@@ -30,10 +31,9 @@ static uint32_t mix_drawn;
 static int8_t mix_lvl[KIT_NTRACKS];             /* the meter shown, dB (falls back slowly) */
 
 
-static kit_color_t mix_col(int t)               /* the lab's colour of the track's template */
+static kit_color_t mix_col(int t)               /* the track's colour, as on every screen (D-270) */
 {
-    static const kit_color_t C[NROLES] = { KIT_RGB(77, 141, 255), KIT_RGB(60, 207, 122), KIT_RGB(242, 184, 75), KIT_RGB(239, 106, 106) };
-    return C[set.role[t] < NROLES ? set.role[t] : 0];
+    return trk_col(t);
 }
 #define MX_OFFC KIT_RGB(91, 98, 112)
 #define MX_CUSTC KIT_RGB(199, 146, 234)
@@ -67,6 +67,7 @@ static void mix_turn(int t, int p, int d)
         clampi(&v, d, KIT_VOL_OFF, KIT_VOL_MAX); /* 1 dB a click, OFF one below -40 (R-476) */
         mix_vol[t] = (int8_t)v;
         mix_apply();
+        mo_touched(t, MO_LVL);                  /* MOTION records it (R-294) */
         return;
     }
     if (p == MXP_PAN) {
@@ -74,6 +75,7 @@ static void mix_turn(int t, int p, int d)
         clampi(&v, d * 2, KIT_PAN_MIN, KIT_PAN_MAX);   /* 2 steps a click, L50 to R50 (R-494) */
         mix_pan[t] = (int8_t)v;
         mix_apply();
+        mo_touched(t, MO_PAN);
         return;
     }
     for (i = 0; i < 4; i++) s[i] = kit_track_send_of(t, i);
@@ -81,6 +83,7 @@ static void mix_turn(int t, int p, int d)
     clampi(&v, d * 5, 0, 100);                  /* 5 % a click, as the lab */
     s[MXP_SEND[p]] = (v * 127 + 50) / 100;
     kit_track_sends(t, s[0], s[1], s[2], s[3]);
+    if (mo_of_send(MXP_SEND[p]) >= 0) mo_touched(t, mo_of_send(MXP_SEND[p]));
 }
 
 static void mix_fmt(char *d, int p, int v, int unit)   /* "-6 dB", "OFF", "+3 dB", "40 %" */
@@ -160,7 +163,7 @@ static int mix_event(const kit_event_t *e)
         mix_keys |= 1u << e->id;
         mix_key_at[e->id] = kit_ms();
         t = mix_key(e->id, &s);
-        if (t >= 0) mix_flip(t, s);             /* R-479, R-480 */
+        if (t >= 0) mix_flip(t, s);             /* R-816, R-817 */
         dirty = 1;
         return 1;
     case KIT_EV_KEY_UP:
@@ -415,17 +418,16 @@ static void mix_draw_help(void)                 /* GLO held on MIX: its help, wi
         kit_text(76, 31 + i * 15, c, KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
     }
     kit_text(10, 142, "KEYS (mixer): tap on/off, hold: while held", KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
-    for (i = 0; i < 8; i++) {
-        int x = 12 + i * 27, mute = i < 4;
+    for (i = 0; i < 8; i++) {                    /* a pair per track: mute (its letter), solo (S) */
+        static const char *const pair_notes[KIT_NTRACKS] = { "F3  G3", "B3  C4", "E4  F4", "A4  B4" };
+        int p = i >> 1, mute = !(i & 1), x = 10 + p * 58 + (i & 1) * 24;
         char s[2] = { 0, 0 };
-        s[0] = mute ? track_name(i)[0] : 'S';
-        kit_round_rect(x, 158, 24, 34, 3, mute ? KIT_RGB(244, 246, 250) : MX_OFFC);
-        kit_text(x + 12, 169, s, KIT_FONT_TINY, KIT_ALIGN_CENTER, mute ? KIT_RGB(20, 23, 28) : FG);
+        s[0] = mute ? track_name(p)[0] : 'S';
+        kit_round_rect(x, 158, 22, 34, 3, mute ? KIT_RGB(244, 246, 250) : MX_OFFC);
+        kit_text(x + 11, 169, s, KIT_FONT_TINY, KIT_ALIGN_CENTER, mute ? KIT_RGB(20, 23, 28) : FG);
+        if (mute) kit_text(x + 23, 195, pair_notes[p], KIT_FONT_TINY, KIT_ALIGN_CENTER, KIT_RGB(93, 101, 115));
     }
-    kit_text(12 + 2 * 27, 195, "mute", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
-    kit_text(12 + 6 * 27, 195, "solo", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
-    kit_text(66, 207, "F3  G3  A3  B3", KIT_FONT_TINY, KIT_ALIGN_CENTER, KIT_RGB(93, 101, 115));
-    kit_text(174, 207, "C4  D4  E4  F4", KIT_FONT_TINY, KIT_ALIGN_CENTER, KIT_RGB(93, 101, 115));
+    kit_text(120, 207, "each pair: mute, then solo", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
     kit_text(120, 223, "lit: playing / solo   dim: muted / free", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
 }
 

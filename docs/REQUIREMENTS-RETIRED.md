@@ -119,3 +119,30 @@ Retired on 2026-12-13 by the owner ("Yes off": K2 on DRUMS PLAY tunes the key pl
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-368 | While a drums track's PLAY page shows, when K2 turns, the companion app shall change the reverb send of the key played last. | D-121, ST-96 | A | Retired (D-265) | PLAY sets the key's level and reverb, and the track's grid and feel |
+
+## DRUMS PLAY's GRID, FEEL and rows (D-121), retired by #216
+
+Retired by the owner's DRUMS PLAY design (#216, 2026-12-14; taken over and finished by Claude, 2026-12-17): K3 and K4 shape the key played last (R-752, R-753); GRID and FEEL stay on the REC layer; the rows of the beat are on the track's sequence page, and PLAY shows the keyboard (R-755).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-369 | While a drums track's PLAY page shows, when K3 turns, the companion app shall change the track's GRID. | D-121, ST-96 | A | Retired (#216) | PLAY sets the key's level and tuning, and the track's grid and feel |
+| R-370 | While a drums track's PLAY page shows, when K4 turns, the companion app shall change the track's FEEL. | D-121, ST-96 | A | Retired (#216) | PLAY sets the key's level and tuning, and the track's grid and feel |
+| R-373 | While a drums track's PLAY page shows, the companion app shall draw one row for each key recorded, in the order the keys were first recorded, sharing the bar's height. | D-121, ST-96 | A | Retired (#216) | GRID places notes as they are recorded, and FEEL moves them afterwards |
+
+## STEPS's one bar of four numbered beats (D-083), retired by #217
+
+Retired on 2026-12-17 by the owner (#217): STEPS shows a bar of sixteen steps of the grid around the cursor, its place read as bar.beat.part (R-764).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-289 | While STEPS shows, the companion app shall show one bar with its four beats numbered and the cursor's beat divided by K1 GRID. | D-083, ST-87 | A | Retired (#217) | STEPS writes only with REC on and removes with EDIT |
+
+## The mixer keys in two groups (D-185), retired by #247
+
+Retired by the owner (#247, 2026-12-17: "your recommendation is good. With space for now"; option A): the mute and solo keys are now a white-key pair per track with a dark key between tracks (R-816, R-817).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-479 | While the mixer keys are set, when F3, G3, A3 or B3 is tapped, the companion app shall switch the mute of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Retired (#247) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+| R-480 | While the mixer keys are set, when C4, D4, E4 or F4 is tapped, the companion app shall switch the solo of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Retired (#247) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |

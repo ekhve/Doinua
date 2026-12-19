@@ -87,6 +87,9 @@ gate(resets == 0 and mailbox == "", f"the normal build neither resets nor asks f
 
 build_py = (ROOT / "tools" / "build.py").read_text()
 product = re.search(r'^PRODUCT = "([^"]+)"', build_py, re.M).group(1)
+sys.path.insert(0, str(ROOT / "tools"))
+import variants                                  # noqa: E402  (D-299: a variant may carry its own identity)
+product = variants.identity(app) or product
 img = (out / f"{app}.bin").read_bytes()
 gate(product.encode() in img, f"package identity {product} is in the image")
 

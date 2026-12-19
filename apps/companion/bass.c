@@ -155,7 +155,7 @@ static uint16_t bass_chord_pcs(const kit_song_t *s)
     uint16_t m = 0;
     int i, t, len = s->bars * KIT_TICKS_PER_BAR;
     FOR_HARM(s, t, i)
-        if (s->notes[t][i].start < len) m |= (uint16_t)(1u << (s->notes[t][i].note % 12));
+        if (kit_song_notes(s, t)[i].start < len) m |= (uint16_t)(1u << (kit_song_notes(s, t)[i].note % 12));
     return m;
 }
 

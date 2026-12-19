@@ -23,6 +23,8 @@ static uint8_t sed_spectrum[KIT_SPECTRUM_BANDS];
 static kit_sound_motion_t sed_motion;
 static int sed_motion_live, sed_motion_page = -1, sed_motion_track = -1;
 static uint32_t sed_motion_at;
+static uint32_t sed_grain_at;
+static int sn_grain_live(void);                 /* sednative.c: the grains sounding read again */
 static const char *const sed_waves[] = { "TRI", "SHARK", "SAW", "SQR", "PLS W", "PLS N", "SIN" };
 static const char *const sed_modes[] = { "POLY", "MONO", "LEGATO" };
 static const char *const sed_lfo_waves[] = { "SIN", "TRI", "SAW", "SQR" };
@@ -187,6 +189,12 @@ static void sound_edit_frame(uint32_t now)
     engine = kit_track_engine(track);
     sed_update_motion(now, visible && (sed_page == SED_LFO || engine == KIT_ENGINE_FMINI ||
                       (engine == KIT_ENGINE_JUNO && sed_page == SED_AENV)));
+    if (!(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_GRAIN)) && visible && engine == KIT_ENGINE_GRAIN &&
+        (sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2) &&
+        now - sed_grain_at >= 40u) {           /* the grains move (D-300) */
+        sed_grain_at = now;
+        if (sn_grain_live()) dirty = 1;
+    }
     input = visible && sed_page == SED_FILTER &&
             (engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO || engine == KIT_ENGINE_CF_VA) ? track : -1;
     if (input != sed_spectrum_track) {
@@ -236,6 +244,8 @@ static void sed_adjust_native(int knob, int delta)
     if (c.format == KIT_NATIVE_ENUM) wrap(&c.value, delta, c.max + 1);
     else clampi(&c.value, delta * (c.max - c.min >= 100 ? 4 : 1), c.min, c.max);
     kit_track_native(track, control, c.value);
+    if (c.format == KIT_NATIVE_CUTOFF) mo_touched(track, MO_CUT);   /* MOTION records it (R-294) */
+    else if (c.label && c.label[0] == 'R' && c.label[1] == 'E' && c.label[2] == 'S') mo_touched(track, MO_RES);
 }
 
 /* The Juno's DCO and SUB pages (D-243), as the lab's JUNO_EDIT: a knob's value 0..max, some made of two switches */
@@ -404,6 +414,7 @@ static void sed_adjust_filter(int knob, int delta)
     clampi(&value, delta * (knob == 3 && kit_track_engine(track) == KIT_ENGINE_BS2 ? 18 : 4), 0, 127);
     *controls[knob] = (uint8_t)value;
     kit_track_filter(track, &filter);
+    if (knob < 2) mo_touched(track, knob ? MO_RES : MO_CUT);   /* REC while playing: MOTION records it (R-294) */
 }
 
 static void sed_adjust_osc(int knob, int delta)
@@ -1203,8 +1214,12 @@ static void sound_edit_draw(void)
             else if (c.format == KIT_NATIVE_PERCENT) cat(cat_int(value, (c.value - c.min) * 100 / (c.max - c.min)), "%");
             else if (c.format == KIT_NATIVE_CUTOFF) sed_hz_text(value, kit_native_cutoff_hz(c.value));
             else {
-                char *out = cat_int(c.unit && sed_eq(c.unit, "st") && c.value > 0 ? cat(value, "+") : value, c.value);
-                if (c.unit && c.unit[0]) cat(cat(out, " "), c.unit);
+                const char *u = c.unit ? c.unit : "";
+                int v = c.value, sign = (sed_eq(u, "st") || sed_eq(u, "%/s")) && v > 0;   /* D-300: SCAN signed as the lab */
+                char *out;
+                if (u[0] == '*') { v *= u[1] - '0'; u += 2; }   /* "*2 ms": the value twice, then " ms" (Grain's SIZE) */
+                out = cat_int(sign ? cat(value, "+") : value, v);
+                if (u[0]) cat(u[0] == '%' || u[0] == '/' || u[0] == ' ' ? out : cat(out, " "), u);
             }
             fx_dial(30 + i * 60, sed_native_label(c.label), value, dial, knob_colors[i]);
         }

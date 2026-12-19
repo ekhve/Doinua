@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 79
+#define FM1KIT_API 84
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -147,6 +147,7 @@ enum {
 #define KIT_ENGINE_FMINI 8              /* API 32 (D-086): fmini-1's Minimoog engine, the owner's 66 picks */
 #define KIT_ENGINE_OBERVAVE 11          /* API 38: OberVave (ST-72) */
 #define KIT_ENGINE_CF_VA 12             /* API 40: CoralFlower VA (ST-73) */
+#define KIT_ENGINE_GRAIN 13             /* API 84 (D-300, #142): grains read from a sample; Studio only */
 #define KIT_ENGINE_BS2 10               /* API 37: Bass Something 2 (ST-92) */
 #define KIT_ENGINE_JUNO 9               /* API 34 (D-090): FM-106's Juno-106 engine, the owner's 28 picks */
 #define KIT_DRUM_KITS 4
@@ -196,7 +197,7 @@ void kit_drum_pad_set(int track, int pad, int kit, int src, int tune, int decay)
 void kit_drum_pad_fine(int track, int pad, int cents);   /* API 56 (D-149): the pad -50..50 cents on its tune (TUNE's snap
                                                  * to the note, R-445); not on ENV's notes, which are tuned on their own */
 #define KIT_NVOICES 12
-enum { KIT_TRACK_CHORDS = 0, KIT_TRACK_BASS, KIT_TRACK_MELODY, KIT_TRACK_DRUMS, KIT_NTRACKS };
+enum { KIT_TRACK_CHORDS = 0, KIT_TRACK_BASS, KIT_TRACK_MELODY, KIT_TRACK_DRUMS, KIT_TRACK_5, KIT_TRACK_6, KIT_NTRACKS };
 #define KIT_CPU_LIMIT 75        /* % of the CPU the voices may take (API 35, D-091: the cpu gate's limit is 80) */
 void kit_track_sound(int track, int engine, int preset);   /* stops what the track sounds, then switches */
 /* API 44 (D-119): select a base sound and its track sends while preserving the song's shared effects. */
@@ -372,6 +373,11 @@ int kit_reverb_of(void);
 /* Shared room shape: SIZE 0..127, DAMP 0..100 percent, PRE-DELAY 0..120 ms. */
 typedef struct { uint8_t size, damp, pre_ms; } kit_reverb_shape_t;
 void kit_reverb_shape(const kit_reverb_shape_t *shape);
+/* API 82 (D-289): the shared reverb's type, the name SPACE shows. One tank after SLOOP's (D-287) for all four, set
+ * apart by SIZE, DAMP and PRE-DELAY; CLASSIC (the half Freeverb) is retired. ROOM is the default. */
+enum { KIT_REVERB_ROOM, KIT_REVERB_PLATE, KIT_REVERB_HALL, KIT_REVERB_SPRING };
+void kit_reverb_type(int type);
+int kit_reverb_type_of(void);
 void kit_reverb_shape_of(kit_reverb_shape_t *shape);
 int kit_reverb_tail_ms_of(void);            /* send tail processing time before pre-delay */
 /* API 36 (D-093): the effects bus (ST-69), after Felucca's and fmini-1's: each track's DRIVE, then its sends into
@@ -405,6 +411,14 @@ int kit_track_meter(int track);
 #define KIT_PAN_MAX 50
 void kit_track_pan(int track, int pan);
 int kit_track_pan_of(int track);
+/* API 80 (D-280): a filter on a track's mix, after its DRIVE and before its fader, for the sounds with no filter of their
+ * own (the drums, the Basic sounds, the six Felucca engines): a low-pass with resonance. cutoff 0..126 is 120 Hz .. 7.2 kHz,
+ * KIT_MIX_FILTER_OPEN (127, the default) no filter; resonance 0..127. A change glides over a few ms. kit_mix_filter_hz:
+ * a cutoff in Hz, 0 when open. */
+#define KIT_MIX_FILTER_OPEN 127
+void kit_track_mix_filter(int track, int cutoff, int resonance);
+int kit_track_mix_filter_of(int track, int which);   /* 0 the cutoff, 1 the resonance */
+int kit_mix_filter_hz(int cutoff);
 /* Shared delay tone: 0 is darkest, 126 brightest, 127 uses the delay type's original tone. */
 void kit_delay_tone(int tone);
 int kit_delay_tone_of(void);
@@ -447,7 +461,8 @@ void kit_volume_limit(int pct);           /* hard ceiling (kid-safe); kit_volume
 #define KIT_BEATS_PER_BAR 4
 #define KIT_TICKS_PER_BAR (KIT_TICKS_PER_BEAT * KIT_BEATS_PER_BAR)
 #define KIT_SONG_MAX_BARS 8
-#define KIT_SONG_MAX_NOTES 128                  /* per track */
+#define KIT_SONG_MAX_NOTES 120                  /* per track (API 80, D-280: 128 before, the room for MOTION) */
+#define KIT_SONG_POOL_NOTES (4 * KIT_SONG_MAX_NOTES)   /* API 83 (D-296): a sequence's notes, shared by its tracks */
 typedef struct { uint16_t start, len; uint8_t note, vel; } kit_song_note_t;
 typedef struct {
     uint8_t key_auto;                           /* 1: the key is worked out from the notes (kit_keys_for_notes) */
@@ -456,8 +471,19 @@ typedef struct {
     uint8_t unpitched;                          /* API 19 (D-046): the tracks that are drums, a bit each (the key and
                                                  * transposing leave them out); kit_song_init: KIT_TRACK_DRUMS */
     uint8_t count[KIT_NTRACKS];
-    kit_song_note_t notes[KIT_NTRACKS][KIT_SONG_MAX_NOTES];   /* each track's notes, by start */
+    kit_song_note_t notes[KIT_SONG_POOL_NOTES]; /* API 83 (D-296): the tracks' notes one after another, each by start;
+                                                 * reach a track's with kit_song_notes, change its count with kit_song_resize */
 } kit_song_t;
+/* API 83 (D-296, #166): track t's notes (count[t] of them), after those of the tracks before it */
+static inline kit_song_note_t *kit_song_notes(const kit_song_t *s, int t)
+{
+    int u, o = 0;
+    for (u = 0; u < t; u++) o += s->count[u];
+    return (kit_song_note_t *)&s->notes[o];
+}
+/* API 83: track's count to n (at most KIT_SONG_MAX_NOTES, and the sequence's KIT_SONG_POOL_NOTES in all), the later tracks'
+ * notes moved along; notes it adds come after the track's last, zeroed. 0, or -1 (nothing changed) when they don't fit. */
+int kit_song_resize(kit_song_t *s, int track, int n);
 void kit_song_init(kit_song_t *s, int bpm, int bars);        /* empty, key AUTO */
 int kit_song_length(const kit_song_t *s);                    /* ticks */
 int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel);   /* 0, or -1 when full */
@@ -782,6 +808,23 @@ int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st);
  * from st at from; and the loudest of each of cols columns (0..255) and of the whole part (0..32767) */
 void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
 int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);
+/* API 84 (D-300, #142): the Grain engine's sample, a track's. Each Grain sound brings one of the factory samples
+ * (kit_grain_factory_name); kit_track_grain_factory sets one, kit_track_grain_slice a part of a slot (a MY KIT slice: its
+ * start, length and the decoder's state at its start, as kit_drum_pad_sample; len 0 lets it go: the track is silent
+ * until a sample is set). Choosing another Grain sound keeps a slice. kit_track_grain_source: the factory sample's
+ * number, KIT_GRAIN_SLICE, or -1 (none). kit_track_grain_peaks: the sample's outline, the loudest of each of cols
+ * columns (0..255); it returns the sample's length in ms (0: none). kit_track_grain_heads: the grains sounding (where each reads, per mille of the sample; its
+ * envelope now, 0..255; 1 an octave up), for the pages' animation. The main loop's (slices: the decoder's states are
+ * made there, as REVERSE's). */
+#define KIT_GRAIN_SLICE 100
+typedef struct { uint16_t pos; uint8_t env, up; } kit_grain_head_t;
+int kit_grain_factory_count(void);
+const char *kit_grain_factory_name(int i);
+int kit_track_grain_factory(int track, int i);
+int kit_track_grain_slice(int track, int slot, int start, int len, const kit_ima_t *st);
+int kit_track_grain_source(int track);
+int kit_track_grain_peaks(int track, uint8_t *peaks, int cols);
+int kit_track_grain_heads(int track, kit_grain_head_t *heads, int max);
 
 /* -------------------------------------------------------------------------- misc --- */
 uint32_t kit_ms(void);

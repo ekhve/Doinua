@@ -37,12 +37,12 @@ CFLAGS = ["-Os", "-ffunction-sections", "-fno-builtin", "-Wall", "-Wno-unused-fu
 # allocation (D-193): JieLi clang 4.0.1 has it on, and in smp.c it kept a value in r3 across kit_smp_write, which
 # fl_write uses as scratch, so a take ran its ring past its end and the FM-1 reset (#96).
 APP_CFLAGS = CFLAGS + ["-mllvm", "-enable-ipra=false"]
-APP_APP = APP_CFLAGS + ["-mllvm", "-inline-threshold=15"]   # D-208: the app (screens, pages) inlines less, for size; fm1kit, audio included, as before
+APP_APP = [f if f != "-Os" else "-Oz" for f in APP_CFLAGS] + ["-mllvm", "-inline-threshold=5"]   # D-208, D-285, D-292 (-Oz): the app (screens, pages) inlines less, for size; fm1kit, audio included, as before
 # The Juno and BS2 engines compute in single-precision float on the AC79 FPU.
 # (-mcpu=r3 -mfprev1, the SDK's flags; without them clang emits soft-float calls this link has no library for).
 # The FPU is used on the audio path alone, so no other code's float state can be disturbed.
 FPU_FLAGS = {src: ["-mcpu=r3", "-mfprev1", "-ffp-contract=off"] for src in ("juno.c", "bs2.c", "device.c")}   # device.c: usb.c's audio input resampler (D-130)
-ENGINE_SRCS = ("engines.c", "juno.c", "obervave.c")   # the files a variant's "engines_off" reaches (D-252)
+ENGINE_SRCS = ("engines.c", "juno.c", "obervave.c", "synth.c")   # the files a variant's "engines_off" reaches (D-252; synth.c: Grain's samples, D-300)
 PORTABLE = ["core.c", "gfx.c", "synth.c", "music.c", "engines.c", "store.c", "bank.c", "bs2.c", "obervave.c", "juno.c", "fxbus.c", "midi.c", "player.c", "image.c", "seq.c", "smp.c"]
 ENGINES = ROOT / "third_party" / "felucca-engines"
 APP_BASE = 0x02000120
@@ -126,6 +126,11 @@ def toolchain():
     return tc
 
 
+def product(app):
+    """The identity the installer sees: the variant's own (D-299), else PRODUCT."""
+    return variants.identity(app) or PRODUCT
+
+
 def cc(tc, *args):
     return run(tc / "pi32v2" / "bin" / "clang", "-target", "pi32v2", *args)
 
@@ -144,7 +149,7 @@ def build_app(app, out, gen, tc, defines=()):
         fl = APP_APP if src.name == "app.c" else APP_CFLAGS   # the app's own code for size (D-208)
         var = (variants.defines(app) if src.name == "app.c"      # the variant's switches: the app's code only (D-249),
                else variants.engine_defines(app) if src.name in ENGINE_SRCS else [])   # and its engines (D-252)
-        cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *var, *inc, "-c", src, "-o", o)
+        cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{product(app)}"', *defines, *var, *inc, "-c", src, "-o", o)
         objs.append(o)
     elf = out / f"{app}.elf"
     # --gc-sections (D-145, the owner 2026-12-04): kit functions an app never calls are left out, as in the loader;
@@ -236,8 +241,8 @@ def package(app, out, binp, ota):
         if hashlib.sha256(f.read_bytes()).hexdigest() != want:
             raise SystemExit(f"build: {rel} is not the tested SDK file")
     fwsc = out / f"{app}.fwsc"
-    run(sys.executable, BSP / "tools" / "fm1pkg.py", binp, ota, fwsc, "--product", PRODUCT, "--sdk", sdk)
-    print(f"package  {fwsc}  {fwsc.stat().st_size} B, identity {PRODUCT}")
+    run(sys.executable, BSP / "tools" / "fm1pkg.py", binp, ota, fwsc, "--product", product(app), "--sdk", sdk)
+    print(f"package  {fwsc}  {fwsc.stat().st_size} B, identity {product(app)}")
     _, var = variants.resolve(app)
     if src_app(app) == "companion" and var and not out.name.endswith("-testfault") and not variants.factory_only(app):
         # the product, under its name (D-128): the same bytes the gates test; one a variant (D-248, D-250)

@@ -54,6 +54,7 @@ canvas { display: block; border-radius: 6px; border: 3px solid #05070c; backgrou
 "use strict";
 /* the FM-1's colours (they become RGB565 on the device) and font sizes */
 const C = { bg: "#0b0e18", bar: "#151a2b", ink: "#f1efe8", muted: "#8f97b3", dim: "#3a4160", amber: "#ffb547", green: "#4fc07f", red: "#ff6464", teal: "#45d6c2", violet: "#a98bff", pink: "#ff7ab8", line: "#232a40" };
+const TRKC = ["#d77cc2", "#f2a33c", "#a07cff", "#3fc4d6"];   // DRUMS, BASS, CHORDS, MELODY: the track colours (D-270)
 const F = { tiny: 10, xs: 13, small: 16, medium: 24, large: 40 };
 const W = { tiny: 600, xs: 600, small: 500, medium: 600, large: 700 };
 /* the seven moments */
@@ -109,8 +110,8 @@ const V = [
         if (i < 3) [[0, 10], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14]][i].forEach((s) => R(41 + s * 12.3, gy + i * 12 + 2, 9, 7, C.amber));
         if (i === 3) R(41, gy + i * 12 + 3, 70, 5, C.violet); if (i === 4) R(41, gy + i * 12 + 2, 160, 6, C.teal); });
       const my = 196; T("88 BPM   A MIN   HIP-HOP", 4, my - 3, "tiny", C.muted);
-      ["DRUMS", "BASS", "CHORDS", "MELODY"].forEach((n, i) => { const x = 4 + i * 59; R(x, my, 55, 42, "#141a2a"); T(n, x + 27, my + 12, "tiny", [C.amber, C.violet, C.teal, C.pink][i], "center");
-        R(x + 8, my + 16, 6, 22, "#0a0d16"); const v = i === 0 ? m.w.v || 0 : i === 2 ? 8 : 0; R(x + 8, my + 38 - v * 2.2, 6, v * 2.2, [C.amber, C.violet, C.teal, C.pink][i]); T("K" + (i + 1), x + 38, my + 32, "xs", C.ink, "center"); });
+      ["DRUMS", "BASS", "CHORDS", "MELODY"].forEach((n, i) => { const x = 4 + i * 59; R(x, my, 55, 42, "#141a2a"); T(n, x + 27, my + 12, "tiny", TRKC[i], "center");
+        R(x + 8, my + 16, 6, 22, "#0a0d16"); const v = i === 0 ? m.w.v || 0 : i === 2 ? 8 : 0; R(x + 8, my + 38 - v * 2.2, 6, v * 2.2, TRKC[i]); T("K" + (i + 1), x + 38, my + 32, "xs", C.ink, "center"); });
     } },
   { name: "B · One thing: the instruction", tag: "most minimal", why: "Only what to do, big, in the middle; the step's words small under it; one thin line at the bottom for what the step is about. No grid, no mixer: the keys' lights and the sound do the rest.",
     draw(m) {
@@ -152,7 +153,7 @@ const V = [
       if (w.kind === "grid") { hats(10, 146, 220, 60, w.swing); T("K3 SWING · 56%", 120, 228, "tiny", C.muted, "center"); return; }
       if (w.kind === "chord") { T(w.now, 60, 196, "large", C.teal, "center"); T(w.roman + " · " + w.feel, 60, 216, "tiny", C.muted, "center"); T("next " + w.next, 176, 190, "small", C.dim, "center"); return; }
       if (w.kind === "scale") { scaleBoxes(168, w); return; }
-      ["DRUMS", "BASS", "CHORDS", "MELODY"].forEach((n, i) => { const x = 8 + i * 57, on = w.kind === "knob" && i === 0, v = on ? w.v : [0, 0, 8, 0][i], cl = [C.amber, C.violet, C.teal, C.pink][i];
+      ["DRUMS", "BASS", "CHORDS", "MELODY"].forEach((n, i) => { const x = 8 + i * 57, on = w.kind === "knob" && i === 0, v = on ? w.v : [0, 0, 8, 0][i], cl = TRKC[i];
         R(x, 144, 52, 88, on ? "#1d2335" : "#121725"); if (on) { R(x, 144, 52, 2, m.state === "done" ? C.green : C.amber); }
         T("K" + (i + 1), x + 26, 162, "small", on ? C.ink : C.muted, "center"); R(x + 20, 172, 12, 40, "#0a0d16"); R(x + 20, 212 - v * 4, 12, v * 4, v ? cl : C.dim); T(n, x + 26, 226, "tiny", v ? cl : C.dim, "center"); });
     } },
@@ -167,7 +168,7 @@ const V = [
       if (w.kind === "scale") { scaleBoxes(Math.max(wy + 30, 130), w); return; }
       seq(m, 116);
       R(0, 206, 240, 34, C.bar);
-      if (w.kind === "knob") ["DRUMS", "BASS", "CHORDS", "MELODY"].forEach((n, i) => { const x = 6 + i * 58, on = i === 0, v = on ? w.v : [0, 0, 8, 0][i], cl = [C.amber, C.violet, C.teal, C.pink][i];
+      if (w.kind === "knob") ["DRUMS", "BASS", "CHORDS", "MELODY"].forEach((n, i) => { const x = 6 + i * 58, on = i === 0, v = on ? w.v : [0, 0, 8, 0][i], cl = TRKC[i];
         T("K" + (i + 1), x + 4, 219, "xs", on ? C.ink : C.muted); R(x + 24, 211, 28, 6, "#0a0d16"); R(x + 24, 211, 28 * v / 10, 6, v ? cl : C.dim); T(n, x + 24, 233, "tiny", v ? cl : C.dim); if (on) R(x, 236, 54, 2, m.state === "done" ? C.green : C.amber); });
       if (w.kind === "grid") { T("K3 SWING", 12, 228, "xs", C.ink); R(90, 219, 100, 8, "#0a0d16"); R(90, 219, 100 * (w.swing - 0.5) / 0.2, 8, C.amber); R(140, 215, 2, 16, C.ink); T(Math.round(w.swing * 100) + "%", 228, 228, "xs", C.amber, "right"); }
       if (w.kind === "chord") { T("NOW", 12, 228, "tiny", C.muted); T(w.now + "  " + w.roman, 40, 230, "small", C.teal); T("NEXT", 140, 228, "tiny", C.muted); T(w.next, 172, 230, "small", C.dim); }

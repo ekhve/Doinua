@@ -1,0 +1,31 @@
+{
+  "scenario": "A level move recorded on MOTION plays back on the next loop",
+  "name": "companion, MELODY's track sequence one bar long (90 BPM): SCL opens MOTION; EDIT + K1 turned down: K1 holds LEVEL (the list shows); REC on, PLAY; K1 turned down a 16th at a time to off in beat 2 and back to 0 dB in beat 3; REC off; in the second loop C5 played where it was off is silent, played after it is heard (the clicks left out)",
+  "app": "companion",
+  "ms": 8200,
+  "keys": "820:e1:+2,900:SEQ,950:SEQ^,1050:e5:-3,1200:SCL,1250:SCL^,1350:EDIT,1450:e2:-1,1650:EDIT^,1800:REC,1850:REC^,2000:PLAY,2050:PLAY^,2751:e2:-10,2918:e2:-10,3085:e2:-10,3252:e2:-11,3753:e2:+10,3920:e2:+10,4087:e2:+10,4254:e2:+11,4450:REC,4500:REC^,5550:C5@100,6300:C5^,6700:C5@100,7300:C5^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1550
+    },
+    {
+      "type": "screen",
+      "at": 3500
+    },
+    {
+      "type": "silence",
+      "from": 6060,
+      "to": 6300
+    },
+    {
+      "type": "sound",
+      "from": 6900,
+      "to": 7250
+    },
+    {
+      "type": "screen",
+      "at": 6200
+    }
+  ]
+}
