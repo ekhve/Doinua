@@ -422,23 +422,32 @@ static int has_note(int t, int note)
 }
 
 /* ---- the voices' budget (API 20, D-047) ---- */
-/* each engine's CPU per voice, tenths of %: measured on the cycle-modelled emulator (factory/cpu.py), the heaviest
- * preset of each: Basic, Analog, Phase, Lo-fi, Trio, Organ wheel, Noise, Drums, FMini, Juno-106 */
-static const uint8_t VOICE_COST[] = { 23, 46, 43, 21, 53, 53, 44, 20,   /* Drums: the layered kits (D-053), two thirds of a Basic voice at their heaviest, rounded up */
-                                        92, 98, 220, 200, 120,                          /* FMini (SOLINA), the Juno (Synth Pad): D-091 */
-                                        90 };                                           /* Grain: 4 grains a voice, SIZE 180 ms, DENSITY 50/s: 12.5 M (D-300) */
-#define BASE_COST 100                           /* the FM-1 idle, tenths of % */
-#define PART_COST 30                            /* a track with voices sounding: its per-block work */
-#define JUNO_PART_COST 150                      /* .. the Juno's: its LFO, HPF, VCA and chorus run on every sample (D-091) */
+/* each engine's CPU per voice and per sounding track, tenths of % (13.85 M ISR instructions/s = 10 %): measured
+ * again (D-297) on the cycle-modelled emulator with the budget off, the heaviest preset of each in factory/cpu.py's
+ * sweep, one track holding one note and then four (a voice: the difference over three; the track: one note's rate less
+ * the idle FM-1's and one voice), with D-254's and D-293's voices on both cores. Basic (Piano), Analog (RAVE), Phase
+ * (WIRE), Lo-fi (WAVE LEAD), Trio (CHIP CHOIR), Organ wheel (FULL ORGAN), Noise (WIND), Drums (as D-053 measured them),
+ * FMini (SPACE DRONE), the Juno (Synth Pad), BS2 (Grit Bass, one voice: all of it the voice), OberVave (NEON PAD,
+ * 11.3 M a voice, set at 90 so the sweep's eight held notes stay under 90 %; a slot: a unison note takes its UNISON
+ * count of them, a DUAL note two), VA (HAZE), Grain (D-300: 4 grains, SIZE 180 ms, DENSITY 50/s; 12.5 M a voice, the
+ * track's own work under the measurement's noise) */
+static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 90, 31, 90 };
+static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0, 20, 71, 0 };
+#define BASE_COST 146                           /* the FM-1 idle: 20.1 M */
 int kit__bg;
 static uint8_t tr_live[KIT_NTRACKS];            /* the track's last note was played live (not by the song) */
 static uint32_t stolen;
 static int vcost(int t) { int e = tr_engine[t]; return VOICE_COST[e >= 0 && e < (int)(sizeof VOICE_COST / sizeof VOICE_COST[0]) ? e : 0]; }
 static int pcost(int t)
 {
-    /* BS2 has one voice per track. Its measured 22-point increment includes the track. */
-    if (tr_engine[t] == KIT_ENGINE_BS2) return 0;
-    return tr_engine[t] == KIT_ENGINE_JUNO ? JUNO_PART_COST : PART_COST;
+    int e = tr_engine[t];
+    return PART_COST[e >= 0 && e < (int)(sizeof PART_COST / sizeof PART_COST[0]) ? e : 0];
+}
+static int slots(int t)                         /* the voices one new note takes: an OberVave UNISON note, its count */
+{
+    kit_obv_voice_t v;
+    if (tr_engine[t] != KIT_ENGINE_OBERVAVE || !kit_track_obv_voice_of(t, &v)) return 1;
+    return v.mode == KIT_OBV_UNISON ? (v.unison < 1 ? 1 : v.unison) : v.mode == KIT_OBV_DUAL ? 2 : 1;
 }
 static int basic_rel(int t)
 {
@@ -464,10 +473,27 @@ static int load_now(void)                       /* tenths of %, as the voices so
     return l;
 }
 static int total_now(void) { int u, n = 0; for (u = 0; u < KIT_NTRACKS; u++) n += voices_on(u); return n; }
+/* D-297: the effects the sounding tracks send to, in the same tenths, measured as the voices were (one Basic Piano
+ * note): DRIVE 1.8 M a track, the CHORUS bus 5.8 M, the DELAY 6.5 M, the REVERB 10.6 M; all four together cost less
+ * than their sum (22.9 M), so the sum is the estimate */
+#define FX_DRIVE_COST 13
+static const uint8_t FX_BUS_COST[3] = { 42, 47, 77 };   /* CHORUS, DELAY, REVERB */
+static int fx_cost(int t)                       /* with track t sounding too */
+{
+    int u, w, l = 0, bus = 0;
+    for (u = 0; u < KIT_NTRACKS; u++) {
+        if (u != t && !voices_on(u)) continue;
+        if (kit_track_send_of(u, KIT_SEND_DRIVE)) l += FX_DRIVE_COST;
+        for (w = 0; w < 3; w++) if (kit_track_send_of(u, KIT_SEND_CHORUS + w)) bus |= 1 << w;
+    }
+    if (!kit_reverb_of()) bus &= 3;             /* off, the reverb costs nothing */
+    for (w = 0; w < 3; w++) if (bus >> w & 1) l += FX_BUS_COST[w];
+    return l;
+}
 static int fits(int t, int sample)
 {
-    int extra = sample + vcost(t) + (voices_on(t) ? 0 : pcost(t));
-    return total_now() < KIT_NVOICES && load_now() + extra <= KIT_CPU_LIMIT * 10;
+    int extra = sample + slots(t) * vcost(t) + (voices_on(t) ? 0 : pcost(t));
+    return total_now() < KIT_NVOICES && load_now() + fx_cost(t) + extra <= KIT_CPU_LIMIT * 10;
 }
 static int steal_one(int t)                     /* take one voice for a note on track t; 0: none may be taken */
 {

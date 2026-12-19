@@ -260,7 +260,8 @@ static void grain_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             }
         }
     }
-    for (j = 0; j < n; j++) out[j] += voice_amp(acc[j], m, j);
+    /* +4 dB (x 203/128): the grains at the level of the other pads (Felt Clouds' RMS against Dark Pad's, D-300) */
+    for (j = 0; j < n; j++) out[j] += voice_amp((acc[j] * 203) >> 7, m, j);
 }
 
 /* the part's block: grains of voices that ended (or of another engine's part) are let go */
