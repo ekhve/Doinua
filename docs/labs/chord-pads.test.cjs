@@ -79,3 +79,17 @@ test('LOCK applies a held seventh to NEXT, then releases without changing the sa
   release(24);
   assert.equal(st.padNow.label, 'C');
 });
+
+test('Neo soul in D minor names the flat ninth and flags borrowed major sevenths', () => {
+  const {key,st,press,release,chooseProgression} = pads();
+  key.tonic = 2;
+  key.minor = true;
+  chooseProgression(8);
+  press(0);
+  assert.equal(st.padNow.outside, true);
+  release(0);
+  press(4);
+  assert.equal(st.padNow.label, 'Em7b5(b9)');
+  assert.equal(st.padNow.outside, false);
+  release(4);
+});
