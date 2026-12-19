@@ -15,10 +15,15 @@ static void encode_fixture(int fixture)
     for (int i = 0; i < KIT_SMP_RATE * 2; ++i) {
         double seconds = (double)i / KIT_SMP_RATE - .3;
         int target = 0;
-        if (seconds >= 0 && seconds < .85) {
+        if (seconds >= 0 && seconds < (fixture == 5 ? 1.0 : .85)) {
             double phase = seconds * 6.283185307179586 * 220;
             if (fixture == 1) target = (int)(12000 * sin(phase));
             if (fixture == 2) target = (int)(12000 * sin(phase) * exp(-2.2 * seconds));
+            if (fixture == 5) { /* synthetic piano from the owner's listening comparison */
+                double envelope = fmin(1, seconds/.007) * fmin(1, (1-seconds)/.015);
+                target = (int)(26000 * envelope * (.45*sin(phase)*exp(-2.2*seconds)
+                       + .22*sin(2.003*phase)*exp(-4*seconds) + .13*sin(4.012*phase)*exp(-15*seconds)));
+            }
             if (fixture == 3 && seconds < .06) target = (int)(8000 * sin(phase));
             if (fixture == 4) {
                 random = random * 1664525u + 1013904223u;
@@ -161,8 +166,29 @@ static int check_pitch(int ping, unsigned step)
     return 0;
 }
 
+static int check_turns(void)
+{
+    const int first = KIT_SMP_RATE * 3 / 10;
+    kit_ima_t state;
+    kit__loop_t loop;
+    encode_fixture(5);
+    kit_smp_state_at(0, first, &state);
+    if (!kit__smp_loop_find(0,first,first+KIT_SMP_RATE,&state,&loop) ||
+        loop.mode != KIT__LOOP_PING_PONG) return 0;
+    int previous = 0;
+    for (int i = first; i < loop.end; ++i) {
+        int sample = kit__ima_decode(&state,(sample_flash[i/2] >> ((i&1)*4)) & 15);
+        /* Reversing the adjacent pair doubles its slope discontinuity.
+         * The coarse search left 123 and 43 counts at the two turns. */
+        if ((i == loop.first+1 || i == loop.end-1) && abs(sample-previous) > 16) return 0;
+        previous = sample;
+    }
+    return 1;
+}
+
 int main(void)
 {
+    if (!check_turns()) { fprintf(stderr,"piano reversal failed\n"); return 1; }
     const int from = KIT_SMP_RATE / 10;
     const int to = KIT_SMP_RATE * 3 / 2;
     const int expected[] = {0, KIT__LOOP_FORWARD, KIT__LOOP_PING_PONG, 0, 0};

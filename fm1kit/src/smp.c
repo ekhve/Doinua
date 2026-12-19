@@ -287,6 +287,29 @@ int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit
             }
         }
     }
+    if (loop->mode == KIT__LOOP_PING_PONG) {
+        /* The search above sees only every sixth sample. A steep edge at a
+         * reversal becomes a click twice per period. Refine both turns on
+         * decoded PCM, using the actual adjacent pair the reader reverses.
+         * Move only inward, so no attack or untrimmed audio enters the loop. */
+        int left = loop->first, right = loop->end - 1;
+        unsigned best_left = 65536, best_right = 65536;
+        state = *initial;
+        int previous = 0;
+        for (int i = from; i <= right; ++i) {
+            int sample = loop_next(data,i,&state);
+            unsigned delta = sample > previous ? sample - previous : previous - sample;
+            if (i > left && i <= left + 32 && delta < best_left) {
+                best_left = delta;
+                loop->first = i - 1;
+            }
+            if (i > right - 32 && delta <= best_right) {
+                best_right = delta;
+                loop->end = i + 1;
+            }
+            previous = sample;
+        }
+    }
     return loop->mode != 0;
 }
 
