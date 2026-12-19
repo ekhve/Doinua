@@ -1,5 +1,7 @@
 # Doinua · Chord Pads and sample sustain
 
+[See the implemented Pads on the emulator](firmware/README.md) · [Hear the refined sustain](../sample-sustain/Sustain-refined.wav?raw=true)
+
 ## Chord Pads · study 08
 
 [Compare the original and revised screens](Pads-comparison.png) · [Watch the walkthrough](Pads-play.gif) · [Download the playable study](Pads-study.html?raw=true)
@@ -8,7 +10,7 @@
 
 ## Sample sustain · listening test
 
-[Listen to or download the WAV](../sample-sustain/Sustain-AB.wav?raw=true) · [Open the WAV on GitHub](../sample-sustain/Sustain-AB.wav) · [Download the listening lab](https://github.com/ekhve/Doinua/blob/a76a07d2cfeda4e028a33835c74f60817dd8d52e/docs/labs/sample-sustain.html?raw=true)
+[Original listening test](../sample-sustain/Sustain-AB.wav?raw=true) · [Open the original WAV on GitHub](../sample-sustain/Sustain-AB.wav) · [Download the listening lab](https://github.com/ekhve/Doinua/blob/a76a07d2cfeda4e028a33835c74f60817dd8d52e/docs/labs/sample-sustain.html?raw=true)
 
 The first note is a one-second synthetic piano sound. At 1.5 seconds the same sample plays through the C reader with a four-second Ping-pong hold and release. This is a host render. Listen for a repeating attack, clicks or pitch changes. To try your own recording, download the lab and open the HTML file in a browser.
 
