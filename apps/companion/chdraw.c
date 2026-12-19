@@ -103,7 +103,14 @@ static void ch_chord_name(const ph_chord_t *c, char *out, int len)
     uint8_t v[KIT_CHORD_MAX];
     out[0] = 0;
     if (n <= 0) return;
-    n = ph_voice(pcs, n, KIT_VOICE_ROOT, v);
+    /* Name the written root before folding a high extension onto the
+     * keyboard. A folded ninth must not change the inferred bass. */
+    if (c->deg == 4 && c->col == CC_13 && pads[track].minor && len >= 10) {
+        /* Natural minor v with both the flat ninth and flat thirteenth. */
+        cat(cat(out,kit_note_name_in_key(pcs[0],pads[track].tonic,pads[track].minor,KIT_NAMES_LETTERS)),"m7b9b13");
+        return;
+    }
+    n = ph_voice_from(pcs,n,KIT_VOICE_ROOT,48+pmod(pcs[0],12),0,v);
     kit_identify_chord(v, n, pads[track].tonic, pads[track].minor, out, len, &r);
     if (out[0]) { char *e = out; while (*e) e++; if (e - out >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; } }
 }
@@ -237,6 +244,7 @@ static void ch_pad_label(int cx, int cy, char *name, kit_color_t bg, kit_color_t
     char *q = name+root;
     if (q[0]=='m' && q[1]=='a' && q[2]=='j') { q += 2; *q = 'M'; }
     if (q[0]=='s' && q[1]=='u' && q[2]=='s') { q += 2; *q = 's'; }
+    if (q[0]=='m' && q[1]=='7' && q[2]=='b' && q[3]=='9' && q[4]=='b') q[4] = 0;
     if (!*q || ch_text_w(name,KIT_FONT_TINY)<=13) {
         ch_symbol(cx,cy,name,13,bg,fg);
         return;
