@@ -518,8 +518,8 @@ Feature: Playing with other gear over MIDI
 Feature: The settings behind the song page
   GLO opens SONG; SCL steps to CLICK, MIDI and SYSTEM (the owner, Decision #63, D-045: "a sub menu with midi. Not all
   in home visible. Leave home for the main song properties"). ST-17, ST-19, ST-20. Kept over power-off.
-  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); the click is SONG's K4,
-  and its level and count-in are under EDIT held on SONG.
+  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); the click and the count-in
+  are the REC layer's, and SONG's K4 sets the click's level.
 
   @D-301 @UC-09 @auto
   Scenario: SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO
@@ -529,21 +529,11 @@ Feature: The settings behind the song page
     And three tabs at the bottom say SONG, TRACKS and SETUP, with SETUP's group marked by a dot
 
   @D-301 @UC-09 @auto
-  Scenario: K4 on SONG turns the click off
+  Scenario: K4 on SONG sets the click's level
     Given a 1-bar empty song that clicks on every beat
-    When K4 is turned two clicks down on SONG
-    Then SONG shows CLICK Off and "No click"
-    And the song plays silent
-
-  @D-301 @UC-09 @auto
-  Scenario: EDIT held on SONG shows the click, its level and the count-in
-    Given the song page
-    When EDIT is held
-    Then K1 to K3 show CLICK, LEVEL and COUNT-IN
-    When K3 is turned one click
-    Then COUNT-IN is 1 bar
-    When EDIT is let go
-    Then SONG says "REC arms. PLAY counts in 1 bar."
+    When K4 is turned down to 1 on SONG
+    Then SONG shows CLICK VOL 1
+    And the clicks play quieter
 
   @D-045 @UC-09 @approved:agent @auto
   Scenario: The click on CLICK plays every beat while the song plays

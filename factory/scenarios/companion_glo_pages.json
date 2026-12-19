@@ -21,10 +21,7 @@
       "type": "screen",
       "at": 1800,
       "volatile_rect": [
-        164,
-        141,
-        76,
-        16
+        164, 75, 76, 16
       ],
       "_volatile": "the version digits on SYSTEM's Build row (R-657)"
     },

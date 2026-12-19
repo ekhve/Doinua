@@ -181,8 +181,7 @@ CV-R11).
 | R-242 | While a question waits for its answer, the companion app shall ignore the knobs and newly pressed keys. | D-071, HAZ-02 | A | Approved (owner) | A question takes the knobs and new keys until it is answered |
 | R-243 | When SAVE is tapped on a track page, the companion app shall show HOLD, instead of undoing. | D-071, R-147 | A | Approved (owner) | SAVE tapped says how to undo and keeps the take |
 | R-829 | While the song page shows, when SCL is pressed, the companion app shall show the next of SONG, TRACKS, SETUP's MIDI, SETUP's SYSTEM and SETUP's USB AUDIO, and SONG after USB AUDIO. | D-301 | A | Draft | SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO |
-| R-830 | When K4 turns on the song page, the companion app shall set the click to Off, Rec or On. | D-301 | A | Draft | K4 on SONG turns the click off |
-| R-831 | While EDIT is held on the song page, the companion app shall show the click, its level and the count-in on K1, K2 and K3. | D-301 | A | Draft | EDIT held on SONG shows the click, its level and the count-in |
+| R-830 | When K4 turns on the song page, the companion app shall set the click's level from 1 to 10. | D-301 | A | Draft | K4 on SONG sets the click's level |
 | R-244 | When a key is let go while the mode picker shows, the companion app shall stop that key's note. | D-071, HAZ-02 | A | Approved (owner) | A key let go while the modes show stops its note |
 
 **The bass track** (concept v0.5 BASS.md; its behaviour is in the approved Gherkin scenarios of "Feature: The bass

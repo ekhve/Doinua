@@ -179,7 +179,6 @@ static int pend_track = -1, pend_role;
 static uint32_t steal_seen, steal_until;        /* D-047: the last count of voices taken, and the dot's end */
 static int voices_shown = -1;                   /* TRACKS: the voices and load drawn */          /* TRACKS: a template change waiting for SAVE (the track has notes) */
 static int song_sub, set_track;                 /* the song page's sub-page; MIDI: the track K2 sets */
-static int song_edit;                           /* EDIT held on SONG: the click's settings (GLO tidy) */
 static int asleep, eat;                         /* the screen dark; the panel's events swallowed until all let go */
 static uint32_t last_input;
 static int last_mtrack = -1;                    /* the track the last MIDI note went to */
@@ -1106,7 +1105,7 @@ static void home_tap(void)
 
 static void clampi(int *v, int d, int lo, int hi) { *v += d; if (*v < lo) *v = lo; if (*v > hi) *v = hi; }
 
-static void sub_knob(int id, int d)             /* TRACKS (D-046), the click (EDIT held on SONG), MIDI, SYSTEM (D-045) */
+static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM (D-045), USB AUDIO */
 {
     int v;
     if (song_sub == SUB_TRACKS) {
@@ -1117,11 +1116,7 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), the click (ED
         else { pend_track = -1; role_set(t, r); }
         return;
     }
-    if (song_sub == SUB_SONG) {                 /* EDIT held: K1 CLICK, K2 LEVEL, K3 COUNT-IN */
-        if (id == KIT_ENC_KNOB1) { v = set.click; clampi(&v, d, 0, 2); set.click = (uint8_t)v; }
-        if (id == KIT_ENC_KNOB2) { v = set.click_lvl; clampi(&v, d, 1, 10); set.click_lvl = (uint8_t)v; kit_click(1, v); }
-        if (id == KIT_ENC_KNOB3) { v = set.count_in; clampi(&v, d, 0, 2); set.count_in = (uint8_t)v; }
-    } else if (song_sub == SUB_MIDI) {
+    if (song_sub == SUB_MIDI) {
         if (id == KIT_ENC_KNOB1) wrap(&set_track, d, KIT_NTRACKS);
         if (id == KIT_ENC_KNOB2) { v = set.ch[set_track]; clampi(&v, d, 1, 16); set.ch[set_track] = (uint8_t)v; }
         if (id == KIT_ENC_KNOB3) { v = set.midi_in; clampi(&v, d, 0, 2); set.midi_in = (uint8_t)v; }
@@ -1131,7 +1126,7 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), the click (ED
         if (id == KIT_ENC_KNOB2) { v = set.tune; clampi(&v, d, -50, 50); set.tune = (int8_t)v; kit_tune(v); }
         if (id == KIT_ENC_KNOB3) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 1) | v << 1); }   /* VIBE (R-607, D-199) */
         if (id == KIT_ENC_KNOB4 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 2) | v); }   /* EXPLAIN, last (the owner, 2026-12-11) */
-    } else if (song_sub == SUB_USB) {          /* K1 OUT: the mix (4 tracks later); K2 MONITOR; K3 IN LEVEL (R-404) */
+    } else if (song_sub == SUB_USB) {          /* K2 MONITOR; K3 IN LEVEL (R-404); K4 SPEAKER */
         if (id == KIT_ENC_KNOB2) { v = usb_set.mon; clampi(&v, d, 0, 2); usb_set.mon = (uint8_t)v; }
         if (id == KIT_ENC_KNOB3) { v = usb_set.lvl; clampi(&v, d, -12, 24); usb_set.lvl = (int8_t)v; }
         if (id == KIT_ENC_KNOB4) { usb_spk = d > 0; kit_usb_speaker(usb_spk); }   /* K4 SPEAKER (#63) */
@@ -1142,9 +1137,9 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), the click (ED
 }
 
 static void sq_len_turned(void);                /* seqsong.c (#219) */
-static void song_knob(int id, int d)            /* the song page: K1 key, K2 tempo, K3 length, K4 the click (GLO tidy) */
+static void song_knob(int id, int d)            /* the song page: K1 key, K2 tempo, K3 length, K4 the click's level (GLO tidy) */
 {
-    if (song_sub != SUB_SONG || song_edit) { sub_knob(id, d); return; }
+    if (song_sub != SUB_SONG) { sub_knob(id, d); return; }
     if (id == KIT_ENC_KNOB1) {
         int i = song.key_auto ? 0 : 1 + song.key_tonic * 2 + song.key_minor;
         wrap(&i, d, 25);
@@ -1158,7 +1153,7 @@ static void song_knob(int id, int d)            /* the song page: K1 key, K2 tem
         sq_len_turned();                        /* doubled: the bars repeat when it settles (#219) */
         kit_song_set_bars(&song, b < 1 ? 1 : b > KIT_SONG_MAX_BARS ? KIT_SONG_MAX_BARS : b);
     }
-    if (id == KIT_ENC_KNOB4) { int v = set.click; clampi(&v, d, 0, 2); set.click = (uint8_t)v; settings_save(); }
+    if (id == KIT_ENC_KNOB4) { int v = set.click_lvl; clampi(&v, d, 1, 10); set.click_lvl = (uint8_t)v; kit_click(1, v); settings_save(); }
 }
 
 /* HOME, GLO, the mode picker and the song page come first; returns 1 when the event is theirs */
@@ -1180,7 +1175,7 @@ static int mode_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_GLO) { glo_at = kit_ms(); glo_long = 0; return 1; }
     if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_GLO) {
         if (help) help = 0;
-        else if (mode == MODE_PRODUCER && mix_open) { mix_hide(); song_page = 1; song_sub = SUB_SONG; song_edit = 0; }   /* MIX: SONG (R-465) */
+        else if (mode == MODE_PRODUCER && mix_open) { mix_hide(); song_page = 1; song_sub = SUB_SONG; }   /* MIX: SONG (R-465) */
         else if (mode == MODE_PRODUCER) mix_show(!song_page);   /* a track: MIX (R-464); SONG: MIX again (R-466) */
         dirty = 1;
         return 1;
@@ -1208,15 +1203,8 @@ static int mode_event(const kit_event_t *e)
         return 0;
     }
     if (song_page && song_sub == SUB_TRACKS && ns_event(e)) return 1;   /* SAVE held: NEW SONG, again: undo (ST-105) */
-    if (song_page && song_sub == SUB_SONG && e->id == KIT_BTN_EDIT &&
-        (e->type == KIT_EV_BTN_DOWN || e->type == KIT_EV_BTN_UP)) {   /* EDIT held: the click's settings (GLO tidy) */
-        song_edit = e->type == KIT_EV_BTN_DOWN;
-        dirty = 1;
-        return 1;
-    }
     if (song_page && e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SCL) {   /* SONG, TRACKS, SETUP's groups (GLO tidy) */
         wrap(&song_sub, 1, NSUBS);
-        song_edit = 0;
         dirty = 1;
         return 1;
     }
@@ -1883,13 +1871,12 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             if (i == track) kit_round_rect(4, y - 3, 232, 20, 5, ACC_D);
             cat_int(s, i + 1);
             kit_text(12, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-            kit_text(28, y, track_name(i), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, i == track ? FG : MUTED);
-            sound_of(snd[i], &e2, &p2);
-            d = cat_int(s, song.count[i]);
-            d = cat(d, song.count[i] == 1 ? " note  " : " notes  ");
+            sound_of(snd[i], &e2, &p2);         /* the sound, and its notes (the template is on the card, GLO tidy) */
             if (snd_lacks(i)) cat(cat(s, kit_preset_name(snd_gone[i] >> 8, snd_gone[i] & 255)), " not in this build");   /* R-656 */
-            else cat(d, kit_preset_name(e2, p2));
-            kit_text(228, y, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
+            else cat(s, kit_preset_name(e2, p2));
+            kit_text(28, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, i == track ? FG : MUTED);
+            if (song.count[i]) cat(cat_int(s, song.count[i]), song.count[i] == 1 ? " note" : " notes"); else cat(s, "empty");
+            kit_text(228, y, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
         }
         if (pend_track >= 0) {
             d = cat(s, track_name(pend_track));
@@ -1902,9 +1889,6 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             kit_round_rect(4, 156, 232, 22, 6, ACC_D);
             ctext(120, 167, ns_undo ? "New song. SAVE held: the old one back" : "The song is back", KIT_FONT_TINY, FG);
             if (ns_undo) kit_text(8, 182, "Leave TRACKS to keep the new song", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
-        } else {
-            kit_text(8, 162, "K1-K4: each track's template", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-            kit_text(8, 180, "SAVE held: a new song, the notes go", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         }
         {                                       /* the voices and the CPU they take (D-047) */
             int vu = kit_voices_used(), ld = kit_voices_load();
@@ -1928,13 +1912,8 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             cat_int(d, set.ch[i]);
             kit_text(228, y, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, i == set_track ? FG : MUTED);
         }
-        kit_text(8, 162, set.midi_in == 1 ? "In: every channel plays the track on screen"
-                         : set.midi_in == 2 ? "In: by channel, the screen follows" : "In: each channel plays its track",
-                 KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-        kit_text(8, 180, "Out (USB): on these channels, the clock", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
     } else if (song_sub == SUB_USB) {           /* as the lab draws it (D-084): what each setting does, the cable */
         int c = kit_usb_audio_connected();
-        card(0, "OUT", "mix", 0);
         card(1, "MONITOR", USB_MON[usb_set.mon], usb_set.mon != KIT_USB_MON_SAMPLING);
         d = v;
         if (usb_set.lvl > 0) d = cat(d, "+");
@@ -1948,7 +1927,6 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
                      KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         usb_shown = c + 2 * kit_usb_recording();
     } else {
-        int hz10 = 4400 + set.tune * 254 / 100;         /* A4, near enough: 440 Hz x 2^(cents / 1200) */
         if (set.scr_off) cat(cat_int(v, SCR_MIN[set.scr_off]), " min"); else cat(v, "Never");
         card(0, "SCREEN OFF", v, set.scr_off != 0);
         d = v;
@@ -1957,24 +1935,17 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
         card(1, "TUNE", v, set.tune != 0);
         card(2, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
         if (FM1_FEAT_EXPLAIN) card(3, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);   /* Learn only (D-248), last */
-        d = cat(s, "A4 = ");
-        d = cat_int(d, hz10 / 10);
-        d = cat(d, ".");
-        cat(cat_int(d, hz10 % 10), " Hz");
-        row(76, "Tuning", s, set.tune != 0);
-        row(98, "Screen", set.scr_off ? "dark when nothing is played" : "always on", 0);
-        row(120, "Wakes it", set.wake ? "a key, a knob, a MIDI note" : "a key or a knob", 0);
-        row(142, "Build", "", 0);               /* the variant and version (R-657): the name at a fixed */
-        kit_text(160, 142, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
-        kit_text(166, 142, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
+        row(76, "Build", "", 0);               /* the variant and version (R-657): the name at a fixed */
+        kit_text(160, 76, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
+        kit_text(166, 76, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
                                                 /* new hash never moves the name (volatile_rect 164..239) */
-        if (FM1_FEAT_SECOND_CORE) row(164, "Cores", kit_cores() == 2 ? "two, the sound on both" : "one: the second stopped", kit_cores() != 2);   /* D-247 */
+        if (FM1_FEAT_SECOND_CORE) row(98, "Cores", kit_cores() == 2 ? "two, the sound on both" : "one: the second stopped", kit_cores() != 2);   /* D-247 */
     }
     sub_tabs();
 }
 
 /* GLO: the song page. The four knobs, the key big (AUTO's, or the locked one with what the notes suggest), the loop's
- * time and the click (GLO tidy: the tracks are SEQ's); EDIT held: the click's settings */
+ * time (GLO tidy: the tracks are SEQ's, the click the REC layer's; K4 the click's level) */
 static void draw_song(void)
 {
     char s[40], v[12], *d;
@@ -1985,13 +1956,7 @@ static void draw_song(void)
     top(0);
     top_title = 0;
     d = v;
-    if (song_edit) {                            /* the click's settings */
-        card(0, "CLICK", CLICK_NAMES[set.click], set.click != 0);
-        cat_int(v, set.click_lvl);
-        card(1, "LEVEL", v, 0);
-        if (set.count_in) cat(cat_int(v, set.count_in), set.count_in == 1 ? " bar" : " bars"); else cat(v, "Off");
-        card(2, "COUNT-IN", v, set.count_in != 0);
-    } else {
+    {
         if (song.key_auto) cat(v, "Auto");
         else { d = cat(d, kit_note_name_in_key(song.key_tonic, song.key_tonic, song.key_minor, KIT_NAMES_LETTERS)); cat(d, song.key_minor ? "m" : ""); }
         card(0, "KEY", v, !song.key_auto);
@@ -1999,7 +1964,8 @@ static void draw_song(void)
         card(1, "TEMPO", v, 0);
         cat(cat_int(v, song.bars), song.bars == 1 ? " bar" : " bars");
         card(2, "LENGTH", v, 0);
-        card(3, "CLICK", CLICK_NAMES[set.click], set.click != 0);
+        cat_int(v, set.click_lvl);
+        card(3, "CLICK VOL", v, 0);
     }
     d = cat(s, kit_note_name_in_key(t, t, m, KIT_NAMES_LETTERS));
     cat(d, m ? " minor" : " major");
@@ -2020,21 +1986,12 @@ static void draw_song(void)
     }
     ms = (uint32_t)song.bars * KIT_BEATS_PER_BAR * kit_beat_ms(song.bpm);
     d = cat_int(s, song.bars);
-    d = cat(d, song.bars == 1 ? " bar of 4/4 at " : " bars of 4/4 at ");
-    d = cat_int(d, song.bpm);
-    d = cat(d, " BPM: ");
+    d = cat(d, song.bars == 1 ? " bar: " : " bars: ");
     d = cat_int(d, (int)(ms / 1000));
     d = cat(d, ".");
     d = cat_int(d, (int)(ms % 1000 / 100));
     cat(d, " s");
     kit_text(8, 130, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-    kit_text(8, 150, set.click == 2 ? "Click on every beat" : set.click == 1 ? "Click while recording" : "No click",
-             KIT_FONT_SMALL, KIT_ALIGN_LEFT, FG);
-    if (set.count_in) cat(cat(cat_int(cat(s, "REC arms. PLAY counts in "), set.count_in), set.count_in == 1 ? " bar" : " bars"), ".");
-    else cat(s, "REC arms. PLAY starts.");
-    kit_text(8, 174, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-    kit_text(8, 194, song_edit ? "EDIT held: the click's level and count-in" : "Hold EDIT: the click's level, count-in",
-             KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
     sub_tabs();
 }
 
@@ -2633,7 +2590,7 @@ static void guided_frame(uint32_t now) { (void)now; }
 static int help_id(void)                        /* the screen on show, as app_frame draws it */
 {
     if (song_page)
-        return song_sub == SUB_TRACKS ? HP_TRACKS : song_sub == SUB_SONG && song_edit ? HP_CLICK : song_sub == SUB_MIDI ? HP_MIDI
+        return song_sub == SUB_TRACKS ? HP_TRACKS : song_sub == SUB_MIDI ? HP_MIDI
              : song_sub == SUB_SYSTEM ? HP_SYSTEM : song_sub == SUB_USB ? HP_USB : HP_SONG;
     if (mix_open) return HP_MIX;                /* R-492 */
     if (rl_open || rl_ask) return HP_REC;       /* the REC layer, over any page */
