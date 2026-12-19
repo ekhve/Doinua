@@ -86,6 +86,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#142](https://github.com/ekhve/Doinua/issues/142) A granular engine from samples
+- **Description:** Play your own recordings, such as your voice, as clouds of small grains.
+- **Benefit:** Pads, textures and strange voices from anything you sample.
+- **Acceptance:** Controls and engine shape agreed (lab first), within the CPU and flash budgets.
+- **Who:** Codex (GRAIN lab, source selection and device budget).
+
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' ([#274](https://github.com/ekhve/Doinua/pull/274), E4, D-293, merged): Studio's peak about 88 M of 110.8 M. SLOOP E8 (an idle track costing nothing) measured and shelved: a few M at most, on Learn only. **Next:** close after your FM-1 test of Studio and Learn.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -157,11 +163,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.
 - **Benefit:** Starting a kit over is one obvious action.
 - **Acceptance:** The gesture and confirmation you choose, and the kit fresh afterwards.
-
-### [#142](https://github.com/ekhve/Doinua/issues/142) A granular engine from samples
-- **Description:** Play your own recordings, such as your voice, as clouds of small grains.
-- **Benefit:** Pads, textures and strange voices from anything you sample.
-- **Acceptance:** Controls and engine shape agreed (lab first), within the CPU and flash budgets.
 
 ### [#107](https://github.com/ekhve/Doinua/issues/107) Shared LFO, pitch bend and mod wheel
 - **Description:** An LFO for engines without one, and pitch bend and mod wheel routed to every engine that can respond.

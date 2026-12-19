@@ -1,0 +1,111 @@
+name: GRAIN lab audition
+on:
+  push:
+    branches: [codex-142-grain-lab]
+    paths:
+      - docs/labs/grain-lab.html
+      - .github/workflows/grain-lab.yml
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch pinned CC0 source samples
+        env:
+          GRAIN_SOURCE: https://raw.githubusercontent.com/Philip-Bos/echofield-fm1/5ad3e187d47e012c4b947c89f769103f5edf5359/companion/factory
+        run: |
+          mkdir -p work/grain-input
+          curl --fail --silent --show-error --location "$GRAIN_SOURCE/felt-piano.efs" --output work/grain-input/felt-piano.efs
+          curl --fail --silent --show-error --location "$GRAIN_SOURCE/vox-choir.efs" --output work/grain-input/vox-choir.efs
+      - name: Verify the granular render and export audition WAVs
+        run: |
+          mkdir -p work/grain-lab
+          cp docs/labs/grain-lab-LICENSE.txt work/grain-lab/
+          node <<'JS'
+          const fs = require('node:fs');
+          const bank = Object.fromEntries(['felt-piano', 'vox-choir'].map(id =>
+            [id, fs.readFileSync('work/grain-input/' + id + '.efs').toString('base64')]));
+          const html = fs.readFileSync('docs/labs/grain-lab.html','utf8')
+            .replace('/* bank */ {}', JSON.stringify(bank));
+          fs.writeFileSync('work/grain-lab/grain-lab.html', html);
+          const script = html.split('<script>')[1].split('</script>')[0];
+          new Function(script);
+          const dsp = script.split('// DSP begin')[1].split('// DSP end')[0];
+          const render = new Function('fs', dsp + `
+          const prefs = {position:44, size:85, density:22, spread:52, scan:4, jitter:6, detune:0, freeze:false};
+          const same = (a,b) => a.every((v,i)=>v===b[i]);
+          const fail = message => { throw Error(message); };
+          for (const p of PRESETS) {
+            const bytes = packRecipe(p), restored = unpackRecipe(bytes);
+            if (bytes.length !== 11 || restored.freeze !== p.freeze ||
+                fields.some(([key]) => restored[key] !== p[key])) fail(p.name + ' recall');
+            fs.writeFileSync('work/grain-lab/' + p.name + '.grain', bytes);
+          }
+          const good = packRecipe(PRESETS[0]);
+          for (const bad of [good.slice(1), good.with(2, 2), good.with(3, 101), good.with(10, 2)]) {
+            let rejected = false;
+            try { unpackRecipe(bad); } catch { rejected = true; }
+            if (!rejected) fail('invalid recipe accepted');
+          }
+          const keys = demoSample('keys'), voice = demoSample('voice');
+          let take = renderGrains(keys,prefs,0), repeated = renderGrains(keys,prefs,0);
+          if (!same(take.left,repeated.left)) fail('render must be repeatable');
+          if (take.peak < .01 || take.peak >= 1 || take.overlap > GRAIN_LIMIT) fail('audition level or grain cap');
+          if (same(take.left, take.right)) fail('stereo spread');
+          let mono = renderGrains(keys,{...prefs,spread:0},0);
+          if (!same(mono.left,mono.right)) fail('centered audio');
+          if (same(take.left,renderGrains(voice,prefs,0).left)) fail('source selection');
+          if (same(take.left,renderGrains(keys,prefs,12).left)) fail('note transposition');
+          const frozen = renderGrains(voice,{...prefs,freeze:true},0);
+          if (!same(frozen.left,renderGrains(voice,{...prefs,freeze:true,scan:-35},0).left)) fail('freeze disables scan');
+          if (same(frozen.left,renderGrains(voice,prefs,0).left)) fail('scan is audible');
+          for (const length of [0,2,4,103,RATE]) {
+            const pcm = voice.subarray(0,length);
+            for (const pos of [0,100]) {
+              const t = renderGrains(pcm,{...prefs,position:pos,size:180,density:50,detune:20},12);
+              if (!t.left.every(Number.isFinite) || !t.right.every(Number.isFinite) || t.overlap>4) fail('sample bounds');
+              if (t.left[0] !== 0 || t.left.at(-1) !== 0) fail('quiet edges');
+            }
+          }
+          for (const preset of PRESETS) {
+            const t = renderGrains(sourceSample(preset.source || 'felt-piano'), preset, 0);
+            if (t.peak < .025 || t.peak >= 1 || t.overlap > GRAIN_LIMIT) fail(preset.name + ' preset level or capacity');
+            fs.writeFileSync('work/grain-lab/' + preset.name.toLowerCase().replaceAll(' ', '-') + '.wav',
+                             Buffer.from(encodeWave(t.left, t.right)));
+          }
+          if (same(take.left, renderGrains(keys, {...prefs, detune:20}, 0).left)) fail('detune is audible');
+          for (const id of ['felt-piano', 'vox-choir']) {
+            const source = sourceSample(id), reel = compareGrains(source);
+            comparisons.forEach((name, i) => {
+              const single = renderGrains(source, PRESETS.find(p => p.name === name), 0);
+              const offset = Math.round(3.5 * RATE) * i;
+              for (const ch of ['left', 'right'])
+                if (!same(single[ch], reel[ch].subarray(offset))) fail(id + ' comparison ' + name);
+            });
+            fs.writeFileSync('work/grain-lab/' + id + '-compare.wav', Buffer.from(encodeWave(reel.left, reel.right)));
+          }
+          const wav = new DataView(encodeWave(take.left,take.right));
+          if (wav.getUint16(22,true)!==2 || wav.getUint32(24,true)!==RATE || wav.byteLength!==44+4*take.left.length) fail('WAV');
+          for (const [name, source, settings, note] of [
+            ['felt-piano-dry', sourceSample('felt-piano'), null, 0],
+            ['vox-choir-dry', sourceSample('vox-choir'), null, 0],
+            ['hymn-on-felt-piano', sourceSample('felt-piano'), PRESETS[1], 0],
+            ['voice-dry', voice, null, 0],
+            ['voice-freeze-c4', voice, {...prefs, position:63, freeze:true}, 0],
+            ['keys-dry', keys, null, 0],
+            ['keys-scan-g4', keys, {...prefs, position:20, scan:24, density:30}, 7],
+          ]) {
+            const audio = settings ? renderGrains(source, settings, note) : {left:source, right:source};
+            fs.writeFileSync('work/grain-lab/' + name + '.wav', Buffer.from(encodeWave(audio.left, audio.right)));
+          }
+          `);
+          render(fs);
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grain-lab-auditions
+          path: work/grain-lab/
