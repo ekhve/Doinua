@@ -1,0 +1,99 @@
+{
+ "_doc": "The manual's chapters in order (#287). tools/manual.py builds docs/MANUAL-STUDIO.md and docs/MANUAL-LEARN.md from them; a chapter with 'editions' is only in those. The 'Reference' part is the manual before #287, kept until Parts 2 to 5 replace it.",
+ "parts": [
+  {
+   "title": "Part 1. Meet Doinua",
+   "chapters": [
+    {
+     "file": "01-what-is-doinua.md"
+    },
+    {
+     "file": "02-concepts.md"
+    },
+    {
+     "file": "03-templates.md"
+    }
+   ]
+  },
+  {
+   "title": "Reference (the manual before the rewrite; Parts 2 to 5 replace it)",
+   "chapters": [
+    {
+     "file": "ref-getting-around.md"
+    },
+    {
+     "file": "ref-chord-play.md"
+    },
+    {
+     "file": "ref-chord-auto.md"
+    },
+    {
+     "file": "ref-chord-ideas.md"
+    },
+    {
+     "file": "ref-bass.md"
+    },
+    {
+     "file": "ref-melody.md"
+    },
+    {
+     "file": "ref-game-unicorn.md",
+     "editions": [
+      "learn"
+     ]
+    },
+    {
+     "file": "ref-game-damatxo.md",
+     "editions": [
+      "learn"
+     ]
+    },
+    {
+     "file": "ref-game-aldapa.md",
+     "editions": [
+      "learn"
+     ]
+    },
+    {
+     "file": "ref-game-train.md",
+     "editions": [
+      "learn"
+     ]
+    },
+    {
+     "file": "ref-guided.md",
+     "editions": [
+      "learn"
+     ]
+    },
+    {
+     "file": "ref-midi.md"
+    },
+    {
+     "file": "ref-drums.md"
+    },
+    {
+     "file": "ref-seq-song.md"
+    },
+    {
+     "file": "ref-seq-sequence.md"
+    },
+    {
+     "file": "ref-seq-steps.md"
+    },
+    {
+     "file": "ref-sound-browser.md"
+    },
+    {
+     "file": "ref-arp.md"
+    },
+    {
+     "file": "ref-song-kept.md"
+    },
+    {
+     "file": "ref-installing.md"
+    }
+   ]
+  }
+ ]
+}

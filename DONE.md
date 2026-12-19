@@ -52,7 +52,7 @@ PR. **Owner** needs the owner.
 | **DoD-10** | `docs/TRACEABILITY.md` is current | Gate [trace] |
 | **DoD-11** | A reversed decision is struck through and replaced, never deleted | Review |
 | **DoD-34** | A new visual feature had a mock-up (frames, or the HTML lab for anything played) the owner saw before code | Review (linked in the PR) |
-| **DoD-35** | The user manual (`docs/MANUAL.md`) describes what changed for a user, in the same PR | Review |
+| **DoD-35** | The user manual (its chapters in `docs/manual/`, built by `tools/manual.py`) describes what changed for a user, in the same PR | Review |
 | **DoD-36** | A new or changed page, mode or interaction updates the state and interaction models (`docs/ARCHITECTURE.md` §3) | Review |
 | **DoD-37** | A story's use case is in `docs/USE_CASES.md` and the story in `docs/STORIES.md`, extracted from the concept as agreed | Review |
 
