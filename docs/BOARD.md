@@ -48,6 +48,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Fuller songs.
 - **Acceptance:** Your choice; then the lab, requirements and scenarios you approve.
 
+### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds: built, two tests added
+- **Who:** Owner
+- **Description:** SAVE in Sound Edit already saves an edited sound under a name, overwrites it, or saves it as a new one, and the sound comes back after a restart. Added: overwriting keeps the new edit after a restart (R-814), and Cancel leaves the saved sound as it was (R-815). Both Draft, with 8 new screens that only show screens you already know (SAVE PRESET, FILTER).
+- **What to do:** Say "approve R-520, R-521, R-814, R-815 and the screens", or what to change. Then save a sound on your FM-1 when you next test.
+- **Benefit:** #9 closes.
+- **Acceptance:** Your approval; Factory passes.
+
 ### [#276](https://github.com/ekhve/Doinua/pull/276) Match a sound you send (#170)
 - **Who:** Owner
 - **Description:** The tool is built: it ranks every preset against your recording and writes an A/B file (yours, then ours). On our own sounds it finds the right one first, by a wide margin.
@@ -94,11 +101,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## Backlog
-
-### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds
-- **Description:** SAVE in Sound Edit keeps an edited sound under a name, overwriting or as a new one.
-- **Benefit:** A sound you made comes back on another track or another day.
-- **Acceptance:** Saved sounds are listed with the user presets, survive a reboot and recall exactly. Cancel changes nothing.
 
 ### [#168](https://github.com/ekhve/Doinua/issues/168) Better sounds in the Learn games
 - **Description:** Jump, miss, the song done and the cheer get sounds that feel like a game, within Learn's free flash.

@@ -2435,6 +2435,21 @@ Feature: User preset saving (D-119)
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
 
+  @D-119 @auto
+  Scenario: Overwrite keeps the new edit in the USER sound
+    Given an edited Init Juno saved in USER and recalled after a restart
+    When I lower its cutoff and confirm Overwrite
+    And I restart and select the saved user preset
+    Then its cutoff is the lowered one
+
+  @D-119 @auto
+  Scenario: Cancel leaves the saved USER sound as it was
+    Given an edited Init Juno saved in USER and recalled after a restart
+    When I lower its cutoff, press SAVE and confirm Cancel
+    Then Sound Edit shows again with the lowered cutoff
+    When I restart and select the saved user preset
+    Then its cutoff is the saved one
+
 Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the owner 2026-12-05)
 
   @D-182 @UC-23 @auto
