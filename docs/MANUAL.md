@@ -523,7 +523,7 @@ Bass, MELODY on Lead). PRESETS goes through the sounds one at a time, and on int
 While the list shows, **K1** jumps a whole group (K1 GROUP), back to the sound you were on in it. Play the keys to hear a
 sound: the list stays open while a key is held, and closes by itself 2 seconds after you stop turning or playing (or
 press HOME). The list holds the sounds you picked in the audition, as their engines arrive: now FMini's 66, the Juno-106's 28
-(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine VA sounds and five of ours. The DRUMS track's PRESETS still chooses its kit.
+(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine VA sounds, two Grain sounds (Studio) and five of ours. The DRUMS track's PRESETS still chooses its kit.
 
 The browser shows group names in uppercase and factory preset names in title case. Acronyms such as VA, FM and ARP
 stay uppercase. USER names appear as saved.
@@ -538,7 +538,7 @@ like a string. Both follow r10.groove's SUB and BASS at their defaults.
 
 ### Starting a sound from scratch
 
-Open **PRESETS** on a synth track and use **K1** to go to **INIT**. All twelve pitched engines have an Init sound.
+Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Every pitched engine has an Init sound (Init Grain on Studio only).
 Turn **PRESETS** to choose an engine, press **HOME** to close the browser, then press **EDIT** to shape the sound.
 Basic starts with a sine. Mini, Juno and VA start with a single saw and an open filter. Reselect the Init sound
 to get its initial settings back.
@@ -616,6 +616,76 @@ the mono FM-1. At zero depth only the preset's original modulation routes apply.
 On FMini's **MOD** page, choose two destinations and their signed amounts. PERFORM MOD and MIDI CC1 apply the
 same routes. Bringing MOD to zero returns the sound to its base settings. Reselecting the sound restores the
 original vibrato route.
+
+### Grain: a sound made of tiny pieces of a sample (Studio)
+
+Grain does not play a sample from start to end. It takes very short pieces of it, **grains** of 16 to 180 ms, and plays
+many of them, overlapping, one after another. Each grain fades in and out, so together they make a smooth, held sound:
+a piano becomes a pad, a choir becomes a cloud. Every key plays the grains at its own pitch (C4 plays the sample's own
+note), so a short sample becomes an instrument you play with chords.
+
+Grain is on Doinua Studio only. Learn has no Grain and no Grain sounds.
+
+**The sounds that ship with Doinua.** Each brings its own sample, taken from ECHOFIELD (CC0, free to share):
+
+| Sound | Group in the Sound Browser | Sample | What it sounds like |
+| --- | --- | --- | --- |
+| **Felt Clouds** | PAD (the last one) | FELT PIANO: a soft felt piano chord | a slow, warm piano pad |
+| **Hymn** | STRINGS (the last one) | VOX CHOIR: a sung choir | a choir that floats, with a little shimmer an octave up |
+| **Init Grain** | INIT (the last one) | the track's sample as it is | plain grains, to start a sound of your own |
+
+Init Grain keeps the sample the track already has: after Hymn it shapes the choir, on a fresh track the felt piano.
+
+**The pages.** Press **EDIT** on a Grain sound. EDIT again (or SELECT) goes through its pages: GRAIN, MOTION, A.ENV,
+VOICE.
+
+| Page | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- |
+| GRAIN | POSITION 0–100 %: where in the sample the grains come from | SIZE 16–180 ms: how long each grain is | DENSITY 2–50 /s: how many grains start a second | SHAPE 0–100 %: soft grains (0) or grains with a quick attack (100) |
+| MOTION | SCAN −35 … +35 %/s: the place moves through the sample while you hold the key (minus: backwards) | SCATTER 0–35 %: each grain starts up to that much away from the place, so it sounds less like a loop | DETUNE 0–20 ct: each grain a little out of tune, for a chorus-like width | SHIMMER 0–100 %: that share of the grains an octave up |
+
+The screen draws what you hear:
+- **GRAIN** shows the sample's outline. The window over it is where the grains are taken from, as wide as SIZE. Under
+  it, one second of grains is drawn as they start.
+- **MOTION** shows where the grains start, the place moving with SCAN, and one grain's fade in and out (SHAPE).
+- **While a note sounds**, each grain playing is a bright mark where it reads, as tall as it is loud. A ring marks a
+  grain an octave up (SHIMMER). The marks go when the note has faded.
+
+A.ENV shapes each note as on every sound: Felt Clouds and Hymn start slowly and fade slowly. VOICE sets POLY, MONO or
+LEGATO, glide and bend. **SAVE → Save As** keeps your changes as a USER sound.
+
+**How many notes.** A Grain note costs more of the processor than most sounds. Felt Clouds plays up to four notes at
+once with its echo on, more when nothing else plays. A fifth note takes the place of the oldest.
+
+#### Try this: play the sounds that ship with Doinua
+
+1. On CHORDS, turn **PRESETS**. Press **K1** until the list shows **PAD**, then turn **PRESETS** to the last sound,
+   **Felt Clouds**.
+2. Hold a chord: C, E, G and B. The pad grows slowly and floats on after you let go.
+3. Press **EDIT**. On GRAIN, turn **K1 POSITION** slowly: each place in the piano chord has its own colour. Turn
+   **K2 SIZE** down to about 30 ms for a grainy, buzzing sound, or up to 180 ms for a smooth one.
+4. Press **EDIT** again for **MOTION**. Turn **K1 SCAN** to +8 %/s and hold a chord: the sound changes slowly while you
+   hold it. Turn **K4 SHIMMER** to 30 % for a bright octave on top.
+5. For a choir, turn **PRESETS**, **K1** to **STRINGS**, and **PRESETS** to the last sound, **Hymn**.
+6. Add some space: tap **FX** three times for **REVERB** and turn **K2 SEND** up.
+7. To keep it, press **SAVE**, choose **Save As**, name it and press **SAVE**.
+
+For hip hop:
+- **Dusty keys:** Felt Clouds with SIZE about 40 ms and SHAPE about 60 % gives short, dusty keys under a beat.
+- **Stutter:** SIZE 16–30 ms with DENSITY 40–50 /s gives a stuttering texture.
+- **Dark bed:** Hymn played low gives a dark choir bed.
+
+#### Your own samples (coming next)
+
+In this version, Grain plays the samples that ship with Doinua. Playing your own recordings is the next step, decided
+by the owner (#286): a Grain track will play the slice on the **rightmost key of MY KIT**.
+- **The idea:** record a sound with the sampler (LFO on DRUMS), cut the slice you like, and put it on that key.
+- **The sample is shared, not copied:** the slice still plays normally from its key, and it takes no extra room.
+- **If you record over the slice,** Grain plays the new sound.
+- **If that key is empty,** Grain plays its preset's own sample.
+
+What makes a good sample for Grain: 1–2 seconds of a steady sound (a sung "aah", a held chord, a hum), dry, with no
+silence at the start. Root C helps: then C4 plays the sample's own note.
 
 ### How many notes at once
 
