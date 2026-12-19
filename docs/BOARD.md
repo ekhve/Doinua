@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#287](https://github.com/ekhve/Doinua/issues/287) A new manual: Part 1, Meet Doinua
+- **Who:** Owner (read), Claude and Codex (write)
+- **Description:** The manual rewritten as a story, in two editions (Studio and Learn) built from one set of chapters, with pictures the firmware draws itself (16:9 scenes, ready for a video). Part 1 is written: what Doinua is, the ideas in five pictures, and templates and why. The old manual follows it as a reference until Parts 2 to 5 replace it.
+- **What to do:** 1) Open `docs/MANUAL-STUDIO.md` (or Learn) on the PR's branch and read Part 1. 2) Comment on the PR or in the chat: tone, pictures, what is missing. 3) Claude goes on with Part 2 (your first beat); Codex drafts the chords, bass and melody chapters.
+- **Benefit:** Someone new gets from "what is this?" to a first song, and finds every feature.
+- **Acceptance:** Your comments on Part 1 answered; then a part at a time, each read by you.
+
 ### Release v0.5 beta on The Firmware Hub
 - **Who:** Owner
 - **Description:** Doinua is ready to be listed on [The Firmware Hub](https://thefirmwarehub.com/): `fmhub.json`, a card picture, `CHANGELOG.md` and a release workflow that makes a draft release with `doinua-studio.fwsc` and `doinua-learn.fwsc` (D-298). The hub lists a firmware only after its maker sends the form and tests it on a real FM-1.

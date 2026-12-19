@@ -1,0 +1,22 @@
+## ARP on every track
+
+Tap **ARP** to turn the track's arpeggiator on (tap again: off); the page you are on stays, and what it plays (keys,
+pads, chords) is sounded only by the ARP. **Hold ARP** to open its settings; there, tap **ARP twice** quickly for **latch**
+(the notes keep playing after you let go, until you hold new ones). **HOME** returns to the track page with ARP still on (D-141). The settings:
+
+| Control | What it does |
+|---|---|
+| **K1 MODE** | the order: up, down, up-down, down-up, as played, random, converge, diverge, pinky, thumb, chord |
+| **K2 RATE** | 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, in time with the song |
+| **K3 OCTAVES** | 1 to 4 |
+| **K4 GATE** | how long each note sounds, short to legato |
+| **SELECT** | the rhythm: straight, or one of 21 with rests and accents (reggaeton, clave, trap roll …) |
+
+On **CHORDS** each key arpeggiates its chord. On **DRUMS** ARP is note repeat: hold a sound and it repeats at RATE; K1
+RAMP makes it grow or fade, K3 PITCH makes it rise or fall. **REC** stores the individual notes or hits ARP generates.
+On playback, the track plays those notes through its current FX. Tap **ARP** on the track page to switch it off and
+record extra notes on the same track. The notes from the arpeggio stay in the loop.
+
+Selecting an FMini patch with a factory arpeggio turns on the track's ARP with its factory settings. It follows the
+song's tempo and keeps the preset's octave span, gate, swing and note order, including repeat and up + oct where used.
+Selecting a sound without a factory arpeggio restores the track's previous ARP settings.
