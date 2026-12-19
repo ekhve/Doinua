@@ -269,6 +269,9 @@ static int sg_parse_(const uint8_t *b, int n)
             sg_copy(v, (int)sizeof v, d, len);
             for (t = 0; t < KIT_NTRACKS; t++) {
                 play_helps[t] = v[t * 8 + 0]; play_prog[t] = v[t * 8 + 1]; ph_lock[t] = v[t * 8 + 2]; play_feel[t] = v[t * 8 + 3];
+                /* A restored selection is already chosen. HELP must not replace it with a demo. */
+                ph_chosen[t] = 1;
+                play_step[t] = play_helps[t] == PH_PADS ? -1 : 0;
                 play_trans[t] = v[t * 8 + 4]; play_colour[t] = v[t * 8 + 5]; man_arps[t] = v[t * 8 + 6]; lights_offs[t] = v[t * 8 + 7];
             }
         }

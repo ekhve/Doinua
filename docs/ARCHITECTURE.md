@@ -165,7 +165,7 @@ plays). The song's key is read again when the song stops (D-034), so pages never
 
 ### CHORDS PLAY progression browser (ST-80, D-274)
 
-In Shapes and Pads, K2 opens the list. Each turn of either browsing knob resets the two-second timer.
+In Shapes and Pads, K2 opens the list. Each turn of either browsing knob resets the two-second timer. The selected fixed progression shows the same chord names as the pad strip beneath its numerals. Loading SG_CHORDS marks the stored selection as chosen so that switching HELP preserves it. The record format and progression IDs are unchanged.
 
 | State | Input | Result |
 |---|---|---|

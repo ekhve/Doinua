@@ -238,6 +238,25 @@ static void ch_strip(int y, int tiles, int cur)
     }
 }
 
+static void ch_pad_label(int cx, int cy, const char *name, kit_color_t bg, kit_color_t fg)
+{
+    /* The chord heading is drawn after the keyboard. Use its empty area for
+     * the kit font, then turn the label up the key, as in the lab. */
+    int w = ch_text_w(name, KIT_FONT_TINY), h = kit_font_height(KIT_FONT_TINY);
+    int x, y, length = w > 28 ? 28 : w;   /* leave room below the black keys */
+    if (!w) return;
+    kit_rect(0, 68, w + 2, h + 2, bg);
+    ch_text(1, 69 + h / 2, name, KIT_FONT_TINY, KIT_ALIGN_LEFT, fg);
+    for (y = 0; y < h; ++y) {
+        const kit_color_t *row = kit_row(69 + y);
+        for (x = 0; x < length; ++x) {
+            int src = w == length ? x : (x * w + w / 2) / length;
+            kit_pixel(cx + y - h / 2, cy + (length - 1) / 2 - x, row[1 + src]);
+        }
+    }
+    kit_rect(0, 68, w + 2, h + 2, BG);
+}
+
 /* the FM-1's keys at the bottom, lit as the panel (lv: the keys' lights); labels: Pads' chords and colours, else the
  * notes' names */
 static void ch_keys(int y, int h, const uint8_t *lv, int labels)
@@ -274,7 +293,9 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
             int cx = x + (xe - x) / 2, cy = y + h - 9;
             int label_w = (236 + nw - 1) / nw + 1;   /* the same allowance on every key, as in the lab */
             kit_color_t label_col = c == KIT_RGB(207, 213, 223) ? KIT_RGB(28, 32, 41) : FG;
-            if (ch_text_w(t, KIT_FONT_TINY) > label_w) {
+            if (play_prog[track] >= PG_FIRST || play_prog[track] == PG_MINE) {
+                ch_pad_label(cx, y + h - 15, t, c, label_col);
+            } else if (ch_text_w(t, KIT_FONT_TINY) > label_w) {
                 /* Keep the root and accidental together, then stack the quality. */
                 int rootlen = t[1] == '#' || t[1] == 'b' ? 2 : 1;
                 char rootname[3] = {t[0],rootlen == 2 ? t[1] : 0,0};
@@ -332,20 +353,34 @@ static void ch_menu(void)
 {
     int r, cur = play_prog[track];
     char s[64], *d;
+    if (cur >= PG_FIRST) kit_rect(0, 60, KIT_W, KIT_H - 60, BG);
     kit_round_rect(4, 60, 232, 176, 8, SQ_ACC);
     kit_round_rect(5, 61, 230, 174, 7, KIT_RGB(12, 15, 22));
     d = cat_int(cat(cat(s, ph_group(cur)), "  "), cur + 1);
     cat_int(cat(d, " / "), PH_NPROGS);
     ch_text(12, 72, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, SQ_MUTE);
     for (r = -3; r <= 3; r++) {
-        int i = cur + r, y = 92 + (r + 3) * 20, on = !r;
+        int i = cur + r, on = !r, detail = cur >= PG_FIRST;
+        int y = detail ? 144 + r * 18 + (r > 0 ? 16 : 0) : 152 + r * 20;
         const ph_prog_t *p;
         if (i < 0 || i >= PH_NPROGS) continue;
         p = &PH_PROGS[i];
-        if (on) kit_round_rect(8, y - 9, 224, 18, 4, SQ_ACCD);
+        if (on) kit_round_rect(8, y - 9, 224, detail ? 34 : 18, 4, SQ_ACCD);
+        if (on && detail) {
+            /* Keep R-257's numerals and show the actual chords in the song key. */
+            int j, x = 30;
+            for (j = 0; j < p->n; ++j) {
+                ph_chord_t c;
+                char name[16];
+                ph_prog_chord(j, &c);
+                ch_chord_name(&c, name, sizeof name);
+                ch_text(x, y + 15, name, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
+                x += ch_text_w(name, KIT_FONT_TINY) + 10;
+            }
+        }
         cat_int(s, i + 1);
         ch_text(i + 1 < 10 ? 16 : 12, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : SQ_MUTE);
-        cat(s, i < PG_FIRST || !p->style[0] || p->style[0] == 'S' ? p->name : p->style);
+        cat(s, i < PG_FIRST || !p->style[0] || p->mode ? p->name : p->style);
         ch_fit(s, KIT_FONT_TINY, 82);
         ch_text(30, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : FG);
         ph_numerals(i, s, sizeof s);
@@ -484,15 +519,14 @@ static void ch_draw_play(void)
         }
         d = cat_int(sub2, play_prog[track] + 1);
         d = cat(d, " ");
-        d = cat(d, PH_PROGS[play_prog[track]].style[0] && play_prog[track] >= PG_FIRST && PH_PROGS[play_prog[track]].style[0] != 'S' ? PH_PROGS[play_prog[track]].style : "");
-        if (PH_PROGS[play_prog[track]].style[0] && play_prog[track] >= PG_FIRST && PH_PROGS[play_prog[track]].style[0] != 'S') d = cat(d, " ");
+        d = cat(d, PH_PROGS[play_prog[track]].style[0] && play_prog[track] >= PG_FIRST && !PH_PROGS[play_prog[track]].mode ? PH_PROGS[play_prog[track]].style : "");
+        if (PH_PROGS[play_prog[track]].style[0] && play_prog[track] >= PG_FIRST && !PH_PROGS[play_prog[track]].mode) d = cat(d, " ");
         d = cat(d, PH_PROGS[play_prog[track]].name);
         if (ph_lock[track] != CC_NONE) cat(cat(d, "   lock "), CC_NAMES[ph_lock[track]]);
         cur = pmod(play_step[track], ph_prog_len() > 0 ? ph_prog_len() : 1);
     }
     { char *e = big; while (*e) e++; if (e - big >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; } }
     if (sub[0] && sub[0] == 'o') sub_col = CH_WARN;
-    ch_hero(big, sub, sub_col, sub2, sub2_col);
     if (h == PH_PADS) {
         ch_strip(142, 1, play_step[track] < 0 ? -1 : cur);
         ch_keys(166, 72, lv, 1);
@@ -501,6 +535,7 @@ static void ch_draw_play(void)
         if (h == PH_SHAPES) ch_strip(182, 0, cur);
         ch_keys(200, 38, lv, 0);
     }
+    ch_hero(big, sub, sub_col, sub2, sub2_col);
     if (last_note >= 0 && last_channel) {       /* a note from a MIDI keyboard or a computer (until a key is played) */
         d = cat_int(cat(sub2, "MIDI channel "), last_channel);
         cat(cat(d, "  "), (last_mtrack >= 0 ? track_name(last_mtrack) : "-"));
