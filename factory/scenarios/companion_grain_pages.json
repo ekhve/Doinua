@@ -1,0 +1,11 @@
+{
+  "scenario": "The GRAIN and MOTION pages draw the sample and the grain window",
+  "name": "companion, #142 (D-300): Init Grain, EDIT: the GRAIN page (FELT PIANO's outline, the window at POSITION as wide as SIZE, a second of grains under it), then MOTION (where the grains start, one grain's envelope), each with its controls as the sound-edit lab",
+  "app": "companion",
+  "ms": 3600,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,3000:e0:+1",
+  "checks": [
+    {"type": "screen", "at": 2800},
+    {"type": "screen", "at": 3400}
+  ]
+}

@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 83
+#define FM1KIT_API 84
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -147,6 +147,7 @@ enum {
 #define KIT_ENGINE_FMINI 8              /* API 32 (D-086): fmini-1's Minimoog engine, the owner's 66 picks */
 #define KIT_ENGINE_OBERVAVE 11          /* API 38: OberVave (ST-72) */
 #define KIT_ENGINE_CF_VA 12             /* API 40: CoralFlower VA (ST-73) */
+#define KIT_ENGINE_GRAIN 13             /* API 84 (D-300, #142): grains read from a sample; Studio only */
 #define KIT_ENGINE_BS2 10               /* API 37: Bass Something 2 (ST-92) */
 #define KIT_ENGINE_JUNO 9               /* API 34 (D-090): FM-106's Juno-106 engine, the owner's 28 picks */
 #define KIT_DRUM_KITS 4
@@ -807,6 +808,23 @@ int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st);
  * from st at from; and the loudest of each of cols columns (0..255) and of the whole part (0..32767) */
 void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
 int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);
+/* API 84 (D-300, #142): the Grain engine's sample, a track's. Each Grain sound brings one of the factory samples
+ * (kit_grain_factory_name); kit_track_grain_factory sets one, kit_track_grain_slice a part of a slot (a MY KIT slice: its
+ * start, length and the decoder's state at its start, as kit_drum_pad_sample; len 0 lets it go: the track is silent
+ * until a sample is set). Choosing another Grain sound keeps a slice. kit_track_grain_source: the factory sample's
+ * number, KIT_GRAIN_SLICE, or -1 (none). kit_track_grain_peaks: the sample's outline, the loudest of each of cols
+ * columns (0..255); it returns the sample's length in ms (0: none). kit_track_grain_heads: the grains sounding (where each reads, per mille of the sample; its
+ * envelope now, 0..255; 1 an octave up), for the pages' animation. The main loop's (slices: the decoder's states are
+ * made there, as REVERSE's). */
+#define KIT_GRAIN_SLICE 100
+typedef struct { uint16_t pos; uint8_t env, up; } kit_grain_head_t;
+int kit_grain_factory_count(void);
+const char *kit_grain_factory_name(int i);
+int kit_track_grain_factory(int track, int i);
+int kit_track_grain_slice(int track, int slot, int start, int len, const kit_ima_t *st);
+int kit_track_grain_source(int track);
+int kit_track_grain_peaks(int track, uint8_t *peaks, int cols);
+int kit_track_grain_heads(int track, kit_grain_head_t *heads, int max);
 
 /* -------------------------------------------------------------------------- misc --- */
 uint32_t kit_ms(void);

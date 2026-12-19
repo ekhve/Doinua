@@ -641,6 +641,22 @@ implement all sounds".)
 | R-806 | When Bass Guitar plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
 | R-807 | When a Bass Guitar note is released, the firmware shall return its output to silence within 400 milliseconds. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
 
+**The Grain engine (#142, Draft).** (D-300; the owner, 2026-12-19: "the idea is the presets and at least a couple of melodic samples that we can ship to get the people started", each Grain sound with its own sample, a simple animation, no SOURCE knob; the lab: Sound Edit lab, engine Grain.) Why: a sample turned into pads, textures and voices that move; the first sounds work before anything is recorded. Studio only (Learn has no room for the samples). Putting a MY KIT slice to GRAIN and saving it with a USER sound are the next story.
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-818 | When a key plays a Grain sound, the firmware shall sound the note as overlapping grains read from the sound's sample. | D-300, #142, UC-07 | A | Draft | A Grain sound plays its sample as grains, at the key's pitch |
+| R-819 | When a key plays a Grain sound, the firmware shall shift its grains' pitch by the key's interval from C4. | D-300, #142, UC-07 | A | Draft | A Grain sound plays its sample as grains, at the key's pitch |
+| R-820 | While a Grain note is held, the firmware shall sound no more than four of its grains at once. | D-300, #142 | A | Draft | A Grain sound plays its sample as grains, at the key's pitch |
+| R-821 | When a factory Grain sound is chosen, the firmware shall play the factory sample that sound names. | D-300, #142, UC-07 | A | Draft | Each Grain sound brings its own sample |
+| R-822 | When Init Grain is chosen, the firmware shall keep the track's Grain sample. | D-300, #142, UC-07 | A | Draft | Each Grain sound brings its own sample |
+| R-823 | When a factory Grain sample plays, the firmware shall move it by the semitones that bring its strongest pitch class to the key's. | D-300, #142, UC-07 | A | Draft | Each Grain sound brings its own sample |
+| R-824 | While the firmware is Learn, the companion app shall list no Grain sound. | D-300, D-251, #142 | A | Draft | Learn lists no Grain sound |
+| R-825 | While the GRAIN page shows, the companion app shall draw the sample's outline with the grain window at POSITION, as wide as SIZE is of the sample. | D-300, #142 | A | Draft | The GRAIN and MOTION pages draw the sample and the grain window |
+| R-826 | While the MOTION page shows, the companion app shall draw the path SCAN moves the grains along and the band SCATTER spreads them over. | D-300, #142 | A | Draft | The GRAIN and MOTION pages draw the sample and the grain window |
+| R-827 | While a Grain note sounds and its GRAIN or MOTION page shows, the companion app shall draw each grain sounding where it reads, as tall as its envelope. | D-300, #142 | A | Draft | The grains move over the sample while a note sounds |
+| R-828 | While a Grain note sounds and its GRAIN or MOTION page shows, the companion app shall draw a ring over each grain that sounds an octave up. | D-300, #142 | A | Draft | The grains move over the sample while a note sounds |
+
 **FM-106's Juno-106 engine (ST-71b)** (D-090; drafts for the owner, from "Let's go with the other engines!", 2026-11-22.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |

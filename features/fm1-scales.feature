@@ -2766,3 +2766,39 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
     Given the CHORDS page with no battery reading
     When the divider reports a low reading then recovers to 561
     Then the amber icon appears while the reading is low and disappears on recovery
+
+Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edit lab's Grain engine)
+
+  @D-300 @UC-07 @auto @gate:unit
+  Scenario: A Grain sound plays its sample as grains, at the key's pitch
+    Given Felt Clouds is selected on the MELODY track
+    When C4, then D4, then C5 are held
+    Then each sounds, below full scale, and is silent after its release
+    And D4 sounds C4's spectrum two semitones up and C5 an octave up
+    And no more than four grains sound at once
+
+  @D-300 @UC-07 @auto @gate:unit
+  Scenario: Each Grain sound brings its own sample
+    Given the MELODY track
+    When Felt Clouds is chosen, then Hymn, then Init Grain
+    Then Felt Clouds plays FELT PIANO, Hymn VOX CHOIR, and Init Grain keeps VOX CHOIR
+    And VOX CHOIR plays six semitones down, so its F sharp sounds as the key's C
+
+  @D-300 @D-251 @auto
+  Scenario: Learn lists no Grain sound
+    Given FM-1 Learn
+    When the Sound Browser shows the INIT group
+    Then it ends with Init Noise
+
+  @D-300 @auto
+  Scenario: The GRAIN and MOTION pages draw the sample and the grain window
+    Given Init Grain is selected
+    When EDIT opens the GRAIN page, then the MOTION page
+    Then each matches its approved screen
+
+  @D-300 @auto
+  Scenario: The grains move over the sample while a note sounds
+    Given Init Grain is selected and its GRAIN page shows
+    When C4 is held
+    Then bright marks move over the grain window while it sounds
+    And they are gone once it has faded
