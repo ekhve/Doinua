@@ -3,14 +3,14 @@
   "name": "companion, Sketchpad ii - V - I in C major: the two Cmaj7 steps have different successors",
   "app": "companion",
   "ms": 5000,
-  "keys": "900:GLO,960:GLO^,1050:GLO,1120:GLO^,1450:e3:-50,1920:HOME,1990:HOME^,2070:e2:+2,2130:e5:+3,2160:e3:+4,2260:e2:+7,2340:e2:+6,2410:e3:+4,2450:E4@110,2800:E4^,3150:F5@110,3500:F5^,3850:F5@110,4200:F5^",
-  "note": "The third step is E4 in the second bank of four. NEXT stays on Cmaj7 for the fourth step, then wraps to Dm7. Rolled feel isolates each root.",
+  "keys": "900:GLO,960:GLO^,1050:GLO,1120:GLO^,1450:e3:-50,1920:HOME,1990:HOME^,2070:e2:+2,2130:e5:+3,2160:e3:+4,2260:e2:+7,2340:e2:+6,2410:e3:+4,2450:A4@110,2800:A4^,3150:F5@110,3500:F5^,3850:F5@110,4200:F5^",
+  "note": "The third step is A4 in the upper register. NEXT stays on Cmaj7 for the fourth step, then wraps to Dm7. Rolled feel isolates each root.",
   "checks": [
     {"type": "pitch", "from": 2475, "to": 2522, "note": "C4", "cents": 30},
-    {"type": "lights", "from": 2550, "to": 2750, "keys": {"E4": "on", "F4": "half", "C4": "dim"}},
+    {"type": "lights", "from": 2550, "to": 2750, "keys": {"A4": "on", "F4": "dim", "G4": "dim", "B4": "off"}},
     {"type": "pitch", "from": 3175, "to": 3222, "note": "C4", "cents": 30},
-    {"type": "lights", "from": 3250, "to": 3450, "keys": {"F5": "on", "F4": "dim", "C4": "half"}},
+    {"type": "lights", "from": 3250, "to": 3450, "keys": {"F5": "on", "F4": "half", "A4": "on"}},
     {"type": "pitch", "from": 3875, "to": 3922, "note": "D4", "cents": 30},
-    {"type": "lights", "from": 3950, "to": 4150, "keys": {"F5": "on", "D4": "half", "C4": "dim"}}
+    {"type": "lights", "from": 3950, "to": 4150, "keys": {"F5": "on", "G4": "half", "F4": "on"}}
   ]
 }

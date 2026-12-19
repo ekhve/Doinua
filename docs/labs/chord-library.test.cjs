@@ -26,8 +26,8 @@ for(let minor of [false,true])for(let tonic=0;tonic<12;tonic++){
     let p=padSlot(i),n=progLen(st.prog);
     if(!p.ch.label||!p.ch.notes.every(Number.isFinite))throw Error(st.prog);
     if(st.prog<4 && p.ch.deg!==padDeg(i))throw Error('degree');
-    if(st.prog>=4 && !p.extra && (p.step!==pos%n||p.ch.label!==progChord(st.prog,pos%n).label))throw Error('step');
-    if(p.extra && !p.ch.notes.every(inKey))throw Error('extra');
+    if(st.prog>=4 && !p.extra && (p.step===null||p.ch.label!==progChord(st.prog,p.step).label))throw Error('step');
+    if(p.extra && p.entry.kind==='fill' && !p.ch.notes.every(inKey))throw Error('extra');
     count++;
   }
  }

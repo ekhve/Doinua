@@ -136,6 +136,13 @@ void kit_drum_fx(int t, const kit_drum_fx_t *f)
 }
 void kit_drum_fx_of(int t, kit_drum_fx_t *f) { if (okt(t) && f) *f = dfx[t]; }
 static void rv_rebuild(void);
+#ifndef FM1_ENGINE_OFF_MASK
+#define FM1_ENGINE_OFF_MASK 0u
+#endif
+#if !(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_GRAIN))   /* Learn leaves Grain out (D-251, D-300) */
+#define KIT_GRAIN_ON 1
+static struct { const uint8_t *data; uint32_t start, len; kit_ima_t st; uint8_t on; } gr_slice[KIT_NTRACKS];   /* a track's Grain slice (D-300) */
+#endif
 void kit_drum_pad_sample(int t, int pad, int slot, int start, int len, const kit_ima_t *st)
 {
     const uint8_t *d = kit_smp_data(slot);
@@ -174,8 +181,60 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
             tr_smp[t][p].rn = (uint16_t)n;
             at += n;
         }
+#ifdef KIT_GRAIN_ON
+    for (t = 0; t < KIT_NTRACKS; t++) {         /* the Grain engine's slices (D-300): a state every GRAIN_CP samples */
+        kit_ima_t st;
+        if (!gr_slice[t].len) continue;
+        n = (gr_slice[t].len + GRAIN_CP - 1u) / GRAIN_CP;
+        gr_slice[t].on = 0;
+        if (at + n > RV_POOL) { kit__grain_stream(t, 0); continue; }   /* no room: silent, as no sample */
+        st = gr_slice[t].st;
+        for (i = 0; i < gr_slice[t].len; i++) {
+            uint32_t a = gr_slice[t].start + i;
+            if (i % GRAIN_CP == 0) { rv_pred[at + i / GRAIN_CP] = st.pred; rv_idx[at + i / GRAIN_CP] = st.idx; }
+            kit__ima_decode(&st, (gr_slice[t].data[a >> 1] >> ((a & 1u) * 4u)) & 15);
+        }
+        {
+            kit_grain_src_t g = { gr_slice[t].data, gr_slice[t].start, gr_slice[t].len, gr_slice[t].st, KIT_SMP_RATE,
+                                  (uint16_t)at, (uint16_t)n, KIT_GRAIN_STREAM, 0, -1 };
+            gr_slice[t].on = (uint8_t)kit__grain_stream(t, &g);
+        }
+        at += n;
+    }
+#endif
     rv_gen++;                                   /* a voice started while the tables were made stops too */
 }
+/* ---- the Grain engine's MY KIT slice, a track's (API 84, D-300) */
+#ifdef KIT_GRAIN_ON
+kit_ima_t kit__grain_checkpoint(const kit_grain_src_t *s, uint32_t c)
+{
+    kit_ima_t st = { rv_pred[s->roff + c], rv_idx[s->roff + c] };
+    return st;
+}
+void kit__grain_unslice(int t) { if (okt(t)) gr_slice[t].len = 0, gr_slice[t].on = 0; }
+int kit_track_grain_slice(int t, int slot, int start, int len, const kit_ima_t *st)
+{
+    const uint8_t *d = kit_smp_data(slot);
+    if (!okt(t)) return 0;
+    if (len <= 0) {                             /* let it go: no sample */
+        if (!gr_slice[t].len) return 1;
+        gr_slice[t].len = 0; gr_slice[t].on = 0;
+        kit__grain_stream(t, 0);
+        rv_rebuild();
+        return 1;
+    }
+    if (!d || len <= 1 || start < 0 || start + len > kit_smp_bytes(slot) * 2 || !st) return 0;
+    if (gr_slice[t].on && gr_slice[t].data == d && gr_slice[t].start == (uint32_t)start && gr_slice[t].len == (uint32_t)len &&
+        gr_slice[t].st.pred == st->pred && gr_slice[t].st.idx == st->idx) return 1;
+    kit__grain_stream(t, 0);                    /* silent while its states are made */
+    gr_slice[t].data = d; gr_slice[t].start = (uint32_t)start; gr_slice[t].len = (uint32_t)len; gr_slice[t].st = *st;
+    rv_rebuild();
+    return gr_slice[t].on;
+}
+#else                                           /* no Grain: no slice */
+int kit_track_grain_slice(int t, int slot, int start, int len, const kit_ima_t *st) { (void)t; (void)slot; (void)start; (void)st; return len <= 0; }
+#endif
+__attribute__((weak)) int kit__grain_stream(int t, const kit_grain_src_t *g) { (void)t; (void)g; return 0; }   /* (engines.c's) */
 void kit_drum_env(int t, int pad, int root_cents)
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
@@ -363,22 +422,32 @@ static int has_note(int t, int note)
 }
 
 /* ---- the voices' budget (API 20, D-047) ---- */
-/* each engine's CPU per voice, tenths of %: measured on the cycle-modelled emulator (factory/cpu.py), the heaviest
- * preset of each: Basic, Analog, Phase, Lo-fi, Trio, Organ wheel, Noise, Drums, FMini, Juno-106 */
-static const uint8_t VOICE_COST[] = { 23, 46, 43, 21, 53, 53, 44, 20,   /* Drums: the layered kits (D-053), two thirds of a Basic voice at their heaviest, rounded up */
-                                        92, 98, 220, 200, 120 };                        /* FMini (SOLINA), the Juno (Synth Pad): D-091 */
-#define BASE_COST 100                           /* the FM-1 idle, tenths of % */
-#define PART_COST 30                            /* a track with voices sounding: its per-block work */
-#define JUNO_PART_COST 150                      /* .. the Juno's: its LFO, HPF, VCA and chorus run on every sample (D-091) */
+/* each engine's CPU per voice and per sounding track, tenths of % (13.85 M ISR instructions/s = 10 %): measured
+ * again (D-297) on the cycle-modelled emulator with the budget off, the heaviest preset of each in factory/cpu.py's
+ * sweep, one track holding one note and then four (a voice: the difference over three; the track: one note's rate less
+ * the idle FM-1's and one voice), with D-254's and D-293's voices on both cores. Basic (Piano), Analog (RAVE), Phase
+ * (WIRE), Lo-fi (WAVE LEAD), Trio (CHIP CHOIR), Organ wheel (FULL ORGAN), Noise (WIND), Drums (as D-053 measured them),
+ * FMini (SPACE DRONE), the Juno (Synth Pad), BS2 (Grit Bass, one voice: all of it the voice), OberVave (NEON PAD,
+ * 11.3 M a voice, set at 90 so the sweep's eight held notes stay under 90 %; a slot: a unison note takes its UNISON
+ * count of them, a DUAL note two), VA (HAZE), Grain (D-300: FELT CLOUDS, its sample read as IMA ADPCM: 15 M a voice,
+ * 9 M the track) */
+static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 90, 31, 108 };
+static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0, 20, 71, 65 };
+#define BASE_COST 146                           /* the FM-1 idle: 20.1 M */
 int kit__bg;
 static uint8_t tr_live[KIT_NTRACKS];            /* the track's last note was played live (not by the song) */
 static uint32_t stolen;
 static int vcost(int t) { int e = tr_engine[t]; return VOICE_COST[e >= 0 && e < (int)(sizeof VOICE_COST / sizeof VOICE_COST[0]) ? e : 0]; }
 static int pcost(int t)
 {
-    /* BS2 has one voice per track. Its measured 22-point increment includes the track. */
-    if (tr_engine[t] == KIT_ENGINE_BS2) return 0;
-    return tr_engine[t] == KIT_ENGINE_JUNO ? JUNO_PART_COST : PART_COST;
+    int e = tr_engine[t];
+    return PART_COST[e >= 0 && e < (int)(sizeof PART_COST / sizeof PART_COST[0]) ? e : 0];
+}
+static int slots(int t)                         /* the voices one new note takes: an OberVave UNISON note, its count */
+{
+    kit_obv_voice_t v;
+    if (tr_engine[t] != KIT_ENGINE_OBERVAVE || !kit_track_obv_voice_of(t, &v)) return 1;
+    return v.mode == KIT_OBV_UNISON ? (v.unison < 1 ? 1 : v.unison) : v.mode == KIT_OBV_DUAL ? 2 : 1;
 }
 static int basic_rel(int t)
 {
@@ -404,10 +473,27 @@ static int load_now(void)                       /* tenths of %, as the voices so
     return l;
 }
 static int total_now(void) { int u, n = 0; for (u = 0; u < KIT_NTRACKS; u++) n += voices_on(u); return n; }
+/* D-297: the effects the sounding tracks send to, in the same tenths, measured as the voices were (one Basic Piano
+ * note): DRIVE 1.8 M a track, the CHORUS bus 5.8 M, the DELAY 6.5 M, the REVERB 10.6 M; all four together cost less
+ * than their sum (22.9 M), so the sum is the estimate */
+#define FX_DRIVE_COST 13
+static const uint8_t FX_BUS_COST[3] = { 42, 47, 77 };   /* CHORUS, DELAY, REVERB */
+static int fx_cost(int t)                       /* with track t sounding too */
+{
+    int u, w, l = 0, bus = 0;
+    for (u = 0; u < KIT_NTRACKS; u++) {
+        if (u != t && !voices_on(u)) continue;
+        if (kit_track_send_of(u, KIT_SEND_DRIVE)) l += FX_DRIVE_COST;
+        for (w = 0; w < 3; w++) if (kit_track_send_of(u, KIT_SEND_CHORUS + w)) bus |= 1 << w;
+    }
+    if (!kit_reverb_of()) bus &= 3;             /* off, the reverb costs nothing */
+    for (w = 0; w < 3; w++) if (bus >> w & 1) l += FX_BUS_COST[w];
+    return l;
+}
 static int fits(int t, int sample)
 {
-    int extra = sample + vcost(t) + (voices_on(t) ? 0 : pcost(t));
-    return total_now() < KIT_NVOICES && load_now() + extra <= KIT_CPU_LIMIT * 10;
+    int extra = sample + slots(t) * vcost(t) + (voices_on(t) ? 0 : pcost(t));
+    return total_now() < KIT_NVOICES && load_now() + fx_cost(t) + extra <= KIT_CPU_LIMIT * 10;
 }
 static int steal_one(int t)                     /* take one voice for a note on track t; 0: none may be taken */
 {

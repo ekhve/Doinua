@@ -58,6 +58,15 @@ def rasterise(size, weight, chars, coded=False):
             ImageDraw.Draw(img).text((-l, -t), ch, font=font, fill=255, anchor="la")
             px = img.load()
             rows = [[(px[x, y] * 15 + 127) // 255 for x in range(w)] for y in range(h)]
+            # Trim fully transparent margins after alpha quantisation. Keep
+            # the original bearing of every painted pixel and the advance.
+            ink = [(x,y) for y,row in enumerate(rows) for x,a in enumerate(row) if a]
+            if ink:
+                xs, ys = zip(*ink)
+                left, top = min(xs), min(ys)
+                w, h = max(xs)-left+1, max(ys)-top+1
+                l, t = l+left, t+top
+                rows = [row[left:left+w] for row in rows[top:top+h]]
             if coded:
                 data += rle([a for row in rows for a in row])
             else:

@@ -199,7 +199,7 @@ The map is in `ARCHITECTURE.md` §4. Write regions: 0xE0000–0xE4FFF (update st
 
 ## IF-05 — USB-MIDI
 
-Composite device (USB-MIDI and CDC serial), identity `FM-1_1301`.
+Composite device (USB-MIDI and CDC serial), identity `FM-1_1301` (Studio) or `FM-1_1302` (Learn, D-299).
 
 | Direction | Message | Meaning |
 |---|---|---|

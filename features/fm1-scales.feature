@@ -1192,10 +1192,12 @@ Feature: The chord pads and the progressions (ST-80)
   @D-274 @ST-80 @UC-03 @approved:owner @auto
   Scenario: Pads play progression steps and jump between groups
     Given F major on HELP Pads with Pop I-V-vi-IV selected
-    When F3, G3, A3, AGAIN, NEXT and C4 are played
+    When F3, G3, A3, AGAIN, NEXT and F4 are played
     Then the roots sound F3, C4, D4, D4, Bb3 and F4
     When K2 opens the browser and K1 advances twice
     Then the groups shown are Neo soul then Hip hop
+    And a repeated chord keeps its key while NEXT follows both occurrences
+    And AGAIN repeats a suggestion without moving NEXT
 
 Feature: How the pads play a chord (ST-81)
   @D-077 @ST-81 @approved:owner @auto
@@ -2774,3 +2776,39 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
     Given the CHORDS page with no battery reading
     When the divider reports a low reading then recovers to 561
     Then the amber icon appears while the reading is low and disappears on recovery
+
+Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edit lab's Grain engine)
+
+  @D-300 @UC-07 @auto @gate:unit
+  Scenario: A Grain sound plays its sample as grains, at the key's pitch
+    Given Felt Clouds is selected on the MELODY track
+    When C4, then D4, then C5 are held
+    Then each sounds, below full scale, and is silent after its release
+    And D4 sounds C4's spectrum two semitones up and C5 an octave up
+    And no more than four grains sound at once
+
+  @D-300 @UC-07 @auto @gate:unit
+  Scenario: Each Grain sound brings its own sample
+    Given the MELODY track
+    When Felt Clouds is chosen, then Hymn, then Init Grain
+    Then Felt Clouds plays FELT PIANO, Hymn VOX CHOIR, and Init Grain keeps VOX CHOIR
+    And VOX CHOIR plays six semitones down, so its F sharp sounds as the key's C
+
+  @D-300 @D-251 @auto
+  Scenario: Learn lists no Grain sound
+    Given FM-1 Learn
+    When the Sound Browser shows the INIT group
+    Then it ends with Init Noise
+
+  @D-300 @auto
+  Scenario: The GRAIN and MOTION pages draw the sample and the grain window
+    Given Init Grain is selected
+    When EDIT opens the GRAIN page, then the MOTION page
+    Then each matches its approved screen
+
+  @D-300 @auto
+  Scenario: The grains move over the sample while a note sounds
+    Given Init Grain is selected and its GRAIN page shows
+    When C4 is held
+    Then bright marks move over the grain window while it sounds
+    And they are gone once it has faded

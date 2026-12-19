@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### Release v0.5 beta on The Firmware Hub
+- **Who:** Owner
+- **Description:** Doinua is ready to be listed on [The Firmware Hub](https://thefirmwarehub.com/): `fmhub.json`, a card picture, `CHANGELOG.md` and a release workflow that makes a draft release with `doinua-studio.fwsc` and `doinua-learn.fwsc` (D-298). The hub lists a firmware only after its maker sends the form and tests it on a real FM-1.
+- **What to do:** 1) Done: Learn has its own identity, `FM-1_1302` (you said yes, D-299). 2) Install Studio from V15, play, then install another firmware and come back; unplug during "Writing", plug in, press Install again: it should continue. 3) Send the form at thefirmwarehub.com/submit (device FM-1, open source, repository ekhve/Doinua, name Doinua); in "Anything else" ask whether one repository can show two cards, Doinua Studio and Doinua Learn (the owner, 2026-12-19: "I can ask if i can have both versions"). 4) Tell Claude the hub's code (`hub-...`): it goes into `fmhub.json`. 5) When Codex's work is in and the tests pass, say "release v0.5.0": Claude tags it, the draft release is made, and you publish it.
+- **Benefit:** Anyone with an FM-1 can install Doinua from the hub or the Adafruit flasher.
+- **Acceptance:** A published v0.5.0 beta with both packages; Doinua's card on the hub.
+
 ### FM-1 test: the sequencer
 - **Who:** Owner
 - **Description:** Everything new in the sequencer, on a real FM-1: SEQ from a track (D-266), drum TUNE on K2, the track colours (#238), STEPS, MOTION (#222), copies and longer loops (Variations, #219) and selecting steps (#253).
