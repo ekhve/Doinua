@@ -117,26 +117,30 @@ static int ph_voice(const int *pcs, int n, int voicing, uint8_t *out)
  * (pad.c's, and Rock) and Sketchpad's 14 chord sets (core/chordsets.mjs), as in the Chord Lab. A step is a degree of
  * the key with a colour, or a root (semitones above the progression's home) with its intervals: Sketchpad's sets are
  * written for a mode, and one in the other mode sits on the relative key. */
-typedef struct { int8_t deg; uint8_t col; int8_t off; uint16_t iv; const char *sym; } ph_step_t;
+/* A step stores either a degree and colour or an offset and a shape index.
+ * Only the shared shapes need an interval mask and a symbol pointer. */
+typedef struct { int8_t deg; uint8_t col; int8_t off; uint8_t shape; } ph_step_t;
 typedef struct { const char *style, *name; uint8_t mode, n; ph_step_t s[4]; } ph_prog_t;   /* mode 0 any, 1 major, 2 minor */
-#define D_(d, c) { d, c, 0, 0, 0 }
-#define R_(o, sym, iv) { -1, 0, o, iv, sym }
+#define D_(d, c) { d, c, 0, 0 }
+#define R_(o, shape) { -1, 0, o, shape }
 #define IV_(a, b, c, d, e, f) (uint16_t)((1u << (a)) | (1u << (b)) | (1u << (c)) | (1u << (d)) | (1u << (e)) | (1u << (f)))
-#define M9_ IV_(0, 2, 3, 7, 10, 10)
-#define M7_ IV_(0, 3, 7, 10, 10, 10)
-#define MAJ7_ IV_(0, 4, 7, 11, 11, 11)
-#define DOM7_ IV_(0, 4, 7, 10, 10, 10)
-#define MAJ9_ IV_(0, 2, 4, 7, 11, 11)
-#define MIN_ IV_(0, 3, 7, 7, 7, 7)
-#define MAJ_ IV_(0, 4, 7, 7, 7, 7)
-#define SUS4_ IV_(0, 5, 7, 7, 7, 7)
-#define MAJ13_ IV_(0, 2, 4, 7, 9, 11)
-#define MAJ7S11_ IV_(0, 4, 6, 7, 11, 11)
-#define M11_ IV_(0, 2, 3, 5, 7, 10)
-#define MADD9_ IV_(0, 2, 3, 7, 7, 7)
-#define SUS49_ IV_(0, 2, 5, 7, 7, 7)
-#define M13_ IV_(0, 2, 3, 7, 9, 10)
-#define DOM9_ IV_(0, 2, 4, 7, 10, 10)
+enum { PH_MAJ, PH_M9, PH_MAJ7, PH_MAJ9, PH_DOM7, PH_M7, PH_MIN, PH_DOM9, PH_SUS4, PH_MAJ13, PH_MAJ7S11, PH_M11, PH_SUS49, PH_M13 };
+static const struct { const char *sym; uint16_t iv; } PH_ROOTS[] = {
+    [PH_M9] = { "m9", IV_(0, 2, 3, 7, 10, 10) },
+    [PH_M7] = { "m7", IV_(0, 3, 7, 10, 10, 10) },
+    [PH_MAJ7] = { "maj7", IV_(0, 4, 7, 11, 11, 11) },
+    [PH_DOM7] = { "7", IV_(0, 4, 7, 10, 10, 10) },
+    [PH_MAJ9] = { "maj9", IV_(0, 2, 4, 7, 11, 11) },
+    [PH_MIN] = { "m", IV_(0, 3, 7, 7, 7, 7) },
+    [PH_MAJ] = { "", IV_(0, 4, 7, 7, 7, 7) },
+    [PH_SUS4] = { "sus4", IV_(0, 5, 7, 7, 7, 7) },
+    [PH_MAJ13] = { "maj13", IV_(0, 2, 4, 7, 9, 11) },
+    [PH_MAJ7S11] = { "maj7#11", IV_(0, 4, 6, 7, 11, 11) },
+    [PH_M11] = { "m11", IV_(0, 2, 3, 5, 7, 10) },
+    [PH_SUS49] = { "sus4(9)", IV_(0, 2, 5, 7, 7, 7) },
+    [PH_M13] = { "m13", IV_(0, 2, 3, 7, 9, 10) },
+    [PH_DOM9] = { "9", IV_(0, 2, 4, 7, 10, 10) },
+};
 static const ph_prog_t PH_PROGS[] = {
     { "", "None", 0, 0, { D_(0, CC_NONE) } }, { "", "Mine", 0, 0, { D_(0, CC_NONE) } },
     { "", "Follow bass", 0, 0, { D_(0, CC_NONE) } }, { "", "Follow melody", 0, 0, { D_(0, CC_NONE) } },
@@ -173,22 +177,22 @@ static const ph_prog_t PH_PROGS[] = {
     { "Reggaeton", "vi-V-IV-V", 0, 4, { D_(5, CC_NONE), D_(4, CC_NONE), D_(3, CC_NONE), D_(4, CC_NONE) } },
     { "Drum & bass", "vi-IV-V-iii", 0, 4, { D_(5, CC_9), D_(3, CC_MAJ7), D_(4, CC_9), D_(2, CC_7) } },
     { "Drum & bass", "ii-V-I", 0, 3, { D_(1, CC_9), D_(4, CC_9), D_(0, CC_MAJ7) } },
-    { "Rock", "I-bVII-IV", 0, 4, { D_(0, CC_NONE), R_(10, "", MAJ_), D_(3, CC_NONE), D_(0, CC_NONE) } },
+    { "Rock", "I-bVII-IV", 0, 4, { D_(0, CC_NONE), R_(10, PH_MAJ), D_(3, CC_NONE), D_(0, CC_NONE) } },
     /* Sketchpad's sets (core/chordsets.mjs): the slots its progression plays, in order */
-    { "Sketchpad", "Neo-soul keys", 2, 4, { R_(0, "m9", M9_), R_(8, "maj7", MAJ7_), R_(3, "maj9", MAJ9_), R_(10, "7", DOM7_) } },
-    { "Sketchpad", "Lo-fi loop", 2, 4, { R_(0, "m7", M7_), R_(3, "maj7", MAJ7_), R_(5, "m7", M7_), R_(10, "maj7", MAJ7_) } },
-    { "Sketchpad", "House stabs", 2, 4, { R_(0, "m7", M7_), R_(5, "m7", M7_), R_(3, "maj7", MAJ7_), R_(10, "7", DOM7_) } },
-    { "Sketchpad", "Soul changes", 1, 4, { R_(0, "maj7", MAJ7_), R_(9, "m7", M7_), R_(2, "m7", M7_), R_(7, "7", DOM7_) } },
-    { "Sketchpad", "ii - V - I", 1, 4, { R_(2, "m7", M7_), R_(7, "7", DOM7_), R_(0, "maj7", MAJ7_), R_(0, "maj7", MAJ7_) } },
-    { "Sketchpad", "West coast", 2, 4, { R_(0, "m9", M9_), R_(10, "maj7", MAJ7_), R_(5, "m9", M9_), R_(0, "m7", M7_) } },
-    { "Sketchpad", "Dark loop", 2, 4, { R_(0, "m", MIN_), R_(1, "maj7", MAJ7_), R_(0, "m", MIN_), R_(8, "maj7", MAJ7_) } },
-    { "Sketchpad", "Gospel turns", 1, 4, { R_(0, "maj7", MAJ7_), R_(4, "m7", M7_), R_(2, "m7", M7_), R_(7, "7", DOM7_) } },
-    { "Sketchpad", "Bossa", 1, 4, { R_(2, "m7", M7_), R_(7, "9", DOM9_), R_(0, "maj9", MAJ9_), R_(0, "maj9", MAJ9_) } },
-    { "Sketchpad", "Boom bap", 2, 4, { R_(0, "m7", M7_), R_(8, "maj9", MAJ9_), R_(10, "7", DOM7_), R_(0, "m7", M7_) } },
-    { "Sketchpad", "Ambient major", 1, 4, { R_(0, "maj9", MAJ9_), R_(5, "maj7", MAJ7_), R_(9, "m9", M9_), R_(7, "sus4", SUS4_) } },
-    { "Sketchpad", "Storybook", 1, 4, { R_(0, "maj13", MAJ13_), R_(5, "maj7#11", MAJ7S11_), R_(9, "m11", M11_), R_(7, "sus4(9)", SUS49_) } },
-    { "Sketchpad", "Wandering minor", 2, 4, { R_(0, "m11", M11_), R_(8, "maj13", MAJ13_), R_(5, "m13", M13_), R_(3, "maj7#11", MAJ7S11_) } },
-    { "Sketchpad", "Cinematic minor", 2, 4, { R_(0, "m", MIN_), R_(8, "maj7", MAJ7_), R_(10, "", MAJ_), R_(3, "maj7", MAJ7_) } },
+    { "Sketchpad", "Neo-soul keys", 2, 4, { R_(0, PH_M9), R_(8, PH_MAJ7), R_(3, PH_MAJ9), R_(10, PH_DOM7) } },
+    { "Sketchpad", "Lo-fi loop", 2, 4, { R_(0, PH_M7), R_(3, PH_MAJ7), R_(5, PH_M7), R_(10, PH_MAJ7) } },
+    { "Sketchpad", "House stabs", 2, 4, { R_(0, PH_M7), R_(5, PH_M7), R_(3, PH_MAJ7), R_(10, PH_DOM7) } },
+    { "Sketchpad", "Soul changes", 1, 4, { R_(0, PH_MAJ7), R_(9, PH_M7), R_(2, PH_M7), R_(7, PH_DOM7) } },
+    { "Sketchpad", "ii - V - I", 1, 4, { R_(2, PH_M7), R_(7, PH_DOM7), R_(0, PH_MAJ7), R_(0, PH_MAJ7) } },
+    { "Sketchpad", "West coast", 2, 4, { R_(0, PH_M9), R_(10, PH_MAJ7), R_(5, PH_M9), R_(0, PH_M7) } },
+    { "Sketchpad", "Dark loop", 2, 4, { R_(0, PH_MIN), R_(1, PH_MAJ7), R_(0, PH_MIN), R_(8, PH_MAJ7) } },
+    { "Sketchpad", "Gospel turns", 1, 4, { R_(0, PH_MAJ7), R_(4, PH_M7), R_(2, PH_M7), R_(7, PH_DOM7) } },
+    { "Sketchpad", "Bossa", 1, 4, { R_(2, PH_M7), R_(7, PH_DOM9), R_(0, PH_MAJ9), R_(0, PH_MAJ9) } },
+    { "Sketchpad", "Boom bap", 2, 4, { R_(0, PH_M7), R_(8, PH_MAJ9), R_(10, PH_DOM7), R_(0, PH_M7) } },
+    { "Sketchpad", "Ambient major", 1, 4, { R_(0, PH_MAJ9), R_(5, PH_MAJ7), R_(9, PH_M9), R_(7, PH_SUS4) } },
+    { "Sketchpad", "Storybook", 1, 4, { R_(0, PH_MAJ13), R_(5, PH_MAJ7S11), R_(9, PH_M11), R_(7, PH_SUS49) } },
+    { "Sketchpad", "Wandering minor", 2, 4, { R_(0, PH_M11), R_(8, PH_MAJ13), R_(5, PH_M13), R_(3, PH_MAJ7S11) } },
+    { "Sketchpad", "Cinematic minor", 2, 4, { R_(0, PH_MIN), R_(8, PH_MAJ7), R_(10, PH_MAJ), R_(3, PH_MAJ7) } },
 };
 #define PH_NPROGS ((int)(sizeof PH_PROGS / sizeof PH_PROGS[0]))
 enum { PG_NONE = 0, PG_MINE, PG_FBASS, PG_FMEL, PG_FIRST };
@@ -268,7 +272,7 @@ static void ph_prog_chord(int i, ph_chord_t *c)
         if (p->mode == 2 && !pads[track].minor) home += 9;          /* a minor set in a major key: its relative minor */
         if (p->mode == 1 && pads[track].minor) home += 3;
         if (s->deg >= 0) { c->deg = s->deg; c->col = s->col; }
-        else { c->deg = -1; c->root = (int8_t)pmod(home + s->off, 12); c->iv = s->iv; }
+        else { c->deg = -1; c->root = (int8_t)pmod(home + s->off, 12); c->iv = PH_ROOTS[s->shape].iv; }
     }
 }
 
@@ -312,7 +316,7 @@ static void ph_numerals(int pi, char *out, int len)
         } else {
             int home = pads[track].tonic + (p->mode == 2 && !pads[track].minor ? 9 : p->mode == 1 && pads[track].minor ? 3 : 0);
             d = cat(d, RB[pmod(home + s->off - pads[track].tonic, 12)]);
-            d = cat(d, s->sym);
+            d = cat(d, PH_ROOTS[s->shape].sym);
         }
     }
 }
