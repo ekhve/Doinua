@@ -480,7 +480,7 @@ static void sn_grain_peaks(void)
     if (key == sn_gkey) return;
     sn_gkey = key;
     sn_gms = kit_track_grain_peaks(track, sn_gpk, SN_GW);
-    if (!sn_gms) memset(sn_gpk, 0, sizeof sn_gpk);
+    if (!sn_gms) for (int i = 0; i < SN_GW; i++) sn_gpk[i] = 0;
 }
 static void sn_grain_forget(void) { sn_gkey = -1; }   /* a slice put to GRAIN: its outline read again */
 static int sn_grain_live(void)                  /* 1 when the picture moved */
