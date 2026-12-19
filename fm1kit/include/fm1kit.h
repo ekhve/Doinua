@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 82
+#define FM1KIT_API 83
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -196,7 +196,7 @@ void kit_drum_pad_set(int track, int pad, int kit, int src, int tune, int decay)
 void kit_drum_pad_fine(int track, int pad, int cents);   /* API 56 (D-149): the pad -50..50 cents on its tune (TUNE's snap
                                                  * to the note, R-445); not on ENV's notes, which are tuned on their own */
 #define KIT_NVOICES 12
-enum { KIT_TRACK_CHORDS = 0, KIT_TRACK_BASS, KIT_TRACK_MELODY, KIT_TRACK_DRUMS, KIT_NTRACKS };
+enum { KIT_TRACK_CHORDS = 0, KIT_TRACK_BASS, KIT_TRACK_MELODY, KIT_TRACK_DRUMS, KIT_TRACK_5, KIT_TRACK_6, KIT_NTRACKS };
 #define KIT_CPU_LIMIT 75        /* % of the CPU the voices may take (API 35, D-091: the cpu gate's limit is 80) */
 void kit_track_sound(int track, int engine, int preset);   /* stops what the track sounds, then switches */
 /* API 44 (D-119): select a base sound and its track sends while preserving the song's shared effects. */
@@ -461,6 +461,7 @@ void kit_volume_limit(int pct);           /* hard ceiling (kid-safe); kit_volume
 #define KIT_TICKS_PER_BAR (KIT_TICKS_PER_BEAT * KIT_BEATS_PER_BAR)
 #define KIT_SONG_MAX_BARS 8
 #define KIT_SONG_MAX_NOTES 120                  /* per track (API 80, D-280: 128 before, the room for MOTION) */
+#define KIT_SONG_POOL_NOTES (4 * KIT_SONG_MAX_NOTES)   /* API 83 (D-296): a sequence's notes, shared by its tracks */
 typedef struct { uint16_t start, len; uint8_t note, vel; } kit_song_note_t;
 typedef struct {
     uint8_t key_auto;                           /* 1: the key is worked out from the notes (kit_keys_for_notes) */
@@ -469,8 +470,19 @@ typedef struct {
     uint8_t unpitched;                          /* API 19 (D-046): the tracks that are drums, a bit each (the key and
                                                  * transposing leave them out); kit_song_init: KIT_TRACK_DRUMS */
     uint8_t count[KIT_NTRACKS];
-    kit_song_note_t notes[KIT_NTRACKS][KIT_SONG_MAX_NOTES];   /* each track's notes, by start */
+    kit_song_note_t notes[KIT_SONG_POOL_NOTES]; /* API 83 (D-296): the tracks' notes one after another, each by start;
+                                                 * reach a track's with kit_song_notes, change its count with kit_song_resize */
 } kit_song_t;
+/* API 83 (D-296, #166): track t's notes (count[t] of them), after those of the tracks before it */
+static inline kit_song_note_t *kit_song_notes(const kit_song_t *s, int t)
+{
+    int u, o = 0;
+    for (u = 0; u < t; u++) o += s->count[u];
+    return (kit_song_note_t *)&s->notes[o];
+}
+/* API 83: track's count to n (at most KIT_SONG_MAX_NOTES, and the sequence's KIT_SONG_POOL_NOTES in all), the later tracks'
+ * notes moved along; notes it adds come after the track's last, zeroed. 0, or -1 (nothing changed) when they don't fit. */
+int kit_song_resize(kit_song_t *s, int track, int n);
 void kit_song_init(kit_song_t *s, int bpm, int bars);        /* empty, key AUTO */
 int kit_song_length(const kit_song_t *s);                    /* ticks */
 int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel);   /* 0, or -1 when full */

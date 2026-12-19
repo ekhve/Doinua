@@ -44,7 +44,7 @@ int main(void)
     now = 5000; non = 0;
     kit_seq_play(&song); run(1990); kit_seq_stop();
     CHECK(near(when(40, 0), 5000 + 125, 1) && near(when(41, 0), 5000 + 500, 1), "GRID 1/16: on the sixteenths (%ld %ld)", when(40, 0), when(41, 0));
-    CHECK(song.notes[KIT_TRACK_BASS][0].start == 7 && song.notes[KIT_TRACK_BASS][1].start == 22, "what was recorded is kept");
+    CHECK(kit_song_notes(&song, KIT_TRACK_BASS)[0].start == 7 && kit_song_notes(&song, KIT_TRACK_BASS)[1].start == 22, "what was recorded is kept");
 
     for (i = 0; i < 12; i++) { f[i].swing = 66; f[i].shift_ms = 0; f[i].loose_ms = 0; }
     kit_seq_feel(KIT_TRACK_BASS, f);
@@ -85,9 +85,9 @@ int main(void)
     run(250);                                   /* 23 ticks in (496 ms): one before the beat */
     kit_seq_note_on(KIT_TRACK_MELODY, 62, 100); run(50); kit_seq_note_off(KIT_TRACK_MELODY, 62);
     kit_seq_stop(); kit_seq_record(-1);
-    CHECK(song.count[KIT_TRACK_MELODY] == 2 && song.notes[KIT_TRACK_MELODY][0].start == 6 && song.notes[KIT_TRACK_MELODY][1].start == 23,
+    CHECK(song.count[KIT_TRACK_MELODY] == 2 && kit_song_notes(&song, KIT_TRACK_MELODY)[0].start == 6 && kit_song_notes(&song, KIT_TRACK_MELODY)[1].start == 23,
           "a record grid places the note as it is recorded, none keeps it as played (%d: %d %d)", song.count[KIT_TRACK_MELODY],
-          song.notes[KIT_TRACK_MELODY][0].start, song.notes[KIT_TRACK_MELODY][1].start);
+          kit_song_notes(&song, KIT_TRACK_MELODY)[0].start, kit_song_notes(&song, KIT_TRACK_MELODY)[1].start);
     printf("%s: seq grid and feel, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
 }

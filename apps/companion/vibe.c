@@ -275,7 +275,7 @@ static VB_SMALL void vb_song_events(uint32_t now)
             int nch = 0;
             if (!vb_heard(t)) continue;
             for (i = 0; i < song.count[t]; i++) {
-                const kit_song_note_t *nt = &song.notes[t][i];
+                const kit_song_note_t *nt = &kit_song_notes(&song, t)[i];
                 int s = nt->start;
                 if (!(wrap ? (s > from || s <= tick) : (s > from && s <= tick))) continue;
                 if (t == KIT_TRACK_DRUMS) {
@@ -311,7 +311,7 @@ static VB_SMALL void vb_song_events(uint32_t now)
         vb_nchord = 0;
         if (vb_heard(KIT_TRACK_CHORDS))
             for (i2 = 0; i2 < song.count[KIT_TRACK_CHORDS] && n < 8; i2++) {
-                const kit_song_note_t *nt = &song.notes[KIT_TRACK_CHORDS][i2];
+                const kit_song_note_t *nt = &kit_song_notes(&song, KIT_TRACK_CHORDS)[i2];
                 if (nt->start <= tick && tick < nt->start + nt->len) { notes[n++] = nt->note; vb_chord_pc[nt->note % 12] = 1; }
             }
         for (i = 0; i < 12; i++) vb_nchord += vb_chord_pc[i];

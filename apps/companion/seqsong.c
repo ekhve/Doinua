@@ -254,13 +254,13 @@ static void sq_len_settle(uint32_t now)
     if (l > o && l % o == 0) {
         for (t = 0; t < KIT_NTRACKS; t++) {
             int past = mo_track_from(sq_len_seq, t, o / 6);
-            for (i = 0; i < n0[t]; i++) if (q->notes[t][i].start >= o) past = 1;
+            for (i = 0; i < n0[t]; i++) if (kit_song_notes(q, t)[i].start >= o) past = 1;
             if (past || (!n0[t] && !mo_track_from(sq_len_seq, t, 0))) continue;
             if (!tag) tag = undo_push_repeat(sq_len_seq, sq_len_from);
             kit_seq_hold(1);
             for (k = o; k < l; k += o)
                 for (i = 0; i < n0[t]; i++) {
-                    kit_song_note_t nt = q->notes[t][i];
+                    kit_song_note_t nt = kit_song_notes(q, t)[i];
                     if (kit_song_add(q, t, nt.start + k, nt.len, nt.note, nt.vel) < 0) full = 1;
                 }
             kit_seq_hold(0);
@@ -642,7 +642,7 @@ static void sq_seq_draw(void)
         int y0 = top + t * rh, heard = mix_heard(t), hit = 0;
         kit_color_t col = trk_col(t);
         for (i = 0; i < song.count[t]; i++) {
-            const kit_song_note_t *n = &song.notes[t][i];
+            const kit_song_note_t *n = &kit_song_notes(&song, t)[i];
             int at = kit_seq_place(&song, t, i) / 16, x = X0 + at * XW / len, w = n->len * XW / len - 1;
             if (at / 6 * 6 == now) hit = 1;
             if (w < 2) w = 2;
@@ -687,7 +687,7 @@ static void sq_rows(void)                       /* the rows shown: SQ_ROWS semit
     int t = track, lo = sq_lo[t], f = sq_focus[t], i;
     if (lo < 0) {                               /* first shown: around its notes, or the middle of the keys */
         int a = 127, b = 0;
-        for (i = 0; i < song.count[t]; i++) { int n = song.notes[t][i].note; if (n < a) a = n; if (n > b) b = n; }
+        for (i = 0; i < song.count[t]; i++) { int n = kit_song_notes(&song, t)[i].note; if (n < a) a = n; if (n > b) b = n; }
         lo = (a <= b ? (a + b) / 2 : key_note(KIT_NKEYS / 2)) - SQ_ROWS / 2;
         sq_oct[t] = (int8_t)octave;
     }
@@ -745,7 +745,7 @@ static void sq_track_draw(void)
     }
     sq_dimmed = mo_shown();
     for (i = 0; i < song.count[t]; i++) {       /* the notes where they play, their velocity their strength */
-        const kit_song_note_t *n = &song.notes[t][i];
+        const kit_song_note_t *n = &kit_song_notes(&song, t)[i];
         int at = kit_seq_place(&song, t, i) / 16, x, w;
         if (n->note < lo || n->note >= hi) continue;
         x = X0 + at * XW / len;
@@ -787,7 +787,7 @@ static void st_snap(void) { st_pos = st_pos / ST_GT[st_gi] * ST_GT[st_gi]; }   /
 
 static int st_at_cursor(int t, int i)           /* note i of track t starts in the cursor's step */
 {
-    int st = song.notes[t][i].start;
+    int st = kit_song_notes(&song, t)[i].start;
     return st >= st_pos && st < st_pos + ST_GT[st_gi];
 }
 
@@ -796,7 +796,7 @@ static int st_sel(void)                         /* the selected note: the key pl
     int i, first = -1, f = st_focus();
     for (i = 0; i < song.count[track]; i++) {
         if (!st_at_cursor(track, i)) continue;
-        if (song.notes[track][i].note == f) return i;
+        if (kit_song_notes(&song, track)[i].note == f) return i;
         if (first < 0) first = i;
     }
     return first;
@@ -806,8 +806,8 @@ static void st_remove(int t, int i)
 {
     int k;
     kit_seq_hold(1);                            /* (the player plays in the interrupt: D-246) */
-    for (k = i + 1; k < song.count[t]; k++) song.notes[t][k - 1] = song.notes[t][k];
-    song.count[t]--;
+    for (k = i + 1; k < song.count[t]; k++) kit_song_notes(&song, t)[k - 1] = kit_song_notes(&song, t)[k];
+    kit_song_resize(&song, t, song.count[t] - 1);
     kit_seq_hold(0);
 }
 
@@ -828,8 +828,8 @@ static void st_say_range(const char *pre, int a, int b, const char *post)
 static void st_cut(int t, int a, int b)         /* the notes starting in [a, b) go */
 {
     int i, j = 0;
-    for (i = 0; i < song.count[t]; i++) { int s0 = song.notes[t][i].start; if (s0 < a || s0 >= b) song.notes[t][j++] = song.notes[t][i]; }
-    song.count[t] = (uint8_t)j;
+    for (i = 0; i < song.count[t]; i++) { int s0 = kit_song_notes(&song, t)[i].start; if (s0 < a || s0 >= b) kit_song_notes(&song, t)[j++] = kit_song_notes(&song, t)[i]; }
+    kit_song_resize(&song, t, j);
 }
 static void st_extend(int d)                    /* EDIT held + K2: from where it began to the cursor */
 {
@@ -848,7 +848,7 @@ static void st_block(int w, int copy)           /* the selection moved by w tick
     if (a < 0 || a >= len) { sq_say(a < 0 ? "the start" : "the end of the sequence"); return; }
     if (!st_snapped || copy) { undo_push(track); st_snapped = !copy; }   /* a move: one undo step however far it goes; a copy its own */
     for (i = 0; i < song.count[track]; i++) {
-        kit_song_note_t nt = song.notes[track][i];
+        kit_song_note_t nt = kit_song_notes(&song, track)[i];
         if (nt.start >= st_sa && nt.start < st_sb && nt.start + w < b) { nt.start = (uint16_t)(nt.start + w); tmp[n++] = nt; }
     }
     kit_seq_hold(1);
@@ -886,7 +886,7 @@ static void st_key_down(int key, int vel)
         sq_edit_used = 1;
         st_follow = 0;
         for (i = song.count[track] - 1; i >= 0; i--)
-            if (song.notes[track][i].note == n && st_at_cursor(track, i)) { st_remove(track, i); any = 1; }
+            if (kit_song_notes(&song, track)[i].note == n && st_at_cursor(track, i)) { st_remove(track, i); any = 1; }
         sq_say(any ? "removed" : "nothing there");
         dirty = 1;
         return;
@@ -901,7 +901,7 @@ static void st_key_down(int key, int vel)
         kit_track_note_on(track, n, vel);
     if (armed && !kit_seq_playing() && !kit_seq_counting()) { /* write at the cursor only when stopped (REC off: the overlay says so) */
         for (i = song.count[track] - 1; i >= 0; i--)   /* (the same key there again: replaced) */
-            if (song.notes[track][i].note == n && st_at_cursor(track, i)) st_remove(track, i);
+            if (kit_song_notes(&song, track)[i].note == n && st_at_cursor(track, i)) st_remove(track, i);
         kit_song_add(&song, track, st_pos, ST_GT[st_gi], n, vel);
         st_sound[key].step = 1;
         st_held++;
@@ -975,14 +975,14 @@ static void st_knob(int id, int d)
     st_snap();
     i = st_sel();
     if (i >= 0 && id == KIT_ENC_KNOB3) {        /* the selected note alone (R-769), in steps of the grid */
-        v = song.notes[track][i].len / ST_GT[st_gi];
+        v = kit_song_notes(&song, track)[i].len / ST_GT[st_gi];
         clampi(&v, d, 1, 64);
-        song.notes[track][i].len = (uint16_t)(v * ST_GT[st_gi]);
+        kit_song_notes(&song, track)[i].len = (uint16_t)(v * ST_GT[st_gi]);
     }
     if (i >= 0 && id == KIT_ENC_KNOB4) {
-        v = song.notes[track][i].vel & 127;
+        v = kit_song_notes(&song, track)[i].vel & 127;
         clampi(&v, d * 5, 5, 127);
-        song.notes[track][i].vel = (uint8_t)((song.notes[track][i].vel & KIT_VEL_ENV) | v);   /* ENV's mark kept (ST-100) */
+        kit_song_notes(&song, track)[i].vel = (uint8_t)((kit_song_notes(&song, track)[i].vel & KIT_VEL_ENV) | v);   /* ENV's mark kept (ST-100) */
     }
     dirty = 1;
 }
@@ -992,7 +992,7 @@ static void st_lights(void)                     /* the keys of the notes at the 
     int k, i;
     for (k = 0; k < KIT_NKEYS; k++) {
         int lv = kit_key_held(k) ? KIT_LIGHT_ON : is_drums() ? KIT_LIGHT_DIM : KIT_LIGHT_OFF, n = st_note(k);   /* the drums' sounds dim, as the lab */
-        for (i = 0; i < song.count[track]; i++) if (song.notes[track][i].note == n && st_at_cursor(track, i)) lv = KIT_LIGHT_ON;
+        for (i = 0; i < song.count[track]; i++) if (kit_song_notes(&song, track)[i].note == n && st_at_cursor(track, i)) lv = KIT_LIGHT_ON;
         kit_key_light(k, lv);
     }
     kit_btn_light(KIT_BTN_ARP, KIT_LIGHT_OFF);
@@ -1027,12 +1027,12 @@ static void st_draw(void)                       /* the lab v8's STEPS */
     st_place(v);
     sq_card(1, "STEP", v);
     if (sel >= 0) {                             /* the selected note's length in steps of the grid, its velocity (R-770) */
-        int l10 = song.notes[track][sel].len * 10 / g;
+        int l10 = kit_song_notes(&song, track)[sel].len * 10 / g;
         d = cat_int(v, l10 / 10);
         if (l10 % 10) d = cat_int(cat(d, "."), l10 % 10);
         cat(cat(d, " x "), ST_GN[st_gi]);
         sq_card(2, "LENGTH", v);
-        cat_int(v, song.notes[track][sel].vel & 127);
+        cat_int(v, kit_song_notes(&song, track)[sel].vel & 127);
         sq_card(3, "VELOCITY", v);
     } else {
         sq_card(2, "LENGTH", "-");
@@ -1068,7 +1068,7 @@ static void st_draw(void)                       /* the lab v8's STEPS */
         if (b > a) { int x0 = X0 + (a - ws) * XW / span, x1 = X0 + (b - ws) * XW / span; kit_rect(x0, top, x1 - x0, H, KIT_RGB(31, 52, 92)); }
     }
     for (i = 0; i < song.count[track]; i++) {   /* the notes where they were written, their velocity their strength */
-        const kit_song_note_t *n = &song.notes[track][i];
+        const kit_song_note_t *n = &kit_song_notes(&song, track)[i];
         int x, w, y, rr = drums ? n->note - lo : lo + NR - 1 - n->note;
         if (rr < 0 || rr >= NR || n->start + n->len <= ws || n->start >= ws + span) continue;
         x = X0 + (n->start - ws) * XW / span;

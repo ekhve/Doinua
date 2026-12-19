@@ -34,6 +34,41 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Real hardware finds what the emulator can't.
 - **Acceptance:** Problem reports for anything wrong (S1 first), or an OK.
 
+### [#277](https://github.com/ekhve/Doinua/pull/277) INIT sounds reload their starting values (#10)
+- **Who:** Owner
+- **Description:** Every engine already has its Init sound in the INIT group (built in #141). The one missing test is added: choosing an Init sound again brings back its starting values (R-813, Draft). Your answer "synth engines only" left out Init Basic, which already ships: Claude recommends keeping it.
+- **What to do:** Say "approve R-813 and its screens", and "keep Init Basic" or "drop Init Basic".
+- **Benefit:** #10 closes.
+- **Acceptance:** Your approval; Factory passes.
+
+### [#166](https://github.com/ekhve/Doinua/issues/166) More tracks: 6 or 8 on Studio (study done)
+- **Who:** Owner
+- **Description:** Measured: RAM is the limit, not CPU. Each track costs about 5.3 KB of RAM and 19 KB of the memory pool; 7 KB and 1 KB are free today. 6 tracks fit once engine state is kept only where used (the Juno's for 2 tracks) and the notes of a section share one pool; 8 also need the screen buffer drawn in strips or a shorter delay line. The study is on the issue.
+- **What to do:** Say "6" (Claude's recommendation) or "8"; then Claude draws the pages in a lab.
+- **Benefit:** Fuller songs.
+- **Acceptance:** Your choice; then the lab, requirements and scenarios you approve.
+
+### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds: built, two tests added
+- **Who:** Owner
+- **Description:** SAVE in Sound Edit already saves an edited sound under a name, overwrites it, or saves it as a new one, and the sound comes back after a restart. Added: overwriting keeps the new edit after a restart (R-814), and Cancel leaves the saved sound as it was (R-815). Both Draft, with 8 new screens that only show screens you already know (SAVE PRESET, FILTER).
+- **What to do:** Say "approve R-520, R-521, R-814, R-815 and the screens", or what to change. Then save a sound on your FM-1 when you next test.
+- **Benefit:** #9 closes.
+- **Acceptance:** Your approval; Factory passes.
+
+### [#276](https://github.com/ekhve/Doinua/pull/276) Match a sound you send (#170)
+- **Who:** Owner
+- **Description:** The tool is built: it ranks every preset against your recording and writes an A/B file (yours, then ours). On our own sounds it finds the right one first, by a wide margin.
+- **What to do:** Send three dry WAVs of sounds you like, one held note each (a chord too for a pad), with the note names and how long each is held.
+- **Benefit:** Presets of the sounds you like, quickly.
+- **Acceptance:** Three sounds matched and judged by ear; the kept presets approved by you.
+
+### [#247](https://github.com/ekhve/Doinua/issues/247) MUTE and SOLO keys in pairs per track: built (option A)
+- **Who:** Owner
+- **Description:** Your layout A from the mixer lab, now v6: a white-key pair per track, mute then solo, with one dark key between tracks. CHORDS F3 G3, BASS B3 C4, MELODY E4 F4, DRUMS A4 B4. The lights work as before, and the help draws the four pairs. R-816 and R-817 (Draft) replace R-479 and R-480, which move to the retired requirements (D-295).
+- **What to do:** Say "approve R-816, R-817 and the screens", or what to change. Try it on your FM-1 when you next test.
+- **Benefit:** Solo one track and mute another without pressing the wrong key.
+- **Acceptance:** Your approval; Factory passes.
+
 ### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
 - **Who:** Codex
 - **Description:** Shape one sampled key at a time. The owner chose B, the delayed double, for voices and melodic samples.
@@ -61,10 +96,10 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Codex
 - **Description:** In CHORDS with HELP set to Pads, turn K2 to choose a progression and K1 to jump groups while browsing.
 - **Benefit:** Play any step by hand or harmonise a recorded melody with Follow melody.
-- **Acceptance:** The keys show and play the same chords. None and both Follow modes retain degree pads. NEXT follows the selected step and AGAIN repeats it. [Lab](labs/chord-lab.html).
+- **Acceptance:** The keys show and play the same chords. The selected row shows the song’s chord names. The selection survives a reboot and a change of HELP. None and both Follow modes retain degree pads. NEXT follows the selected step and AGAIN repeats it. [Lab](labs/chord-lab.html).
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
-- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' (E4, D-293, in review): Studio's peak about 88 M of 110.8 M. **Next:** an idle track costing nothing (SLOOP E8), for Learn's one core (its peak 99 M).
+- **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' ([#274](https://github.com/ekhve/Doinua/pull/274), E4, D-293, merged): Studio's peak about 88 M of 110.8 M. SLOOP E8 (an idle track costing nothing) measured and shelved: a few M at most, on Learn only. **Next:** close after your FM-1 test of Studio and Learn.
 - **Benefit:** Room for more voices, engines and effects without clicks.
 - **Acceptance:** Bit-exact where the sound must not change; CPU gate green. Both cores: your safety review and screens done; a test on your FM-1 with the builds.
 - **Who:** Claude
@@ -85,33 +120,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## Backlog
-
-### [#172](https://github.com/ekhve/Doinua/issues/172) PUNCH for kit sounds, none for samples; a send for every key at once
-- **Description:** Your yes (2026-12-11): kit sounds start with PUNCH, samples without; PUNCH and COLOR stay settable per key, and EDIT KIT gets one control that lifts or lowers a send on every key at once, to compress or colour the whole kit.
-- **Benefit:** Samples and kit sounds share a drums track, each with the effect it should have, and the whole kit moves in one turn.
-- **Acceptance:** The lab drawing first; requirements, scenarios and screens approved by you.
-- **Who:** Claude
-
-### [#10](https://github.com/ekhve/Doinua/issues/10) An INIT sound for each engine
-- **Description:** "Init Mini", "Init Juno" and so on in PRESETS: a plain starting patch for each engine.
-- **Benefit:** You design a sound from a predictable start.
-- **Acceptance:** One INIT per engine loads with all its controls editable, and choosing it again reloads it.
-
-### [#170](https://github.com/ekhve/Doinua/issues/170) Match a sound you send
-- **Description:** You send a recording; a factory tool finds the closest engine and preset, and you judge by ear. Your order (2026-12-11): after the speed-ups, stability and the INIT sounds (#10).
-- **Benefit:** Presets of the sounds you like, quickly; Learn's preset list refilled.
-- **Acceptance:** Three of your sounds matched and judged by ear; the kept presets approved by you.
-- **Who:** Claude
-
-### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds
-- **Description:** SAVE in Sound Edit keeps an edited sound under a name, overwriting or as a new one.
-- **Benefit:** A sound you made comes back on another track or another day.
-- **Acceptance:** Saved sounds are listed with the user presets, survive a reboot and recall exactly. Cancel changes nothing.
-
-### [#166](https://github.com/ekhve/Doinua/issues/166) More tracks: 6 or 8 on Studio (explore)
-- **Description:** After the engine wiring and both cores. A study first: what LOOM-8 does for its 8 tracks, and our measured CPU, RAM and flash for 6 and 8. Voices cost CPU, not tracks. RAM is the likely limit (84 of 98 KB used, the memory pool nearly full). The pages need a bank idea, drawn in a lab first. Older songs must still open.
-- **Benefit:** Fuller songs: two synth parts, a lead, a bass, the drums and a loop at once.
-- **Acceptance:** The study and a recommendation (6 or 8, how the pages show them, what it costs); then requirements and scenarios you approve.
 
 ### [#168](https://github.com/ekhve/Doinua/issues/168) Better sounds in the Learn games
 - **Description:** Jump, miss, the song done and the cheer get sounds that feel like a game, within Learn's free flash.
@@ -157,12 +165,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Later
 
-### [#247](https://github.com/ekhve/Doinua/issues/247) MUTE and SOLO keys in pairs per track
-- **Description:** Each track's MUTE and SOLO keys side by side, with a dark key between tracks, laid out like the screen.
-- **Benefit:** Solo one track and mute another without pressing the wrong key.
-- **Acceptance:** A layout chosen in the lab; R-480 and R-481 replaced with your approval.
-- **Who:** not yet
-
 ### [#143](https://github.com/ekhve/Doinua/issues/143) Reset a MY KIT directly
 - **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.
 - **Benefit:** Starting a kit over is one obvious action.
@@ -189,6 +191,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#172](https://github.com/ekhve/Doinua/issues/172) Samples start without PUNCH; PAD FX ALL KEYS (D-294)
+- **Description:** A sample put on a drums key starts with PUNCH 0, kit sounds with 10. On EDIT PAD FX, SELECT shows ALL KEYS: K1-K4 move a send on every key by the same amount, each bar showing the range. Merged in [#275](https://github.com/ekhve/Doinua/pull/275), 2026-12-19.
+- **Benefit:** Samples and kit sounds share a drums track, and the whole kit moves in one turn.
+- **Acceptance:** Done: lab, R-808..R-812 and screens approved by you; Factory green.
 
 ### Studio's voices on both cores for six more engines (SLOOP study E4, D-293)
 - **Description:** Organ, Analog, Trio, Lo-fi, Noise and CoralFlower VA split their voices across Studio's two cores, as the FMini and Juno do. The same samples (checked on every sound).

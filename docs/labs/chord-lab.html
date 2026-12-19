@@ -61,7 +61,7 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
     <label>Scale <select id="scaleChoice"></select></label>
     <button id="hearScale">Hear scale</button>
     <span id="scaleNotes"></span>
-    <label>Tempo <input id="bpm" type="number" min="60" max="160" value="90" style="width:64px"></label>
+    <label>Tempo <input id="bpm" type="number" min="40" max="160" value="90" style="width:64px"></label>
     <label><input type="checkbox" id="demo"> Demo song (bass and melody) while playing</label>
   </div>
 
@@ -411,16 +411,17 @@ function libraryInfo(p) {
   return {group,name,mood,complexity,chords};
 }
 
-// voicings, always on the FM-1's keys (F3..G5)
+// Fit Shapes to F3..G5. Pads supply a root in the selected register.
 const VOICINGS = ["Root","Inv 1","Inv 2","Open","Wide"];
-function voice(notes, v) {
-  let out = [57 + mod(notes[0] - 57)];
+function voice(notes, v, root = null) {
+  let out = [root ?? (57 + mod(notes[0] - 57))];
   for (let i = 1; i < notes.length; i++) { let m = out[0] + mod(notes[i] - notes[0]); while (m <= out[i - 1]) m += 12; out.push(m); }
   if (v === 1 && out.length > 2) out.push(out.shift() + 12);
   if (v === 2 && out.length > 2) { out.push(out.shift() + 12); out.push(out.shift() + 12); }
   if (v === 3 && out.length > 2) out[0] -= 12;
   if (v === 4) { out[0] -= 12; for (let i = 2; i < out.length; i++) out[i] += 12; }
-  return fitKeys(out.sort((a, b) => a - b));
+  out.sort((a, b) => a - b);
+  return root === null ? fitKeys(out) : [...new Set(out)];
 }
 function fitKeys(ms) {       // move the chord by octaves, then fold the highest notes down, until every note is a key
   while (Math.max(...ms) > HIGH && Math.min(...ms) - 12 >= LOW) ms = ms.map(m => m - 12);
@@ -629,7 +630,7 @@ const ideaProg = () => idea().prog;
 // ---------------------------------------------------------------- the song clock: beat, demo song, IDEAS, AUTO
 const DEMO_BASS = [0, 5, 3, 4];                          // a bar each: I vi IV V
 const DEMO_MEL = [[4, 2, 0, 2], [0, 2, 4, 2], [5, 4, 3, 1], [4, 6, 1, 4]];   // degrees, a beat each
-function bpm() { return clamp(+document.getElementById("bpm").value || 90, 60, 160) * (MODES[st.mode] === "IDEAS" ? st.speed / 100 : 1); }
+function bpm() { return clamp(+document.getElementById("bpm").value || 90, 40, 160) * (MODES[st.mode] === "IDEAS" ? st.speed / 100 : 1); }
 let sched = null, nextTick = 0, tick16 = 0, demoBassNow = 0, demoMelNow = 4;
 function playToggle() {
   startAudio();
@@ -669,7 +670,7 @@ function ideasTick(step, bar, when) {           // the idea's chords, each on it
 // the chord a progression gives now (AUTO, Shapes, Pads' NEXT)
 function progChord(pi, stepIdx) {
   const p = PROGS[pi];
-  if (p.name === "None") return mkDeg(st.lastPad ? st.lastPad.deg : 0, "none");
+  if (p.name === "None") return st.lastPad || mkDeg(0, "none");
   if (p.name === "Mine") return st.mine.length ? st.mine[mod(stepIdx, st.mine.length)] : mkDeg(0, "none");
   if (p.name === "Follow bass") return mkDeg(demoBassNow, "none");
   if (p.name === "Follow melody") { for (const d of [0, 3, 4, 5, 1, 2, 6]) if (degChord(d, "none").map(pc12).includes(mod(degPc(demoMelNow)))) return mkDeg(d, "none"); }
@@ -780,14 +781,23 @@ function press(i) {
   }
   if (padsPage()) {
     if (i in BLACK_COL) { st.black.add(i); st.held.set(i, []); return; }
-    if (m === "PLAY" && i === 24) { st.pstep++; st.held.set(i, playChord(padStep(st.pstep), st.lastOct)); return; }       // NEXT
+    if (m === "PLAY" && i === 24) {            // NEXT uses a held or locked colour, just like a pad
+      st.pstep = mod(st.pstep + 1, progLen(st.prog));
+      st.held.set(i, playChord(padStep(st.pstep), st.lastOct));
+      return;
+    }
     if (m === "PLAY" && i === 26) { if (st.padNow) st.held.set(i, playChord(st.padNow, st.lastOct)); return; }                       // AGAIN
-    if (m === "PLAY" && i === 25) { st.lock = st.lock ? null : (colourHeld() || COLOURS[Math.max(1, st.colour)]); flash(st.lock ? "lock " + st.lock : "unlocked"); return; }
+    if (m === "PLAY" && i === 25) {
+      const held = colourHeld();
+      st.lock = held && held !== st.lock ? held : null;
+      flash(st.lock ? "lock " + st.lock : "unlocked");
+      return;
+    }
     const pad = padSlot(i); if (!pad) return;
     if (pad.step !== null) st.pstep = pad.step;
     st.lastOct = pad.oct;
     if (PROGS[st.prog].name !== "Mine") st.mine = [...st.mine,pad.ch].slice(-8);
-    st.held.set(i,playChord(pad.ch,pad.oct));
+    st.held.set(i, playChord(pad.ch, pad.oct));
     return;
   }
   if (st.plus === 1 && st.held.size === 0) releaseLatch();
@@ -810,7 +820,10 @@ function release(i) {
 function playChord(ch, oct = 0, audition = false) {
   if (ch.deg >= 0) st.lastPad = ch;
   st.padNow = ch;
-  const ms = voice(ch.notes, st.voicing).map(x => x + oct);
+  // Pads climb from the song tonic. Shapes still fits each chord on the keyboard.
+  const pad = padsPage() && ch.deg >= 0;
+  const root = pad ? 57 + mod(key.tonic - 57) + degPc(ch.deg) - key.tonic : null;
+  const ms = voice(ch.notes, st.voicing, root).map(x => x + oct + 12 * (pad ? st.oct || 0 : 0));
   return ms.map((m, k) => { const [w, v] = feelOf(k, ms.length, st.feel); return noteOn(m, v, w, audition ? 0.7 : 0); }).filter(() => !audition);
 }
 
@@ -1009,7 +1022,10 @@ function draw() {
     }
   }
   if (m === "PLAY" && h === "Pads") {
-    WHITE_ORDER.forEach(i => set(i, "dim")); Object.keys(BLACK_COL).forEach(i => set(+i, "dim")); [24, 26].forEach(i => set(i, "dim")); if (st.lock) set(25, "on");
+    WHITE_ORDER.forEach(i => set(i, "dim")); Object.keys(BLACK_COL).forEach(i => set(+i, "dim")); [24, 26].forEach(i => set(i, "dim")); if (st.lock) {
+      set(25, "on");
+      for (const [k,col] of Object.entries(BLACK_COL)) if (col === st.lock) set(+k, "on");
+    }
     const nx = padStep(st.pstep + 1);
     WHITE_ORDER.forEach(i => {
       const pad = padSlot(i);
@@ -1017,7 +1033,7 @@ function draw() {
       else if (pad.step !== null ? pad.step === mod(st.pstep+1,progLen(st.prog))
                : st.prog >= 2 && nx.deg === pad.ch.deg) set(i,"half");
     });
-    set(24, "half");
+    if (st.prog !== 0) set(24, "half");
     if (st.padNow) { big = st.padNow.label; sub = st.padNow.num + (st.padNow.outside ? "  outside" : ""); rowLit = st.padNow.deg; } else { big = "Pads"; }
     sub2 = (st.prog + 1) + " " + PROGS[st.prog].name + (st.lock ? "   lock " + st.lock : "");
     if (st.prog === 2 || st.prog === 3) sub2 += "  → " + nx.label;
@@ -1107,15 +1123,22 @@ function draw() {
   // the progression menu: while PROGRESSION turns, every progression with its number, style and numerals
   if (performance.now() - st.popT < 2000) {
     const cur = st.popWhich === "auto" ? st.aprog : st.prog;
+    if (!PROGS[cur].special) { g.fillStyle = C.bg; g.fillRect(0, 60, 240, 180); }
     g.fillStyle = "rgba(10,13,19,.96)"; rr(4, 60, 232, 176, 8); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke();
     g.font = "600 9px Inter, sans-serif"; g.fillStyle = C.mute; g.fillText(groupOf(PROGS[cur]).toUpperCase() + "   " + (cur + 1) + " / " + PROGS.length, 12, 72);
     for (let r = -3; r <= 3; r++) {
       const i = cur + r; if (i < 0 || i >= PROGS.length) continue;
-      const y = 92 + (r + 3) * 20, on = r === 0, pr = PROGS[i];
-      if (on) { g.fillStyle = C.accd; rr(8, y - 9, 224, 18, 4); g.fill(); }
+      const detail = !PROGS[cur].special;
+      const y = detail ? 144 + r * 18 + (r > 0 ? 16 : 0) : 152 + r * 20;
+      const on = r === 0, pr = PROGS[i];
+      if (on) { g.fillStyle = C.accd; rr(8, y - 9, 224, detail ? 34 : 18, 4); g.fill(); }
       g.fillStyle = on ? "#fff" : C.mute; g.font = "600 9px Inter, sans-serif"; g.fillText(String(i + 1).padStart(2, " "), 12, y);
-      g.fillStyle = on ? "#fff" : C.fg; g.font = (on ? "700 " : "500 ") + "9.5px Inter, sans-serif"; g.fillText(fit(pr.name, 82), 30, y);
-      g.fillStyle = on ? "#cfe0ff" : C.mute; g.font = "500 9px Inter, sans-serif"; g.fillText(fit(pr.special ? progNums(pr) : pr.steps.map(s => stepChord(s,pr).label).join(" "), 118), 114, y);
+      g.fillStyle = on ? "#fff" : C.fg; g.font = (on ? "700 " : "500 ") + "9.5px Inter, sans-serif"; g.fillText(fit(pr.style || pr.name, 76), 30, y);
+      g.fillStyle = on ? "#cfe0ff" : C.mute; g.font = "500 9px Inter, sans-serif"; g.fillText(fit(progNums(pr), 122), 108, y);
+      if (on && detail) {
+        g.font = "700 10px Inter, sans-serif";
+        g.fillText(pr.steps.map(s => stepChord(s,pr).label).join("   "), 30, y + 15, 196);
+      }
     }
   }
 }
