@@ -982,6 +982,13 @@
    "preset": "Xylophone"
   },
   {
+   "group": "Pad",
+   "name": "FELT CLOUDS",
+   "from": "Doinua",
+   "engine": "Grain",
+   "preset": "FELT CLOUDS"
+  },
+  {
    "group": "Strings & voices",
    "name": "LUSH STRINGS",
    "from": "fmini-1",
@@ -1029,6 +1036,13 @@
    "from": "Synthesthetic",
    "engine": "Synthesthetic: Its own list",
    "preset": "STR CLOUD"
+  },
+  {
+   "group": "Strings & voices",
+   "name": "HYMN",
+   "from": "Doinua",
+   "engine": "Grain",
+   "preset": "HYMN"
   },
   {
    "group": "Brass & winds",
@@ -1561,6 +1575,13 @@
    "from": "Doinua",
    "engine": "Noise",
    "preset": "Init Noise"
+  },
+  {
+   "group": "Init",
+   "name": "Init Grain",
+   "from": "Doinua",
+   "engine": "Grain",
+   "preset": "Init Grain"
   },
   {
    "group": "Drums",
