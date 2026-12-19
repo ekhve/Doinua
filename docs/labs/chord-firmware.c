@@ -2,6 +2,7 @@
 /* Host-only probe. Use the actual fixed progression mapper in app.c.
  * No transport is needed to read the fixed sets. */
 #include <stdio.h>
+#include <stdlib.h>
 #include "apps/companion/app.c"
 
 int kit_seq_playing(void) { return 0; }
@@ -9,6 +10,9 @@ int kit_seq_tick(void) { return -1; }
 
 static void emit(const ph_chord_t *c)
 {
+    char label[20];
+    ch_chord_name(c, label, sizeof label);
+    if (!label[0]) { fprintf(stderr, "Missing chord name for progression %d\n",play_prog[track]); exit(1); }
     printf(" %d", ph_root(c)*4096 + ph_intervals(c));
 }
 
