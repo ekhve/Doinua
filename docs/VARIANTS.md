@@ -47,9 +47,9 @@ Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251, D-252)
 - **Variation point:** none, in every variant
 - **In:** Studio, Learn
 - **Files:** `apps/companion/soundedit.c`, `apps/companion/soundfx.c`, `apps/companion/preset*.c`
-- **Scenarios:** 22 (`companion_sound_*.json`, `companion_juno_*.json`, `companion_init_*.json`)
-- **Requirements:** R-309, R-310, R-311, R-329, R-330, R-332, R-334, R-344, R-345, R-347, R-349, R-350, R-351, R-353, R-357, R-359, R-361, R-521, R-524, R-526, R-527, R-646, R-647, R-648, R-649, R-650, R-651
-- **Decisions:** D-072, D-087, D-110, D-111, D-112, D-113, D-114, D-116, D-117, D-118, D-119, D-150, D-179, D-243
+- **Scenarios:** 29 (`companion_sound_*.json`, `companion_juno_*.json`, `companion_init_*.json`)
+- **Requirements:** R-309, R-310, R-311, R-329, R-330, R-332, R-334, R-344, R-345, R-347, R-349, R-350, R-351, R-353, R-357, R-359, R-361, R-521, R-524, R-526, R-527, R-646, R-647, R-648, R-649, R-650, R-651, R-690, R-691, R-692, R-693, R-694, R-695, R-696, R-813
+- **Decisions:** D-072, D-087, D-110, D-111, D-112, D-113, D-114, D-116, D-117, D-118, D-119, D-150, D-179, D-243, D-263
 
 ### The Vibe scene
 

@@ -126,6 +126,11 @@ def toolchain():
     return tc
 
 
+def product(app):
+    """The identity the installer sees: the variant's own (D-299), else PRODUCT."""
+    return variants.identity(app) or PRODUCT
+
+
 def cc(tc, *args):
     return run(tc / "pi32v2" / "bin" / "clang", "-target", "pi32v2", *args)
 
@@ -144,7 +149,7 @@ def build_app(app, out, gen, tc, defines=()):
         fl = APP_APP if src.name == "app.c" else APP_CFLAGS   # the app's own code for size (D-208)
         var = (variants.defines(app) if src.name == "app.c"      # the variant's switches: the app's code only (D-249),
                else variants.engine_defines(app) if src.name in ENGINE_SRCS else [])   # and its engines (D-252)
-        cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{PRODUCT}"', *defines, *var, *inc, "-c", src, "-o", o)
+        cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{product(app)}"', *defines, *var, *inc, "-c", src, "-o", o)
         objs.append(o)
     elf = out / f"{app}.elf"
     # --gc-sections (D-145, the owner 2026-12-04): kit functions an app never calls are left out, as in the loader;
@@ -236,8 +241,8 @@ def package(app, out, binp, ota):
         if hashlib.sha256(f.read_bytes()).hexdigest() != want:
             raise SystemExit(f"build: {rel} is not the tested SDK file")
     fwsc = out / f"{app}.fwsc"
-    run(sys.executable, BSP / "tools" / "fm1pkg.py", binp, ota, fwsc, "--product", PRODUCT, "--sdk", sdk)
-    print(f"package  {fwsc}  {fwsc.stat().st_size} B, identity {PRODUCT}")
+    run(sys.executable, BSP / "tools" / "fm1pkg.py", binp, ota, fwsc, "--product", product(app), "--sdk", sdk)
+    print(f"package  {fwsc}  {fwsc.stat().st_size} B, identity {product(app)}")
     _, var = variants.resolve(app)
     if src_app(app) == "companion" and var and not out.name.endswith("-testfault") and not variants.factory_only(app):
         # the product, under its name (D-128): the same bytes the gates test; one a variant (D-248, D-250)
