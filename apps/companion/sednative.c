@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* D-263: the six Felucca engines' two pages drawn as the Sound Lab draws them (docs/labs/sound-edit-lab.html: drawAnaOsc,
  * drawAnaFilter, drawPhase, drawPhaseLine, drawLofiChip, drawLofiMotion, drawTrioOsc, drawTrioTone, drawOrganBars,
- * drawOrganTone, drawNoiseSrc, drawNoiseMove), in 32-bit integers: values per mille (-1000..1000), phases per mille of a
+ * drawOrganTone, drawNoiseSrc, drawNoiseMove; Grain's drawGrain, drawGrainMotion, D-300), in 32-bit integers: values per mille (-1000..1000), phases per mille of a
  * cycle. The box is 4, 34, 232 x 120; a plot runs x 8..232, around y 94 (the lab's natPlot). No words. */
-enum { SN_ANALOG = 1, SN_PHASE, SN_LOFI, SN_TRIO, SN_WHEEL, SN_NOISE };
+enum { SN_ANALOG = 1, SN_PHASE, SN_LOFI, SN_TRIO, SN_WHEEL, SN_NOISE, SN_GRAIN = KIT_ENGINE_GRAIN };
 static int sn_e[8];
 static kit_color_t sn_col;
 #define SN_YEL KIT_RGB(255, 209, 102)
@@ -467,6 +467,128 @@ static void sn_draw_noise(int page)
     }
 }
 
+#if !(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_GRAIN))   /* Learn leaves Grain out (D-251) */
+/* ---- Grain (D-300): the sample's outline, the grain window, the grains sounding (lab drawGrain, drawGrainMotion) */
+#define SN_GW 112                               /* the outline's columns, 2 px each over x 8..231 */
+static uint8_t sn_gpk[SN_GW];                   /* the outline of the track's sample, cached (its decoding is long) */
+static int sn_gkey = -1, sn_gms;                /* whose (track x 256 + source), and its length in ms */
+static kit_grain_head_t sn_gh[24];              /* the grains sounding (sound_edit_frame reads them) */
+static int sn_gn;
+static void sn_grain_peaks(void)
+{
+    int key = track * 256 + kit_track_grain_source(track) + 1;
+    if (key == sn_gkey) return;
+    sn_gkey = key;
+    sn_gms = kit_track_grain_peaks(track, sn_gpk, SN_GW);
+    if (!sn_gms) memset(sn_gpk, 0, sizeof sn_gpk);
+}
+static void sn_grain_forget(void) { sn_gkey = -1; }   /* a slice put to GRAIN: its outline read again */
+static int sn_grain_live(void)                  /* 1 when the picture moved */
+{
+    int n = kit_track_grain_heads(track, sn_gh, 24), moved = n || sn_gn;
+    sn_gn = n;
+    return moved;
+}
+static kit_color_t sn_over(int r, int g, int b, int pct, int r2, int g2, int b2)   /* r, g, b at pct % over r2, g2, b2 */
+{
+    return KIT_RGB((r * pct + r2 * (100 - pct)) / 100, (g * pct + g2 * (100 - pct)) / 100, (b * pct + b2 * (100 - pct)) / 100);
+}
+static int sn_win(int u, int shape)             /* a grain's envelope (lab grnWin), u and the result per mille */
+{
+    int a = 500 - 450 * shape / 100;
+    return u < a ? 500 - sn_cos(500 * u / a) / 2 : 500 + sn_cos(500 * (u - a) / (1000 - a)) / 2;
+}
+static int sn_gx(int pct)                       /* where a grain at pct % starts (lab grnX): the window stays inside */
+{
+    int span = sn_gms ? 1000 - sn_clamp(sn_e[1] * 2 * 1000 / sn_gms, 0, 1000) : 1000;
+    return 8 + 224 * span / 1000 * sn_clamp(pct, 0, 100) / 100;
+}
+/* the outline at alpha % (DIM over the background), and over [b0, b1) the band of colour c at 28 or 22 % under it */
+static void sn_gwave(int top, int alpha, int b0, int b1, int band)
+{
+    int i, cr = sn_col >> 11 << 3, cg = (sn_col >> 5 & 63) << 2, cb = (sn_col & 31) << 3;
+    int br = (cr * band + 14 * (100 - band)) / 100, bg = (cg * band + 16 * (100 - band)) / 100, bb = (cb * band + 23 * (100 - band)) / 100;
+    if (b1 > b0) kit_rect(b0, top, b1 - b0, 74, KIT_RGB(br, bg, bb));
+    for (i = 0; i < SN_GW; i++) {
+        int x = 8 + i * 2, a = sn_clamp(sn_gpk[i] * 14 / 10, 0, 255) * 35 / 255;
+        int in = x >= b0 && x < b1;
+        if (a < 1) a = 1;
+        kit_rect(x, top + 37 - a, 1, 2 * a, in ? sn_over(108, 115, 134, alpha, br, bg, bb) : sn_over(108, 115, 134, alpha, 14, 16, 23));
+    }
+}
+static void sn_gheads(int top)                  /* the grains sounding: as tall as their envelope; an octave up, a ring */
+{
+    int i;
+    for (i = 0; i < sn_gn; i++) {
+        int px = 8 + 224 * sn_clamp(sn_gh[i].pos, 0, 1000) / 1000, hh = sn_gh[i].env * 35 / 255;
+        if (hh < 3) hh = 3;
+        kit_rect(px - 1, top + 37 - hh, 3, 2 * hh, FX_INK);
+        if (sn_gh[i].up) { kit_circle(px, top + 32 - hh, 3, sn_col); kit_circle(px, top + 32 - hh, 2, FX_BG); }
+    }
+}
+static void sn_genv(int x0, int w, int by, int amp, kit_color_t c, int thick)   /* one grain's envelope, x0 to x0 + w */
+{
+    int j, lx = x0, ly = by - sn_win(0, sn_e[3]) * amp / 1000;
+    for (j = 1; j <= 16; j++) {
+        int x = x0 + w * j / 16, y = by - sn_win(j * 1000 / 16, sn_e[3]) * amp / 1000;
+        kit_line(lx, ly, x, y, c);
+        if (thick > 1) kit_line(lx, ly - 1, x, y - 1, c);
+        lx = x; ly = y;
+    }
+}
+static void sn_draw_grain(int page)
+{
+    int top = 38, size = sn_e[1] * 2;
+    sn_grain_peaks();
+    if (!page) {                                /* GRAIN: the window at POSITION; under it a second of grains */
+        int gx = sn_gx(sn_e[0]), gw = sn_gms ? 224 * size / sn_gms : 3, t, len = size, hop, by = 146;
+        if (gw < 3) gw = 3;
+        if (gx + gw > 232) gw = 232 - gx;
+        sn_gwave(top, 90, gx, gx + gw, 28);
+        kit_rect(gx, top, 2, 74, sn_col);
+        sn_gheads(top);
+        kit_line(8, by, 231, by, FX_GRID);
+        hop = sn_e[2] > 0 ? 1000 / sn_e[2] : 1000;
+        if (hop < len / 4) hop = len / 4;
+        if (hop < 1) hop = 1;
+        for (t = 0; t < 1000; t += hop) {       /* ms: one second across 224 px */
+            int x0 = 8 + 224 * t / 1000, w = 224 * len / 1000;
+            if (x0 + w > 232) w = 232 - x0;
+            sn_genv(x0, w, by, 26, sn_col, 2);
+        }
+        return;
+    }
+    {                                           /* MOTION: SCAN's path, SCATTER's band, DETUNE, SHIMMER */
+        int p0 = sn_e[0], p1 = sn_clamp(sn_e[0] + sn_e[4] * 2, 0, 100), lo = p0 < p1 ? p0 : p1, hi = p0 < p1 ? p1 : p0;
+        int a = sn_gx(lo - sn_e[5]), b = sn_gx(hi + sn_e[5]), x0 = sn_gx(p0), x1 = sn_gx(p1), my = top + 37, by = 148;
+        int cr = sn_col >> 11 << 3, cg = (sn_col >> 5 & 63) << 2, cb = (sn_col & 31) << 3;
+        if (b - a < 2) b = a + 2;
+        sn_gwave(top, 45, a, b, 22);
+        kit_rect(x0 - 1, top, 2, 74, sn_col);
+        if (x1 - x0 > 3 || x0 - x1 > 3) {
+            int d = x1 > x0 ? 1 : -1, k;
+            kit_line(x0, my, x1, my, FX_INK); kit_line(x0, my + 1, x1, my + 1, FX_INK);
+            for (k = 0; k <= 8; k++) {          /* the arrow's head: from x1 + 6d back to x1 - 2d, 5 px each side */
+                int x = x1 + d * (6 - k), h = 5 * k / 8;
+                kit_line(x, my - h, x, my + h, FX_INK);
+            }
+        }
+        sn_gheads(top);
+        if (sn_e[6]) {
+            kit_color_t f = sn_over(cr, cg, cb, 35, 14, 16, 23);
+            sn_genv(44, 120 * (60 - sn_e[6]) / 60, by, 30, f, 1);
+            sn_genv(44, 120 * (60 + sn_e[6]) / 60, by, 30, f, 1);
+        }
+        sn_genv(44, 120, by, 30, sn_col, 2);
+        if (sn_e[7]) sn_genv(176, 60, by, 30, sn_over(cr, cg, cb, 25 + 75 * sn_e[7] / 100, 14, 16, 23), 2);
+    }
+}
+
+#else
+static void sn_grain_forget(void) {}
+static int sn_grain_live(void) { return 0; }
+#endif
+
 /* the lab's page colours (NAT pages) and names */
 static kit_color_t sn_page_color(int engine, int page)
 {
@@ -474,6 +596,7 @@ static kit_color_t sn_page_color(int engine, int page)
         { KIT_RGB(111, 183, 255), KIT_RGB(255, 179, 71) }, { KIT_RGB(111, 183, 255), KIT_RGB(127, 227, 208) },
         { KIT_RGB(111, 183, 255), KIT_RGB(255, 158, 203) }, { KIT_RGB(111, 183, 255), KIT_RGB(255, 179, 71) },
         { KIT_RGB(255, 209, 102), KIT_RGB(255, 158, 203) }, { KIT_RGB(154, 208, 255), KIT_RGB(127, 227, 208) } };
+    if (engine == SN_GRAIN) return page & 1 ? KIT_RGB(127, 227, 208) : KIT_RGB(255, 209, 102);
     return engine >= SN_ANALOG && engine <= SN_NOISE ? c[engine - 1][page & 1] : FX_CYAN;
 }
 
@@ -492,5 +615,8 @@ static void sn_draw(int engine, int page)
     case SN_TRIO: sn_draw_trio(page); break;
     case SN_WHEEL: sn_draw_wheel(page); break;
     case SN_NOISE: sn_draw_noise(page); break;
+#if !(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_GRAIN))
+    case SN_GRAIN: sn_draw_grain(page); break;
+#endif
     }
 }

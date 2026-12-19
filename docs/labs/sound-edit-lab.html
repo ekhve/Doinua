@@ -1536,6 +1536,10 @@ const GRN_BANK = [["FELT PIANO", 16000, 37120, "AAAAAHcj6s6sCQGYvAliNhUBudAPJwGZ
 const GRN_OF = { "FELT CLOUDS": "FELT PIANO", "HYMN": "VOX CHOIR", "GLASS BLOOM": "BOWED GLASS", "MUSIC DUST": "MUSIC BOX",
   "WARM HAZE": "WARM PAD", "STRING DRIFT": "STRINGS", "KALIMBA RAIN": "KALIMBA", "BREATH": "BREATH", "TINE SPARKS": "GLASS TINES",
   "DEEP DRONE": "LOW DRONE", "INIT GRAIN": "FELT PIANO" };
+// each sample's tune: the semitones that bring its strongest pitch class to C, so a key plays its own note (D-300; the
+// firmware's grain_src.h holds FELT PIANO 0 and VOX CHOIR -6; a file you open plays as it is)
+const GRN_TUNE = { "FELT PIANO": 0, "BOWED GLASS": 5, "MUSIC BOX": 0, "WARM PAD": 3, "STRINGS": 5, "RAIN FIELD": 0, "VOX CHOIR": -6,
+  "LOW DRONE": 3, "SUB BLOOM": -2, "KALIMBA": 5, "BREATH": 0, "GLASS TINES": 5, "WIRE PLUCKS": 5, "DUST RHYTHM": 0 };
 const GRN_STEP = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
 const GRN_IDX = [-1, -1, -1, -1, 2, 4, 6, 8];
 function grnDecode(b64, rate, frames) {            // a block: pred (int16, LE), index, a pad byte, 128 bytes of nibbles (low first)
@@ -1590,7 +1594,7 @@ function grnRender(src, k, plan, seconds) {
 }
 function makeGrain(v, note) {                      // a held note: 8 s of the cloud, looped from 2 s; A.ENV on top
   v.grn = true; v.ownG = true; v.f.type = "allpass";
-  const k = grnKnobs(natE()), src = grnSource(grnName()), plan = grnPlan(src, k, note - 60, 8), L = grnRender(src, k, plan, 8);
+  const k = grnKnobs(natE()), src = grnSource(grnName()), plan = grnPlan(src, k, note - 60 + (GRN_TUNE[grnName()] || 0), 8), L = grnRender(src, k, plan, 8);
   const b = ac.createBuffer(1, L.length, 22050); b.copyToChannel(L, 0);
   v.gb = ac.createBufferSource(); v.gb.buffer = b; v.gb.loop = true; v.gb.loopStart = 2; v.gb.loopEnd = 8;
   v.gb.connect(v.f); v.gb.start(); v.srcs = [v.gb]; v.plan = plan; v.gt0 = ac.currentTime; v.gsrc = src.length;

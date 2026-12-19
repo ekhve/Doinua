@@ -1,0 +1,14 @@
+{
+  "scenario": "The grains move over the sample while a note sounds",
+  "name": "companion, #142 (D-300): Init Grain's GRAIN page while C4 is held: the grains sounding drawn bright over the window (the animation), gone once the note has faded",
+  "app": "companion",
+  "ms": 5200,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100,4000:C4^",
+  "checks": [
+    {"type": "sound", "from": 3000, "to": 3900},
+    {"type": "region", "at": 3200, "rect": [56, 38, 24, 74], "stat": "max", "min": 230},
+    {"type": "region", "at": 3700, "rect": [56, 38, 24, 74], "stat": "max", "min": 230},
+    {"type": "region", "at": 5000, "rect": [56, 38, 24, 74], "stat": "max", "max": 215},
+    {"type": "screen", "at": 3200, "live_rect": [8, 38, 224, 74], "live_min": 45}
+  ]
+}

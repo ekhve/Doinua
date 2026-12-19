@@ -1602,7 +1602,7 @@ static const uint8_t GRAIN_SRC1[19140] = {   /* VOX CHOIR */
     0x12,0x09,0x21,0x18,0x66,0x82,0xba,0x99,0xda,0x9c,0x21,0x92,0x09,0x23,0xfc,0xab,0x21,0xa0,0x38,0x36,0x80,0x32,0x03,0x18,
     0x25,0xa0,0xca,0xba,0xcb,0xaa,0x00,0x11,0x11,0x12,0x80,0x80,
 };
-static const struct { const char *name; const uint8_t *data; uint32_t frames; uint16_t rate; } GRAIN_FACTORY[] = {
-    { "FELT PIANO", GRAIN_SRC0, 37120, 16000 },
-    { "VOX CHOIR", GRAIN_SRC1, 37120, 16000 },
+static const struct { const char *name; const uint8_t *data; uint32_t frames; uint16_t rate; int8_t tune; } GRAIN_FACTORY[] = {
+    { "FELT PIANO", GRAIN_SRC0, 37120, 16000, 0 },
+    { "VOX CHOIR", GRAIN_SRC1, 37120, 16000, -6 },
 };

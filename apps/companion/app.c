@@ -234,7 +234,10 @@ static char *cat_int(char *d, int v)
 static const uint8_t INIT_ENGINES[] = {
     KIT_ENGINE_FMINI, KIT_ENGINE_JUNO, KIT_ENGINE_BASIC, KIT_ENGINE_CF_VA,
     KIT_ENGINE_BS2, KIT_ENGINE_OBERVAVE,
-    1, 2, 3, 4, 5, 6 /* Analog, Phase, Lo-fi, Trio, Organ wheel and Noise */
+    1, 2, 3, 4, 5, 6, /* Analog, Phase, Lo-fi, Trio, Organ wheel and Noise */
+#if !(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_GRAIN))
+    KIT_ENGINE_GRAIN  /* D-300 */
+#endif
 };
 #define INIT_ENGINE_COUNT ((int)sizeof INIT_ENGINES)
 

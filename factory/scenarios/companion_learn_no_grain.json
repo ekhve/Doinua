@@ -1,0 +1,10 @@
+{
+  "scenario": "Learn lists no Grain sound",
+  "name": "companion-learn, #142 (D-300, D-251): the Sound Browser's INIT group on Learn ends with Init Noise (no Init Grain)",
+  "app": "companion-learn",
+  "ms": 2600,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12",
+  "checks": [
+    {"type": "screen", "at": 2400}
+  ]
+}

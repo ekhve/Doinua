@@ -2769,35 +2769,36 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
 
 Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edit lab's Grain engine)
 
-  @D-300 @UC-07 @auto
-  Scenario: A Grain sound plays its source as grains, at the key's pitch
+  @D-300 @UC-07 @auto @gate:unit
+  Scenario: A Grain sound plays its sample as grains, at the key's pitch
     Given Felt Clouds is selected on the MELODY track
-    When C4 is held for two seconds, then C5
-    Then C4 sounds at the Felt Piano's own pitch and C5 an octave above
+    When C4, then D4, then C5 are held
+    Then each sounds, below full scale, and is silent after its release
+    And D4 sounds C4's spectrum two semitones up and C5 an octave up
     And no more than four grains sound at once
 
-  @D-300 @UC-07 @auto
-  Scenario: SOURCE steps through the factory sounds and the MY KIT slices
-    Given a slice on F4 of MY KIT 1 and Hymn selected
-    When the GRAIN page's SOURCE turns right twice
-    Then it shows FELT PIANO, then MY F4
-    And POSITION, SIZE, DENSITY and the MOTION page keep their values
+  @D-300 @UC-07 @auto @gate:unit
+  Scenario: Each Grain sound brings its own sample
+    Given the MELODY track
+    When Felt Clouds is chosen, then Hymn, then Init Grain
+    Then Felt Clouds plays FELT PIANO, Hymn VOX CHOIR, and Init Grain keeps VOX CHOIR
+    And VOX CHOIR plays six semitones down, so its F sharp sounds as the key's C
 
-  @D-300 @UC-07 @auto
-  Scenario: Trying the Grain sounds on my own recording keeps it
-    Given Init Grain with SOURCE on MY F4
-    When Felt Clouds and then Hymn are chosen in PRESETS, and Hymn is saved as a USER sound
-    Then each plays MY F4
-    And after power off the USER sound plays MY F4
-
-  @D-300 @HAZ-01 @auto
-  Scenario: A Grain sound whose slice was cleared says so and stays silent
-    Given a USER Grain sound on MY F4
-    When MY KIT 1 is cleared and C4 is played
-    Then the GRAIN page shows NO SOURCE and the FM-1 stays silent
+  @D-300 @D-251 @auto
+  Scenario: Learn lists no Grain sound
+    Given FM-1 Learn
+    When the Sound Browser shows the INIT group
+    Then it ends with Init Noise
 
   @D-300 @auto
-  Scenario: The GRAIN and MOTION pages draw the source and the grains
-    Given Felt Clouds is selected
+  Scenario: The GRAIN and MOTION pages draw the sample and the grain window
+    Given Init Grain is selected
     When EDIT opens the GRAIN page, then the MOTION page
     Then each matches its approved screen
+
+  @D-300 @auto
+  Scenario: The grains move over the sample while a note sounds
+    Given Init Grain is selected and its GRAIN page shows
+    When C4 is held
+    Then bright marks move over the grain window while it sounds
+    And they are gone once it has faded
