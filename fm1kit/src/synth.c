@@ -43,9 +43,9 @@ static voice_t vs[KIT_NVOICES];         /* the Basic and drum voices of every tr
 static volatile int volume = 80, vol_limit = 100;
 static uint32_t ages;
 static int32_t attack_step[KIT_NINSTS];
-static volatile int tr_engine[KIT_NTRACKS] = { KIT_ENGINE_BASIC, KIT_ENGINE_BASIC, KIT_ENGINE_BASIC, KIT_ENGINE_DRUMS };
-static volatile int tr_preset[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST_PIANO, 0 };
-static uint8_t tr_inst[KIT_NTRACKS] = { KIT_INST_PIANO, KIT_INST_PIANO, KIT_INST_PIANO, 0 };
+static volatile int tr_engine[KIT_NTRACKS] = { [0 ... KIT_TRACK_MELODY] = KIT_ENGINE_BASIC, [KIT_TRACK_DRUMS] = KIT_ENGINE_DRUMS, [KIT_TRACK_5 ... KIT_NTRACKS - 1] = KIT_ENGINE_BASIC };
+static volatile int tr_preset[KIT_NTRACKS] = { [0 ... KIT_TRACK_MELODY] = KIT_INST_PIANO, [KIT_TRACK_5 ... KIT_NTRACKS - 1] = KIT_INST_PIANO };
+static uint8_t tr_inst[KIT_NTRACKS] = { [0 ... KIT_TRACK_MELODY] = KIT_INST_PIANO, [KIT_TRACK_5 ... KIT_NTRACKS - 1] = KIT_INST_PIANO };
 
 /* the drum kits: drums.c (API 23, D-053); each drums track's pads: which kit's sound, tuned, its decay (x/64) */
 static struct { int8_t kit, src, tune, fine; uint8_t decay; } tr_pad[KIT_NTRACKS][KIT_DRUM_PADS];   /* fine: API 56 */
@@ -59,13 +59,13 @@ static struct { int32_t env, gain, tlp, llp; } dfs[KIT_NTRACKS];
 /* a track's FX (API 23, D-055): its Basic and drum voices go through it (the drum lab's Punch, MPC, Lofi, Tape) */
 static volatile uint8_t tr_fx[KIT_NTRACKS];
 static uint8_t tr_env_pad[KIT_NTRACKS];        /* API 52: each drums track's ENV pad, and the note it sounds (cents) */
-static int16_t tr_env_root[KIT_NTRACKS] = { 6000, 6000, 6000, 6000 };
+static int16_t tr_env_root[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = 6000 };
 static int32_t fxbuf[KIT_NTRACKS][KIT_BLOCK];
 static struct { int32_t env, gain, lp, hp; uint32_t crackle; uint16_t tail; } fxs[KIT_NTRACKS];
 static int16_t SOFT[257];                       /* tanh-like soft clip over -2..2 (Q15 in, Q15 out), made at init */
 void kit_track_fx(int t, int fx) { if (t >= 0 && t < KIT_NTRACKS) tr_fx[t] = (uint8_t)(fx < 0 || fx >= KIT_NFX ? 0 : fx); }
 int kit_track_fx_of(int t) { return t >= 0 && t < KIT_NTRACKS ? tr_fx[t] : 0; }
-static volatile uint8_t tr_level[KIT_NTRACKS] = { 10, 10, 10, 10 };   /* API 26: each track's fader, 0..10 */
+static volatile uint8_t tr_level[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = 10 };   /* API 26: each track's fader, 0..10 */
 void kit_track_level(int t, int level)
 {
     if (t < 0 || t >= KIT_NTRACKS) return;

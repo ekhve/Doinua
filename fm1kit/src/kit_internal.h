@@ -112,7 +112,7 @@ int kit__eng_preset_mono(int eng, int preset);
 /* juno.c (D-090): FM-106's Juno-106, one a track (engines.c routes a track that plays it here) */
 int kit__juno_npresets(void);
 const char *kit__juno_preset_name(int p);
-void kit__juno_select(int t, int p);
+int kit__juno_select(int t, int p);   /* 0: no Juno slot was free (D-296) */
 int kit__juno_on(int t);
 int kit__juno_envelope_of(int t, uint8_t values[4]);
 int kit__juno_envelope(int t, int control, int value);

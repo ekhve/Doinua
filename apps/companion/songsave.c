@@ -91,7 +91,7 @@ static int sg_build(void)                       /* the song into sg_buf; its len
         for (t = 0; t < KIT_NTRACKS; t++) sg_u8(q->count[t]);
         for (t = 0; t < KIT_NTRACKS; t++)
             for (k = 0; k < q->count[t]; k++) {
-                const kit_song_note_t *v = &q->notes[t][k];
+                const kit_song_note_t *v = &kit_song_notes(q, t)[k];
                 sg_u16(v->start); sg_u16(v->len); sg_u8(v->note); sg_u8(v->vel);
             }
         sg_close(c);
@@ -176,12 +176,13 @@ static int sg_parse_(const uint8_t *b, int n)
             s->unpitched = (uint8_t)sg_rd8(&q);
             for (t = 0; t < KIT_NTRACKS; t++) { cnt[t] = sg_rd8(&q); if (cnt[t] > KIT_SONG_MAX_NOTES) cnt[t] = 0; tot += cnt[t]; }
             if (q + tot * 6 > de) { for (t = 0; t < KIT_NTRACKS; t++) s->count[t] = 0; goto next; }
+            for (t = 0; t < KIT_NTRACKS; t++) s->count[t] = 0;
             for (t = 0; t < KIT_NTRACKS; t++) {
+                if (kit_song_resize(s, t, cnt[t])) { q += cnt[t] * 6; continue; }   /* more than the sequence holds: left out */
                 for (k = 0; k < cnt[t]; k++) {
-                    kit_song_note_t *v = &s->notes[t][k];
+                    kit_song_note_t *v = &kit_song_notes(s, t)[k];
                     v->start = (uint16_t)sg_rd16(&q); v->len = (uint16_t)sg_rd16(&q); v->note = (uint8_t)sg_rd8(&q); v->vel = (uint8_t)sg_rd8(&q);
                 }
-                s->count[t] = (uint8_t)cnt[t];
             }
         } else if (tag == SG_MOTION) { mo_load(d, len);
         } else if (tag == SG_ORDER && len >= 3) {

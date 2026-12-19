@@ -53,7 +53,7 @@ int main(void)
     kit_song_add_chord(&song, KIT_TRACK_CHORDS, 1, c, 3, 90);
     kit_song_add(&song, KIT_TRACK_DRUMS, 120, 1, 36, 100);
     kit_song_add(&song, KIT_TRACK_DRUMS, 48, 1, 42, 100);
-    CHECK(song.notes[KIT_TRACK_DRUMS][0].start == 48 && song.notes[KIT_TRACK_DRUMS][1].start == 120, "notes are kept by start");
+    CHECK(kit_song_notes(&song, KIT_TRACK_DRUMS)[0].start == 48 && kit_song_notes(&song, KIT_TRACK_DRUMS)[1].start == 120, "notes are kept by start");
 
     now = 1000;
     kit_seq_play(&song);
@@ -88,8 +88,8 @@ int main(void)
     kit_seq_note_on(KIT_TRACK_BASS, 50, 99);
     run(500, 1);                                        /* tick 54 */
     kit_seq_note_off(KIT_TRACK_BASS, 50);
-    CHECK(song.count[KIT_TRACK_BASS] == 1 && song.notes[1][0].start == 30 && song.notes[1][0].len == 24 && song.notes[1][0].vel == 99,
-          "recorded as played: tick 30, 24 ticks (%d, %d)", song.notes[1][0].start, song.notes[1][0].len);
+    CHECK(song.count[KIT_TRACK_BASS] == 1 && kit_song_notes(&song, 1)[0].start == 30 && kit_song_notes(&song, 1)[0].len == 24 && kit_song_notes(&song, 1)[0].vel == 99,
+          "recorded as played: tick 30, 24 ticks (%d, %d)", kit_song_notes(&song, 1)[0].start, kit_song_notes(&song, 1)[0].len);
     run(4000 - 1125 + 625 + 10, 1);
     CHECK(near(find(1, 50, 1), 24000 + 625, 1), "played back on the next loop at the same time (%ld)", find(1, 50, 1));
     t0 = (int)(now - 20000) % 4000;
@@ -97,9 +97,9 @@ int main(void)
     kit_seq_note_on(KIT_TRACK_BASS, 52, 80);
     run(500, 1);                                        /* tick 12 of the next */
     kit_seq_note_off(KIT_TRACK_BASS, 52);
-    for (i = 0; i < song.count[1] && song.notes[1][i].note != 52; i++) ;
-    CHECK(i < song.count[1] && song.notes[1][i].start == 180 && song.notes[1][i].len == 24, "held over the loop's end: tick 180, 24 ticks (%d, %d)",
-          i < song.count[1] ? song.notes[1][i].start : -1, i < song.count[1] ? song.notes[1][i].len : -1);
+    for (i = 0; i < song.count[1] && kit_song_notes(&song, 1)[i].note != 52; i++) ;
+    CHECK(i < song.count[1] && kit_song_notes(&song, 1)[i].start == 180 && kit_song_notes(&song, 1)[i].len == 24, "held over the loop's end: tick 180, 24 ticks (%d, %d)",
+          i < song.count[1] ? kit_song_notes(&song, 1)[i].start : -1, i < song.count[1] ? kit_song_notes(&song, 1)[i].len : -1);
     kit_seq_record(-1);
     kit_seq_note_on(KIT_TRACK_BASS, 55, 80);
     kit_seq_note_off(KIT_TRACK_BASS, 55);
@@ -109,7 +109,7 @@ int main(void)
     kit_song_init(&song, 100, 8);
     for (i = 0; i < KIT_SONG_MAX_NOTES; i++) kit_song_add(&song, 0, (i * 5) % kit_song_length(&song), 4, 60, 100);
     CHECK(kit_song_add(&song, 0, 0, 4, 61, 100) == -1 && song.count[0] == KIT_SONG_MAX_NOTES, "a full track refuses more");
-    for (i = 1; i < song.count[0]; i++) if (song.notes[0][i - 1].start > song.notes[0][i].start) break;
+    for (i = 1; i < song.count[0]; i++) if (kit_song_notes(&song, 0)[i - 1].start > kit_song_notes(&song, 0)[i].start) break;
     CHECK(i == song.count[0], "and keeps them by start");
     /* MIDI clock out: Start, a clock a tick for 2 loops (2 x 192), Stop */
     kit_song_init(&song, 120, 2);
@@ -221,8 +221,8 @@ int main(void)
         kit_seq_note_on(KIT_TRACK_MELODY, 74, 100);
         run(200, 1);
         kit_seq_note_off(KIT_TRACK_MELODY, 74);
-        CHECK(q.count[KIT_TRACK_MELODY] == 1 && q.notes[KIT_TRACK_MELODY][0].start == 0, "a note just before the loop's end goes on its first step (%d)", q.notes[KIT_TRACK_MELODY][0].start);
-        CHECK(q.notes[KIT_TRACK_MELODY][0].len >= 6 && q.notes[KIT_TRACK_MELODY][0].len <= 8, "with the length played after the loop began, 160 ms (%d)", q.notes[KIT_TRACK_MELODY][0].len);
+        CHECK(q.count[KIT_TRACK_MELODY] == 1 && kit_song_notes(&q, KIT_TRACK_MELODY)[0].start == 0, "a note just before the loop's end goes on its first step (%d)", kit_song_notes(&q, KIT_TRACK_MELODY)[0].start);
+        CHECK(kit_song_notes(&q, KIT_TRACK_MELODY)[0].len >= 6 && kit_song_notes(&q, KIT_TRACK_MELODY)[0].len <= 8, "with the length played after the loop began, 160 ms (%d)", kit_song_notes(&q, KIT_TRACK_MELODY)[0].len);
         kit_seq_record(-1);
         kit_seq_stop();
     }
@@ -240,8 +240,8 @@ int main(void)
         run(100, 1);
         kit_seq_note_off(KIT_TRACK_MELODY, 62);
         CHECK(q.count[KIT_TRACK_MELODY] == 2, "two notes (%d)", q.count[KIT_TRACK_MELODY]);
-        CHECK(q.notes[KIT_TRACK_MELODY][0].start == 0 && q.notes[KIT_TRACK_MELODY][0].note == 62, "75 ms early: on the first step (%d)", q.notes[KIT_TRACK_MELODY][0].start);
-        CHECK(q.notes[KIT_TRACK_MELODY][1].start == 91 && q.notes[KIT_TRACK_MELODY][1].note == 60, "100 ms early: where it was played (%d)", q.notes[KIT_TRACK_MELODY][1].start);
+        CHECK(kit_song_notes(&q, KIT_TRACK_MELODY)[0].start == 0 && kit_song_notes(&q, KIT_TRACK_MELODY)[0].note == 62, "75 ms early: on the first step (%d)", kit_song_notes(&q, KIT_TRACK_MELODY)[0].start);
+        CHECK(kit_song_notes(&q, KIT_TRACK_MELODY)[1].start == 91 && kit_song_notes(&q, KIT_TRACK_MELODY)[1].note == 60, "100 ms early: where it was played (%d)", kit_song_notes(&q, KIT_TRACK_MELODY)[1].start);
         kit_seq_record(-1);
         kit_seq_stop();
     }
@@ -263,9 +263,9 @@ int main(void)
         run(500, 1);
         kit_seq_note_off(KIT_TRACK_MELODY, 64);
         CHECK(q.count[KIT_TRACK_MELODY] == 2, "two notes caught (%d)", q.count[KIT_TRACK_MELODY]);
-        CHECK(q.notes[KIT_TRACK_MELODY][0].start == 0 && q.notes[KIT_TRACK_MELODY][1].start == 0, "both on the first step (%d, %d)", q.notes[KIT_TRACK_MELODY][0].start, q.notes[KIT_TRACK_MELODY][1].start);
-        CHECK((q.notes[KIT_TRACK_MELODY][0].note == 62 && q.notes[KIT_TRACK_MELODY][0].len == 4 && q.notes[KIT_TRACK_MELODY][1].note == 64 && q.notes[KIT_TRACK_MELODY][1].len == 24)
-              || (q.notes[KIT_TRACK_MELODY][1].note == 62 && q.notes[KIT_TRACK_MELODY][1].len == 4 && q.notes[KIT_TRACK_MELODY][0].note == 64 && q.notes[KIT_TRACK_MELODY][0].len == 24),
+        CHECK(kit_song_notes(&q, KIT_TRACK_MELODY)[0].start == 0 && kit_song_notes(&q, KIT_TRACK_MELODY)[1].start == 0, "both on the first step (%d, %d)", kit_song_notes(&q, KIT_TRACK_MELODY)[0].start, kit_song_notes(&q, KIT_TRACK_MELODY)[1].start);
+        CHECK((kit_song_notes(&q, KIT_TRACK_MELODY)[0].note == 62 && kit_song_notes(&q, KIT_TRACK_MELODY)[0].len == 4 && kit_song_notes(&q, KIT_TRACK_MELODY)[1].note == 64 && kit_song_notes(&q, KIT_TRACK_MELODY)[1].len == 24)
+              || (kit_song_notes(&q, KIT_TRACK_MELODY)[1].note == 62 && kit_song_notes(&q, KIT_TRACK_MELODY)[1].len == 4 && kit_song_notes(&q, KIT_TRACK_MELODY)[0].note == 64 && kit_song_notes(&q, KIT_TRACK_MELODY)[0].len == 24),
               "the let-go one as long as played (4 ticks), the held one from the start (24)");
         kit_seq_stop();
         kit_song_init(&q, 120, 1);              /* the count-in: its last 8th counts, a key held from earlier does not */
@@ -279,7 +279,7 @@ int main(void)
         run(300, 1);
         CHECK(kit_seq_playing(), "the song after the count-in");
         kit_seq_note_off(KIT_TRACK_MELODY, 60);
-        CHECK(q.count[KIT_TRACK_MELODY] == 1 && q.notes[KIT_TRACK_MELODY][0].note == 62 && q.notes[KIT_TRACK_MELODY][0].start == 0,
+        CHECK(q.count[KIT_TRACK_MELODY] == 1 && kit_song_notes(&q, KIT_TRACK_MELODY)[0].note == 62 && kit_song_notes(&q, KIT_TRACK_MELODY)[0].start == 0,
               "only the count-in's last 8th, on the first step (%d notes)", q.count[KIT_TRACK_MELODY]);
         kit_seq_record(-1);
         kit_seq_stop();

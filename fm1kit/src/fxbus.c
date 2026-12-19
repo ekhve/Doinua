@@ -69,9 +69,9 @@ static const uint16_t VOL_Q14[KIT_VOL_MAX - KIT_VOL_MIN + 1] = {   /* 16384 * 10
     164, 184, 206, 231, 260, 291, 327, 367, 412, 462, 518, 581, 652, 732, 821, 921, 1034, 1160, 1301, 1460, 1638,
     1838, 2063, 2314, 2597, 2914, 3269, 3668, 4115, 4618, 5181, 5813, 6523, 7318, 8211, 9213, 10338, 11599, 13014,
     14602, 16384, 18383, 20626, 23143, 25967, 29135, 32690 };
-static volatile uint16_t vol_tgt[KIT_NTRACKS] = { VOL_UNITY, VOL_UNITY, VOL_UNITY, VOL_UNITY };
-static uint16_t vol_now[KIT_NTRACKS] = { VOL_UNITY, VOL_UNITY, VOL_UNITY, VOL_UNITY };
-static uint16_t vol_from[KIT_NTRACKS] = { VOL_UNITY, VOL_UNITY, VOL_UNITY, VOL_UNITY }, vol_step[KIT_NTRACKS];
+static volatile uint16_t vol_tgt[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = VOL_UNITY };   /* (every track, D-296) */
+static uint16_t vol_now[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = VOL_UNITY };
+static uint16_t vol_from[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = VOL_UNITY }, vol_step[KIT_NTRACKS];
 static int8_t vol_db[KIT_NTRACKS];
 static volatile uint8_t meters_on;
 static volatile int32_t meter_pk[KIT_NTRACKS];
@@ -98,7 +98,7 @@ void kit_track_pan(int t, int pan)
 int kit_track_pan_of(int t) { return t >= 0 && t < KIT_NTRACKS ? pan_tgt[t] : 0; }
 
 /* API 80 (D-280): the mix filter, a state-variable low-pass (as PERFORM's), its corner gliding a quarter of the way a block */
-static uint8_t mf_cut[KIT_NTRACKS] = { KIT_MIX_FILTER_OPEN, KIT_MIX_FILTER_OPEN, KIT_MIX_FILTER_OPEN, KIT_MIX_FILTER_OPEN };
+static uint8_t mf_cut[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = KIT_MIX_FILTER_OPEN };
 static uint8_t mf_res[KIT_NTRACKS];
 static int32_t mf_now[KIT_NTRACKS], mf_low[KIT_NTRACKS], mf_band[KIT_NTRACKS];
 static const uint16_t MF_HZ[9] = { 120, 200, 334, 557, 930, 1551, 2587, 4316, 7200 };   /* 120 Hz x 60^(i/8) */
