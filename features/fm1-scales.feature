@@ -2504,19 +2504,19 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
   @D-184 @D-185 @UC-23 @auto
   Scenario: The mute and solo keys switch on a tap, last only while held, and solo beats mute
     Given the song plays with the mixer keys on MIX
-    When G3 is tapped
+    When B3 is tapped
     Then BASS is muted
-    When D4 is tapped
+    When C4 is tapped
     Then BASS plays alone, solo though muted
-    When D4 is tapped again
+    When C4 is tapped again
     Then BASS is muted again and the others play
-    When F4 is held for a bar and released
+    When B4 is held for a bar and released
     Then the DRUMS play alone while it is held, and the mix is back as it was after
 
   @D-185 @UC-23 @auto
   Scenario: On the mixer keys only the eight mixer keys are lit, ON or DIM
     Given MIX with the mixer keys and BASS muted
-    Then F3, A3 and B3 are ON, G3 is DIM, C4 to F4 are DIM
+    Then F3, E4 and A4 are ON, B3 is DIM, G3, C4, F4 and B4 are DIM
     And the other 19 keys are dark
 
   @D-182 @UC-23 @auto

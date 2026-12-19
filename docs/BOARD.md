@@ -69,6 +69,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Presets of the sounds you like, quickly.
 - **Acceptance:** Three sounds matched and judged by ear; the kept presets approved by you.
 
+### [#247](https://github.com/ekhve/Doinua/issues/247) MUTE and SOLO keys in pairs per track: built (option A)
+- **Who:** Owner
+- **Description:** Your layout A from the mixer lab, now v6: a white-key pair per track, mute then solo, with one dark key between tracks. CHORDS F3 G3, BASS B3 C4, MELODY E4 F4, DRUMS A4 B4. The lights work as before, and the help draws the four pairs. R-816 and R-817 (Draft) replace R-479 and R-480, which move to the retired requirements (D-295).
+- **What to do:** Say "approve R-816, R-817 and the screens", or what to change. Try it on your FM-1 when you next test.
+- **Benefit:** Solo one track and mute another without pressing the wrong key.
+- **Acceptance:** Your approval; Factory passes.
+
 ### [#189](https://github.com/ekhve/Doinua/issues/189) FILTER, EQ and STEREO for sample keys
 - **Who:** Codex
 - **Description:** Shape one sampled key at a time. The owner chose B, the delayed double, for voices and melodic samples.
@@ -152,12 +159,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Every screen and help page in the chosen language, and the choice kept.
 
 ## Later
-
-### [#247](https://github.com/ekhve/Doinua/issues/247) MUTE and SOLO keys in pairs per track
-- **Description:** Each track's MUTE and SOLO keys side by side, with a dark key between tracks, laid out like the screen.
-- **Benefit:** Solo one track and mute another without pressing the wrong key.
-- **Acceptance:** A layout chosen in the lab; R-480 and R-481 replaced with your approval.
-- **Who:** not yet
 
 ### [#143](https://github.com/ekhve/Doinua/issues/143) Reset a MY KIT directly
 - **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.

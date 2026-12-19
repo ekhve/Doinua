@@ -91,13 +91,13 @@ static void undo_push_keep(int t)
     undo[nundo].track = (int8_t)t;
     undo_tag[nundo] = (uint8_t)mo_new_tag();
     undo[nundo].count = song.count[t];
-    rl_copy(undo[nundo].notes, song.notes[t], song.count[t]);
+    rl_copy(undo[nundo].notes, kit_song_notes(&song, t), song.count[t]);
     nundo++;
 }
 static int undo_same(int t)                     /* the top snapshot is track t as it is now */
 {
     return nundo && undo[nundo - 1].track == t && undo[nundo - 1].count == song.count[t]
-        && rl_same(undo[nundo - 1].notes, song.notes[t], song.count[t]);
+        && rl_same(undo[nundo - 1].notes, kit_song_notes(&song, t), song.count[t]);
 }
 static void rec_snap_end(void)                  /* a recording pass ends: nothing recorded, no undo step */
 {
@@ -132,7 +132,7 @@ static void undo_pop(void)
     if (t == KIT_NTRACKS) {                     /* the bars repeated (#219): the length back, the repeated notes cut off */
         kit_song_t *q = &seqs[undo[nundo].notes[0].note];
         kit_seq_hold(1);
-        for (t = 0; t < KIT_NTRACKS; t++) { if (q->count[t] > undo[nundo].notes[t].start) q->count[t] = (uint8_t)undo[nundo].notes[t].start; kit_track_notes_off(t); }
+        for (t = 0; t < KIT_NTRACKS; t++) { if (q->count[t] > undo[nundo].notes[t].start) kit_song_resize(q, t, undo[nundo].notes[t].start); kit_track_notes_off(t); }
         kit_song_set_bars(q, undo[nundo].count);
         kit_seq_hold(0);
         nredo = 0;
@@ -148,12 +148,12 @@ static void undo_pop(void)
     }
     redo[nredo].track = (int8_t)t;              /* what it was, for a redo */
     redo[nredo].count = song.count[t];
-    rl_copy(redo[nredo].notes, song.notes[t], song.count[t]);
+    rl_copy(redo[nredo].notes, kit_song_notes(&song, t), song.count[t]);
     nredo++;
     kit_track_notes_off(t);
     kit_seq_hold(1);                            /* (the player plays in the interrupt: D-246) */
-    song.count[t] = undo[nundo].count;
-    rl_copy(song.notes[t], undo[nundo].notes, undo[nundo].count);
+    kit_song_resize(&song, t, undo[nundo].count);   /* (the later tracks' notes move along, D-296) */
+    rl_copy(kit_song_notes(&song, t), undo[nundo].notes, undo[nundo].count);
     kit_seq_hold(0);
     if (armed) rec_snap_begin();                /* still recording: a new pass from here */
     undo_msg = "The last change is undone";
@@ -170,8 +170,8 @@ static void redo_pop(void)                      /* two SAVE taps after an undo: 
     undo_push_keep(t);
     kit_track_notes_off(t);
     kit_seq_hold(1);
-    song.count[t] = redo[nredo].count;
-    rl_copy(song.notes[t], redo[nredo].notes, redo[nredo].count);
+    kit_song_resize(&song, t, redo[nredo].count);
+    rl_copy(kit_song_notes(&song, t), redo[nredo].notes, redo[nredo].count);
     kit_seq_hold(0);
     if (armed) rec_snap_begin();
     undo_msg = "Redone";
@@ -256,19 +256,19 @@ static void erase_poll(void)                    /* EDIT + keys: the track's note
     n = song.count[track];
     for (i = 0; i < n; i++) {
         int at = kit_seq_place(&song, track, i) / 16, hit;
-        if (song.notes[track][i].start >= len) continue;
+        if (kit_song_notes(&song, track)[i].start >= len) continue;
         if (is_drums()) {                       /* a drum key is its own sound: only its notes, not those an octave away (#243) */
-            int key = song.notes[track][i].note - KIT_DRUM_LO;   /* the pads are F3 up, whatever the octave */
+            int key = kit_song_notes(&song, track)[i].note - KIT_DRUM_LO;   /* the pads are F3 up, whatever the octave */
             if (key < 0 || key >= KIT_NKEYS || !(erase_keys >> key & 1u)) continue;
-        } else if (!(pcs >> pc12(song.notes[track][i].note) & 1u)) continue;
+        } else if (!(pcs >> pc12(kit_song_notes(&song, track)[i].note) & 1u)) continue;
         hit = tick >= erase_from ? at > erase_from && at <= tick : at > erase_from || at <= tick;   /* (from, tick], over the loop's end too */
         if (!hit) continue;
         if (!erase_snap) { if (!(rec_snap == track && undo_same(track))) undo_push(track); else nredo = 0; erase_snap = 1; }   /* the pass's snapshot is before it */
-        kit_track_note_off(track, song.notes[track][i].note);
+        kit_track_note_off(track, kit_song_notes(&song, track)[i].note);
         kit_seq_hold(1);                        /* (D-246) */
-        for (k = i; k < n - 1; k++) song.notes[track][k] = song.notes[track][k + 1];   /* (no memmove on the FM-1) */
+        for (k = i; k < n - 1; k++) kit_song_notes(&song, track)[k] = kit_song_notes(&song, track)[k + 1];   /* (no memmove on the FM-1) */
         n--; i--;
-        song.count[track] = (uint8_t)n;
+        kit_song_resize(&song, track, n);
         kit_seq_hold(0);
         dirty = 1;
     }

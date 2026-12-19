@@ -30,6 +30,10 @@
  *                            count-in), MIDI (each track's channel, what comes in, MIDI wakes the screen) and SYSTEM
  *                            (screen off, TUNE), kept with kit_store (D-045) */
 #include "fm1kit.h"
+/* D-296 (#166): the kit keeps six tracks (KIT_TRACK_5, KIT_TRACK_6); the app plays and shows the first four until the
+ * six-track pages. Everything below sizes and walks its tracks by this. */
+#undef KIT_NTRACKS
+#define KIT_NTRACKS 4
 #include "build_version.h"
 #include "app_assets.h"   /* generated: the user kit from kits/user/ (D-056), when there is one */
 /* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN; only Studio has the second core */
@@ -44,6 +48,9 @@
 #endif
 #ifndef FM1_FEAT_SECOND_CORE
 #define FM1_FEAT_SECOND_CORE 0
+#endif
+#ifndef FM1_FEAT_STRESS6
+#define FM1_FEAT_STRESS6 0                      /* the factory-only six-track stress song (#166, D-296) */
 #endif
 #if FM1_FEAT_SECOND_CORE
 const int app_cores = 2;                        /* the sound on both cores (D-247): Studio */
@@ -988,6 +995,9 @@ static void role_set(int t, int r)              /* a track takes a template: its
 static int startup_visible;
 static uint32_t startup_at;
 
+#if FM1_FEAT_STRESS6
+static void stress6_start(void);
+#endif
 void app_init(void)
 {
     kit_volume_limit(85);
@@ -1033,6 +1043,9 @@ void app_init(void)
     startup_at = kit_ms();
     startup_visible = 1;
     dirty = 1;
+#if FM1_FEAT_STRESS6
+    stress6_start();                            /* the factory's six-track stress song (#166) */
+#endif
 }
 
 static void guided_home_tap(void);
@@ -1486,7 +1499,7 @@ static void draw_timeline(void)
     kit_rect(0, TL_Y - 4, KIT_W, 9, BG);
     kit_rect(TL_X0, TL_Y, w, 1, LINE);
     for (i = 0; i < song.count[track]; i++) {
-        const kit_song_note_t *n = &song.notes[track][i];
+        const kit_song_note_t *n = &kit_song_notes(&song, track)[i];
         int a, b;
         if (n->start >= len) continue;
         a = TL_X0 + n->start * w / len;
@@ -2009,7 +2022,7 @@ static void draw_song(void)
         kit_text(8, y, track_name(i), KIT_FONT_TINY, KIT_ALIGN_LEFT, i == track ? FG : MUTED);
         kit_rect(60, y + 5, 172, 1, LINE);
         for (k = 0; k < song.count[i]; k++) {
-            const kit_song_note_t *n = &song.notes[i][k];
+            const kit_song_note_t *n = &kit_song_notes(&song, i)[k];
             int a, b;
             if (n->start >= len) continue;
             a = 60 + n->start * 172 / len;
@@ -2608,6 +2621,9 @@ static void guided_frame(uint32_t now) { (void)now; }
 #include "help.h"
 #include "mixer.c"                              /* MIX (ST-102) */
 #include "vibe.c"                               /* Vibe (ST-107) */
+#if FM1_FEAT_STRESS6
+#include "stress6.c"                            /* the six-track stress song (factory only, #166) */
+#endif
 #include "motion.c"                             /* MOTION (#222) */
 
 static int help_id(void)                        /* the screen on show, as app_frame draws it */

@@ -137,3 +137,12 @@ Retired on 2026-12-17 by the owner (#217): STEPS shows a bar of sixteen steps of
 | ID | Requirement | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|
 | R-289 | While STEPS shows, the companion app shall show one bar with its four beats numbered and the cursor's beat divided by K1 GRID. | D-083, ST-87 | A | Retired (#217) | STEPS writes only with REC on and removes with EDIT |
+
+## The mixer keys in two groups (D-185), retired by #247
+
+Retired by the owner (#247, 2026-12-17: "your recommendation is good. With space for now"; option A): the mute and solo keys are now a white-key pair per track with a dark key between tracks (R-816, R-817).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-479 | While the mixer keys are set, when F3, G3, A3 or B3 is tapped, the companion app shall switch the mute of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Retired (#247) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+| R-480 | While the mixer keys are set, when C4, D4, E4 or F4 is tapped, the companion app shall switch the solo of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Retired (#247) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |

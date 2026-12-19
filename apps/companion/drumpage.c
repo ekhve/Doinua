@@ -48,13 +48,9 @@ static uint8_t dr_feelg[KIT_NTRACKS][KIT_DRUM_PADS];   /* #117, D-205: a key's f
 static int dr_ask = -1;                         /* #117: the kit a track with notes is asked to change to, or -1 */
 static int dr_save_to;                          /* the save panel is open on MY KIT n (1..3), or 0 */
 static int dr_hat_key(int p) { return p == 1 || p == 3 || p == 13 || p == 15 || p == 17; }   /* the drum map's hats: group A */
-/* Learn uses more ordinary RAM for lessons and has more pool space.
+/* In the RAM pool on both variants (Learn: its lessons use the ordinary RAM; Studio: six tracks, D-296).
  * Keep the same pad layout and song encoding on both variants. */
-#if FM1_FEAT_GUIDED
 static dr_pad_t dr_pads[KIT_NTRACKS][KIT_DRUM_PADS] KIT_BIG;
-#else
-static dr_pad_t dr_pads[KIT_NTRACKS][KIT_DRUM_PADS];
-#endif
 static int dr_last[KIT_NTRACKS];                /* the pad played last (the knobs' pad) */
 static uint32_t dr_next[KIT_DRUM_PADS];         /* a held key's next repeat, ms (0: none) */
 static uint32_t dr_shown_until;                 /* a held key's sound changed: say so */
@@ -778,7 +774,7 @@ static void dr_bar(void)
     int8_t used[KIT_DRUM_PADS];
     uint32_t has = 0;
     int dim = mo_shown();                       /* MOTION: the beat dimmed under its lines (#222) */
-    for (i = 0; i < song.count[track]; i++) has |= 1u << kit_drum_pad_of(song.notes[track][i].note);
+    for (i = 0; i < song.count[track]; i++) has |= 1u << kit_drum_pad_of(kit_song_notes(&song, track)[i].note);
     for (i = 0; i < KIT_DRUM_PADS; i++) if (has >> i & 1u) used[n++] = (int8_t)i;   /* keyboard order (#218) */
     kit_round_rect(6, Y0 - 1, 228, AH + 2, 4, CARD);
     for (i = 0; i <= 16; i++) kit_rect(X0 + W * i / 16, Y0, 1, AH, sq_mix(i % 4 ? KIT_RGB(29, 35, 46) : KIT_RGB(58, 66, 82), CARD, dim ? 40 : 100));
@@ -816,7 +812,7 @@ static void dr_bar(void)
         }
         if (dr_is_sample(&dr_pads[track][k])) kit_circle(40, y + h / 2, 2, KIT_RGB(255, 122, 182));
         for (i = 0; i < song.count[track]; i++) {
-            const kit_song_note_t *v = &song.notes[track][i];
+            const kit_song_note_t *v = &kit_song_notes(&song, track)[i];
             int at, gt, x, gx, vh;
             if (kit_drum_pad_of(v->note) != k) continue;
             at = kit_seq_place(&song, track, i);

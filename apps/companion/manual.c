@@ -107,7 +107,7 @@ static int song_notes_at(const kit_song_t *s, int tick, uint8_t *out, int max)
     int i, t, n = 0, len = s->bars * KIT_TICKS_PER_BAR;
     if (tick < 0) return 0;
     FOR_HARM(s, t, i) {
-        const kit_song_note_t *x = &s->notes[t][i];
+        const kit_song_note_t *x = &kit_song_notes(s, t)[i];
         int end = x->start + x->len;
         if (n >= max) break;
         if (x->start >= len) continue;
@@ -121,13 +121,13 @@ static int song_bar_chord(const kit_song_t *s, int bar, uint8_t *out, int max)
 {
     int i, t, n = 0, first = -1, a = bar * KIT_TICKS_PER_BAR, b = a + KIT_TICKS_PER_BAR;
     FOR_HARM(s, t, i) {
-        int st = s->notes[t][i].start;
+        int st = kit_song_notes(s, t)[i].start;
         if (st >= a && st < b && (first < 0 || st < first)) first = st;
     }
     if (first < 0) return 0;
     FOR_HARM(s, t, i) {
-        int st = s->notes[t][i].start;
-        if (n < max && st >= first && st < first + KIT_TICKS_PER_BEAT / 4) out[n++] = s->notes[t][i].note;
+        int st = kit_song_notes(s, t)[i].start;
+        if (n < max && st >= first && st < first + KIT_TICKS_PER_BEAT / 4) out[n++] = kit_song_notes(s, t)[i].note;
     }
     return n;
 }

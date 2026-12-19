@@ -116,6 +116,15 @@
    "scenarios": [
     "companion_cores_*.json"
    ]
+  },
+  "stress6": {
+   "name": "The six-track stress song (factory only, #166, D-296): the heaviest synths on all six of the kit's tracks, a dense song",
+   "switch": "STRESS6",
+   "files": [
+    "apps/companion/stress6.c",
+    "factory/cpu_six.py"
+   ],
+   "scenarios": []
   }
  },
  "variants": {
@@ -158,6 +167,24 @@
     "JUNO",
     "OBERVAVE"
    ]
+  },
+  "stress": {
+   "name": "Studio stress",
+   "for": "the factory only: Studio playing the six-track stress song at power-on (factory/cpu_six.py)",
+   "features": [
+    "core",
+    "sampler",
+    "sound_edit",
+    "vibe",
+    "second_core",
+    "stress6"
+   ],
+   "sample_slots": [
+    19,
+    19,
+    27
+   ],
+   "factory_only": true
   }
  }
 }
