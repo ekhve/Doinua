@@ -32,7 +32,7 @@ change counts as done is in `DONE.md`. This file says **how** each kind of evide
 | L2 Oracle | Music theory against Sketchpad, every key | `factory/oracle/check.py` | Wrong notes, chords, scales |
 | L3 Scenarios | Gherkin scenarios as key scripts with sound, pitch, light and screen checks, on host and emulated firmware | `factory/run.py` | Behaviour, screens (against approved references), device vs host |
 | L4 Interfaces | USB MIDI out/in, USB audio, emulated | `usb_midi.py`, `usb_audio.py` | Timing and format on the wire |
-| L5 Performance | Audio-interrupt load for every sound (budget D-142/D-201), Vibe frame rate (R-609); measures: per-page timing | `cpu.py`, `vibe_fps.py`, `page_timing.py` | Clicks, dropouts, slow screens, late notes |
+| L5 Performance | Audio-interrupt load for every sound (budget D-142/D-201) and a dense six-synth song with every effect (D-296, with Studio's sweep only), Vibe frame rate (R-609); measures: per-page timing | `cpu.py`, `cpu_six.py`, `vibe_fps.py`, `page_timing.py` | Clicks, dropouts, slow screens, late notes |
 | L6 Hardware | Install and go back to stock, loudness, nothing sticks, velocity, real MIDI | The owner (DONE.md E) | What no model shows |
 | L7 Play test | A child or a new player, unaided | The owner (DONE.md F) | Whether it is understood and enjoyed |
 
