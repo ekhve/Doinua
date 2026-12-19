@@ -272,6 +272,7 @@ static int sg_parse_(const uint8_t *b, int n)
                 /* A restored selection is already chosen. HELP must not replace it with a demo. */
                 ph_chosen[t] = 1;
                 play_step[t] = play_helps[t] == PH_PADS ? -1 : 0;
+                ph_source[t] = ph_now_on[t] = ph_pad_oct[t] = 0;
                 play_trans[t] = v[t * 8 + 4]; play_colour[t] = v[t * 8 + 5]; man_arps[t] = v[t * 8 + 6]; lights_offs[t] = v[t * 8 + 7];
             }
         }

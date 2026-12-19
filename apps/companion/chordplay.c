@@ -365,7 +365,7 @@ static const int8_t PH_BLACK[KIT_NKEYS] = { -1, CC_SUS2, -1, CC_SUS4, -1, CC_6, 
 static const char *const PH_BLACK_LAB[CC_N] = { "", "s2", "s4", "6", "7", "M7", "9", "a9", "11", "13", "o" };
 static int ph_lock[KIT_NTRACKS];                /* LOCK: a colour on every pad (CC_NONE: none) */
 static int ph_pad_oct[KIT_NTRACKS];             /* the octave of the last pad: -12, 0, 12 */
-static int ph_pad_key = -1;                     /* the key sounding the chord */
+
 static ph_chord_t ph_now[KIT_NTRACKS];          /* the chord played last */
 static int play_feel[KIT_NTRACKS];              /* K4 FEEL on Pads: FEEL_* (ST-81, R-260) */
 static struct { uint8_t note, vel; uint32_t due; } ph_q[KIT_CHORD_MAX];   /* the chord's notes still to start */
@@ -447,6 +447,112 @@ static void ph_feel_poll(uint32_t now)
         }
 }
 
+/* A fixed progression has two views. The strip retains every occurrence.
+ * The white keys keep the first occurrence of each distinct chord per octave.
+ * Cache only the current (progression, tonic, mode), never the sequence cursor. */
+enum { PH_FILL = -1, PH_BORROW = -2, PH_MAIN = -3 };
+static struct {
+    int prog, tonic, minor, count;
+    ph_chord_t chord[14];
+    int8_t role[14], slot[8];
+} ph_map;
+static int8_t ph_source[KIT_NTRACKS]; /* physical key + 1, zero before playing */
+
+static int ph_root(const ph_chord_t *c)
+{
+    return c->deg < 0 ? c->root : ph_scale(c->deg,0) % 12;
+}
+
+static uint16_t ph_intervals(const ph_chord_t *c)
+{
+    if (c->deg < 0) return c->iv;
+    int notes[8], n = ph_deg_notes(c->deg,c->col,notes);
+    for (int i = n-1; i >= 0; --i) notes[i] -= notes[0];
+    return ph_mask(notes,n);
+}
+
+static int ph_add(int pos, ph_chord_t c, int role)
+{
+    for (int i = 0; i < pos; i++) {
+        const ph_chord_t *a = &ph_map.chord[i];
+        if (ph_root(&c) == ph_root(a) && ph_intervals(&c) == ph_intervals(a)) return i;
+    }
+    ph_map.chord[pos] = c;
+    ph_map.role[pos] = role;
+    return pos;
+}
+
+static void ph_layout(void)
+{
+    static const uint8_t order[] = {3,4,5,1,0,2,6};
+    int pi = play_prog[track], tonic = pads[track].tonic, minor = pads[track].minor;
+    if (ph_map.prog == pi && ph_map.tonic == tonic && ph_map.minor == minor) return;
+    ph_map.prog = pi;
+    ph_map.tonic = tonic;
+    ph_map.minor = minor;
+    int n = 0, roots = 0, rich = 0, len = ph_prog_len();
+    for (int i = 0; i < len; ++i) {
+        ph_chord_t c = {0};
+        ph_prog_chord(i, &c);
+        roots |= 1 << ph_root(&c);
+        rich += c.deg < 0 ? c.iv != PH_ROOTS[PH_MAJ].iv && c.iv != PH_ROOTS[PH_MIN].iv &&
+                            c.iv != PH_ROOTS[PH_SUS4].iv : c.col != CC_NONE;
+        ph_map.slot[i] = ph_add(n,c,PH_MAIN);
+        if (ph_map.slot[i] == n) ++n;
+    }
+    ph_map.count = n;
+    if (n <= 7) for (int i = 0; i < n; ++i) {
+        ph_map.chord[i+7] = ph_map.chord[i];
+        ph_map.role[i+7] = PH_MAIN;
+    }
+    /* Fill missing scale degrees below. Above, offer V7 into the first
+     * chord, borrowed colours, then approaches to the remaining chords. */
+    for (int i = 0, j = n; j < 7 && i < 7; ++i) {
+        int d = order[i];
+        if (roots & (1 << (ph_scale(d,0) % 12))) continue;
+        ph_add(j++, (ph_chord_t){d,rich*2 >= len ? CC_7 : CC_NONE,0,0},PH_FILL);
+    }
+    int pos = n > 7 ? n : 7+n;
+    for (int i = 0; i < 2*n+3 && pos < 14; ++i) {
+        int target = i ? i-2 : 0, root;
+        uint16_t iv = PH_ROOTS[PH_DOM7].iv;
+        if (i == 1 || i == 2) {
+            target = PH_BORROW;
+            root = tonic + (minor ? (i == 1 ? 7 : 1) : (i == 1 ? 10 : 5));
+            iv = PH_ROOTS[minor ? (i == 1 ? PH_DOM7 : PH_MAJ7) : (i == 1 ? PH_MAJ : PH_MIN)].iv;
+        } else if (target < n) {
+            root = ph_root(&ph_map.chord[target]) + 7;
+        } else if (target == n) {
+            target = 0;
+            root = ph_root(&ph_map.chord[0]) + 1;
+        } else {
+            target -= n+1;
+            root = ph_root(&ph_map.chord[target]) + 11;
+            iv = 0x249; /* diminished seventh below the target */
+        }
+        if (ph_add(pos,(ph_chord_t){-1,0,root%12,iv},target) == pos) ++pos;
+    }
+    /* A one-chord vamp can have more spare keys than approach chords. */
+    for (int i = 0; i < 7 && pos < 14; ++i) {
+        static const uint8_t to[] = {4,1,3,5,0,2,6};
+        int root = (ph_scale(to[i],0)+7)%12;
+        if (ph_add(pos,(ph_chord_t){-1,0,root,PH_ROOTS[PH_DOM7].iv},7+to[i]) == pos) ++pos;
+    }
+}
+
+static int ph_position(int key)
+{
+    return (key >= 12 ? 7 : 0) + (ph_pad_deg(key) + 4) % 7;
+}
+
+static int ph_step_key(int step)
+{
+    static const uint8_t keys[] = {0,2,4,6,7,9,11};
+    ph_layout();
+    int pos = ph_map.slot[pmod(step,ph_prog_len())];
+    return keys[pos%7] + (ph_map.count > 7 ? pos >= 7 : ph_pad_oct[track] >= 0)*12;
+}
+
 /* F3..E5. Negative results distinguish a free degree (-1) from a
  * suggestion (-2). The same slot drives sound, key lights and labels. */
 static int ph_slot(int key, ph_chord_t *out, int *oct)
@@ -454,9 +560,20 @@ static int ph_slot(int key, ph_chord_t *out, int *oct)
     int degree = ph_pad_deg(key), pi = play_prog[track], step = -1;
     int n = pi >= PG_FIRST ? PH_PROGS[pi].n : pi == PG_MINE ? ph_nmine[track] : 0;
     if (degree < 0) return -1;
-    if (n) {
-        int pos = (key >= 12 ? 7 : 0) + (degree + 4) % 7;
-        int span = n <= 2 ? 4 : n, bank = pos / span;
+    if (pi >= PG_FIRST) {
+        int pos = ph_position(key);
+        ph_layout();
+        if (oct) *oct = key < 12 && ph_map.count <= 7 ? -12 : 0;
+        if (out) *out = ph_map.chord[pos];
+        step = -2;
+        if (ph_map.role[pos] == PH_MAIN) {
+            for (int i = 1; i <= n; ++i) {
+                int j = pmod(play_step[track]+i,n);
+                if (ph_map.slot[j] == (ph_map.count > 7 ? pos : pos%7)) { step = j; break; }
+            }
+        }
+    } else if (n) {
+        int pos = ph_position(key), span = n <= 2 ? 4 : n, bank = pos/span;
         if (span <= 4) bank--;
         if (oct) *oct = 12 * (bank > 1 ? 1 : bank);
         step = pos % span;
@@ -469,10 +586,10 @@ static int ph_slot(int key, ph_chord_t *out, int *oct)
                 for (int j = 0; j < n; ++j) {
                     ph_chord_t c;
                     ph_prog_chord(j, &c);
-                    used |= 1 << (c.deg >= 0 ? pmod(ph_scale(c.deg, 0), 12) : c.root);
+                    used |= 1 << ph_root(&c);
                 }
                 for (int j = 0; j < 7; ++j) {
-                    if (used & (1 << pmod(ph_scale(order[j], 0), 12))) continue;
+                    if (used & (1 << (ph_scale(order[j],0)%12))) continue;
                     if (!skip--) { *out = (ph_chord_t){order[j],CC_7,0,0}; break; }
                 }
             }
@@ -490,12 +607,15 @@ static int ph_slot(int key, ph_chord_t *out, int *oct)
     return step;
 }
 
+static uint32_t ph_menu_until;
 static void ph_pad_down(int key, int vel)
 {
     int d = ph_pad_deg(key);
+    ph_menu_until = 0;
     ph_chord_t c;
     if (d >= 0) {
         int step = ph_slot(key, &c, &ph_pad_oct[track]);
+        ph_source[track] = key + 1;
         if (step >= 0) play_step[track] = step;
         if (play_prog[track] != PG_MINE) {
             if (ph_nmine[track] == PH_MINE) {
@@ -508,6 +628,7 @@ static void ph_pad_down(int key, int vel)
     } else if (key == PK_NEXT) {                /* the progression's next chord, in the last pad's octave (R-258) */
         int col = ph_held_colour();
         play_step[track] = pmod(play_step[track] + 1, ph_prog_len());
+        if (play_prog[track] >= PG_FIRST) ph_source[track] = 1 + ph_step_key(play_step[track]);
         ph_prog_chord(play_step[track], &c);
         if (c.deg >= 0 && col != CC_NONE) c.col = (uint8_t)col;
         ph_play(key, &c, vel);
@@ -542,7 +663,10 @@ static void ph_pads_lights(uint8_t *lv)
         int d = ph_pad_deg(k);
         int slot = ph_slot(k, 0, 0);
         if ((d >= 0 && slot != -2) || PH_BLACK[k] >= 0 || k == PK_NEXT || k == PK_AGAIN) ph_light(lv, k, KIT_LIGHT_DIM);
-        if (slot >= 0 ? slot == pmod(play_step[track]+1, ph_prog_len()) :
+        if (play_prog[track] >= PG_FIRST) {
+            if (k == ph_step_key(play_step[track]+1)) ph_light(lv,k,KIT_LIGHT_HALF);
+            if (k+1 == ph_source[track]) ph_light(lv,k,KIT_LIGHT_ON);
+        } else if (slot >= 0 ? slot == pmod(play_step[track]+1, ph_prog_len()) :
             (d >= 0 && (play_prog[track] == PG_FBASS || play_prog[track] == PG_FMEL) && d == nx.deg))
             ph_light(lv, k, KIT_LIGHT_HALF);
         if (k == PK_NEXT && play_prog[track] != PG_NONE) ph_light(lv, k, KIT_LIGHT_HALF);
@@ -598,7 +722,7 @@ static void ph_draw_keys(int y)
 }
 
 /* the progression menu (R-257): while PROGRESSION turns, the progressions numbered, with their style and numerals */
-static uint32_t ph_menu_until;
+
 static const char *ph_group(int i) { return i < PG_FIRST ? "Source" : PH_PROGS[i].style; }
 static int ph_same_group(int a, int b)
 {
@@ -608,6 +732,7 @@ static int ph_same_group(int a, int b)
 }
 static void ph_choose(int i, int h)
 {
+    ph_source[track] = ph_now_on[track] = ph_pad_oct[track] = 0;
     ph_chosen[track] = 1;
     play_prog[track] = i;
     play_step[track] = h == PH_PADS ? -1 : 0;

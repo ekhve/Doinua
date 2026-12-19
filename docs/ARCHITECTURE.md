@@ -174,9 +174,7 @@ In Shapes and Pads, K2 opens the list. Each turn of either browsing knob resets 
 | List open | K1 | Jump to the first entry of the adjacent group and keep the list open |
 | List open | Timer expires | Close the list and restore HELP on K1 |
 
-On Pads, choosing a progression resets the cursor so NEXT starts at step one. With a fixed progression or
-a populated Mine, the white key selects a step. NEXT advances from that position, even when two steps share
-a root. An extra suggestion leaves the cursor in place. AGAIN replays the sounding chord. Playing Mine leaves
+On Pads, choosing a progression resets the cursor so NEXT starts at step one. A fixed sequence maps distinct chords by root and pitch classes into two registers. The keyboard and lights share the mapping. A manual press selects the next occurrence of that chord cyclically. The strip keeps every written step and uses full names. Keys use compact labels. Mine keeps its recorded order. An extra suggestion leaves the cursor in place. AGAIN replays the sounding chord. Playing Mine leaves
 its history unchanged. None and live Follow use degree pads. Follow reads the source track as the song plays.
 
 ### Producer sound panels
