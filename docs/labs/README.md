@@ -67,3 +67,16 @@ checks the resulting notes and labels in 24 keys. The first 52 entries
 retain their existing representation. The experiment measures the table
 alone. Measure the linked firmware with the decoder and browser in both
 builds before adopting it. The lab IDs are independent of song storage.
+
+On the #262 firmware at `e7022ae`, sharing the fourteen fixed chord shapes
+cut Learn from 564,488 to 562,984 bytes. The existing 97% gate permits
+564,117 bytes. That leaves 1,133 bytes, or just 222 after subtracting the
+911-byte experimental table. This arithmetic excludes decoding, labels,
+alignment and any wider step handling. It does not establish that the
+library fits. Keep the 72 additions in the lab pending a measured build.
+
+Run `node --test docs/labs/chord-pads.test.cjs docs/labs/chord-library.test.cjs`
+for both the pad event tests and the catalogue tests. To compare the lab
+with the firmware, choose F major and Pop I-V-vi-IV at 40 BPM with Rolled
+feel. Play F3, G3, A3, AGAIN, NEXT and C4. The roots are F3, C4, D4, D4,
+Bb3 and F4.
