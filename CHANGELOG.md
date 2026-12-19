@@ -4,9 +4,9 @@ What changed for a player, newest first. Each release is tagged `vMAJOR.MINOR.PA
 `doinua-studio.fwsc` (every engine, the sequencer, the sampler, Sound Edit) and `doinua-learn.fwsc` (games, lessons
 and guided play for children). The release checklist is in `DONE.md`.
 
-## v1.0.0 (not released yet)
+## v0.5.0 (beta, not released yet)
 
-The first release.
+The first release, a beta: tested in the emulator and on the owner's FM-1.
 
 - **Four tracks:** CHORDS, BASS, MELODY and DRUMS. Play each one freely, in the key, shown what to play, or from one
   finger (the chord pad). The FM-1 works out the key from what you play.
