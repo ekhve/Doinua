@@ -15,3 +15,9 @@ These are 240 × 240 emulator captures from the extended chord library in [#267]
 In Neo soul, press D5 after A4. AGAIN repeats B flat and NEXT continues to Cmaj7.
 
 [Download the updated lab](Chord-lab.html?raw=true) and open it locally to play the same progressions.
+
+## Neo soul in D minor
+
+The full Am7b9b13 name fits in the middle bubble. On G4 the key label is shortened to Am7b9.
+
+![D minor with a flat ninth and a flat thirteenth](minor13.png)
