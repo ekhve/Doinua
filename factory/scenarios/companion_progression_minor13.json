@@ -1,0 +1,12 @@
+{
+  "scenario": "Pads play progression steps and jump between groups",
+  "name": "companion, Neo soul ii-V-I in D minor labels the fifth degree with both altered extensions",
+  "app": "companion",
+  "ms": 4900,
+  "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1050:e2:+6,1210:e3:+10,1400:HOME,1460:HOME^,1550:e2:+2,1680:e3:+7,3900:G4@100,4500:G4^",
+  "checks": [
+    {"type":"lights","from":4100,"to":4350,"keys":{"G4":"on","A4":"half","G3":"dim"}},
+    {"type":"sound","from":4100,"to":4350},
+    {"type":"screen","at":4200}
+  ]
+}
