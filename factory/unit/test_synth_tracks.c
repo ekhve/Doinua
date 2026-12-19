@@ -40,6 +40,7 @@ void kit__eng_all_off(int pt) { int i; for (i = 0; i < 8; i++) ev[pt][i].gate = 
 void kit__eng_render(int32_t *mix, int n) { (void)mix; (void)n; }
 int kit__eng_nactive(int pt) { int i, n = 0; if (engsel[pt] < 0) return 0; for (i = 0; i < 8; i++) n += ev[pt][i].on; return n; }
 int kit__eng_active(void) { int p; for (p = 0; p < 4; p++) if (kit__eng_nactive(p)) return 1; return 0; }
+int kit_track_obv_voice_of(int t, kit_obv_voice_t *v) { (void)t; (void)v; return 0; }   /* D-297: no OberVave here */
 int kit__eng_has(int pt, int note) { int i; for (i = 0; i < 8; i++) if (ev[pt][i].on && ev[pt][i].gate && ev[pt][i].note == note) return 1; return 0; }
 int kit__eng_nreleasing(int pt) { int i, n = 0; for (i = 0; i < 8; i++) n += ev[pt][i].on && !ev[pt][i].gate; return n; }
 int kit__eng_preset_mono(int e, int p) { (void)e; (void)p; return 0; }   /* (API 32: only FMINI's presets bring a voice mode) */
@@ -143,12 +144,16 @@ int main(void)
     for (i = 0; i < 300 && kit__synth_active(); i++) energy(8);
 
     /* the CPU budget: heavy sounds fit fewer voices */
-    kit_track_sound(KIT_TRACK_CHORDS, 5, 0);                     /* engine 5 is the Organ wheel's place: 5.3 % a voice */
-    kit_track_sound(KIT_TRACK_MELODY, 5, 0);
+    kit_track_sound(KIT_TRACK_CHORDS, 2, 0);                     /* engine 2 is Phase's place: 4.0 % a voice, 1.2 % its track (D-297) */
+    kit_track_sound(KIT_TRACK_MELODY, 2, 0);
+    kit_track_sends(KIT_TRACK_CHORDS, 0, 40, 40, 60);            /* and the CHORUS, DELAY and REVERB: 16.6 % */
+    kit_reverb(60);
     for (i = 0; i < 8; i++) kit_track_note_on(KIT_TRACK_CHORDS, 48 + i, 100);
     for (i = 0; i < 4; i++) kit_track_note_on(KIT_TRACK_MELODY, 72 + i, 100);
-    CHECK(total() == 11 && kit_voices_load() <= KIT_CPU_LIMIT, "twelve heavy voices asked, eleven fit within %d %% (10 + 2 x 3 + 11 x 5.3; %d voices, %d %%)", KIT_CPU_LIMIT, total(), kit_voices_load());
+    CHECK(total() == 10 && kit_voices_load() <= KIT_CPU_LIMIT, "twelve Phase voices asked on two tracks with the effects, ten fit within %d %% (14.6 + 2 x 1.2 + 16.6 + 10 x 4.0; %d voices, %d %%)", KIT_CPU_LIMIT, total(), kit_voices_load());
     for (i = 0; i < 8; i++) { ev[0][i].on = 0; ev[2][i].on = 0; }
+    kit_track_sends(KIT_TRACK_CHORDS, 0, 0, 0, 0);
+    kit_reverb(0);
     kit_track_sound(KIT_TRACK_CHORDS, KIT_ENGINE_BASIC, KIT_INST_PIANO);
     kit_track_sound(KIT_TRACK_MELODY, KIT_ENGINE_BASIC, KIT_INST_SINE);
 
