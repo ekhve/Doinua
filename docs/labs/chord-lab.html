@@ -54,7 +54,7 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
 
 <div class="wrap">
   <h1>Chord Lab</h1>
-  <p class="lead">Version 2, with your notes from 2026-11-19. Press <b>Start sound</b>, then play with the mouse, touch, or the computer keys printed on each key. <b>SCL</b> steps PLAY → IDEAS → AUTO, and K1 is HELP on PLAY.</p>
+  <p class="lead">Version 7: a progression on both octaves of white keys, ideas after it (2026-12-19). It opens on Pads: turn K2 PROGRESSION. Press <b>Start sound</b>, then play with the mouse, touch, or the computer keys printed on each key. <b>SCL</b> steps PLAY → IDEAS → AUTO, and K1 is HELP on PLAY.</p>
   <div class="bar">
     <button class="start" id="start">Start sound</button>
     <label>Key <select id="keysel"></select></label>
@@ -84,6 +84,7 @@ select, .bar input[type=number] { font: inherit; padding: 4px 6px; border-radius
 
   <div class="notes">
     <div class="card"><h3>What changed</h3><ul>
+      <li><b>v7 (the owner, 2026-12-19: "a couple of octaves of the progression, then the other ideas"):</b> the progression is on both octaves of white keys: from <b>F3</b> (a register down) and again from <b>F4</b>, numbered the same. After it, the low octave has the chords the progression leaves out (<b>+</b>), the high octave the chords that lead into one of its chords (<b>→n</b>) and borrowed ones (<b>♭</b>). NEXT lights its chord in the octave you last played. (v6 below put it once, from C4.)</li>
       <li><b>v6 (progression pads):</b> pick a progression on Pads (K2) and its chords move onto the white keys from <b>C4</b>, numbered 1, 2, 3… in the order they first come, each exactly as NEXT plays it (extensions and voicing; a chord that comes back keeps its one key). They are drawn solid with their number, and the progression strip above carries the same numbers.</li>
       <li><b>v6:</b> the other white keys are suggestions, drawn dark with an outline: <b>+</b> a chord of the key the progression leaves out (F3–B3, and any free middle key; with 7ths when the progression has them), <b>→1</b> on D5 the chord that leads back to chord 1, <b>♭</b> on E5 a borrowed chord (♭VII or iv in major, V7 or ♭IImaj7 in minor).</li>
       <li><b>v6:</b> NEXT lights the key of the chord it plays and half-lights the next one, so you see where each chord lives. AGAIN, LOCK and the black-key colours work on every pad. None, Mine and both Follows keep the pads as before (C = I).</li>
@@ -400,28 +401,25 @@ function progPads() {
   if (ppMemo && ppMemo.k === memoKey) return ppMemo.v;
   const uniq = [], seen = new Set();
   p.steps.forEach(s0 => { const c = stepChord(s0, p); const k = chordKey(c); if (!seen.has(k)) { seen.add(k); uniq.push(c); } });
-  const prog = uniq.slice(0, 8);
+  const prog = uniq.slice(0, 6);                   // v7: two octaves (F3–E4 a register down, F4–E5), the progression first in each
   const pads = new Array(14).fill(null);
-  prog.forEach((c, j) => { pads[4 + j] = { ch: c, kind: "prog", step: j + 1 }; });
+  prog.forEach((c, j) => { pads[j] = { ch: c, kind: "prog", step: j + 1, oct: -12 }; pads[7 + j] = { ch: c, kind: "prog", step: j + 1, oct: 0 }; });
   const used = new Set(prog.map(chordKey)), roots = new Set(prog.map(c => mod(c.notes[0])));
   const sevens = p.steps.filter(s0 => (s0.c && s0.c !== "none") || (s0.sym && /7|9|11|13/.test(s0.sym))).length * 2 >= p.steps.length;
   const add = (c, kind, tag) => { if (!c || used.has(chordKey(c))) return null; used.add(chordKey(c)); return { ch: c, kind, tag }; };
   const missing = [];                                 // the key's chords whose root the progression never plays, in the order they help most
   for (const d of [3, 4, 5, 1, 0, 2, 6]) if (!roots.has(mod(degPc(d)))) { const e = add(mkDeg(d, sevens && d !== 6 ? "7" : "none"), "fill", "+"); if (e) missing.push(e); }
   const r1 = mod(prog[0].notes[0]);
-  const lead = add(mkRoot(r1 + 7, [0, 4, 7, 10]), "sub", "→1");          // D5: the dominant of chord 1, it pulls home
-  const borrowed = key.minor                                              // E5: a chord from the other mode
-    ? [add(mkRoot(key.tonic + 7, [0, 4, 7, 10]), "sub", "♭"), add(mkRoot(key.tonic + 1, [0, 4, 7, 11]), "sub", "♭")]
-    : [add(mkRoot(key.tonic + 10, [0, 4, 7]), "sub", "♭"), add(mkRoot(key.tonic + 5, [0, 3, 7]), "sub", "♭")];
-  const pool = [...missing.slice(4), borrowed[1], add(mkRoot(r1 + 1, [0, 4, 7, 10]), "sub", "→1")];   // the tritone stand-in slides into 1
-  prog.slice(1).forEach((c, j) => pool.push(add(mkRoot(mod(c.notes[0]) + 7, [0, 4, 7, 10]), "sub", "→" + (j + 2))));   // passing: each chord's dominant
-  prog.forEach((c, j) => pool.push(add(mkRoot(mod(c.notes[0]) - 1, [0, 3, 6, 9]), "sub", "→" + (j + 1))));            // passing: a diminished a semitone under it
-  const take = () => { while (pool.length) { const e = pool.shift(); if (e) return e; } return null; };
-  pads[12] = lead || take();
-  pads[13] = borrowed[0] || take();
-  const left = missing.slice(0, 4).sort((a, b) => a.ch.deg - b.ch.deg);
-  for (let k = 0; k < 4; k++) pads[k] = left[k] || take();
-  for (let k = 4; k < 12; k++) if (!pads[k]) pads[k] = take();
+  const moves = [add(mkRoot(r1 + 7, [0, 4, 7, 10]), "sub", "→1")];      // the dominant of chord 1: it pulls home
+  if (key.minor) moves.push(add(mkRoot(key.tonic + 7, [0, 4, 7, 10]), "sub", "♭"), add(mkRoot(key.tonic + 1, [0, 4, 7, 11]), "sub", "♭"));
+  else moves.push(add(mkRoot(key.tonic + 10, [0, 4, 7]), "sub", "♭"), add(mkRoot(key.tonic + 5, [0, 3, 7]), "sub", "♭"));
+  prog.slice(1).forEach((c, j) => moves.push(add(mkRoot(mod(c.notes[0]) + 7, [0, 4, 7, 10]), "sub", "→" + (j + 2))));   // each chord's dominant
+  moves.push(add(mkRoot(r1 + 1, [0, 4, 7, 10]), "sub", "→1"));                                                            // the tritone stand-in
+  prog.forEach((c, j) => moves.push(add(mkRoot(mod(c.notes[0]) - 1, [0, 3, 6, 9]), "sub", "→" + (j + 1))));            // a diminished under it
+  const low = missing.slice(), high = moves.filter(Boolean);
+  const takeLow = () => low.shift() || high.shift() || null, takeHigh = () => high.shift() || low.shift() || null;
+  for (let k = prog.length; k < 7; k++) { const e = takeLow(); if (e) pads[k] = { ...e, oct: -12 }; }      // low: the chords it leaves out
+  for (let k = 7 + prog.length; k < 14; k++) { const e = takeHigh(); if (e) pads[k] = { ...e, oct: 0 }; }  // high: chords that lead in, borrowed
   ppMemo = { k: memoKey, v: { pads, prog } };
   return ppMemo.v;
 }
@@ -436,8 +434,8 @@ function padChord(i, colour) {
 function padOfStep(stepIdx) {
   const pp = progPads(); if (!pp) return -1;
   const p = PROGS[st.prog], k = chordKey(stepChord(p.steps[mod(stepIdx, p.steps.length)], p));
-  const j = pp.pads.findIndex(e => e && e.kind === "prog" && chordKey(e.ch) === k);
-  return j < 0 ? -1 : WHITE_ORDER[j];
+  const j = pp.pads.findIndex((e, n) => e && e.kind === "prog" && chordKey(e.ch) === k && (st.lastOct < 0 ? n < 7 : n >= 7));
+  return j < 0 ? -1 : WHITE_ORDER[j];   // the octave last played
 }
 
 // ---------------------------------------------------------------- knobs per page
@@ -654,7 +652,7 @@ function press(i) {
     if (m === "PLAY" && i === 26) { if (st.padNow) st.held.set(i, playChord(st.padNow, st.lastOct)); return; }                       // AGAIN
     if (m === "PLAY" && i === 25) { st.lock = st.lock ? null : (colourHeld() || COLOURS[Math.max(1, st.colour)]); flash(st.lock ? "lock " + st.lock : "unlocked"); return; }
     const ch = padChord(i, colourHeld() || "none"); if (!ch) return;
-    st.lastOct = padEntry(i) ? 0 : LOW + i < 60 ? -12 : LOW + i >= 72 ? 12 : 0;   // a progression's pads all sound as NEXT plays them
+    st.lastOct = padEntry(i) ? padEntry(i).oct : LOW + i < 60 ? -12 : LOW + i >= 72 ? 12 : 0;   // v7: the low octave a register down
     st.mine = [...st.mine, ch].slice(-8);
     st.held.set(i, playChord(ch, st.lastOct));
     return;
@@ -708,7 +706,7 @@ const HELPTXT = {
   Free: ["PLAY · FREE", "Keys play notes; the chord is named", "K1 HELP: Free Key Shapes Pads", "K2 TRANSPOSE: whites = C major", "K4 PLUS: hold, octave"],
   Key: ["PLAY · KEY", "The key's notes faint, home half", "Hold a note: its chord lights", "SELECT: another chord with it", "K3 COLOUR: colour the suggestion", "Let go: next chords in the row"],
   Shapes: ["PLAY · SHAPES", "Full: play this. Half: next", "SELECT: next chord", "K2 PROGRESSION (menu)", "K3 COLOUR  K4 VOICING"],
-  Pads: ["PLAY · PADS", "White keys: chords (C = I)", "A progression: its chords on C4 up,", "numbered; dark keys suggest (+ → ♭)", "Black keys held: a colour", "F5 NEXT  G5 AGAIN  F#5 LOCK", "K2 PROGRESSION  K3 VOICING  K4 FEEL"],
+  Pads: ["PLAY · PADS", "White keys: chords (C = I)", "A progression: on F3 and F4, numbered;", "dark keys after it suggest (+ → ♭)", "Black keys held: a colour", "F5 NEXT  G5 AGAIN  F#5 LOCK", "K2 PROGRESSION  K3 VOICING  K4 FEEL"],
   IDEAS: ["IDEAS", "PLAY: the idea loops", "Lit: play now. Half: next", "SELECT: walk its chords", "K1 STYLE  K2 IDEA", "K3 SPEED  K4 HEAR"],
   AUTO: ["AUTO · SONG PARTS", "White keys: intro verse pre chorus", "bridge break outro (low calm, high energy)", "A part changes on the next bar", "Black held: fill build half oct-up stop", "K1 STYLE  K2 DENSITY", "K3 SWING  K4 FOLLOW", "REC records what it plays"] };
 function drawHelp() {
