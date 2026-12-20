@@ -135,6 +135,34 @@ int main(void)
     assert(kit_store_load(raw, sizeof raw) == SETTINGS_BYTES);
     assert(companion_preset_find(sizeof restarted, item.slot, &recalled) == PRESET_VALID);
 
+    /* #166: the tail of an older, shorter record moves while the app's own record has grown (six tracks): the move
+     * keeps the record it was read at and the sounds as they were (the poll gets the larger size) */
+    memset(flash, 255, sizeof flash);
+    reboot();
+    memset(raw, 0, sizeof raw);
+    raw[0] = SETTINGS_VERSION; raw[4] = 21;
+    n = preset_catalog_write(raw, sizeof raw, SETTINGS_BYTES, &item, 1);
+    n = preset_catalog_edit(raw, (unsigned)n, sizeof raw, SETTINGS_BYTES, &item2, 0);
+    assert(kit__store_write(raw, n) == 0);
+    assert(companion_settings_load(restarted, sizeof restarted, SETTINGS_VERSION) == SETTINGS_BYTES);
+    assert(companion_sounds_moving);
+    {
+        int i;
+        for (i = 0; i < 8 && (kit_store_pending() || kit_sounds_pending() || companion_sounds_moving); ++i) {
+            now += KIT_STORE_GAP_MS;
+            kit__store_poll(now);
+            companion_preset_poll(SETTINGS_BYTES + 4, SETTINGS_VERSION + 1);
+        }
+    }
+    assert(!companion_sounds_moving);
+    assert(kit_store_load(raw, sizeof raw) == SETTINGS_BYTES && raw[4] == 21);  /* the old record, its tail gone */
+    assert(companion_preset_find(sizeof restarted, item.slot, &recalled) == PRESET_VALID && companion_preset_matches(&item, &recalled));
+    assert(companion_preset_find(sizeof restarted, item2.slot, &recalled) == PRESET_VALID && companion_preset_matches(&item2, &recalled));
+    reboot();
+    assert(companion_settings_load(restarted, sizeof restarted, SETTINGS_VERSION) == SETTINGS_BYTES);
+    assert(companion_preset_find(sizeof restarted, item.slot, &recalled) == PRESET_VALID && companion_preset_matches(&item, &recalled));
+    assert(companion_preset_find(sizeof restarted, item2.slot, &recalled) == PRESET_VALID && companion_preset_matches(&item2, &recalled));
+
     /* room: far more than the settings' tail held (about 9 fully edited sounds) */
     memset(flash, 255, sizeof flash);
     reboot();

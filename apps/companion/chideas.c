@@ -27,9 +27,9 @@ static const char *const CI_HEAR[3] = { "once", "on", "off" };
 
 typedef struct { uint8_t step; uint16_t start, len; } ci_ev_t;   /* a chord of the idea: its step, ticks */
 #define CI_MAXEV 16
-static int ci_style[KIT_NTRACKS] = { 1, 1, 1, 1 };   /* Neo soul: where the pads have started (D-034) */
-static int ci_idea[KIT_NTRACKS], ci_hear[KIT_NTRACKS] = { 1, 1, 1, 1 }, ci_sel[KIT_NTRACKS];
-static int ci_speed[KIT_NTRACKS] = { MEL_NSPEEDS - 1, MEL_NSPEEDS - 1, MEL_NSPEEDS - 1, MEL_NSPEEDS - 1 };
+static int ci_style[KIT_NTRACKS] = PER_TRACK(1, 1, 1, 1, 1, 1);   /* Neo soul: where the pads have started (D-034) */
+static int ci_idea[KIT_NTRACKS], ci_hear[KIT_NTRACKS] = PER_TRACK(1, 1, 1, 1, 1, 1), ci_sel[KIT_NTRACKS];
+static int ci_speed[KIT_NTRACKS] = PER_TRACK(MEL_NSPEEDS - 1, MEL_NSPEEDS - 1, MEL_NSPEEDS - 1, MEL_NSPEEDS - 1, MEL_NSPEEDS - 1, MEL_NSPEEDS - 1);
 static int ci_prev = -1, ci_cur = -1, ci_nnow;  /* the song's last tick seen; the event sounding (round * 64 + k) */
 static uint32_t ci_abs, ci_off_at;              /* ticks since PLAY; when the chord sounding stops */
 static uint8_t ci_now_notes[KIT_CHORD_MAX];
