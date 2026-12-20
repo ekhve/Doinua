@@ -518,20 +518,23 @@ static int drum_play(int i, int32_t *dst, int32_t *rev, int32_t *pin, int32_t *c
     de = (e1 - e0) / KIT_BLOCK;
     se_process(i, source, tmp, d->oamp > 32767 ? 32767 : d->oamp, e0, de);
     e = e0;
-    for (j = 0; j < KIT_BLOCK; j++) {
-        int32_t s = ((tmp[j] >> 1) * (e >> 1)) >> 13;
-        if (d->oamp > 32768) s += s >> 2;     /* levels 9 and 10: louder than the kit plays it */
-        dst[j] += s;
-        if (pin && d->psend) pin[j] += ((s >> 1) * (d->psend >> 1)) >> 13;   /* the kit's effects (API 47) */
-        if (cin && d->csend) cin[j] += ((s >> 1) * (d->csend >> 1)) >> 13;
-        if (wet) {
-            /* The pad sends bypass the track buffer, so apply its fader here. */
-            send_gain += send_step;
-            int32_t wet_sample = (s * (send_gain >> 9)) >> 10;
-            if (d->rsend) rev[j] += ((wet_sample >> 1) * (d->rsend >> 1)) >> 13;
-            if (d->dsend) din[j] += ((wet_sample >> 1) * (d->dsend >> 1)) >> 13;
+    {   /* the tests a sample made, made once a block (D-311): the same sums */
+        int loud = d->oamp > 32768;
+        int32_t ps = pin ? d->psend >> 1 : 0, cs = cin ? d->csend >> 1 : 0, rs = d->rsend >> 1, ds = d->dsend >> 1;
+        for (j = 0; j < KIT_BLOCK; j++, e += de) {
+            int32_t s = ((tmp[j] >> 1) * (e >> 1)) >> 13;
+            if (loud) s += s >> 2;              /* levels 9 and 10: louder than the kit plays it */
+            dst[j] += s;
+            if (ps) pin[j] += ((s >> 1) * ps) >> 13;   /* the kit's effects (API 47) */
+            if (cs) cin[j] += ((s >> 1) * cs) >> 13;
+            if (wet) {
+                /* The pad sends bypass the track buffer, so apply its fader here. */
+                send_gain += send_step;
+                int32_t wet_sample = (s * (send_gain >> 9)) >> 10;
+                if (rs) rev[j] += ((wet_sample >> 1) * rs) >> 13;
+                if (ds) din[j] += ((wet_sample >> 1) * ds) >> 13;
+            }
         }
-        e += de;
     }
     d->opos += KIT_BLOCK;
     return alive;
@@ -542,7 +545,7 @@ KIT_HOT static int drum_render(int i, dvoice_t *d, int32_t *mix, int32_t amp)
 {
     voice_t *v = &vs[i];
     uint32_t r = v->noise;
-    int j, k;
+    int j;
     if (d->adp && lp_pair[i]) {
         kit__loop_voice_t *cursor = &lp_voice[lp_pair[i]-1][d != &dv[i]];
         int16_t pcm[KIT_BLOCK];
@@ -632,46 +635,68 @@ KIT_HOT static int drum_render(int i, dvoice_t *d, int32_t *mix, int32_t amp)
     dt = (t1 - t0) / KIT_BLOCK;
     dn = (n1 - n0) / KIT_BLOCK;
     dm = (m1 - m0) / KIT_BLOCK;
-    for (j = 0; j < KIT_BLOCK; j++) {
-        int32_t s = 0;
-        if (t0) {
+    /* One pass a layer into acc, its state in locals (#303's check, D-311): the same sums in the same integers as one
+     * pass of all three, so the sound is bit for bit as before, at fewer loads and branches a sample. */
+    int32_t acc[KIT_BLOCK];
+    for (j = 0; j < KIT_BLOCK; j++) acc[j] = 0;
+    if (t0 || dt) {
+        uint32_t ph = d->tph, p2 = d->tph2, inc = d->tinc, inc2 = (d->tinc >> 6) * d->ratio2;
+        int32_t lvl = d->tlvl, e = t0;
+        int wave = d->wave, two = d->ratio2 != 0;
+        for (j = 0; j < KIT_BLOCK; j++, e += dt) {
             int32_t o;
-            uint32_t ph = d->tph;
-            o = d->wave == W_SINE ? sine(ph) : d->wave == W_SQR ? (ph < 0x80000000u ? 16000 : -16000)
+            if (!e) continue;
+            o = wave == W_SINE ? sine(ph) : wave == W_SQR ? (ph < 0x80000000u ? 16000 : -16000)
               : (int32_t)((ph >> 16) < 32768u ? (ph >> 15) : 131071u - (ph >> 15)) - 32768;   /* triangle */
-            if (d->ratio2) {
-                uint32_t p2 = d->tph2;
-                o = (o >> 1) + ((d->wave == W_SQR ? (p2 < 0x80000000u ? 16000 : -16000) : sine(p2)) >> 1);
-                d->tph2 = p2 + (d->tinc >> 6) * d->ratio2;
+            if (two) {
+                o = (o >> 1) + ((wave == W_SQR ? (p2 < 0x80000000u ? 16000 : -16000) : sine(p2)) >> 1);
+                p2 += inc2;
             }
-            d->tph = ph + d->tinc;
-            s += ((o * (t0 >> 3)) >> 12) * d->tlvl >> 8;
+            ph += inc;
+            acc[j] += ((o * (e >> 3)) >> 12) * lvl >> 8;
         }
-        if (n0) {
+        d->tph = ph;
+        d->tph2 = p2;
+    }
+    if (n0 || dn) {
+        int32_t hpa = d->hpa, lpa = d->lpa, hps = d->hps, lps = d->lps, lvl = d->nlvl, e = n0;
+        for (j = 0; j < KIT_BLOCK; j++, e += dn) {
             int32_t nz, x;
+            if (!e) continue;
             r ^= r << 13; r ^= r >> 17; r ^= r << 5;   /* xorshift noise */
             nz = ((int32_t)(r >> 16) - 32768) >> 1;   /* (half: the filters stay within 32 bits) */
             x = nz;
-            if (d->hpa) { d->hps += ((x - d->hps) * d->hpa) >> 15; x = x - d->hps; }
-            if (d->lpa) { d->lps += ((x - d->lps) * d->lpa) >> 15; x = d->lps; }
-            s += ((x * (n0 >> 3)) >> 9) * d->nlvl >> 8;    /* filtered noise is quieter than a tone: four times */
+            if (hpa) { hps += ((x - hps) * hpa) >> 15; x = x - hps; }
+            if (lpa) { lps += ((x - lps) * lpa) >> 15; x = lps; }
+            acc[j] += ((x * (e >> 3)) >> 9) * lvl >> 8;    /* filtered noise is quieter than a tone: four times */
         }
-        if (m0) {
-            int32_t x = 0;
-            for (k = 0; k < 6; k++) {
-                x += d->mph[k] < 0x80000000u ? 2700 : -2700;
-                d->mph[k] += (d->minc >> 6) * METAL_R[k];
-            }
-            d->mlps += ((x - d->mlps) * d->mhpa) >> 15;   /* high-passed: the metal's top */
-            x -= d->mlps;
-            s += ((x * (m0 >> 3)) >> 9) * d->mlvl >> 8;     /* the metal's top is small: eight times */
+        d->hps = hps;
+        d->lps = lps;
+    }
+    if (m0 || dm) {
+        uint32_t p0 = d->mph[0], p1 = d->mph[1], q2 = d->mph[2], p3 = d->mph[3], p4 = d->mph[4], p5 = d->mph[5];
+        uint32_t st = d->minc >> 6;
+        uint32_t s0 = st * METAL_R[0], s1 = st * METAL_R[1], s2 = st * METAL_R[2];
+        uint32_t s3 = st * METAL_R[3], s4 = st * METAL_R[4], s5 = st * METAL_R[5];
+        int32_t hpa = d->mhpa, lps = d->mlps, lvl = d->mlvl, e = m0;
+        for (j = 0; j < KIT_BLOCK; j++, e += dm) {
+            int32_t x;
+            if (!e) continue;
+            x = (p0 < 0x80000000u ? 2700 : -2700) + (p1 < 0x80000000u ? 2700 : -2700) + (q2 < 0x80000000u ? 2700 : -2700)
+              + (p3 < 0x80000000u ? 2700 : -2700) + (p4 < 0x80000000u ? 2700 : -2700) + (p5 < 0x80000000u ? 2700 : -2700);
+            p0 += s0; p1 += s1; q2 += s2; p3 += s3; p4 += s4; p5 += s5;
+            lps += ((x - lps) * hpa) >> 15;          /* high-passed: the metal's top */
+            x -= lps;
+            acc[j] += ((x * (e >> 3)) >> 9) * lvl >> 8;     /* the metal's top is small: eight times */
         }
+        d->mph[0] = p0; d->mph[1] = p1; d->mph[2] = q2; d->mph[3] = p3; d->mph[4] = p4; d->mph[5] = p5;
+        d->mlps = lps;
+    }
+    for (j = 0; j < KIT_BLOCK; j++) {
+        int32_t s = acc[j];
         if (s > 65535) s = 65535;                   /* three layers: kept within 32 bits in the product */
         if (s < -65535) s = -65535;
         mix[j] += (((s >> 1) * amp) >> 14) * 3 >> 2;   /* three quarters: the loudest hits stay below the clip */
-        t0 += dt;
-        n0 += dn;
-        m0 += dm;
     }
     d->tenv = t1;
     d->nenv = n1;
