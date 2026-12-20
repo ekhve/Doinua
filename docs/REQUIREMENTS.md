@@ -339,6 +339,21 @@ by the owner. A requirement stays **Draft** until then.
 | R-271 | While the BASS track's IDEAS page shows, when K3 turns, the companion app shall set the song's speed from half speed to full speed. | Practising a bassline slowly before playing it at full speed (UC-12). | D-074, ST-84 | A | Approved (owner) | The bass and the drums follow the tracks' pattern |
 | R-272 | While the BASS track's PLAY page shows, the companion app shall add the octave or the fifth to each note that K4 PLUS names. | Octaves and fifths make a simple bassline sound full with one finger. | D-074, ST-84 | A | Approved (owner) | The bass and the drums follow the tracks' pattern |
 
+
+**AUTO grooves with the drums; new lines (bass lab v2, D-310).** Why: the bass and the kick together make the groove, and a bass player's fills make it move; the owner asked for funk, electro and a heavier shatta line (2026-12-20).
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-853 | While BASS AUTO shows, when K4 turns, the companion app shall choose FOLLOW among off, chords, + kick and + fills. | More following, more groove, on the one knob the child already knows. | D-310 | A | Approved (owner) | AUTO's FOLLOW + fills plays the pattern with a note into each chord change |
+| R-854 | While AUTO's FOLLOW is + kick or + fills, the companion app shall move each note of the pattern that lies within an eighth of a recorded kick onto that kick. | A bass on the kick locks with the drums. | D-310 | A | Approved (owner) | The bass locks onto the recorded kick, with fills |
+| R-855 | While AUTO's FOLLOW is + kick or + fills, the companion app shall play the chord's root on each recorded kick that holds no note of the pattern. | Every kick gets its bass, as a player would. | D-310 | A | Approved (owner) | The bass locks onto the recorded kick, with fills |
+| R-856 | While AUTO's FOLLOW is + fills, when the next bar's chord root differs, the companion app shall play a note a step below that root on the bar's last eighth, held into the next bar. | A note leading into the chord change, sliding on a gliding sound, carries the song forward. | D-310 | A | Approved (owner) | AUTO's FOLLOW + fills plays the pattern with a note into each chord change |
+| R-857 | While AUTO's FOLLOW is + fills, the companion app shall play the root an octave up on the "and" of beat 2 when no note of the bar lies within a sixteenth of it. | An octave pop is the funk bass's signature. | D-310 | A | Approved (owner) | The bass locks onto the recorded kick, with fills |
+| R-858 | While AUTO's FOLLOW is + fills, the companion app shall play a soft root a sixteenth before each of the first two notes on a kick that have a free sixteenth before them. | Ghost notes give the line its bounce. | D-310 | A | Approved (owner) | The bass locks onto the recorded kick, with fills |
+| R-859 | While BASS AUTO shows, the companion app shall mark on the bar's row each note, each ghost note dimmed, each octave pop with an 8, each note into the next chord with a slash mark, and each recorded kick under the row. | The child sees how the bass fits the kick and what each fill is. | D-310 | A | Approved (owner) | AUTO's FOLLOW + fills plays the pattern with a note into each chord change |
+| R-860 | While BASS IDEAS or AUTO shows, when K1 turns, the companion app shall offer the styles Electro funk, Soft funk and Electro after Drum & bass. | Funk and electro basslines to learn and play with, as the owner asked. | D-310 | A | Approved (owner) | New bass lines: Electro funk, Soft funk, Electro and Shatta's Wine |
+| R-861 | While Shatta is the bass style, the companion app shall offer the line Wine after Bounce and Stab. | A heavier, rolling shatta line, as the owner asked. | D-310 | A | Approved (owner) | New bass lines: Electro funk, Soft funk, Electro and Shatta's Wine |
+
 ---
 
 ## F-08 Melody

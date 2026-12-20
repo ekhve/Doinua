@@ -443,6 +443,28 @@ Feature: The bass track
     When the ii pad (G3) is held
     Then the pattern plays on D3
 
+  @D-310 @UC-01 @approved:owner @auto
+  Scenario: AUTO's FOLLOW + fills plays the pattern with a note into each chord change
+    Given BASS on AUTO, Latin tresillo, in C major, no chords recorded (so the key's I V vi IV)
+    When K4 FOLLOW turns to + fills and PLAY starts the song
+    Then the bass plays by itself, the row marking a note on the bar's last eighth that slides into the next chord ("/")
+    And the screen says "with the kick"
+
+  @D-310 @gate:unit @approved:owner @auto
+  Scenario: The bass locks onto the recorded kick, with fills
+    Given BASS on AUTO, Latin tresillo over a recorded kick on 1, the and of 2 (a sixteenth late) and beat 3's last sixteenth
+    When FOLLOW is + kick
+    Then the pattern's notes within an eighth of a kick move onto it, and a kick with no note gets the root
+    When FOLLOW is + fills and the next chord differs
+    Then a soft ghost root comes a sixteenth before the notes on the kicks, and a step below the next root sounds on the last eighth
+    When nothing sits near the and of 2
+    Then the root an octave up pops there
+
+  @D-310 @gate:unit @approved:owner @auto
+  Scenario: New bass lines: Electro funk, Soft funk, Electro and Shatta's Wine
+    Then K1 STYLE offers Electro funk (Talk box, Strut, Moog pops), Soft funk (Sunday, Glide) and Electro (Robot, 808, Acid) after Drum & bass
+    And Shatta offers Wine after Bounce and Stab
+
   @D-040 @gate:unit @auto
   Scenario: The bass keeps its ideas and patterns inside the scale
     Then each note of a line or pattern outside the chosen scale moves to the nearest note in it, on the song's key
