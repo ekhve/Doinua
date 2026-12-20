@@ -136,6 +136,11 @@ int kit__eng_nreleasing(int part);                 /* engines.c: voices releasin
 /* backend services */
 uint32_t kit__lock(void);
 void kit__unlock(uint32_t k);
+/* GLITCH (glitch.c, D-313) */
+int kit__gl_map(int t, int f, int L, int *off, int *tr, int *cap);
+void kit__gl_block(const int32_t *x, int32_t *mix);
+int kit__gl_active(void);
+int kit__seq_fine(int *bpm, int *L);
 int kit__pot(void);
 /* samples (API 49, smp.c): the backend's flash for the three slots, 65 sectors from 0x9F000; the input */
 const uint8_t *kit__smp_base(void);

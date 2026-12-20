@@ -2919,3 +2919,32 @@ Feature: Six tracks (#166, D-302; approved by the owner on 2026-12-20, from the 
     Given a C5 recorded on MELODY in Learn
     When Studio starts on the same FM-1
     Then the sequence shows the note on MEL 1, and MEL 2 and DRUM 2 empty
+
+Feature: GLITCH (D-313, #307)
+
+  @D-313 @UC-07 @approved:owner @auto
+  Scenario: A GLITCH pattern cuts the steps it marks, and the song plays as written when it is off
+    Given a recorded hat loop playing and GLITCH open in Studio
+    When all 16 step keys are held and SELECT gives them CUT
+    Then the song is silent after each step's first moments
+    And when K2 turns to a named pattern and back to OFF, the hats play as written
+
+  @D-313 @UC-07 @approved:owner @auto
+  Scenario: Held GLITCH keys play over the song and let it go when released
+    Given a recorded hat loop playing and GLITCH's PLAY view
+    When REVERSE and BITCRUSH are held, then TAPE STOP
+    Then the screen names the moves held, and a beat into TAPE STOP the song is silent
+    And when it is let go the song plays again
+
+  @D-313 @UC-07 @approved:owner @auto
+  Scenario: A black key takes a track out of the GLITCH
+    Given a recorded hat loop playing and GLITCH's PLAY view
+    When the fourth black key takes DRUMS out and TAPE STOP is held
+    Then the hats keep playing
+    And K3 TRACKS then sets DRUMS
+
+  @D-313 @UC-23 @approved:owner @auto
+  Scenario: Learn has no GLITCH page
+    Given Learn on a synth track
+    When FX is tapped five times
+    Then it goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM

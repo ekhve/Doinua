@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 88
+#define FM1KIT_API 89
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -841,5 +841,34 @@ uint32_t kit_ms(void);
 int kit_battery_raw(void);
 uint32_t kit_random(void);
 void kit_log(const char *s);    /* USB serial on the device, stdout on the host */
+
+/* ------------------------------------------------------------------ GLITCH (API 89, D-313) --- */
+/* Glitch moves on the tracks in a mask, locked to the song. A pattern gives each of a bar's 16 steps a move; a punch-in
+ * (kit_glitch_punch) is held over it. Moves on notes (SHUFFLE, REPEAT x2..x4, OCTAVE, PLAY's 1/4 1/8 1/8T and OCT) change
+ * which notes the song player starts on those tracks; the others work on those tracks' sound (the glitch bus), and the
+ * ones that read back (REPEAT x8, GRAIN, REVERSE, TAPE STOP, MP3, PLAY's 1/16 1/32 RISE REV SCRATCH STOP ROBOT) need a
+ * buffer from the app (kit_glitch_buffer): without one they pass the sound as it is. Only while the song plays. */
+enum { KIT_GL_NONE, KIT_GL_CUT, KIT_GL_X2, KIT_GL_X3, KIT_GL_X4, KIT_GL_X8, KIT_GL_GRAIN, KIT_GL_SHUFFLE, KIT_GL_OCT_UP,
+       KIT_GL_OCT_DOWN, KIT_GL_REVERSE, KIT_GL_STOP, KIT_GL_CRUSH, KIT_GL_DOWN, KIT_GL_LOWPASS, KIT_GL_GATE, KIT_GL_BAND,
+       KIT_GL_MP3, KIT_GL_NMOVES };
+enum { KIT_GL_WHERE_BAR, KIT_GL_WHERE_END, KIT_GL_WHERE_2ND, KIT_GL_WHERE_TURN, KIT_GL_NWHERE };   /* every bar; its
+                                                 * last beat; every second bar; the last two beats of every fourth */
+#define KIT_GLITCH_STEPS 16
+typedef struct { uint8_t move, arg; } kit_glitch_step_t;   /* arg: SHUFFLE's step (0..15), BAND's band (0 low, 1 mid, 2 high) */
+void kit_glitch_pattern(const kit_glitch_step_t *steps, int where);   /* 16 steps, copied; 0: no pattern */
+void kit_glitch_tracks(unsigned mask);          /* bit t: track t glitches */
+unsigned kit_glitch_tracks_of(void);
+/* PLAY's punch-ins: one move (KIT_GP_*) and any tones (KIT_GT_* bits), depth and mix 0..10; KIT_GP_NONE and 0: none */
+enum { KIT_GP_NONE, KIT_GP_R4, KIT_GP_R8, KIT_GP_R16, KIT_GP_R32, KIT_GP_R8T, KIT_GP_RISE, KIT_GP_STOP, KIT_GP_REV,
+       KIT_GP_SCRATCH, KIT_GP_OCT, KIT_GP_ROBOT, KIT_GP_N };
+#define KIT_GT_GATE 1u
+#define KIT_GT_CRUSH 2u
+#define KIT_GT_DOWN 4u
+#define KIT_GT_LPSWEEP 8u
+#define KIT_GT_HPSWEEP 16u
+void kit_glitch_punch(int move, unsigned tones, int depth, int mix);
+void kit_glitch_buffer(uint8_t *buf, int n);    /* the read-back buffer, n bytes (a byte a sample at 22.05 kHz, mu-law: Studio
+                                                 * 12288, about 0.56 s); 0: none */
+int kit_glitch_step(void);                      /* the step of the bar the glitch is on (0..15), -1 when the song stops */
 
 #endif

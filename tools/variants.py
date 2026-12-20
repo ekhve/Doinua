@@ -66,10 +66,15 @@ def build_name(variant):
 
 
 def engine_defines(build):
-    """The engines a build leaves out, for the kit's engine dispatcher (engines.c) as well as the app (D-252)."""
+    """The engines a build leaves out, for the kit's engine dispatcher (engines.c) as well as the app (D-252), and the
+    switches of the features the kit carries (D-313)."""
     app, var = resolve(build)
-    off = model()["variants"][var].get("engines_off", []) if var else []
-    return ["-DFM1_ENGINE_OFF_MASK=(" + "|".join(f"(1u<<KIT_ENGINE_{e})" for e in off) + ")"] if off else []
+    m = model()
+    off = m["variants"][var].get("engines_off", []) if var else []
+    out = ["-DFM1_ENGINE_OFF_MASK=(" + "|".join(f"(1u<<KIT_ENGINE_{e})" for e in off) + ")"] if off else []
+    have = set(m["variants"][var]["features"]) if var else set()
+    # a feature marked "kit" reaches the kit's engine sources too (D-313: GLITCH, in synth.c): 0 where it is left out
+    return out + [f"-DFM1_FEAT_{f['switch']}={1 if k in have else 0}" for k, f in m["features"].items() if f.get("kit")]
 
 
 def defines(build):
