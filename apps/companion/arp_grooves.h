@@ -6,9 +6,10 @@
 /* Lab IDs 22..27. Signed thousandths of a grid cell allow the scheduler
  * to look ahead for early hats. Divide the gate by parts on each roll. */
 typedef struct { int16_t offset; uint8_t level, parts; } ar_hit_t;
+/* Display roll cells as accents. Their individual levels come from ar_groove_hits. */
 static const char *const ar_grooves[][2] = {
     {"Pocket Hats", "201g10g120101g1g"}, {"Skippy Hats", "20g1012010g120g1"},
-    {"Drunken Hats", "2g1010g12g1g101g"}, {"Trap Burst", "2010201020102010"},
+    {"Drunken Hats", "2g1010g12g1g101g"}, {"Trap Burst", "2010202220102022"},
     {"Afro Shake", "20g201g020g201g1"}, {"Broken Beat", "20g10g201g0201g2"}
 };
 

@@ -265,10 +265,23 @@ const $ = id => document.getElementById(id);
 $("start").onclick = () => { startAudio(); ac.resume(); $("start").textContent = "Sound on"; };
 let arpT = 0;
 $("arp").onclick = () => { const n = performance.now(); if (n - arpT < 350) { st.latch = !st.latch; st.on = true; flash(st.latch ? "LATCH" : "latch off"); if (!st.latch) st.latched = []; } else { st.on = !st.on; if (!st.on) st.latched = []; else if (source().length) run(); } arpT = n; };
-$("trkL").onclick = () => { st.trk = (st.trk + 3) % 4; st.held = []; st.latched = []; };
-$("trkR").onclick = () => { st.trk = (st.trk + 1) % 4; st.held = []; st.latched = []; };
-$("selL").onclick = () => { st.rhythm = (st.rhythm + RHYTHMS.length - 1) % RHYTHMS.length; st.popT = performance.now(); };
-$("selR").onclick = () => { st.rhythm = (st.rhythm + 1) % RHYTHMS.length; st.popT = performance.now(); };
+const rhythmCount = () => drumsTrk() ? RHYTHMS.length : 22;
+const rhythmByTrack = [0,0,0,0];
+function selectTrack(delta) {
+  rhythmByTrack[st.trk] = st.rhythm;
+  st.trk = (st.trk + delta + 4) % 4;
+  st.rhythm = rhythmByTrack[st.trk];
+  st.held = []; st.latched = [];
+}
+function selectRhythm(delta) {
+  const count = rhythmCount(), next = st.rhythm + delta;
+  st.rhythm = drumsTrk() ? (next + count) % count : Math.max(0, Math.min(next, count-1));
+  st.popT = performance.now();
+}
+$("trkL").onclick = () => selectTrack(-1);
+$("trkR").onclick = () => selectTrack(1);
+$("selL").onclick = () => selectRhythm(-1);
+$("selR").onclick = () => selectRhythm(1);
 const gb = $("glo"); gb.addEventListener("pointerdown", e => { e.preventDefault(); st.glo = true; }); ["pointerup", "pointerleave"].forEach(ev => gb.addEventListener(ev, () => { st.glo = false; }));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function flash(s) { st.flash = s; st.flashT = performance.now(); }
@@ -328,9 +341,9 @@ function draw() {
   }
   if (performance.now() - st.popT < 1600) {             // the rhythm menu: number, name and its 16 steps
     g.fillStyle = "rgba(10,13,19,.97)"; rr(4, 22, 232, 214, 8); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke();
-    T("RHYTHM  " + (st.rhythm + 1) + " / " + RHYTHMS.length, 12, 34, 9, C.mute, 600);
+    T("RHYTHM  " + (st.rhythm + 1) + " / " + rhythmCount(), 12, 34, 9, C.mute, 600);
     for (let r = -3; r <= 3; r++) {
-      const i = st.rhythm + r; if (i < 0 || i >= RHYTHMS.length) continue;
+      const i = st.rhythm + r; if (i < 0 || i >= rhythmCount()) continue;
       const y = 56 + (r + 3) * 25, on = r === 0, pat = previewPattern(i,st.rate);
       if (on) { g.fillStyle = C.accd; rr(8, y - 11, 224, 22, 4); g.fill(); }
       T(String(i + 1), 14, y, 9, on ? "#fff" : C.mute, 600); T(RHYTHMS[i][0], 32, y, 9.5, on ? "#fff" : C.fg, on ? 700 : 500);

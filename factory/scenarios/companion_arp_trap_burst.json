@@ -1,0 +1,15 @@
+{
+  "scenario": "Trap Burst rolls into the next bar",
+  "name": "DRUMS, SELECT three steps left from Straight, hold B3 at 90 BPM through both rolls and the next downbeat",
+  "app": "companion",
+  "ms": 8000,
+  "keys": "900:e1:+3,1000:ARP,1600:ARP^,1650:e3:-2,1700:e0:-3,2000:B3@100,7500:B3^",
+  "note": "The input is at 2000 ms. As in companion_arp_seq_song, allow one 10 ms control frame for the attack. At RATE 1/8 the six-hit roll has 111 ms between attacks, longer than the 60 ms audio detector dead time. The separate host MIDI test checks RATE 1/16 from key down.",
+  "checks": [
+    {"type": "screen", "at": 1900},
+    {"type": "screen", "at": 3600},
+    {"type": "grid", "from": 3990, "to": 4660, "origin": 4010, "step_ms": 166.667, "tol_ms": 20, "min": 4},
+    {"type": "grid", "from": 6650, "to": 7430, "origin": 6676.667, "step_ms": 111.111, "tol_ms": 20, "min": 7},
+    {"type": "silence", "from": 7700, "to": 7950}
+  ]
+}

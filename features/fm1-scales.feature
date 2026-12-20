@@ -1738,6 +1738,14 @@ Feature: ARP on every track (ST-77, ST-78)
     When the hat key is held
     Then the hat repeats in 32nds, getting louder
 
+  @D-088 @ST-78 @UC-10 @approved:agent @auto
+  Scenario: Trap Burst rolls into the next bar
+    Given DRUMS with the ARP settings open at RATE 1/8
+    When SELECT turns three steps left from Straight
+    And the rim key is held through a bar
+    Then four hits fill steps 7 and 8
+    And six hits fill steps 15 and 16 before the next downbeat
+
   @D-259 @ST-77 @approved:owner @auto
   Scenario: ARP plays from SEQUENCE and the SONG page
     Given MELODY on a quick, clean sound
