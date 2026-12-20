@@ -27,29 +27,31 @@ static const kit_color_t MO_COL[4] = { KIT_RGB(245, 215, 110), KIT_RGB(126, 224,
 /* a move, packed: its value (7 bits), target (6, D-281: room for 64), track (2), sequence (4), 16th (7); then the take's
  * marks for SAVE held: NEW (recorded in the take tagged), GONE (replaced or cleared in it, kept until the undo step goes),
  * the tag (3) */
-#define MO_BODY 0x3FFFFFFu
+#define MO_T4 (1u << 31)                        /* the track's third bit: tracks 5 and 6 (#166, D-302) */
+#define MO_BODY (0x3FFFFFFu | MO_T4)
 #define MO_NEW (1u << 26)
 #define MO_GONE (1u << 27)
 #define MO_TAGSH 28
 #define MO_TAG(m) ((int)((m) >> MO_TAGSH & 7u))
-#define MO_ID(m) ((m) & 0x3FFFF80u)
+#define MO_ID(m) ((m) & (0x3FFFF80u | MO_T4))
 #define MO_AT(m) ((int)((m) >> 19 & 127u))
 #define MO_SEQ(m) ((int)((m) >> 15 & 15u))
-#define MO_TRK(m) ((int)((m) >> 13 & 3u))
+#define MO_TRK(m) ((int)((m) >> 13 & 3u) | (int)((m) >> 29 & 4u))
 #define MO_PAR(m) ((int)((m) >> 7 & 63u))
 #define MO_VAL(m) ((int)((m) & 127u))
 enum { MO_FROM_MIX, MO_FROM_ENGINE, MO_FROM_FX };   /* who provides a target (D-281) */
 static const uint8_t MO_FROM[MO_NP] = { MO_FROM_ENGINE, MO_FROM_ENGINE, MO_FROM_MIX, MO_FROM_MIX, MO_FROM_MIX, MO_FROM_ENGINE, MO_FROM_MIX, MO_FROM_MIX };
 static uint32_t mo_mv[MO_MAX] KIT_BIG;          /* 2 KB in the RAM pool (D-280) */
 static int mo_n;
-static uint8_t mo_slot[KIT_NTRACKS][4] = {      /* what K1..K4 hold (the lab's defaults) */
-    { MO_CUT, MO_RES, MO_REV, MO_DLY }, { MO_CUT, MO_RES, MO_REV, MO_DLY },
-    { MO_CUT, MO_RES, MO_REV, MO_DLY }, { MO_CUT, MO_REV, MO_DLY, MO_DRV } };
+#define MO_SYN { MO_CUT, MO_RES, MO_REV, MO_DLY }
+#define MO_DRM { MO_CUT, MO_REV, MO_DLY, MO_DRV }
+static const uint8_t MO_DEF[KIT_NTRACKS][4] = PER_TRACK(MO_SYN, MO_SYN, MO_SYN, MO_DRM, MO_SYN, MO_DRM);   /* the lab's defaults */
+static uint8_t mo_slot[KIT_NTRACKS][4] = PER_TRACK(MO_SYN, MO_SYN, MO_SYN, MO_DRM, MO_SYN, MO_DRM);   /* what K1..K4 hold */
 static int mo_pick = -1, mo_last, mo_edit_used;  /* the list's knob (EDIT + turn); the knob turned last */
 static uint32_t mo_edit_at;
 static uint8_t mo_vib[KIT_NTRACKS];
 static uint32_t mo_turn_at[KIT_NTRACKS];        /* a knob being turned: the playback leaves it alone a moment */
-static int8_t mo_turn_p[KIT_NTRACKS] = { -1, -1, -1, -1 };
+static int8_t mo_turn_p[KIT_NTRACKS] = PER_TRACK(-1, -1, -1, -1, -1, -1);
 static uint8_t mo_gen;                          /* the undo steps' tags, 1..7 */
 static kit_song_t *mo_psong;
 static int mo_p16 = -1;
@@ -142,7 +144,7 @@ static void mo_dial_set(int t, int p, int d)
         kit_track_mix_filter(t, p == MO_CUT ? d : kit_track_mix_filter_of(t, 0), p == MO_RES ? d : kit_track_mix_filter_of(t, 1));
     }
 }
-static int16_t mo_cut_now[KIT_NTRACKS] = { -1, -1, -1, -1 };   /* the CUTOFF last set, while the filter is still there */
+static int16_t mo_cut_now[KIT_NTRACKS] = PER_TRACK(-1, -1, -1, -1, -1, -1);   /* the CUTOFF last set, while the filter is still there */
 /* ---- the knobs' values, 0..127 each: the sound's filter, the sends, MIX's LEVEL and PAN */
 static int mo_get(int t, int p)
 {
@@ -343,7 +345,7 @@ static void mo_record(int t, int p, int v)      /* R-294: REC on while playing: 
     int seq = mo_seq_of(kit_seq_song()), at = kit_seq_tick() / 6, i, tag = mo_take_tag(t);
     uint32_t id;
     if (!armed || !kit_seq_playing() || mode != MODE_PRODUCER || seq < 0 || at < 0 || at > 127) return;
-    id = (uint32_t)at << 19 | (uint32_t)seq << 15 | (uint32_t)t << 13 | (uint32_t)p << 7;
+    id = (uint32_t)at << 19 | (uint32_t)seq << 15 | (uint32_t)(t & 3) << 13 | (uint32_t)(t >> 2) << 31 | (uint32_t)p << 7;
     i = mo_find(id);
     if (i >= 0 && (!tag || ((mo_mv[i] & MO_NEW) && MO_TAG(mo_mv[i]) == tag))) {   /* turned again in this take: replaced */
         mo_mv[i] = (mo_mv[i] & ~127u) | (uint32_t)v;
@@ -534,33 +536,39 @@ static void mo_overlay(int X0, int top, int XW, int H, int ws, int span)
 }
 
 /* ---- the song keeps them (songsave.c's SG_MOTION): what the knobs hold, then the moves, 4 bytes each */
-static void mo_save(void)
+/* ext 0: tracks 1-4, as older firmware reads them; ext 1: tracks 5 and 6 under SG_MOTION | SG_X, their moves' track
+ * counted from 5 (D-302) */
+static void mo_save(int ext)
 {
     uint8_t *c;
-    int i, t;
+    int i, t, t0 = ext ? SG_T4 : 0, t1 = ext ? KIT_NTRACKS : SG_T4;
     if (!mo_live()) {
         int same = 1;
-        for (t = 0; t < KIT_NTRACKS; t++) for (i = 0; i < 4; i++) if (mo_slot[t][i] != (t == 3 ? "\0\3\4\2"[i] : "\0\1\3\4"[i])) same = 0;
+        for (t = t0; t < t1; t++) for (i = 0; i < 4; i++) if (mo_slot[t][i] != MO_DEF[t][i]) same = 0;
         if (same) return;
     }
-    c = sg_open(SG_MOTION);
-    for (t = 0; t < KIT_NTRACKS; t++) for (i = 0; i < 4; i++) sg_u8(mo_slot[t][i]);
+    c = sg_open(ext ? SG_MOTION | SG_X : SG_MOTION);
+    for (t = t0; t < t1; t++) for (i = 0; i < 4; i++) sg_u8(mo_slot[t][i]);
     for (i = 0; i < mo_n; i++) {
         uint32_t m = mo_mv[i];
-        if (m & MO_GONE) continue;
-        sg_u8((int)(m & 0xFF)); sg_u8((int)(m >> 8 & 0xFF)); sg_u8((int)(m >> 16 & 0xFF)); sg_u8((int)(m >> 24 & 0x03));
+        if ((m & MO_GONE) || (MO_TRK(m) >= SG_T4) != ext) continue;
+        t = MO_TRK(m) - t0;
+        sg_u8((int)(m & 0xFF)); sg_u8((int)((m >> 8 & 0x9F) | (uint32_t)(t & 3) << 5)); sg_u8((int)(m >> 16 & 0xFF)); sg_u8((int)(m >> 24 & 0x03));
     }
     sg_close(c);
 }
-static void mo_load(const uint8_t *d, int len)
+static void mo_load(const uint8_t *d, int len, int ext)
 {
-    int i, t;
-    if (len < KIT_NTRACKS * 4 || (len - KIT_NTRACKS * 4) % 4) return;
-    for (t = 0; t < KIT_NTRACKS; t++) for (i = 0; i < 4; i++) { int p = *d++; mo_slot[t][i] = (uint8_t)(p < MO_NP ? p : MO_CUT); }
-    mo_n = 0;
-    for (i = 0; i < (len - KIT_NTRACKS * 4) / 4 && mo_n < MO_MAX; i++, d += 4)
-        if (((uint32_t)d[0] >> 7 | (uint32_t)(d[1] & 31) << 1) < MO_NP)   /* (a target this firmware does not know: left out) */
-            mo_mv[mo_n++] = (uint32_t)d[0] | (uint32_t)d[1] << 8 | (uint32_t)d[2] << 16 | (uint32_t)(d[3] & 3) << 24;
+    int i, t, t0 = ext ? SG_T4 : 0, t1 = ext ? KIT_NTRACKS : SG_T4, ns = (t1 - t0) * 4;
+    if (t1 <= t0 || len < ns || (len - ns) % 4) return;
+    for (t = t0; t < t1; t++) for (i = 0; i < 4; i++) { int p = *d++; mo_slot[t][i] = (uint8_t)(p < MO_NP ? p : MO_CUT); }
+    if (!ext) mo_n = 0;                         /* (tracks 5 and 6's chunk follows, and adds to them) */
+    for (i = 0; i < (len - ns) / 4 && mo_n < MO_MAX; i++, d += 4)
+        if (((uint32_t)d[0] >> 7 | (uint32_t)(d[1] & 31) << 1) < MO_NP) {   /* (a target this firmware does not know: left out) */
+            t = t0 + (d[1] >> 5 & 3);
+            mo_mv[mo_n++] = (uint32_t)d[0] | (uint32_t)(d[1] & 0x9F) << 8 | (uint32_t)(t & 3) << 13 | (uint32_t)(t >> 2) << 31
+                          | (uint32_t)d[2] << 16 | (uint32_t)(d[3] & 3) << 24;
+        }
     mo_psong = 0;
 }
 

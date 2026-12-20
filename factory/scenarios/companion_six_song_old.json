@@ -1,0 +1,19 @@
+{
+  "scenario": "A song kept with four tracks opens with tracks 5 and 6 empty",
+  "name": "companion: Learn records a C5 on MELODY; Studio on the same FM-1: the note on MEL 1, MEL 2 and DRUM 2 empty",
+  "app": "companion-learn",
+  "ms": 7000,
+  "keys": "900:e1:+2,1200:REC,1250:REC^,1300:PLAY,1350:PLAY^,1500:C5@100,1800:C5^,2600:PLAY,2650:PLAY^",
+  "checks": [],
+  "reboot": {
+    "app": "companion",
+    "ms": 2600,
+    "keys": "900:e1:+2,950:SEQ,1000:SEQ^,1050:e5:-1,1070:e5:-1,1090:e5:-1,1100:SEQ,1700:SEQ^",
+    "checks": [
+      {
+        "type": "screen",
+        "at": 2500
+      }
+    ]
+  }
+}

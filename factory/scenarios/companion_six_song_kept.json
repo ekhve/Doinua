@@ -1,0 +1,31 @@
+{
+  "scenario": "Tracks 5 and 6 are kept with the song, and Learn opens the same song with its four tracks",
+  "name": "companion: Studio, track 5 records a C4; switched off and on: the note on MEL 2; Learn on the same FM-1: tracks 1-4 as kept",
+  "app": "companion",
+  "ms": 7000,
+  "keys": "900:e1:+4,1200:REC,1250:REC^,1300:PLAY,1350:PLAY^,1500:C4@100,1800:C4^,2600:PLAY,2650:PLAY^",
+  "checks": [],
+  "reboot": [
+    {
+      "ms": 2600,
+      "keys": "900:e1:+2,950:SEQ,1000:SEQ^,1050:e5:-1,1070:e5:-1,1090:e5:-1,1100:SEQ,1700:SEQ^",
+      "checks": [
+        {
+          "type": "screen",
+          "at": 2500
+        }
+      ]
+    },
+    {
+      "app": "companion-learn",
+      "ms": 2600,
+      "keys": "900:e1:+2,950:SEQ,1000:SEQ^,1050:e5:-1,1070:e5:-1,1090:e5:-1,1100:SEQ,1700:SEQ^",
+      "checks": [
+        {
+          "type": "screen",
+          "at": 2500
+        }
+      ]
+    }
+  ]
+}

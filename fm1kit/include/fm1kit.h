@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 85
+#define FM1KIT_API 86
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -791,6 +791,12 @@ typedef struct {
 #define KIT_SAMPLE_DEFAULT {0,20,0,0,0,0,0,9,0,17,0,50}
 extern const uint16_t kit_cut_hz[31], kit_mid_hz[21];
 void kit_drum_pad_edit(int track, int pad, const kit_sample_edit_t *edit);
+/* NOTE ON sample sustain. Start and end are percentages of the trim, fade in ms.
+ * AUTO reports its chosen controls. Return the effective mode, zero if unavailable. */
+enum { KIT_LOOP_OFF, KIT_LOOP_AUTO, KIT_LOOP_FORWARD, KIT_LOOP_PING };
+typedef struct { uint8_t mode, start, end, fade; } kit_sample_loop_t;
+int kit_drum_pad_loop_mode(int track, int pad);
+int kit_drum_pad_loop(int track, int pad, int slot, kit_sample_loop_t *setting);
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
 /* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
  * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
@@ -810,7 +816,7 @@ void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
 int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);
 /* API 84 (D-300, #142): the Grain engine's sample, a track's. Each Grain sound brings one of the factory samples
  * (kit_grain_factory_name); kit_track_grain_factory sets one, kit_track_grain_slice a part of a slot (a MY KIT slice: its
- * start, length and the decoder's state at its start, as kit_drum_pad_sample; len 0 lets it go: API 85, the sound's own factory sample
+ * start, length and the decoder's state at its start, as kit_drum_pad_sample; len 0 lets it go: API 86, the sound's own factory sample
  * plays again). Choosing another Grain sound keeps a slice. kit_track_grain_source: the factory sample's
  * number, KIT_GRAIN_SLICE, or -1 (none). kit_track_grain_peaks: the sample's outline, the loudest of each of cols
  * columns (0..255); it returns the sample's length in ms (0: none). kit_track_grain_heads: the grains sounding (where each reads, per mille of the sample; its

@@ -332,6 +332,7 @@ static int sm_copy(int k, int n, int key)
     d->lo = d->sstart; d->hi = d->sstart + d->slen; d->lpred = st.pred; d->lidx = st.idx;   /* the take may go: TRIM keeps to the copy (R-427) */
     d->rev = 0; d->gq = 256; d->fine = 0; d->pp = 0;   /* a sample starts without PUNCH (R-808) */
     d->edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
+    d->loop = (kit_sample_loop_t){0};
     if (sm_fit == 1 && sm_bpm) {                /* FIT speed: it plays at the song's tempo, its pitch moves with it (R-446) */
         int c = sm_cents(song.bpm, sm_bpm), tn = (c + (c >= 0 ? 50 : -50)) / 100;
         tn = tn < -12 ? -12 : tn > 12 ? 12 : tn;

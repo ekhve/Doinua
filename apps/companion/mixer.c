@@ -14,8 +14,18 @@ static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORU
 static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
 static const uint8_t MX_TRACKP[4] = { MXP_VOL, MXP_REVERB, MXP_DELAY, MXP_PAN };   /* TRACK's K1..K4 (R-471, R-494) */
 /* a white-key pair per track, mute then solo, one dark white key between tracks (#247, R-816, R-817) */
-static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 6, 11, 16 };  /* F3 B3 E4 A4 */
+/* six tracks (#166, the six-tracks lab, option C, the owner's choice, D-302): tracks 1-4 keep their pairs (R-816, R-817),
+ * tracks 5 and 6 follow them: C5 D5, E5 F5 */
+#if KIT_NTRACKS == 6
+static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 6, 11, 16, 19, 23 };  /* F3 B3 E4 A4 C5 E5 */
+static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 7, 12, 18, 21, 24 };  /* G3 C4 F4 B4 D5 F5 */
+#else
+static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 6, 11, 16 };  /* F3 B3 E4 A4: a pair a track, a dark key between */
 static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 7, 12, 18 };  /* G3 C4 F4 B4 */
+#endif
+#define MX_SP (KIT_NTRACKS == 6 ? 38 : 57)     /* a strip's pitch and width: six narrower (#166) */
+#define MX_SW (MX_SP - 4)
+static int mix_win(void) { return track >= 4 ? KIT_NTRACKS - 4 : 0; }   /* VOLUMES: the four tracks K1..K4 turn (the outline) */
 #define MIX_HOLD_MS 400                         /* a mute or solo key held this long lasts only while held (R-481) */
 #define MIX_METER_MS 40                         /* the strips' meters, 25 times a second (R-478; #178, D-256) */
 
@@ -191,7 +201,7 @@ static int mix_event(const kit_event_t *e)
         } else if (e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
             k = e->id - KIT_ENC_KNOB1;
             if (mix_view == MXV_TRACK) mix_turn(track, MX_TRACKP[k], e->delta);   /* R-471 */
-            else if (mix_view == MXV_VOLUMES) mix_turn(k, MXP_VOL, e->delta);    /* R-472 */
+            else if (mix_view == MXV_VOLUMES) mix_turn(mix_win() + k, MXP_VOL, e->delta);    /* R-472 */
             else if (kit_btn_held(KIT_BTN_EDIT)) {   /* R-474 */
                 int p = mix_cust[k][1];
                 wrap(&p, e->delta > 0 ? 1 : -1, MXP_N);
@@ -256,7 +266,7 @@ static int mix_db_y(int db)                     /* the fader's scale: OFF at the
 
 static void mix_fader(int t)                    /* the strip's fader: what plays now (fill) under the volume (cap) */
 {
-    int x = 8 + t * 57, fx = x + 53 / 2 - 6, off = !mix_heard(t), live = off ? KIT_VOL_OFF : mix_lvl[t], y;
+    int x = 8 + t * MX_SP, fx = x + MX_SW / 2 - 6, off = !mix_heard(t), live = off ? KIT_VOL_OFF : mix_lvl[t], y;
     kit_color_t c = off ? MX_OFFC : mix_col(t);
     kit_rect(fx - 4, MX_FY - 2, 20, MX_FH + 4, t == track ? BG : MX_STRIP);
     kit_rect(fx, MX_FY, 12, MX_FH, MX_WELL);
@@ -322,7 +332,7 @@ static void mix_draw(void)
         int x = 8 + i * 57, w = 53, tt, p, v, lo, hi, vw;
         kit_color_t c;
         if (mix_view == MXV_TRACK) { tt = track; p = MX_TRACKP[i]; }
-        else if (mix_view == MXV_VOLUMES) { tt = i; p = MXP_VOL; }
+        else if (mix_view == MXV_VOLUMES) { tt = mix_win() + i; p = MXP_VOL; }
         else { tt = mix_cust[i][0]; p = mix_cust[i][1]; }
         c = mix_view == MXV_TRACK ? mix_col(track) : mix_col(tt);
         v = mix_get(tt, p);
@@ -351,27 +361,29 @@ static void mix_draw(void)
             kit_rect(pw < 0 ? cx + pw : cx, 66, pw < -2 || pw > 2 ? (pw < 0 ? -pw : pw) : 2, 3, c);
         } else kit_rect(x + 5, 66, (w - 10) * (v - lo) / (hi - lo), 3, c);
     }
+    if (KIT_NTRACKS > 4 && mix_view == MXV_VOLUMES)   /* the four strips K1..K4 turn (the six-tracks lab) */
+        kit_rect(8 + mix_win() * MX_SP, 75, 4 * MX_SP - 4, 1, ACC);
     for (t = 0; t < KIT_NTRACKS; t++) {         /* the strips: the fader with its meter, dB, M and S */
-        int x = 8 + t * 57, w = 53, off = !mix_heard(t), j;
+        int x = 8 + t * MX_SP, w = MX_SW, off = !mix_heard(t), j;
         kit_color_t c = off ? MX_OFFC : mix_col(t);
         if (t == track) {
             int th = mix_play ? 2 : 1;
             kit_round_rect(x, 78, w, 158, 6, mix_play ? mix_col(t) : FG);
             kit_round_rect(x + th, 78 + th, w - 2 * th, 158 - 2 * th, 6 - th, BG);
         } else kit_round_rect(x, 78, w, 158, 6, MX_STRIP);
-        kit_text(x + w / 2, 83, track_name(t), KIT_FONT_TINY, KIT_ALIGN_CENTER, c);
+        kit_text(x + w / 2, 83, KIT_NTRACKS > 4 ? track_short(t) : track_name(t), KIT_FONT_TINY, KIT_ALIGN_CENTER, c);
         mix_fader(t);
         mix_fmt(s, MXP_VOL, mix_vol[t], 0);     /* as the lab: the number alone under the fader */
         kit_text(x + w / 2, 186, s, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, off ? MX_OFFC : FG);
         mix_fmt(s, MXP_PAN, mix_pan[t], 0);     /* the pan under it (R-495) */
         kit_text(x + w / 2, 200, s, KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
         for (j = 0; j < 2; j++) {               /* M and S: what the keys set */
-            int bx = x + w / 2 - 17 + j * 19, on = j ? mix_solo[t] : mix_mute[t];
+            int bw = KIT_NTRACKS > 4 ? 13 : 15, bx = x + w / 2 - bw - (KIT_NTRACKS > 4 ? 1 : 2) + j * (bw + (KIT_NTRACKS > 4 ? 2 : 4)), on = j ? mix_solo[t] : mix_mute[t];
             kit_color_t fg = j ? KIT_RGB(242, 184, 75) : KIT_RGB(239, 106, 106);
             kit_color_t bg = j ? KIT_RGB(90, 69, 18) : KIT_RGB(90, 30, 34);
-            kit_round_rect(bx, 216, 15, 13, 3, on ? fg : KIT_RGB(52, 59, 72));
-            kit_round_rect(bx + 1, 217, 13, 11, 2, on ? bg : MX_STRIP);
-            kit_text(bx + 8, 218, j ? "S" : "M", KIT_FONT_TINY, KIT_ALIGN_CENTER, on ? fg : KIT_RGB(74, 81, 96));
+            kit_round_rect(bx, 216, bw, 13, 3, on ? fg : KIT_RGB(52, 59, 72));
+            kit_round_rect(bx + 1, 217, bw - 2, 11, 2, on ? bg : MX_STRIP);
+            kit_text(bx + bw / 2 + 1, 218, j ? "S" : "M", KIT_FONT_TINY, KIT_ALIGN_CENTER, on ? fg : KIT_RGB(74, 81, 96));
         }
     }
     mix_drawn = kit_ms();
@@ -418,6 +430,18 @@ static void mix_draw_help(void)                 /* GLO held on MIX: its help, wi
         kit_text(76, 31 + i * 15, c, KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
     }
     kit_text(10, 142, "KEYS (mixer): tap on/off, hold: while held", KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
+#if KIT_NTRACKS == 6
+    for (i = 0; i < 12; i++) {                   /* a pair per track: mute (its number), solo (S) (#166) */
+        static const char *const pair_notes[KIT_NTRACKS] = { "F3 G3", "B3 C4", "E4 F4", "A4 B4", "C5 D5", "E5 F5" };
+        int t = i >> 1, mute = !(i & 1), x = 6 + t * 38 + (i & 1) * 17;
+        char s[2] = { mute ? (char)('1' + t) : 'S', 0 };
+        kit_round_rect(x, 158, 15, 34, 3, mute ? KIT_RGB(244, 246, 250) : MX_OFFC);
+        kit_rect(x + 3, 184, 9, 3, mix_col(t));
+        kit_text(x + 7, 169, s, KIT_FONT_TINY, KIT_ALIGN_CENTER, mute ? KIT_RGB(20, 23, 28) : FG);
+        if (mute) kit_text(x + 16, 196, pair_notes[t], KIT_FONT_TINY, KIT_ALIGN_CENTER, KIT_RGB(93, 101, 115));
+    }
+    kit_text(120, 207, "each pair: mute, then solo", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
+#else
     for (i = 0; i < 8; i++) {                    /* a pair per track: mute (its letter), solo (S) */
         static const char *const pair_notes[KIT_NTRACKS] = { "F3  G3", "B3  C4", "E4  F4", "A4  B4" };
         int p = i >> 1, mute = !(i & 1), x = 10 + p * 58 + (i & 1) * 24;
@@ -428,6 +452,7 @@ static void mix_draw_help(void)                 /* GLO held on MIX: its help, wi
         if (mute) kit_text(x + 23, 195, pair_notes[p], KIT_FONT_TINY, KIT_ALIGN_CENTER, KIT_RGB(93, 101, 115));
     }
     kit_text(120, 207, "each pair: mute, then solo", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
+#endif
     kit_text(120, 223, "lit: playing / solo   dim: muted / free", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
 }
 

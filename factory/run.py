@@ -412,6 +412,9 @@ def screen_checks(sc, results, out, approve):
         if host is not None:
             Image.fromarray(host.astype(np.uint8)).save(out / f"screen_{at}.png")
             ref = ROOT / "factory" / "approved" / f"{Path(sc['file']).stem}{sc.get('suffix', '')}_{at}.png"
+            if "on" in sc:                     # D-303a: a variant's own reference, where it differs by design (else the shared one)
+                own = ref.with_name(f"{Path(sc['file']).stem}{sc.get('suffix', '')}__{sc['on']}_{at}.png")
+                if own.exists(): ref = own
             if approve:
                 ref.parent.mkdir(parents=True, exist_ok=True)
                 Image.fromarray(host.astype(np.uint8)).save(ref)
@@ -502,7 +505,8 @@ def main():
         phases = [sc]
         reboots = sc.get("reboot", [])   # more runs that start with the store (the flash chip) the one before left
         for k, rb in enumerate(reboots if isinstance(reboots, list) else [reboots]):
-            phases.append(dict(rb, app=rb.get("app", sc["app"]), file=sc["file"], name=sc["name"], suffix="_reboot" + (str(k + 1) if k else "")))
+            phases.append(dict(rb, app=rb.get("app", sc["app"]), file=sc["file"], name=sc["name"], suffix="_reboot" + (str(k + 1) if k else ""),
+                               **({"on": sc["on"]} if "on" in sc else {})))
         if sc.get("host_battery") and "emu" in targets:
             print("  note: scripted battery divider is a host fixture")
         sc_targets = ["host"] if sc.get("input") or sc.get("usb_rec") or sc.get("host_battery") else targets   # USB audio: not in the emulator (D-130)

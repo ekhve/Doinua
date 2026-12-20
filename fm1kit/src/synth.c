@@ -143,13 +143,132 @@ static void rv_rebuild(void);
 #define KIT_GRAIN_ON 1
 static struct { const uint8_t *data; uint32_t start, len; kit_ima_t st; uint8_t on; } gr_slice[KIT_NTRACKS];   /* a track's Grain slice (D-300) */
 #endif
+/* Plans are prepared outside the audio lock. A slot owns its checkpoints
+ * until its pad changes. Retire only that pad's readers before reuse. */
+enum { LP_PLANS = 8, LP_SEEK = 80 };
+#ifdef KIT_GRAIN_ON
+static kit_ima_t lp_seek[LP_SEEK];
+#else
+static kit_ima_t lp_seek[LP_SEEK] KIT_BIG;
+#endif
+static struct {
+    kit__loop_plan_t plan;
+    kit_sample_loop_t cfg;
+    int key;
+} lp_pad[LP_PLANS];
+static uint8_t lp_owner[LP_PAIRS];
+
+static int lp_index(int t, int p)
+{
+    for (int i = 0; i < LP_PLANS; i++)
+        if (lp_pad[i].key == 1 + t * KIT_DRUM_PADS + p) return i;
+    return -1;
+}
+static void lp_clear(int k)
+{
+    if (k < 0) return;
+    uint32_t lock = kit__lock();
+    lp_pad[k].key = 0;
+    for (int i = 0; i < KIT_NVOICES; i++)
+        if (lp_pair[i] && lp_owner[lp_pair[i]-1] == k) {
+            if (vs[i].drum) vs[i].active = 0;
+            dv[i].adp = 0;
+            lp_pair[i] = 0;
+        }
+    kit__unlock(lock);
+}
+static void lp_start(int i, int t, int p)
+{
+    lp_pair[i] = 0;
+    if (!dv[i].okey || dv[i].pinc > (8u << 16) || !tr_smp[t][p].len || tr_smp[t][p].rev) return;
+    int k = lp_index(t,p);
+    if (k < 0) return;
+    unsigned busy = 0;
+    for (int j = 0; j < KIT_NVOICES; j++)
+        if (vs[j].active && vs[j].drum) busy |= 1u << lp_pair[j];
+    for (int b = 0; b < LP_PAIRS; b++) {
+        if (busy & (2u << b)) continue;
+        if (!kit__loop_start(&lp_voice[b][0], &lp_pad[k].plan)) return;
+        kit__loop_start(&lp_voice[b][1], &lp_pad[k].plan);
+        lp_owner[b] = k;
+        lp_pair[i] = b+1;
+        break;
+    }
+}
+
+int kit_drum_pad_loop_mode(int t, int p)
+{
+    if (!okt(t) || p < 0 || p >= KIT_DRUM_PADS) return 0;
+    int k = lp_index(t,p);
+    return k < 0 ? KIT_LOOP_OFF : 1 + lp_pad[k].plan.loop.mode;
+}
+
+int kit_drum_pad_loop(int t, int p, int slot, kit_sample_loop_t *cfg)
+{
+    if (!okt(t) || p < 0 || p >= KIT_DRUM_PADS || !cfg) return 0;
+    int k = lp_index(t,p);
+    int base = tr_smp[t][p].start, len = tr_smp[t][p].len;
+    if (len && tr_smp[t][p].data != kit_smp_data(slot)) return 0;
+    if (k >= 0 && cfg->mode == lp_pad[k].cfg.mode &&
+        (cfg->mode == KIT_LOOP_AUTO || (cfg->start == lp_pad[k].cfg.start &&
+         cfg->end == lp_pad[k].cfg.end && cfg->fade == lp_pad[k].cfg.fade))) {
+        *cfg = lp_pad[k].cfg;
+        return 1 + lp_pad[k].plan.loop.mode;
+    }
+    lp_clear(k);
+    if (!cfg->mode || cfg->mode > KIT_LOOP_PING || len < 100) return 0;
+    for (k = 0; k < LP_PLANS && lp_pad[k].key; k++) {}
+    if (k == LP_PLANS) return 0;
+    kit_ima_t *st = &tr_smp[t][p].st;
+    kit__loop_t loop;
+    if (cfg->mode == KIT_LOOP_AUTO) {
+        if (!kit__smp_loop_find(slot, base, base+len, st, &loop)) return 0;
+        cfg->start = (loop.first-base)*100/len;
+        cfg->end = ((loop.end-base)*100+len-1)/len;
+        cfg->fade = loop.fade * 1000 / KIT_SMP_RATE;
+    } else {
+        if (cfg->start >= cfg->end || cfg->end > 100) return 0;
+        loop = (kit__loop_t){base + len*cfg->start/100, base + len*cfg->end/100,
+                             cfg->fade * KIT_SMP_RATE / 1000, cfg->mode-1};
+        if (loop.mode == KIT__LOOP_PING_PONG) loop.fade = 0;
+        if (loop.fade > (loop.end-loop.first)/2) {
+            loop.fade = (loop.end-loop.first)/2;
+            cfg->fade = loop.fade * 1000 / KIT_SMP_RATE;
+        }
+    }
+    int at = 0;
+    if (loop.mode == KIT__LOOP_PING_PONG) {
+        int n = (loop.end-loop.first+KIT__PING_BLOCK-1)/KIT__PING_BLOCK;
+        for (int j = 0; j < LP_PLANS; j++) {
+            const kit__loop_plan_t *a = &lp_pad[j].plan;
+            if (!lp_pad[j].key || !a->count) continue;
+            int pos = a->seek - lp_seek;
+            if (at < pos+a->count && at+n > pos) { at = pos+a->count; j = -1; }
+        }
+        if (at+n > LP_SEEK) {
+            if (cfg->mode != KIT_LOOP_AUTO) return 0;
+            loop.mode = KIT__LOOP_FORWARD;
+            loop.fade = (loop.end-loop.first)/4;
+            if (loop.fade > 882) loop.fade = 882;
+            cfg->fade = loop.fade * 1000 / KIT_SMP_RATE;
+        }
+    }
+    if (!kit__loop_prepare(&lp_pad[k].plan, slot, base, base+len, st, &loop, lp_seek+at, LP_SEEK-at)) return 0;
+    lp_pad[k].cfg = *cfg;
+    uint32_t lock = kit__lock();
+    lp_pad[k].key = 1 + t * KIT_DRUM_PADS + p;
+    kit__unlock(lock);
+    return 1 + loop.mode;
+}
+
 void kit_drum_pad_sample(int t, int pad, int slot, int start, int len, const kit_ima_t *st)
 {
     const uint8_t *d = kit_smp_data(slot);
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
-    if (!d || len <= 1 || start < 0 || start + len > kit_smp_bytes(slot) * 2 || !st) { tr_smp[t][pad].len = 0; return; }
+    if (!d || len <= 1 || start < 0 || start + len > kit_smp_bytes(slot) * 2 || !st) { lp_clear(lp_index(t,pad)); tr_smp[t][pad].len = 0; return; }
     if (tr_smp[t][pad].data == d && tr_smp[t][pad].start == (uint32_t)start && tr_smp[t][pad].len == (uint32_t)len
         && tr_smp[t][pad].st.pred == st->pred && tr_smp[t][pad].st.idx == st->idx) return;   /* as it was: playing voices go on */
+    lp_clear(lp_index(t,pad));
     tr_smp[t][pad].data = d;
     tr_smp[t][pad].start = (uint32_t)start;
     tr_smp[t][pad].len = (uint32_t)len;
@@ -1128,6 +1247,7 @@ static void kit_track_note_on_(int t, int note, int vel)
             int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */
             drum_shape(vi, tr_shape[t][pad].gain, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
                        tr_shape[t][pad].ps, tr_shape[t][pad].cs, tr_shape[t][pad].ds);
+            lp_start(vi, t, pad);
             se_start(vi, t, pad, tr_smp[t][pad].len != 0);
             if (g)                                  /* a mute group: the others of it stop, in 5 ms */
                 for (i = 0; i < KIT_NVOICES; i++)
