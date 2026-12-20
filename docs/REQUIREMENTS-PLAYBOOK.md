@@ -109,14 +109,16 @@ reviewed in the PR like any change.
 | Field | Where |
 |---|---|
 | ID | `R-nnn`, never reused |
+| Feature | The `## F-nn` chapter of `REQUIREMENTS.md` the row sits in (D-309); a new requirement goes in the feature the player meets it in |
 | Statement | The EARS sentence |
-| Source | UC-nn, HAZ-nn, D-nnn (the rationale lives in the decision) |
+| Why | Its rationale in one plain line: what the child or player gains, or the risk it removes. `trace.py` fails a row without one |
+| Source | UC-nn, HAZ-nn, D-nnn (the full reasoning lives in the decision) |
 | Verification method | Mode: A = Test, H / K = Demonstration, I = Inspection, J = judgement |
 | Status | Draft, Approved (agent), Approved (owner) |
-| Verified by | The scenario title, or a note for I |
-
-Each new group of requirements opens with a **Why:** sentence in plain words: what the child or player gains, and the owner's reason where they gave one (the owner, 2026-12-17). It goes to the owner with the drafts.
+| Verified by | The scenario title, or a note for I. Its Given/When/Then steps are the acceptance criteria, listed per feature in `TRACEABILITY.md` |
 | Work item | The story issue, in the PR that adds it |
+
+Each new group of requirements opens with a **Why:** sentence in plain words: what the child or player gains, and the owner's reason where they gave one (the owner, 2026-12-17). It goes to the owner with the drafts. Each feature chapter also names its use cases, hazards, manual pages and the checks a person runs; a feature without a manual page is listed as a manual gap in `TRACEABILITY.md`.
 
 ## 8. Findings
 
