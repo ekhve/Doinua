@@ -9,7 +9,8 @@ companion-stress is Studio with apps/companion/stress6.c: at power-on it puts th
 kit's tracks (the Juno, Bass Something 2 in 16ths, OberVave UNISON LD in two-note 8ths, 16th drums, FMini SPACE
 DRONE, CoralFlower VA stabs), every track sending to DRIVE, CHORUS, DELAY and REVERB, and plays a dense two-bar song,
 looping (4 s at 120 BPM). On the cycle-modelled emulator (FM1_STRICT), as factory/cpu.py measures (14 whole audio
-periods, D-201), at eight points over two loops: the interrupts must stay under factory/cpu.py's budgets, without USB
+periods, D-201), at eight points over two loops and 30 ms after each of them (D-312: a note's start, the drums'
+attack and the song player's work peak 30 to 60 ms after a beat): the interrupts must stay under factory/cpu.py's budgets, without USB
 and with a computer recording the FM-1's USB audio (D-130)."""
 import os
 import subprocess
@@ -25,7 +26,8 @@ FWSC = ROOT / "build" / APP / f"{APP}.fwsc"
 BUDGET = 110_809_185                   # factory/cpu.py's (D-142, D-201)
 BUDGET_USB = 116_344_716
 WHOLE = 14
-SHOTS = [2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000]   # the song starts at power-on: two loops after the first
+BEATS = [2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000]   # the song starts at power-on: two loops after the first
+SHOTS = sorted(BEATS + [at + 30 for at in BEATS])           # D-312: and just after each beat, where it peaks
 work = ROOT / "work" / "cpu_six"
 work.mkdir(parents=True, exist_ok=True)
 
