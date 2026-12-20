@@ -14,7 +14,7 @@ static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORU
 static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
 static const uint8_t MX_TRACKP[4] = { MXP_VOL, MXP_REVERB, MXP_DELAY, MXP_PAN };   /* TRACK's K1..K4 (R-471, R-494) */
 /* a white-key pair per track, mute then solo, one dark white key between tracks (#247, R-816, R-817) */
-/* six tracks (#166, the six-tracks lab, option C until the owner chooses): tracks 1-4 keep their pairs (R-816, R-817),
+/* six tracks (#166, the six-tracks lab, option C, the owner's choice, D-302): tracks 1-4 keep their pairs (R-816, R-817),
  * tracks 5 and 6 follow them: C5 D5, E5 F5 */
 #if KIT_NTRACKS == 6
 static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 6, 11, 16, 19, 23 };  /* F3 B3 E4 A4 C5 E5 */
