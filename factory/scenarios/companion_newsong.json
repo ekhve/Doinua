@@ -2,26 +2,26 @@
   "scenario": "On TRACKS, SAVE held starts a new song: the notes go, the sounds stay",
   "name": "companion (ST-105, D-216): C4 recorded on CHORDS; GLO TRACKS, SAVE held: the new song's box; HOME, PLAY: nothing plays; C4 still plays CHORDS' sound",
   "app": "companion",
-  "ms": 7000,
-  "keys": "1400:REC,1450:REC^,1500:PLAY,1550:PLAY^,1700:C4@100,2000:C4^,2900:REC,2950:REC^,3000:GLO,3016:GLO^,3032:GLO,3050:GLO^,3100:SCL,3150:SCL^,3200:SCL,3230:SCL^,3250:e2:-2,3280:SCL,3300:SCL^,3320:SCL,3340:SCL^,3360:SCL,3380:SCL^,3400:SCL,3420:SCL^,3440:SCL,3460:SCL^,3500:SAVE,4200:SAVE^,4400:HOME,4450:HOME^,4600:PLAY,4650:PLAY^,6200:PLAY,6250:PLAY^,6400:C4@100,6800:C4^",
+  "ms": 7150,
+  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1550:REC,1600:REC^,1650:PLAY,1700:PLAY^,1850:C4@100,2150:C4^,3050:REC,3100:REC^,3150:GLO,3166:GLO^,3182:GLO,3200:GLO^,3430:SCL,3450:SCL^,3650:SAVE,4350:SAVE^,4550:HOME,4600:HOME^,4750:PLAY,4800:PLAY^,6350:PLAY,6400:PLAY^,6550:C4@100,6950:C4^",
   "checks": [
     {
       "type": "screen",
-      "at": 3470
+      "at": 3620
     },
     {
       "type": "screen",
-      "at": 4300
+      "at": 4450
     },
     {
       "type": "silence",
-      "from": 4800,
-      "to": 6100
+      "from": 4950,
+      "to": 6250
     },
     {
       "type": "sound",
-      "from": 6450,
-      "to": 6750
+      "from": 6600,
+      "to": 6900
     }
   ]
 }

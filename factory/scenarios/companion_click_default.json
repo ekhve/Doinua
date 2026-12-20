@@ -3,7 +3,7 @@
   "name": "companion: fresh PLAY clicks; CLICK Off in the REC layer survives reboot",
   "app": "companion",
   "ms": 8000,
-  "keys": "1500:PLAY,1540:PLAY^,2950:PLAY,2990:PLAY^,3100:REC,3650:REC^,3750:e4:-2,3850:REC,3890:REC^,4250:PLAY,4290:PLAY^,5300:PLAY,5340:PLAY^",
+  "keys": "1500:PLAY,1540:PLAY^,2950:PLAY,2990:PLAY^,3100:REC,3650:REC^,3750:e4:-16,3900:REC,3940:REC^,4250:PLAY,4290:PLAY^,5300:PLAY,5340:PLAY^",
   "checks": [
     {
       "type": "sound",
