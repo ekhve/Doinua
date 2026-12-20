@@ -1,0 +1,12 @@
+{
+  "scenario": "A key's ATTACK reaches 2 s",
+  "name": "companion, #293: DRUMS, C5 (kick3) plays at once; EDIT TRIM: K3 ATTACK all the way up: 2 s; C5 again: it starts silent and swells",
+  "app": "companion",
+  "ms": 4200,
+  "keys": "900:e1:+3,1200:C5@100,1300:C5^,1600:EDIT,1650:EDIT^,1800:EDIT,1850:EDIT^,2000:EDIT,2050:EDIT^,2300:e4:+11,3000:C5@100,3100:C5^",
+  "checks": [
+    {"type": "sound", "from": 1205, "to": 1280},
+    {"type": "screen", "at": 2700},
+    {"type": "silence", "from": 3005, "to": 3060}
+  ]
+}
