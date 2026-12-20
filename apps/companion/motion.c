@@ -540,7 +540,7 @@ static void mo_overlay(int X0, int top, int XW, int H, int ws, int span)
  * counted from 5 (D-302) */
 static void mo_save(int ext)
 {
-    uint8_t *c;
+    int c;
     int i, t, t0 = ext ? SG_T4 : 0, t1 = ext ? KIT_NTRACKS : SG_T4;
     if (!mo_live()) {
         int same = 1;
