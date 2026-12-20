@@ -329,6 +329,7 @@ static void fx_draw_delay(int delay_ms, int feedback, int send, int tone)
 {
     int i, level = 100;
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
+    kit_text(10, 38, "EVERY TRACK: TIME, FEEDBACK, TONE", KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);   /* one delay, drums too (#61) */
     /* The echoes at full SEND, faint, so SEND 0 still shows the delay; then this track's SEND (D-244). */
     for (i = 1; i < 30 && i * delay_ms < 3000 && level > 0; i++) {
         kit_rect(10 + 220 * i * delay_ms / 3000, 150 - level, 4, level, FX_GHOST);
@@ -368,6 +369,7 @@ static void fx_draw_reverb(int tail_ms, int send, int damp, int pre_ms)
     int level, offset = pre_ms * 220 / 5000;
     kit_color_t color = KIT_RGB(154 - damp, 208 - damp, 255 - damp);
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
+    kit_text(10, 38, "EVERY TRACK: SIZE, DAMP, PRE-DELAY", KIT_FONT_TINY, KIT_ALIGN_LEFT, FX_DIM);   /* one reverb, drums too (#61) */
     for (x = 0; x < w; x++) {
         int remaining = (w - x) * 100 / w;
         level = 100 * remaining * remaining * remaining / 1000000;     /* the whole tail, faint (D-244) */

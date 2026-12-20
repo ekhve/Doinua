@@ -98,13 +98,14 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Help works the same with ARP on.
 - **Acceptance:** Your recheck on the FM-1.
 
-## In progress
+### [#307](https://github.com/ekhve/Doinua/issues/307) Play test GLITCH and the song's one delay (#61)
+- **Who:** Owner
+- **Description:** GLITCH is merged (#308): the fifth FX page in Studio, PATTERN and PLAY, black keys choose the tracks (D-313). DELAY, REVERB and the drums' SPACE now say they are the whole song's (D-314, #309).
+- **What to do:** 1) Install Studio from the next Factory run on main. 2) Record a beat and a melody, open FX, turn to GLITCH. 3) In PATTERN, turn K2 through the patterns (past the last one each click rolls the dice). 4) Press SELECT for PLAY and hold the white keys while the song plays. 5) Press the black keys to switch tracks in and out, or turn K3 through the sets. 6) Tell Claude "OK", or what sounds wrong or too heavy (crackles mean the CPU is short).
+- **Benefit:** Glitch fills and stutters on your FM-1, checked by ear.
+- **Acceptance:** An OK, or problem reports.
 
-### [#307](https://github.com/ekhve/Doinua/issues/307) GLITCH: punch-in and pattern glitch effects (Studio)
-- **Who:** Claude (build), Owner (screens, play test)
-- **Description:** The fifth FX page, as the glitch lab v4: PATTERN (16 steps, 14 named patterns then the dice, WHERE: bar, end, 2nd bar, turnaround) and PLAY (16 held punch-ins). The black keys choose the tracks, any mix. Moves on notes cost nothing; the sound moves read a 12 KB buffer (D-313).
-- **Benefit:** Glitch-hop fills, turnarounds and stutters while you play, on samples, synths and drums.
-- **Acceptance:** Factory passes; your OK on the GLITCH screens; a play test on your FM-1.
+## In progress
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' ([#274](https://github.com/ekhve/Doinua/pull/274), E4, D-293, merged): Studio's peak about 88 M of 110.8 M. SLOOP E8 (an idle track costing nothing) measured and shelved: a few M at most, on Learn only. **Next:** close after your FM-1 test of Studio and Learn.
@@ -200,6 +201,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#307](https://github.com/ekhve/Doinua/issues/307) GLITCH: punch-in and pattern glitch effects (D-313)
+- **Description:** The fifth FX page in Studio, as the glitch lab v4: 14 patterns and the dice, 16 held punch-ins, any mix of tracks.
+- **Benefit:** Glitch-hop fills and stutters while you play.
+- **Acceptance:** Factory passed; screens approved by the owner; merged in #308.
 
 ### [#302](https://github.com/ekhve/Doinua/issues/302) Bass that grooves (D-310)
 - **Description:** BASS AUTO's FOLLOW: + kick locks the pattern onto the recorded kick; + fills adds slides into the next chord, octave pops and ghost notes. New lines on IDEAS and AUTO: Electro funk, Soft funk, Electro, and Shatta's Wine.

@@ -884,6 +884,14 @@ by the owner. A requirement stays **Draft** until then.
 | R-870 | While GLITCH shows, when one of the first six black keys is tapped, the companion app shall switch that track in or out of the GLITCH. | Any mix of tracks (the owner: "Can I apply it to several tracks?"). | D-313, #307 | A | Approved (owner) | A black key takes a track out of the GLITCH |
 | R-871 | While GLITCH shows, when K3 turns, the companion app shall set the GLITCH's tracks to the next of its six sets of tracks, named on the knob. | The common sets in one turn: every track, the drums, all but the drums, the bass, the chords, drums and bass. | D-313, #307 | A | Approved (owner) | A black key takes a track out of the GLITCH |
 
+**One delay and one reverb for the song, said on screen** (D-314; the owner, 2026-12-20, after a drum key's delay changed with the melody's DELAY: "If we cannot have per track coz its expensive, then we have only one i assume.")
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-872 | While DELAY shows, the companion app shall name the knobs the tracks share. | The delay is one for the song: turning TIME on a melody changes the drums' echo too, and the page says so. | D-314 | A | Approved (owner) | FX opens a live performance page and delay |
+| R-873 | While REVERB shows, the companion app shall name the knobs the tracks share. | The reverb is one for the song, and the page says so. | D-314 | A | Approved (owner) | FX opens a live reverb page |
+| R-874 | While a drums track's FX SPACE shows, the companion app shall show its delay and reverb as shared by the tracks. | SPACE sets the same delay and reverb as the synth tracks' FX pages. | D-314 | A | Approved (owner) | The kit's effects run once, and each pad sends to them |
+
 ---
 
 ## F-13 Mixer
