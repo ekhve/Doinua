@@ -123,12 +123,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Backlog
 
-### Bass that grooves
-- **Description:** The bass follows the melody's ideas today and adds little. AUTO locks its root to the recorded kick, walks into chord changes with approach notes, and adds octave pops, ghost notes and slides, following the recorded drums and chords. The lab is drawn first (rule 10).
-- **Benefit:** A bass line that makes the drums and chords feel like a band.
-- **Acceptance:** The lab and requirements approved by you, then the firmware with scenarios, inside the CPU budget.
-- **Who:** Claude
-
 ### Round off for the v0.5 beta
 - **Description:** No new features: finish the manual (the gaps `TRACEABILITY.md` lists: Mixer and Vibe scene, and a thin Bass chapter), the FM-1 tests and the play test waiting in Needs you, fix what they find, then release (the Needs you card above).
 - **Benefit:** A beta that people can install, learn from and trust.
@@ -200,6 +194,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#302](https://github.com/ekhve/Doinua/issues/302) Bass that grooves (D-310)
+- **Description:** BASS AUTO's FOLLOW: + kick locks the pattern onto the recorded kick; + fills adds slides into the next chord, octave pops and ghost notes. New lines on IDEAS and AUTO: Electro funk, Soft funk, Electro, and Shatta's Wine.
+- **Benefit:** A bass line that makes the drums and chords feel like a band.
+- **Acceptance:** Done: lab v2, R-853..R-861 and screens approved by you; Factory green.
 
 ### [#300](https://github.com/ekhve/Doinua/issues/300) The requirements by feature, with why and acceptance criteria (D-309)
 - **Description:** `REQUIREMENTS.md` in 21 feature chapters, each with its why, use cases, hazards, manual pages and the checks a person runs; every requirement has a Why; `TRACEABILITY.md` lists each feature's acceptance criteria (its scenarios' steps) and the manual gaps.
