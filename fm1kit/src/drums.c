@@ -273,6 +273,10 @@ typedef struct {
     uint8_t group, okey, ofull, rhalf;
 } dvoice_t;
 static dvoice_t dv[KIT_NVOICES];
+/* A stereo double needs an independent cursor. Reuse pairs when voices end. */
+enum { LP_PAIRS = 4 };
+static kit__loop_voice_t lp_voice[LP_PAIRS][2] KIT_BIG;
+static uint8_t lp_pair[KIT_NVOICES];   /* one based, zero for ordinary playback */
 static const uint16_t METAL_R[6] = { 128, 192, 266, 348, 435, 525 };   /* 2, 3, 4.16, 5.43, 6.79, 8.21 x 64 */
 
 static uint16_t decay_mul(uint32_t ms)          /* to -80 dB in ms: per block, Q16 (tau = ms / 9.2) */
@@ -539,6 +543,19 @@ KIT_HOT static int drum_render(int i, dvoice_t *d, int32_t *mix, int32_t amp)
     voice_t *v = &vs[i];
     uint32_t r = v->noise;
     int j, k;
+    if (d->adp && lp_pair[i]) {
+        kit__loop_voice_t *cursor = &lp_voice[lp_pair[i]-1][d != &dv[i]];
+        int16_t pcm[KIT_BLOCK];
+        int n = kit__loop_render(cursor, d->adp, d->okey && vs[i].gate, d->pinc, pcm, KIT_BLOCK);
+        for (j = 0; j < n; j++) {
+            int32_t s = (pcm[j] * (int32_t)d->gain) >> 8;
+            if (s > 32767) s = 32767;
+            if (s < -32767) s = -32767;
+            mix[j] += (s * amp) >> 15;
+        }
+        if (n < KIT_BLOCK) d->adp = 0;
+        return n == KIT_BLOCK;
+    }
     if (d->adp && d->rvi >= 0) {                /* a slice backwards (API 51) */
         int32_t e0 = d->penv, e1 = d->pdec == 65535 ? e0 : (int32_t)(((uint32_t)e0 * d->pdec) >> 16), de = (e1 - e0) / KIT_BLOCK;
         if (d->rgen != rv_gen) { d->adp = 0; return 0; }   /* its table was made again: it stops */

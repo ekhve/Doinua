@@ -94,7 +94,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ## In progress
 
 ### [#198](https://github.com/ekhve/Doinua/issues/198) Sustain short sampled notes
-- **Description:** Prototype the LOOP page and play the attack once, then sustain the note until release. [Listening lab](labs/sample-sustain.html).
+- **Description:** On a recorded key, choose NOTE ON and open LOOP after TRIM. Auto picks a region to repeat until release. Adjust the two markers and crossfade by ear. [Listening lab](labs/sample-sustain.html).
 - **Benefit:** Play long piano notes, strings and vowels from short recordings.
 - **Acceptance:** Hold a one-second piano sample for four seconds without clicks or a repeated attack. Release fades cleanly. The kit recalls the loop, and existing samples default to OFF.
 - **Who:** Codex

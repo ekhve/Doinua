@@ -172,13 +172,13 @@ int kit__loop_forward_init(kit__loop_forward_t *reader, int first, int end,
 int kit__loop_forward_next(kit__loop_forward_t *reader, const uint8_t *data, int held, int16_t *sample);
 /* Ping-pong uses one immutable seek table per loop, shared by transposed
  * voices. Only a short reverse block belongs to each playback cursor. */
-enum { KIT__PING_BLOCK = 64 };
+enum { KIT__PING_CACHE = 64, KIT__PING_BLOCK = 4 * KIT__PING_CACHE };
 typedef struct {
     kit__loop_t loop;
     const kit_ima_t *seek;
     kit_ima_t state;
     int pos, end, backwards, block;
-    int16_t pcm[KIT__PING_BLOCK];
+    int16_t pcm[KIT__PING_CACHE];
 } kit__ping_t;
 /* Main loop only. Return number of checkpoints or zero if the table cannot fit. */
 int kit__ping_prepare(const uint8_t *data, int end, const kit__loop_t *loop,

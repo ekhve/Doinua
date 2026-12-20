@@ -444,15 +444,20 @@ int kit__ping_next(kit__ping_t *r, const uint8_t *data, int held, int16_t *sampl
         return 1;
     }
     int offset = r->pos - r->loop.first;
-    int block = offset / KIT__PING_BLOCK;
+    int block = offset / KIT__PING_CACHE;
     if (r->block != block) {
-        int start = r->loop.first + block * KIT__PING_BLOCK;
-        kit_ima_t state = r->seek[block];
-        for (int i = 0; i < KIT__PING_BLOCK && i < r->loop.end - start; ++i)
+        /* Four small caches share a checkpoint. Bound the decode to 256
+         * samples even when jumping to a new block at a high pitch. */
+        int start = r->loop.first + block * KIT__PING_CACHE;
+        int cp = offset / KIT__PING_BLOCK;
+        kit_ima_t state = r->seek[cp];
+        for (int i = r->loop.first + cp * KIT__PING_BLOCK; i < start; ++i)
+            loop_next(data, i, &state);
+        for (int i = 0; i < KIT__PING_CACHE && i < r->loop.end - start; ++i)
             r->pcm[i] = (int16_t)loop_next(data, start + i, &state);
         r->block = block;
     }
-    *sample = r->pcm[offset % KIT__PING_BLOCK];
+    *sample = r->pcm[offset % KIT__PING_CACHE];
     if (offset) --r->pos;
     else {
         r->backwards = 0;

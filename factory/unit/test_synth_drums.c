@@ -117,6 +117,44 @@ static void sample_edit_test(int t)
     }
 }
 
+/* The same short triangle as sample_edit_test, now held past its end.
+ * Verify motion rather than energy alone (a frozen last sample is DC). */
+static void sustain_test(int t)
+{
+    kit_sample_edit_t edit = KIT_SAMPLE_DEFAULT;
+    edit.width = edit.mix = 100;
+    edit.detune = 9;
+    kit_drum_pad_edit(t, 0, &edit);
+    kit_drum_pad_trim(t, 0, 0, 256);
+    kit_drum_pad_shape(t, 0, 80, 0, 0, KIT_DRUM_HOLD_KEY, 80, 0, 0);
+    kit_drum_env(t, 0, 6000);
+    for (int mode = KIT_LOOP_FORWARD; mode <= KIT_LOOP_PING; mode++) {
+        kit_sample_loop_t cfg = {mode, 32, 87, 12};
+        CHECK(kit_drum_pad_loop(t, 0, 0, &cfg) == mode, "prepare loop %d", mode);
+        kit_track_note_on(t, 60, KIT_VEL_ENV | 100);
+        kit_track_note_on(t, 67, KIT_VEL_ENV | 100);
+        run(5500, NULL);
+        kit__synth_render_st(buf, 1024);
+        long left = 0, right = 0, wide = 0;
+        for (int i = 2; i < 2048; i += 2) {
+            left += buf[i] != buf[i-2];
+            right += buf[i+1] != buf[i-1];
+            wide += buf[i] != buf[i+1];
+        }
+        CHECK(left > 500 && right > 500 && wide > 500, "loop %d lost stereo motion %ld %ld %ld", mode,left,right,wide);
+        kit_track_note_off(t, 60);
+        kit_track_note_off(t, 67);
+        run(300, NULL);
+        CHECK(!kit__track_voices(t), "loop %d still held after release", mode);
+    }
+    kit_track_note_on(t, KIT_DRUM_LO, 100);
+    run(400, NULL);
+    kit_ima_t st = {0, 0};
+    kit_drum_pad_sample(t, 0, 0, 0, 4094, &st);
+    CHECK(!kit_drum_pad_loop_mode(t, 0) && !kit__track_voices(t), "trim must retire the old loop");
+    kit_drum_pad_sample(t, 0, 0, 0, 4096, &st);
+}
+
 static int bus_has_audio(const int32_t *bus)
 {
     for (int i = 0; i < KIT_BLOCK; ++i)
@@ -227,6 +265,7 @@ int main(void)
         kit_drum_pad_shape(t, 2, 80, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
     }
     sample_edit_test(t);
+    sustain_test(t);
     sample_mixer_mute_test(t);
     printf("%s: drum kits, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;

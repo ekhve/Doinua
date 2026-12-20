@@ -131,15 +131,17 @@ static int check_ping(int span)
     return 1;
 }
 
-static int check_pitch(int ping, unsigned step)
+static int check_pitch(int ping, unsigned step, int span)
 {
-    enum { FIRST = 7011, END = 7401, N = 2048 };
-    kit__loop_t loop = { 7077, 7322, ping ? 0 : 31, ping ? KIT__LOOP_PING_PONG : KIT__LOOP_FORWARD };
+    enum { FIRST = 7011, N = 2048 };
+    const int END = 7077 + span + 79;
+    int count = 1 + (span-1)/KIT__PING_BLOCK;
+    kit__loop_t loop = { 7077, 7077 + span, ping ? 0 : 31, ping ? KIT__LOOP_PING_PONG : KIT__LOOP_FORWARD };
     kit_ima_t initial, seek[4];
     kit_smp_state_at(0, FIRST, &initial);
     kit__loop_plan_t plan;
-    if (ping && kit__loop_prepare(&plan, 0, FIRST, END, &initial, &loop, seek, 3)) return 0;
-    if (!kit__loop_prepare(&plan, 0, FIRST, END, &initial, &loop, ping ? seek : NULL, 4)) return 0;
+    if (ping && kit__loop_prepare(&plan, 0, FIRST, END, &initial, &loop, seek, count-1)) return 0;
+    if (!kit__loop_prepare(&plan, 0, FIRST, END, &initial, &loop, ping ? seek : NULL, count)) return 0;
     kit__loop_voice_t v, ref;
     if (!kit__loop_start(&v, &plan) || !kit__loop_start(&ref, &plan)) return 0;
     int16_t pcm[N * 2 + 2], out[37];
@@ -157,7 +159,7 @@ static int check_pitch(int ping, unsigned step)
             if (out[j] != floor(pcm[k] * (1 - f) + pcm[k + 1] * f)) return 0;
         }
     }
-    for (int i = 0; i < 50; ++i)
+    for (int i = 0; i < (span == 245 ? 50 : 120); ++i)
         if (kit__loop_render(&v, sample_flash, 0, step, out, 37) < 37)
             return kit__loop_render(&v, sample_flash, 0, step, out, 37) == 0 &&
                    kit__loop_start(&v, &plan) &&
@@ -227,13 +229,13 @@ int main(void)
             return 1;
         }
     encode_fixture(2);
-    const int spans[] = { 2, 63, 64, 65, 130, 2001, 2807 };
+    const int spans[] = { 2, 63, 64, 65, 130, 255, 256, 257, 2001, 2807 };
     for (unsigned i = 0; i < sizeof spans / sizeof spans[0]; ++i)
         if (!check_ping(spans[i])) { fprintf(stderr, "ping failed at span %d\n", spans[i]); return 1; }
     const unsigned steps[] = {32768, 65536, 98193, 131072};
     for (int ping = 0; ping <= 1; ++ping)
         for (unsigned i = 0; i < sizeof steps / sizeof steps[0]; ++i)
-            if (!check_pitch(ping, steps[i])) { fprintf(stderr, "pitch failed %d %u\n", ping, steps[i]); return 1; }
+            if (!check_pitch(ping, steps[i], 245) || !check_pitch(ping, steps[i], 982)) { fprintf(stderr, "pitch failed %d %u\n", ping, steps[i]); return 1; }
     printf("pitched loop voice: %zu bytes\n", sizeof(kit__loop_voice_t));
     printf("sample loop analysis, Forward and Ping-pong ok, %zu bytes per cursor\n", sizeof(kit__ping_t));
     return 0;
