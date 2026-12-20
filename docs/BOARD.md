@@ -55,13 +55,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** #10 closes.
 - **Acceptance:** Your approval; Factory passes.
 
-### [#166](https://github.com/ekhve/Doinua/issues/166) More tracks: 6 or 8 on Studio (study done)
-- **Who:** Owner
-- **Description:** Measured: RAM is the limit, not CPU. Each track costs about 5.3 KB of RAM and 19 KB of the memory pool; 7 KB and 1 KB are free today. 6 tracks fit once engine state is kept only where used (the Juno's for 2 tracks) and the notes of a section share one pool; 8 also need the screen buffer drawn in strips or a shorter delay line. The study is on the issue.
-- **What to do:** Say "6" (Claude's recommendation) or "8"; then Claude draws the pages in a lab.
-- **Benefit:** Fuller songs.
-- **Acceptance:** Your choice; then the lab, requirements and scenarios you approve.
-
 ### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds: built, two tests added
 - **Who:** Owner
 - **Description:** SAVE in Sound Edit already saves an edited sound under a name, overwrites it, or saves it as a new one, and the sound comes back after a restart. Added: overwriting keeps the new edit after a restart (R-814), and Cancel leaves the saved sound as it was (R-815). Both Draft, with 8 new screens that only show screens you already know (SAVE PRESET, FILTER).
@@ -199,6 +192,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#166](https://github.com/ekhve/Doinua/issues/166) Six tracks on Studio (D-302)
+- **Description:** Studio plays, records and shows six tracks; tracks 5 and 6 start as MELODY 2 and DRUMS 2 and take any template. MIX, TRACKS, SETUP MIDI, SEQUENCE and SONG show all six; songs open across four and six tracks both ways. Learn keeps four, with its own approved screens (D-307). Merged in [#290](https://github.com/ekhve/Doinua/pull/290), 2026-12-20.
+- **Benefit:** Fuller songs: a second melody and a second drum part.
+- **Acceptance:** Done: lab v2, R-832..R-843 and screens approved by you; Factory green. Memory is nearly full on Studio now (pool 72 B, RAM about 400 B free): the next Studio feature needs room made first.
 
 ### [#172](https://github.com/ekhve/Doinua/issues/172) Samples start without PUNCH; PAD FX ALL KEYS (D-294)
 - **Description:** A sample put on a drums key starts with PUNCH 0, kit sounds with 10. On EDIT PAD FX, SELECT shows ALL KEYS: K1-K4 move a send on every key by the same amount, each bar showing the range. Merged in [#275](https://github.com/ekhve/Doinua/pull/275), 2026-12-19.
