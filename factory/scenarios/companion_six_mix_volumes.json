@@ -1,0 +1,17 @@
+{
+  "scenario": "MIX VOLUMES turns the four tracks under the outline",
+  "name": "companion (#166): MIX VOLUMES, six strips; ALGORITHM picks track 5: the outline over 3-6; K4 down: DRUMS 2 at -10 dB",
+  "app": "companion",
+  "ms": 2000,
+  "keys": "900:GLO,950:GLO^,1100:e1:+4,1300:e5:-10",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1250
+    },
+    {
+      "type": "screen",
+      "at": 1800
+    }
+  ]
+}

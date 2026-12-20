@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Six tracks lab</title>
+<meta name="claude:search" content="A design lab for six tracks on a small music device: the mixer, the tracks page, MIDI and the sequencer's overview with six tracks instead of four, and two ways to put six mute and solo pairs on the keys.">
+<style>
+:root { --bg:#f4f5f7; --fg:#1b1e24; --mut:#5b6270; --card:#fff; --edge:#d9dce2; --acc:#2f6fdb; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#121418; --fg:#e8ecf2; --mut:#9aa3b1; --card:#1b1e24; --edge:#2c3038; --acc:#6ea0ff; } }
+:root[data-theme="dark"] { --bg:#121418; --fg:#e8ecf2; --mut:#9aa3b1; --card:#1b1e24; --edge:#2c3038; --acc:#6ea0ff; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+main { max-width:1040px; margin:0 auto; padding-block:16px; padding-left:max(5vw,16px); padding-right:max(5vw,16px); }
+h1 { font-size:22px; margin:8px 0 4px; } h2 { font-size:17px; margin:0 0 6px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; margin-top:16px; }
+.card { background:var(--card); border:1px solid var(--edge); border-radius:10px; padding:12px; }
+canvas { width:100%; max-width:480px; aspect-ratio:1; image-rendering:pixelated; border-radius:6px; background:#0b0d11; display:block; }
+canvas.keys { aspect-ratio:auto; max-width:none; height:auto; }
+p.note { color:var(--mut); font-size:14px; margin:6px 0 0; }
+ul { margin:6px 0; padding-left:20px; }
+.ctl { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+button { font:inherit; font-size:13px; padding:5px 10px; border-radius:6px; border:1px solid var(--edge); background:var(--bg); color:var(--fg); cursor:pointer; }
+button.on { border-color:var(--acc); color:var(--acc); }
+</style></head><body><main>
+<h1>Six tracks</h1>
+<p>Version 2 (2026-12-19; option C for the keys added), for #166 after the measurements (D-296): six heavy synths in a dense song take 94.7 % of the time budget (92.0 % recorded over USB), and the app's own state at six tracks fits once about 1 KB moves from the pool to RAM. Studio only; Learn keeps four. Tracks 5 and 6 can be any template; at first they are <b>MELODY 2</b> (a second lead or pad) and <b>DRUMS 2</b> (a second kit, for samples and loops). ALGORITHM already picks the track, so six need no new button.</p>
+<div class="card"><h2>What changes</h2><ul>
+<li><b>MIX VOLUMES</b>: six strips, narrower. K1..K4 turn the four strips under the outline; the outline follows ALGORITHM's track (tracks 1-4, or 3-6 once 5 or 6 is picked). TRACK and CUSTOM views as today.</li>
+<li><b>Mute and solo keys</b>: six pairs don't fit with a gap between tracks (16 white keys). Three options below; <b>C recommended</b> (version 2): it keeps the approved pairs of tracks 1-4.</li>
+<li><b>TRACKS</b>: K1 the track, K2 its template; a row a track, its sound and notes (four cards could not hold six).</li>
+<li><b>MIDI</b>: six rows (5 and 6 on channels 4 and 11 at first). <b>SEQUENCE</b> and <b>SONG</b>: six lanes, thinner.</li>
+</ul></div>
+<div class="ctl" id="opt"></div>
+<div class="grid" id="all"></div>
+<div class="card" style="margin-top:16px"><h2>The mixer's keys</h2><canvas class="keys" id="keys" width="960" height="190"></canvas><p class="note" id="keynote"></p></div>
+</main>
+<script>
+const COL = { CHORDS: "#b48cf2", BASS: "#f4a340", MELODY: "#3fd0e0", DRUMS: "#f075b4" };
+const ROLE = ["CHORDS", "BASS", "MELODY", "DRUMS", "MELODY", "DRUMS"];
+const NAME = ["CHORDS", "BASS", "MELODY", "DRUMS", "MELODY 2", "DRUMS 2"];
+const SHORT = ["CHRD", "BASS", "MEL", "DRUM", "MEL 2", "DRM 2"];
+const SOUND = ["Piano", "SQR BASS", "BELL", "Dusty", "SOFT PAD", "MY KIT 1"];
+const NOTES = [24, 64, 0, 112, 16, 32];
+const CH = [1, 2, 3, 10, 4, 11];
+const VOL = [0, -3, -6, 0, -9, -4];
+let keyOpt = "C";
+function T(g, s, x, y, sz, c, w = 600, al = "left") { g.font = `${w} ${sz}px system-ui, sans-serif`; g.fillStyle = c; g.textAlign = al; g.textBaseline = "top"; g.fillText(s, x, y); }
+function rr(g, x, y, w, h, r, c) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); }
+function topb(g, title, sub, col = "#4d8dff") { g.fillStyle = col; g.fillRect(0, 0, 240, 2); T(g, title, 8, 7, 11, "#e8ecf2", 700); if (sub) { g.font = "700 11px system-ui"; T(g, sub, 14 + g.measureText(title).width, 8, 9.5, "#9aa3b1", 700); } T(g, "C maj  90  Oct 0", 232, 9, 8, "#9aa3b1", 600, "right"); }
+function cards(g, list) { list.forEach(([a, b, hot, c], i) => { if (!a) return; const x = 8 + i * 57; rr(g, x, 24, 53, 30, 4, "#1a1e26"); T(g, a, x + 26, 27, 7, c || "#9aa3b1", 600, "center"); T(g, b, x + 26, 38, 9.5, hot ? "#6ea0ff" : "#e8ecf2", 700, "center"); }); }
+function tabs(g, cur) { ["SONG", "TRACKS", "SETUP"].forEach((s, i) => { const x = 4 + i * 78; rr(g, x, 214, 76, 20, 5, i === cur ? "#25406e" : "#1a1e26"); T(g, s, x + 38, 220, 8, i === cur ? "#e8ecf2" : "#9aa3b1", 600, "center"); }); }
+function mix(g, sel) {
+  topb(g, "MIX", "VOLUMES", "#4d8dff");
+  const w0 = sel >= 4 ? 2 : 0;                       /* the four strips K1..K4 turn */
+  for (let i = 0; i < 4; i++) { const t = w0 + i, x = 8 + i * 57; rr(g, x, 24, 53, 40, 5, "#1a1e26"); T(g, SHORT[t], x + 5, 27, 7.5, COL[ROLE[t]], 700); T(g, VOL[t] + " dB", x + 5, 39, 10, "#e8ecf2", 700); g.fillStyle = "#2a2f3a"; g.fillRect(x + 5, 57, 43, 3); g.fillStyle = COL[ROLE[t]]; g.fillRect(x + 5, 57, 43 * (1 + VOL[t] / 30), 3); }
+  const ox = 8 + (w0 * 38) - 2; g.strokeStyle = "#6ea0ff"; g.lineWidth = 1; g.strokeRect(ox + 0.5, 69.5, 4 * 38 + 3, 1);
+  for (let t = 0; t < 6; t++) {
+    const x = 8 + t * 38, w = 35;
+    rr(g, x, 74, w, 162, 5, t === sel ? "#e8ecf2" : "#11151c"); rr(g, x + 1, 75, w - 2, 160, 4, t === sel ? "#0b0d11" : "#11151c");
+    T(g, SHORT[t], x + w / 2, 79, 7, COL[ROLE[t]], 700, "center");
+    g.fillStyle = "#222833"; g.fillRect(x + w / 2 - 2, 94, 4, 80);
+    const fy = 94 + 80 * (-VOL[t] / 30); g.fillStyle = "#e8ecf2"; g.fillRect(x + 7, fy, w - 14, 3);
+    T(g, String(VOL[t]), x + w / 2, 182, 9, "#e8ecf2", 700, "center"); T(g, "C", x + w / 2, 196, 7, "#9aa3b1", 600, "center");
+    ["M", "S"].forEach((m, j) => { const bx = x + 4 + j * 14; rr(g, bx, 216, 12, 12, 3, "#343b48"); rr(g, bx + 1, 217, 10, 10, 2, "#11151c"); T(g, m, bx + 6, 218.5, 7, "#4a5160", 700, "center"); });
+  }
+}
+function tracks(g, sel) {
+  topb(g, "TRACKS"); cards(g, [["TRACK", String(sel + 1), 0, COL[ROLE[sel]]], ["TEMPLATE", ROLE[sel], 0]]);
+  for (let t = 0; t < 6; t++) { const y = 64 + t * 22; if (t === sel) rr(g, 4, y - 3, 232, 20, 5, "#25406e"); T(g, String(t + 1), 12, y + 2, 9, "#9aa3b1"); g.fillStyle = COL[ROLE[t]]; g.fillRect(24, y + 2, 3, 11); T(g, NAME[t], 32, y + 2, 9, t === sel ? "#e8ecf2" : "#c5ccd8"); T(g, SOUND[t], 110, y + 2, 9, t === sel ? "#e8ecf2" : "#9aa3b1"); T(g, NOTES[t] ? NOTES[t] + " notes" : "empty", 228, y + 2, 9, "#9aa3b1", 600, "right"); }
+  T(g, "Voices 0 of 12   CPU 15 %", 8, 198, 8, "#9aa3b1"); tabs(g, 1);
+}
+function midi(g, sel) {
+  topb(g, "SETUP", "MIDI"); cards(g, [["TRACK", SHORT[sel], 0, COL[ROLE[sel]]], ["CHANNEL", String(CH[sel])], ["IN", "Channels"], ["WAKE", "+MIDI"]]);
+  for (let t = 0; t < 6; t++) { const y = 64 + t * 22; if (t === sel) rr(g, 4, y - 3, 232, 20, 5, "#25406e"); T(g, NAME[t], 12, y + 2, 9, t === sel ? "#e8ecf2" : "#9aa3b1"); T(g, "channel " + CH[t], 228, y + 2, 9, t === sel ? "#e8ecf2" : "#9aa3b1", 600, "right"); }
+  [0, 1, 2].forEach(i => { g.fillStyle = i === 0 ? "#e8ecf2" : "#3a3f4a"; g.beginPath(); g.arc(108 + i * 12, 204, 3, 0, 7); g.fill(); }); tabs(g, 2);
+}
+function sequence(g, sel) {
+  topb(g, "SEQUENCE", "SEQ 1  1/4", "#a46bf0"); cards(g, [["QUANTIZE", "off", 1], ["SWING", "off", 1], ["STRENGTH", "100%", 1], ["CURSOR", "bar 1·1", 1]]);
+  for (let t = 0; t < 6; t++) { const y = 60 + t * 30; if (t === sel) rr(g, 4, y, 232, 28, 4, "#1d2638"); T(g, SHORT[t], 10, y + 4, 8.5, COL[ROLE[t]], 700); T(g, NOTES[t] ? NOTES[t] + " notes" : "empty", 10, y + 15, 7.5, "#9aa3b1"); for (let s = 0; s < 16; s++) { g.fillStyle = s % 4 ? "#1a2030" : "#283048"; g.fillRect(62 + s * 10.5, y + 2, 1, 24); }
+    if (NOTES[t]) for (let s = 0; s < 16; s++) if ((s * (t + 3)) % 5 < 2) { g.fillStyle = COL[ROLE[t]]; g.fillRect(64 + s * 10.5, y + 8 + (s * 7 + t * 3) % 12, 7, 3); } }
+  g.strokeStyle = "#f4a340"; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(62.5, 60); g.lineTo(62.5, 240); g.stroke(); g.setLineDash([]);
+}
+function songb(g) {
+  topb(g, "SONG", "", "#a46bf0"); cards(g, [["CURSOR", "1", 1], ["REPEATS", "x1", 1], ["MOVE", "◀ ▶", 1], ["SEQUENCE", "1", 1]]);
+  rr(g, 70, 60, 162, 18, 2, "#25406e"); T(g, "1", 151, 64, 9, "#e8ecf2", 700, "center");
+  for (let t = 0; t < 6; t++) { const y = 84 + t * 15; T(g, SHORT[t], 8, y, 8, COL[ROLE[t]], 700); rr(g, 70, y, 162, 11, 2, "#1a2030"); if (NOTES[t]) { g.fillStyle = COL[ROLE[t]] + "66"; g.fillRect(70, y, 162, 11); } }
+  for (let i = 0; i < 16; i++) { const x = 8 + (i % 8) * 28.5, y = 180 + (i >> 3) * 24; rr(g, x, y, 25, 20, 3, "#1a1e26"); T(g, String(i + 1), x + 12.5, y + 5, 8, "#5b6270", 600, "center"); }
+}
+const STILLS = [["MIX VOLUMES, track 1 picked: K1..K4 on tracks 1-4", g => mix(g, 0)], ["MIX VOLUMES, track 5 picked: K1..K4 on tracks 3-6", g => mix(g, 4)], ["TRACKS: K1 the track, K2 its template", g => tracks(g, 4)], ["SETUP: MIDI, six rows", g => midi(g, 0)], ["SEQUENCE: six lanes", g => sequence(g, 0)], ["SONG: six lanes under the blocks", g => songb(g)]];
+const all = document.getElementById("all");
+STILLS.forEach(([cap, f]) => { const d = document.createElement("div"); d.className = "card"; const c = document.createElement("canvas"); c.width = 480; c.height = 480; const g = c.getContext("2d"); g.scale(2, 2); g.fillStyle = "#0b0d11"; g.fillRect(0, 0, 240, 240); f(g); d.appendChild(c); const p = document.createElement("p"); p.className = "note"; p.textContent = cap; d.appendChild(p); all.appendChild(d); });
+/* the keys: F3..G5, 16 white, 11 black */
+const WH = ["F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5"];
+const MAPS = {
+  A: { note: "A: pairs side by side, mute then solo, no gap: F3 G3 · A3 B3 · C4 D4 · E4 F4 · G4 A4 · B4 C5. Close to today's pairs, but with no dark key between tracks the pairs are harder to tell apart.", m: [0, 2, 4, 6, 8, 10], s: [1, 3, 5, 7, 9, 11] },
+  C: { note: "C (recommended, version 2): tracks 1-4 keep today's pairs (F3 G3 · B3 C4 · E4 F4 · A4 B4, approved in R-816 and R-817), and tracks 5 and 6 follow them: C5 D5 · E5 F5. Nothing a player knows moves; the last two pairs have no dark key between them.", m: [0, 3, 6, 9, 11, 13], s: [1, 4, 7, 10, 12, 14] },
+  B: { note: "B: a row of mutes and a row of solos, as a mixer's two rows of buttons: F3..D4 mute tracks 1-6, E4 dark, F4..D5 solo tracks 1-6. Track n is the n-th key of each group, and the left hand mutes while the right solos.", m: [0, 1, 2, 3, 4, 5], s: [7, 8, 9, 10, 11, 12] } };
+function keys() {
+  const c = document.getElementById("keys"), g = c.getContext("2d"), mp = MAPS[keyOpt], W = 960 / 16;
+  g.fillStyle = "#0b0d11"; g.fillRect(0, 0, 960, 190);
+  WH.forEach((n, i) => { const t = mp.m.indexOf(i), s = mp.s.indexOf(i), x = i * W; rr(g, x + 2, 10, W - 4, 150, 5, t >= 0 || s >= 0 ? "#f4f6fa" : "#3a3f4a");
+    if (t >= 0) { g.fillStyle = COL[ROLE[t]]; g.fillRect(x + 8, 120, W - 16, 6); T(g, "M" + (t + 1), x + W / 2, 132, 13, "#14171c", 800, "center"); }
+    if (s >= 0) { g.fillStyle = COL[ROLE[s]]; g.fillRect(x + 8, 120, W - 16, 6); T(g, "S" + (s + 1), x + W / 2, 132, 13, "#14171c", 800, "center"); }
+    T(g, n, x + W / 2, 166, 11, "#9aa3b1", 600, "center"); });
+  [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14].forEach(i => rr(g, (i + 1) * W - W * 0.3, 10, W * 0.6, 90, 4, "#1b1e24"));
+  document.getElementById("keynote").textContent = mp.note;
+}
+const opt = document.getElementById("opt");
+["A", "B", "C"].forEach(k => { const b = document.createElement("button"); b.textContent = "Keys: option " + k; b.onclick = () => { keyOpt = k; [...opt.children].forEach(x => x.classList.toggle("on", x === b)); keys(); }; if (k === keyOpt) b.classList.add("on"); opt.appendChild(b); });
+keys();
+</script>
+</body></html>
