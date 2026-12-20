@@ -202,7 +202,7 @@ static uint8_t ph_chosen[KIT_NTRACKS]; /* before browsing, Shapes demonstrates P
 typedef struct { int8_t deg; uint8_t col; int8_t root; uint16_t iv; } ph_chord_t;   /* deg >= 0, or root + iv */
 #define PH_MINE 8
 static ph_chord_t ph_mine[KIT_NTRACKS][PH_MINE];   /* Mine: the last chords played on the pads */
-static int ph_nmine[KIT_NTRACKS];
+static uint8_t ph_nmine[KIT_NTRACKS];
 static ph_chord_t ph_last_pad[KIT_NTRACKS] = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } };
 
 /* a chord's pitch classes, root first; and its degree in the key (-1: none) */
@@ -363,7 +363,7 @@ static void ph_light(uint8_t *lv, int k, int level)   /* off < dim < half < on *
 static const int8_t PH_BLACK[KIT_NKEYS] = { -1, CC_SUS2, -1, CC_SUS4, -1, CC_6, -1, -1, CC_7, -1, CC_MAJ7, -1, -1, CC_9, -1,
                                             CC_ADD9, -1, CC_11, -1, -1, CC_13, -1, CC_DIM, -1, -1, -1, -1 };
 static const char *const PH_BLACK_LAB[CC_N] = { "", "s2", "s4", "6", "7", "M7", "9", "a9", "11", "13", "o" };
-static int ph_lock[KIT_NTRACKS];                /* LOCK: a colour on every pad (CC_NONE: none) */
+static uint8_t ph_lock[KIT_NTRACKS];                /* LOCK: a colour on every pad (CC_NONE: none) */
 static int ph_pad_oct[KIT_NTRACKS];             /* the octave of the last pad: -12, 0, 12 */
 
 static ph_chord_t ph_now[KIT_NTRACKS];          /* the chord played last */
@@ -371,7 +371,7 @@ static int play_feel[KIT_NTRACKS];              /* K4 FEEL on Pads: FEEL_* (ST-8
 static struct { uint8_t note, vel; uint32_t due; } ph_q[KIT_CHORD_MAX];   /* the chord's notes still to start */
 static int ph_nq;
 static uint32_t ph_rng = 1u;
-static int ph_now_on[KIT_NTRACKS];
+static uint8_t ph_now_on[KIT_NTRACKS];
 
 static int ph_pad_deg(int key)                  /* a white key's degree by its letter (-1: none) */
 {
@@ -452,10 +452,10 @@ static void ph_feel_poll(uint32_t now)
  * Cache only the current (progression, tonic, mode), never the sequence cursor. */
 enum { PH_FILL = -1, PH_BORROW = -2, PH_MAIN = -3 };
 static struct {
-    int prog, tonic, minor, count;
+    uint8_t prog, tonic, minor, count;
     ph_chord_t chord[14];
     int8_t role[14], slot[8];
-} ph_map;
+} ph_map KIT_BIG;
 static int8_t ph_source[KIT_NTRACKS]; /* physical key + 1, zero before playing */
 
 static int ph_root(const ph_chord_t *c)
