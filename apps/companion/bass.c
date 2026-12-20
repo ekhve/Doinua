@@ -29,7 +29,7 @@ static const uint8_t BASS_MAJOR_SCALES[] = { 0, 2, 13, 8, 9, 14, 15, 16 };
 #define BASS_MAXN 8
 typedef struct { int8_t step, iv; uint8_t len; } bass_note_t;
 typedef struct { const char *name; uint8_t n; bass_note_t note[BASS_MAXN]; } bass_line_t;
-typedef struct { const char *name; uint8_t n; bass_line_t line[2]; } bass_style_t;
+typedef struct { const char *name; uint8_t n; bass_line_t line[3]; } bass_style_t;
 static const bass_style_t BASS_STYLES[] = {
     { "G-funk", 2, { { "Slide line", 6, { { 0, 0, 3 }, { 3, 0, 2 }, { 6, 10, 2 }, { 8, 12, 3 }, { 11, 7, 2 }, { 14, 10, 2 } } },
                      { "Low and long", 4, { { 0, 0, 6 }, { 7, 7, 2 }, { 10, 10, 2 }, { 12, 12, 4 } } } } },
@@ -41,8 +41,9 @@ static const bass_style_t BASS_STYLES[] = {
                     { "Root-fifth", 6, { { 0, 0, 2 }, { 3, 0, 1 }, { 6, 7, 2 }, { 8, 12, 2 }, { 11, 7, 1 }, { 14, 0, 2 } } } } },
     { "Blues", 2, { { "Boogie", 8, { { 0, 0, 3 }, { 3, 0, 1 }, { 4, 7, 3 }, { 7, 7, 1 }, { 8, 9, 3 }, { 11, 9, 1 }, { 12, 10, 3 }, { 15, 10, 1 } } },
                     { "Two-note", 8, { { 0, 0, 3 }, { 3, 0, 1 }, { 4, 0, 3 }, { 7, 0, 1 }, { 8, 7, 3 }, { 11, 7, 1 }, { 12, 7, 3 }, { 15, 7, 1 } } } } },
-    { "Shatta", 2, { { "Bounce", 5, { { 0, 0, 3 }, { 3, 0, 3 }, { 6, 0, 2 }, { 10, 7, 2 }, { 12, 10, 4 } } },
-                     { "Stab", 4, { { 0, 0, 2 }, { 6, 0, 2 }, { 8, 0, 2 }, { 14, -2, 2 } } } } },
+    { "Shatta", 3, { { "Bounce", 5, { { 0, 0, 3 }, { 3, 0, 3 }, { 6, 0, 2 }, { 10, 7, 2 }, { 12, 10, 4 } } },
+                     { "Stab", 4, { { 0, 0, 2 }, { 6, 0, 2 }, { 8, 0, 2 }, { 14, -2, 2 } } },
+                     { "Wine", 8, { { 0, 0, 2 }, { 2, 12, 1 }, { 3, 0, 3 }, { 6, 10, 1 }, { 7, 0, 3 }, { 10, 12, 1 }, { 11, 7, 3 }, { 14, 10, 2 } } } } },
     { "Jazz walk", 1, { { "Walking", 4, { { 0, 0, 4 }, { 4, BASS_THIRD, 4 }, { 8, 7, 4 }, { 12, BASS_APPROACH, 4 } } } } },
     /* ST-48 */
     { "Reggae", 2, { { "One drop", 5, { { 2, 0, 2 }, { 6, 0, 2 }, { 8, 7, 3 }, { 12, 5, 2 }, { 14, 3, 2 } } },
@@ -53,6 +54,13 @@ static const bass_style_t BASS_STYLES[] = {
                         { "Climb", 4, { { 0, 0, 3 }, { 3, 7, 2 }, { 8, 0, 3 }, { 11, 10, 2 } } } } },
     { "Drum & bass", 2, { { "Sub roller", 3, { { 0, 0, 8 }, { 10, 0, 2 }, { 12, 7, 4 } } },
                           { "Reese", 2, { { 0, 0, 12 }, { 12, -2, 4 } } } } },
+    /* the bass lab v2 (the owner, 2026-12-20: "some other funky grooves ... a Moog bass ... a shatta bassline"; new at the
+     * end, so a song's style numbers stay) */
+    { "Electro funk", 3, { { "Talk box", 8, { { 0, 0, 2 }, { 3, 0, 1 }, { 4, 12, 1 }, { 6, 10, 2 }, { 8, 0, 1 }, { 10, 7, 1 }, { 11, 10, 2 }, { 14, 12, 2 } } },
+                           { "Strut", 7, { { 0, 0, 3 }, { 3, 12, 1 }, { 6, 0, 2 }, { 8, BASS_THIRD, 2 }, { 10, 5, 1 }, { 11, 7, 3 }, { 14, BASS_APPROACH, 2 } } },
+                           { "Moog pops", 8, { { 0, 0, 1 }, { 1, 12, 1 }, { 3, 0, 2 }, { 6, 0, 1 }, { 7, 12, 1 }, { 10, 10, 2 }, { 12, 7, 1 }, { 14, 12, 2 } } } } },
+    { "Soft funk", 2, { { "Sunday", 6, { { 0, 0, 2 }, { 2, 0, 1 }, { 4, 7, 3 }, { 10, BASS_THIRD, 2 }, { 12, 5, 2 }, { 14, BASS_APPROACH, 2 } } },
+                        { "Glide", 6, { { 0, 0, 4 }, { 6, 7, 2 }, { 8, 12, 2 }, { 11, 10, 1 }, { 12, 7, 2 }, { 14, 5, 2 } } } } },
 };
 #define BASS_NSTYLES ((int)(sizeof BASS_STYLES / sizeof BASS_STYLES[0]))
 
@@ -114,6 +122,64 @@ static int bass_line_note(const bass_t *b, int tonic, int minor, const bass_note
     n = low + pc12(root - low) + iv;
     if (!kit_scale_has(s, tonic, n)) n += kit_scale_has(s, tonic, n - 1) ? -1 : 1;
     if (n < low) n += 12;
+    return n;
+}
+
+/* AUTO's FOLLOW (the bass lab v2, 2026-12-20): off (a pad), the chords, + kick, + fills */
+enum { FOLLOW_OFF = 0, FOLLOW_CHORDS, FOLLOW_KICK, FOLLOW_FILLS, BASS_NFOLLOWS };
+enum { GR_LINE = 0, GR_KICK, GR_APPROACH, GR_POP, GR_GHOST };
+#define BASS_GR_MAX 16
+typedef struct { bass_note_t x; uint8_t vel, kind; } bass_gr_t;
+
+/* a bar of AUTO's notes, by FOLLOW (as the lab's autoEvents): + kick moves each of the pattern's notes within an 8th of a
+ * kick (kicks: a bit a sixteenth) onto it, and gives a kick with no note the root; + fills adds, when the next chord's root
+ * differs (change), a note a step below it on the last 8th, held into the next bar so a gliding sound slides; an octave
+ * pop on the "and" of 2 when nothing is near; and a soft root a sixteenth before up to two notes on a kick. The same
+ * notes every loop. Each note lasts at most to the next. */
+static int bass_groove(const bass_line_t *ln, int follow, unsigned kicks, int change, bass_gr_t *g)
+{
+    int n = 0, i, j, k, ghosts = 0;
+    unsigned taken = 0;
+    for (i = 0; i < ln->n && n < BASS_GR_MAX; i++) { g[n].x = ln->note[i]; g[n].vel = 100; g[n].kind = GR_LINE; n++; }
+    if (follow >= FOLLOW_KICK && kicks) {
+        for (i = 0; i < n; i++) {
+            int best = -1, s0 = g[i].x.step;
+            for (k = 0; k < 16; k++)
+                if ((kicks >> k & 1) && !(taken >> k & 1) && (k - s0 <= 2 && s0 - k <= 2) && (best < 0 || (k > s0 ? k - s0 : s0 - k) < (best > s0 ? best - s0 : s0 - best)))
+                    best = k;
+            if (best >= 0) { g[i].x.step = (int8_t)best; g[i].kind = GR_KICK; taken |= 1u << best; }
+        }
+        for (i = 0; i < n; i++)                 /* two on one step: the first stays */
+            for (j = i + 1; j < n; j++)
+                if (g[j].x.step == g[i].x.step) { g[j] = g[--n]; j--; }
+        for (k = 0; k < 16 && n < BASS_GR_MAX; k++) {
+            int has = 0;
+            if (!(kicks >> k & 1)) continue;
+            for (i = 0; i < n; i++) has |= g[i].x.step == k;
+            if (!has) { g[n].x.step = (int8_t)k; g[n].x.iv = 0; g[n].x.len = 2; g[n].vel = 100; g[n].kind = GR_KICK; n++; }
+        }
+    }
+    if (follow >= FOLLOW_FILLS) {
+        int near6 = 0;
+        if (change) {
+            for (i = 0; i < n; i++) if (g[i].x.step >= 14) { g[i] = g[--n]; i--; }
+            if (n < BASS_GR_MAX) { g[n].x.step = 14; g[n].x.iv = BASS_APPROACH; g[n].x.len = 2; g[n].vel = 100; g[n].kind = GR_APPROACH; n++; }
+        }
+        for (i = 0; i < n; i++) near6 |= g[i].x.step >= 5 && g[i].x.step <= 7;
+        if (!near6 && n < BASS_GR_MAX) { g[n].x.step = 6; g[n].x.iv = 12; g[n].x.len = 1; g[n].vel = 92; g[n].kind = GR_POP; n++; }
+        for (k = 2; k < 16 && ghosts < 2 && n < BASS_GR_MAX; k++) {
+            int on = 0, free = 1;
+            for (i = 0; i < n; i++) { on |= g[i].x.step == k && g[i].kind == GR_KICK; free &= g[i].x.step != k - 1; }
+            if (on && free && !(kicks >> (k - 1) & 1)) { g[n].x.step = (int8_t)(k - 1); g[n].x.iv = 0; g[n].x.len = 1; g[n].vel = 42; g[n].kind = GR_GHOST; n++; ghosts++; }
+        }
+    }
+    for (i = 1; i < n; i++)                     /* by step */
+        for (j = i; j > 0 && g[j].x.step < g[j - 1].x.step; j--) { bass_gr_t t = g[j]; g[j] = g[j - 1]; g[j - 1] = t; }
+    for (i = 0; i < n; i++) {
+        int next = i + 1 < n ? g[i + 1].x.step : 16, room = next - g[i].x.step;
+        if (g[i].x.len > room) g[i].x.len = (uint8_t)room;
+        if (!g[i].x.len) g[i].x.len = 1;
+    }
     return n;
 }
 

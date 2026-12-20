@@ -27,7 +27,7 @@ int main(void)
         CHECK(f, "the melody has %s", want[w]);
     }
     (void)pad_recorded_degree; (void)pad_next_degree; (void)pad_play; (void)pad_step_of; (void)man_walk; (void)man_next_idea;
-    (void)song_bar_chord; (void)man_set_root; (void)man_outside; (void)bass_ideas_line; (void)bass_auto_line; (void)bass_role;
+    (void)song_bar_chord; (void)man_set_root; (void)man_outside; (void)bass_ideas_line; (void)bass_auto_line; (void)bass_role; (void)bass_groove;
     (void)bass_init; (void)man_init; (void)pad_init; (void)bass_white_note; (void)bass_line_note; (void)bass_scale_list; (void)bass_scale_step;
     (void)mel_scale_step; (void)mel_idea; (void)mel_phrase; (void)mel_init; (void)mel_plus_note; (void)mel_phrase_note; (void)mel_scale_lacks;
     (void)mel_chord_at; (void)mel_style_figs; (void)mel_scale_list; (void)ds_hits; (void)ds_variant_at; (void)DV_NAMES; (void)pad_prog;
