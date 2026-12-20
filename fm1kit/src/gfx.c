@@ -142,6 +142,19 @@ int kit_text_width(const char *s, int font)
     return w;
 }
 
+/* Five-bit tokens, byte-aligned at the start of each glyph (gen_font.py). */
+static unsigned font_token(const uint8_t **data, unsigned *bits, unsigned *used)
+{
+    if (*used < 5) {
+        *bits |= (unsigned)*(*data)++ << *used;
+        *used += 8;
+    }
+    unsigned token = *bits & 31u;
+    *bits >>= 5;
+    *used -= 5;
+    return token;
+}
+
 int kit_text(int x, int y, const char *s, int font, int align, kit_color_t fg)
 {
     const kit_font_t *f;
@@ -157,13 +170,19 @@ int kit_text(int x, int y, const char *s, int font, int align, kit_color_t fg)
         if (!g) { x += f->height / 3; continue; }
         stride = (g->w + 1) / 2;
         d = f->data + g->off;
-        if (f->rle) {                           /* runs: alpha << 4 | length - 1, row after row (D-092) */
-            unsigned a = 0, run = 0;
+        if (f->rle) {                           /* runs across rows (D-092) */
+            unsigned a = 0, run = 0, bits = 0, used = 0;
             for (gy = 0; gy < g->h; gy++) {
                 int py = y + g->yo + gy;
                 for (gx = 0; gx < g->w; gx++) {
                     int px = x + g->xo + gx;
-                    if (!run) { a = *d >> 4; run = (*d & 15u) + 1u; d++; }
+                    if (!run) {
+                        unsigned v = font_token(&d, &bits, &used);
+                        if (v < 16) { a = v; run = 1; }
+                        else if (v < 23) { a = 0; run = v - 14; }
+                        else if (v < 30) { a = 15; run = v - 21; }
+                        else { a = v == 31 ? 15 : 0; run = 9 + font_token(&d, &bits, &used); }
+                    }
                     run--;
                     if (!a || (unsigned)py >= KIT_H || py < kit__fb_top || (unsigned)px >= KIT_W) continue;
                     kit__fb[py * KIT_W + px] = a == 15u ? fg : blend(kit__fb[py * KIT_W + px], fg, a);
