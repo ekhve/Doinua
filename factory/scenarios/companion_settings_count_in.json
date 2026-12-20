@@ -2,50 +2,50 @@
   "scenario": "With REC armed, PLAY counts in before recording",
   "name": "companion: REC arms a stopped track; PLAY counts in and records C4",
   "app": "companion",
-  "ms": 7200,
-  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1150:SCL^,1165:SCL,1180:SCL^,1200:e4:+1,1230:e2:-2,1300:HOME,1350:HOME^,1380:REC,1410:REC^,1480:PLAY,1520:PLAY^,4180:C4@100,4400:C4^,4500:REC,4550:REC^",
+  "ms": 7350,
+  "keys": "420:REC,930:REC^,935:e4:-16,940:e5:+1,1085:REC,1100:REC^,1140:GLO,1155:GLO^,1170:GLO,1185:GLO^,1200:e4:-1,1215:e4:-1,1230:e4:-1,1450:HOME,1500:HOME^,1530:REC,1560:REC^,1630:PLAY,1670:PLAY^,4330:C4@100,4550:C4^,4650:REC,4700:REC^",
   "note": "Playback click is off. REC alone is silent; PLAY starts the count-in at 1480.",
   "checks": [
     {
       "type": "silence",
-      "from": 1420,
-      "to": 1470
+      "from": 1570,
+      "to": 1620
     },
     {
       "type": "sound",
-      "from": 1482,
-      "to": 1505
+      "from": 1632,
+      "to": 1655
     },
     {
       "type": "silence",
-      "from": 1700,
-      "to": 2100
+      "from": 1850,
+      "to": 2250
     },
     {
       "type": "sound",
-      "from": 2149,
-      "to": 2172
+      "from": 2299,
+      "to": 2322
     },
     {
       "type": "screen",
-      "at": 2000
+      "at": 2150
     },
     {
       "type": "pitch",
-      "from": 4220,
-      "to": 4380,
+      "from": 4370,
+      "to": 4530,
       "note": "C4",
       "cents": 20
     },
     {
       "type": "silence",
-      "from": 5000,
-      "to": 6800
+      "from": 5150,
+      "to": 6950
     },
     {
       "type": "pitch",
-      "from": 6900,
-      "to": 7050,
+      "from": 7050,
+      "to": 7200,
       "note": "C4",
       "cents": 20
     }

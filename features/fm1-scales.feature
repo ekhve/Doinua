@@ -518,6 +518,22 @@ Feature: Playing with other gear over MIDI
 Feature: The settings behind the song page
   GLO opens SONG; SCL steps to CLICK, MIDI and SYSTEM (the owner, Decision #63, D-045: "a sub menu with midi. Not all
   in home visible. Leave home for the main song properties"). ST-17, ST-19, ST-20. Kept over power-off.
+  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); the click and the count-in
+  are the REC layer's (CLICK off or 1-10), and SONG's K4 tunes the FM-1.
+
+  @D-301 @UC-09 @approved:owner @auto
+  Scenario: SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO
+    Given the song page, opened with GLO twice
+    When SCL is pressed five times
+    Then the screen shows TRACKS, SETUP MIDI, SETUP SYSTEM, SETUP USB AUDIO, and SONG again
+    And three tabs at the bottom say SONG, TRACKS and SETUP, with SETUP's group marked by a dot
+
+  @D-301 @UC-09 @approved:owner @auto
+  Scenario: K3 in the REC layer sets the click and its level
+    Given a 1-bar empty song that clicks on every beat
+    When REC is held and K3 is turned down to 1
+    Then the REC layer shows CLICK 1
+    And the clicks play quieter
 
   @D-045 @UC-09 @approved:agent @auto
   Scenario: The click on CLICK plays every beat while the song plays
@@ -574,8 +590,8 @@ Feature: The settings behind the song page
     Then the screen goes to BASS, and the keys then play the bass
 
   @D-045 @UC-09 @approved:agent @auto
-  Scenario: SYSTEM tunes the FM-1 and darkens the screen when nothing is played; a key wakes it and does nothing else
-    Given TUNE +50 cents and SCREEN OFF 1 minute
+  Scenario: SONG tunes the FM-1 and SYSTEM darkens the screen when nothing is played; a key wakes it and does nothing else
+    Given TUNE +50 cents on SONG and SCREEN OFF 1 minute on SYSTEM
     When C4 is played
     Then it sounds 50 cents sharp
     When nothing is played for a minute
@@ -2635,7 +2651,7 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
   @ST-108 @UC-21 @D-195 @approved:owner @auto
   Scenario: SPEAKER off keeps the FM-1 silent while a computer records it
     (The owner, 2026-12-07: "It is actually very loud when i record from usb ... if i do it in public for instance.")
-    Given GLO USB AUDIO with K4 SPEAKER off
+    Given GLO USB AUDIO with K3 SPEAKER off
     When a computer records the FM-1 over USB and C4 is played
     Then the FM-1 is silent and the computer gets C4
     And with SPEAKER on the FM-1 plays C4 and the computer gets it at the same level
@@ -2757,6 +2773,14 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
     Given each variant
     When GLO > SYSTEM opens
     Then it shows "Studio" or "Learn" and the version
+
+  @ST-99 @UC-21 @D-306 @approved:agent @auto
+  Scenario: Sustain a recorded key
+    Given a one-second A3 take on F4 of MY KIT 2
+    When I select NOTE ON and choose Auto on EDIT LOOP and hold F4 for four seconds
+    Then F4 still sounds in the fourth second and falls silent after release
+    And after power off the same key sustains and releases again
+    And I can adjust the markers and crossfade and play a held Forward loop
 
   @ST-99 @UC-21 @D-271 @approved:owner @auto
   Scenario: A sample key keeps its filter, EQ and stereo double

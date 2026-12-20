@@ -10,7 +10,7 @@ the key (every key sounds right), let the FM-1 show you what to play, or let it 
 chord pad). What you record is kept exactly as you played it. Three ways to use it: **Producer** (everything open, in
 any order), **Guided** (step by step guide and tutorials, for beginners and older children) and **Game** (play along with a unicorn or a
 train, for children). The concept: [docs/concepts/v0.5](docs/concepts/v0.5/CONCEPT_v0.5.md); how to use what is
-built: [docs/MANUAL.md](docs/MANUAL.md).
+built: [docs/MANUAL.md](docs/MANUAL.md) (Studio and Learn editions).
 
 It also runs on a PC and in the browser through an emulator. It is built as a *software factory*: agents write the
 requirements, code, usage scenarios, documentation and tests based on HTML/Javascript mockups, and automated gates decide whether it works.

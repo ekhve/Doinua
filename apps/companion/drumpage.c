@@ -12,8 +12,8 @@ static const uint8_t DR_REPEAT_TICKS[DR_NREPEATS] = { 0, 24, 12, 8, 6, 4, 3 };
 static const uint8_t DR_DECAYS[DR_NDECAYS] = { 16, 24, 32, 48, 64, 90, 128, 180, 255 };   /* x/64 of the sound's */
 static const char *const DR_DECAY_NAMES[DR_NDECAYS] = { "25 %", "38 %", "50 %", "75 %", "100 %", "140 %", "200 %", "280 %", "400 %" };
 
-typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; int32_t lo, hi; int16_t lpred; uint8_t lidx, rev; uint16_t gq; int8_t fine; uint8_t dfrom; kit_sample_edit_t edit; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
-typedef char dr_pad_size[sizeof(dr_pad_t) == 44 + 12 && sizeof(kit_sample_edit_t) == 12 ? 1 : -1];   /* fine (D-149) and dfrom (D-242) sit in what was padding: saved songs keep their layout */
+typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; int32_t lo, hi; int16_t lpred; uint8_t lidx, rev; uint16_t gq; int8_t fine; uint8_t dfrom; kit_sample_edit_t edit; kit_sample_loop_t loop; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
+typedef char dr_pad_size[sizeof(dr_pad_t) == 44 + 12 + 4 && sizeof(kit_sample_edit_t) == 12 ? 1 : -1];   /* fine (D-149) and dfrom (D-242) sit in what was padding: saved songs keep their layout */
 /* a pad's shape (ST-96, API 45): EDIT SOUND's ATTACK, HOLD and DECAY in ms; HOLD ends with full (the whole sound) and key */
 #define DR_NATTS 8
 static const uint16_t DR_ATTS[DR_NATTS] = { 0, 1, 2, 5, 10, 20, 50, 100 };
@@ -34,8 +34,8 @@ static const uint16_t DR_DECS[DR_NDECS] = {
     2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 5 };   /* ms; FULL's 5: NOTE ON's release */
 enum { DR_FROM_OLD = 0, DR_FROM_END, DR_FROM_START };
 static const uint8_t DR_DEC_OLD[10] = { 0, 1, 3, 7, 15, 21, 27, 36, 42, DR_DEC_FULL };   /* the old table's steps in this one */
-enum { DE_KIT = 0, DE_SOUND, DE_TRIM, DE_FILTER, DE_EQ, DE_STEREO, DE_PADFX, DE_N };
-static const char *const DR_ED[DE_N] = { "KIT", "SOUND", "TRIM", "FILTER", "EQ", "STEREO", "PAD FX" };
+enum { DE_KIT = 0, DE_SOUND, DE_TRIM, DE_LOOP, DE_FILTER, DE_EQ, DE_STEREO, DE_PADFX, DE_N };
+static const char *const DR_ED[DE_N] = { "KIT", "SOUND", "TRIM", "LOOP", "FILTER", "EQ", "STEREO", "PAD FX" };
 static int dr_ed = -1;                          /* EDIT on a drums track: its tab, or -1 (ST-96) */
 static int dr_all;                              /* EDIT PAD FX shows the track's keys together (R-809); a tap of EDIT ends it (R-812) */
 /* MY KIT 1-3 (R-388..R-391): a kit's keys as saved, each its own kit's sound (never -1), kept with the song (songsave.c) */
@@ -85,6 +85,7 @@ static void dr_reset(dr_pad_t *d, int p)        /* a key's settings to their def
     d->sslot = -1; d->slen = 0;
     d->lo = d->hi = 0; d->lpred = 0; d->lidx = 0; d->rev = 0; d->gq = 256; d->fine = 0; d->dfrom = DR_FROM_END;
     d->edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
+    d->loop = (kit_sample_loop_t){0};
 }
 static void dr_kfx_init(void);
 static void dr_init(void)
@@ -123,6 +124,7 @@ static void dr_send(int t, int p)               /* the pad's sound to fm1kit */
         kit_ima_t st;
         st.pred = d->spred; st.idx = d->sidx;
         kit_drum_pad_sample(t, p, d->sslot, (int)d->sstart, d->sslot >= 0 ? (int)d->slen : 0, &st);
+        if (d->sslot >= 0) kit_drum_pad_loop(t, p, d->sslot, &d->loop);
         kit_drum_pad_trim(t, p, d->sslot >= 0 && d->slen > 0 && d->rev, d->gq ? d->gq : 256);
     }
 }
@@ -390,8 +392,9 @@ static int dr_fx_event(const kit_event_t *e)    /* the FX pages' events, while t
 static int dl_key;
 static void dr_skip_sample(void)
 {
-    if (dr_ed >= DE_FILTER && dr_ed <= DE_STEREO && !dr_is_sample(&dr_pads[track][dr_last[track]]))
-        dr_ed = DE_PADFX;
+    const dr_pad_t *d = &dr_pads[track][dr_last[track]];
+    if (dr_ed == DE_LOOP && d->hold != DR_NOTE_ON) dr_ed = DE_FILTER;
+    if (dr_ed >= DE_LOOP && dr_ed <= DE_STEREO && !dr_is_sample(d)) dr_ed = DE_PADFX;
 }
 static void dr_edit_tap(void)
 {
@@ -491,7 +494,8 @@ static void dl_apply(void)                      /* the sound shown on the key: a
         dr_reset(d, key);
         d->kit = -1; d->src = (int8_t)key;
         d->sslot = m->sslot; d->sidx = m->sidx; d->spred = m->spred; d->sstart = m->sstart; d->slen = m->slen;
-        d->lo = m->lo; d->hi = m->hi; d->lpred = m->lpred; d->lidx = m->lidx; d->rev = m->rev; d->gq = m->gq; d->fine = m->fine; d->edit = m->edit;
+        d->lo = m->lo; d->hi = m->hi; d->lpred = m->lpred; d->lidx = m->lidx; d->rev = m->rev; d->gq = m->gq; d->fine = m->fine; d->edit = m->edit; d->loop = m->loop;
+        if (d->loop.mode) { d->hold = m->hold; d->dec = m->dec; }
         if (dr_is_sample(d)) d->pp = 0;         /* a sample starts without PUNCH (R-808) */
         dr_apply(track, key);
         rl_apply(track);
@@ -578,6 +582,29 @@ static int dr_edit_event(const kit_event_t *e)
         if (e->id == KIT_ENC_KNOB3) { v = d->att; clampi(&v, e->delta, 0, DR_NATTS - 1); d->att = (uint8_t)v; }
         if (e->id == KIT_ENC_KNOB4) { v = d->dec; clampi(&v, e->delta, 0, DR_NDECS - 1); d->dec = (uint8_t)v; }
         dr_apply(track, p);
+    } else if (dr_ed == DE_LOOP && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
+        kit_sample_loop_t *l = &d->loop;
+        if (e->id == KIT_ENC_KNOB1) {
+            v = l->mode;
+            clampi(&v, e->delta, 0, KIT_LOOP_PING);
+            if (!l->mode && v) {
+                *l = (kit_sample_loop_t){0, 40, 85, 20};
+                if (d->dec == DR_DEC_FULL) d->dec = 21;   /* 150 ms release */
+            }
+            l->mode = v;
+        } else if (l->mode) {
+            if (l->mode == KIT_LOOP_AUTO) {
+                int mode = kit_drum_pad_loop_mode(track,p);
+                l->mode = mode ? mode : KIT_LOOP_FORWARD;
+            }
+            if (e->id == KIT_ENC_KNOB2) { v = l->start; clampi(&v,e->delta,0,l->end-1); l->start = v; }
+            if (e->id == KIT_ENC_KNOB3) { v = l->end; clampi(&v,e->delta,l->start+1,100); l->end = v; }
+            if (e->id == KIT_ENC_KNOB4) {
+                l->mode = KIT_LOOP_FORWARD;
+                v = l->fade; clampi(&v,e->delta,0,100); l->fade = v;
+            }
+        }
+        dr_apply(track,p);
     } else if (dr_ed >= DE_FILTER && dr_ed <= DE_STEREO && dr_is_sample(d) &&
                e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
         dr_edit_knob(&d->edit, e->id - KIT_ENC_KNOB1, e->delta);
@@ -925,7 +952,7 @@ static void fx_dial(int cx, const char *label, const char *value, int percent, k
 #define DE_GRID KIT_RGB(38, 44, 58)
 #define DE_FAINT KIT_RGB(120, 78, 100)    /* PAD FX's colour at half: a send some keys have (R-811) */
 #define DE_DIMMER KIT_RGB(70, 76, 92)
-static const kit_color_t DE_PAGE_COL[DE_N] = { KIT_RGB(111, 183, 255), KIT_RGB(126, 224, 138), KIT_RGB(255, 179, 71), KIT_RGB(83, 214, 232), KIT_RGB(199, 155, 255), KIT_RGB(106, 226, 180), KIT_RGB(255, 158, 203) };
+static const kit_color_t DE_PAGE_COL[DE_N] = { KIT_RGB(111, 183, 255), KIT_RGB(126, 224, 138), KIT_RGB(255, 179, 71), KIT_RGB(255, 209, 102), KIT_RGB(83, 214, 232), KIT_RGB(199, 155, 255), KIT_RGB(106, 226, 180), KIT_RGB(255, 158, 203) };
 static const kit_color_t DE_KNOB_COL[4] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), KIT_RGB(83, 214, 232), KIT_RGB(199, 155, 255) };
 
 static int de_env(int t, int len, const dr_pad_t *d)   /* the pad's shape at t ms of a sound len ms long, 0..1000 (full: 1000) */
@@ -1035,7 +1062,8 @@ static void draw_drums_edit(void)
     {
     static const char *const LAB[DE_N][4] = {
         { "LEVEL", "VELOCITY", "", "" }, { "TUNE", "GAIN", "REVERSE", "PLAY" },
-        { "START", "END", "ATTACK", "DECAY" }, { "TYPE", "CUTOFF", "RESO", "ENV" },
+        { "START", "END", "ATTACK", "DECAY" }, { "MODE", "START", "END", "FADE" },
+        { "TYPE", "CUTOFF", "RESO", "ENV" },
         { "LOW", "MID", "HIGH", "MID FREQ" }, { "WIDTH", "DELAY", "DETUNE", "MIX" },
         { "PUNCH", "COLOR", "DELAY", "REVERB" } };   /* #121 (R-628, R-629) */
     int p = dr_last[track], i, k = dr_src_kit(track, p), pct[4] = {0}, on[4] = {1, 1, 1, 1};
@@ -1051,6 +1079,10 @@ static void draw_drums_edit(void)
     kit_text(6, 4, dr_ed == DE_PADFX && dr_all ? "ALL KEYS" : s, KIT_FONT_SMALL, KIT_ALIGN_LEFT, DE_INK);   /* R-809 */
     kit_text(234, 7, DR_ED[dr_ed], KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, col);
     int count = smp ? DE_N : 4, page = !smp && dr_ed == DE_PADFX ? 3 : dr_ed;
+    if (smp && d->hold != DR_NOTE_ON) {
+        count--;
+        if (page > DE_LOOP) page--;
+    }
     for (i = 0; i < count; i++) {
         int a = 6 + 228 * i / count, b = 6 + 228 * (i + 1) / count;
         kit_rect(a, 25, b - a - 4, 3, i == page ? col : DE_GRID);
@@ -1087,7 +1119,7 @@ static void draw_drums_edit(void)
             cat(val[2], d->rev ? "on" : "off"); pct[2] = d->rev ? 100 : 0;
         }
         cat(val[3], d->hold == DR_NOTE_ON ? "NOTE ON" : "ONE SHOT"); pct[3] = d->hold == DR_NOTE_ON ? 100 : 0;
-    } else if (dr_ed == DE_TRIM && dr_is_sample(d)) {   /* R-425..R-427: the part it may reach, the part it plays */
+    } else if ((dr_ed == DE_TRIM || dr_ed == DE_LOOP) && dr_is_sample(d)) {   /* R-425..R-427: the part it may reach, the part it plays */
         static struct { int t, p; int32_t lo, hi; uint8_t pk[220]; } wc = { -1, -1, 0, 0, {0} };
         int32_t span = d->hi - d->lo, a0 = d->sstart, a1 = d->sstart + d->slen;
         int x0 = 8 + (int)((a0 - d->lo) * 22 / (span / 10 > 0 ? span / 10 : 1)), x1 = 8 + (int)((a1 - d->lo) * 22 / (span / 10 > 0 ? span / 10 : 1));
@@ -1100,6 +1132,7 @@ static void draw_drums_edit(void)
         }
         int hm = de_heard(ms, d);                /* the part as heard (TUNE), for DECAY FROM END */
         if (x1 > 228) x1 = 228;
+        if (x0 >= x1) x0 = x1 - 1;
         kit_rect(x0, 48, x1 - x0 > 1 ? x1 - x0 : 1, 102, KIT_RGB(52, 34, 50));
         for (x = 0; x < 220; x++) {
             int in = 8 + x >= x0 && 8 + x < x1, v = wc.pk[x] * (in ? d->gq : 256) / 256;
@@ -1110,14 +1143,35 @@ static void draw_drums_edit(void)
         }
         kit_rect(x0, 48, 1, 102, DE_INK);
         kit_rect(x1 - 1, 48, 1, 102, DE_INK);
-        last = 148;                             /* from the bottom left (as the lab) */
-        for (x = x0; x < x1 && x1 > x0 + 1; x++) {   /* ATTACK and DECAY, straight lines over the part that plays (as the lab) */
-            int y = 148 - de_env((x - x0) * hm / (x1 - x0), hm, d) * 98 / 1000;
-            kit_line(x > x0 ? x - 1 : x, last, x, y, DE_INK);
-            last = y;
+        if (dr_ed == DE_LOOP) {
+            static const char *const modes[] = { "Off", "Auto", "Fwd", "Ping" };
+            kit_sample_loop_t *l = &d->loop;
+            int mode = kit_drum_pad_loop_mode(track,p);
+            kit_text(10, 37, d->rev ? "TURN REVERSE OFF" : !l->mode ? "HOLD A SAMPLE" :
+                     !mode ? "UNAVAILABLE" :
+                     mode == KIT_LOOP_PING ? "PING-PONG" : "FORWARD", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_INK);
+            cat(val[0], modes[l->mode]); pct[0] = l->mode*100/3;
+            if (l->mode) {
+                pct[1] = l->start; pct[2] = l->end; pct[3] = l->fade;
+                for (i = 1; i <= 2; i++) {
+                    x = x0 + (x1-x0-1)*pct[i]/100;
+                    kit_rect(x,49,1,100,DE_KNOB_COL[i]);
+                    kit_rect(x-2,49,5,5,DE_KNOB_COL[i]);
+                    cat(cat_int(val[i],pct[i]),"%");
+                }
+                if (mode != KIT_LOOP_PING) cat(cat_int(val[3],l->fade),"ms");
+                else on[3] = 0;
+            } else on[1] = on[2] = on[3] = 0;
+        } else {
+            last = 148;                             /* from the bottom left (as the lab) */
+            for (x = x0; x < x1 && x1 > x0 + 1; x++) {   /* ATTACK and DECAY, straight lines over the part that plays (as the lab) */
+                int y = 148 - de_env((x - x0) * hm / (x1 - x0), hm, d) * 98 / 1000;
+                kit_line(x > x0 ? x - 1 : x, last, x, y, DE_INK);
+                last = y;
+            }
+            de_sec(val[0], a0 - d->lo); pct[0] = span ? (int)((a0 - d->lo) * 100 / span) : 0;
+            de_sec(val[1], a1 - d->lo); pct[1] = span ? (int)((a1 - d->lo) * 100 / span) : 100;
         }
-        de_sec(val[0], a0 - d->lo); pct[0] = span ? (int)((a0 - d->lo) * 100 / span) : 0;
-        de_sec(val[1], a1 - d->lo); pct[1] = span ? (int)((a1 - d->lo) * 100 / span) : 100;
     } else if (dr_ed == DE_TRIM) {              /* a kit sound: its shape over its fall; START and END not used (R-635) */
         int x, last = 0, win = len * 3 / 5;
         if (d->hold != DR_NOTE_ON && d->dec != DR_DEC_FULL && DR_ATTS[d->att] + DR_DECS[d->dec] > win) win = DR_ATTS[d->att] + DR_DECS[d->dec];
