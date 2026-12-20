@@ -1,6 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Sound Edit Lab v3 (D-072): live FX controls over the track's playing page. */
+#ifndef FM1_FEAT_GLITCH
+#define FM1_FEAT_GLITCH 0
+#endif
+#if FM1_FEAT_GLITCH
+enum { FXP_NONE, FXP_PERFORM, FXP_DELAY, FXP_REVERB, FXP_DIRT, FXP_GLITCH, FXP_COUNT };   /* GLITCH: Studio (D-313) */
+#else
 enum { FXP_NONE, FXP_PERFORM, FXP_DELAY, FXP_REVERB, FXP_DIRT, FXP_COUNT };
+#endif
 static int fx_page, fx_pressed, fx_long, fx_bend_track = -1;
 static uint32_t fx_press_at, fx_bend_at;
 static int fx_bend[KIT_NTRACKS], fx_mod[KIT_NTRACKS];
@@ -20,6 +27,10 @@ static const char *const fx_pair_knobs[][2] = {   /* PERFORM's X and Y knobs, by
 #define FX_ORANGE KIT_RGB(255, 122, 89)
 #define FX_GHOST KIT_RGB(44, 66, 94)          /* DELAY and REVERB at full SEND, under the track's own (D-244) */
 #define FX_SHARED KIT_RGB(176, 184, 204)      /* a knob every track shares: the DELAY and REVERB bus (D-244) */
+
+#if FM1_FEAT_GLITCH
+#include "glitchpage.c"
+#endif
 
 static int sound_fx_open(void) { return fx_page != FXP_NONE; }
 
@@ -164,6 +175,9 @@ static int sound_fx_event(const kit_event_t *e)
         }
         return 1;
     }
+#if FM1_FEAT_GLITCH
+    if (fx_page == FXP_GLITCH && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && gp_event(e)) return 1;
+#endif
     if (!sound_fx_open() || e->type != KIT_EV_ENC || help) return 0;   /* kept under GLO's help (#95) */
     if (!sound_fx_available()) {
         sound_fx_close();
@@ -229,6 +243,9 @@ static void sound_fx_frame(uint32_t now)
 {
     static int was_producer = 1;
     int in_producer = mode == MODE_PRODUCER;
+#if FM1_FEAT_GLITCH
+    gp_frame();
+#endif
     if (was_producer != in_producer) {
         int t;
         was_producer = in_producer;
@@ -396,6 +413,9 @@ static void sound_fx_draw(void)
     kit_color_t color = page_colors[fx_page - 1];
     char title[32], value[16];
     const char *name = kit_preset_name(kit_track_engine(track), kit_track_preset(track));
+#if FM1_FEAT_GLITCH
+    if (fx_page == FXP_GLITCH) { gp_draw(); return; }
+#endif
     kit_fx_bus_of(&bus);
     kit_reverb_shape_of(&room);
     kit_track_dirt_of(track, &dirt);

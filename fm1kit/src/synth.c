@@ -1572,7 +1572,7 @@ static uint32_t render_ms;                       /* the time of the render that 
 void kit__render_at(uint32_t ms) { render_ms = ms; }
 KIT_HOT static void synth_render(int16_t *out, int n, int st)
 {
-    static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK];
+    static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK], gbuf[KIT_BLOCK];   /* gbuf: the glitched tracks' sum (D-313) */
     uint8_t routed[KIT_NTRACKS], sends[KIT_NTRACKS], punch[KIT_NTRACKS], color[KIT_NTRACKS];
     int32_t *rev_in = kit__fx_rev_in(), *dly_in = kit__fx_dly_in();
     int pot = kit__pot();
@@ -1583,10 +1583,12 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
     gain = (int32_t)vol * (pot < 0 ? 1023 : pot) / 100;   /* 0..1023 */
     master_gain = gain;
     int b, i, j;
+    unsigned gm = kit__gl_active() ? kit_glitch_tracks_of() : 0u;   /* GLITCH: these tracks go through its bus */
     /* Track controls are set outside the audio render. Reuse their routing for every block and voice. */
     for (i = 0; i < KIT_NTRACKS; i++) {
         sends[i] = (uint8_t)kit__fx_sends(i);
         routed[i] = (uint8_t)(tr_fx[i] || sends[i]);
+        routed[i] = (uint8_t)(routed[i] || (gm >> i & 1u));
         punch[i] = (uint8_t)dfx_punch_on(i);
         color[i] = (uint8_t)dfx_color_on(i);
     }
@@ -1652,16 +1654,22 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             if (punch[i]) dfx_punch(i, dfx_pin[i], routed[i] ? fxbuf[i] : mix);
             if (color[i]) dfx_color(i, dfx_cin[i], routed[i] ? fxbuf[i] : mix);
         }
+        if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] = 0;
         for (i = 0; i < KIT_NTRACKS; i++) {          /* the tracks' FX, then into the mix (and the bus: D-093) */
+            int32_t *out = gm >> i & 1u ? gbuf : mix;
             if (!routed[i]) continue;
-            if (!sends[i]) { fx_block(i, mix); continue; }
+            if (!sends[i]) {
+                if (tr_fx[i]) fx_block(i, out);
+                else for (j = 0; j < KIT_BLOCK; j++) out[j] += fxbuf[i][j];   /* routed for GLITCH alone */
+                continue;
+            }
             kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
             if (tr_fx[i]) {
                 for (j = 0; j < KIT_BLOCK; j++) tb[j] = 0;
                 fx_block(i, tb);
-                kit__fx_track(i, tb, mix);
+                kit__fx_track(i, tb, out);
             } else
-                kit__fx_track(i, fxbuf[i], mix);
+                kit__fx_track(i, fxbuf[i], out);
         }
         if (click_amp) {                            /* the click, on its own: never on a track */
             for (j = 0; j < KIT_BLOCK; j++) {
@@ -1672,7 +1680,8 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             if (click_amp < 40) click_amp = 0;
         }
         for (i = 0; i < KIT_NTRACKS; i++)
-            if (!sends[i]) kit__eng_render_part(i, mix, KIT_BLOCK);
+            if (!sends[i]) kit__eng_render_part(i, gm >> i & 1u ? gbuf : mix, KIT_BLOCK);
+        if (gm) kit__gl_block(gbuf, mix);           /* GLITCH: before the shared reverb and delay */
         kit__fx_buses(mix);
         if (sfx_id != 0xFF) sfx_block(mix);
         {
@@ -1718,3 +1727,5 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
 }
 void kit__synth_render(int16_t *out, int n) { synth_render(out, n, 0); }
 void kit__synth_render_st(int16_t *out, int n) { synth_render(out, n, 1); }
+
+#include "glitch.c"                             /* GLITCH (D-313): Studio only, FM1_FEAT_GLITCH (variants.py) */

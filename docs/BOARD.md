@@ -98,6 +98,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Help works the same with ARP on.
 - **Acceptance:** Your recheck on the FM-1.
 
+### [#307](https://github.com/ekhve/Doinua/issues/307) Play test GLITCH and the song's one delay (#61)
+- **Who:** Owner
+- **Description:** GLITCH is merged (#308): the fifth FX page in Studio, PATTERN and PLAY, black keys choose the tracks (D-313). DELAY, REVERB and the drums' SPACE now say they are the whole song's (D-314, #309).
+- **What to do:** 1) Install Studio from the next Factory run on main. 2) Record a beat and a melody, open FX, turn to GLITCH. 3) In PATTERN, turn K2 through the patterns (past the last one each click rolls the dice). 4) Press SELECT for PLAY and hold the white keys while the song plays. 5) Press the black keys to switch tracks in and out, or turn K3 through the sets. 6) Tell Claude "OK", or what sounds wrong or too heavy (crackles mean the CPU is short).
+- **Benefit:** Glitch fills and stutters on your FM-1, checked by ear.
+- **Acceptance:** An OK, or problem reports.
+
 ## In progress
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
@@ -194,6 +201,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#307](https://github.com/ekhve/Doinua/issues/307) GLITCH: punch-in and pattern glitch effects (D-313)
+- **Description:** The fifth FX page in Studio, as the glitch lab v4: 14 patterns and the dice, 16 held punch-ins, any mix of tracks.
+- **Benefit:** Glitch-hop fills and stutters while you play.
+- **Acceptance:** Factory passed; screens approved by the owner; merged in #308.
 
 ### [#302](https://github.com/ekhve/Doinua/issues/302) Bass that grooves (D-310)
 - **Description:** BASS AUTO's FOLLOW: + kick locks the pattern onto the recorded kick; + fills adds slides into the next chord, octave pops and ghost notes. New lines on IDEAS and AUTO: Electro funk, Soft funk, Electro, and Shatta's Wine.
