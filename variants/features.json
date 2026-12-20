@@ -117,6 +117,11 @@
     "companion_cores_*.json"
    ]
   },
+  "six_tracks": {
+   "name": "Six tracks (#166, D-296): the app plays and shows six; Learn keeps four",
+   "switch": "SIX_TRACKS",
+   "files": []
+  },
   "stress6": {
    "name": "The six-track stress song (factory only, #166, D-296): the heaviest synths on all six of the kit's tracks, a dense song",
    "switch": "STRESS6",
@@ -137,7 +142,8 @@
     "sampler",
     "sound_edit",
     "vibe",
-    "second_core"
+    "second_core",
+    "six_tracks"
    ],
    "sample_slots": [
     19,

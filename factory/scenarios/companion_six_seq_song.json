@@ -1,0 +1,13 @@
+{
+  "scenario": "SETUP MIDI, SEQUENCE and SONG show six tracks",
+  "name": "companion (#166): the song of companion_seq_song: SONG shows six lanes under the blocks",
+  "app": "companion",
+  "ms": 5100,
+  "keys": "900:REC,950:REC^,1000:PLAY,1050:PLAY^,1200:C4@100,1500:C4^,1600:REC,1650:REC^,1800:PLAY,1850:PLAY^,1950:SEQ,2550:SEQ^,2650:SEQ,2700:SEQ^,2900:F3@100,3000:G3@100,3100:G3^,3150:F3^,3300:F3@100,3400:A3@100,3500:A3^,3550:F3^,3700:G3@100,3800:G3^,4000:e2:-1",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 5050
+    }
+  ]
+}
