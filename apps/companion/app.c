@@ -2078,7 +2078,7 @@ static void draw_song(void)
     if (song.key_auto) {
         hero(s, "AUTO", sure ? "heard in the notes" : "not sure yet", MUTED);
     } else {
-        static kit_song_t probe;                /* what the notes suggest, beside the locked key (static: 3 KB) */
+        static kit_song_t probe KIT_BIG;        /* what the notes suggest, beside the locked key (in the pool: 3 KB, #298) */
         int pt, pm;
         probe = song;
         probe.key_auto = 1;
