@@ -469,7 +469,7 @@ static void sq_draw(void)                       /* the lab's SONG: blocks a bar 
         char n[8];
         const char *nm = KIT_NTRACKS > 4 ? track_short(t) : track_name(t);
         int k;
-        for (k = 0; k < 7 && nm[k]; k++) n[k] = nm[k];
+        for (k = 0; k < (KIT_NTRACKS > 4 ? 7 : 5) && nm[k]; k++) n[k] = nm[k];   /* four lanes: five letters clear the bars */
         n[k] = 0;
         kit_text(4, Y + 30 + t * SQ_LP + (SQ_LP - 4) / 2 - kit_font_height(KIT_FONT_TINY) / 2, n, KIT_FONT_TINY, KIT_ALIGN_LEFT, trk_col(t));
     }
