@@ -119,8 +119,8 @@ int main(void)
         for (i = 0; i < n; i++) if (g[i].kind == GR_POP) break;
         CHECK(i < n && g[i].x.step == 6 && g[i].x.iv == 12, "with nothing near the and of 2, an octave pop there");
     }
-    CHECK(!strcmp(BASS_STYLES[11].name, "Electro funk") && !strcmp(BASS_STYLES[12].name, "Soft funk") && BASS_STYLES[5].n == 3 && !strcmp(BASS_STYLES[5].line[2].name, "Wine"),
-          "the new lines: Electro funk, Soft funk, Shatta's Wine");
+    CHECK(!strcmp(BASS_STYLES[11].name, "Electro funk") && !strcmp(BASS_STYLES[12].name, "Soft funk") && !strcmp(BASS_STYLES[13].name, "Electro") && BASS_STYLES[13].n == 3 && BASS_STYLES[5].n == 3 && !strcmp(BASS_STYLES[5].line[2].name, "Wine"),
+          "the new lines: Electro funk, Soft funk, Electro, Shatta's Wine");
     (void)pad_recorded_degree; (void)pad_next_degree; (void)pad_play; (void)pad_step_of; (void)man_walk; (void)man_next_idea;
     (void)pad_init; (void)man_init;
     (void)song_bar_chord; (void)man_set_root; (void)man_outside; (void)bass_ideas_line; (void)bass_auto_line;
