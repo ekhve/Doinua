@@ -333,7 +333,7 @@ static void gp_draw(void)
         {
             int bar = 0, f = kit_seq_tick_fine();
             if (f >= 0) bar = f / (96 * 16) % 4;
-            for (i = 0; i < 4; i++) kit_rect(200 + i * 9, 160, 7, 7, i == bar && step >= 0 ? FX_INK : GP_LIT);
+            for (i = 0; i < 4; i++) kit_rect(200 + i * 9, 160, 7, 7, i == bar ? FX_INK : GP_LIT);
         }
         cat_int(a, gp_amount);
         b[0] = 0;
