@@ -518,6 +518,22 @@ Feature: Playing with other gear over MIDI
 Feature: The settings behind the song page
   GLO opens SONG; SCL steps to CLICK, MIDI and SYSTEM (the owner, Decision #63, D-045: "a sub menu with midi. Not all
   in home visible. Leave home for the main song properties"). ST-17, ST-19, ST-20. Kept over power-off.
+  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); the click and the count-in
+  are the REC layer's (CLICK off or 1-10), and SONG's K4 tunes the FM-1.
+
+  @D-301 @UC-09 @approved:owner @auto
+  Scenario: SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO
+    Given the song page, opened with GLO twice
+    When SCL is pressed five times
+    Then the screen shows TRACKS, SETUP MIDI, SETUP SYSTEM, SETUP USB AUDIO, and SONG again
+    And three tabs at the bottom say SONG, TRACKS and SETUP, with SETUP's group marked by a dot
+
+  @D-301 @UC-09 @approved:owner @auto
+  Scenario: K3 in the REC layer sets the click and its level
+    Given a 1-bar empty song that clicks on every beat
+    When REC is held and K3 is turned down to 1
+    Then the REC layer shows CLICK 1
+    And the clicks play quieter
 
   @D-045 @UC-09 @approved:agent @auto
   Scenario: The click on CLICK plays every beat while the song plays
@@ -574,8 +590,8 @@ Feature: The settings behind the song page
     Then the screen goes to BASS, and the keys then play the bass
 
   @D-045 @UC-09 @approved:agent @auto
-  Scenario: SYSTEM tunes the FM-1 and darkens the screen when nothing is played; a key wakes it and does nothing else
-    Given TUNE +50 cents and SCREEN OFF 1 minute
+  Scenario: SONG tunes the FM-1 and SYSTEM darkens the screen when nothing is played; a key wakes it and does nothing else
+    Given TUNE +50 cents on SONG and SCREEN OFF 1 minute on SYSTEM
     When C4 is played
     Then it sounds 50 cents sharp
     When nothing is played for a minute
@@ -2291,6 +2307,12 @@ Feature: INIT sound presets (D-150)
     Then the Juno filter controls are available
 
   @D-150 @UC-07 @auto
+  Scenario: Choosing an Init sound again brings back its starting values
+    Given Init Juno on the melody track, its RANGE changed to 16' on EDIT
+    When PRESETS moves to another sound and back to Init Juno
+    Then EDIT shows Init Juno's starting values again (RANGE 8')
+
+  @D-150 @UC-07 @auto
   Scenario: Init VA sounds from the INIT group
     Given the INIT group in the Sound Browser
     When I choose Init VA and play C4
@@ -2435,6 +2457,21 @@ Feature: User preset saving (D-119)
     When I restart and select the saved user preset
     Then it sounds and its edited cutoff is restored
 
+  @D-119 @auto
+  Scenario: Overwrite keeps the new edit in the USER sound
+    Given an edited Init Juno saved in USER and recalled after a restart
+    When I lower its cutoff and confirm Overwrite
+    And I restart and select the saved user preset
+    Then its cutoff is the lowered one
+
+  @D-119 @auto
+  Scenario: Cancel leaves the saved USER sound as it was
+    Given an edited Init Juno saved in USER and recalled after a restart
+    When I lower its cutoff, press SAVE and confirm Cancel
+    Then Sound Edit shows again with the lowered cutoff
+    When I restart and select the saved user preset
+    Then its cutoff is the saved one
+
 Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the owner 2026-12-05)
 
   @D-182 @UC-23 @auto
@@ -2483,19 +2520,19 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
   @D-184 @D-185 @UC-23 @auto
   Scenario: The mute and solo keys switch on a tap, last only while held, and solo beats mute
     Given the song plays with the mixer keys on MIX
-    When G3 is tapped
+    When B3 is tapped
     Then BASS is muted
-    When D4 is tapped
+    When C4 is tapped
     Then BASS plays alone, solo though muted
-    When D4 is tapped again
+    When C4 is tapped again
     Then BASS is muted again and the others play
-    When F4 is held for a bar and released
+    When B4 is held for a bar and released
     Then the DRUMS play alone while it is held, and the mix is back as it was after
 
   @D-185 @UC-23 @auto
   Scenario: On the mixer keys only the eight mixer keys are lit, ON or DIM
     Given MIX with the mixer keys and BASS muted
-    Then F3, A3 and B3 are ON, G3 is DIM, C4 to F4 are DIM
+    Then F3, E4 and A4 are ON, B3 is DIM, G3, C4, F4 and B4 are DIM
     And the other 19 keys are dark
 
   @D-182 @UC-23 @auto
@@ -2604,7 +2641,7 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
   @ST-108 @UC-21 @D-195 @approved:owner @auto
   Scenario: SPEAKER off keeps the FM-1 silent while a computer records it
     (The owner, 2026-12-07: "It is actually very loud when i record from usb ... if i do it in public for instance.")
-    Given GLO USB AUDIO with K4 SPEAKER off
+    Given GLO USB AUDIO with K3 SPEAKER off
     When a computer records the FM-1 over USB and C4 is played
     Then the FM-1 is silent and the computer gets C4
     And with SPEAKER on the FM-1 plays C4 and the computer gets it at the same level
@@ -2745,3 +2782,39 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
     Given the CHORDS page with no battery reading
     When the divider reports a low reading then recovers to 561
     Then the amber icon appears while the reading is low and disappears on recovery
+
+Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edit lab's Grain engine)
+
+  @D-300 @UC-07 @auto @gate:unit
+  Scenario: A Grain sound plays its sample as grains, at the key's pitch
+    Given Felt Clouds is selected on the MELODY track
+    When C4, then D4, then C5 are held
+    Then each sounds, below full scale, and is silent after its release
+    And D4 sounds C4's spectrum two semitones up and C5 an octave up
+    And no more than four grains sound at once
+
+  @D-300 @UC-07 @auto @gate:unit
+  Scenario: Each Grain sound brings its own sample
+    Given the MELODY track
+    When Felt Clouds is chosen, then Hymn, then Init Grain
+    Then Felt Clouds plays FELT PIANO, Hymn VOX CHOIR, and Init Grain keeps VOX CHOIR
+    And VOX CHOIR plays six semitones down, so its F sharp sounds as the key's C
+
+  @D-300 @D-251 @auto
+  Scenario: Learn lists no Grain sound
+    Given FM-1 Learn
+    When the Sound Browser shows the INIT group
+    Then it ends with Init Noise
+
+  @D-300 @auto
+  Scenario: The GRAIN and MOTION pages draw the sample and the grain window
+    Given Init Grain is selected
+    When EDIT opens the GRAIN page, then the MOTION page
+    Then each matches its approved screen
+
+  @D-300 @auto
+  Scenario: The grains move over the sample while a note sounds
+    Given Init Grain is selected and its GRAIN page shows
+    When C4 is held
+    Then bright marks move over the grain window while it sounds
+    And they are gone once it has faded

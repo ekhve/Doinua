@@ -180,6 +180,9 @@ CV-R11).
 | R-241 | When HOME is tapped in Producer mode, the companion app shall close the song page, the REC layer and the open question. | D-071 | A | Approved (owner) | HOME tapped closes the song page, the REC layer and a question |
 | R-242 | While a question waits for its answer, the companion app shall ignore the knobs and newly pressed keys. | D-071, HAZ-02 | A | Approved (owner) | A question takes the knobs and new keys until it is answered |
 | R-243 | When SAVE is tapped on a track page, the companion app shall show HOLD, instead of undoing. | D-071, R-147 | A | Approved (owner) | SAVE tapped says how to undo and keeps the take |
+| R-829 | While the song page shows, when SCL is pressed, the companion app shall show the next of SONG, TRACKS, SETUP's MIDI, SETUP's SYSTEM and SETUP's USB AUDIO, and SONG after USB AUDIO. | D-301 | A | Approved (owner) | SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO |
+| R-830 | While the REC layer is open, when K3 turns, the companion app shall set the click to off or to a level from 1 to 10. | D-301 | A | Approved (owner) | K3 in the REC layer sets the click and its level |
+| R-831 | When K4 turns on the song page, the companion app shall tune the FM-1 from -50 to +50 cents. | D-301 | A | Approved (owner) | SONG tunes the FM-1 and SYSTEM darkens the screen when nothing is played; a key wakes it and does nothing else |
 | R-244 | When a key is let go while the mode picker shows, the companion app shall stop that key's note. | D-071, HAZ-02 | A | Approved (owner) | A key let go while the modes show stops its note |
 
 **The bass track** (concept v0.5 BASS.md; its behaviour is in the approved Gherkin scenarios of "Feature: The bass
@@ -641,6 +644,22 @@ implement all sounds".)
 | R-806 | When Bass Guitar plays C3, the firmware shall sound the note within 15 cents of its pitch. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
 | R-807 | When a Bass Guitar note is released, the firmware shall return its output to silence within 400 milliseconds. | D-288, #209, UC-07 | A | Approved (owner) | Bass Guitar plays low notes in tune and releases them |
 
+**The Grain engine (#142, Draft).** (D-300; the owner, 2026-12-19: "the idea is the presets and at least a couple of melodic samples that we can ship to get the people started", each Grain sound with its own sample, a simple animation, no SOURCE knob; the lab: Sound Edit lab, engine Grain.) Why: a sample turned into pads, textures and voices that move; the first sounds work before anything is recorded. Studio only (Learn has no room for the samples). Putting a MY KIT slice to GRAIN and saving it with a USER sound are the next story.
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-818 | When a key plays a Grain sound, the firmware shall sound the note as overlapping grains read from the sound's sample. | D-300, #142, UC-07 | A | Draft | A Grain sound plays its sample as grains, at the key's pitch |
+| R-819 | When a key plays a Grain sound, the firmware shall shift its grains' pitch by the key's interval from C4. | D-300, #142, UC-07 | A | Draft | A Grain sound plays its sample as grains, at the key's pitch |
+| R-820 | While a Grain note is held, the firmware shall sound no more than four of its grains at once. | D-300, #142 | A | Draft | A Grain sound plays its sample as grains, at the key's pitch |
+| R-821 | When a factory Grain sound is chosen, the firmware shall play the factory sample that sound names. | D-300, #142, UC-07 | A | Draft | Each Grain sound brings its own sample |
+| R-822 | When Init Grain is chosen, the firmware shall keep the track's Grain sample. | D-300, #142, UC-07 | A | Draft | Each Grain sound brings its own sample |
+| R-823 | When a factory Grain sample plays, the firmware shall move it by the semitones that bring its strongest pitch class to the key's. | D-300, #142, UC-07 | A | Draft | Each Grain sound brings its own sample |
+| R-824 | While the firmware is Learn, the companion app shall list no Grain sound. | D-300, D-251, #142 | A | Draft | Learn lists no Grain sound |
+| R-825 | While the GRAIN page shows, the companion app shall draw the sample's outline with the grain window at POSITION, as wide as SIZE is of the sample. | D-300, #142 | A | Draft | The GRAIN and MOTION pages draw the sample and the grain window |
+| R-826 | While the MOTION page shows, the companion app shall draw the path SCAN moves the grains along and the band SCATTER spreads them over. | D-300, #142 | A | Draft | The GRAIN and MOTION pages draw the sample and the grain window |
+| R-827 | While a Grain note sounds and its GRAIN or MOTION page shows, the companion app shall draw each grain sounding where it reads, as tall as its envelope. | D-300, #142 | A | Draft | The grains move over the sample while a note sounds |
+| R-828 | While a Grain note sounds and its GRAIN or MOTION page shows, the companion app shall draw a ring over each grain that sounds an octave up. | D-300, #142 | A | Draft | The grains move over the sample while a note sounds |
+
 **FM-106's Juno-106 engine (ST-71b)** (D-090; drafts for the owner, from "Let's go with the other engines!", 2026-11-22.)
 
 | ID | Requirement | Source | Mode | Status | Verified by |
@@ -691,9 +710,12 @@ implement all sounds".)
 | R-360 | While a selected Juno-106 note sounds, the firmware shall publish its energy in the selected track spectrum. | D-117, ST-46, UC-07 | A | Draft | Juno native filter edits affect a held note |
 | R-361 | While ENV shows on a Juno-106 track, when an envelope knob is turned, the companion app shall edit the native ADSR shared by the filter and amplifier. | D-118, ST-46, UC-07 | A | Draft | Juno edits its shared ADSR on one ENV page |
 | R-362 | While the selected Juno-106 voice is releasing, the firmware shall report its native envelope level. | D-118, ST-46, UC-07 | A | Draft | Juno reports its shared native envelope |
-| R-520 | While Sound Edit is open for a pitched track, when SAVE is pressed, the Companion app shall show the preset save options with Cancel selected. | D-119, UC-07 | A | Draft | Sound Edit opens the preset save panel |
-| R-521 | When a modified INIT sound is saved as a user preset, the Companion app shall restore the edited sound when its user preset is selected after restart. | D-119, D-150, UC-07 | A | Draft | An edited INIT patch can be saved as a user preset |
+| R-520 | While Sound Edit is open for a pitched track, when SAVE is pressed, the Companion app shall show the preset save options with Cancel selected. | D-119, UC-07 | A | Approved (owner) | Sound Edit opens the preset save panel |
+| R-521 | When a modified INIT sound is saved as a user preset, the Companion app shall restore the edited sound when its user preset is selected after restart. | D-119, D-150, UC-07 | A | Approved (owner) | An edited INIT patch can be saved as a user preset |
+| R-814 | When Overwrite is confirmed for a USER sound, the Companion app shall keep the edited sound in place of the saved one. | D-119, #9, UC-07 | A | Approved (owner) | Overwrite keeps the new edit in the USER sound |
+| R-815 | When Cancel is confirmed in the preset save options, the Companion app shall leave the saved USER sounds unchanged. | D-119, #9, UC-07 | A | Approved (owner) | Cancel leaves the saved USER sound as it was |
 | R-524 | When Init VA is selected from the INIT group, the companion app shall load the VA starting patch. | D-150, UC-07 | A | Draft | Init VA sounds from the INIT group |
+| R-813 | When an Init sound is chosen again in PRESETS, the companion app shall load that sound's starting values. | D-150, #10, UC-07 | A | Approved (owner) | Choosing an Init sound again brings back its starting values |
 | R-525 | While a factory preset label is visible in the Sound Browser or Sound Edit, the companion app shall display it in title case with established acronyms capitalized. | ST-46, UC-07 | A | Draft | Factory preset labels use title case |
 | R-526 | While FILTER is open for a VA preset, when a filter knob is turned, the companion app shall edit that knob's native VA parameter. | ST-46, UC-07 | A | Draft | Init VA opens the native filter |
 | R-527 | While A.ENV or F.ENV is open for a VA preset, when a knob is turned, the companion app shall adjust the corresponding native envelope stage. | ST-46, UC-07 | A | Draft | Init VA has independent amplifier and filter envelopes |
@@ -840,8 +862,8 @@ implement all sounds".)
 | R-476 | When a track's volume turns one click, the companion app shall change it by 1 dB within OFF to +6 dB, with OFF one click below -40 dB. | UC-23, ST-102, D-183 | A | Approved (owner) | A track's volume moves 1 dB a click down to OFF and changes the notes already sounding |
 | R-477 | When a track's volume changes, the companion app shall change the level of the notes that track is sounding within 20 ms. | UC-23, ST-102, D-183 | A | Approved (owner) | A track's volume moves 1 dB a click down to OFF and changes the notes already sounding |
 | R-478 | While the mixer page shows, the companion app shall show on each track's strip its volume in dB and the level it plays at, updated at least 10 times a second. | UC-23, ST-102, D-187 | A | Approved (owner) | A track's volume moves 1 dB a click down to OFF and changes the notes already sounding |
-| R-479 | While the mixer keys are set, when F3, G3, A3 or B3 is tapped, the companion app shall switch the mute of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
-| R-480 | While the mixer keys are set, when C4, D4, E4 or F4 is tapped, the companion app shall switch the solo of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+| R-816 | While the mixer keys are set, when F3, B3, E4 or A4 is tapped, the companion app shall switch the mute of CHORDS, BASS, MELODY or DRUMS. | UC-23, #247, D-185 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+| R-817 | While the mixer keys are set, when G3, C4, F4 or B4 is tapped, the companion app shall switch the solo of CHORDS, BASS, MELODY or DRUMS. | UC-23, #247, D-185 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
 | R-481 | While the mixer keys are set, when a mute or solo key held for 400 ms or more is released, the companion app shall set that mute or solo back to what it was before the key was pressed. | UC-23, ST-102, D-184 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
 | R-482 | While a track is solo, the companion app shall silence each track that is not solo. | UC-23, ST-102, D-184 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
 | R-483 | While a muted track is solo, the companion app shall sound that track. | UC-23, ST-102, D-184 | A | Approved (owner) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
@@ -968,7 +990,7 @@ Terms used in requirements. A **subject** may stand before `shall` (reqlint R3);
 | **the hello app** | subject | `apps/hello`, the platform's demonstration app |
 | **the companion app** | subject | `apps/companion`, the product firmware (D-034) |
 | **the mode picker** | subject | The companion app's list of modes, opened by holding HOME (Producer, Guided, Game; R-653, R-654) |
-| **GLO › SYSTEM** | subject | The companion app's SYSTEM settings page (GLO, then SCL to SYSTEM) |
+| **GLO › SYSTEM** | subject | The companion app's SYSTEM settings page (GLO twice, then SCL to SETUP's SYSTEM group) |
 | **the factory** | subject | `factory/check.sh` and the gates it runs (CLAUDE.md, docs/VERIFICATION.md) |
 | **the chord pad** | subject | The CHORDS track's AUTO page (called PAD until D-042) of the companion app (`apps/companion`, D-034): the key's chords on the white keys, colours on the black keys |
 | **the manual page** | subject | (Retired by ST-82, #108; its requirements are in REQUIREMENTS-RETIRED.md.) The CHORDS track's IDEAS page (called MANUAL until D-042) of the companion app (`apps/companion`, D-036): the knobs build a chord, the keys and the screen show it, you play it |

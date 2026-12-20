@@ -112,7 +112,7 @@ int kit__eng_preset_mono(int eng, int preset);
 /* juno.c (D-090): FM-106's Juno-106, one a track (engines.c routes a track that plays it here) */
 int kit__juno_npresets(void);
 const char *kit__juno_preset_name(int p);
-void kit__juno_select(int t, int p);
+int kit__juno_select(int t, int p);   /* 0: no Juno slot was free (D-296) */
 int kit__juno_on(int t);
 int kit__juno_envelope_of(int t, uint8_t values[4]);
 int kit__juno_envelope(int t, int control, int value);
@@ -149,6 +149,24 @@ extern volatile int kit__hush, kit__hushed;   /* D-203: smp.c asks the sound out
                                                  out and says so after two silent audio blocks (the fade has played) */
 int kit__smp_save(int off, const void *src, int n);   /* the backend: a take's page to the flash, the sound paused */
 int kit__ima_decode(kit_ima_t *s, int nib);
+/* the Grain engine's sample (D-300): a track's, set in the main loop (synth.c), read by the engine (engines.c) */
+enum { KIT_GRAIN_NONE = 0, KIT_GRAIN_EFB, KIT_GRAIN_STREAM };
+#define GRAIN_CP 256u                           /* a slice: the decoder's state every GRAIN_CP samples (the REVERSE pool) */
+typedef struct {
+    const uint8_t *data;                        /* EFB: the blocks; STREAM: the slot's bytes */
+    uint32_t start, len;                        /* STREAM: in the slot; len: samples */
+    kit_ima_t st;                               /* STREAM: the decoder at start */
+    uint16_t rate, roff, rn;                    /* rate Hz; STREAM: the checkpoints in the REVERSE pool */
+    uint8_t kind, gen;                          /* gen: bumped when it changes (the grains of an older one stop) */
+    int8_t factory;                             /* the factory sample's number, or -1 */
+} kit_grain_src_t;
+/* engines.c (grain/eng_grain.c) owns a track's Grain sample; synth.c owns the MY KIT slices and their states in the
+ * REVERSE pool. Each side has a weak default of the other's, for the unit tests that link one of them (D-300). */
+const kit_grain_src_t *kit__grain_src(int t);                       /* engines.c */
+void kit__grain_preset(int t, int factory);     /* engines.c: a Grain sound chosen (its factory sample; -1 keeps) */
+int kit__grain_stream(int t, const kit_grain_src_t *s);             /* engines.c: a slice ready (0: none); 1 if taken */
+kit_ima_t kit__grain_checkpoint(const kit_grain_src_t *s, uint32_t c);   /* synth.c */
+void kit__grain_unslice(int t);                 /* synth.c: a factory sample chosen, the slice let go */
 uint32_t kit__usb_in_gain(void);                /* API 48: the computer's audio's gain now, Q12 (0: not heard) */
 uint32_t kit__usb_speaker(void);               /* API 59: SPEAKER (1 on) */
 int32_t kit__master_gain(void);                 /* MASTER x kit_volume as the last render took it, 0..1023 (API 59) */

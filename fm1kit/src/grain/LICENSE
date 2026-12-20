@@ -1,0 +1,4 @@
+felt-piano.efs and vox-choir.efs (and the arrays made from them in grain_src.h): ECHOFIELD FM-1's factory sounds,
+CC0-1.0 (public domain dedication), https://creativecommons.org/publicdomain/zero/1.0/
+From https://github.com/Philip-Bos/echofield-fm1 at 5ad3e187d47e012c4b947c89f769103f5edf5359, companion/factory/
+(LICENSING.md there: "The factory sounds | CC0-1.0"). Unchanged.

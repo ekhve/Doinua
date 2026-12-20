@@ -1,0 +1,59 @@
+## What Doinua is
+
+> **Scene.** Doinua turns the FM-1 into a small band that listens to you. Press one key and you hear a whole chord.
+> Play a few notes and it tells you what they are. Then it helps the bass, the tune and the drums fit around them.
+
+![One key plays a whole chord: A4 on the chord pads plays A minor, and the screen says it is chord vi of C major](img/meet-pads.png)
+
+*Doinua* is Basque for "melody". It is a new firmware for the FM-1: the program inside it. With Doinua the FM-1 is
+still a synthesizer you play with its keys and knobs, and it is also four things more:
+
+- **A band of four tracks.** Chords, a bass, a melody and drums. Each plays in a loop, and you add one over the other.
+- **A teacher that stays quiet until you ask.** Every track can help you, from not at all to a lot: it lights the
+  notes that fit, names the chord you hold, or plays a whole part for you from one key.
+- **A studio.** More than a hundred sounds, effects, a sampler for your own sounds, a sequencer that turns loops into a song,
+  and a mixer. Everything you make stays when you switch off.
+- **A way to learn music by making it.** Keys, chords, scales and rhythm, named while you play, never as homework.
+
+![The FM-1 names the chord you hold: A3, C4 and E4 make A minor, vi in C major](img/meet-name.png)
+
+### Two editions: Studio and Learn
+
+Doinua comes in two editions. They make the same songs, and your songs, kits, samples, sounds and settings stay when
+you install the other one. **GLO › SYSTEM** says which one your FM-1 runs.
+
+| | **Studio** | **Learn** |
+|---|---|---|
+| For | producers and anyone who wants every sound | children, new players and their grown-ups |
+| The four tracks, help, recording, sequencer, mixer, sampler, Sound Edit | yes | yes |
+| Sounds | every engine, including the Juno-106, OberVave and Grain | the engines for playing: pads, bass, leads, keys (no Juno-106, OberVave or Grain) |
+| Lessons (Guided) and games | no | yes |
+| EXPLAIN: a knob says what its value does | no | yes |
+
+<!-- studio -->
+This is the **Studio** manual. The Learn manual has the same chapters, plus the lessons and the games.
+<!-- /studio -->
+<!-- learn -->
+This is the **Learn** manual. The Studio manual has the same chapters, plus Studio's sounds: the Juno-106, OberVave
+and the granular synth.
+<!-- /learn -->
+
+### How to read this manual
+
+- **Part 1, Meet Doinua** (you are here): what it is and the ideas behind it. Ten minutes, no FM-1 needed.
+- **Part 2, Get your hands dirty**: make a beat, add chords, a bass and a tune, and turn it into a song.
+- **Part 3, The templates in depth**: each track's pages, and the sounds.
+- **Part 4, The sequencer**: steps, sequences and the song.
+<!-- learn -->
+- **Part 5, Learn**: the lessons and the games.
+<!-- /learn -->
+
+Each section starts with a **scene**: a picture of the screen, what you pressed to get there (in yellow), and the
+keyboard with its lights. Then the steps, one control each. **Try this** boxes are short things to play.
+
+The buttons are written in capitals as they are printed on the FM-1: **PLAY**, **REC**, **GLO**. The four knobs under
+the screen are **K1** to **K4**. **SELECT** and **ALGORITHM** are the two big knobs, **PRESETS** the one by the
+screen. The keys are named by their note: **C4** is the C in the middle of the keyboard. "Hold" means press for half a
+second; "tap" means press and let go.
+
+If the manual and the FM-1 disagree, the FM-1 is wrong: tell us.

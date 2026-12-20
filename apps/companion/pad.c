@@ -160,7 +160,7 @@ static int pad_recorded_degree(const kit_song_t *s, int tick, int tonic, int min
     int i, d, t, best = -1, best_score = 0, low = 128, len = s->bars * KIT_TICKS_PER_BAR;
     if (tick < 0) return -1;
     FOR_HARM(s, t, i) {
-        const kit_song_note_t *n = &s->notes[t][i];
+        const kit_song_note_t *n = &kit_song_notes(s, t)[i];
         int end = n->start + n->len;
         if (n->start >= len) continue;
         if ((tick >= n->start && tick < end) || (tick + len >= n->start && tick + len < end)) {
