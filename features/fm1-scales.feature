@@ -2827,10 +2827,11 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
     Then G5 is marked in gold and the screen says SLICE 1: press G5
     When G5 is pressed twice
     Then it says Stored on G5 for Grain
+    And slice 2 is put on A4 the usual way
     And MELODY's GRAIN page names MY KIT 1 · G5 over the slice's outline, and C4 plays the slice's grains
     When SELECT opens Grain's SAMPLE page
-    Then it lists FELT PIANO, VOX CHOIR, MY KIT 1 · G5 (chosen) and MY KIT 2 · G5 (empty)
+    Then it lists FELT PIANO, VOX CHOIR, MY KIT 1 · G5 (chosen) and MY KIT 2 (empty)
     When K1 turns back one
     Then VOX CHOIR is chosen and C4 plays it
-    When K1 turns on one
-    Then MY KIT 1 · G5 is chosen again, also after power-off
+    When K1 turns on one and K2 back one
+    Then MY KIT 1 · A4 is chosen and C4 plays it, also after power-off

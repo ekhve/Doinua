@@ -663,8 +663,9 @@ implement all sounds".)
 | R-845 | While PUT is GRAIN, when G5 is pressed twice, the companion app shall put the slice chosen on G5 of the MY KIT chosen. | D-303, #286, UC-07 | A | Draft | A slice put on G5 with PUT GRAIN is what Grain plays |
 | R-846 | When PUT GRAIN stores a slice on a MY KIT's G5, the firmware shall play that slice on the tracks whose sound is a Grain sound. | D-303, #286, UC-07 | A | Draft | A slice put on G5 with PUT GRAIN is what Grain plays |
 | R-847 | While a track's Grain sample is its sound's own, the firmware shall play the factory sample its Grain sound names. | D-303, #286, UC-07 | A | Draft | The GRAIN and MOTION pages draw the sample and the grain window |
-| R-848 | While the GRAIN page shows, the companion app shall name the sample Grain plays, MY KIT and G5 or the factory sample's name, over the outline's top right. | D-303, #286, UC-07 | A | Draft | A slice put on G5 with PUT GRAIN is what Grain plays |
-| R-849 | While Grain's SAMPLE page shows, when K1 turns, the companion app shall choose the track's Grain sample among the factory samples and the MY KIT G5 slices. | D-303, #286, UC-07 | A | Draft | A slice put on G5 with PUT GRAIN is what Grain plays |
+| R-848 | While the GRAIN page shows, the companion app shall name the sample Grain plays, the MY KIT and its key or the factory sample's name, over the outline's top right. | D-303, #286, UC-07 | A | Draft | A slice put on G5 with PUT GRAIN is what Grain plays |
+| R-849 | While Grain's SAMPLE page shows, when K1 turns, the companion app shall choose the track's Grain sample among the factory samples and the MY KITs holding a slice. | D-303, #286, UC-07 | A | Draft | A slice put on G5 with PUT GRAIN is what Grain plays |
+| R-850 | While Grain's SAMPLE page shows a MY KIT, when K2 turns, the companion app shall choose the key of that MY KIT whose slice Grain plays, among the keys holding one. | D-303, #286, UC-07 | A | Draft | A slice put on G5 with PUT GRAIN is what Grain plays |
 
 **FM-106's Juno-106 engine (ST-71b)** (D-090; drafts for the owner, from "Let's go with the other engines!", 2026-11-22.)
 

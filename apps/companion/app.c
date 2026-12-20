@@ -2585,21 +2585,37 @@ static void guided_frame(uint32_t now) { (void)now; }
 #endif
 #include "motion.c"                             /* MOTION (#222) */
 
-/* Grain's key (D-303): a track's Grain plays the MY KIT G5 slice it chose (gr_sel), in place (nothing copied), else its
+/* Grain from MY KIT (D-303): a track's Grain plays the MY KIT slice it chose (gr_sel), in place (nothing copied), else its
  * sound's own sample. Looked at every frame; the engine is told only of a change (its decoder states are made then). */
 #if GR_ON
 static struct { int8_t slot; uint8_t idx; int16_t pred; int32_t start, len; } gr_was[KIT_NTRACKS];
-static int gr_source_kit(int t)                 /* the MY KIT (1, 2) whose G5 slice track t's Grain plays; 0: its own sample */
+static int gr_has(int m, int k)                 /* MY KIT m's key k holds a slice */
 {
-    int m = t >= 0 && t < KIT_NTRACKS && t < 6 ? gr_sel[t] : 0;
-    return m >= 1 && m <= DR_NMY && dr_mykit[m - 1].used && dr_is_sample(&dr_mykit[m - 1].pads[GR_KEY]) ? m : 0;
+    return m >= 1 && m <= DR_NMY && k >= 0 && k < KIT_DRUM_PADS && dr_mykit[m - 1].used && dr_is_sample(&dr_mykit[m - 1].pads[k]);
+}
+static int gr_kit_key(int m, int want)          /* the key of MY KIT m Grain reads: want if it holds a slice, else G5, else
+                                                 * the last one holding a slice; -1: none */
+{
+    int k;
+    if (gr_has(m, want)) return want;
+    for (k = KIT_DRUM_PADS - 1; k >= 0; k--) if (gr_has(m, k)) return k;
+    return -1;
+}
+static int gr_source_kit(int t, int *key)       /* the MY KIT (1, 2) and key track t's Grain reads; 0: its sound's own sample */
+{
+    int m = t >= 0 && t < KIT_NTRACKS && t < 6 ? gr_sel[t] : 0, k;
+    if (!m) return 0;
+    k = gr_kit_key(m, gr_sel[6 + t] ? gr_sel[6 + t] - 1 : GR_KEY);
+    if (k < 0) return 0;
+    if (key) *key = k;
+    return m;
 }
 static void grain_sync(void)
 {
     int t;
     for (t = 0; t < KIT_NTRACKS; t++) {
-        int m = gr_source_kit(t);
-        const dr_pad_t *d = m ? &dr_mykit[m - 1].pads[GR_KEY] : 0;
+        int key = GR_KEY, m = gr_source_kit(t, &key);
+        const dr_pad_t *d = m ? &dr_mykit[m - 1].pads[key] : 0;
         int len = d ? (int)d->slen : 0;
         if (kit_track_engine(t) != KIT_ENGINE_GRAIN) { gr_was[t].len = -1; continue; }   /* told again when it is Grain */
         if (gr_was[t].len == len && (!len || (gr_was[t].slot == d->sslot && gr_was[t].start == d->sstart &&

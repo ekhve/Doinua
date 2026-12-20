@@ -23,16 +23,17 @@ static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
 static int sm_arm_shown;                        /* D-203: the frame saying it records is drawn (the screen's top keeps it) */
 static int sm_page = -1, sm_ask, sm_put, sm_put_each, sm_put_to = 1, sm_put_key = -1, sm_arming;
 static int sm_put_done = -1, sm_put_kit;           /* #98: the key just stored on (as the lab), the MY KIT HOME then plays */
-/* Grain's key (D-303, #286): a MY KIT's G5, the rightmost key. Each track chooses its Grain sample on Grain's SAMPLE
- * page (gr_sel: 0 its sound's own, n MY KIT n's G5; grain_sync, app.c, tells the engine); PUT's K4 GRAIN puts the slice
- * on G5 alone and gives it to the tracks playing a Grain sound. Learn has no Grain (GR_ON 0): its K4 stays one or each. */
+/* Grain from MY KIT (D-303, #286): each track chooses its Grain sample on Grain's SAMPLE page, its sound's own or any
+ * MY KIT key holding a slice (gr_sel; grain_sync, app.c, tells the engine). PUT's K4 GRAIN puts the slice on G5, the
+ * rightmost key, and gives it to the tracks playing a Grain sound. Learn has no Grain (GR_ON 0): K4 stays one or each. */
 #define GR_KEY (KIT_DRUM_PADS - 1)
 #define GR_ON (!(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_GRAIN)))
 #define SM_PUT_GRAIN 2
 #define SM_PUT_LAST (GR_ON ? SM_PUT_GRAIN : 1)
 #define SM_GOLD KIT_RGB(245, 215, 110)
 static const char *const SM_PUT_NAME[3] = { "one", "each", "GRAIN" };
-static uint8_t gr_sel[6];                       /* each track's Grain sample: 0 its sound's own, n MY KIT n's G5 (kept with the song) */
+static uint8_t gr_sel[12];                      /* each track's Grain sample (kept with the song): [t] 0 its sound's own, n MY KIT n;
+                                                 * [6 + t] that kit's key + 1 (0: G5, else the last key holding a slice) */
 static int sm_heard;                            /* PUT played a MY KIT key (#114): the track's kit before it, + 1 */
 static uint8_t sm_rpk[220];                     /* #98: the take's wave as it comes in, a column's loudest, 0..255 */
 static int sm_rcol, sm_hold;                     /* the columns drawn; the input's peak held 1.5 s (too loud, too quiet) */
@@ -448,7 +449,7 @@ static int sm_event(const kit_event_t *e)
             else ok = sm_copy(sm.cur, sm_put_to, e->id);
             if (ok && sm_put_each == SM_PUT_GRAIN) {   /* to the tracks playing a Grain sound (D-303) */
                 int t;
-                for (t = 0; t < KIT_NTRACKS; t++) if (kit_track_engine(t) == KIT_ENGINE_GRAIN) gr_sel[t] = (uint8_t)sm_put_to;
+                for (t = 0; t < KIT_NTRACKS; t++) if (kit_track_engine(t) == KIT_ENGINE_GRAIN && t < 6) { gr_sel[t] = (uint8_t)sm_put_to; gr_sel[6 + t] = GR_KEY + 1; }
             }
             if (ok) { sm_put_done = e->id; sm_put_kit = sm_put_to; dirty = 1; }   /* "Stored on F4", as the lab (#98) */
             else { sm_askclear = sm_put_to; sm_msg_until = 0; dirty = 1; }   /* full: clear it? (#129) */
