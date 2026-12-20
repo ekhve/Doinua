@@ -1304,6 +1304,7 @@ function drawPerform(col) {
 }
 function drawDelay(x, y, w, h, col) {
   graphBox(x, y, w, h);
+  txt("EVERY TRACK: TIME, FEEDBACK, TONE", x + 6, y + 4, 8, DIM);   // one delay for the song, drums too (#61, D-314)
   const e = eff(), tm = 0.03 + e.dtime * 0.97, span = 3;
   // the echoes the room would give at full SEND, faint, so there is a picture at SEND 0 too; then this track's SEND (D-244)
   for (let k = 1; k * tm < span && k < 30; k++) { const px = x + 6 + (w - 12) * (k * tm) / span, bh = (h - 16) * Math.pow(e.dfb * 0.9, k - 1);
@@ -1313,6 +1314,7 @@ function drawDelay(x, y, w, h, col) {
 }
 function drawReverb(x, y, w, h, col) {
   graphBox(x, y, w, h);
+  txt("EVERY TRACK: SIZE, DAMP, PRE-DELAY", x + 6, y + 4, 8, DIM);   // one reverb for the song, drums too (#61, D-314)
   const e = eff(), len = 0.4 + e.rsize * 4, span = 5, pre = e.rwidth * 0.12;
   // the room's whole tail at full SEND, faint, then filled to this track's SEND (D-244)
   [[1, GHOST, 1], [e.rsend, col, 0.25 + 0.75 * (1 - e.rdamp * 0.6)]].forEach(([send, c, alpha]) => {

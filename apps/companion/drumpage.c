@@ -1338,7 +1338,7 @@ static void draw_drums_fx(void)
         }
     } else {                                    /* SPACE: the hit, its repeats at the delay's time, the reverb's tail behind */
         int step = DR_DLYB[k->dtime] * 220 / 16, h = 88, r, tail = 30 + (k->rsize + 1) * (k->rtype == 2 ? 17 : k->rtype == 1 ? 13 : 9);
-        kit_text(10, 38, "REPEATS AND TAIL", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
+        kit_text(10, 38, "EVERY TRACK'S DELAY AND REVERB", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);   /* shared (#61, D-314) */
         for (x = 0; x < tail && x < 220; x++) { int hh = 70 * (tail - x) / tail; kit_rect(10 + x, 148 - hh, 1, hh, KIT_RGB(38, 58, 72)); }
         for (r = 0, x = 0; x <= 220 && h > 2; r++, x += step) {
             kit_rect(10 + x, 148 - h, 3, h, r ? col : DE_INK);
@@ -1348,7 +1348,8 @@ static void draw_drums_fx(void)
         cat(val[0], DR_DLYN[k->dtime]); cat_int(val[1], k->dfb); cat(val[2], DR_RVBN[k->rtype]); cat_int(val[3], k->rsize);
         pct[0] = k->dtime * 25; pct[1] = k->dfb * 10; pct[2] = k->rtype * 33; pct[3] = k->rsize * 10;
     }
-    for (i = 0; i < 4; i++) fx_dial(30 + i * 60, LB[dr_fxp][i], val[i], pct[i], on[i] ? DE_KNOB_COL[i] : DE_DIM);
+    for (i = 0; i < 4; i++)                     /* SPACE's knobs are the song's: grey, as Sound Edit's shared knobs (D-244) */
+        fx_dial(30 + i * 60, LB[dr_fxp][i], val[i], pct[i], !on[i] ? DE_DIM : dr_fxp == DF_SPACE ? KIT_RGB(176, 184, 204) : DE_KNOB_COL[i]);
 }
 
 static void dr_ideas_lights(void);

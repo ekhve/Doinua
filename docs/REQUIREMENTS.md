@@ -869,6 +869,14 @@ by the owner. A requirement stays **Draft** until then.
 | R-811 | While EDIT PAD FX shows the track's keys together, the companion app shall show each send's lowest and highest value over the track's keys. | The range shows how the keys differ before moving them all. | D-294, #172, ST-97 | A | Approved (owner) | PAD FX ALL KEYS moves a send on every key by the same amount |
 | R-812 | When EDIT is left, the companion app shall show the key played last the next time EDIT PAD FX shows. | EDIT PAD FX opens on the key last played, where the player is. | D-294, #172, ST-97 | A | Approved (owner) | PAD FX shows the key again when EDIT is left |
 
+**One delay and one reverb for the song, said on screen** (D-314; the owner, 2026-12-20, after a drum key's delay changed with the melody's DELAY: "If we cannot have per track coz its expensive, then we have only one i assume.")
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-872 | While DELAY shows, the companion app shall name the knobs the tracks share. | The delay is one for the song: turning TIME on a melody changes the drums' echo too, and the page says so. | D-314 | A | Approved (owner) | FX opens a live performance page and delay |
+| R-873 | While REVERB shows, the companion app shall name the knobs the tracks share. | The reverb is one for the song, and the page says so. | D-314 | A | Approved (owner) | FX opens a live reverb page |
+| R-874 | While a drums track's FX SPACE shows, the companion app shall show its delay and reverb as shared by the tracks. | SPACE sets the same delay and reverb as the synth tracks' FX pages. | D-314 | A | Approved (owner) | The kit's effects run once, and each pad sends to them |
+
 ---
 
 ## F-13 Mixer
