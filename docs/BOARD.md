@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#287](https://github.com/ekhve/Doinua/issues/287) A new manual: Part 1, Meet Doinua
+- **Who:** Owner (read), Claude and Codex (write)
+- **Description:** The manual rewritten as a story, in two editions (Studio and Learn) built from one set of chapters, with pictures the firmware draws itself (16:9 scenes, ready for a video). Part 1 is written: what Doinua is, the ideas in five pictures, and templates and why. The old manual follows it as a reference until Parts 2 to 5 replace it.
+- **What to do:** 1) Open `docs/MANUAL-STUDIO.md` (or Learn) on the PR's branch and read Part 1. 2) Comment on the PR or in the chat: tone, pictures, what is missing. 3) Claude goes on with Part 2 (your first beat); Codex drafts the chords, bass and melody chapters.
+- **Benefit:** Someone new gets from "what is this?" to a first song, and finds every feature.
+- **Acceptance:** Your comments on Part 1 answered; then a part at a time, each read by you.
+
 ### Release v0.5 beta on The Firmware Hub
 - **Who:** Owner
 - **Description:** Doinua is ready to be listed on [The Firmware Hub](https://thefirmwarehub.com/): `fmhub.json`, a card picture, `CHANGELOG.md` and a release workflow that makes a draft release with `doinua-studio.fwsc` and `doinua-learn.fwsc` (D-298). The hub lists a firmware only after its maker sends the form and tests it on a real FM-1.
@@ -104,6 +111,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** In CHORDS with HELP set to Pads, turn K2 to choose a progression and K1 to jump groups while browsing.
 - **Benefit:** Play any step by hand or harmonise a recorded melody with Follow melody.
 - **Acceptance:** The keys show and play the same chords. The selected row shows the song’s chord names. The selection survives a reboot and a change of HELP. None and both Follow modes retain degree pads. NEXT follows the selected step and AGAIN repeats it. [Lab](labs/chord-lab.html).
+
+### [#198](https://github.com/ekhve/Doinua/issues/198) Sustain short sampled notes
+- **Description:** On a recorded key, choose NOTE ON and open LOOP after TRIM. Auto picks a region to repeat until release. Adjust the two markers and crossfade by ear. [Listening lab](labs/sample-sustain.html).
+- **Benefit:** Play long piano notes, strings and vowels from short recordings.
+- **Acceptance:** Hold a one-second piano sample for four seconds without clicks or a repeated attack. Release fades cleanly. The kit recalls the loop, and existing samples default to OFF.
+- **Who:** Codex
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' ([#274](https://github.com/ekhve/Doinua/pull/274), E4, D-293, merged): Studio's peak about 88 M of 110.8 M. SLOOP E8 (an idle track costing nothing) measured and shelved: a few M at most, on Learn only. **Next:** close after your FM-1 test of Studio and Learn.

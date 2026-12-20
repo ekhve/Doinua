@@ -5,10 +5,9 @@
   gen_font.py OUT.h
 
 Inter Tight (SIL OFL 1.1, assets/fonts/OFL.txt). The HUGE size carries only what note names
-and big numbers need, to keep flash use small. MEDIUM, LARGE and HUGE are run-length coded (D-092): a byte a run,
-its alpha in the high nibble and its length less one (1..16 pixels) in the low, the glyph's pixels row after row;
-their glyphs are mostly runs of empty and solid, a third to a quarter of the 4-bit pixels' size. The small sizes,
-mostly edges, stay 4-bit pixels (two a byte, a row padded to a byte)."""
+and big numbers need, to keep flash use small. MEDIUM, LARGE and HUGE are run-length coded (D-092): five bits per
+single pixel or short solid/empty run, ten for a longer run, row after row.
+The small sizes, mostly edges, stay 4-bit pixels (two a byte, a row padded to a byte)."""
 import sys
 from pathlib import Path
 
@@ -30,13 +29,32 @@ FONTS = [  # (enum name, pixel size, weight, characters)
 
 
 def rle(px):
-    out, i = bytearray(), 0
+    # 0..15: one pixel. 16..22 and 23..29: 2..8 clear or solid pixels.
+    # 30 and 31: clear or solid, followed by length minus nine.
+    out = bytearray()
+    bits = used = i = 0
     while i < len(px):
-        j = i
-        while j < len(px) and px[j] == px[i] and j - i < 16:
-            j += 1
-        out.append((px[i] << 4) | (j - i - 1))
+        a = px[i]
+        j = i + 1
+        if a in (0, 15):
+            while j < len(px) and px[j] == a and j - i < 40:
+                j += 1
+        n = j - i
+        if n == 1:
+            token = a
+        elif n <= 8:
+            token = (23 if a else 16) + n - 2
+        else:
+            token = (31 if a else 30) | ((n - 9) << 5)
+        bits |= token << used
+        used += 10 if n > 8 else 5
+        while used >= 8:
+            out.append(bits & 255)
+            bits >>= 8
+            used -= 8
         i = j
+    if used:
+        out.append(bits)
     return out
 
 

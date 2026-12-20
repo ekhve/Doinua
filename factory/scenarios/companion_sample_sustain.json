@@ -1,0 +1,91 @@
+{
+  "scenario": "Sustain a recorded key",
+  "name": "companion, sample sustain (#198), hold a one-second take for four seconds and replay after reboot",
+  "app": "companion",
+  "ms": 25000,
+  "input": {
+    "kind": "tone",
+    "note": "A3",
+    "at": 1800,
+    "ms": 1000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,2850:REC,2900:REC^,3300:LFO,3350:LFO^,3600:REC,3650:REC^,3800:e2:+1,4000:F4@100,4100:F4^,4500:F4@100,4600:F4^,5100:HOME,5150:HOME^,5500:F4@100,5650:F4^,5800:EDIT,5850:EDIT^,6050:EDIT,6100:EDIT^,6200:e5:+1,6400:EDIT,6450:EDIT^,6650:EDIT,6700:EDIT^,7600:e2:+1,8000:F4@100,12000:F4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 7500
+    },
+    {
+      "type": "screen",
+      "at": 7900
+    },
+    {
+      "type": "sound",
+      "from": 11600,
+      "to": 11850
+    },
+    {
+      "type": "silence",
+      "from": 12500,
+      "to": 12750
+    },
+    {
+      "type": "pitch",
+      "from": 11600,
+      "to": 11850,
+      "note": "A3"
+    },
+    {
+      "type": "peak",
+      "from": 8000,
+      "to": 12200,
+      "max_dbfs": -6
+    },
+    {
+      "type": "level_ratio",
+      "a": [
+        8500,
+        8700
+      ],
+      "b": [
+        11600,
+        11800
+      ],
+      "ratio": 1
+    }
+  ],
+  "reboot": {
+    "ms": 12300,
+    "keys": "900:e1:+3,1250:F4@100,1400:F4^,1600:EDIT,1650:EDIT^,1850:EDIT,1900:EDIT^,2100:EDIT,2150:EDIT^,2350:EDIT,2400:EDIT^,3500:F4@100,7500:F4^,8000:e2:+1,8100:e3:+2,8200:e4:-3,8300:e5:+10,8700:F4@100,11500:F4^",
+    "checks": [
+      {
+        "type": "screen",
+        "at": 3350
+      },
+      {
+        "type": "sound",
+        "from": 7100,
+        "to": 7350
+      },
+      {
+        "type": "silence",
+        "from": 8000,
+        "to": 8250
+      },
+      {
+        "type": "screen",
+        "at": 8500
+      },
+      {
+        "type": "sound",
+        "from": 11000,
+        "to": 11300
+      },
+      {
+        "type": "silence",
+        "from": 12000,
+        "to": 12200
+      }
+    ]
+  }
+}

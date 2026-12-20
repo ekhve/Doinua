@@ -149,6 +149,67 @@ extern volatile int kit__hush, kit__hushed;   /* D-203: smp.c asks the sound out
                                                  out and says so after two silent audio blocks (the fade has played) */
 int kit__smp_save(int off, const void *src, int n);   /* the backend: a take's page to the flash, the sound paused */
 int kit__ima_decode(kit_ima_t *s, int nib);
+enum { KIT__LOOP_FORWARD = 1, KIT__LOOP_PING_PONG };
+typedef struct {
+    int first, end, fade;       /* absolute decoded-sample positions and crossfade length */
+    int mode;
+} kit__loop_t;
+/* Analyze a trimmed ADPCM range. initial is the decoder state immediately before from. */
+int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit__loop_t *loop);
+/* Main loop only. Derive a loop's decoder state from the pad's trimmed slice. */
+int kit__smp_loop_restart(int slot, int from, int to, const kit_ima_t *initial,
+                          const kit__loop_t *loop, kit_ima_t *restart);
+typedef struct {
+    kit__loop_t loop;
+    kit_ima_t state, restart, blend;
+    int pos, end, mixing;
+    unsigned fade_step, fade_rem, weight, weight_rem;
+} kit__loop_forward_t;
+/* Prepare with the decoder states before the slice and loop starts. */
+int kit__loop_forward_init(kit__loop_forward_t *reader, int first, int end,
+                           const kit_ima_t *initial, const kit_ima_t *restart, const kit__loop_t *loop);
+/* Return one decoded sample, or zero at the end of the slice. */
+int kit__loop_forward_next(kit__loop_forward_t *reader, const uint8_t *data, int held, int16_t *sample);
+/* Ping-pong uses one immutable seek table per loop, shared by transposed
+ * voices. Only a short reverse block belongs to each playback cursor. */
+enum { KIT__PING_CACHE = 64, KIT__PING_BLOCK = 4 * KIT__PING_CACHE };
+typedef struct {
+    kit__loop_t loop;
+    const kit_ima_t *seek;
+    kit_ima_t state;
+    int pos, end, backwards, block;
+    int16_t pcm[KIT__PING_CACHE];
+} kit__ping_t;
+/* Main loop only. Return number of checkpoints or zero if the table cannot fit. */
+int kit__ping_prepare(const uint8_t *data, int end, const kit__loop_t *loop,
+                      const kit_ima_t *restart, kit_ima_t *seek, int capacity);
+int kit__ping_init(kit__ping_t *r, int first, int end, const kit_ima_t *initial,
+                   const kit__loop_t *loop, const kit_ima_t *seek, int count);
+int kit__ping_next(kit__ping_t *r, const uint8_t *data, int held, int16_t *sample);
+
+/* Zero-initialize at note-on, then initialize the selected reader.
+ * One decoded sample of lookahead, no allocation in the mixer. */
+typedef struct {
+    union { kit__loop_forward_t forward; kit__ping_t ping; } reader;
+    uint32_t phase;
+    int16_t a, b;
+    uint8_t ping, ready, last;
+} kit__loop_voice_t;
+/* Prepare once per trim on the main thread. The caller owns the seek
+ * storage and keeps it immutable until every voice using it has stopped. */
+typedef struct {
+    kit__loop_t loop;
+    kit_ima_t initial, restart;
+    const kit_ima_t *seek;
+    int first, end, count;
+} kit__loop_plan_t;
+int kit__loop_prepare(kit__loop_plan_t *plan, int slot, int first, int end,
+                      const kit_ima_t *initial, const kit__loop_t *loop, kit_ima_t *seek, int capacity);
+int kit__loop_start(kit__loop_voice_t *v, const kit__loop_plan_t *plan);
+/* Q16 source frames per output frame. Returns the number of frames written. */
+int kit__loop_render(kit__loop_voice_t *v, const uint8_t *data, int held,
+                     uint32_t step, int16_t *out, int frames);
+
 /* the Grain engine's sample (D-300): a track's, set in the main loop (synth.c), read by the engine (engines.c) */
 enum { KIT_GRAIN_NONE = 0, KIT_GRAIN_EFB, KIT_GRAIN_STREAM };
 #define GRAIN_CP 256u                           /* a slice: the decoder's state every GRAIN_CP samples (the REVERSE pool) */

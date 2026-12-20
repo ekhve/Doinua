@@ -10,7 +10,7 @@
  * to the bank, which writes it to flash once it has stayed the same for 3 s while the song is stopped and nothing is
  * held (bank.c). So a song is kept a few seconds after STOP; while it plays, it waits. */
 #define SG_VERSION 1
-enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION };
+enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_LOOP };
 static void mo_save(void);
 static void mo_load(const uint8_t *d, int len);
 static void mo_clear_all(void);
@@ -139,6 +139,14 @@ static int sg_build(void)                       /* the song into sg_buf; its len
         sg_raw(SG_MIX, &m, (int)sizeof m);      /* MIX: volumes, sends, CUSTOM; no mutes or solos (ST-102, R-490) */
     }
     sg_edits();
+    c = 0;
+    for (i = 0; i < (KIT_NTRACKS+DR_NMY)*KIT_DRUM_PADS; i++) {
+        const dr_pad_t *key = sg_key(i/KIT_DRUM_PADS,i%KIT_DRUM_PADS);
+        if (!dr_is_sample(key) || !key->loop.mode) continue;
+        if (!c) c = sg_open(SG_LOOP);
+        sg_u8(i); sg_u8(key->loop.mode); sg_u8(key->loop.start); sg_u8(key->loop.end); sg_u8(key->loop.fade);
+    }
+    if (c) sg_close(c);
     return sg_over ? 0 : (int)(sg_p - sg_buf);
 }
 
@@ -218,6 +226,7 @@ static int sg_parse_(const uint8_t *b, int n)
             for (t = 0; t < KIT_NTRACKS; t++)
                 for (q = 0; q < KIT_DRUM_PADS; q++, d += SG_PAD_BYTES) {
                     sg_copy(&dr_pads[t][q], SG_PAD_BYTES, d, SG_PAD_BYTES);
+                    dr_pads[t][q].loop = (kit_sample_loop_t){0};
                     dr_pads[t][q].edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
                 }
             for (t = 0; t < KIT_NTRACKS; t++)   /* fine (D-149) was padding in older songs */
@@ -234,12 +243,19 @@ static int sg_parse_(const uint8_t *b, int n)
                 dr_mykit[m].used = d[0]; dr_mykit[m].base = d[1]; d += 4;
                 for (q = 0; q < KIT_DRUM_PADS; q++, d += SG_PAD_BYTES) {
                     sg_copy(&dr_mykit[m].pads[q], SG_PAD_BYTES, d, SG_PAD_BYTES);
+                    dr_mykit[m].pads[q].loop = (kit_sample_loop_t){0};
                     dr_mykit[m].pads[q].edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
                 }
             }
             for (m = 0; m < DR_NMY; m++)
                 for (q = 0; q < KIT_DRUM_PADS; q++) { if (!dr_is_sample(&dr_mykit[m].pads[q]) || dr_mykit[m].pads[q].fine < -50 || dr_mykit[m].pads[q].fine > 50) dr_mykit[m].pads[q].fine = 0;
                                                     dr_norm(&dr_mykit[m].pads[q]); }
+        }
+        else if (tag == SG_LOOP && len % 5 == 0) {
+            for (; d < de; d += 5)
+                if (*d < (KIT_NTRACKS+DR_NMY)*KIT_DRUM_PADS && d[1] <= KIT_LOOP_PING &&
+                    d[2] < d[3] && d[3] <= 100 && d[4] <= 100)
+                    sg_key(*d/KIT_DRUM_PADS,*d%KIT_DRUM_PADS)->loop = (kit_sample_loop_t){d[1],d[2],d[3],d[4]};
         }
         else if (tag == SG_SAMPLE_EDIT && len % 13 == 0) {
             for (; d < de; d += 13) {
