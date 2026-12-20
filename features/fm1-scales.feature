@@ -2826,3 +2826,10 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
     When C4 is held
     Then bright marks move over the grain window while it sounds
     And they are gone once it has faded
+
+  @UC-07 @auto
+  Scenario: A key's ATTACK reaches 2 s
+    Given the DRUMS track and its key C5
+    When EDIT TRIM's K3 turns ATTACK all the way up
+    Then it shows 2 s
+    And C5 then starts silent and swells
