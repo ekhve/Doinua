@@ -2585,6 +2585,40 @@ static void guided_frame(uint32_t now) { (void)now; }
 #endif
 #include "motion.c"                             /* MOTION (#222) */
 
+/* Grain's key (D-303): a track's Grain plays the MY KIT G5 slice it chose (gr_sel), in place (nothing copied), else its
+ * sound's own sample. Looked at every frame; the engine is told only of a change (its decoder states are made then). */
+#if GR_ON
+static struct { int8_t slot; uint8_t idx; int16_t pred; int32_t start, len; } gr_was[KIT_NTRACKS];
+static int gr_source_kit(int t)                 /* the MY KIT (1, 2) whose G5 slice track t's Grain plays; 0: its own sample */
+{
+    int m = t >= 0 && t < KIT_NTRACKS && t < 6 ? gr_sel[t] : 0;
+    return m >= 1 && m <= DR_NMY && dr_mykit[m - 1].used && dr_is_sample(&dr_mykit[m - 1].pads[GR_KEY]) ? m : 0;
+}
+static void grain_sync(void)
+{
+    int t;
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        int m = gr_source_kit(t);
+        const dr_pad_t *d = m ? &dr_mykit[m - 1].pads[GR_KEY] : 0;
+        int len = d ? (int)d->slen : 0;
+        if (kit_track_engine(t) != KIT_ENGINE_GRAIN) { gr_was[t].len = -1; continue; }   /* told again when it is Grain */
+        if (gr_was[t].len == len && (!len || (gr_was[t].slot == d->sslot && gr_was[t].start == d->sstart &&
+                                              gr_was[t].pred == d->spred && gr_was[t].idx == d->sidx))) continue;
+        if (len) {
+            kit_ima_t st;
+            st.pred = d->spred; st.idx = d->sidx;
+            kit_track_grain_slice(t, d->sslot, (int)d->sstart, len, &st);
+            gr_was[t].slot = d->sslot; gr_was[t].start = d->sstart; gr_was[t].pred = d->spred; gr_was[t].idx = d->sidx;
+        } else if (kit_track_grain_source(t) == KIT_GRAIN_SLICE) kit_track_grain_slice(t, 0, 0, 0, 0);   /* its sound's own sample (API 85) */
+        gr_was[t].len = len;
+        sn_grain_forget();
+        dirty = 1;
+    }
+}
+#else
+static void grain_sync(void) {}
+#endif
+
 static int help_id(void)                        /* the screen on show, as app_frame draws it */
 {
     if (song_page)
@@ -2650,6 +2684,7 @@ static void app_frame_page(uint32_t now_ms)
         dirty = 1;
     }
     harm_sync();
+    grain_sync();                               /* Grain plays G5's slice (D-303) */
     sq_seq_frame(now_ms);                       /* SEQ held: SEQUENCE, or back to the track (D-266) */
     if (!picker && !home_long && kit_btn_held(KIT_BTN_HOME) && now_ms - home_at >= HOLD_MS) {
         home_long = 1;                          /* HOME held: the mode picker */

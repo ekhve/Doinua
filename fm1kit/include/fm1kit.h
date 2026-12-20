@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 84
+#define FM1KIT_API 85
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -810,8 +810,8 @@ void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
 int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);
 /* API 84 (D-300, #142): the Grain engine's sample, a track's. Each Grain sound brings one of the factory samples
  * (kit_grain_factory_name); kit_track_grain_factory sets one, kit_track_grain_slice a part of a slot (a MY KIT slice: its
- * start, length and the decoder's state at its start, as kit_drum_pad_sample; len 0 lets it go: the track is silent
- * until a sample is set). Choosing another Grain sound keeps a slice. kit_track_grain_source: the factory sample's
+ * start, length and the decoder's state at its start, as kit_drum_pad_sample; len 0 lets it go: API 85, the sound's own factory sample
+ * plays again). Choosing another Grain sound keeps a slice. kit_track_grain_source: the factory sample's
  * number, KIT_GRAIN_SLICE, or -1 (none). kit_track_grain_peaks: the sample's outline, the loudest of each of cols
  * columns (0..255); it returns the sample's length in ms (0: none). kit_track_grain_heads: the grains sounding (where each reads, per mille of the sample; its
  * envelope now, 0..255; 1 an octave up), for the pages' animation. The main loop's (slices: the decoder's states are

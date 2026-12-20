@@ -10,7 +10,7 @@
  * to the bank, which writes it to flash once it has stayed the same for 3 s while the song is stopped and nothing is
  * held (bank.c). So a song is kept a few seconds after STOP; while it plays, it waits. */
 #define SG_VERSION 1
-enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION };
+enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_GRAIN };
 static void mo_save(void);
 static void mo_load(const uint8_t *d, int len);
 static void mo_clear_all(void);
@@ -132,6 +132,7 @@ static int sg_build(void)                       /* the song into sg_buf; its len
     sg_raw(SG_USB, &usb_set, (int)sizeof usb_set);   /* GLO USB AUDIO (ST-98) */
     sg_raw(SG_SPK, &usb_spk, (int)sizeof usb_spk);   /* its SPEAKER (#63) */
     sg_raw(SG_SMP, &sm, (int)sizeof sm);         /* the take and its slices, MY KIT's sample space (ST-99, R-451) */
+    sg_raw(SG_GRAIN, gr_sel, (int)sizeof gr_sel);   /* each track's Grain sample (D-303) */
     sg_raw(SG_ENV, ev_t, (int)sizeof ev_t);      /* each drums track's ENV key and its note (ST-100, R-440) */
     {
         mix_rec_t m;
@@ -159,6 +160,7 @@ static int sg_parse_(const uint8_t *b, int n)
     int t, k;
     if (n < 5 || b[0] != 'F' || b[1] != 'M' || b[2] != 'S' || b[3] != 'G' || b[4] != SG_VERSION)
         return 0;
+    if (!sg_notes_only) for (t = 0; t < (int)sizeof gr_sel; t++) gr_sel[t] = 0;   /* a song without them: the sounds' own */
     while (p + 3 <= end) {
         int tag = p[0], len = p[1] | p[2] << 8;
         const uint8_t *d = p + 3, *q = d, *de = d + len;
@@ -257,6 +259,7 @@ static int sg_parse_(const uint8_t *b, int n)
         else if (tag == SG_DRFX) sg_copy(dr_kfx, (int)sizeof dr_kfx, d, len);
         else if (tag == SG_USB) sg_copy(&usb_set, (int)sizeof usb_set, d, len);
         else if (tag == SG_SPK) sg_copy(&usb_spk, (int)sizeof usb_spk, d, len);
+        else if (tag == SG_GRAIN) sg_copy(gr_sel, (int)sizeof gr_sel, d, len);
         else if (tag == SG_SMP) sg_copy(&sm, (int)sizeof sm, d, len);
         else if (tag == SG_ENV) sg_copy(ev_t, (int)sizeof ev_t, d, len);
         else if (tag == SG_MIX && (len == (int)sizeof mix_loaded || len == MIX_REC_V1)) {   /* ST-102's, or with the pans */

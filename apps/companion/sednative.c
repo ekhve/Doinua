@@ -482,6 +482,8 @@ static void sn_grain_peaks(void)
     sn_gms = kit_track_grain_peaks(track, sn_gpk, SN_GW);
     if (!sn_gms) for (int i = 0; i < SN_GW; i++) sn_gpk[i] = 0;
 }
+static void grain_sync(void);                   /* app.c: tells the engine of a change (D-303) */
+static int gr_source_kit(int t);                /* app.c: the MY KIT whose G5 track t's Grain plays (D-303) */
 static void sn_grain_forget(void) { sn_gkey = -1; }   /* a slice put to GRAIN: its outline read again */
 static int sn_grain_live(void)                  /* 1 when the picture moved */
 {
@@ -556,6 +558,21 @@ static void sn_draw_grain(int page)
             if (x0 + w > 232) w = 232 - x0;
             sn_genv(x0, w, by, 26, sn_col, 2);
         }
+        {                                       /* its sample, above the outline (D-303, as the grain-mykit lab) */
+            int m = gr_source_kit(track), src = kit_track_grain_source(track);
+            if (m && src == KIT_GRAIN_SLICE) {
+                char nm[12];
+                int w = kit_text_width("G5", KIT_FONT_TINY);
+                cat_int(cat(nm, "MY KIT "), m);
+                kit_rect(229 - w - 13 - kit_text_width(nm, KIT_FONT_TINY), 40, w + 16 + kit_text_width(nm, KIT_FONT_TINY), 12, KIT_RGB(15, 18, 24));
+                kit_text(228, 41, "G5", KIT_FONT_TINY, KIT_ALIGN_RIGHT, KIT_RGB(245, 215, 110));
+                kit_rect(228 - w - 5, 46, 2, 2, KIT_RGB(245, 215, 110));
+                kit_text(228 - w - 9, 41, nm, KIT_FONT_TINY, KIT_ALIGN_RIGHT, KIT_RGB(245, 215, 110));
+            } else if (src >= 0 && src != KIT_GRAIN_SLICE && kit_grain_factory_name(src)) {
+                kit_rect(225 - kit_text_width(kit_grain_factory_name(src), KIT_FONT_TINY), 40, kit_text_width(kit_grain_factory_name(src), KIT_FONT_TINY) + 6, 12, KIT_RGB(15, 18, 24));
+                kit_text(228, 41, kit_grain_factory_name(src), KIT_FONT_TINY, KIT_ALIGN_RIGHT, KIT_RGB(154, 163, 177));
+            }
+        }
         return;
     }
     {                                           /* MOTION: SCAN's path, SCATTER's band, DETUNE, SHIMMER */
@@ -584,9 +601,79 @@ static void sn_draw_grain(int page)
     }
 }
 
+/* SAMPLE (D-303): the track's Grain sample, its outline over the list; K1 chooses: the factory samples, then each MY
+ * KIT's G5 (an empty one is passed over) */
+#define SN_SMP_ROWS (kit_grain_factory_count() + DR_NMY)
+static int sn_smp_row(void)                     /* the row playing now */
+{
+    int m = gr_source_kit(track), src = kit_track_grain_source(track);
+    if (m) return kit_grain_factory_count() + m - 1;
+    return src >= 0 && src < kit_grain_factory_count() ? src : 0;
+}
+static int sn_smp_ok(int r)                     /* a row that can be chosen */
+{
+    int m = r - kit_grain_factory_count() + 1;
+    return r < kit_grain_factory_count() || (dr_mykit[m - 1].used && dr_is_sample(&dr_mykit[m - 1].pads[GR_KEY]));
+}
+static void sed_adjust_grain_smp(int knob, int delta)
+{
+    int r = sn_smp_row(), d = delta > 0 ? 1 : -1, n = delta > 0 ? delta : -delta;
+    if (knob) return;
+    while (n--) {                               /* the next row that can be chosen, if any */
+        int k = r + d;
+        while (k >= 0 && k < SN_SMP_ROWS && !sn_smp_ok(k)) k += d;
+        if (k < 0 || k >= SN_SMP_ROWS) break;
+        r = k;
+    }
+    if (r < kit_grain_factory_count()) {
+        if (track < 6) gr_sel[track] = 0;
+        kit_track_grain_factory(track, r);
+    } else if (track < 6) gr_sel[track] = (uint8_t)(r - kit_grain_factory_count() + 1);
+    grain_sync();
+    sn_grain_forget();
+}
+static void sn_smp_name(char *s, int r, int full)   /* a row's name: FELT PIANO, MY KIT 1 - G5; short: PIANO, KIT 1 */
+{
+    const char *f;
+    if (r < kit_grain_factory_count()) {
+        f = kit_grain_factory_name(r);
+        if (!full) { const char *sp = f; while (*sp && *sp != ' ') sp++; if (*sp) f = sp + 1; }
+        cat(s, f);
+    } else cat_int(cat(s, full ? "MY KIT " : "KIT "), r - kit_grain_factory_count() + 1);
+}
+static void sn_draw_grain_smp(void)
+{
+    int i, r = sn_smp_row(), top = 38, y;
+    kit_color_t gold = KIT_RGB(245, 215, 110);
+    char s[24];
+    sn_col = gold;
+    sn_grain_peaks();
+    for (i = 0; i < SN_GW; i++) {               /* the outline, 40 px tall */
+        int x = 8 + i * 2, a = sn_clamp(sn_gpk[i] * 14 / 10, 0, 255) * 19 / 255;
+        if (a < 1) a = 1;
+        kit_rect(x, top + 20 - a, 1, 2 * a, KIT_RGB(108, 115, 134));
+    }
+    for (i = 0; i < SN_SMP_ROWS; i++) {
+        int on = i == r, ok = sn_smp_ok(i);
+        y = 84 + i * 17;
+        if (on) { kit_rect(6, y - 1, 228, 16, KIT_RGB(58, 52, 30)); kit_rect(6, y - 1, 3, 16, gold); }
+        s[0] = 0; sn_smp_name(s, i, 1);
+        kit_text(14, y + 1, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? FX_INK : ok ? KIT_RGB(154, 163, 177) : FX_GRID);
+        if (i >= kit_grain_factory_count()) {
+            int w = kit_text_width(s, KIT_FONT_XSMALL);
+            kit_rect(14 + w + 5, y + 7, 2, 2, on ? gold : ok ? KIT_RGB(154, 163, 177) : FX_GRID);
+            kit_text(14 + w + 10, y + 1, "G5", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? gold : ok ? KIT_RGB(154, 163, 177) : FX_GRID);
+            if (!ok) kit_text(230, y + 2, "empty", KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_GRID);
+        }
+    }
+    s[0] = 0; sn_smp_name(s, r, 0);
+    fx_dial(30, "SAMPLE", s, SN_SMP_ROWS > 1 ? r * 100 / (SN_SMP_ROWS - 1) : 0, gold);
+}
 #else
 static void sn_grain_forget(void) {}
 static int sn_grain_live(void) { return 0; }
+static void sed_adjust_grain_smp(int knob, int delta) { (void)knob; (void)delta; }
+static void sn_draw_grain_smp(void) {}
 #endif
 
 /* the lab's page colours (NAT pages) and names */
