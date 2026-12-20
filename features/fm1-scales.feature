@@ -2764,6 +2764,14 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
     When GLO > SYSTEM opens
     Then it shows "Studio" or "Learn" and the version
 
+  @ST-99 @UC-21 @D-306 @approved:agent @auto
+  Scenario: Sustain a recorded key
+    Given a one-second A3 take on F4 of MY KIT 2
+    When I select NOTE ON and choose Auto on EDIT LOOP and hold F4 for four seconds
+    Then F4 still sounds in the fourth second and falls silent after release
+    And after power off the same key sustains and releases again
+    And I can adjust the markers and crossfade and play a held Forward loop
+
   @ST-99 @UC-21 @D-271 @approved:owner @auto
   Scenario: A sample key keeps its filter, EQ and stereo double
     Given a slice on F4 of MY KIT 2

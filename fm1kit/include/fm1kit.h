@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 84
+#define FM1KIT_API 85
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -791,6 +791,12 @@ typedef struct {
 #define KIT_SAMPLE_DEFAULT {0,20,0,0,0,0,0,9,0,17,0,50}
 extern const uint16_t kit_cut_hz[31], kit_mid_hz[21];
 void kit_drum_pad_edit(int track, int pad, const kit_sample_edit_t *edit);
+/* NOTE ON sample sustain. Start and end are percentages of the trim, fade in ms.
+ * AUTO reports its chosen controls. Return the effective mode, zero if unavailable. */
+enum { KIT_LOOP_OFF, KIT_LOOP_AUTO, KIT_LOOP_FORWARD, KIT_LOOP_PING };
+typedef struct { uint8_t mode, start, end, fade; } kit_sample_loop_t;
+int kit_drum_pad_loop_mode(int track, int pad);
+int kit_drum_pad_loop(int track, int pad, int slot, kit_sample_loop_t *setting);
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
 /* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
  * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
