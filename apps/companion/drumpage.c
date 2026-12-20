@@ -997,7 +997,7 @@ static void de_sec(char *v, int32_t n)          /* samples at 22050 Hz as "1.25 
 }
 static void de_wave(int y, int h, int win, int len, const dr_pad_t *d, int shape, kit_color_t col)
 {
-    int x, mid = y + h / 2;
+    int x, mid = y + h / 2, rev = d && d->rev && dr_is_sample(d);   /* REVERSE: drawn back to front, as it plays (#292) */
     uint32_t r = 0x9E3779B9u;
     for (x = 0; x < 220; x++) {
         int t = x * win / 220, a = de_nat(t, len), v;
@@ -1005,7 +1005,7 @@ static void de_wave(int y, int h, int win, int len, const dr_pad_t *d, int shape
         r = r * 1664525u + 1013904223u;
         v = a * (60 + (int)(r >> 28) * 40 / 15) / 100 * (h / 2) / 1000;
         if (v < 1) v = a ? 1 : 0;
-        if (v) kit_rect(10 + x, mid - v, 1, v * 2, col);
+        if (v) kit_rect(rev ? 229 - x : 10 + x, mid - v, 1, v * 2, col);
     }
 }
 static void de_strip(int x0, int y, int h)      /* the drum map: a key each, its group's colour, the key played last */
