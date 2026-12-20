@@ -77,6 +77,8 @@ kbd { font: 11px var(--f-mono); background: var(--panel2); border: 1px solid var
 
 <header>
   <h1>FM-1 Bass Lab</h1>
+  <p><b>Version 2 (2026-12-20): AUTO grooves, and new lines.</b> K1 STYLE has two new styles, <b>Electro funk</b> (Talk box, Strut, Moog pops: busy, octave-jumping, a Moog-style funk bass) <b>Soft funk</b> (Sunday, Glide: laid-back and smooth) and <b>Electro</b> (Robot, 808, Acid: sequenced 16ths, a long 808, a squelchy acid line), and <b>Shatta</b> gains <b>Wine</b> (a heavy, rolling dancehall line). They are on IDEAS and AUTO both. For the Moog sound, pick a bass sound with PRESETS on the FM-1 (Sub Bass or Bass Something).</p>
+  <p> On AUTO, choose a <b>Drums track</b> in the song panel and turn <b>K4 FOLLOW</b> to <b>+ kick</b> (the pattern locks onto the kick) or <b>+ fills</b> (approach notes that slide into the next chord, octave pops, ghost notes). On the screen's row: bright squares are notes, dim ones ghosts, "8" an octave pop, "/" a note that slides into the next chord, and the marks under the row are the kicks.</p>
   <p>The bass track's three pages from the concept draft, playable: PLAY (free, in key, key and root, or white keys only), IDEAS (a style's bassline falls onto its keys) and AUTO (hold a pad: a bassline plays on its root). Click <b>Start sound</b> first. Keys: click them, or type <kbd>a</kbd> to <kbd>'</kbd> from C4.</p>
 </header>
 
@@ -95,6 +97,9 @@ kbd { font: 11px var(--f-mono); background: var(--panel2); border: 1px solid var
     <div class="card">
       <h2>The song</h2>
       <div class="row">
+        <label for="drums">Drums track (recorded)
+          <select id="drums"><option value="off">No drums</option><option value="four">Four on the floor</option><option value="boom bap" selected>Boom bap</option><option value="dembow">Dembow</option><option value="shuffle">Shuffle</option><option value="half">Half time</option><option value="shatta">Shatta</option></select>
+        </label>
         <label for="preset">Chords track
           <select id="preset">
             <option value="none">No chords</option>
@@ -116,7 +121,7 @@ kbd { font: 11px var(--f-mono); background: var(--panel2); border: 1px solid var
       </div>
     </div>
     <div class="card">
-      <h2>Try these (concept draft B-U1 to B-U6)</h2>
+      <h2>Try these (concept draft B-U1 to B-U6, and B-U7 for the groove)</h2>
       <div class="scen" id="scen"></div>
     </div>
     <div class="card">
@@ -184,20 +189,37 @@ function keysForNotes(ev) {             // Sketchpad keysForNotes (D-115), in sh
 }
 
 /* ---------- styles: basslines over a chord (step in 16ths, semitones from the root, length in 16ths) ---------- */
-const STYLES = [
+const STYLES = [   /* as the firmware's BASS_STYLES (bass.c); v2 adds Electro funk, Soft funk, Electro and Shatta's Wine (2026-12-20) */
   ["G-funk", [["Slide line", [[0, 0, 3], [3, 0, 2], [6, 10, 2], [8, 12, 3], [11, 7, 2], [14, 10, 2]]],
-              ["Low and long", [[0, 0, 6], [7, 7, 2], [10, 10, 2], [12, 12, 4]]]]],
-  ["Boom bap", [["Roots, a pickup", [[0, 0, 4], [7, 0, 1], [10, 7, 2], [14, -2, 2]]],
-                ["Lazy roots", [[0, 0, 6], [10, 0, 2], [12, 3, 2], [14, 5, 2]]]]],
+    ["Low and long", [[0, 0, 6], [7, 7, 2], [10, 10, 2], [12, 12, 4]]]]],
+  ["Boom bap", [["Roots, pickup", [[0, 0, 4], [7, 0, 1], [10, 7, 2], [14, -2, 2]]],
+    ["Lazy roots", [[0, 0, 6], [10, 0, 2], [12, 3, 2], [14, 5, 2]]]]],
   ["Latin", [["Tresillo", [[0, 0, 3], [6, 0, 2], [8, 7, 3], [14, 7, 2]]],
-             ["Reggaeton", [[0, 0, 3], [3, 0, 3], [6, 0, 2], [8, 0, 3], [11, 0, 3], [14, 0, 2]]]]],
-  ["Disco / Chromeo", [["Octaves", [[0, 0, 1], [2, 12, 1], [4, 0, 1], [6, 12, 1], [8, 0, 1], [10, 12, 1], [12, 0, 1], [14, 12, 1]]],
-                       ["Root-fifth push", [[0, 0, 2], [3, 0, 1], [6, 7, 2], [8, 12, 2], [11, 7, 1], [14, 0, 2]]]]],
-  ["Blues / Tulsa", [["Boogie shuffle", [[0, 0, 3], [3, 0, 1], [4, 7, 3], [7, 7, 1], [8, 9, 3], [11, 9, 1], [12, 10, 3], [15, 10, 1]]],
-                     ["Two-note shuffle", [[0, 0, 3], [3, 0, 1], [4, 0, 3], [7, 0, 1], [8, 7, 3], [11, 7, 1], [12, 7, 3], [15, 7, 1]]]]],
+    ["Reggaeton", [[0, 0, 3], [3, 0, 3], [6, 0, 2], [8, 0, 3], [11, 0, 3], [14, 0, 2]]]]],
+  ["Disco", [["Octaves", [[0, 0, 1], [2, 12, 1], [4, 0, 1], [6, 12, 1], [8, 0, 1], [10, 12, 1], [12, 0, 1], [14, 12, 1]]],
+    ["Root-fifth", [[0, 0, 2], [3, 0, 1], [6, 7, 2], [8, 12, 2], [11, 7, 1], [14, 0, 2]]]]],
+  ["Blues", [["Boogie", [[0, 0, 3], [3, 0, 1], [4, 7, 3], [7, 7, 1], [8, 9, 3], [11, 9, 1], [12, 10, 3], [15, 10, 1]]],
+    ["Two-note", [[0, 0, 3], [3, 0, 1], [4, 0, 3], [7, 0, 1], [8, 7, 3], [11, 7, 1], [12, 7, 3], [15, 7, 1]]]]],
   ["Shatta", [["Bounce", [[0, 0, 3], [3, 0, 3], [6, 0, 2], [10, 7, 2], [12, 10, 4]]],
-              ["Stab", [[0, 0, 2], [6, 0, 2], [8, 0, 2], [14, -2, 2]]]]],
+    ["Stab", [[0, 0, 2], [6, 0, 2], [8, 0, 2], [14, -2, 2]]],
+    ["Wine", [[0, 0, 2], [2, 12, 1], [3, 0, 3], [6, 10, 1], [7, 0, 3], [10, 12, 1], [11, 7, 3], [14, 10, 2]]]]],
   ["Jazz walk", [["Walking", [[0, 0, 4], [4, "3", 4], [8, 7, 4], [12, "app", 4]]]]],
+  ["Reggae", [["One drop", [[2, 0, 2], [6, 0, 2], [8, 7, 3], [12, 5, 2], [14, 3, 2]]],
+    ["Roots, fifths", [[0, 0, 4], [8, 7, 4], [12, 0, 2], [14, 12, 2]]]]],
+  ["Afrobeats", [["Bounce", [[0, 0, 2], [3, 0, 1], [6, 7, 2], [10, 0, 2], [12, 10, 2]]],
+    ["Sub", [[0, 0, 6], [10, 7, 2], [12, 0, 4]]]]],
+  ["Reggaeton", [["Dembow", [[0, 0, 3], [3, 0, 2], [8, 0, 3], [11, 0, 2]]],
+    ["Climb", [[0, 0, 3], [3, 7, 2], [8, 0, 3], [11, 10, 2]]]]],
+  ["Drum & bass", [["Sub roller", [[0, 0, 8], [10, 0, 2], [12, 7, 4]]],
+    ["Reese", [[0, 0, 12], [12, -2, 4]]]]],
+  ["Electro funk", [["Talk box", [[0, 0, 2], [3, 0, 1], [4, 12, 1], [6, 10, 2], [8, 0, 1], [10, 7, 1], [11, 10, 2], [14, 12, 2]]],
+    ["Strut", [[0, 0, 3], [3, 12, 1], [6, 0, 2], [8, "3", 2], [10, 5, 1], [11, 7, 3], [14, "app", 2]]],
+    ["Moog pops", [[0, 0, 1], [1, 12, 1], [3, 0, 2], [6, 0, 1], [7, 12, 1], [10, 10, 2], [12, 7, 1], [14, 12, 2]]]]],
+  ["Soft funk", [["Sunday", [[0, 0, 2], [2, 0, 1], [4, 7, 3], [10, "3", 2], [12, 5, 2], [14, "app", 2]]],
+    ["Glide", [[0, 0, 4], [6, 7, 2], [8, 12, 2], [11, 10, 1], [12, 7, 2], [14, 5, 2]]]]],
+  ["Electro", [["Robot", [[0, 0, 1], [2, 0, 1], [3, 12, 1], [4, 0, 1], [6, 7, 1], [8, 0, 1], [10, 10, 1], [11, 12, 1]]],
+    ["808", [[0, 0, 6], [7, 0, 1], [8, 12, 3], [11, 10, 2], [14, 7, 2]]],
+    ["Acid", [[0, 0, 1], [1, 0, 1], [2, 12, 1], [4, 0, 1], [6, 3, 1], [7, 0, 1], [10, 12, 1], [12, 7, 2]]]]],
 ];
 const PATTERN_NAMES = () => STYLES[K.ideas.style][1].map((x) => x[0]);
 
@@ -213,7 +235,7 @@ const K = {
 const HELPS = ["Free", "Key", "Key+root", "Whites"], SCALES = ["key", "penta", "blues"], OUTS = ["play", "soft", "mute"];
 const BEATS = ["off", "four", "boom bap", "dembow", "shuffle", "half", "shatta"];
 const GUIDES = ["listen/play", "on", "off"];
-const SPEEDS = ["half", "full"], FEELS = ["straight", "swing"], FOLLOWS = ["off", "chords"];
+const SPEEDS = ["half", "full"], FEELS = ["straight", "swing"], FOLLOWS = ["off", "chords", "+ kick", "+ fills"];   /* v2: the groove (2026-12-20) */
 const logEl = document.getElementById("log");
 function log(s) { const d = document.createElement("div"); d.textContent = s; logEl.prepend(d); while (logEl.childNodes.length > 40) logEl.lastChild.remove(); }
 
@@ -226,10 +248,11 @@ function power() {
   document.getElementById("power").classList.remove("on"); document.getElementById("power").textContent = "Sound on";
 }
 const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
-function bassNote(n, vel = 100, when = 0, dur = 0) {
+function bassNote(n, vel = 100, when = 0, dur = 0, slideTo = null) {
   if (!ac) return null;
   const t = when || ac.currentTime, o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
   o.type = "sawtooth"; o2.type = "square"; o.frequency.value = hz(n); o2.frequency.value = hz(n) / 2;
+  if (slideTo !== null && dur) { [o, o2].forEach((x, i) => { x.frequency.setValueAtTime(hz(n) / (i + 1), t + dur * 0.6); x.frequency.linearRampToValueAtTime(hz(slideTo) / (i + 1), t + dur); }); }
   f.type = "lowpass"; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(1100, t + 0.3); f.Q.value = 4;
   const v = 0.34 * vel / 127;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.setTargetAtTime(v * 0.6, t + 0.05, 0.2);
@@ -338,7 +361,7 @@ function schedule() {
   while (nextT < ac.currentTime + 0.12) {
     const st = nextStep % steps(), t = nextT + swing(st), sec = stepSec();
     if (st % 16 === 0) { const c = chordAtStep(st); if (preset().chords.length || S.hearDefault) padChord(QIV[c.q].map((i) => 60 + c.root + i - (c.root > 6 ? 12 : 0)), t, sec * 16); }
-    const beatName = S.page <= 1 ? BEATS[K.play.beat] : "off";
+    const beatName = S.page <= 1 ? BEATS[K.play.beat] : document.getElementById("drums").value;   /* AUTO: the drums recorded */
     const bp = BEAT_PATTERNS[beatName];
     if (bp) { const s16 = st % 16; if (bp.k.includes(s16)) drum("k", t); if (bp.s.includes(s16)) drum("s", t); if (bp.h.includes(s16)) drum("h", t); }
     S.notes.forEach((n) => { const e = playStep(n.st); if (Math.floor(e) === st) bassNote(n.note, n.vel, t + (e - st) * sec, n.len * sec * 0.95); });
@@ -351,17 +374,49 @@ function schedule() {
   }
   draw();
 }
-/* AUTO: the pattern on the held pad's root, or on the chord now (FOLLOW) */
+/* AUTO: the pattern on the held pad's root, or on the chord now (FOLLOW).
+ * v2, the groove (FOLLOW + kick, + fills; 2026-12-20): each pattern note within an 8th of a kick of the drums recorded
+ * moves onto it, and a kick with no note gets the root; + fills adds, in a bar before a chord change, a note a step
+ * below the next root on the last 8th that slides up into it; an octave pop on the "and" of 2 when that is free; and
+ * a soft ghost root a 16th before up to two notes on the kick. The same notes every loop, so a recording is steady. */
+const kicksOf = () => { const bp = BEAT_PATTERNS[document.getElementById("drums").value]; return bp ? bp.k.filter((k) => k < 16) : []; };
+function autoEvents(st) {                 /* the bar's notes: { it: [step, iv, len], kind, vel, slide } */
+  const line = STYLES[K.auto.style][1][K.auto.line % STYLES[K.auto.style][1].length][1];
+  let ev = line.map((it) => ({ it: [...it], kind: "line", vel: 100 }));
+  const f = K.auto.follow, kicks = kicksOf();
+  if (f >= 2 && kicks.length) {
+    const taken = new Set();
+    ev.forEach((e) => { let best = null;
+      kicks.forEach((k) => { const d = Math.abs(k - e.it[0]); if (d <= 2 && !taken.has(k) && (best === null || d < Math.abs(best - e.it[0]))) best = k; });
+      if (best !== null) { e.it[0] = best; taken.add(best); e.kind = "kick"; } });
+    ev = ev.filter((e, i) => ev.findIndex((x) => x.it[0] === e.it[0]) === i);
+    kicks.forEach((k) => { if (!ev.some((e) => e.it[0] === k)) ev.push({ it: [k, 0, 2], kind: "kick", vel: 100 }); });
+  }
+  if (f >= 3) {
+    const bar0 = st - (st % 16), c = chordAtStep(bar0), nc = chordAtStep(bar0 + 16);
+    if (nc.root !== c.root) { ev = ev.filter((e) => e.it[0] < 14); ev.push({ it: [14, "app", 2], kind: "approach", vel: 100, slide: true }); }
+    if (!ev.some((e) => Math.abs(e.it[0] - 6) <= 1)) ev.push({ it: [6, 12, 1], kind: "pop", vel: 92 });
+    let ghosts = 0;
+    ev.sort((x, y) => x.it[0] - y.it[0]);
+    ev.filter((e) => e.kind === "kick" && e.it[0] >= 2).forEach((e) => {
+      const g0 = e.it[0] - 1;
+      if (ghosts < 2 && !ev.some((x) => Math.abs(x.it[0] - g0) < 1) && !kicks.includes(g0)) { ev.push({ it: [g0, 0, 1], kind: "ghost", vel: 42 }); ghosts++; } });
+  }
+  ev.sort((x, y) => x.it[0] - y.it[0]);
+  ev.forEach((e, i) => { const next = i + 1 < ev.length ? ev[i + 1].it[0] : 16; e.it[2] = Math.max(1, Math.min(e.it[2], next - e.it[0])); });
+  return ev;
+}
 function autoStep(st, t, sec) {
   const c = chordAtStep(st);
   let rootPc = null;
   if (S.padHeld !== null) rootPc = S.padHeld;
-  else if (K.auto.follow === 1) rootPc = c.root;
+  else if (K.auto.follow >= 1) rootPc = c.root;
   if (rootPc === null) return;
-  const line = STYLES[K.auto.style][1][K.auto.line % STYLES[K.auto.style][1].length][1];
-  const cc = { root: rootPc, q: c.q }, nc = chordAtStep(st + 16);
-  line.forEach((it) => { if (it[0] === st % 16) { const k = lineKey(it, cc, nc), n = sound(k); bassNote(n, 100, t, it[2] * sec * 0.9); S.last = n;
-    if (S.rec) addNote(n, st + (t - (nextT)) / sec, it[2] * 0.9, 100); } });
+  const cc = { root: rootPc, q: c.q }, nc = chordAtStep(st - (st % 16) + 16);
+  autoEvents(st).forEach((e) => { if (e.it[0] === st % 16) {
+    const k = lineKey(e.it, cc, nc), n = sound(k), to = e.slide ? sound(rootKey(nc.root)) : null;
+    bassNote(n, e.vel, t, e.it[2] * sec * (e.slide ? 1 : 0.9), to && Math.abs(to - n) <= 2 ? to : (to !== null ? n + 1 : null)); S.last = n;
+    if (S.rec) addNote(n, st + (t - (nextT)) / sec, e.it[2] * 0.9, e.vel); } });
 }
 /* playback: the grid (1/8 = 2 steps, 1/16 = 1) and swing (the off-beats of the grid later); the recording is unchanged */
 function playStep(st) {
@@ -578,13 +633,18 @@ function draw() {
   } else {
     const st0 = STYLES[K.auto.style], ln = st0[1][K.auto.line % st0[1].length];
     cards([["STYLE", st0[0].split(" /")[0], 0], ["PATTERN", ln[0].split(" ")[0], 0], ["FEEL", FEELS[K.auto.feel], K.auto.feel > 0], ["FOLLOW", FOLLOWS[K.auto.follow], K.auto.follow > 0]]);
-    T(8, 66, (K.auto.follow ? "following the chords  /  " : "hold a pad  /  ") + "in " + scaleName(), 10.5, C.mute);
+    T(8, 66, (K.auto.follow >= 2 ? "with the kick  /  " : K.auto.follow ? "following the chords  /  " : "hold a pad  /  ") + "in " + scaleName(), 10.5, C.mute);
     const nowPc = S.padHeld !== null ? S.padHeld : (K.auto.follow && S.playing ? c.root : null);
     T(8, 80, nowPc !== null ? NAMES[nowPc] : "-", 38, nowPc !== null ? C.fg : C.mute, "left", 700);
     if (nowPc !== null) { const d = sc7().indexOf(nowPc); T(232, 86, d >= 0 ? ["I", "II", "III", "IV", "V", "VI", "VII"][d] : "", 13, C.acc, "right"); }
     if (K.auto.follow) T(232, 106, "next  " + chordName(chordAtStep(st + 16)), 10.5, C.mute, "right");
-    const line = ln[1], s16 = st % 16;
-    for (let i = 0; i < 16; i++) { const on = line.some((it) => it[0] === i); RR(8 + i * 14, 124, 12, 8, 2.5, on ? (S.playing && i === s16 ? C.fg : C.acc) : C.card); }
+    const ev = autoEvents(st), s16 = st % 16, kicks = K.auto.follow >= 2 ? kicksOf() : [];
+    for (let i = 0; i < 16; i++) {           /* the bar: a note's start full, a ghost dim, a pop or slide marked; the kicks under it */
+      const e = ev.find((x) => x.it[0] === i), now = S.playing && i === s16;
+      RR(8 + i * 14, 122, 12, 8, 2.5, !e ? C.card : now ? C.fg : e.kind === "ghost" ? C.accD : C.acc);
+      if (e && (e.kind === "pop" || e.kind === "approach")) T(14 + i * 14, 122.5, e.kind === "pop" ? "8" : "/", 6.5, C.bg, "center", 800);
+      if (kicks.includes(i)) R(12 + i * 14, 132, 4, 2, C.mute);
+    }
     PADS.slice(0, 14).forEach((k, i) => { const x = i * 15 + 1, d = i % 7, now = sc7()[d] === nowPc;
       RR(x, 142, 13, 96, 3, now ? C.acc : C.card); T(x + 6.5, 168, NAMES[sc7()[d]].slice(0, 2), 9.5, now ? C.bg : C.fg, "center", 700); T(x + 6.5, 190, String(d + 1), 9, now ? C.bg : C.mute, "center"); });
     RR(211, 142, 13, 96, 3, C.card2); RR(226, 142, 13, 96, 3, C.card2);
@@ -614,7 +674,7 @@ function knob(i, d) {
     log(["HELP", "SCALE", "OUTSIDE", "BEAT"][i] + ": " + [HELPS[kp.help], scaleName() + ": " + curScale()[3], OUTS[kp.outside], BEATS[kp.beat]][i]); }
   else if (S.page === 1) { const ki = K.ideas; if (i === 0) { ki.style = wrapI(ki.style, d, STYLES.length); ki.line = 0; } if (i === 1) ki.line = wrapI(ki.line, d, STYLES[ki.style][1].length); if (i === 2) ki.speed = wrapI(ki.speed, d, 2); if (i === 3) ki.guide = wrapI(ki.guide, d, 3);
     log(["STYLE", "LINE", "SPEED", "HEAR"][i] + ": " + [STYLES[ki.style][0], STYLES[ki.style][1][ki.line][0], SPEEDS[ki.speed], GUIDES[ki.guide]][i]); if (i === 2 && S.playing) { stop(); play(); } }
-  else { const ka = K.auto; if (i === 0) { ka.style = wrapI(ka.style, d, STYLES.length); ka.line = 0; } if (i === 1) ka.line = wrapI(ka.line, d, STYLES[ka.style][1].length); if (i === 2) ka.feel = wrapI(ka.feel, d, 2); if (i === 3) ka.follow = wrapI(ka.follow, d, 2);
+  else { const ka = K.auto; if (i === 0) { ka.style = wrapI(ka.style, d, STYLES.length); ka.line = 0; } if (i === 1) ka.line = wrapI(ka.line, d, STYLES[ka.style][1].length); if (i === 2) ka.feel = wrapI(ka.feel, d, 2); if (i === 3) ka.follow = wrapI(ka.follow, d, FOLLOWS.length);
     log(["STYLE", "PATTERN", "FEEL", "FOLLOW"][i] + ": " + [STYLES[ka.style][0], STYLES[ka.style][1][ka.line][0], FEELS[ka.feel], FOLLOWS[ka.follow]][i]); }
   draw();
 }
@@ -657,6 +717,9 @@ const SCEN = [
   ["B-U5", "One finger, a whole bassline", "On AUTO the white keys are the key's degree pads. Hold one and a bassline plays on its root; or let it follow the chords.",
    ["<b>Set up</b> (Latin chords Am F C G, AUTO, tresillo).", "Hold the <b>1</b> pad (F3 key): the loop starts and a tresillo bass plays on A; let go and it stops. Move to 6 (F), 3 (C), 7 (G) with the chords: the pad picks the root, the style the rhythm.", "<b>K4 FOLLOW</b> to chords, then <b>PLAY</b>: the bass follows the recorded chords by itself, no pad needed.", "<b>K1</b>: other styles (Disco octaves, Boom bap, Shatta, Jazz walk); <b>K3 FEEL</b> swing for the shuffle.", "<b>REC</b> records what it plays."],
    () => { applyPreset("latin"); S.page = 2; K.auto = { style: 2, line: 0, feel: 0, follow: 0 }; }],
+  ["B-U7", "The bass grooves with the drums (v2)", "On AUTO, FOLLOW + kick puts the bass on the kick of the drums recorded; + fills adds what a bass player would: a slide into the next chord, an octave pop, ghost notes.",
+   ["<b>Set up</b> (Latin chords Am F C G, boom bap drums, AUTO, FOLLOW chords).", "<b>PLAY</b>: the tresillo bass plays over the chords, and its notes miss the kick.", "<b>K4 FOLLOW</b> to <b>+ kick</b>: the bass moves onto the kick (the marks under the row) and the two lock together.", "<b>K4</b> to <b>+ fills</b>: before each chord change a note slides up into it (\"/\"), an octave pops on the and of 2 (\"8\"), and soft ghost notes lead into the kicks.", "Try the Drums track's other beats and K1's styles: every style keeps its own shape and follows the kick."],
+   () => { applyPreset("latin"); document.getElementById("drums").value = "boom bap"; S.page = 2; K.auto = { style: 2, line: 0, feel: 0, follow: 1 }; }],
 ];
 const scEl = document.getElementById("scen");
 SCEN.forEach(([id, title, why, stepsL, setup]) => {

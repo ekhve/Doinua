@@ -12,7 +12,7 @@ owner approved in D-072). Older drafts were not kept.
 | `fm1-companion-sim.html` | the companion as a whole (early simulator) | the app's frame |
 | `track-modes.html` | the four tracks and their modes | ST-36 |
 | `chord-lab.html` | CHORDS: help ladder, pads, IDEAS, AUTO | ST-79..83 |
-| `bass-lab.html` | BASS: SPEED, PLUS, ideas | ST-84 |
+| `bass-lab.html` | BASS: SPEED, PLUS, ideas; version 2 (2026-12-20): AUTO grooves with the drums (FOLLOW + kick, + fills) | ST-84; the groove: to approve |
 | `melody-lab.html` | MELODY | ST-26..29 |
 | `drum-lab.html` | DRUMS: kits, styles, FEEL, ghosts | D-053..D-056 |
 | `arp-lab.html` | ARP on every track | D-088 |

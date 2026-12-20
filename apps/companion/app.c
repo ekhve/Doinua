@@ -603,16 +603,34 @@ static void bass_key_up(int key)
 }
 
 /* IDEAS (heard) and AUTO: start the notes of each sixteenth as the song passes it, and release them on time */
-static void bass_start(int note, int len_ticks, int at, int rec)
+static void bass_start_v(int note, int len_ticks, int at, int rec, int vel)
 {
     if (bass_noffs >= 8) return;
-    if (rec) kit_seq_note_on(track, note, 100);
-    else kit_track_note_on(track, note, 100);
+    if (rec) kit_seq_note_on(track, note, vel);
+    else kit_track_note_on(track, note, vel);
     bass_offs[bass_noffs].off = (int16_t)(at + len_ticks);
     bass_offs[bass_noffs].note = (uint8_t)note;
     bass_offs[bass_noffs].rec = (uint8_t)rec;
     bass_offs[bass_noffs].trk = (uint8_t)track;
     bass_noffs++;
+}
+static void bass_start(int note, int len_ticks, int at, int rec) { bass_start_v(note, len_ticks, at, rec, 100); }
+
+/* the kicks of the drums recorded in tick's bar, a bit a sixteenth (AUTO's FOLLOW + kick): every drums track's kick key */
+static unsigned bass_kicks(int tick)
+{
+    const int bar0 = tick / KIT_TICKS_PER_BAR * KIT_TICKS_PER_BAR, kick = KIT_DRUM_LO + kit_drum_key_of(0);
+    unsigned m = 0;
+    int t, i;
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        const kit_song_note_t *nt = kit_song_notes(&song, t);
+        if (t != KIT_TRACK_DRUMS && set.role[t] != ROLE_DRUMS) continue;
+        for (i = 0; i < song.count[t]; i++) {
+            int d = nt[i].start - bar0 + 3;     /* to the nearest sixteenth */
+            if (nt[i].note == kick && d >= 0 && d < KIT_TICKS_PER_BAR) m |= 1u << (d / 6);
+        }
+    }
+    return m;
 }
 
 static void bass_step(int step, int at)           /* step: the sixteenth of the loop; at: its tick */
@@ -636,10 +654,14 @@ static void bass_step(int step, int at)           /* step: the sixteenth of the 
         third = 4;
         { kit_chord_t tri[7]; int d; if (kit_triads(pads[track].tonic, pads[track].minor ? 1 : 0, tri)) for (d = 0; d < 7; d++) if (tri[d].root == root) third = tri[d].quality == KIT_Q_MINOR || tri[d].quality == KIT_Q_DIM ? 3 : 4; }
         next = bass_chord_at(&song, (at / KIT_TICKS_PER_BAR + 1) * KIT_TICKS_PER_BAR % len, pads[track].tonic, pads[track].minor, &next_third);
-        for (i = 0; i < ln->n; i++)
-            if (ln->note[i].step == s16)
-                bass_start(bass_line_note(&basses[track], pads[track].tonic, pads[track].minor, &ln->note[i], root, third, next < 0 ? root : next, bass_low()),
-                           ln->note[i].len * 6 - 1, at, 1);
+        {
+            bass_gr_t g[BASS_GR_MAX];
+            int n = bass_groove(ln, basses[track].follow, basses[track].follow >= FOLLOW_KICK ? bass_kicks(at) : 0, next >= 0 && next != root, g);
+            for (i = 0; i < n; i++)
+                if (g[i].x.step == s16)         /* a note into the next chord is held a tick into it: a gliding sound slides */
+                    bass_start_v(bass_line_note(&basses[track], pads[track].tonic, pads[track].minor, &g[i].x, root, third, next < 0 ? root : next, bass_low()),
+                                 g[i].x.len * 6 - (g[i].kind == GR_APPROACH ? -1 : 1), at, 1, g[i].vel);
+        }
     }
 }
 
@@ -715,7 +737,7 @@ static void bass_knob(int id, int d)
         if (id == KIT_ENC_KNOB1) { wrap(&basses[track].astyle, d, BASS_NSTYLES); basses[track].aline = 0; }
         if (id == KIT_ENC_KNOB2 || id == KIT_ENC_SELECT) wrap(&basses[track].aline, d > 0 ? 1 : -1, BASS_STYLES[basses[track].astyle].n);
         if (id == KIT_ENC_KNOB3) wrap(&basses[track].swing, d, 2);
-        if (id == KIT_ENC_KNOB4) wrap(&basses[track].follow, d, 2);
+        if (id == KIT_ENC_KNOB4) wrap(&basses[track].follow, d, BASS_NFOLLOWS);
     }
 }
 
@@ -2363,21 +2385,30 @@ static void draw_bass(void)
         card(0, "STYLE", st->name, 0);
         card(1, "PATTERN", ln->name, 0);
         card(2, "FEEL", basses[track].swing ? "swing" : "straight", basses[track].swing);
-        card(3, "FOLLOW", basses[track].follow ? "chords" : "off", basses[track].follow);
+        { static const char *const FOL[BASS_NFOLLOWS] = { "off", "chords", "+ kick", "+ fills" };
+          card(3, "FOLLOW", FOL[basses[track].follow], basses[track].follow); }
         d = cat(v, "");
         cat(cat(cat(s + 0, ""), ""), "");
         {
             char m[48];
-            d = cat(m, basses[track].follow ? "following the chords   in " : "hold a pad   in ");
+            d = cat(m, basses[track].follow >= FOLLOW_KICK ? "with the kick   in " : basses[track].follow ? "following the chords   in " : "hold a pad   in ");
             scale_label(d);
             kit_text(8, 66, m, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         }
         if (r2 >= 0) kit_text(8, 80, kit_note_name_in_key(r2, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
         else kit_text(8, 86, "Hold a pad", KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, MUTED);
-        for (i = 0; i < 16; i++) {                /* the pattern over a bar of sixteenths */
-            int on = 0, j;
-            for (j = 0; j < ln->n; j++) if (ln->note[j].step == i) on = 1;
-            kit_round_rect(8 + i * 14, 132, 12, 8, 2, on ? (i == s16 ? FG : ACC) : CARD);
+        {                                       /* the bar of sixteenths: notes, ghosts dim, a pop "8", a slide "/"; the kicks under it */
+            bass_gr_t g[BASS_GR_MAX];
+            int at0 = tick >= 0 ? tick : 0, nx3, nx = bass_chord_at(&song, (at0 / KIT_TICKS_PER_BAR + 1) * KIT_TICKS_PER_BAR % (song.bars * KIT_TICKS_PER_BAR), pads[track].tonic, pads[track].minor, &nx3);
+            unsigned kk = basses[track].follow >= FOLLOW_KICK ? bass_kicks(at0) : 0;
+            int n = bass_groove(ln, basses[track].follow, kk, r2 >= 0 && nx >= 0 && nx != r2, g), j;
+            for (i = 0; i < 16; i++) {
+                const bass_gr_t *e = 0;
+                for (j = 0; j < n; j++) if (g[j].x.step == i) e = &g[j];
+                kit_round_rect(8 + i * 14, 132, 12, 8, 2, !e ? CARD : i == s16 ? FG : e->kind == GR_GHOST ? ACC_D : ACC);
+                if (e && (e->kind == GR_POP || e->kind == GR_APPROACH)) ctext(14 + i * 14, 136, e->kind == GR_POP ? "8" : "/", KIT_FONT_TINY, BG);
+                if (kk >> i & 1) kit_rect(12 + i * 14, 142, 4, 2, MUTED);
+            }
         }
         kit_triads(pads[track].tonic, pads[track].minor ? 1 : 0, tri);
         for (k = 0; k < KIT_NKEYS; k++) {         /* the degree pads */
