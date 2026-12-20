@@ -869,6 +869,21 @@ by the owner. A requirement stays **Draft** until then.
 | R-811 | While EDIT PAD FX shows the track's keys together, the companion app shall show each send's lowest and highest value over the track's keys. | The range shows how the keys differ before moving them all. | D-294, #172, ST-97 | A | Approved (owner) | PAD FX ALL KEYS moves a send on every key by the same amount |
 | R-812 | When EDIT is left, the companion app shall show the key played last the next time EDIT PAD FX shows. | EDIT PAD FX opens on the key last played, where the player is. | D-294, #172, ST-97 | A | Approved (owner) | PAD FX shows the key again when EDIT is left |
 
+**GLITCH (#307)** (D-313; the owner, 2026-12-20, on the glitch lab v4: "This is so fun! Love it ... Otherwise go ahead and build!". Studio only.)
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-862 | While the firmware is Studio, when FX is tapped on DIRT, the companion app shall show GLITCH. | GLITCH is the fifth FX page, after DIRT. | D-313, #307 | A | Approved (owner) | A GLITCH pattern cuts the steps it marks, and the song plays as written when it is off |
+| R-863 | While the firmware is Learn, the companion app shall leave GLITCH out of the FX pages. | Learn keeps its flash and pool; FX turns from DIRT back to PERFORM. | D-313, #307 | A | Approved (owner) | Learn has no GLITCH page |
+| R-864 | While GLITCH shows with no step key held, when SELECT turns, the companion app shall switch between the PATTERN and PLAY views. | One page, two ways to glitch: a pattern that plays by itself, or keys held live. | D-313, #307 | A | Approved (owner) | Held GLITCH keys play over the song and let it go when released |
+| R-865 | While GLITCH PATTERN shows, when SELECT turns with step keys held, the companion app shall change the move of each held step. | Any step's move is set by hand, several at once. | D-313, #307 | A | Approved (owner) | A GLITCH pattern cuts the steps it marks, and the song plays as written when it is off |
+| R-866 | While GLITCH PATTERN shows, when K2 turns, the companion app shall step through OFF, the named patterns, and then a new dice pattern a click. | Patterns that work come first, then the dice for surprises (the owner: "presets ... not only random"). | D-313, #307 | A | Approved (owner) | A GLITCH pattern cuts the steps it marks, and the song plays as written when it is off |
+| R-867 | While a GLITCH pattern has moves, the firmware shall play each step's move on the GLITCH's tracks, in time with the song, in the bars K4 WHERE chooses. | The glitch lands on the grid: fills, turnarounds and stutters in time. | D-313, #307 | A | Approved (owner) | A GLITCH pattern cuts the steps it marks, and the song plays as written when it is off |
+| R-868 | While GLITCH PATTERN is OFF and no GLITCH key is held, the firmware shall play the song as written. | Nothing changes the song until it is asked for. | D-313, #307 | A | Approved (owner) | A GLITCH pattern cuts the steps it marks, and the song plays as written when it is off |
+| R-869 | While GLITCH PLAY shows, when white keys are held, the firmware shall play the newest held move with the held tone effects on the GLITCH's tracks until each is let go. | Punch-ins as on a performance effect box: hold for the effect, let go for the song. | D-313, #307 | A | Approved (owner) | Held GLITCH keys play over the song and let it go when released |
+| R-870 | While GLITCH shows, when one of the first six black keys is tapped, the companion app shall switch that track in or out of the GLITCH. | Any mix of tracks (the owner: "Can I apply it to several tracks?"). | D-313, #307 | A | Approved (owner) | A black key takes a track out of the GLITCH |
+| R-871 | While GLITCH shows, when K3 turns, the companion app shall set the GLITCH's tracks to the next of its six sets of tracks, named on the knob. | The common sets in one turn: every track, the drums, all but the drums, the bass, the chords, drums and bass. | D-313, #307 | A | Approved (owner) | A black key takes a track out of the GLITCH |
+
 ---
 
 ## F-13 Mixer
