@@ -736,9 +736,10 @@ function piano(y, h, L) {
 /* ---------- the REC layer (Felucca's way: REC held opens it; in the lab a long press). For this track: GRID and FEEL
    act on playback only (what you played is kept), CLICK, COUNT-IN; OCT+ clears the track (asked first). Outside it:
    EDIT + a key erases that key's notes as the song plays them; SAVE undoes. ---------- */
-const RL = { open: false, grid: 0, feel: 0, click: 1, count: 1, ask: false, erase: false, undo: [] };
+const RL = { open: false, grid: 0, feel: 0, click: 6, count: 1, ask: false, erase: false, undo: [] };
 const GRIDS = ["as played", "1/16", "1/8", "1/16T", "1/8T"], GRID_STEPS = [0, 1, 2, 4 / 3, 8 / 3];
-const CLICKS = ["off", "rec", "on"], COUNTS = ["off", "1 bar", "2 bars"];
+const clickName = (c) => c === 0 ? "off" : String(c);   /* K3: off, or the click's level 1-10 (the owner, D-301) */
+const COUNTS = ["off", "1 bar", "2 bars"];
 function snapshot() { RL.undo.push(JSON.stringify(S.notes)); if (RL.undo.length > 30) RL.undo.shift(); }
 function undo() { if (!RL.undo.length) { log("SAVE: nothing to undo"); tip("UNDO", "Nothing to undo"); return; } S.notes = JSON.parse(RL.undo.pop()); log("SAVE: undone"); tip("UNDO", "The last change is undone"); }
 function gridPos(st) { const gs = GRID_STEPS[RL.grid]; return gs ? mod(Math.round(st / gs) * gs, steps()) : st; }
@@ -754,7 +755,7 @@ function rlStep(st, t, held) {
 function rlKnob(i, d) {
   if (i === 0) { RL.grid = mod(RL.grid + d, GRIDS.length); tip("GRID " + GRIDS[RL.grid], RL.grid ? "On playback the notes move to the nearest " + GRIDS[RL.grid] + ". What you played is kept: GRID as played brings it back." : "Playback as you played it, to the millisecond."); }
   if (i === 1) { RL.feel = mod(RL.feel + d, FEEL_LIST.length); tip("FEEL " + FEEL_LIST[RL.feel][0], FEEL_LIST[RL.feel][1] + (RL.grid ? "" : " (needs a GRID)")); }
-  if (i === 2) { RL.click = mod(RL.click + d, 3); tip("CLICK " + CLICKS[RL.click], ["No click.", "A click while you record.", "A click whenever the song plays."][RL.click]); }
+  if (i === 2) { RL.click = Math.max(0, Math.min(10, RL.click + d)); tip("CLICK " + clickName(RL.click), RL.click === 0 ? "No click (the count-in still counts)." : "A click whenever the song plays, at level " + RL.click + " of 10."); }
   if (i === 3) { RL.count = mod(RL.count + d, 3); tip("COUNT-IN " + COUNTS[RL.count], RL.count ? "REC while stopped counts 4, 3, 2, 1" + (RL.count === 2 ? " twice" : "") + ", then records." : "REC while stopped records at once."); }
 }
 function rlPress(n) {                           /* the layer's buttons; 1 when the press is the layer's */
@@ -768,7 +769,7 @@ function rlLong() { RL.open = !RL.open; RL.ask = false; log(RL.open ? "REC held:
 function rlDraw() {                             /* over the page: the layer's cards and what the buttons do */
   if (!RL.open && !RL.ask) return;
   RR(0, 28, 240, 112, 0, C.bg);
-  cards([["GRID", GRIDS[RL.grid], RL.grid > 0], ["FEEL", FEEL_LIST[RL.feel][0].split(" ")[0], RL.feel > 0], ["CLICK", CLICKS[RL.click], RL.click > 0], ["COUNT-IN", COUNTS[RL.count], RL.count > 0]]);
+  cards([["GRID", GRIDS[RL.grid], RL.grid > 0], ["FEEL", FEEL_LIST[RL.feel][0].split(" ")[0], RL.feel > 0], ["CLICK", clickName(RL.click), RL.click > 0], ["COUNT-IN", COUNTS[RL.count], RL.count > 0]]);
   if (RL.ask) { RR(6, 70, 228, 50, 8, C.rec); T(120, 78, "Clear this track?", 14, C.fg, "center", 700); T(120, 100, "OCT+ again: yes    any other: no", 10, C.fg, "center"); return; }
   [["OCT+", "clear the track"], ["EDIT + key", "erase as it plays"], ["SAVE", "undo"], ["REC", "close"]].forEach(([k, v], i) => { T(10, 72 + i * 16, k, 10, C.acc, "left", 700); T(92, 72 + i * 16, v, 10, C.mute); });
 }

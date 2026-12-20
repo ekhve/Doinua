@@ -180,6 +180,9 @@ CV-R11).
 | R-241 | When HOME is tapped in Producer mode, the companion app shall close the song page, the REC layer and the open question. | D-071 | A | Approved (owner) | HOME tapped closes the song page, the REC layer and a question |
 | R-242 | While a question waits for its answer, the companion app shall ignore the knobs and newly pressed keys. | D-071, HAZ-02 | A | Approved (owner) | A question takes the knobs and new keys until it is answered |
 | R-243 | When SAVE is tapped on a track page, the companion app shall show HOLD, instead of undoing. | D-071, R-147 | A | Approved (owner) | SAVE tapped says how to undo and keeps the take |
+| R-829 | While the song page shows, when SCL is pressed, the companion app shall show the next of SONG, TRACKS, SETUP's MIDI, SETUP's SYSTEM and SETUP's USB AUDIO, and SONG after USB AUDIO. | D-301 | A | Approved (owner) | SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO |
+| R-830 | While the REC layer is open, when K3 turns, the companion app shall set the click to off or to a level from 1 to 10. | D-301 | A | Approved (owner) | K3 in the REC layer sets the click and its level |
+| R-831 | When K4 turns on the song page, the companion app shall tune the FM-1 from -50 to +50 cents. | D-301 | A | Approved (owner) | SONG tunes the FM-1 and SYSTEM darkens the screen when nothing is played; a key wakes it and does nothing else |
 | R-244 | When a key is let go while the mode picker shows, the companion app shall stop that key's note. | D-071, HAZ-02 | A | Approved (owner) | A key let go while the modes show stops its note |
 
 **The bass track** (concept v0.5 BASS.md; its behaviour is in the approved Gherkin scenarios of "Feature: The bass
@@ -987,7 +990,7 @@ Terms used in requirements. A **subject** may stand before `shall` (reqlint R3);
 | **the hello app** | subject | `apps/hello`, the platform's demonstration app |
 | **the companion app** | subject | `apps/companion`, the product firmware (D-034) |
 | **the mode picker** | subject | The companion app's list of modes, opened by holding HOME (Producer, Guided, Game; R-653, R-654) |
-| **GLO › SYSTEM** | subject | The companion app's SYSTEM settings page (GLO, then SCL to SYSTEM) |
+| **GLO › SYSTEM** | subject | The companion app's SYSTEM settings page (GLO twice, then SCL to SETUP's SYSTEM group) |
 | **the factory** | subject | `factory/check.sh` and the gates it runs (CLAUDE.md, docs/VERIFICATION.md) |
 | **the chord pad** | subject | The CHORDS track's AUTO page (called PAD until D-042) of the companion app (`apps/companion`, D-034): the key's chords on the white keys, colours on the black keys |
 | **the manual page** | subject | (Retired by ST-82, #108; its requirements are in REQUIREMENTS-RETIRED.md.) The CHORDS track's IDEAS page (called MANUAL until D-042) of the companion app (`apps/companion`, D-036): the knobs build a chord, the keys and the screen show it, you play it |

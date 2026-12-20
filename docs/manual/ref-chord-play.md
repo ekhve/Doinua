@@ -1,0 +1,41 @@
+## Chord play (CHORDS · PLAY): what am I playing?
+
+The keys play notes like a normal keyboard, and the FM-1 names the chord you hold. A MIDI keyboard on channel 1 counts
+too: its notes are named with the keys'. Everything you play is recorded as played.
+
+| You hold | The screen shows |
+|---|---|
+| A, C, E | **Am**, and **vi** (its place in the key); under it the notes, A C E |
+| then add G and B | **Am9**, vi; A C E G B |
+| a chord with a note outside the key | its name, and **outside** |
+| one note | its name and octave (C4) |
+| two notes | C + G |
+| notes that make no chord (C C# D) | the notes, smaller; under them **closest** and the chord they are nearest to, with how many of its notes are missing (C E B: closest Cmaj7, 1 missing), or **no chord** |
+
+| Knob | Does |
+|---|---|
+| **K1 HELP** | Four steps, from no help to the most: **Free**, **Key**, **Shapes**, **Pads** (below) |
+| **K2 TRANSPOSE** (Free, Key) | **whites**: the white keys play the song's key, a major key from C, a minor key from A. In E-flat major, C E G plays E-flat G B-flat |
+| **K2 PROGRESSION** (Shapes, Pads) | the progression to play: the styles' progressions, one after the other |
+| **K3 COLOUR** (Key, Shapes) | none, sus2, sus4, 6, 7, maj7, 9, add9, 11, 13, dim: the chords suggested get it. 7 is the key's own seventh (G7, Dm7, Cmaj7) |
+| **K4 VOICING** (Shapes) | Root, Inv 1, Inv 2, Open, Wide |
+| **SELECT** | Key: another chord with the notes you hold. Shapes: the next chord |
+
+The HELP steps:
+
+- **Free**: only what you hold lights.
+- **Key**: the key's notes are dim and its home note half lit. Hold one note: the rest of a chord of the key with it lights full, and the screen says which (an arrow, then Am); SELECT gives the next chord that has your note (Am, F, Dm). The key's seven chords sit in a row on the screen: the one you hold is lit, the ones your note fits are half lit, and when you let go, the chords that usually come next.
+- **Shapes**: the progression's chord lights full and its next chord half. Play it; the screen ticks it and shows the next chord. It starts on **5 Pop I-V-vi-IV**. SELECT moves on.
+- **Pads**: each white key plays a chord of the key by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, with roots rising left to right and each repeated pad an octave higher. In F major at Oct 0, the first seven pad roots are Bb3, C4, D4, E4, F4, G4 and A4. Hold a black key for a colour, then press a pad: F#3 sus2, G#3 sus4, A#3 6, C#4 7, D#4 maj7, F#4 9, G#4 add9, A#4 11, C#5 13, D#5 dim. **F5 NEXT** plays the progression's next chord, **G5 AGAIN** the last one again, **F#5 LOCK** keeps the colour held on every pad (again: off). The screen draws the keys with what each plays; the next chord's pads are half lit. K2 PROGRESSION, K3 VOICING, K4 FEEL.
+
+Hold **GLO** on CHORDS PLAY to see the keys and knobs for the selected HELP mode. K1 still changes HELP when ARP is on and CHORDS PLAY is visible. Open ARP settings to adjust the arpeggiator mode with K1.
+
+**FEEL** (Pads) is how the hand plays the chord: **Tight** (together), **Pianist** (the bass first, the inner notes a little after and softer, the top note sings), **Laid back** (the whole hand a little late), **Rolled** (a harp, getting louder), **Strum up** and **Strum down** (a guitar, low to high or high to low), **Sloppy** (anyone's first try).
+
+**PROGRESSION** (Shapes and Pads): turning it opens a numbered list with each progression's style and numerals (ii9 V13 Imaj7). First **None** (no progression: NEXT plays the last pad again), **Mine** (the last eight chords you played on the pads), **Follow bass** and **Follow melody** (the key's chord on the bass or melody recorded at that moment), then the styles' progressions (Pop to Rock) and Sketchpad's chord sets.
+
+### Try this
+
+1. Switch on: CHORDS · PLAY. Hold **A3 C4 E4**: Am. Add **G4** and **B4**: Am9.
+2. Hold three keys side by side: the notes, and "no chord".
+3. Plug in a MIDI keyboard and play a chord on channel 1.

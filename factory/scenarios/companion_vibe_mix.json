@@ -2,12 +2,12 @@
   "scenario": "SCL held on MIX shows the Vibe scene and the mutes still work",
   "name": "companion (ST-107): the 1-bar song (DRUMS) plays; on MIX SCL held 700 ms: the Kursaal; A4 tapped mutes DRUMS (#247): silence",
   "app": "companion",
-  "ms": 8766,
-  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:SCL,1160:SCL^,1200:SCL,1260:SCL^,1300:e2:-2,1400:HOME,1460:HOME^,1550:e2:-1,1600:e1:+3,1700:REC,1760:REC^,1900:PLAY,1930:F3@100,1960:PLAY^,1990:F3^,2596:G3@100,2656:G3^,3263:F3@100,3323:F3^,3930:G3@100,3990:G3^,4496:REC,4541:REC^,4766:GLO,4826:GLO^,5066:SCL,5766:SCL^,7266:A4@100,7326:A4^",
+  "ms": 8916,
+  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1140:GLO,1155:GLO^,1170:GLO,1185:GLO^,1200:e4:-1,1215:e4:-1,1230:e4:-1,1550:HOME,1610:HOME^,1700:e2:-1,1750:e1:+3,1850:REC,1910:REC^,2050:PLAY,2080:F3@100,2110:PLAY^,2140:F3^,2746:G3@100,2806:G3^,3413:F3@100,3473:F3^,4080:G3@100,4140:G3^,4646:REC,4691:REC^,4916:GLO,4976:GLO^,5216:SCL,5916:SCL^,7416:A4@100,7476:A4^",
   "checks": [
     {
       "type": "region",
-      "at": 5466,
+      "at": 5616,
       "rect": [
         100,
         72,
@@ -19,7 +19,7 @@
     },
     {
       "type": "region",
-      "at": 6666,
+      "at": 6816,
       "rect": [
         100,
         72,
@@ -31,13 +31,13 @@
     },
     {
       "type": "sound",
-      "from": 5899,
-      "to": 6049
+      "from": 6049,
+      "to": 6199
     },
     {
       "type": "silence",
-      "from": 7766.666666666666,
-      "to": 8666.666666666666
+      "from": 7916.666666666666,
+      "to": 8816.666666666666
     }
   ]
 }

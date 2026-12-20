@@ -227,7 +227,13 @@ static void rl_knob(int id, int d)
     int v;
     if (id == KIT_ENC_KNOB1) { v = rl_grid[track]; wrap(&v, d, RL_NGRIDS); rl_grid[track] = (uint8_t)v; rl_apply(track); }
     if (id == KIT_ENC_KNOB2) { v = rl_feel[track]; wrap(&v, d, RL_NFEELS); rl_feel[track] = (uint8_t)v; rl_apply(track); }
-    if (id == KIT_ENC_KNOB3) { v = set.click; clampi(&v, d, 0, 2); set.click = (uint8_t)v; settings_save(); }
+    if (id == KIT_ENC_KNOB3) {                  /* CLICK: off or its level, 1..10 (the owner, D-301) */
+        v = set.click ? set.click_lvl : 0;
+        clampi(&v, d, 0, 10);
+        set.click = (uint8_t)(v ? 2 : 0);
+        if (v) set.click_lvl = (uint8_t)v;
+        settings_save();
+    }
     if (id == KIT_ENC_KNOB4) { v = set.count_in; clampi(&v, d, 0, 2); set.count_in = (uint8_t)v; settings_save(); }
 }
 
@@ -415,7 +421,11 @@ static void draw_rec_layer(void)                /* full-screen layer: its own he
     *d = 0;
     card(0, "GRID", RL_GRIDS[rl_grid[track]], rl_grid[track] > 0);
     card(1, "FEEL", f1, rl_feel[track] > 0);
-    card(2, "CLICK", RL_CLICKS[set.click], set.click > 0);
+    {
+        char c[8];
+        if (set.click) cat_int(c, set.click_lvl); else cat(c, RL_CLICKS[0]);
+        card(2, "CLICK", c, set.click > 0);
+    }
     card(3, "COUNT-IN", RL_COUNTS[set.count_in], set.count_in > 0);
     for (i = 0; i < 4; i++) {
         kit_text(10, 74 + i * 16, keys[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, ACC);
