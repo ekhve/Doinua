@@ -5,10 +5,10 @@
   gen_font.py OUT.h
 
 Inter Tight (SIL OFL 1.1, assets/fonts/OFL.txt). The HUGE size carries only what note names
-and big numbers need, to keep flash use small. MEDIUM, LARGE and HUGE are run-length coded (D-092): five bits per
+and big numbers need, to keep flash use small. SMALL, XSMALL, MEDIUM, LARGE and HUGE are run-length coded (D-092): five bits per
 single pixel or short solid/empty run, ten for a longer run, row after row.
 Each glyph starts with one bit per row. Set bits repeat the preceding alpha row.
-The small sizes, mostly edges, stay 4-bit pixels (two a byte, a glyph padded to a byte)."""
+TINY stays 4-bit pixels (two a byte, a row padded to a byte)."""
 import sys
 from pathlib import Path
 
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TTF = ROOT / "assets" / "fonts" / "InterTight.ttf"
 ASCII = "".join(chr(c) for c in range(32, 127))
 HUGE_CHARS = " #b0123456789ABCDEFGLMRSadeilors?!-"
-RLE = {"MEDIUM", "LARGE", "HUGE"}
+RLE = {"SMALL", "XSMALL", "MEDIUM", "LARGE", "HUGE"}
 FONTS = [  # (enum name, pixel size, weight, characters)
     ("SMALL", 16, 500, ASCII),
     ("MEDIUM", 24, 600, ASCII),
@@ -96,13 +96,14 @@ def rasterise(size, weight, chars, coded=False):
                 else:
                     unique.append(row)
             data += repeats
-            pixels = [a for row in unique for a in row]
+            rows = unique
             if coded:
-                data += rle(pixels)
+                data += rle([a for row in rows for a in row])
             else:
-                if len(pixels) % 2:
-                    pixels.append(0)
-                data += bytes((pixels[i] << 4) | pixels[i + 1] for i in range(0, len(pixels), 2))
+                for row in rows:
+                    if len(row) % 2:
+                        row.append(0)
+                    data += bytes((row[i] << 4) | row[i + 1] for i in range(0, len(row), 2))
         glyphs.append((ord(ch), w, h, l, t, adv, off))
     return ascent + descent, ascent, glyphs, data
 

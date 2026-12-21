@@ -165,9 +165,10 @@ int kit_text(int x, int y, const char *s, int font, int align, kit_color_t fg)
     else if (align == KIT_ALIGN_RIGHT) x -= w;
     for (; *s; s++) {
         const kit_glyph_t *g = glyph(f, (unsigned char)*s);
-        int gx, gy, row = 0;
+        int gx, gy, stride;
         const uint8_t *d;
         if (!g) { x += f->height / 3; continue; }
+        stride = (g->w + 1) / 2;
         const uint8_t *repeat = f->data + g->off;
         d = repeat + (g->h + 7) / 8;
         if (f->rle) {                           /* runs across rows (D-092) */
@@ -198,12 +199,12 @@ int kit_text(int x, int y, const char *s, int font, int align, kit_color_t fg)
         } else
         for (gy = 0; gy < g->h; gy++) {
             int py = y + g->yo + gy;
-            if (gy && !(repeat[gy / 8] & (1u << (gy % 8)))) row += g->w;   /* offset in pixels */
+            if (gy && !(repeat[gy / 8] & (1u << (gy % 8)))) d += stride;
             if ((unsigned)py >= KIT_H || py < kit__fb_top) continue;
             for (gx = 0; gx < g->w; gx++) {
                 int px = x + g->xo + gx;
-                unsigned a = d[(row + gx) / 2];
-                a = (row + gx) & 1 ? a & 15u : a >> 4;
+                unsigned a = d[gx / 2];
+                a = gx & 1 ? a & 15u : a >> 4;
                 if (!a || (unsigned)px >= KIT_W) continue;
                 kit__fb[py * KIT_W + px] = a == 15u ? fg : blend(kit__fb[py * KIT_W + px], fg, a);
             }
