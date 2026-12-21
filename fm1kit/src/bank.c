@@ -212,11 +212,18 @@ int kit_bank_save(const void *src, int len)
     int i;
     if (len < 0 || len > KIT_BANK_MAX)
         return KIT_BANK_ERR_SIZE;
-    for (i = 0; i < len; i++)
-        pend[i] = p[i];
+    if (p != pend)                      /* built in kit_bank_buf: already there */
+        for (i = 0; i < len; i++)
+            pend[i] = p[i];
     pend_len = len;
     pend_ms = kit_ms();
     return 0;
+}
+
+uint8_t *kit_bank_buf(void)             /* #298: the one buffer; taking it drops a record queued and not yet written */
+{
+    pend_len = -1;
+    return pend;
 }
 
 int kit_bank_pending(void) { return pend_len >= 0; }

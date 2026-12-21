@@ -1,0 +1,24 @@
+name: Sample loop analysis
+on:
+  push:
+    branches: [codex-board-198-sustain-loop]
+    paths:
+      - fm1kit/src/smp.c
+      - fm1kit/src/kit_internal.h
+      - factory/unit/test_smp_loop.c
+      - .github/workflows/sample-loop-study.yml
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the ADPCM loop finder
+        run: |
+          cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=undefined,address \
+            -Ifm1kit/include -Ifm1kit/src factory/unit/test_smp_loop.c fm1kit/src/smp.c \
+            -lm -o /tmp/test-smp-loop
+          /tmp/test-smp-loop

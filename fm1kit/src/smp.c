@@ -122,8 +122,17 @@ int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st0, uint8_t *peak
  * in cents (6900: A4), or -1 (no clear pitch: a drum). 32-bit only (rule 8): the samples scaled to +-512 first. */
 #define YN 1100
 #define YT 600
-static int16_t yin_buf[YN + YT] KIT_BIG;
-static uint32_t yin_df[YT] KIT_BIG;
+#define BPM_H 256
+#define BPM_N (10 * KIT_SMP_RATE / BPM_H + 8)
+/* One scratch for the take's analyses (pitch, loop finding, tempo): each runs to its end in one call from the app's
+ * loop, never two at once, so they share it (six tracks and sustain, #166/#198: the pool's room). */
+static union {
+    struct { int16_t buf[YN + YT]; uint32_t df[YT]; } y;
+    uint16_t bpm[BPM_N];
+} smp_scratch KIT_BIG;
+#define yin_buf smp_scratch.y.buf
+#define yin_df smp_scratch.y.df
+#define bpm_o smp_scratch.bpm
 static uint32_t q12_div(uint32_t a, uint32_t b)  /* a / b in Q12, saturating */
 {
     if (!b) return 0xFFFFFFFFu;
@@ -131,6 +140,402 @@ static uint32_t q12_div(uint32_t a, uint32_t b)  /* a / b in Q12, saturating */
     if (b >= 4096u) return a / (b >> 12);
     return 0xFFFFFFFFu;
 }
+
+/* Sample Edit LOOP candidate analysis. Call from the main loop, where it
+ * can reuse the pitch detector's scratch. No PCM copy or flash writes. */
+enum { LP_FRAMES = 6, LP_POINTS = 96, LP_STRIDE = 6, LP_MID = 44, LP_TRACK = 264 };
+
+static int loop_next(const uint8_t *data, int at, kit_ima_t *state)
+{
+    return kit__ima_decode(state, (data[at >> 1] >> ((at & 1) * 4)) & 15);
+}
+
+static unsigned loop_power(const uint8_t *data, int at, kit_ima_t *state)
+{
+    unsigned power = 0;
+    for (int i = 0; i < LP_TRACK; ++i) {
+        int sample = loop_next(data, at + i, state) / 64;
+        power += (unsigned)(sample * sample);
+    }
+    return power;
+}
+
+static int loop_tonal(const int16_t *window)
+{
+    for (int lag = 7; lag <= 60; ++lag) {
+        unsigned error = 0, power = 0;
+        for (int i = 0; i < LP_POINTS - lag; ++i) {
+            int a = window[i], b = window[i + lag], delta = a - b;
+            error += (unsigned)(delta * delta);
+            power += (unsigned)(a * a + b * b);
+        }
+        if (power > 100 && error < power / 4) return 1;
+    }
+    return 0;
+}
+
+static int loop_read_windows(const uint8_t *data, int from, kit_ima_t state,
+                             const int *anchors, int16_t *windows)
+{
+    int cursor = from, tonal = 0;
+    for (int j = 0; j < LP_FRAMES; ++j) {
+        /* These windows are short. Preserve the running ADPCM state when
+         * windows overlap and continue from each successive window start. */
+        int start = anchors[j] - LP_MID * LP_STRIDE;
+        for (; cursor < start; ++cursor) loop_next(data, cursor, &state);
+        kit_ima_t window_state = state;
+        int16_t *window = windows + j * LP_POINTS;
+        for (int i = 0; i < LP_POINTS * LP_STRIDE; ++i) {
+            int x = loop_next(data, start + i, &window_state);
+            if (i % LP_STRIDE == 0) window[i / LP_STRIDE] = (int16_t)(x / 64);
+        }
+        tonal += loop_tonal(window);
+    }
+    return tonal;
+}
+
+static unsigned loop_level(const int16_t *window, int at)
+{
+    unsigned power = 0;
+    for (int i = at - 8; i < at + 8; ++i) power += (unsigned)(window[i] * window[i]);
+    return power;
+}
+
+static unsigned loop_slope(const int16_t *window, int at, unsigned power)
+{
+    int slope = window[at + 1] - window[at - 1];
+    return 64u * (unsigned)(slope * slope) / (power + 1);
+}
+
+int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit__loop_t *loop)
+{
+    const uint8_t *data = kit_smp_data(slot);
+    int start = -1, last = -1, active_start = 0, active_end = 0;
+    unsigned peak = 0;
+    kit_ima_t state;
+    if (!loop) return 0;
+    *loop = (kit__loop_t){0};
+    if (!data || !initial || initial->idx > 88 || from < 0 || from >= to ||
+        to > kit_smp_bytes(slot) * 2 || to - from < KIT_SMP_RATE / 5) return 0;
+
+    state = *initial;
+    for (int at = from; at <= to - LP_TRACK; at += LP_TRACK) {
+        unsigned power = loop_power(data, at, &state);
+        if (power > peak) peak = power;
+    }
+    if (peak < 64u) return 0;
+
+    state = *initial;
+    for (int at = from; at <= to - LP_TRACK; at += LP_TRACK) {
+        unsigned power = loop_power(data, at, &state);
+        if (power < 64u || power <= peak / 400u) continue;
+        if (start < 0 || at - last > LP_TRACK * 3) start = at;
+        last = at + LP_TRACK;
+        if (last - start > active_end - active_start) {
+            active_start = start;
+            active_end = last;
+        }
+    }
+
+    int length = active_end - active_start;
+    if (length < KIT_SMP_RATE / 5) return 0;
+    int head[LP_FRAMES], tail[LP_FRAMES];
+    for (int i = 0; i < LP_FRAMES; ++i) {
+        head[i] = active_start + length * (25 + i * 5) / 100;
+        tail[i] = active_start + length * (65 + i * 4) / 100;
+    }
+    int16_t *front = yin_buf, *back = yin_buf + LP_FRAMES * LP_POINTS;
+    _Static_assert(2 * LP_FRAMES * LP_POINTS <= YN + YT, "loop finder scratch");
+    if (loop_read_windows(data, from, *initial, head, front) < 2 ||
+        loop_read_windows(data, from, *initial, tail, back) < 2) return 0;
+
+    unsigned early = loop_level(front, LP_MID);
+    unsigned late = loop_level(back + (LP_FRAMES - 1) * LP_POINTS, LP_MID);
+    unsigned best = 140;
+    for (int i = 0; i < LP_FRAMES; ++i) {
+        const int16_t *a = front + i * LP_POINTS;
+        for (int j = 0; j < LP_FRAMES; ++j) {
+            const int16_t *b = back + j * LP_POINTS;
+            for (int x = LP_MID - 6; x <= LP_MID + 6; ++x) {
+                unsigned power_a = loop_level(a, x);
+                unsigned slope_a = loop_slope(a, x, power_a);
+                int first = head[i] + (x - LP_MID) * LP_STRIDE;
+                for (int y = LP_MID - 6; y <= LP_MID + 6; ++y) {
+                    int end = tail[j] + (y - LP_MID) * LP_STRIDE;
+                    if (end - first < KIT_SMP_RATE / 11) continue;
+                    unsigned power_b = loop_level(b, y);
+                    unsigned loud = power_a > power_b ? power_a : power_b;
+                    unsigned quiet = power_a < power_b ? power_a : power_b;
+                    if (quiet < 32 || quiet * 8u < loud) continue;
+                    unsigned level = 100u * (loud - quiet) / loud;
+                    unsigned span = 15u * (unsigned)(length - (end - first)) / (unsigned)length;
+                    unsigned turn = slope_a + loop_slope(b, y, power_b);
+
+                    if (turn < 30) {
+                        unsigned score = turn * 2 + level + span + (late < early / 2 ? 0u : 22u);
+                        if (score < best) {
+                            best = score;
+                            *loop = (kit__loop_t){ first, end + 1, 0, KIT__LOOP_PING_PONG };
+                        }
+                    }
+                    for (int fade = 28; fade <= 42; fade += 14) {
+                        unsigned error = 0, power = 0;
+                        for (int k = 0; k < fade; ++k) {
+                            int u = a[x + k], v = b[y - fade + k], delta = u - v;
+                            error += (unsigned)(delta * delta);
+                            power += (unsigned)(u * u + v * v);
+                        }
+                        if (error >= power / 3u) continue;
+                        unsigned score = (q12_div(error, power) >> 5) + level + span + (late < early / 2 ? 16u : 0u);
+                        if (score < best) {
+                            best = score;
+                            *loop = (kit__loop_t){ first, end, fade * LP_STRIDE, KIT__LOOP_FORWARD };
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (loop->mode == KIT__LOOP_PING_PONG) {
+        /* The search above sees only every sixth sample. A steep edge at a
+         * reversal becomes a click twice per period. Refine both turns on
+         * decoded PCM, using the actual adjacent pair the reader reverses.
+         * Move only inward, so no attack or untrimmed audio enters the loop. */
+        int left = loop->first, right = loop->end - 1;
+        unsigned best_left = 65536, best_right = 65536;
+        state = *initial;
+        int previous = 0;
+        for (int i = from; i <= right; ++i) {
+            int sample = loop_next(data,i,&state);
+            unsigned delta = sample > previous ? sample - previous : previous - sample;
+            if (i > left && i <= left + 32 && delta < best_left) {
+                best_left = delta;
+                loop->first = i - 1;
+            }
+            if (i > right - 32 && delta <= best_right) {
+                best_right = delta;
+                loop->end = i + 1;
+            }
+            previous = sample;
+        }
+    }
+    return loop->mode != 0;
+}
+
+
+int kit__smp_loop_restart(int slot, int from, int to, const kit_ima_t *initial,
+                          const kit__loop_t *loop, kit_ima_t *restart)
+{
+    const uint8_t *data = kit_smp_data(slot);
+    if (!data || !initial || initial->idx > 88 || !loop || !restart ||
+        from < 0 || from >= to || to > kit_smp_bytes(slot) * 2 ||
+        loop->first < from || loop->end > to || loop->end <= loop->first) return 0;
+    int length = loop->end - loop->first;
+    if (loop->mode == KIT__LOOP_FORWARD) {
+        if (loop->fade < 0 || loop->fade > length / 2) return 0;
+    } else if (loop->mode != KIT__LOOP_PING_PONG || length < 2 || loop->fade != 0) {
+        return 0;
+    }
+    kit_ima_t state = *initial;
+    for (int at = from; at < loop->first; ++at) loop_next(data, at, &state);
+    *restart = state;
+    return 1;
+}
+
+int kit__loop_forward_init(kit__loop_forward_t *reader, int first, int end,
+                           const kit_ima_t *initial, const kit_ima_t *restart, const kit__loop_t *loop)
+{
+    if (!reader || !initial || initial->idx > 88 || first < 0 || first >= end) return 0;
+    *reader = (kit__loop_forward_t){ .state = *initial, .pos = first, .end = end };
+    if (loop && loop->mode == KIT__LOOP_FORWARD && restart && restart->idx <= 88 &&
+        loop->first >= first && loop->end <= end && loop->end > loop->first &&
+        loop->fade >= 0 && loop->fade <= (loop->end - loop->first) / 2) {
+        reader->loop = *loop;
+        reader->restart = *restart;
+        if (loop->fade) {
+            reader->fade_step = 4096u / (unsigned)loop->fade;
+            reader->fade_rem = 4096u % (unsigned)loop->fade;
+        }
+    }
+    return 1;
+}
+
+int kit__loop_forward_next(kit__loop_forward_t *reader, const uint8_t *data, int held, int16_t *sample)
+{
+    const kit__loop_t *loop = &reader->loop;
+    /* Finish the current blend before looking for the next one. At half
+     * the loop length, every wrap lands directly on the next blend start. */
+    if (reader->mixing && reader->pos == loop->end) {
+        reader->state = reader->blend;
+        reader->pos = loop->first + loop->fade;
+        reader->mixing = 0;
+    }
+    if (loop->mode && held && reader->pos == loop->end - loop->fade) {
+        if (loop->fade) {
+            reader->blend = reader->restart;
+            reader->weight = reader->weight_rem = 0;
+            reader->mixing = 1;
+        } else {
+            reader->state = reader->restart;
+            reader->pos = loop->first;
+        }
+    }
+    if (reader->pos >= reader->end) return 0;
+
+    int value = loop_next(data, reader->pos, &reader->state);
+    if (reader->mixing) {
+        int n = reader->pos - (loop->end - loop->fade);
+        int next = loop_next(data, loop->first + n, &reader->blend);
+        /* Advance floor(4096 * (n + 1) / fade) without dividing in playback. */
+        reader->weight += reader->fade_step;
+        reader->weight_rem += reader->fade_rem;
+        if (reader->weight_rem >= (unsigned)loop->fade) {
+            reader->weight_rem -= (unsigned)loop->fade;
+            ++reader->weight;
+        }
+        int weight = (int)reader->weight;
+        value = (value * (4096 - weight) + next * weight) / 4096;
+    }
+    *sample = (int16_t)value;
+    ++reader->pos;
+    return 1;
+}
+
+static int ping_blocks(const kit__loop_t *loop, int end)
+{
+    if (!loop || loop->mode != KIT__LOOP_PING_PONG || loop->first < 0 ||
+        loop->end > end || loop->end <= loop->first || loop->end - loop->first < 2) return 0;
+    return 1 + (loop->end - loop->first - 1) / KIT__PING_BLOCK;
+}
+
+int kit__ping_prepare(const uint8_t *data, int end, const kit__loop_t *loop,
+                      const kit_ima_t *restart, kit_ima_t *seek, int capacity)
+{
+    int count = ping_blocks(loop, end);
+    if (!count || count > capacity || !data || !restart || restart->idx > 88 || !seek) return 0;
+    kit_ima_t state = *restart;
+    int at = loop->first;
+    seek[0] = state;
+    for (int b = 1; b < count; ++b) {
+        for (int i = 0; i < KIT__PING_BLOCK; ++i) loop_next(data, at++, &state);
+        seek[b] = state;
+    }
+    return count;
+}
+
+int kit__ping_init(kit__ping_t *r, int first, int end, const kit_ima_t *initial,
+                   const kit__loop_t *loop, const kit_ima_t *seek, int count)
+{
+    int needed = ping_blocks(loop, end);
+    if (!needed || needed > count || !r || !seek || !initial || initial->idx > 88 ||
+        first < 0 || first > loop->first) return 0;
+    r->loop = *loop;
+    r->seek = seek;
+    r->state = *initial;
+    r->pos = first;
+    r->end = end;
+    r->backwards = 0;
+    r->block = -1;
+    return 1;
+}
+
+int kit__ping_next(kit__ping_t *r, const uint8_t *data, int held, int16_t *sample)
+{
+    /* Neither endpoint is repeated. On release finish the return trip,
+     * then traverse the loop and the original tail without another turn. */
+    if (!r->backwards && held && r->pos == r->loop.end) {
+        r->backwards = 1;
+        r->pos -= 2;
+    }
+    if (!r->backwards) {
+        if (r->pos >= r->end) return 0;
+        *sample = (int16_t)loop_next(data, r->pos++, &r->state);
+        return 1;
+    }
+    int offset = r->pos - r->loop.first;
+    int block = offset / KIT__PING_CACHE;
+    if (r->block != block) {
+        /* Four small caches share a checkpoint. Bound the decode to 256
+         * samples even when jumping to a new block at a high pitch. */
+        int start = r->loop.first + block * KIT__PING_CACHE;
+        int cp = offset / KIT__PING_BLOCK;
+        kit_ima_t state = r->seek[cp];
+        for (int i = r->loop.first + cp * KIT__PING_BLOCK; i < start; ++i)
+            loop_next(data, i, &state);
+        for (int i = 0; i < KIT__PING_CACHE && i < r->loop.end - start; ++i)
+            r->pcm[i] = (int16_t)loop_next(data, start + i, &state);
+        r->block = block;
+    }
+    *sample = r->pcm[offset % KIT__PING_CACHE];
+    if (offset) --r->pos;
+    else {
+        r->backwards = 0;
+        r->state = r->seek[0];
+        loop_next(data, r->pos++, &r->state);
+    }
+    return 1;
+}
+
+int kit__loop_prepare(kit__loop_plan_t *plan, int slot, int first, int end,
+                      const kit_ima_t *initial, const kit__loop_t *loop, kit_ima_t *seek, int capacity)
+{
+    kit_ima_t restart;
+    if (!plan || !kit__smp_loop_restart(slot, first, end, initial, loop, &restart)) return 0;
+    int count = 0;
+    if (loop->mode == KIT__LOOP_PING_PONG) {
+        count = kit__ping_prepare(kit_smp_data(slot), end, loop, &restart, seek, capacity);
+        if (!count) return 0;
+    }
+    *plan = (kit__loop_plan_t){ *loop, *initial, restart, count ? seek : 0, first, end, count };
+    return 1;
+}
+
+/* Note-on never scans the trim or rebuilds the seek table. */
+int kit__loop_start(kit__loop_voice_t *v, const kit__loop_plan_t *plan)
+{
+    if (!v || !plan) return 0;
+    if (plan->loop.mode == KIT__LOOP_PING_PONG) {
+        if (!kit__ping_init(&v->reader.ping, plan->first, plan->end, &plan->initial,
+                            &plan->loop, plan->seek, plan->count)) return 0;
+    } else if (plan->loop.mode != KIT__LOOP_FORWARD ||
+               !kit__loop_forward_init(&v->reader.forward, plan->first, plan->end,
+                                       &plan->initial, &plan->restart, &plan->loop) ||
+               !v->reader.forward.loop.mode) return 0;
+    v->ping = plan->loop.mode == KIT__LOOP_PING_PONG;
+    v->phase = v->ready = v->last = 0;
+    return 1;
+}
+
+static int voice_read(kit__loop_voice_t *v, const uint8_t *data, int held, int16_t *out)
+{
+    return v->ping ? kit__ping_next(&v->reader.ping, data, held, out)
+                   : kit__loop_forward_next(&v->reader.forward, data, held, out);
+}
+
+int kit__loop_render(kit__loop_voice_t *v, const uint8_t *data, int held,
+                     uint32_t step, int16_t *out, int frames)
+{
+    if (!v || !data || !out || frames <= 0 || !step || step > (8u << 16)) return 0;
+    if (!v->ready) {
+        if (!voice_read(v, data, held, &v->a)) return 0;
+        v->last = !voice_read(v, data, held, &v->b);
+        if (v->last) v->b = v->a;
+        v->ready = 1;
+    }
+    for (int i = 0; i < frames; ++i) {
+        while (v->phase >= 65536u) {
+            if (v->last) return i;
+            v->phase -= 65536u;
+            v->a = v->b;
+            v->last = !voice_read(v, data, held, &v->b);
+        }
+        /* Same Q15 interpolation as the drum sample voice. */
+        out[i] = v->a + (((v->b - v->a) * (int32_t)(v->phase >> 1)) >> 15);
+        v->phase += step;
+    }
+    return frames;
+}
+
 static int32_t log2_q16(uint32_t x)              /* log2(x), Q16, x > 0 */
 {
     int32_t r = 0;
@@ -255,9 +660,6 @@ int kit_smp_key(int slot, int start, int len, const kit_ima_t *st0)
     }
     return key >= 0 && (uint32_t)best > 39322u * isqrt32(dx) ? key : -1;   /* r > 0.6, as the lab */
 }
-#define BPM_H 256
-#define BPM_N (10 * KIT_SMP_RATE / BPM_H + 8)
-static uint16_t bpm_o[BPM_N] KIT_BIG;
 int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st0)
 {
     const uint8_t *d = kit_smp_data(slot);

@@ -5,7 +5,7 @@
 
 /* the pages in the order they come (D-255: OberVave's OSC 1, OSC 2, SYNC before FILTER, ANALOG after VOICE, as the lab;
  * D-257: the CoralFlower VA's OSC 1..4 and MIX before FILTER; D-258: the Bass Something 2's OSC MIX, OSC 1, OSC 2 too) */
-enum { SED_NATIVE1, SED_NATIVE2, SED_OSC, SED_JUNO_DCO, SED_JUNO_SUB, SED_OBV_OSC1, SED_OBV_OSC2, SED_OBV_SYNC,
+enum { SED_NATIVE1, SED_NATIVE2, SED_GRAIN_SMP, SED_OSC, SED_JUNO_DCO, SED_JUNO_SUB, SED_OBV_OSC1, SED_OBV_OSC2, SED_OBV_SYNC,
        SED_CF_OSC1, SED_CF_OSC2, SED_CF_OSC3, SED_CF_OSC4, SED_CF_MIX, SED_BS2_LEVELS, SED_BS2_OSC1, SED_BS2_OSC2, SED_FILTER,
        SED_FENV, SED_AENV, SED_VOICE, SED_OBV_ANALOG, SED_LFO, SED_MOD, SED_NPAGES };
 enum { SED_VIBRATO, SED_CUTOFF, SED_RESO, SED_RATE, SED_DRIVE, SED_DELAY, SED_REVERB, SED_NMOD };
@@ -25,6 +25,8 @@ static int sed_motion_live, sed_motion_page = -1, sed_motion_track = -1;
 static uint32_t sed_motion_at;
 static uint32_t sed_grain_at;
 static int sn_grain_live(void);                 /* sednative.c: the grains sounding read again */
+static void sed_adjust_grain_smp(int knob, int delta);   /* sednative.c: Grain's SAMPLE (D-303) */
+static void sn_draw_grain_smp(void);
 static const char *const sed_waves[] = { "TRI", "SHARK", "SAW", "SQR", "PLS W", "PLS N", "SIN" };
 static const char *const sed_modes[] = { "POLY", "MONO", "LEGATO" };
 static const char *const sed_lfo_waves[] = { "SIN", "TRI", "SAW", "SQR" };
@@ -56,7 +58,8 @@ static unsigned sed_base_pages(void)
                                (1u << SED_BS2_OSC1) | (1u << SED_BS2_OSC2);
     default:
         if (kit_native_page(kit_track_engine(track), 0))
-            return (1u << SED_NATIVE1) | (1u << SED_NATIVE2) | (1u << SED_AENV) | (1u << SED_VOICE);   /* D-263: A.ENV */
+            return (1u << SED_NATIVE1) | (1u << SED_NATIVE2) | (1u << SED_AENV) | (1u << SED_VOICE) |   /* D-263: A.ENV */
+                   (kit_track_engine(track) == KIT_ENGINE_GRAIN ? 1u << SED_GRAIN_SMP : 0);   /* D-303: Grain's SAMPLE */
         return sed_voice_supported() ? 1u << SED_VOICE : 0;
     }
 }
@@ -577,6 +580,7 @@ static int sound_edit_event(const kit_event_t *e)
     else if (e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
         knob = e->id - KIT_ENC_KNOB1;
         if (sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2) sed_adjust_native(knob, e->delta);
+        else if (sed_page == SED_GRAIN_SMP) sed_adjust_grain_smp(knob, e->delta);
         else if (sed_page == SED_FILTER) sed_adjust_filter(knob, e->delta);
         else if (sed_page == SED_OSC) sed_adjust_osc(knob, e->delta);
         else if (sed_page == SED_BS2_OSC1 || sed_page == SED_BS2_OSC2) sed_adjust_bs2_osc(knob, e->delta);
@@ -1140,7 +1144,7 @@ static const char *sed_native_title(const char *t)   /* the lab's page names */
 
 static void sound_edit_draw(void)
 {
-    static const char *const names[] = { "", "", "OSC", "DCO", "SUB", "OSC 1", "OSC 2", "SYNC", "OSC 1", "OSC 2", "OSC 3", "OSC 4", "MIX", "OSC MIX", "OSC 1", "OSC 2", "FILTER", "F.ENV", "A.ENV", "VOICE", "ANALOG", "LFO", "MOD" };
+    static const char *const names[] = { "", "", "SAMPLE", "OSC", "DCO", "SUB", "OSC 1", "OSC 2", "SYNC", "OSC 1", "OSC 2", "OSC 3", "OSC 4", "MIX", "OSC MIX", "OSC 1", "OSC 2", "FILTER", "F.ENV", "A.ENV", "VOICE", "ANALOG", "LFO", "MOD" };
     static const char *const bs2_tune_labels[] = { "WAVE", "RANGE", "TUNE", "FINE" };
     static const char *const bs2_waves[] = { "SAW", "SQR", "SIN", "TRI", "PULSE" };
     static const char *const bs2_ranges[] = { "16'", "8'", "4'", "2'" };
@@ -1156,7 +1160,7 @@ static void sound_edit_draw(void)
     static const char *const lfo_labels[] = { "RATE", "DEPTH", "TARGET", "WAVE" };
     static const char *const mod_labels[] = { "MOD > 1", "AMOUNT 1", "MOD > 2", "AMOUNT 2" };
     static const kit_color_t knob_colors[] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), FX_CYAN, KIT_RGB(199, 155, 255) };
-    static const kit_color_t page_colors[] = { FX_CYAN, KIT_RGB(255, 179, 71), KIT_RGB(111, 183, 255), KIT_RGB(111, 183, 255), FX_ROOM,
+    static const kit_color_t page_colors[] = { FX_CYAN, KIT_RGB(255, 179, 71), KIT_RGB(245, 215, 110), KIT_RGB(111, 183, 255), KIT_RGB(111, 183, 255), FX_ROOM,
         KIT_RGB(111, 183, 255), FX_ROOM, KIT_RGB(127, 227, 208), KIT_RGB(111, 183, 255), KIT_RGB(154, 208, 255), KIT_RGB(127, 227, 208),
         KIT_RGB(182, 240, 138), KIT_RGB(255, 158, 203), FX_CYAN, FX_CYAN, KIT_RGB(199, 155, 255), KIT_RGB(255, 179, 71),
         KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138), KIT_RGB(199, 155, 255), KIT_RGB(255, 158, 203), FX_CYAN, KIT_RGB(255, 158, 203) };
@@ -1172,7 +1176,7 @@ static void sound_edit_draw(void)
     int obv_voice = voice && engine == KIT_ENGINE_OBERVAVE;
     int juno_voice = voice && engine == KIT_ENGINE_JUNO;
     char title[32], value[16];
-    static const char *const *const page_labels[] = { 0, 0, osc_labels, sed_juno_labels, sed_juno_labels + 4, sed_obv_labels, sed_obv_labels + 4,
+    static const char *const *const page_labels[] = { 0, 0, 0, osc_labels, sed_juno_labels, sed_juno_labels + 4, sed_obv_labels, sed_obv_labels + 4,
         sed_obv_labels + 8, 0, 0, 0, 0, 0, bs2_labels, bs2_tune_labels, bs2_tune_labels, filter_labels, env_labels, env_labels, voice_labels,
         sed_obv_labels + 12, lfo_labels, mod_labels };
     static const char *const juno_voice_labels[] = { "MODE", "GLIDE", "BEND", "BEND CUT" };
@@ -1201,6 +1205,7 @@ static void sound_edit_draw(void)
         kit_rect(start, 25, end - start - 4, 3, i == sed_page ? color : FX_GRID);
     }
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
+    if (sed_page == SED_GRAIN_SMP) { sn_draw_grain_smp(); return; }   /* D-303 */
     if (native) {                               /* D-263: the lab's pictures (sednative.c), then the knobs */
         sn_draw(engine, sed_page);
         for (i = 0; i < 4; ++i) {

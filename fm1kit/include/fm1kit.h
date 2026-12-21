@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 84
+#define FM1KIT_API 89
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -725,6 +725,9 @@ enum { KIT_BANK_ERR_SIZE = -1, KIT_BANK_ERR_FULL = -2, KIT_BANK_ERR_FLASH = -3 }
 int kit_bank_load(void *buf, int len);          /* bytes loaded into buf (at most len); 0 = nothing saved */
 int kit_bank_save(const void *buf, int len);    /* 0 = queued; KIT_BANK_ERR_SIZE = too big (nothing queued) */
 int kit_bank_pending(void);                     /* 1 while a queued record waits to be written */
+uint8_t *kit_bank_buf(void);                    /* the bank's own KIT_BANK_MAX buffer, to build a record in and pass to
+                                                 * kit_bank_save (no copy): taking it drops a record queued and not yet
+                                                 * written (API 87, #298) */
 int kit_bank_status(void);                      /* the last write: 0 or KIT_BANK_ERR_* (the previous record stands) */
 #define KIT_BANK_SETTLE_MS 3000u
 #define KIT_BANK_GAP_MS 10000u
@@ -791,6 +794,12 @@ typedef struct {
 #define KIT_SAMPLE_DEFAULT {0,20,0,0,0,0,0,9,0,17,0,50}
 extern const uint16_t kit_cut_hz[31], kit_mid_hz[21];
 void kit_drum_pad_edit(int track, int pad, const kit_sample_edit_t *edit);
+/* NOTE ON sample sustain. Start and end are percentages of the trim, fade in ms.
+ * AUTO reports its chosen controls. Return the effective mode, zero if unavailable. */
+enum { KIT_LOOP_OFF, KIT_LOOP_AUTO, KIT_LOOP_FORWARD, KIT_LOOP_PING };
+typedef struct { uint8_t mode, start, end, fade; } kit_sample_loop_t;
+int kit_drum_pad_loop_mode(int track, int pad);
+int kit_drum_pad_loop(int track, int pad, int slot, kit_sample_loop_t *setting);
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
 /* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
  * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
@@ -810,8 +819,8 @@ void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
 int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);
 /* API 84 (D-300, #142): the Grain engine's sample, a track's. Each Grain sound brings one of the factory samples
  * (kit_grain_factory_name); kit_track_grain_factory sets one, kit_track_grain_slice a part of a slot (a MY KIT slice: its
- * start, length and the decoder's state at its start, as kit_drum_pad_sample; len 0 lets it go: the track is silent
- * until a sample is set). Choosing another Grain sound keeps a slice. kit_track_grain_source: the factory sample's
+ * start, length and the decoder's state at its start, as kit_drum_pad_sample; len 0 lets it go: API 88, the sound's own factory sample
+ * plays again). Choosing another Grain sound keeps a slice. kit_track_grain_source: the factory sample's
  * number, KIT_GRAIN_SLICE, or -1 (none). kit_track_grain_peaks: the sample's outline, the loudest of each of cols
  * columns (0..255); it returns the sample's length in ms (0: none). kit_track_grain_heads: the grains sounding (where each reads, per mille of the sample; its
  * envelope now, 0..255; 1 an octave up), for the pages' animation. The main loop's (slices: the decoder's states are
@@ -832,5 +841,34 @@ uint32_t kit_ms(void);
 int kit_battery_raw(void);
 uint32_t kit_random(void);
 void kit_log(const char *s);    /* USB serial on the device, stdout on the host */
+
+/* ------------------------------------------------------------------ GLITCH (API 89, D-313) --- */
+/* Glitch moves on the tracks in a mask, locked to the song. A pattern gives each of a bar's 16 steps a move; a punch-in
+ * (kit_glitch_punch) is held over it. Moves on notes (SHUFFLE, REPEAT x2..x4, OCTAVE, PLAY's 1/4 1/8 1/8T and OCT) change
+ * which notes the song player starts on those tracks; the others work on those tracks' sound (the glitch bus), and the
+ * ones that read back (REPEAT x8, GRAIN, REVERSE, TAPE STOP, MP3, PLAY's 1/16 1/32 RISE REV SCRATCH STOP ROBOT) need a
+ * buffer from the app (kit_glitch_buffer): without one they pass the sound as it is. Only while the song plays. */
+enum { KIT_GL_NONE, KIT_GL_CUT, KIT_GL_X2, KIT_GL_X3, KIT_GL_X4, KIT_GL_X8, KIT_GL_GRAIN, KIT_GL_SHUFFLE, KIT_GL_OCT_UP,
+       KIT_GL_OCT_DOWN, KIT_GL_REVERSE, KIT_GL_STOP, KIT_GL_CRUSH, KIT_GL_DOWN, KIT_GL_LOWPASS, KIT_GL_GATE, KIT_GL_BAND,
+       KIT_GL_MP3, KIT_GL_NMOVES };
+enum { KIT_GL_WHERE_BAR, KIT_GL_WHERE_END, KIT_GL_WHERE_2ND, KIT_GL_WHERE_TURN, KIT_GL_NWHERE };   /* every bar; its
+                                                 * last beat; every second bar; the last two beats of every fourth */
+#define KIT_GLITCH_STEPS 16
+typedef struct { uint8_t move, arg; } kit_glitch_step_t;   /* arg: SHUFFLE's step (0..15), BAND's band (0 low, 1 mid, 2 high) */
+void kit_glitch_pattern(const kit_glitch_step_t *steps, int where);   /* 16 steps, copied; 0: no pattern */
+void kit_glitch_tracks(unsigned mask);          /* bit t: track t glitches */
+unsigned kit_glitch_tracks_of(void);
+/* PLAY's punch-ins: one move (KIT_GP_*) and any tones (KIT_GT_* bits), depth and mix 0..10; KIT_GP_NONE and 0: none */
+enum { KIT_GP_NONE, KIT_GP_R4, KIT_GP_R8, KIT_GP_R16, KIT_GP_R32, KIT_GP_R8T, KIT_GP_RISE, KIT_GP_STOP, KIT_GP_REV,
+       KIT_GP_SCRATCH, KIT_GP_OCT, KIT_GP_ROBOT, KIT_GP_N };
+#define KIT_GT_GATE 1u
+#define KIT_GT_CRUSH 2u
+#define KIT_GT_DOWN 4u
+#define KIT_GT_LPSWEEP 8u
+#define KIT_GT_HPSWEEP 16u
+void kit_glitch_punch(int move, unsigned tones, int depth, int mix);
+void kit_glitch_buffer(uint8_t *buf, int n);    /* the read-back buffer, n bytes (a byte a sample at 22.05 kHz, mu-law: Studio
+                                                 * 12288, about 0.56 s); 0: none */
+int kit_glitch_step(void);                      /* the step of the bar the glitch is on (0..15), -1 when the song stops */
 
 #endif

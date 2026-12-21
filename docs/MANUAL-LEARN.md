@@ -424,7 +424,7 @@ the idea.
 
 | Knob | Does |
 |---|---|
-| **K1 STYLE** | G-funk, Boom bap, Latin, Disco, Blues, Shatta, Jazz walk, Reggae, Afrobeats, Reggaeton, Drum & bass |
+| **K1 STYLE** | G-funk, Boom bap, Latin, Disco, Blues, Shatta, Jazz walk, Reggae, Afrobeats, Reggaeton, Drum & bass, Electro funk, Soft funk, Electro |
 | **K2 LINE** (or SELECT) | The style's lines |
 | **K3 SPEED** | 50 to 100 %: the whole song slows while you learn, and is back when you leave |
 | **K4 HEAR** | **listen/play** (the line plays one time round, then it is your turn), **on**, **off** |
@@ -438,7 +438,9 @@ on that root; let go and it stops. Move between pads with your chords. REC recor
 |---|---|
 | **K1 STYLE**, **K2 PATTERN** | The pattern (tresillo, octaves, boogie, ...) |
 | **K3 FEEL** | Straight or swing |
-| **K4 FOLLOW** | **chords**: with the song playing, the bass follows the recorded chords by itself |
+| **K4 FOLLOW** | **off**: hold a pad. **chords**: with the song playing, the bass follows the recorded chords by itself. **+ kick**: and its notes move onto the kick of the drums you recorded, so bass and kick lock together. **+ fills**: and it plays what a bass player adds: a note that leads (and, on a gliding sound, slides) into the next chord, an octave pop on the "and" of 2, and soft ghost notes before the kick |
+
+The row under the cards is the bar: each lit square a note, a dim one a ghost note, **8** an octave pop, **/** a note into the next chord, and the small marks under the row are your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.
 
 ## The melody (MELODY)
 
@@ -609,6 +611,10 @@ snares and claps, teal hats and shakers, purple toms and percussion). OCT− and
 | **EDIT** | Builds the kit, a page a tap: **KIT** (PRESETS opens the drum sound list for the key played last, as the sound browser: each MY KIT's slices and the kits as groups, PRESETS a sound at a time, K1 a whole kit while it shows; it closes 2 s after the last turn, or with HOME; K1 LEVEL, K2 VELOCITY: fixed to 10), **SOUND** (K1 TUNE, a pitched sound names its note; K2 GAIN up to MAX, where a sample's loudest point is full scale, and K3 REVERSE, both a sample's; K4 PLAY: *ONE SHOT* plays through, *NOTE ON* sounds while you hold the key, so you can play only part of a long sample; SELECT its MUTE GROUP: keys of one group cut each other, the hats at first), **TRIM** (K1 START and K2 END of the part a sample plays; K3 ATTACK; K4 DECAY, a straight fade, 5 ms to 3 s, or from letting go of a NOTE ON key; FULL: no fade; SELECT: DECAY FROM *END*, the fade ends where the sound ends, as an MPC, or *START*, it starts after ATTACK), **PAD FX** (the key's sends: K1 PUNCH, K2 COLOR, K3 DELAY, K4 REVERB; 10, 10, 0, 0 at first, so a new kick and snare go through PUNCH and COLOR, and you take the hats out of COLOR; an effect that is off on FX shows *off*). A new sound on a key starts from its defaults; turning a knob plays nothing. A kit sound shows START, END, GAIN and REVERSE as *-*. HOME: back. The ARP repeats a held drum (hi-hat rolls) |
 | **ENV** | One key across the keyboard (the key played last): **NOTES**: K1 **16 LEVELS** (the white keys play it soft to loud, or with K2 a semitone a key), **FREE** (each key its own note), **KEY** (the song's scale lit, its tonic full), **WHITES** (the scale on the white keys); K2 the song's key, K3 the scale, K4 the note the sound makes (found by itself in a sample). **ENV** again: **CHORDS**: the white keys play the key's chords (C is I), hold a black key for a colour, F5 the next chord, G5 again, F#5 LOCK; K1 triads, 7ths or power, K2 the progression, K3 the voicing, K4 major or minor. REC keeps every note with its pitch. HOME: back |
 
+**Hold a recorded note.** On a sample key, set SOUND → PLAY to **NOTE ON**. Tap EDIT past TRIM to **LOOP**. Turn K1 once to **Auto**, then hold the key. The start of the recording plays once. The two markers show the part that repeats. Release the key to hear the tail. TRIM → DECAY sets the release time. If it was FULL, switching on a loop sets it to 150 ms.
+
+Use K2 and K3 to move the start and end within the trim. Turning either takes over from Auto. **Ping** travels back and forth. **Fwd** repeats in one direction and K4 blends the join in milliseconds. Turning K4 selects Fwd. If Auto shows UNAVAILABLE, try Fwd and choose the markers by ear. Switch REVERSE off for looping. MY KIT remembers the settings per key. Looping starts off on older kits.
+
 Once a beat is recorded, PLAY draws its bar: a row for each key you recorded, in the order you first recorded them,
 sharing the height; each hit where it plays, taller the harder you hit, with a line back to where you recorded it, so
 you see the feel (GRID and FEEL, section 2.2).
@@ -777,6 +783,15 @@ its delay time. Turning K4 while the echo sounds bends its pitch continuously.
 
 DELAY and REVERB sends apply to the selected track. Their other controls shape the shared effects. DIRT shapes
 the selected track. Zero MIX bypasses the crush and tone blend. On the FX pages after PERFORM, SELECT moves between pages.
+
+In Studio, a fifth tap opens **GLITCH**: effects locked to the song, on any mix of tracks. **SELECT** switches
+its two views. **PATTERN**: the white keys are the 16 steps of a bar; hold steps and turn **SELECT** to give them a
+move (cut, repeats and rolls, grain, shuffle, octave, reverse, tape stop, crush, downsample, low-pass, gate, band,
+MP3). **K2** turns through named patterns (TURNAROUND, BAR-END FILL, MACHINE GUN ...) and past the last one each click
+rolls the dice; OFF plays the song as written. **K4 WHERE** plays the pattern every bar, at the end of each bar, every
+second bar or in the turnaround. The pattern keeps playing when you leave the page. **PLAY**: hold white keys for
+repeats, riser, tape stop, reverse, scratch, crush, sweeps and more; **K2 LATCH** keeps them on until tapped again.
+The first six black keys take tracks in and out; **K3 TRACKS** picks a set.
 
 On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
 That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.

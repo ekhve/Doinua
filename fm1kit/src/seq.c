@@ -164,9 +164,10 @@ static uint32_t feel_hash(int a, int b)         /* a number in 0..2^16 for a ste
     return (h ^ (h >> 16)) & 0xFFFFu;
 }
 
-int kit_seq_place(const kit_song_t *s, int track, int i)
+static int place_note(const kit_song_t *s, int track, const kit_song_note_t *v);
+int kit_seq_place(const kit_song_t *s, int track, int i) { return place_note(s, track, &kit_song_notes(s, track)[i]); }
+static int place_note(const kit_song_t *s, int track, const kit_song_note_t *v)   /* note v of the track */
 {
-    const kit_song_note_t *v = &kit_song_notes(s, track)[i];
     int len = kit_song_length(s), g = grid[track], st = v->start, pos, at = v->start * FINE, to;
     const kit_feel_t *f;
     if (!g)
@@ -421,36 +422,84 @@ void kit_seq_record(int track)
 
 kit__timing_t kit__timing;
 static uint32_t poll_now;                       /* the poll's time, for the notes' lateness (kit__timing) */
+/* the notes of track t placed in fine places (from, to] of the song, started now; GLITCH (D-313): read from off fine
+ * places away (the loop's wrap included), moved by tr semitones, each at most cap fine places long (0: as written) */
+static void start_track(int t, int from, int to, int off, int tr, int cap)
+{
+    int i, len = kit_song_length(song), L = len * FINE;
+    /* How far kit_seq_place can move a note from its own place, at most (fine): half its grid (STRENGTH only less),
+     * a swing of 75 % (48), SHIFT 40 ms and LOOSE 30 ms (feel_clamp's limits), and a little for the roundings. A note
+     * further than that from (from, to] is not placed at all: the same notes start, at a fraction of the divisions
+     * (it was every note of every track on every block, #303's check, D-311). */
+    int reach = 48 + 70 * song->bpm * 8 / 1250 + 4;
+    int sf = from + off, st = to + off;         /* the window the notes are read from */
+    int d = reach + (grid[t] ? grid[t] / 2 + 1 : 0), lo, hi;
+    const kit_song_note_t *nv = kit_song_notes(song, t);
+    if (off) {
+        while (sf >= L - 1) { sf -= L; st -= L; }
+        while (sf < -1) { sf += L; st += L; }
+    }
+    lo = sf - d; hi = st + d;
+    for (i = 0; i < song->count[t]; i++) {
+        const kit_song_note_t *v = &nv[i];
+        int pos, at, note;
+        if (v->start >= len)
+            continue;                           /* beyond the end: kept, not played */
+        at = v->start * FINE;
+        if (!(at > lo && at <= hi) && !(at - L > lo && at - L <= hi) && !(at + L > lo && at + L <= hi))
+            continue;                           /* it cannot land in (from, to] */
+        pos = place_note(song, t, v);
+        if (off && st >= L && pos + L > sf && pos + L <= st) pos += L;   /* read across the loop's end */
+        if (pos <= sf || pos > st)
+            continue;
+        pos -= off;                             /* where it plays */
+        if (!follow) {                          /* how late it starts: its exact time is pos x 1250 / (bpm x 8) ms */
+            int32_t late = (int32_t)(poll_now - loop_start - (uint32_t)pos * 1250u / ((uint32_t)song->bpm * 8u));
+            if (late < 0) late = 0;
+            if ((uint32_t)late > kit__timing.late_max) kit__timing.late_max = (uint32_t)late;
+            kit__timing.late_sum += (uint32_t)late;
+            kit__timing.late_n++;
+        }
+        note = v->note + tr;
+        if (note < 0 || note > 127) note = v->note;
+        kit__bg = 1;                            /* the song's notes: live playing keeps its voices first (D-047) */
+        kit_track_note_on(t, (uint8_t)note, v->vel);
+        kit__bg = 0;
+        if (noffs < MAXOFF) {
+            int nl = v->len, end;
+            if (cap && nl * FINE > cap) nl = cap / FINE > 0 ? cap / FINE : 1;
+            end = pos / FINE + nl;
+            offs[noffs].track = (uint8_t)t;
+            offs[noffs].note = (uint8_t)note;
+            offs[noffs].at = (int16_t)(end > len ? len : end);
+            noffs++;
+        }
+    }
+}
+
 static void start_notes(int from, int to)       /* the notes placed in fine places (from, to] of this loop */
 {
-    int t, i, len = kit_song_length(song);
-    for (t = 0; t < KIT_NTRACKS; t++)
-        for (i = 0; i < song->count[t]; i++) {
-            const kit_song_note_t *v = &kit_song_notes(song, t)[i];
-            int pos;
-            if (v->start >= len)
-                continue;                       /* beyond the end: kept, not played */
-            pos = kit_seq_place(song, t, i);
-            if (pos <= from || pos > to)
-                continue;
-            if (!follow) {                      /* how late it starts: its exact time is pos x 1250 / (bpm x 8) ms */
-                int32_t late = (int32_t)(poll_now - loop_start - (uint32_t)pos * 1250u / ((uint32_t)song->bpm * 8u));
-                if (late < 0) late = 0;
-                if ((uint32_t)late > kit__timing.late_max) kit__timing.late_max = (uint32_t)late;
-                kit__timing.late_sum += (uint32_t)late;
-                kit__timing.late_n++;
-            }
-            kit__bg = 1;                        /* the song's notes: live playing keeps its voices first (D-047) */
-            kit_track_note_on(t, v->note, v->vel);
-            kit__bg = 0;
-            if (noffs < MAXOFF) {
-                int end = pos / FINE + v->len;
-                offs[noffs].track = (uint8_t)t;
-                offs[noffs].note = v->note;
-                offs[noffs].at = (int16_t)(end > len ? len : end);
-                noffs++;
-            }
+    int t, L = kit_song_length(song) * FINE;
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        int a = from + 1;
+        while (a <= to) {                       /* GLITCH: the window in pieces that each read from one place */
+            int off, tr, cap, e = kit__gl_map(t, a, L, &off, &tr, &cap);
+            if (e < 0) { start_track(t, a - 1, to, 0, 0, 0); break; }
+            if (e > to) e = to;
+            if (e < a) e = a;
+            start_track(t, a - 1, e, off, tr, cap);
+            a = e + 1;
         }
+    }
+}
+
+/* GLITCH (D-313): where the song is, in fine places of its loop (-1: stopped), its tempo and its loop's length */
+int kit__seq_fine(int *bpm, int *L)
+{
+    if (!playing || !song) return -1;
+    *bpm = song->bpm;
+    *L = kit_song_length(song) * FINE;
+    return last_fine < 0 ? 0 : last_fine;
 }
 
 static void stop_notes(int upto)                /* the notes due to stop at or before tick upto */

@@ -43,8 +43,8 @@ static const char *const *ar_pattern(unsigned id)
 static int ar_level(char c) { return c == '2' ? 100 : c == '1' ? 72 : c == 'g' ? 35 : 0; }   /* % of the velocity */
 
 typedef struct { uint8_t on, latch, mode, rate, oct, gate, rhythm, ramp, pitch; } arp_t;
-static arp_t arps[KIT_NTRACKS] = { { 0, 0, 0, 3, 1, 2, 0, 0, 0 }, { 0, 0, 0, 3, 1, 2, 0, 0, 0 },
-                                   { 0, 0, 0, 3, 1, 2, 0, 0, 0 }, { 0, 0, 0, 3, 1, 2, 0, 0, 0 } };
+#define ARP0 { 0, 0, 0, 3, 1, 2, 0, 0, 0 }
+static arp_t arps[KIT_NTRACKS] = PER_TRACK(ARP0, ARP0, ARP0, ARP0, ARP0, ARP0);
 static arp_t ar_before_factory[KIT_NTRACKS];
 static uint8_t ar_factory_gate[KIT_NTRACKS], ar_factory[KIT_NTRACKS];
 static uint8_t ar_factory_swing[KIT_NTRACKS], ar_factory_probability[KIT_NTRACKS];

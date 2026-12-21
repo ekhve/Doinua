@@ -40,6 +40,7 @@ typedef struct {
 } grain_t;
 static grain_t grain_pool[GRAIN_POOL] KIT_BIG;
 static kit_grain_src_t gr_src[KIT_NTRACKS];     /* a track's sample: a factory one or its MY KIT slice */
+static int8_t gr_own[KIT_NTRACKS];              /* the factory sample of the track's Grain sound: back when a slice goes (API 85) */
 
 const kit_grain_src_t *kit__grain_src(int t) { return t >= 0 && t < KIT_NTRACKS ? &gr_src[t] : 0; }
 const uint8_t *kit__grain_factory(int i, uint32_t *frames, uint16_t *rate)
@@ -60,7 +61,9 @@ static void gr_factory(int t, int i)            /* the caller holds the lock */
 }
 void kit__grain_preset(int t, int factory)      /* a Grain sound chosen (kit__eng_select, the lock held): a slice stays */
 {
-    if (t < 0 || t >= KIT_NTRACKS || gr_src[t].kind == KIT_GRAIN_STREAM) return;
+    if (t < 0 || t >= KIT_NTRACKS) return;
+    if (factory >= 0) gr_own[t] = (int8_t)factory;
+    if (gr_src[t].kind == KIT_GRAIN_STREAM) return;
     if (factory >= 0) gr_factory(t, factory);
     else if (gr_src[t].kind == KIT_GRAIN_NONE) gr_factory(t, 0);
 }
@@ -72,7 +75,7 @@ int kit__grain_stream(int t, const kit_grain_src_t *s)   /* synth.c: the track's
     g = &gr_src[t];
     lock = kit__lock();
     if (s) { uint8_t gen = g->gen; *g = *s; g->kind = KIT_GRAIN_STREAM; g->gen = (uint8_t)(gen + 1u); g->factory = -1; }
-    else if (g->kind == KIT_GRAIN_STREAM) { g->kind = KIT_GRAIN_NONE; g->gen++; }
+    else if (g->kind == KIT_GRAIN_STREAM) { g->kind = KIT_GRAIN_NONE; g->gen++; gr_factory(t, gr_own[t]); }   /* its own sample again */
     kit__unlock(lock);
     return 1;
 }

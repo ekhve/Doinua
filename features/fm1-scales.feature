@@ -443,6 +443,28 @@ Feature: The bass track
     When the ii pad (G3) is held
     Then the pattern plays on D3
 
+  @D-310 @UC-01 @approved:owner @auto
+  Scenario: AUTO's FOLLOW + fills plays the pattern with a note into each chord change
+    Given BASS on AUTO, Latin tresillo, in C major, no chords recorded (so the key's I V vi IV)
+    When K4 FOLLOW turns to + fills and PLAY starts the song
+    Then the bass plays by itself, the row marking a note on the bar's last eighth that slides into the next chord ("/")
+    And the screen says "with the kick"
+
+  @D-310 @gate:unit @approved:owner @auto
+  Scenario: The bass locks onto the recorded kick, with fills
+    Given BASS on AUTO, Latin tresillo over a recorded kick on 1, the and of 2 (a sixteenth late) and beat 3's last sixteenth
+    When FOLLOW is + kick
+    Then the pattern's notes within an eighth of a kick move onto it, and a kick with no note gets the root
+    When FOLLOW is + fills and the next chord differs
+    Then a soft ghost root comes a sixteenth before the notes on the kicks, and a step below the next root sounds on the last eighth
+    When nothing sits near the and of 2
+    Then the root an octave up pops there
+
+  @D-310 @gate:unit @approved:owner @auto
+  Scenario: New bass lines: Electro funk, Soft funk, Electro and Shatta's Wine
+    Then K1 STYLE offers Electro funk (Talk box, Strut, Moog pops), Soft funk (Sunday, Glide) and Electro (Robot, 808, Acid) after Drum & bass
+    And Shatta offers Wine after Bounce and Stab
+
   @D-040 @gate:unit @auto
   Scenario: The bass keeps its ideas and patterns inside the scale
     Then each note of a line or pattern outside the chosen scale moves to the nearest note in it, on the song's key
@@ -2541,7 +2563,7 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
   Scenario: On the mixer keys only the eight mixer keys are lit, ON or DIM
     Given MIX with the mixer keys and BASS muted
     Then F3, E4 and A4 are ON, B3 is DIM, G3, C4, F4 and B4 are DIM
-    And the other 19 keys are dark
+    And the other 15 keys are dark
 
   @D-182 @UC-23 @auto
   Scenario: SELECT gives the keys to the picked track, and REC records what they play
@@ -2772,6 +2794,14 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
     When GLO > SYSTEM opens
     Then it shows "Studio" or "Learn" and the version
 
+  @ST-99 @UC-21 @D-306 @approved:agent @auto
+  Scenario: Sustain a recorded key
+    Given a one-second A3 take on F4 of MY KIT 2
+    When I select NOTE ON and choose Auto on EDIT LOOP and hold F4 for four seconds
+    Then F4 still sounds in the fourth second and falls silent after release
+    And after power off the same key sustains and releases again
+    And I can adjust the markers and crossfade and play a held Forward loop
+
   @ST-99 @UC-21 @D-271 @approved:owner @auto
   Scenario: A sample key keeps its filter, EQ and stereo double
     Given a slice on F4 of MY KIT 2
@@ -2826,3 +2856,103 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
     When C4 is held
     Then bright marks move over the grain window while it sounds
     And they are gone once it has faded
+
+  @UC-07 @auto
+  Scenario: A key's ATTACK reaches 2 s
+    Given the DRUMS track and its key C5
+    When EDIT TRIM's K3 turns ATTACK all the way up
+    Then it shows 2 s
+    And C5 then starts silent and swells
+
+  @D-303 @UC-07 @auto
+  Scenario: A slice put on G5 with PUT GRAIN is what Grain plays
+    Given the MELODY track plays Init Grain
+    And a take chopped in 4 and PUT showing for MY KIT 1
+    When K4 turns to GRAIN
+    Then G5 is marked in gold and the screen says SLICE 1: press G5
+    When G5 is pressed twice
+    Then it says Stored on G5 for Grain
+    And slice 2 is put on A4 the usual way
+    And MELODY's GRAIN page names MY KIT 1 · G5 over the slice's outline, and C4 plays the slice's grains
+    When SELECT opens Grain's SAMPLE page
+    Then it lists FELT PIANO, VOX CHOIR, MY KIT 1 · G5 (chosen) and MY KIT 2 (empty)
+    When K1 turns back one
+    Then VOX CHOIR is chosen and C4 plays it
+    When K1 turns on one and K2 back one
+    Then MY KIT 1 · A4 is chosen and C4 plays it, also after power-off
+
+Feature: Six tracks (#166, D-302; approved by the owner on 2026-12-20, from the six-tracks lab version 2; Studio only, Learn keeps four)
+
+  @D-302 @UC-23 @approved:owner @auto
+  Scenario: Studio has six tracks and ALGORITHM picks each in turn
+    Given Studio, on the CHORDS track
+    When ALGORITHM turns four steps, then one, then one more
+    Then MELODY 2's page shows, then DRUMS 2's, then CHORDS' again
+    And a key held on MELODY 2 plays
+
+  @D-302 @UC-23 @approved:owner @auto
+  Scenario: MIX VOLUMES turns the four tracks under the outline
+    Given MIX VOLUMES with six strips and the outline over tracks 1 to 4
+    When ALGORITHM picks track 5 and K4 turns down
+    Then the outline is over tracks 3 to 6 and track 6's volume is lower
+
+  @D-302 @UC-09 @approved:owner @auto
+  Scenario: TRACKS picks a track with K1 and sets its template with K2
+    Given TRACKS with a row for each of the six tracks
+    When K1 turns to track 5 and K2 turns one step
+    Then track 5's row is marked and its template is DRUMS
+
+  @D-302 @UC-23 @approved:owner @auto
+  Scenario: The mute and solo keys of tracks 5 and 6 follow the other four
+    Given MIX with the mixer keys, track 5 picked and its sends at 0
+    When C5 is tapped and a key is held on track 5
+    Then it is silent, and after C5 again it plays
+    And after D5 is tapped, a key held on CHORDS is silent
+
+  @D-302 @UC-20 @approved:owner @auto
+  Scenario: SETUP MIDI, SEQUENCE and SONG show six tracks
+    Given Studio
+    When SETUP MIDI, a sequence and the song show
+    Then each shows six tracks: six channels, six lanes, six rows under the blocks
+
+  @D-302 @UC-20 @approved:owner @auto
+  Scenario: Tracks 5 and 6 are kept with the song, and Learn opens the same song with its four tracks
+    Given a C4 recorded on track 5 in Studio
+    When the FM-1 is switched off and on
+    Then the sequence shows the note on MEL 2
+    And Learn on the same FM-1 opens the song with its four tracks
+
+  @D-302 @UC-20 @approved:owner @auto
+  Scenario: A song kept with four tracks opens with tracks 5 and 6 empty
+    Given a C5 recorded on MELODY in Learn
+    When Studio starts on the same FM-1
+    Then the sequence shows the note on MEL 1, and MEL 2 and DRUM 2 empty
+
+Feature: GLITCH (D-313, #307)
+
+  @D-313 @UC-07 @approved:owner @auto
+  Scenario: A GLITCH pattern cuts the steps it marks, and the song plays as written when it is off
+    Given a recorded hat loop playing and GLITCH open in Studio
+    When all 16 step keys are held and SELECT gives them CUT
+    Then the song is silent after each step's first moments
+    And when K2 turns to a named pattern and back to OFF, the hats play as written
+
+  @D-313 @UC-07 @approved:owner @auto
+  Scenario: Held GLITCH keys play over the song and let it go when released
+    Given a recorded hat loop playing and GLITCH's PLAY view
+    When REVERSE and BITCRUSH are held, then TAPE STOP
+    Then the screen names the moves held, and a beat into TAPE STOP the song is silent
+    And when it is let go the song plays again
+
+  @D-313 @UC-07 @approved:owner @auto
+  Scenario: A black key takes a track out of the GLITCH
+    Given a recorded hat loop playing and GLITCH's PLAY view
+    When the fourth black key takes DRUMS out and TAPE STOP is held
+    Then the hats keep playing
+    And K3 TRACKS then sets DRUMS
+
+  @D-313 @UC-23 @approved:owner @auto
+  Scenario: Learn has no GLITCH page
+    Given Learn on a synth track
+    When FX is tapped five times
+    Then it goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM
