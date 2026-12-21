@@ -37,17 +37,20 @@ static uint32_t ci_aud_until;                   /* SELECT stopped: the chord hea
 
 static int ci_same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
+/* IDEAS uses the lab's OURS lessons before the first Sketchpad set.
+ * Later Pads catalogue additions can share a style but exceed PLAN's four steps. */
+enum { CI_LESSONS_END = 38 };
 static int ci_nideas(int style)                 /* each progression of the style, in its two rhythms */
 {
     int p, n = 0;
-    for (p = PG_FIRST; p < PH_NPROGS; p++) if (ci_same(PH_PROGS[p].style, CI_STYLES[style])) n += 2;
+    for (p = PG_FIRST; p < CI_LESSONS_END; p++) if (ci_same(PH_PROGS[p].style, CI_STYLES[style])) n += 2;
     return n;
 }
 
 static int ci_prog(int style, int idea)         /* the PH_PROGS index of an idea (-1: none) */
 {
     int p, k = 0;
-    for (p = PG_FIRST; p < PH_NPROGS; p++)
+    for (p = PG_FIRST; p < CI_LESSONS_END; p++)
         if (ci_same(PH_PROGS[p].style, CI_STYLES[style]) && k++ == idea / 2) return p;
     return -1;
 }
