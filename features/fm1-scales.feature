@@ -2958,3 +2958,25 @@ Feature: GLITCH (D-313, #307)
     Given Learn on a synth track
     When FX is tapped five times
     Then it goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM
+
+Feature: VOCODER (D-315, #310)
+
+  @D-315 @UC-07 @approved:agent @auto
+  Scenario: The track's synth sings a MY KIT slice
+    Given a slice of a take on MY KIT 1's A4 and CHORDS' FX on VOCODER in Studio
+    When K1 chooses MY KIT 1's A4 and C4 is held
+    Then the piano sings the slice, its bands and read line moving
+    And K4 STYLE to GIANT and SELECT show TONE with GIANT's values
+
+  @D-315 @UC-07 @approved:agent @auto
+  Scenario: ONCE: the voice ends with its slice; LOOP plays it again
+    Given a slice of a take on MY KIT 1's A4 sung by CHORDS with PLAY on ONCE
+    When C4 is held longer than the slice
+    Then the track sings while the slice plays and is silent after it
+    And with PLAY on LOOP a held C4 still sings after the slice's length
+
+  @D-315 @UC-07 @approved:agent @auto
+  Scenario: Learn has no VOCODER page
+    Given the Learn firmware
+    When FX is tapped five times
+    Then it goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM

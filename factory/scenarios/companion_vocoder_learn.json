@@ -1,0 +1,14 @@
+{
+ "scenario": "Learn has no VOCODER page",
+ "name": "companion-learn, D-315: FX five times goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM",
+ "app": "companion-learn",
+ "ms": 2200,
+ "keys": "900:FX,950:FX^,1100:FX,1150:FX^,1300:FX,1350:FX^,1500:FX,1550:FX^,1700:FX,1750:FX^",
+ "checks": [
+  {
+   "type": "same_screen",
+   "a": 1050,
+   "b": 1900
+  }
+ ]
+}

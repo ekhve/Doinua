@@ -1,0 +1,43 @@
+{
+ "scenario": "The track's synth sings a MY KIT slice",
+ "name": "companion, D-315 (#310): a take chopped in 4 in the Sampler, slice 2 put on MY KIT 1's A4 (as companion_grain_mykit); HOME, CHORDS (Piano); FX six times: VOCODER, VOICE OFF; K1: MY KIT 1 . A4, its outline and START; C4 held: the piano sings the slice (bands and the read line live); K4 STYLE to GIANT, SELECT: TONE shows FORMANT -10 st, RELEASE 60 ms, AIR 20%, DRY VOICE 0%",
+ "app": "companion",
+ "ms": 18000,
+ "input": {
+  "kind": "break",
+  "bpm": 90,
+  "bars": 2,
+  "at": 4000
+ },
+ "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+2,10400:G5@100,10500:G5^,11000:G5@100,11100:G5^,11300:e5:-2,11500:e0:+1,11800:A4@100,11900:A4^,12300:A4@100,12400:A4^,12800:HOME,12850:HOME^,13000:e1:-3,13200:FX,13250:FX^,13400:FX,13450:FX^,13600:FX,13650:FX^,13800:FX,13850:FX^,14000:FX,14050:FX^,14200:FX,14250:FX^,14600:e2:+1,15000:C4@100,16500:C4^,16800:e5:+3,17000:e0:+1",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 14500
+  },
+  {
+   "type": "screen",
+   "at": 14900
+  },
+  {
+   "type": "screen",
+   "at": 15800,
+   "live_rect": [
+    8,
+    24,
+    224,
+    152
+   ],
+   "live_min": 40
+  },
+  {
+   "type": "sound",
+   "from": 15100,
+   "to": 16400
+  },
+  {
+   "type": "screen",
+   "at": 17500
+  }
+ ]
+}
