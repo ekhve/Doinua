@@ -32,8 +32,17 @@
 #include "fm1kit.h"
 /* D-296 (#166): the kit keeps six tracks (KIT_TRACK_5, KIT_TRACK_6); the app plays and shows the first four until the
  * six-track pages. Everything below sizes and walks its tracks by this. */
+#ifndef FM1_FEAT_SIX_TRACKS
+#define FM1_FEAT_SIX_TRACKS 0
+#endif
 #undef KIT_NTRACKS
+#if FM1_FEAT_SIX_TRACKS
+#define KIT_NTRACKS 6                           /* Studio: six tracks (#166, the six-tracks lab); Learn keeps four */
+#define PER_TRACK(a, b, c, d, e, f) { a, b, c, d, e, f }
+#else
 #define KIT_NTRACKS 4
+#define PER_TRACK(a, b, c, d, e, f) { a, b, c, d }
+#endif
 #include "build_version.h"
 #include "app_assets.h"   /* generated: the user kit from kits/user/ (D-056), when there is one */
 /* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN; only Studio has the second core */
@@ -82,7 +91,7 @@ static const int8_t PAD_DEG[KIT_NKEYS] = { 0, -1, 1, -1, 2, -1, 3, 4, -1, 5, -1,
 static const int8_t BLACK_COL[KIT_NKEYS] = { -1, KIT_COL_SUS2, -1, KIT_COL_SUS4, -1, KIT_COL_7, -1, -1, KIT_COL_MAJ7, -1,
                                              KIT_COL_9, -1, -1, KIT_COL_11, -1, KIT_COL_13, -1, KIT_COL_ADD9, -1, -1,
                                              KIT_COL_6, -1, -1, -1, -1, -1, -1 };
-static const char *const TRACK_NAMES[KIT_NTRACKS] = { "CHORDS", "BASS", "MELODY", "DRUMS" };   /* the templates' names */
+static const char *const TRACK_NAMES[] = { "CHORDS", "BASS", "MELODY", "DRUMS" };   /* the templates' names */
 enum { ROLE_CHORDS = 0, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS, NROLES };
 static const char *const VOICING_NAMES[KIT_NVOICINGS] = { "Root", "Inv 1", "Inv 2", "Open", "Wide" };
 static const char *const FEEL_NAMES[PAD_NFEELS] = { "Block", "Strum", "Arp" };
@@ -143,7 +152,7 @@ typedef struct { uint32_t on, off; uint8_t note, vel, sounding; } mel_echo_t;
 static mel_echo_t mel_echo[8];                  /* PLUS echo: the repeats to come */
 static int practice, practice_bpm;              /* IDEAS' SPEED below 100 %: the song's own tempo meanwhile */
 /* the settings (D-045): the song page's sub-pages, kept over power-off */
-#define SETTINGS_VERSION 6                      /* 6: the guided mode's place (ST-57); 5: the train's stars (ST-55); 4: the unicorn's taught songs (#84); 3: explain
+#define SETTINGS_VERSION 7                      /* 7: a channel and a template for each of KIT_NTRACKS (#166); 6: the guided mode's place (ST-57); 5: the train's stars (ST-55); 4: the unicorn's taught songs (#84); 3: explain
                                                  * (ST-43); older records are taken over (explanations on, no songs, no stars) */
 #define MY_SONGS 4                              /* the game's MY SONG 1..4, taught (#84, D-061) */
 #define MY_SONG_MAX 120                         /* notes each */
@@ -152,20 +161,39 @@ typedef struct {
     uint8_t click;          /* 0 off, 2 on (1, while recording, was; D-301) */
     uint8_t click_lvl;      /* 1..10 */
     uint8_t count_in;       /* bars: 0 off, 1, 2 */
-    uint8_t ch[KIT_NTRACKS];/* each track's MIDI channel, 1..16 */
+    uint8_t ch[4];     /* each track's MIDI channel, 1..16 */
     uint8_t midi_in;        /* 0 by channel, 1 every channel to the track on screen, 2 by channel and the screen follows */
     uint8_t wake;           /* 0 the panel wakes the screen, 1 a MIDI note too */
     uint8_t scr_off;        /* 0 never, then SCR_MIN[] minutes */
     int8_t tune;            /* cents, -50..50 */
-    uint8_t role[KIT_NTRACKS];  /* each track's template (D-046): ROLE_* */
+    uint8_t role[4];       /* each track's template (D-046): ROLE_* */
+    uint8_t explain;        /* bit 0: a knob explains its value (ST-43, D-052); off unless chosen (D-072). Bit 1: VIBE SCENE ONLY (D-199) */
+    uint8_t my_len[MY_SONGS];               /* the taught songs: how many notes (0: not taught) */
+    uint8_t my_song[MY_SONGS][MY_SONG_MAX]; /* and the notes, F3..G5 */
+    uint8_t train_stars;    /* the stars the train has won at Star Station (ST-55) */
+    uint8_t g_lesson, g_step, g_stars;   /* the guided mode: the lesson and step it was on, a bit a lesson done (ST-57) */
+} settings6_t;                                  /* version 6 and before: four tracks */
+typedef struct {
+    uint8_t version;
+    uint8_t click;          /* 0 off, 2 on (1, while recording, was; D-301) */
+    uint8_t click_lvl;      /* 1..10 */
+    uint8_t count_in;       /* bars: 0 off, 1, 2 */
+    uint8_t ch[6];          /* each track's MIDI channel, 1..16: six in every build, so Learn and Studio share it (D-302) */
+    uint8_t midi_in;        /* 0 by channel, 1 every channel to the track on screen, 2 by channel and the screen follows */
+    uint8_t wake;           /* 0 the panel wakes the screen, 1 a MIDI note too */
+    uint8_t scr_off;        /* 0 never, then SCR_MIN[] minutes */
+    int8_t tune;            /* cents, -50..50 */
+    uint8_t role[6];        /* each track's template (D-046): ROLE_*; Learn uses the first four */
     uint8_t explain;        /* bit 0: a knob explains its value (ST-43, D-052); off unless chosen (D-072). Bit 1: VIBE SCENE ONLY (D-199) */
     uint8_t my_len[MY_SONGS];               /* the taught songs: how many notes (0: not taught) */
     uint8_t my_song[MY_SONGS][MY_SONG_MAX]; /* and the notes, F3..G5 */
     uint8_t train_stars;    /* the stars the train has won at Star Station (ST-55) */
     uint8_t g_lesson, g_step, g_stars;   /* the guided mode: the lesson and step it was on, a bit a lesson done (ST-57) */
 } settings_t;
-static settings_t set = { SETTINGS_VERSION, 2, 6, 0, { 1, 2, 3, 10 }, 0, 1, 0, 0, { ROLE_CHORDS, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS }, 0, { 0 }, { { 0 } }, 0, 0, 0, 0 };
-#define SETTINGS_V5 ((int)sizeof(settings_t) - 3)  /* a version 5 record: no guided place */
+static settings_t set = { SETTINGS_VERSION, 2, 6, 0, { 1, 2, 3, 10, 4, 11 }, 0, 1, 0, 0,
+    { ROLE_CHORDS, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS, ROLE_MELODY, ROLE_DRUMS }, 0, { 0 }, { { 0 } }, 0, 0, 0, 0 };
+#define SETTINGS_V6 ((int)sizeof(settings6_t))
+#define SETTINGS_V5 (SETTINGS_V6 - 3)              /* a version 5 record: no guided place */
 #define SETTINGS_V4 (SETTINGS_V5 - 1)              /* a version 4 record: no stars */
 #define SETTINGS_V3 (SETTINGS_V4 - MY_SONGS - MY_SONGS * MY_SONG_MAX)   /* a version 3 record: no songs */
 static const uint8_t SCR_MIN[6] = { 0, 1, 5, 15, 30, 60 };
@@ -187,7 +215,7 @@ static int last_mtrack = -1;                    /* the track the last MIDI note 
 static uint32_t midi_held[4];                   /* the notes MIDI channel 1 holds, a bit each */
 enum { PH_FREE = 0, PH_KEY, PH_SHAPES, PH_PADS, PH_N };   /* PLAY's K1 HELP (ST-79, R-246) */
 static const char *const PH_NAMES[PH_N] = { "Free", "Key", "Shapes", "Pads" };
-static int play_helps[KIT_NTRACKS] = { PH_KEY, PH_KEY, PH_KEY, PH_KEY };
+static int play_helps[KIT_NTRACKS] = PER_TRACK(PH_KEY, PH_KEY, PH_KEY, PH_KEY, PH_KEY, PH_KEY);
 
 /* the colours (D-037): dark, quiet, one accent; the mode is the top line's colour */
 #define BG KIT_RGB(13, 15, 21)
@@ -575,16 +603,34 @@ static void bass_key_up(int key)
 }
 
 /* IDEAS (heard) and AUTO: start the notes of each sixteenth as the song passes it, and release them on time */
-static void bass_start(int note, int len_ticks, int at, int rec)
+static void bass_start_v(int note, int len_ticks, int at, int rec, int vel)
 {
     if (bass_noffs >= 8) return;
-    if (rec) kit_seq_note_on(track, note, 100);
-    else kit_track_note_on(track, note, 100);
+    if (rec) kit_seq_note_on(track, note, vel);
+    else kit_track_note_on(track, note, vel);
     bass_offs[bass_noffs].off = (int16_t)(at + len_ticks);
     bass_offs[bass_noffs].note = (uint8_t)note;
     bass_offs[bass_noffs].rec = (uint8_t)rec;
     bass_offs[bass_noffs].trk = (uint8_t)track;
     bass_noffs++;
+}
+static void bass_start(int note, int len_ticks, int at, int rec) { bass_start_v(note, len_ticks, at, rec, 100); }
+
+/* the kicks of the drums recorded in tick's bar, a bit a sixteenth (AUTO's FOLLOW + kick): every drums track's kick key */
+static unsigned bass_kicks(int tick)
+{
+    const int bar0 = tick / KIT_TICKS_PER_BAR * KIT_TICKS_PER_BAR, kick = KIT_DRUM_LO + kit_drum_key_of(0);
+    unsigned m = 0;
+    int t, i;
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        const kit_song_note_t *nt = kit_song_notes(&song, t);
+        if (t != KIT_TRACK_DRUMS && set.role[t] != ROLE_DRUMS) continue;
+        for (i = 0; i < song.count[t]; i++) {
+            int d = nt[i].start - bar0 + 3;     /* to the nearest sixteenth */
+            if (nt[i].note == kick && d >= 0 && d < KIT_TICKS_PER_BAR) m |= 1u << (d / 6);
+        }
+    }
+    return m;
 }
 
 static void bass_step(int step, int at)           /* step: the sixteenth of the loop; at: its tick */
@@ -608,10 +654,14 @@ static void bass_step(int step, int at)           /* step: the sixteenth of the 
         third = 4;
         { kit_chord_t tri[7]; int d; if (kit_triads(pads[track].tonic, pads[track].minor ? 1 : 0, tri)) for (d = 0; d < 7; d++) if (tri[d].root == root) third = tri[d].quality == KIT_Q_MINOR || tri[d].quality == KIT_Q_DIM ? 3 : 4; }
         next = bass_chord_at(&song, (at / KIT_TICKS_PER_BAR + 1) * KIT_TICKS_PER_BAR % len, pads[track].tonic, pads[track].minor, &next_third);
-        for (i = 0; i < ln->n; i++)
-            if (ln->note[i].step == s16)
-                bass_start(bass_line_note(&basses[track], pads[track].tonic, pads[track].minor, &ln->note[i], root, third, next < 0 ? root : next, bass_low()),
-                           ln->note[i].len * 6 - 1, at, 1);
+        {
+            bass_gr_t g[BASS_GR_MAX];
+            int n = bass_groove(ln, basses[track].follow, basses[track].follow >= FOLLOW_KICK ? bass_kicks(at) : 0, next >= 0 && next != root, g);
+            for (i = 0; i < n; i++)
+                if (g[i].x.step == s16)         /* a note into the next chord is held a tick into it: a gliding sound slides */
+                    bass_start_v(bass_line_note(&basses[track], pads[track].tonic, pads[track].minor, &g[i].x, root, third, next < 0 ? root : next, bass_low()),
+                                 g[i].x.len * 6 - (g[i].kind == GR_APPROACH ? -1 : 1), at, 1, g[i].vel);
+        }
     }
 }
 
@@ -687,7 +737,7 @@ static void bass_knob(int id, int d)
         if (id == KIT_ENC_KNOB1) { wrap(&basses[track].astyle, d, BASS_NSTYLES); basses[track].aline = 0; }
         if (id == KIT_ENC_KNOB2 || id == KIT_ENC_SELECT) wrap(&basses[track].aline, d > 0 ? 1 : -1, BASS_STYLES[basses[track].astyle].n);
         if (id == KIT_ENC_KNOB3) wrap(&basses[track].swing, d, 2);
-        if (id == KIT_ENC_KNOB4) wrap(&basses[track].follow, d, 2);
+        if (id == KIT_ENC_KNOB4) wrap(&basses[track].follow, d, BASS_NFOLLOWS);
     }
 }
 
@@ -901,6 +951,16 @@ static const char *track_name(int t)
     if (n > 1) { char *d = nm[t]; while (*d) d++; *d++ = ' '; cat_int(d, k); }
     return nm[t];
 }
+static const char *track_short(int t)           /* the same, short, for six narrow columns (#166): "MEL 2" */
+{
+    static const char *const SHORT[NROLES] = { "CHRD", "BASS", "MEL", "DRUM" };
+    static char nm[KIT_NTRACKS][8];
+    int i, n = 0, k = 0;
+    for (i = 0; i < KIT_NTRACKS; i++) if (set.role[i] == set.role[t]) { n++; if (i <= t) k++; }
+    cat(nm[t], SHORT[set.role[t] < NROLES ? set.role[t] : 0]);
+    if (n > 1) { char *d = nm[t]; while (*d) d++; *d++ = ' '; cat_int(d, k); }
+    return nm[t];
+}
 
 /* the song knows which tracks are drums (the key and transposing leave them out) */
 static void roles_sync(void)
@@ -1009,16 +1069,30 @@ void app_init(void)
     int t;
     {                                           /* the settings, as kept (D-045), with each track's template (D-046) */
         settings_t k;
+        settings6_t o;
         int n = companion_settings_load(&k, sizeof k, SETTINGS_VERSION);
-        int j;
+        int j, ok = 0;
         if (n == (int)sizeof k && k.version == SETTINGS_VERSION) set = k;
-        else if (n == SETTINGS_V5 && k.version == 5) { k.g_lesson = k.g_step = k.g_stars = 0; k.version = SETTINGS_VERSION; set = k; }   /* before ST-57 */
-        else if (n == SETTINGS_V4 && k.version == 4) { k.train_stars = 0; k.g_lesson = k.g_step = k.g_stars = 0; k.version = SETTINGS_VERSION; set = k; }   /* before ST-55 */
-        else if ((n == SETTINGS_V3 && k.version == 3) || (n == SETTINGS_V3 - 1 && k.version == 2)) {   /* before #84 (and ST-43) */
-            if (k.version == 2) k.explain = 1;
-            for (j = 0; j < MY_SONGS; j++) k.my_len[j] = 0;
-            k.train_stars = 0; k.g_lesson = k.g_step = k.g_stars = 0;
-            k.version = SETTINGS_VERSION; set = k;
+        else if (n > 0 && k.version >= 2 && k.version <= 6) {   /* four tracks: read again as version 6 (its sounds tail moves as before) */
+            n = companion_settings_load(&o, sizeof o, 6);
+            if (n == SETTINGS_V6 && o.version == 6) ok = 1;
+            else if (n == SETTINGS_V5 && o.version == 5) { o.g_lesson = o.g_step = o.g_stars = 0; ok = 1; }   /* before ST-57 */
+            else if (n == SETTINGS_V4 && o.version == 4) { o.train_stars = 0; o.g_lesson = o.g_step = o.g_stars = 0; ok = 1; }   /* before ST-55 */
+            else if ((n == SETTINGS_V3 && o.version == 3) || (n == SETTINGS_V3 - 1 && o.version == 2)) {   /* before #84 (and ST-43) */
+                if (o.version == 2) o.explain = 1;
+                for (j = 0; j < MY_SONGS; j++) o.my_len[j] = 0;
+                o.train_stars = 0; o.g_lesson = o.g_step = o.g_stars = 0;
+                ok = 1;
+            }
+            if (ok) {                           /* tracks 5 and 6 (#166) keep their defaults */
+                set.click = o.click; set.click_lvl = o.click_lvl; set.count_in = o.count_in;
+                for (j = 0; j < 4; j++) { set.ch[j] = o.ch[j]; set.role[j] = o.role[j]; }
+                set.midi_in = o.midi_in; set.wake = o.wake; set.scr_off = o.scr_off; set.tune = o.tune;
+                set.explain = o.explain;
+                for (j = 0; j < MY_SONGS; j++) set.my_len[j] = o.my_len[j];
+                for (j = 0; j < MY_SONGS * MY_SONG_MAX; j++) set.my_song[j / MY_SONG_MAX][j % MY_SONG_MAX] = o.my_song[j / MY_SONG_MAX][j % MY_SONG_MAX];
+                set.train_stars = o.train_stars; set.g_lesson = o.g_lesson; set.g_step = o.g_step; set.g_stars = o.g_stars;
+            }
         }
     }
     if (set.click == 1) set.click = 2;          /* the click is off or a level now (GLO tidy, D-301): a kept "while REC" plays */
@@ -1062,6 +1136,7 @@ static int mix_event(const kit_event_t *e);
 /* the mix as kept with the song (songsave.c, SG_MIX): set by sg_parse, applied once the sounds are picked (R-490) */
 typedef struct { int8_t vol[KIT_NTRACKS]; uint8_t sends[KIT_NTRACKS][4]; uint8_t cust[4][2]; int8_t pan[KIT_NTRACKS]; } mix_rec_t;
 #define MIX_REC_V1 28                            /* ST-102's record, before the pans (ST-103): its pans are the centre */
+#define MIX_REC_V2 32                            /* with the pans: four tracks, as every song chunk keeps them (D-302) */
 static mix_rec_t mix_loaded;
 static int mix_have_loaded;
 /* NEW SONG on GLO TRACKS (ST-105, D-189, D-216): songsave.c; the page draws its state */
@@ -1104,13 +1179,26 @@ static void home_tap(void)
     dirty = 1;
 }
 
+#if KIT_NTRACKS == 6
+#define TRACK_KNOB(t) KIT_ENC_KNOB2         /* six: K2 changes the picked track's template */
+#else
+#define TRACK_KNOB(t) (KIT_ENC_KNOB1 + (t))
+#endif
 static void clampi(int *v, int d, int lo, int hi) { *v += d; if (*v < lo) *v = lo; if (*v > hi) *v = hi; }
 
 static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM (D-045), USB AUDIO */
 {
     int v;
     if (song_sub == SUB_TRACKS) {
-        int t = id - KIT_ENC_KNOB1, r = pend_track == t ? pend_role : set.role[t];
+#if KIT_NTRACKS == 6
+        int t = set_track, r;                   /* six: K1 the track, K2 its template (#166, D-302) */
+        if (id == KIT_ENC_KNOB1) { if (pend_track < 0) wrap(&set_track, d, KIT_NTRACKS); return; }
+        if (id != KIT_ENC_KNOB2) return;
+        r = pend_track == t ? pend_role : set.role[t];
+#else
+        int t = id - KIT_ENC_KNOB1, r;
+        r = pend_track == t ? pend_role : set.role[t];
+#endif
         wrap(&r, d, NROLES);
         if (r == set.role[t]) pend_track = -1;
         else if (song.count[t]) { pend_track = t; pend_role = r; }   /* it has notes: SAVE to change it */
@@ -1184,7 +1272,7 @@ static int mode_event(const kit_event_t *e)
     if (mode == MODE_GUIDED && !picker && !help) return guided_event(e);   /* the guided mode (ST-57, D-068) */
     if (mode != MODE_PRODUCER) return e->type != KIT_EV_MIDI_NOTE_ON && e->type != KIT_EV_MIDI_NOTE_OFF;
     if (song_page && pend_track >= 0 && (e->type == KIT_EV_ENC || e->type == KIT_EV_KEY_DOWN)) {
-        if (e->type == KIT_EV_ENC && song_sub == SUB_TRACKS && e->id == KIT_ENC_KNOB1 + pend_track) {
+        if (e->type == KIT_EV_ENC && song_sub == SUB_TRACKS && e->id == TRACK_KNOB(pend_track)) {
             sub_knob(e->id, e->delta);          /* the knob that asked still chooses; SAVE takes the one shown (R-501) */
             dirty = 1;
         }
@@ -1861,6 +1949,48 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
     top(song_sub == SUB_TRACKS ? 0 : song_sub == SUB_MIDI ? "MIDI" : song_sub == SUB_USB ? "USB AUDIO" : "SYSTEM");
     top_title = 0;
     if (song_sub == SUB_TRACKS) {               /* each track's template (D-046) */
+#if KIT_NTRACKS == 6
+        {                                       /* six: K1 the track, K2 its template, a row a track (#166, lab) */
+            int r = pend_track == set_track ? pend_role : set.role[set_track];
+            cat_int(v, set_track + 1);
+            exp_card(0, "TRACK", v, 0);
+            kit_round_rect(4, 32, 56, 30, 6, CARD);
+            ctext(32, 40, "TRACK", KIT_FONT_TINY, MUTED);
+            ctext(32, 53, v, KIT_FONT_XSMALL, trk_col(set_track));
+            card(1, "TEMPLATE", TRACK_NAMES[r], pend_track >= 0);
+        }
+        for (i = 0; i < KIT_NTRACKS; i++) {
+            int y = 64 + i * 22, e2, p2, on = i == set_track;
+            if (on) kit_round_rect(4, y - 3, 232, 20, 5, ACC_D);
+            cat_int(s, i + 1);
+            kit_text(12, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
+            kit_rect(24, y, 3, 11, trk_col(i));
+            kit_text(32, y, track_name(i), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? FG : MUTED);
+            sound_of(snd[i], &e2, &p2);
+            if (snd_lacks(i)) cat(cat(s, kit_preset_name(snd_gone[i] >> 8, snd_gone[i] & 255)), " gone");   /* R-656 */
+            else cat(s, kit_preset_name(e2, p2));
+            kit_text(110, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? FG : MUTED);
+            if (song.count[i]) cat(cat_int(s, song.count[i]), song.count[i] == 1 ? " note" : " notes"); else cat(s, "empty");
+            kit_text(228, y, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
+        }
+        if (pend_track >= 0) {                  /* the question, under the rows (R-501) */
+            d = cat(cat(s, "SAVE makes it "), TRACK_NAMES[pend_role]);   /* (at most 31 of s's 40) */
+            cat(d, ". Other: no");
+            kit_round_rect(4, 192, 232, 18, 6, ACC_D);
+            ctext(120, 201, s, KIT_FONT_TINY, FG);
+        } else if (ns_undo || ns_msg_until) {   /* NEW SONG (ST-105, R-502..R-508, D-216) */
+            kit_round_rect(4, 192, 232, 18, 6, ACC_D);
+            ctext(120, 201, ns_undo ? "New song. SAVE held: the old one back" : "The song is back", KIT_FONT_TINY, FG);
+        } else {
+            int vu = kit_voices_used(), ld = kit_voices_load();
+            d = cat_int(cat(s, "Voices "), vu);
+            d = cat_int(cat(d, " of "), KIT_NVOICES);
+            cat(cat_int(cat(d, "   CPU "), ld), " %");
+            kit_text(8, 198, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, steal_until ? WARN : MUTED);
+            voices_shown = vu * 1000 + ld;
+        }
+    } else if (0) {
+#endif
         for (i = 0; i < KIT_NTRACKS; i++) {
             const char *nm = TRACK_NAMES[pend_track == i ? pend_role : set.role[i]];
             cat_int(cat(v, "TRACK "), i + 1);
@@ -1905,7 +2035,7 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
         card(2, "IN", IN_NAMES[set.midi_in], set.midi_in != 0);
         card(3, "WAKE", set.wake ? "+MIDI" : "Panel", 0);
         for (i = 0; i < KIT_NTRACKS; i++) {     /* each track's channel, in and out */
-            int y = 70 + i * 22;
+            int y = (KIT_NTRACKS == 6 ? 64 : 70) + i * 22   /* six rows end above the tabs (#166) */;
             if (i == set_track) kit_round_rect(4, y - 3, 232, 20, 5, ACC_D);
             kit_text(12, y, track_name(i), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, i == set_track ? FG : MUTED);
             d = cat(s, "channel ");
@@ -1970,7 +2100,7 @@ static void draw_song(void)
     if (song.key_auto) {
         hero(s, "AUTO", sure ? "heard in the notes" : "not sure yet", MUTED);
     } else {
-        static kit_song_t probe;                /* what the notes suggest, beside the locked key (static: 3 KB) */
+        static kit_song_t probe KIT_BIG;        /* what the notes suggest, beside the locked key (in the pool: 3 KB, #298) */
         int pt, pm;
         probe = song;
         probe.key_auto = 1;
@@ -2255,21 +2385,30 @@ static void draw_bass(void)
         card(0, "STYLE", st->name, 0);
         card(1, "PATTERN", ln->name, 0);
         card(2, "FEEL", basses[track].swing ? "swing" : "straight", basses[track].swing);
-        card(3, "FOLLOW", basses[track].follow ? "chords" : "off", basses[track].follow);
+        { static const char *const FOL[BASS_NFOLLOWS] = { "off", "chords", "+ kick", "+ fills" };
+          card(3, "FOLLOW", FOL[basses[track].follow], basses[track].follow); }
         d = cat(v, "");
         cat(cat(cat(s + 0, ""), ""), "");
         {
             char m[48];
-            d = cat(m, basses[track].follow ? "following the chords   in " : "hold a pad   in ");
+            d = cat(m, basses[track].follow >= FOLLOW_KICK ? "with the kick   in " : basses[track].follow ? "following the chords   in " : "hold a pad   in ");
             scale_label(d);
             kit_text(8, 66, m, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         }
         if (r2 >= 0) kit_text(8, 80, kit_note_name_in_key(r2, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
         else kit_text(8, 86, "Hold a pad", KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, MUTED);
-        for (i = 0; i < 16; i++) {                /* the pattern over a bar of sixteenths */
-            int on = 0, j;
-            for (j = 0; j < ln->n; j++) if (ln->note[j].step == i) on = 1;
-            kit_round_rect(8 + i * 14, 132, 12, 8, 2, on ? (i == s16 ? FG : ACC) : CARD);
+        {                                       /* the bar of sixteenths: notes, ghosts dim, a pop "8", a slide "/"; the kicks under it */
+            bass_gr_t g[BASS_GR_MAX];
+            int at0 = tick >= 0 ? tick : 0, nx3, nx = bass_chord_at(&song, (at0 / KIT_TICKS_PER_BAR + 1) * KIT_TICKS_PER_BAR % (song.bars * KIT_TICKS_PER_BAR), pads[track].tonic, pads[track].minor, &nx3);
+            unsigned kk = basses[track].follow >= FOLLOW_KICK ? bass_kicks(at0) : 0;
+            int n = bass_groove(ln, basses[track].follow, kk, r2 >= 0 && nx >= 0 && nx != r2, g), j;
+            for (i = 0; i < 16; i++) {
+                const bass_gr_t *e = 0;
+                for (j = 0; j < n; j++) if (g[j].x.step == i) e = &g[j];
+                kit_round_rect(8 + i * 14, 132, 12, 8, 2, !e ? CARD : i == s16 ? FG : e->kind == GR_GHOST ? ACC_D : ACC);
+                if (e && (e->kind == GR_POP || e->kind == GR_APPROACH)) ctext(14 + i * 14, 136, e->kind == GR_POP ? "8" : "/", KIT_FONT_TINY, BG);
+                if (kk >> i & 1) kit_rect(12 + i * 14, 142, 4, 2, MUTED);
+            }
         }
         kit_triads(pads[track].tonic, pads[track].minor ? 1 : 0, tri);
         for (k = 0; k < KIT_NKEYS; k++) {         /* the degree pads */
@@ -2585,6 +2724,56 @@ static void guided_frame(uint32_t now) { (void)now; }
 #endif
 #include "motion.c"                             /* MOTION (#222) */
 
+/* Grain from MY KIT (D-303): a track's Grain plays the MY KIT slice it chose (gr_sel), in place (nothing copied), else its
+ * sound's own sample. Looked at every frame; the engine is told only of a change (its decoder states are made then). */
+#if GR_ON
+static struct { int8_t slot; uint8_t idx; int16_t pred; int32_t start, len; } gr_was[KIT_NTRACKS];
+static int gr_has(int m, int k)                 /* MY KIT m's key k holds a slice */
+{
+    return m >= 1 && m <= DR_NMY && k >= 0 && k < KIT_DRUM_PADS && dr_mykit[m - 1].used && dr_is_sample(&dr_mykit[m - 1].pads[k]);
+}
+static int gr_kit_key(int m, int want)          /* the key of MY KIT m Grain reads: want if it holds a slice, else G5, else
+                                                 * the last one holding a slice; -1: none */
+{
+    int k;
+    if (gr_has(m, want)) return want;
+    for (k = KIT_DRUM_PADS - 1; k >= 0; k--) if (gr_has(m, k)) return k;
+    return -1;
+}
+static int gr_source_kit(int t, int *key)       /* the MY KIT (1, 2) and key track t's Grain reads; 0: its sound's own sample */
+{
+    int m = t >= 0 && t < KIT_NTRACKS && t < 6 ? gr_sel[t] : 0, k;
+    if (!m) return 0;
+    k = gr_kit_key(m, gr_sel[6 + t] ? gr_sel[6 + t] - 1 : GR_KEY);
+    if (k < 0) return 0;
+    if (key) *key = k;
+    return m;
+}
+static void grain_sync(void)
+{
+    int t;
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        int key = GR_KEY, m = gr_source_kit(t, &key);
+        const dr_pad_t *d = m ? &dr_mykit[m - 1].pads[key] : 0;
+        int len = d ? (int)d->slen : 0;
+        if (kit_track_engine(t) != KIT_ENGINE_GRAIN) { gr_was[t].len = -1; continue; }   /* told again when it is Grain */
+        if (gr_was[t].len == len && (!len || (gr_was[t].slot == d->sslot && gr_was[t].start == d->sstart &&
+                                              gr_was[t].pred == d->spred && gr_was[t].idx == d->sidx))) continue;
+        if (len) {
+            kit_ima_t st;
+            st.pred = d->spred; st.idx = d->sidx;
+            kit_track_grain_slice(t, d->sslot, (int)d->sstart, len, &st);
+            gr_was[t].slot = d->sslot; gr_was[t].start = d->sstart; gr_was[t].pred = d->spred; gr_was[t].idx = d->sidx;
+        } else if (kit_track_grain_source(t) == KIT_GRAIN_SLICE) kit_track_grain_slice(t, 0, 0, 0, 0);   /* its sound's own sample (API 85) */
+        gr_was[t].len = len;
+        sn_grain_forget();
+        dirty = 1;
+    }
+}
+#else
+static void grain_sync(void) {}
+#endif
+
 static int help_id(void)                        /* the screen on show, as app_frame draws it */
 {
     if (song_page)
@@ -2650,6 +2839,7 @@ static void app_frame_page(uint32_t now_ms)
         dirty = 1;
     }
     harm_sync();
+    grain_sync();                               /* Grain plays G5's slice (D-303) */
     sq_seq_frame(now_ms);                       /* SEQ held: SEQUENCE, or back to the track (D-266) */
     if (!picker && !home_long && kit_btn_held(KIT_BTN_HOME) && now_ms - home_at >= HOLD_MS) {
         home_long = 1;                          /* HOME held: the mode picker */

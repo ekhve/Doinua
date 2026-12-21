@@ -1,5 +1,5 @@
 {
- "_doc": "The variability model (D-248, ISO/IEC 26580 feature-based): the features, what each is made of, and the variants built from them. tools/variants.py reads it; docs/VERIFICATION.md says how it decides what a change runs. A feature with a switch becomes -DFM1_FEAT_<SWITCH>=0/1 in the app's build. 'files' are globs from the repository's root; 'scenarios' are globs in factory/scenarios/. A file no feature claims counts as shared (everything runs). A variant's 'engines_off' are KIT_ENGINE_* names it leaves out; a 'factory_only' variant is built for a scenario and never packaged.",
+ "_doc": "The variability model (D-248, ISO/IEC 26580 feature-based): the features, what each is made of, and the variants built from them. tools/variants.py reads it; docs/VERIFICATION.md says how it decides what a change runs. A feature with a switch becomes -DFM1_FEAT_<SWITCH>=0/1 in the app's build (with \"kit\": true, in the kit's engine sources too). 'files' are globs from the repository's root; 'scenarios' are globs in factory/scenarios/. A file no feature claims counts as shared (everything runs). A variant's 'engines_off' are KIT_ENGINE_* names it leaves out; a 'factory_only' variant is built for a scenario and never packaged.",
  "app": "companion",
  "features": {
   "core": {
@@ -67,6 +67,18 @@
     "companion_vibe*.json"
    ]
   },
+  "glitch": {
+   "name": "GLITCH: punch-in and pattern glitch FX locked to the song (D-313)",
+   "switch": "GLITCH",
+   "files": [
+    "apps/companion/glitchpage.c",
+    "fm1kit/src/glitch.c"
+   ],
+   "scenarios": [
+    "companion_glitch*.json"
+   ],
+   "kit": true
+  },
   "guided": {
    "name": "Guided play: the lessons",
    "switch": "GUIDED",
@@ -117,6 +129,11 @@
     "companion_cores_*.json"
    ]
   },
+  "six_tracks": {
+   "name": "Six tracks (#166, D-296): the app plays and shows six; Learn keeps four",
+   "switch": "SIX_TRACKS",
+   "files": []
+  },
   "stress6": {
    "name": "The six-track stress song (factory only, #166, D-296): the heaviest synths on all six of the kit's tracks, a dense song",
    "switch": "STRESS6",
@@ -137,7 +154,9 @@
     "sampler",
     "sound_edit",
     "vibe",
-    "second_core"
+    "glitch",
+    "second_core",
+    "six_tracks"
    ],
    "sample_slots": [
     19,

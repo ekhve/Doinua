@@ -95,7 +95,32 @@ int main(void)
     }
 
     for (i = 0; i < BASS_NSTYLES; i++)
-        CHECK(BASS_STYLES[i].n >= 1 && BASS_STYLES[i].line[0].n <= BASS_MAXN, "style %d has its lines", i);
+        CHECK(BASS_STYLES[i].n >= 1 && BASS_STYLES[i].n <= 3 && BASS_STYLES[i].line[0].n <= BASS_MAXN, "style %d has its lines", i);
+
+    {   /* the groove (bass lab v2): Latin's tresillo (0 6 8 14) over a boom bap kick (0 7 10), as the lab's autoEvents */
+        const bass_line_t *tres = &BASS_STYLES[2].line[0];
+        bass_gr_t g[BASS_GR_MAX];
+        unsigned kicks = 1u << 0 | 1u << 7 | 1u << 10;
+        int n = bass_groove(tres, FOLLOW_CHORDS, kicks, 1, g);
+        CHECK(n == 4 && g[1].x.step == 6 && g[3].x.step == 14, "FOLLOW chords: the pattern as it is");
+        n = bass_groove(tres, FOLLOW_KICK, kicks, 1, g);
+        CHECK(n == 4 && g[0].x.step == 0 && g[1].x.step == 7 && g[2].x.step == 10 && g[3].x.step == 14 && g[1].kind == GR_KICK && g[2].kind == GR_KICK,
+              "+ kick: 6 and 8 move onto the kicks 7 and 10; 14 stays (%d: %d %d %d %d)", n, g[0].x.step, g[1].x.step, g[2].x.step, g[3].x.step);
+        CHECK(g[1].x.len == 2 && g[2].x.len == 3 && g[3].x.len == 2, "each keeps its length, at most to the next note");
+        n = bass_groove(tres, FOLLOW_FILLS, kicks, 1, g);
+        CHECK(n == 6 && g[1].x.step == 6 && g[1].kind == GR_GHOST && g[1].vel < 60 && g[3].x.step == 9 && g[3].kind == GR_GHOST
+              && g[5].x.step == 14 && g[5].kind == GR_APPROACH && g[5].x.iv == BASS_APPROACH,
+              "+ fills before a change: ghosts before the kicks 7 and 10, the approach on 14 (n %d)", n);
+        n = bass_groove(tres, FOLLOW_FILLS, kicks, 0, g);
+        CHECK(n == 6 && g[5].x.step == 14 && g[5].kind == GR_LINE, "no change: the pattern's 14 stays");
+        n = bass_groove(&BASS_STYLES[11].line[0], FOLLOW_FILLS, 1u | 1u << 4 | 1u << 8 | 1u << 12, 0, g);
+        for (i = 0; i < n - 1; i++) CHECK(g[i].x.step < g[i + 1].x.step && g[i].x.step + g[i].x.len <= g[i + 1].x.step, "Talk box + fills: in order, none overlapping (%d)", i);
+        n = bass_groove(tres, FOLLOW_FILLS, 1u << 0 | 1u << 8, 0, g);
+        for (i = 0; i < n; i++) if (g[i].kind == GR_POP) break;
+        CHECK(i < n && g[i].x.step == 6 && g[i].x.iv == 12, "with nothing near the and of 2, an octave pop there");
+    }
+    CHECK(!strcmp(BASS_STYLES[11].name, "Electro funk") && !strcmp(BASS_STYLES[12].name, "Soft funk") && !strcmp(BASS_STYLES[13].name, "Electro") && BASS_STYLES[13].n == 3 && BASS_STYLES[5].n == 3 && !strcmp(BASS_STYLES[5].line[2].name, "Wine"),
+          "the new lines: Electro funk, Soft funk, Electro, Shatta's Wine");
     (void)pad_recorded_degree; (void)pad_next_degree; (void)pad_play; (void)pad_step_of; (void)man_walk; (void)man_next_idea;
     (void)pad_init; (void)man_init;
     (void)song_bar_chord; (void)man_set_root; (void)man_outside; (void)bass_ideas_line; (void)bass_auto_line;

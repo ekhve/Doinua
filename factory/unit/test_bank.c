@@ -142,6 +142,20 @@ int main(void)
     kit__bank_poll(now);
     CHECK(erases > 0 && loads(a, 5000), "written once it is let go");
 
+    /* #298: a record built in the bank's own buffer is saved without a copy; taking the buffer drops what waited */
+    now += KIT_BANK_GAP_MS;
+    erases = 0;
+    { uint8_t *q = kit_bank_buf(); memcpy(q, b, 3000); CHECK(kit_bank_save(q, 3000) == 0 && kit_bank_pending(), "built in kit_bank_buf: queued"); }
+    { uint32_t t0 = now; for (; now < t0 + KIT_BANK_SETTLE_MS + 100; now += 10) kit__bank_poll(now); }
+    CHECK(erases > 0 && loads(b, 3000), "and written from it");
+    now += KIT_BANK_GAP_MS;
+    erases = 0;
+    kit_bank_save(a, 3000);
+    CHECK(kit_bank_pending(), "a record queued");
+    { uint8_t *q = kit_bank_buf(); CHECK(!kit_bank_pending(), "taking the buffer drops it"); memset(q, 0x5A, KIT_BANK_MAX); }
+    { uint32_t t0 = now; for (; now < t0 + KIT_BANK_SETTLE_MS + 100; now += 10) kit__bank_poll(now); }
+    CHECK(erases == 0 && loads(b, 3000), "nothing half-built is written: the record kept stays");
+
     printf("bank: %s\n", fails ? "FAILED" : "ok");
     return fails != 0;
 }

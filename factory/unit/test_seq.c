@@ -26,6 +26,7 @@ static int nfa, nfb, nfc, nf8;
 static int nclick, naccent;
 void kit_click(int a, int l) { (void)l; nclick++; naccent += a != 0; }
 int kit__bg;
+int kit__gl_map(int t, int f, int L, int *o, int *r, int *c) { (void)t; (void)f; (void)L; (void)o; (void)r; (void)c; return -1; }   /* (glitch.c's: none, D-313) */
 void kit__midi_send_rt(uint8_t b) { if (b == 0xFA) nfa++; else if (b == 0xFB) nfb++; else if (b == 0xFC) nfc++; else if (b == 0xF8) nf8++; }
 static int bars[64], nbars;
 void app_event(const kit_event_t *e) { if (e->type == KIT_EV_SEQ_BAR && nbars < 64) bars[nbars++] = e->id + (e->delta ? 100 : 0); }

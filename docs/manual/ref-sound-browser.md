@@ -55,6 +55,15 @@ its delay time. Turning K4 while the echo sounds bends its pitch continuously.
 DELAY and REVERB sends apply to the selected track. Their other controls shape the shared effects. DIRT shapes
 the selected track. Zero MIX bypasses the crush and tone blend. On the FX pages after PERFORM, SELECT moves between pages.
 
+In Studio, a fifth tap opens **GLITCH**: effects locked to the song, on any mix of tracks. **SELECT** switches
+its two views. **PATTERN**: the white keys are the 16 steps of a bar; hold steps and turn **SELECT** to give them a
+move (cut, repeats and rolls, grain, shuffle, octave, reverse, tape stop, crush, downsample, low-pass, gate, band,
+MP3). **K2** turns through named patterns (TURNAROUND, BAR-END FILL, MACHINE GUN ...) and past the last one each click
+rolls the dice; OFF plays the song as written. **K4 WHERE** plays the pattern every bar, at the end of each bar, every
+second bar or in the turnaround. The pattern keeps playing when you leave the page. **PLAY**: hold white keys for
+repeats, riser, tape stop, reverse, scratch, crush, sweeps and more; **K2 LATCH** keeps them on until tapped again.
+The first six black keys take tracks in and out; **K3 TRACKS** picks a set.
+
 On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
 That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
 

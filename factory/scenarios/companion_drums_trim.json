@@ -1,6 +1,6 @@
 {
   "scenario": "TRIM shortens a sample and makes it as loud as it goes",
-  "name": "companion, TRIM and SOUND (ST-99, R-425..R-427, #121 R-628, R-629): a quiet tone taken and put on F3 of MY KIT 1 (its take may go: TRIM keeps to the copy); EDIT SOUND: K2 GAIN up stops at MAX, the tone 20 dB louder (its headroom); EDIT TRIM: K2 END down: shorter; END up stops at the copy's end; EDIT SOUND: K3 REVERSE on: it plays backwards, the take's silent end first",
+  "name": "companion, TRIM and SOUND (ST-99, R-425..R-427, #121 R-628, R-629): a quiet tone taken and put on F3 of MY KIT 1 (its take may go: TRIM keeps to the copy); EDIT SOUND: K2 GAIN up stops at MAX, the tone 20 dB louder (its headroom); EDIT TRIM: K2 END down: shorter; END up stops at the copy's end; EDIT SOUND: K3 REVERSE on: its wave drawn back to front (#292, R-851) and it plays backwards, the take's silent end first",
   "app": "companion",
   "ms": 15000,
   "input": {

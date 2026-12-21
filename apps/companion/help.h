@@ -25,7 +25,11 @@ static const help_t HELPS[HP_N] = {
     [HP_SONG] = { "Song", { "K1 key: AUTO hears it, or lock one", "K2 tempo   K3 length (1-8 bars)",
         "K4 TUNE: -50 to +50 cents", "The click and count-in: REC held", "Nothing you played changes",
         "SCL: TRACKS, then SETUP", "GLO: the mixer" } },
+#if KIT_NTRACKS == 6
+    [HP_TRACKS] = { "Tracks", { "K1 the track, K2 its template:", "  CHORDS, BASS, MELODY or DRUMS",
+#else
     [HP_TRACKS] = { "Tracks", { "K1-K4: each track's template:", "  CHORDS, BASS, MELODY or DRUMS",
+#endif
         "Each row: its sound and notes", "A track with notes asks first:", "  SAVE changes it, others keep it",
         "SAVE held: a new song, the notes", "  cleared; again: the old one back", "Below: the voices in use, the CPU" } },
     [HP_MIDI] = { "MIDI", { "K1 TRACK   K2 its CHANNEL", "K3 IN: channels, this track,", "  or follow the track played",

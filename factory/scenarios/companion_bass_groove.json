@@ -1,0 +1,13 @@
+{
+  "scenario": "AUTO's FOLLOW + fills plays the pattern with a note into each chord change",
+  "name": "companion: BASS AUTO (Latin, tresillo), K4 FOLLOW turned to + fills, PLAY: the bass plays over the key's I V vi IV by itself, with a note sliding into each next chord (\"/\" on the bar's row)",
+  "app": "companion",
+  "ms": 4200,
+  "keys": "900:e1:+1,1000:SCL,1050:SCL^,1100:SCL,1150:SCL^,1300:e5:+3,1600:PLAY,1650:PLAY^",
+  "checks": [
+    { "type": "silence", "from": 900, "to": 1550 },
+    { "type": "sound", "from": 1700, "to": 4100 },
+    { "type": "screen", "at": 1400 },
+    { "type": "screen", "at": 3300 }
+  ]
+}

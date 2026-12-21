@@ -122,8 +122,17 @@ int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st0, uint8_t *peak
  * in cents (6900: A4), or -1 (no clear pitch: a drum). 32-bit only (rule 8): the samples scaled to +-512 first. */
 #define YN 1100
 #define YT 600
-static int16_t yin_buf[YN + YT] KIT_BIG;
-static uint32_t yin_df[YT] KIT_BIG;
+#define BPM_H 256
+#define BPM_N (10 * KIT_SMP_RATE / BPM_H + 8)
+/* One scratch for the take's analyses (pitch, loop finding, tempo): each runs to its end in one call from the app's
+ * loop, never two at once, so they share it (six tracks and sustain, #166/#198: the pool's room). */
+static union {
+    struct { int16_t buf[YN + YT]; uint32_t df[YT]; } y;
+    uint16_t bpm[BPM_N];
+} smp_scratch KIT_BIG;
+#define yin_buf smp_scratch.y.buf
+#define yin_df smp_scratch.y.df
+#define bpm_o smp_scratch.bpm
 static uint32_t q12_div(uint32_t a, uint32_t b)  /* a / b in Q12, saturating */
 {
     if (!b) return 0xFFFFFFFFu;
@@ -651,9 +660,6 @@ int kit_smp_key(int slot, int start, int len, const kit_ima_t *st0)
     }
     return key >= 0 && (uint32_t)best > 39322u * isqrt32(dx) ? key : -1;   /* r > 0.6, as the lab */
 }
-#define BPM_H 256
-#define BPM_N (10 * KIT_SMP_RATE / BPM_H + 8)
-static uint16_t bpm_o[BPM_N] KIT_BIG;
 int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st0)
 {
     const uint8_t *d = kit_smp_data(slot);

@@ -26,7 +26,7 @@ static int play_trans[KIT_NTRACKS];             /* K2 TRANSPOSE on Free and Key:
 static int play_colour[KIT_NTRACKS];            /* K3 COLOUR on Key and Shapes: CC_* */
 static int play_cand[KIT_NTRACKS];              /* Key: which of the chords that hold the notes held (SELECT) */
 static int play_step[KIT_NTRACKS];              /* Shapes: the progression's chord now (SELECT) */
-static int play_last_deg[KIT_NTRACKS] = { -1, -1, -1, -1 };   /* Key: the key's chord played last, for the next ones */
+static int play_last_deg[KIT_NTRACKS] = PER_TRACK(-1, -1, -1, -1, -1, -1);   /* Key: the key's chord played last, for the next ones */
 
 static int pmod(int a, int n) { return ((a % n) + n) % n; }
 
@@ -276,7 +276,7 @@ typedef struct { int8_t deg; uint8_t col; int8_t root; uint16_t iv; } ph_chord_t
 #define PH_MINE 8
 static ph_chord_t ph_mine[KIT_NTRACKS][PH_MINE];   /* Mine: the last chords played on the pads */
 static uint8_t ph_nmine[KIT_NTRACKS];
-static ph_chord_t ph_last_pad[KIT_NTRACKS] = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } };
+static ph_chord_t ph_last_pad[KIT_NTRACKS];
 
 /* a chord's pitch classes, root first; and its degree in the key (-1: none) */
 static int ph_chord_pcs(const ph_chord_t *c, int *pcs, int *deg)

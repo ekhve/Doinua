@@ -74,7 +74,7 @@ int main(void)
     /* Sketchpad's styles have their figures */
     for (i = 0; i < 6; i++) CHECK(mel_style_figs(i, f) >= 2, "%s has figures", MEL_STYLE_NAMES[i]);
     (void)pad_recorded_degree; (void)pad_next_degree; (void)pad_play; (void)pad_step_of; (void)man_walk; (void)man_next_idea;
-    (void)song_bar_chord; (void)man_set_root; (void)man_outside; (void)bass_ideas_line; (void)bass_auto_line; (void)bass_role;
+    (void)song_bar_chord; (void)man_set_root; (void)man_outside; (void)bass_ideas_line; (void)bass_auto_line; (void)bass_groove; (void)bass_role;
     (void)bass_init; (void)man_init; (void)pad_init; (void)bass_white_note; (void)bass_line_note; (void)bass_scale_list; (void)bass_scale_step; (void)mel_scale_step; (void)mel_idea; (void)mel_phrase;
     printf("%s: melody, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
