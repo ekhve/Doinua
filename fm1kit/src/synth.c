@@ -154,6 +154,7 @@ static struct { const uint8_t *data; uint32_t start, len; kit_ima_t st; } sc_sli
 static void sc__slice_ready(uint16_t roff);
 #endif
 #if FM1_FEAT_VOCODER || FM1_FEAT_SCRATCH
+#define KIT_SFX_MEM 1
 static union { struct { int16_t in[256], re[256], im[256]; } voc; int16_t scr[2][256]; } sfx_mem;   /* VOCODER's or SCRATCH's */
 #endif
 /* Plans are prepared outside the audio lock. A slot owns its checkpoints

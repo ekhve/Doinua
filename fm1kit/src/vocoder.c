@@ -40,6 +40,10 @@ static int32_t vc_from, vc_len, vc_s0, vc_pos;  /* samples: the slice's start an
 static kit_ima_t vc_slice_st, vc_st0, vc_st;    /* the decoder at the slice's start, at START, now */
 static uint8_t vc_run;                          /* the voice plays */
 static int32_t vc_gate;                         /* blocks left before the voice stops: the carrier is silent */
+#ifndef KIT_SFX_MEM                             /* built alone (the unit test): its own memory, no SCRATCH */
+static struct { struct { int16_t in[256], re[256], im[256]; } voc; } sfx_mem;
+#define kit__scr_yield() ((void)0)
+#endif
 #define vc_in sfx_mem.voc.in                    /* the work memory SCRATCH shares (synth.c sfx_mem, D-321) */
 #define vc_re sfx_mem.voc.re
 #define vc_im sfx_mem.voc.im
