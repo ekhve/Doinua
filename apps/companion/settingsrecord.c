@@ -48,12 +48,13 @@ static void companion_preset_poll(unsigned size, unsigned version)
 {
     unsigned i;
     if (companion_sounds_moving && !kit_sounds_pending() && kit_sounds_status() == 0) {
-        kit_store_save(companion_sounds_buf, (int)size);    /* the sounds are in their own record: drop the tail */
-        for (i = 0; i < companion_sounds_size; ++i) companion_sounds_buf[i] = companion_sounds_buf[size + i];
+        unsigned at = companion_sounds_at;          /* the record the tail followed (an older, shorter one: #166) */
+        kit_store_save(companion_sounds_buf, (int)at);      /* the sounds are in their own record: drop the tail */
+        for (i = 0; i < companion_sounds_size; ++i) companion_sounds_buf[i] = companion_sounds_buf[at + i];
         companion_sounds_at = 0;
         companion_sounds_moving = 0;
     }
-    (void)version;
+    (void)size; (void)version;
     if (companion_preset_status != COMPANION_PRESET_PENDING || kit_sounds_pending()) return;
     if (kit_sounds_status() == 0) {
         companion_preset_status = COMPANION_PRESET_SAVED;

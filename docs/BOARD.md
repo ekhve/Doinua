@@ -55,13 +55,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** #10 closes.
 - **Acceptance:** Your approval; Factory passes.
 
-### [#166](https://github.com/ekhve/Doinua/issues/166) More tracks: 6 or 8 on Studio (study done)
-- **Who:** Owner
-- **Description:** Measured: RAM is the limit, not CPU. Each track costs about 5.3 KB of RAM and 19 KB of the memory pool; 7 KB and 1 KB are free today. 6 tracks fit once engine state is kept only where used (the Juno's for 2 tracks) and the notes of a section share one pool; 8 also need the screen buffer drawn in strips or a shorter delay line. The study is on the issue.
-- **What to do:** Say "6" (Claude's recommendation) or "8"; then Claude draws the pages in a lab.
-- **Benefit:** Fuller songs.
-- **Acceptance:** Your choice; then the lab, requirements and scenarios you approve.
-
 ### [#9](https://github.com/ekhve/Doinua/issues/9) Save your sounds: built, two tests added
 - **Who:** Owner
 - **Description:** SAVE in Sound Edit already saves an edited sound under a name, overwrites it, or saves it as a new one, and the sound comes back after a restart. Added: overwriting keeps the new edit after a restart (R-814), and Cancel leaves the saved sound as it was (R-815). Both Draft, with 8 new screens that only show screens you already know (SAVE PRESET, FILTER).
@@ -98,6 +91,20 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** The samples; then the story.
 - **Who:** Owner
 
+### [#291](https://github.com/ekhve/Doinua/issues/291) Recheck: the help level in CHORDS with ARP on
+- **Who:** Owner
+- **Description:** You saw that the help level couldn't be changed in the chords template after turning on hold ARP, and thought it might have been an older firmware.
+- **What to do:** 1) Install the latest Studio build. 2) On CHORDS, turn ARP on (hold), then try to change the help level. 3) Say in the chat whether it changes: if not, Claude fixes it; if it does, Claude closes #291.
+- **Benefit:** Help works the same with ARP on.
+- **Acceptance:** Your recheck on the FM-1.
+
+### [#307](https://github.com/ekhve/Doinua/issues/307) Play test GLITCH and the song's one delay (#61)
+- **Who:** Owner
+- **Description:** GLITCH is merged (#308): the fifth FX page in Studio, PATTERN and PLAY, black keys choose the tracks (D-313). DELAY, REVERB and the drums' SPACE now say they are the whole song's (D-314, #309).
+- **What to do:** 1) Install Studio from the next Factory run on main. 2) Record a beat and a melody, open FX, turn to GLITCH. 3) In PATTERN, turn K2 through the patterns (past the last one each click rolls the dice). 4) Press SELECT for PLAY and hold the white keys while the song plays. 5) Press the black keys to switch tracks in and out, or turn K3 through the sets. 6) Tell Claude "OK", or what sounds wrong or too heavy (crackles mean the CPU is short).
+- **Benefit:** Glitch fills and stutters on your FM-1, checked by ear.
+- **Acceptance:** An OK, or problem reports.
+
 ## In progress
 
 ### [#262](https://github.com/ekhve/Doinua/issues/262) Play a progression on the white keys
@@ -105,12 +112,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** In CHORDS with HELP set to Pads, turn K2 to choose a progression and K1 to jump groups while browsing.
 - **Benefit:** Play any step by hand or harmonise a recorded melody with Follow melody.
 - **Acceptance:** The keys show and play the same chords. The selected row shows the song’s chord names. The selection survives a reboot and a change of HELP. None and both Follow modes retain degree pads. NEXT follows the selected step and AGAIN repeats it. [Lab](labs/chord-lab.html).
-
-### [#198](https://github.com/ekhve/Doinua/issues/198) Sustain short sampled notes
-- **Description:** On a recorded key, choose NOTE ON and open LOOP after TRIM. Auto picks a region to repeat until release. Adjust the two markers and crossfade by ear. [Listening lab](labs/sample-sustain.html).
-- **Benefit:** Play long piano notes, strings and vowels from short recordings.
-- **Acceptance:** Hold a one-second piano sample for four seconds without clicks or a repeated attack. Release fades cleanly. The kit recalls the loop, and existing samples default to OFF.
-- **Who:** Codex
 
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' ([#274](https://github.com/ekhve/Doinua/pull/274), E4, D-293, merged): Studio's peak about 88 M of 110.8 M. SLOOP E8 (an idle track costing nothing) measured and shelved: a few M at most, on Learn only. **Next:** close after your FM-1 test of Studio and Learn.
@@ -134,6 +135,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## Backlog
+
+### Round off for the v0.5 beta
+- **Description:** No new features: finish the manual (the gaps `TRACEABILITY.md` lists: Mixer and Vibe scene, and a thin Bass chapter), the FM-1 tests and the play test waiting in Needs you, fix what they find, then release (the Needs you card above).
+- **Benefit:** A beta that people can install, learn from and trust.
+- **Acceptance:** DONE.md's release checklist complete; v0.5.0 published.
+- **Who:** Claude and Codex
 
 ### [#168](https://github.com/ekhve/Doinua/issues/168) Better sounds in the Learn games
 - **Description:** Jump, miss, the song done and the cheer get sounds that feel like a game, within Learn's free flash.
@@ -167,11 +174,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** One page holds the moves you perform with.
 - **Acceptance:** As in the story's requirements, with screens approved.
 
-### The first release
-- **Description:** Versioning, the release checklist in DONE.md, and a tagged release.
-- **Benefit:** A build others can install.
-- **Acceptance:** DONE.md's release checklist complete.
-
 ### [#77](https://github.com/ekhve/Doinua/issues/77) Other languages (low)
 - **Description:** Basque, then Spanish, then Swedish.
 - **Benefit:** Children read the screens and the help in their own language.
@@ -179,15 +181,15 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Later
 
+### Doinua on the SMK37 with Bluetooth MIDI: a feasibility study
+- **Description:** After the beta, a short note only: what the SMK37's hardware is, what of Doinua carries over, a new hardware layer, build, checks and update safety, and the risks. Then you decide.
+- **Benefit:** Knowing whether a second device is worth it before starting.
+- **Acceptance:** The note, read by you.
+
 ### [#143](https://github.com/ekhve/Doinua/issues/143) Reset a MY KIT directly
 - **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.
 - **Benefit:** Starting a kit over is one obvious action.
 - **Acceptance:** The gesture and confirmation you choose, and the kit fresh afterwards.
-
-### [#142](https://github.com/ekhve/Doinua/issues/142) A granular engine from samples
-- **Description:** Play your own recordings, such as your voice, as clouds of small grains.
-- **Benefit:** Pads, textures and strange voices from anything you sample.
-- **Acceptance:** Controls and engine shape agreed (lab first), within the CPU and flash budgets.
 
 ### [#107](https://github.com/ekhve/Doinua/issues/107) Shared LFO, pitch bend and mod wheel
 - **Description:** An LFO for engines without one, and pitch bend and mod wheel routed to every engine that can respond.
@@ -205,6 +207,46 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#307](https://github.com/ekhve/Doinua/issues/307) GLITCH: punch-in and pattern glitch effects (D-313)
+- **Description:** The fifth FX page in Studio, as the glitch lab v4: 14 patterns and the dice, 16 held punch-ins, any mix of tracks.
+- **Benefit:** Glitch-hop fills and stutters while you play.
+- **Acceptance:** Factory passed; screens approved by the owner; merged in #308.
+
+### [#302](https://github.com/ekhve/Doinua/issues/302) Bass that grooves (D-310)
+- **Description:** BASS AUTO's FOLLOW: + kick locks the pattern onto the recorded kick; + fills adds slides into the next chord, octave pops and ghost notes. New lines on IDEAS and AUTO: Electro funk, Soft funk, Electro, and Shatta's Wine.
+- **Benefit:** A bass line that makes the drums and chords feel like a band.
+- **Acceptance:** Done: lab v2, R-853..R-861 and screens approved by you; Factory green.
+
+### [#300](https://github.com/ekhve/Doinua/issues/300) The requirements by feature, with why and acceptance criteria (D-309)
+- **Description:** `REQUIREMENTS.md` in 21 feature chapters, each with its why, use cases, hazards, manual pages and the checks a person runs; every requirement has a Why; `TRACEABILITY.md` lists each feature's acceptance criteria (its scenarios' steps) and the manual gaps.
+- **Benefit:** You can read what each part does and why, and see what the manual still lacks.
+- **Acceptance:** Done: the 714 requirements unchanged, only grouped; trace checks features, whys and manual pages.
+
+### [#298](https://github.com/ekhve/Doinua/issues/298) Room in Studio's memory (D-308)
+- **Description:** As LOOM-8, one buffer for the song save instead of two, and the chord probe in the pool. Merged in [#299](https://github.com/ekhve/Doinua/pull/299).
+- **Benefit:** Studio has room again: 13.5 KB of pool and 3.3 KB of RAM free.
+- **Acceptance:** Done: song kept, NEW SONG and MY KIT scenarios unchanged; Factory green.
+
+### [#286](https://github.com/ekhve/Doinua/issues/286) Grain plays your own samples (D-300, D-303)
+- **Description:** The granular engine (#142), and PUT GRAIN in the sampler; Grain's SAMPLE page picks any factory sample or any MY KIT key's slice. Merged in [#295](https://github.com/ekhve/Doinua/pull/295).
+- **Benefit:** Pads, textures and strange voices from anything you record.
+- **Acceptance:** Done: lab, R-844..R-850 and screens approved by you; Factory green.
+
+### [#292](https://github.com/ekhve/Doinua/issues/292), [#293](https://github.com/ekhve/Doinua/issues/293) REVERSE draws the wave backwards; ATTACK up to 2 s
+- **Description:** Your play-test notes. Merged in [#296](https://github.com/ekhve/Doinua/pull/296) and [#297](https://github.com/ekhve/Doinua/pull/297).
+- **Benefit:** What you hear is what you see; slow swells.
+- **Acceptance:** Done: R-851, R-852 and screens approved by you.
+
+### [#198](https://github.com/ekhve/Doinua/issues/198) Sustain short sampled notes
+- **Description:** NOTE ON keys loop a region until release, with a crossfade. Merged by Codex in [#199](https://github.com/ekhve/Doinua/pull/199).
+- **Benefit:** Long piano, string and vowel notes from short recordings.
+- **Acceptance:** Done.
+
+### [#166](https://github.com/ekhve/Doinua/issues/166) Six tracks on Studio (D-302)
+- **Description:** Studio plays, records and shows six tracks; tracks 5 and 6 start as MELODY 2 and DRUMS 2 and take any template. MIX, TRACKS, SETUP MIDI, SEQUENCE and SONG show all six; songs open across four and six tracks both ways. Learn keeps four, with its own approved screens (D-307). Merged in [#290](https://github.com/ekhve/Doinua/pull/290), 2026-12-20.
+- **Benefit:** Fuller songs: a second melody and a second drum part.
+- **Acceptance:** Done: lab v2, R-832..R-843 and screens approved by you; Factory green. Memory was then nearly full on Studio; #298 made room.
 
 ### [#172](https://github.com/ekhve/Doinua/issues/172) Samples start without PUNCH; PAD FX ALL KEYS (D-294)
 - **Description:** A sample put on a drums key starts with PUNCH 0, kit sounds with 10. On EDIT PAD FX, SELECT shows ALL KEYS: K1-K4 move a send on every key by the same amount, each bar showing the range. Merged in [#275](https://github.com/ekhve/Doinua/pull/275), 2026-12-19.

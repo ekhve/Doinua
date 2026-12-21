@@ -11,7 +11,9 @@
   4. every executable scenario names an @auto scenario that exists
   5. every source (D-nnn, UC-nn, HAZ-nn) a requirement or a scenario cites exists in docs/PLATFORM.md, docs/DESIGN.md,
      docs/USE_CASES.md or docs/HAZARDS.md
-  6. docs/TRACEABILITY.md, generated from all of the above (--write), is not stale"""
+  6. docs/TRACEABILITY.md, generated from all of the above (--write), is not stale
+  7. every requirement sits in a feature chapter (## F-nn) and gives its rationale (Why), and every manual page a
+     feature names exists (the owner, 2026-12-20: requirements by feature, with rationale and acceptance criteria)"""
 import json
 import re
 import sys
@@ -29,7 +31,9 @@ def fail(msg):
 
 # scenarios
 scen = {}
+steps = {}                                  # a scenario's Given/When/Then lines: its acceptance criteria
 tags = []
+cur = None
 for ln in (ROOT / "features" / "fm1-scales.feature").read_text().splitlines():
     s = ln.strip()
     if s.startswith("@"):
@@ -39,19 +43,42 @@ for ln in (ROOT / "features" / "fm1-scales.feature").read_text().splitlines():
         if title in scen:
             fail(f"scenario title used twice: {title}")
         scen[title] = set(tags)
+        steps[title] = []
+        cur = title
         tags = []
+    elif cur and s.split(" ", 1)[0] in ("Given", "When", "Then", "And", "But"):
+        steps[cur].append(s)
     elif s and not s.startswith("#"):
         tags = [] if s.startswith("Feature:") else tags
 
 # requirements
 reqs = []
+features = []                               # (id, title, manual pages) in order
+feature = None
 for ln in (ROOT / "docs" / "REQUIREMENTS.md").read_text().splitlines():
-    m = re.match(r"\|\s*(R-\d{3})\s*\|([^|]*)\|([^|]*)\|\s*([AHKIJ])\s*\|([^|]*)\|([^|]*)\|\s*$", ln)
+    fm = re.match(r"## (F-\d{2}) (.+)", ln)
+    if fm:
+        feature = fm.group(1)
+        features.append([feature, fm.group(2).strip(), []])
+        continue
+    if ln.startswith("## "):
+        feature = None
+    if feature and "**Manual:**" in ln:
+        features[-1][2] = re.findall(r"\]\((manual/[^)]+)\)", ln.split("**Manual:**", 1)[1])
+    m = re.match(r"\|\s*(R-\d{3})\s*\|([^|]*)\|([^|]*)\|([^|]*)\|\s*([AHKIJ])\s*\|([^|]*)\|([^|]*)\|\s*$", ln)
     if m:
-        reqs.append({"id": m.group(1), "source": m.group(3).strip(), "mode": m.group(4),
-                     "status": m.group(5).strip(), "by": m.group(6).strip()})
+        reqs.append({"id": m.group(1), "why": m.group(3).strip(), "source": m.group(4).strip(), "mode": m.group(5),
+                     "status": m.group(6).strip(), "by": m.group(7).strip(), "feature": feature})
+        if not feature:
+            fail(f"{m.group(1)}: not inside a feature chapter (## F-nn)")
+        if not m.group(3).strip():
+            fail(f"{m.group(1)}: no rationale in its Why column")
     elif re.match(r"\|\s*R-\d{3}\s*\|", ln):
-        fail(f"requirement row not in the 6-column form: {ln[:60]}")
+        fail(f"requirement row not in the 7-column form (ID, Requirement, Why, Source, Mode, Status, Verified by): {ln[:60]}")
+for fid, title, pages in features:
+    for pg in pages:
+        if not (ROOT / "docs" / pg).exists():
+            fail(f"{fid}: its manual page docs/{pg} does not exist")
 ids = [r["id"] for r in reqs]
 for d in sorted({i for i in ids if ids.count(i) > 1}):
     fail(f"requirement id used twice: {d}")
@@ -148,6 +175,23 @@ def matrix():
     for r in order:
         out.append(f"| {r['id']} | {stmt.get(r['id'], '')} | {r['source']} | {r['mode']} | {r['status']} | "
                    f"{r['by']} | {runby(r)} |")
+    out += ["", "## Features → requirements, acceptance criteria and manual", "",
+            "Each requirement with its rationale and the steps of the scenario that verifies it (its acceptance criteria).",
+            "A feature without manual pages is a gap in the manual.", ""]
+    gaps = [f"{fid} {title}" for fid, title, pages in features if not pages]
+    out += ["**Manual gaps:** " + ("; ".join(gaps) if gaps else "none") + "."]
+    for fid, title, pages in features:
+        fr = [r for r in reqs if r["feature"] == fid]
+        out += ["", f"### {fid} {title}", "",
+                "Manual: " + (", ".join(f"[{pg}]({pg})" for pg in pages) or "**none yet**") +
+                f" · {len(fr)} requirements · " + ", ".join(f"{sum(1 for r in fr if r['mode'] == k)} {k}" for k in "AHKIJ" if any(r['mode'] == k for r in fr)), ""]
+        for r in fr:
+            out.append(f"- **{r['id']}** {stmt.get(r['id'], '')} *Why:* {r['why']}")
+            if r["by"] in steps:
+                out.append(f"  - *Verified by* “{r['by']}” ({runby(r)}):")
+                out += [f"    - {st}" for st in steps[r["by"]]] or ["    - (no steps written)"]
+            else:
+                out.append(f"  - *Verified by* {r['by']}")
     out += ["", "## Hazards → mitigating requirements", "", "| Hazard | Severity | Status | Requirements |", "|---|---|---|---|"]
     for hid, name, sev, status in haz:
         rs = [r["id"] for r in order if hid in r["source"]]

@@ -25,7 +25,7 @@ the idea.
 
 | Knob | Does |
 |---|---|
-| **K1 STYLE** | G-funk, Boom bap, Latin, Disco, Blues, Shatta, Jazz walk, Reggae, Afrobeats, Reggaeton, Drum & bass |
+| **K1 STYLE** | G-funk, Boom bap, Latin, Disco, Blues, Shatta, Jazz walk, Reggae, Afrobeats, Reggaeton, Drum & bass, Electro funk, Soft funk, Electro |
 | **K2 LINE** (or SELECT) | The style's lines |
 | **K3 SPEED** | 50 to 100 %: the whole song slows while you learn, and is back when you leave |
 | **K4 HEAR** | **listen/play** (the line plays one time round, then it is your turn), **on**, **off** |
@@ -39,4 +39,6 @@ on that root; let go and it stops. Move between pads with your chords. REC recor
 |---|---|
 | **K1 STYLE**, **K2 PATTERN** | The pattern (tresillo, octaves, boogie, ...) |
 | **K3 FEEL** | Straight or swing |
-| **K4 FOLLOW** | **chords**: with the song playing, the bass follows the recorded chords by itself |
+| **K4 FOLLOW** | **off**: hold a pad. **chords**: with the song playing, the bass follows the recorded chords by itself. **+ kick**: and its notes move onto the kick of the drums you recorded, so bass and kick lock together. **+ fills**: and it plays what a bass player adds: a note that leads (and, on a gliding sound, slides) into the next chord, an octave pop on the "and" of 2, and soft ghost notes before the kick |
+
+The row under the cards is the bar: each lit square a note, a dim one a ghost note, **8** an octave pop, **/** a note into the next chord, and the small marks under the row are your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.

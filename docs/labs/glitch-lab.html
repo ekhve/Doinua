@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLITCH lab</title>
+<style>
+:root { --bg:#0b0c11; --panel:#14161f; --ink:#e9ecf2; --dim:#6c7386; --cyan:#6fd6ff; --orange:#ff7a59; --pink:#ff6b9a; --green:#8be38b; --line:#22273a; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; margin: 4px 0 2px; }
+h2 { font-size: 15px; margin: 18px 0 6px; }
+p.sub { color: var(--dim); margin: 0 0 14px; }
+.row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+canvas#lcd { width: 480px; max-width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 6px solid #000; border-radius: 6px; background:#000; }
+.side { flex: 1; min-width: 260px; }
+button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; font: inherit; cursor: pointer; }
+button.on { border-color: var(--cyan); color: var(--cyan); }
+.knobs { display:flex; gap:8px; margin: 10px 0; flex-wrap: wrap; }
+.knob { background: var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
+.knob label { display:block; font-size:12px; color:var(--dim); }
+#piano { position: relative; height: 140px; margin: 18px 0 6px; user-select: none; touch-action: none; }
+.wk { position:absolute; top:0; height:140px; background:#e9ecf2; color:#111; border:1px solid #333; border-radius: 0 0 5px 5px; font-size: 10px; text-align:center; display:flex; flex-direction:column; justify-content:flex-end; padding-bottom:6px; cursor:pointer; }
+.wk b { display:block; font-size:11px; }
+.wk.down { filter: brightness(.7); }
+.wk.sel { outline: 3px solid var(--green); outline-offset: -3px; }
+.bk { position:absolute; top:0; height:84px; background:#1b1d24; border:1px solid #000; border-radius: 0 0 4px 4px; z-index: 2; }
+#palette { display:flex; flex-wrap:wrap; gap:6px; margin: 6px 0; }
+#palette button { min-width: 54px; }
+.grp { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+td, th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; font-size: 13px; }
+th { color: var(--dim); font-weight: 600; }
+code { color: var(--cyan); }
+.note { color: var(--dim); font-size: 13px; }
+.hide { display:none; }
+</style>
+</head>
+<body>
+<main>
+<h1>GLITCH lab: punch-ins and a glitch pattern</h1>
+<p class="sub">Version 4 (2026-12-20: K2 starts with patterns that work, then the dice; the black keys switch tracks in and out, any mix of them. Version 3, after the owner's glitch notes: tight 16ths and 32nds, fills at the end of bars, turnarounds, machine-gun stutters with fades, grain toward zero an octave up, frequency slices, bad-MP3 smear). GLITCH is the fifth FX page (FX: PERFORM, DELAY, REVERB, DIRT, GLITCH). SELECT switches its two views: <b>PLAY</b>, where 16 keys are effects you hold, and <b>PATTERN</b>, where the 16 keys are the 16 steps of a bar and each step chops, rearranges, reverses, shifts an octave, cuts or colours the sound. K2 PATTERN turns through named patterns that work, then past the last one each click rolls the dice. The black keys switch tracks in and out of the glitch (on the FM-1 the first six black keys are the six tracks): any mix, lit when in. K3 TRACKS turns through common sets (ALL, DRUMS, NO DRUMS, ...). K4 WHERE: every bar, the end of each bar, every second bar, or the turnaround (the last two beats of every four bars, then the beat snaps back). Space starts and stops the loop.</p>
+
+<div class="row">
+  <canvas id="lcd" width="240" height="240"></canvas>
+  <div class="side">
+    <button id="play">PLAY the loop</button>
+    <button id="mode">SELECT: PATTERN</button>
+    <div class="knobs">
+      <div class="knob"><label id="k1l">K1 AMOUNT</label><input id="k1" type="range" min="0" max="10" value="6"> <span id="k1v">6</span></div>
+      <div class="knob"><label id="k2l">K2 PATTERN</label><select id="preset"></select> <button id="dice">roll</button><select id="latch" class="hide"><option value="0">off (hold)</option><option value="1">on (tap on, tap off)</option></select></div>
+      <div class="knob"><label>K3 TRACKS (or the black keys)</label><select id="k3"><option>ALL</option><option>DRUMS</option><option>NO DRUMS</option><option>BASS</option><option>CHORDS</option><option>DRUMS + BASS</option></select> <span id="trk"></span></div>
+      <div class="knob"><label id="k4l">K4 WHERE</label><select id="where"><option value="BAR">EVERY BAR</option><option value="END">END OF BAR</option><option value="2ND">EVERY 2ND</option><option value="TURN">TURNAROUND</option></select><span id="mixw" class="hide"><input id="k4" type="range" min="0" max="10" value="10"> <span id="k4v">10</span></span></div>
+    </div>
+    <div id="patHelp">
+      <p class="note">PATTERN: click a step key below (on the FM-1: hold it), then pick its move here (on the FM-1: turn SELECT while holding it). Hold several keys to set them together. K1 AMOUNT: how many steps DICE fills.</p>
+      <div id="palette"></div>
+      <button id="clear">clear the pattern</button>
+    </div>
+    <p class="note hide" id="playHelp">PLAY: hold a key (computer: <code>Q W E R T Y U I</code> and <code>A S D F G H J K</code>). One move at a time (<span class="grp" style="background:var(--cyan)"></span>repeat, <span class="grp" style="background:var(--orange)"></span>tape) plus any <span class="grp" style="background:var(--pink)"></span>tone effects on top. K1 DEPTH, K2 LATCH.</p>
+  </div>
+</div>
+
+<div id="piano"></div>
+
+<h2 id="tblTitle">PATTERN's moves</h2>
+<table><thead><tr><th>Move</th><th>What it does to its step</th><th>On the FM-1</th></tr></thead><tbody id="tbl"></tbody></table>
+<p class="note">How the FM-1 makes them: the moves marked <b>notes</b> change which notes the sequencer plays in that step (play another step's notes, the same notes again, an octave up or down, none), so they cost no memory and work exactly on synths, samples and drums, one track or all. <b>mix</b> moves work on the sound as it goes. <b>buffer</b> moves read a 280 ms recording of the mix (12 KB of the pool): REVERSE on one drums or sample track plays its samples backwards instead, and on one synth track its notes in reverse order. The lab plays everything from audio.</p>
+</main>
+
+<script>
+"use strict";
+const BPM = 100, BARS = 4;
+const COL = { rep:"#6fd6ff", tape:"#ff7a59", tone:"#ff6b9a", none:"#22273a" };
+// PLAY's 16 punch-ins (version 1)
+const FX = [
+  { k:"F3", key:"q", name:"1/4",  long:"REPEAT 1/4",  g:"rep" },  { k:"G3", key:"w", name:"1/8",  long:"REPEAT 1/8",  g:"rep" },
+  { k:"A3", key:"e", name:"1/16", long:"REPEAT 1/16", g:"rep" },  { k:"B3", key:"r", name:"1/32", long:"REPEAT 1/32", g:"rep" },
+  { k:"C4", key:"t", name:"1/8T", long:"TRIPLETS",    g:"rep" },  { k:"D4", key:"y", name:"RISE", long:"RISER",       g:"rep" },
+  { k:"E4", key:"u", name:"GATE", long:"GATE 1/16",   g:"tone" }, { k:"F4", key:"i", name:"STOP", long:"TAPE STOP",   g:"tape" },
+  { k:"G4", key:"a", name:"REV",  long:"REVERSE",     g:"tape" }, { k:"A4", key:"s", name:"SCRT", long:"SCRATCH",     g:"tape" },
+  { k:"B4", key:"d", name:"CRSH", long:"BITCRUSH",    g:"tone" }, { k:"C5", key:"f", name:"DOWN", long:"DOWNSAMPLE",  g:"tone" },
+  { k:"D5", key:"g", name:"LP\u2193", long:"LOW SWEEP", g:"tone" }, { k:"E5", key:"h", name:"HP\u2191", long:"HIGH SWEEP", g:"tone" },
+  { k:"F5", key:"j", name:"OCT\u2193", long:"HALF SPEED", g:"tape" }, { k:"G5", key:"k", name:"ROBO", long:"ROBOT", g:"rep" },
+];
+// PATTERN's moves for a step
+const MOVES = [
+  { id:"",     name:"\u00b7",   long:"AS PLAYED",  g:"none", what:"The step as the song plays it.", fm:"" },
+  { id:"cut",  name:"CUT",      long:"CUT",        g:"tape", what:"Silence: a hole in the groove.", fm:"notes" },
+  { id:"x2",   name:"x2",       long:"REPEAT x2",  g:"rep",  what:"Its first half twice.", fm:"notes" },
+  { id:"x3",   name:"x3",       long:"REPEAT x3",  g:"rep",  what:"Its first third three times: a triplet stutter.", fm:"notes" },
+  { id:"x4",   name:"x4",       long:"REPEAT x4",  g:"rep",  what:"A roll of four.", fm:"notes" },
+  { id:"x8",   name:"x8",       long:"REPEAT x8",  g:"rep",  what:"A machine-gun 64th roll, each hit faded so it stays clean.", fm:"buffer" },
+  { id:"grain", name:"GRN",     long:"GRAIN",      g:"rep",  what:"Ever smaller pieces, an octave up: a metallic zip.", fm:"buffer" },
+  { id:"shuf", name:"\u21c4",   long:"SHUFFLE",    g:"rep",  what:"Plays another step of the bar here (DICE picks which): the bar rearranged.", fm:"notes" },
+  { id:"oct+", name:"OCT\u2191", long:"OCTAVE UP", g:"rep",  what:"Twice as fast and an octave up.", fm:"notes" },
+  { id:"oct-", name:"OCT\u2193", long:"OCTAVE DOWN", g:"tape", what:"Half as fast and an octave down.", fm:"notes" },
+  { id:"rev",  name:"REV",      long:"REVERSE",    g:"tape", what:"The step before it, backwards.", fm:"buffer" },
+  { id:"stop", name:"STOP",     long:"TAPE STOP",  g:"tape", what:"The tape slows to a stop across the step.", fm:"bend" },
+  { id:"crsh", name:"CRSH",     long:"BITCRUSH",   g:"tone", what:"Grit for one step.", fm:"mix" },
+  { id:"down", name:"DOWN",     long:"DOWNSAMPLE", g:"tone", what:"Fizz for one step.", fm:"mix" },
+  { id:"lp",   name:"LP",       long:"LOW-PASS",   g:"tone", what:"Dark and muffled for one step.", fm:"mix" },
+  { id:"gate", name:"GATE",     long:"GATE",       g:"tone", what:"Chopped into four.", fm:"mix" },
+  { id:"band", name:"BAND",     long:"BAND",       g:"tone", what:"Only one slice of the frequencies (DICE picks low, mid or high): a rhythm made of tone.", fm:"mix" },
+  { id:"mp3",  name:"MP3",      long:"CODEC",      g:"tone", what:"A bad MP3: 23 ms frames repeated, the top gone, grit.", fm:"buffer" },
+];
+const where = () => $("where").value;
+const TRK = ["DRUMS", "BASS", "CHORDS"], trackOn = [true, true, true];
+const SETS = { "ALL": [1,1,1], "DRUMS": [1,0,0], "NO DRUMS": [0,1,1], "BASS": [0,1,0], "CHORDS": [0,0,1], "DRUMS + BASS": [1,1,0] };
+function trkText() { const on = TRK.filter((t, k) => trackOn[k]); return on.length === 3 ? "ALL" : on.length ? on.map(t => t[0]).join(" ") : "NONE"; }
+function syncTrk() { $("trk").innerHTML = TRK.map((t, k) => `<button data-k="${k}" class="${trackOn[k] ? "on" : ""}">${t}</button>`).join(" "); layoutLater(); }
+let layoutLater = () => {};
+// patterns that work: step (1..16) -> move, and where they play
+const PRESETS = [
+  { name: "TURNAROUND",   where: "TURN", steps: { 9: "x2", 11: "rev", 12: "x4", 13: "shuf:6", 14: "x8", 15: "grain", 16: "stop" } },
+  { name: "BAR-END FILL", where: "END",  steps: { 13: "x3", 14: "rev", 15: "x8", 16: "cut" } },
+  { name: "MACHINE GUN",  where: "BAR",  steps: { 8: "x4", 13: "x4", 14: "x8", 15: "x8", 16: "cut" } },
+  { name: "ROLLS",        where: "BAR",  steps: { 4: "x3", 8: "x4", 12: "x3", 14: "x8", 16: "x4" } },
+  { name: "REARRANGED",   where: "BAR",  steps: { 2: "shuf:5", 4: "shuf:1", 6: "shuf:9", 10: "shuf:3", 12: "shuf:7", 14: "shuf:11", 16: "shuf:13" } },
+  { name: "CHOP & FLIP",  where: "2ND",  steps: { 3: "rev", 6: "shuf:2", 7: "x2", 11: "rev", 14: "shuf:10", 15: "x4" } },
+  { name: "OCTAVE JUMPS", where: "BAR",  steps: { 3: "oct+", 7: "oct-", 11: "oct+", 15: "oct+", 16: "oct+" } },
+  { name: "HALF-TIME DROP", where: "TURN", steps: { 9: "oct-", 10: "oct-", 11: "oct-", 12: "oct-", 13: "lp", 14: "lp", 15: "stop", 16: "stop" } },
+  { name: "TAPE TRICKS",  where: "END",  steps: { 13: "rev", 14: "rev", 15: "stop", 16: "stop" } },
+  { name: "STOP & GO",    where: "2ND",  steps: { 8: "stop", 9: "cut", 16: "stop" } },
+  { name: "TONE SLICES",  where: "BAR",  steps: { 2: "band:0", 4: "band:2", 6: "band:1", 8: "band:2", 10: "band:0", 12: "band:1", 14: "band:2", 16: "band:1" } },
+  { name: "BAD MP3",      where: "BAR",  steps: { 5: "mp3", 6: "mp3", 11: "crsh", 12: "down", 13: "mp3", 14: "mp3", 15: "band:2", 16: "cut" } },
+  { name: "GRIT GATES",   where: "BAR",  steps: { 4: "gate", 8: "crsh", 12: "gate", 14: "down", 16: "gate" } },
+  { name: "GRAIN ZIPS",   where: "END",  steps: { 14: "grain", 15: "grain", 16: "grain" } },
+];
+function loadPreset(n) {
+  const P = PRESETS[n]; pat.forEach(p => { p.m = 0; p.arg = 0; });
+  for (const [k, v] of Object.entries(P.steps)) { const [id, a] = v.split(":"); pat[k - 1].m = MV[id]; pat[k - 1].arg = a !== undefined ? +a - (id === "shuf" ? 1 : 0) : 0; }
+  $("where").value = P.where; patLabel = P.name; layout();
+}
+let patLabel = "";
+const MV = Object.fromEntries(MOVES.map((m, i) => [m.id, i]));
+const pat = Array.from({ length: 16 }, () => ({ m: 0, arg: 0 }));
+let mode = "PATTERN", patNo = 0;
+const held = new Set(), sel = new Set();
+let ctx = null, node = null, stems = null, playing = false;
+const $ = id => document.getElementById(id);
+
+// ---- the piano: 16 white keys ----
+const piano = $("piano");
+const WHITE = ["F3","G3","A3","B3","C4","D4","E4","F4","G4","A4","B4","C5","D5","E5","F5","G5"];
+function layout() {
+  piano.innerHTML = "";
+  const w = piano.clientWidth / 16;
+  WHITE.forEach((n, i) => {
+    const d = document.createElement("div"), m = MOVES[pat[i].m], f = FX[i];
+    d.className = "wk"; d.style.left = (i * w) + "px"; d.style.width = (w - 2) + "px"; d.dataset.i = i;
+    if (mode === "PLAY") { d.style.borderTop = "8px solid " + COL[f.g]; d.innerHTML = `<b>${f.name}</b>${n}`; }
+    else { d.style.borderTop = "8px solid " + COL[m.g]; d.innerHTML = `<b>${m.name}</b>${i + 1}`; }
+    piano.appendChild(d);
+    if (!/^[BE]/.test(n) && i < 15) { const b = document.createElement("div"), bi = piano.querySelectorAll(".bk").length; b.className = "bk";
+      b.style.left = ((i + 1) * w - w * 0.3) + "px"; b.style.width = (w * 0.6) + "px";
+      if (bi < 6) { const on = bi < 3 && trackOn[bi]; b.style.background = on ? "#8be38b" : "#1b1d24"; b.style.color = on ? "#111" : "#6c7386";
+        b.style.fontSize = "9px"; b.style.textAlign = "center"; b.style.paddingTop = "60px"; b.style.cursor = "pointer";
+        b.textContent = bi < 3 ? TRK[bi][0] : "T" + (bi + 1); b.onpointerdown = ev => { ev.stopPropagation(); if (bi < 3) { trackOn[bi] = !trackOn[bi]; syncTrk(); } }; }
+      piano.appendChild(b); }
+  });
+  syncKeys();
+}
+function syncKeys() { piano.querySelectorAll(".wk").forEach(d => { const i = +d.dataset.i;
+  d.classList.toggle("down", held.has(i)); d.classList.toggle("sel", mode === "PATTERN" && sel.has(i)); }); }
+const latch = () => $("latch").value === "1";
+function press(i, multi) {
+  if (mode === "PATTERN") { if (!multi) sel.clear(); sel.has(i) && multi ? sel.delete(i) : sel.add(i); syncKeys(); return; }
+  if (latch() && held.has(i)) { release(i, true); return; }
+  held.add(i); st.pressAt[i] = st.t; st.order.push(i); syncKeys();
+}
+function release(i, force) {
+  if (mode === "PATTERN" || (latch() && !force)) return;
+  held.delete(i); st.order = st.order.filter(x => x !== i); syncKeys();
+}
+piano.addEventListener("pointerdown", e => { const d = e.target.closest(".wk"); if (d) { press(+d.dataset.i, e.shiftKey || e.ctrlKey || e.metaKey); d.setPointerCapture(e.pointerId); } });
+piano.addEventListener("pointerup", e => { const d = e.target.closest(".wk"); if (d) release(+d.dataset.i); });
+const KEYS = "qwertyuiasdfghjk";
+document.addEventListener("keydown", e => {
+  if (e.repeat || e.target.tagName === "SELECT") return;
+  if (e.code === "Space") { e.preventDefault(); toggle(); return; }
+  const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) press(i, e.shiftKey);
+});
+document.addEventListener("keyup", e => { const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) release(i); });
+window.addEventListener("resize", layout);
+layoutLater = () => layout();
+
+// ---- the pattern: paint and DICE ----
+$("palette").innerHTML = MOVES.map((m, i) => `<button data-m="${i}" style="border-top:4px solid ${COL[m.g]}">${m.name}</button>`).join("");
+$("palette").onclick = e => { const b = e.target.closest("button"); if (!b) return; const m = +b.dataset.m;
+  sel.forEach(i => { pat[i].m = m; if (MOVES[m].id === "shuf") pat[i].arg = (i + 4 + Math.floor(Math.random() * 8)) % 16;
+    if (MOVES[m].id === "band") pat[i].arg = Math.floor(Math.random() * 3); }); layout(); };
+$("clear").onclick = () => { pat.forEach(p => { p.m = 0; p.arg = 0; }); layout(); };
+let seed = 1;
+const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+function dice() {
+  patNo++; seed = patNo * 7919;
+  const amount = +$("k1").value / 10, weights = { cut:3, x2:4, x3:2, x4:3, x8:2, grain:2, shuf:6, "oct+":2, "oct-":2, rev:3, stop:1, crsh:2, down:2, lp:2, gate:2, band:2, mp3:2 };
+  const w = where(), from = w === "END" ? 12 : w === "TURN" ? 8 : 1, chance = w === "END" || w === "TURN" ? 0.4 + amount * 0.6 : amount * 0.75;
+  const ids = Object.keys(weights), total = ids.reduce((a, k) => a + weights[k], 0);
+  for (let i = 0; i < 16; i++) {
+    pat[i].m = 0; pat[i].arg = 0;
+    if (i < from || rnd() > chance) continue;                // the first step stays: the groove keeps its downbeat
+    let r = rnd() * total, id = ids[0];
+    for (const k of ids) { r -= weights[k]; if (r < 0) { id = k; break; } }
+    pat[i].m = MV[id];
+    if (id === "shuf") { let a; do { a = Math.floor(rnd() * 16); } while (a === i); pat[i].arg = a; }
+    if (id === "band") pat[i].arg = Math.floor(rnd() * 3);
+  }
+  layout();
+}
+$("dice").onclick = () => { dice(); patLabel = "DICE #" + patNo; $("preset").value = ""; };
+$("where").onchange = () => { if (!PRESETS.some(P => P.name === patLabel)) { dice(); patLabel = "DICE #" + patNo; } };
+$("preset").innerHTML = `<option value="">(dice)</option>` + PRESETS.map((P, i) => `<option value="${i}">${i + 1} ${P.name}</option>`).join("");
+$("preset").onchange = () => { if ($("preset").value !== "") loadPreset(+$("preset").value); };
+$("k3").onchange = () => { SETS[$("k3").value].forEach((v, k) => trackOn[k] = !!v); syncTrk(); };
+$("trk").onclick = e => { const b = e.target.closest("button"); if (b) { trackOn[+b.dataset.k] ^= true; syncTrk(); } };
+
+function setMode(m) {
+  mode = m; held.clear(); st.order = []; sel.clear();
+  $("mode").textContent = "SELECT: " + mode;
+  $("k1l").textContent = mode === "PLAY" ? "K1 DEPTH" : "K1 AMOUNT";
+  $("k2l").textContent = mode === "PLAY" ? "K2 LATCH" : "K2 PATTERN"; $("preset").classList.toggle("hide", mode === "PLAY");
+  $("dice").classList.toggle("hide", mode === "PLAY"); $("latch").classList.toggle("hide", mode !== "PLAY");
+  $("patHelp").classList.toggle("hide", mode === "PLAY"); $("playHelp").classList.toggle("hide", mode !== "PLAY");
+  $("k4l").textContent = mode === "PLAY" ? "K4 MIX" : "K4 WHERE";
+  $("where").classList.toggle("hide", mode === "PLAY"); $("mixw").classList.toggle("hide", mode !== "PLAY");
+  $("tblTitle").textContent = mode === "PLAY" ? "PLAY's punch-ins" : "PATTERN's moves";
+  $("tbl").innerHTML = mode === "PLAY"
+    ? FX.map(f => `<tr><td><span class="grp" style="background:${COL[f.g]}"></span>${f.k} ${f.long}</td><td>(held)</td><td></td></tr>`).join("")
+    : MOVES.map(m => `<tr><td><span class="grp" style="background:${COL[m.g]}"></span>${m.long}</td><td>${m.what}</td><td>${m.fm}</td></tr>`).join("");
+  layout();
+}
+$("mode").onclick = () => setMode(mode === "PLAY" ? "PATTERN" : "PLAY");
+["k1","k4"].forEach(id => { const el = $(id); el.oninput = () => $(id + "v").textContent = el.value; });
+
+// ---- a glitch-hop loop as three stems: drums, bass, chords ----
+async function makeStems(rate) {
+  const beat = 60 / BPM, len = beat * 4 * BARS, oc = new OfflineAudioContext(3, Math.ceil(len * rate), rate);
+  const merge = oc.createChannelMerger(3); merge.connect(oc.destination);
+  const bus = [0, 1, 2].map(c => { const gn = oc.createGain(); gn.gain.value = 0.55; gn.connect(merge, 0, c); return gn; });
+  const noise = oc.createBuffer(1, rate, rate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const D = bus[0], B = bus[1], C = bus[2];
+  const kick = t => { const o = oc.createOscillator(), g = oc.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); o.connect(g).connect(D); o.start(t); o.stop(t + 0.4); };
+  const snare = t => { const s = oc.createBufferSource(), f = oc.createBiquadFilter(), g = oc.createGain(); s.buffer = noise; f.type = "bandpass"; f.frequency.value = 1800;
+    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); s.connect(f).connect(g).connect(D); s.start(t); s.stop(t + 0.2);
+    const o = oc.createOscillator(), g2 = oc.createGain(); o.frequency.value = 190; g2.gain.setValueAtTime(0.4, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.08); o.connect(g2).connect(D); o.start(t); o.stop(t + 0.1); };
+  const hat = (t, v) => { const s = oc.createBufferSource(), f = oc.createBiquadFilter(), g = oc.createGain(); s.buffer = noise; f.type = "highpass"; f.frequency.value = 7000;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04); s.connect(f).connect(g).connect(D); s.start(t); s.stop(t + 0.05); };
+  const bass = (t, d, n) => { const o = oc.createOscillator(), f = oc.createBiquadFilter(), g = oc.createGain(), l = oc.createOscillator(), lg = oc.createGain();
+    o.type = "sawtooth"; o.frequency.value = 440 * Math.pow(2, (n - 69) / 12); f.type = "lowpass"; f.Q.value = 8; f.frequency.value = 500;
+    l.frequency.value = BPM / 60 * 2; lg.gain.value = 420; l.connect(lg).connect(f.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + 0.01); g.gain.setValueAtTime(0.55, t + d - 0.02); g.gain.linearRampToValueAtTime(0, t + d);
+    o.connect(f).connect(g).connect(B); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); };
+  const stab = (t, ns) => ns.forEach(n => { const o = oc.createOscillator(), g = oc.createGain(); o.type = "square"; o.frequency.value = 440 * Math.pow(2, (n - 69) / 12);
+    g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(g).connect(C); o.start(t); o.stop(t + 0.35); });
+  const s16 = beat / 4, sw = s16 * 0.16;
+  for (let bar = 0; bar < BARS; bar++) {
+    const b0 = bar * beat * 4, ch = bar ? [62, 65, 69] : [64, 67, 71];
+    [0, 10].forEach(k => kick(b0 + k * s16)); if (bar) kick(b0 + 7 * s16);
+    [4, 12].forEach(k => snare(b0 + k * s16));
+    for (let k = 0; k < 16; k++) hat(b0 + k * s16 + (k & 1 ? sw : 0), k % 4 === 2 ? 0.35 : 0.18);
+    bass(b0, beat * 1.5, bar ? 31 : 33); bass(b0 + beat * 2, beat, bar ? 34 : 36); bass(b0 + beat * 3, beat * 0.5, 31);
+    [3, 6, 11, 14].forEach(k => stab(b0 + s16 * k, ch));
+  }
+  const r = await oc.startRendering();
+  return [0, 1, 2].map(c => r.getChannelData(c));
+}
+
+// ---- the sound, a sample at a time ----
+const st = { t: 0, pressAt: {}, order: [], read: 0, stopAt: -1, stopFrom: 0, hold: 0, holdN: 0, lp: 0, lp2: 0, hpz: 0, hpo: 0, svl: 0, svb: 0 };
+function newest(head) {
+  for (let j = st.order.length - 1; j >= 0; j--) { const g = FX[st.order[j]].g; if (head ? g !== "tone" : g === "tone") return st.order[j]; }
+  return -1;
+}
+const at = (buf, pos) => { const N = buf.length; pos = ((pos % N) + N) % N; const i = Math.floor(pos), f = pos - i; return buf[i] * (1 - f) + buf[(i + 1) % N] * f; };
+function process(out, rate) {
+  const N = stems[0].length, beat = rate * 60 / BPM, s16 = beat / 4;
+  const depth = +$("k1").value, mix = mode === "PLAY" ? +$("k4").value / 10 : 1, tgt = 0;
+  const head = newest(true), tones = st.order.filter(i => FX[i].g === "tone").map(i => FX[i].name);
+  for (let n = 0; n < out.length; n++, st.t++) {
+    const t = st.t, tm = t % N;
+    let pos = tm, gain = 1, tone = tones;
+    if (mode === "PLAY" && head >= 0) {
+      const p0 = st.pressAt[head], name = FX[head].name, since = t - p0;
+      const slice = len => Math.floor(p0 / len) * len + since % len;
+      if (name === "1/4") pos = slice(beat); else if (name === "1/8") pos = slice(beat / 2);
+      else if (name === "1/16") pos = slice(s16); else if (name === "1/32") pos = slice(s16 / 2);
+      else if (name === "1/8T") pos = slice(beat / 3); else if (name === "ROBO") pos = slice(Math.round(rate / 110));
+      else if (name === "RISE") pos = slice(beat / 2 / Math.pow(2, Math.min(3, Math.floor(since / beat))));
+      else if (name === "REV") { const s0 = Math.floor(p0 / s16) * s16 - s16; pos = s0 + s16 - 1 - since % s16; }
+      else if (name === "SCRT") { const s0 = Math.floor(p0 / s16) * s16; pos = s0 + s16 * 0.5 * (1 - Math.cos(since / (beat / 2) * 2 * Math.PI)); }
+      else if (name === "STOP") { if (st.stopAt !== p0) { st.stopAt = p0; st.stopFrom = p0; st.read = 0; }
+        const r = Math.max(0, 1 - since / beat); st.read += r; pos = st.stopFrom + st.read; if (r === 0) gain = 0; }
+      else if (name === "OCT\u2193") pos = Math.floor(p0 / beat) * beat + Math.floor(since / 2) % beat;
+    }
+    if (mode === "PATTERN") {
+      const step = Math.floor(tm / s16), bar = Math.floor(step / 16), i16 = step % 16, w = where();
+      const live = w === "BAR" || (w === "END" && i16 >= 12) || (w === "2ND" && bar % 2 === 1) || (w === "TURN" && bar % 4 === 3 && i16 >= 8);
+      const p = pat[i16], m = MOVES[live ? p.m : 0], u = tm - step * s16, base = step * s16, bar0 = bar * 16 * s16;
+      const ratchet = k => { const len = s16 / k, v = u % len; pos = base + v; gain = Math.min(1, (len - v) / 130, v / 20 + 0.2); };
+      tone = [];
+      switch (m.id) {
+        case "cut": gain = u < 60 ? 1 - u / 60 : 0; break;
+        case "x2": ratchet(2); break;
+        case "x3": ratchet(3); break;
+        case "x4": ratchet(4); break;
+        case "x8": ratchet(8); break;
+        case "grain": { const len = Math.max(40, s16 / 4 * Math.pow(0.5, 3 * u / s16)), v = u % len; pos = base + (2 * v) % len; gain = Math.min(1, (len - v) / 30); break; }
+        case "band": tone = ["BAND" + p.arg]; break;
+        case "mp3": { const f = 1024, k = Math.floor(u / f); pos = k % 3 === 2 ? base + u - f : base + u; tone = ["MP3"]; break; }
+        case "shuf": pos = bar0 + pat[step % 16].arg * s16 + u; break;
+        case "oct+": pos = base + (2 * u) % s16; break;
+        case "oct-": pos = base + u / 2; break;
+        case "rev": pos = base - 1 - u; break;
+        case "stop": pos = base + u - u * u / (2 * s16); gain = 1 - 0.5 * u / s16; break;
+        case "crsh": tone = ["CRSH"]; break; case "down": tone = ["DOWN"]; break;
+        case "lp": tone = ["LPF"]; break; case "gate": tone = ["GATE4"]; break;
+      }
+    }
+    let dry = 0, wet = 0;
+    for (let k = 0; k < 3; k++) { const x = at(stems[k], tm); if (trackOn[k]) { dry += x; wet += at(stems[k], pos) * gain; } }
+    let x = wet;
+    for (const name of tone) {
+      if (name === "CRSH") { const q = Math.pow(2, 7 - Math.round(depth * 0.4)); x = Math.round(x * q) / q; }
+      else if (name === "DOWN") { if (st.holdN-- <= 0) { st.hold = x; st.holdN = 1 + depth * 2; } x = st.hold; }
+      else if (name === "GATE") { const ph = (t % s16) / s16; x *= ph < 0.5 ? 1 : 0; }
+      else if (name.startsWith("BAND")) { const fc = [180, 1100, 5200][+name[4]], f = 2 * Math.sin(Math.PI * fc / rate);
+        st.svl += f * st.svb; const hp = x - st.svl - 1.2 * st.svb; st.svb += f * hp; x = st.svb * 1.4; }
+      else if (name === "MP3") { if (st.holdN-- <= 0) { st.hold = x; st.holdN = 2; } const q = 48; x = Math.round(st.hold * q) / q;
+        const a = 1 - Math.exp(-2 * Math.PI * 4500 / rate); st.lp += a * (x - st.lp); x = st.lp; }
+      else if (name === "GATE4") { const ph = (tm % (s16 / 4)) / (s16 / 4); x *= ph < 0.5 ? 1 : 0; }
+      else if (name === "LPF" || name === "LP\u2193") { const k = name === "LPF" ? 1 : Math.min(1, (t - st.pressAt[FX.findIndex(f => f.name === name)]) / beat);
+        const fc = 12000 * Math.pow(300 / 12000, k); const a = 1 - Math.exp(-2 * Math.PI * fc / rate); st.lp += a * (x - st.lp); st.lp2 += a * (st.lp - st.lp2); x = st.lp2; }
+      else if (name === "HP\u2191") { const k = Math.min(1, (t - st.pressAt[FX.findIndex(f => f.name === name)]) / beat), fc = 20 * Math.pow(150, k);
+        const a = Math.exp(-2 * Math.PI * fc / rate), y = a * (st.hpo + x - st.hpz); st.hpz = x; st.hpo = y; x = y; }
+    }
+    let rest = 0;
+    for (let k = 0; k < 3; k++) if (!trackOn[k]) rest += at(stems[k], tm);
+    out[n] = rest + dry * (1 - mix) + x * mix;
+  }
+}
+async function toggle() {
+  if (!ctx) { ctx = new AudioContext(); stems = await makeStems(ctx.sampleRate);
+    node = ctx.createScriptProcessor(1024, 0, 1); node.onaudioprocess = e => process(e.outputBuffer.getChannelData(0), ctx.sampleRate); }
+  if (playing) { node.disconnect(); playing = false; } else { node.connect(ctx.destination); await ctx.resume(); playing = true; }
+  $("play").classList.toggle("on", playing); $("play").textContent = playing ? "STOP" : "PLAY the loop";
+}
+$("play").onclick = toggle;
+
+// ---- the screen, as the FM-1 draws it (240 x 240) ----
+const g = $("lcd").getContext("2d");
+const BG = "#0e1017", INK = "#e9ecf2", DIM = "#6c7386", GRID = "#22273a", GREEN = "#8be38b";
+function knobsRow(list) {
+  g.font = "bold 10px monospace";
+  list.forEach(([n, v], i) => { const x = 8 + i * 58; g.fillStyle = DIM; g.fillText(n, x, 200); g.fillStyle = INK; g.font = "bold 14px monospace"; g.fillText(String(v), x, 214); g.font = "bold 10px monospace"; });
+}
+function draw() {
+  g.fillStyle = BG; g.fillRect(0, 0, 240, 240);
+  g.font = "bold 12px monospace"; g.textBaseline = "top"; g.textAlign = "left";
+  g.fillStyle = DIM; g.fillText("FX  " + mode, 8, 6); g.fillStyle = INK; g.textAlign = "right"; g.fillText("GLITCH", 232, 6); g.textAlign = "left";
+  const rate = ctx ? ctx.sampleRate : 44100, beat = rate * 60 / BPM, s16 = beat / 4, N = beat * 4 * BARS;
+  const step = playing ? Math.floor((st.t % N) / s16) % 16 : -1;
+  const amt = $("k1").value, k4 = $("k4").value;
+  if (mode === "PATTERN") {
+    // the bar's 16 steps, two rows of eight: each step's move
+    g.font = "bold 10px monospace";
+    pat.forEach((p, i) => { const m = MOVES[p.m], r = i >> 3, c = i & 7, x = 8 + c * 28, y = 28 + r * 40, on = i === step;
+      g.fillStyle = on ? (m.id ? COL[m.g] : "#3a4160") : GRID; g.fillRect(x, y, 26, 34);
+      g.fillStyle = m.id ? COL[m.g] : "#2c3350"; g.fillRect(x, y, 26, 3);
+      if (sel.has(i)) { g.strokeStyle = GREEN; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, 24, 32); }
+      g.textAlign = "center"; g.fillStyle = on && m.id ? BG : INK; g.fillText(m.id === "shuf" ? "\u21c4" + (p.arg + 1) : m.id === "band" ? ["LO", "MID", "HI"][p.arg] : m.name, x + 13, y + 12);
+      g.fillStyle = on && m.id ? BG : DIM; g.fillText(String(i + 1), x + 13, y + 23); g.textAlign = "left"; });
+    // the move playing now (or the one chosen), big
+    const show = sel.size ? [...sel][0] : step, m = show >= 0 ? MOVES[pat[show].m] : null;
+    g.textAlign = "center"; g.font = "bold 22px monospace";
+    if (m && m.id) { g.fillStyle = COL[m.g]; g.fillText(m.id === "shuf" ? "STEP " + (pat[show].arg + 1) : m.id === "band" ? "BAND " + ["LOW", "MID", "HIGH"][pat[show].arg] : m.long, 120, 124); }
+    else { g.fillStyle = DIM; g.font = "bold 14px monospace"; g.fillText(sel.size ? "turn SELECT: a move" : patLabel || "K2: a pattern", 120, 130); }
+    g.font = "bold 11px monospace"; g.fillStyle = DIM; g.fillText((patLabel || "") + "  \u00b7  " + (trkText() === "ALL" ? "every track" : trkText()), 120, 156); g.textAlign = "left";
+    // the bar, where it is
+    for (let k = 0; k < 16; k++) { g.fillStyle = k === step ? INK : k % 4 === 0 ? "#3a4160" : GRID; g.fillRect(8 + k * 14, 178, 12, 4); }
+    const W = { BAR: "BAR", END: "END", "2ND": "2ND", TURN: "TURN" }[where()];
+    const barNow = playing ? Math.floor((st.t % N) / (s16 * 16)) : 0;
+    for (let b = 0; b < BARS; b++) { g.fillStyle = b === barNow ? INK : "#3a4160"; g.fillRect(200 + b * 9, 160, 7, 7); }
+    knobsRow([["AMOUNT", amt], ["PATTERN", PRESETS.some(P => P.name === patLabel) ? String(PRESETS.findIndex(P => P.name === patLabel) + 1) : "#" + patNo], ["TRACKS", trkText()], ["WHERE", W]]);
+  } else {
+    const head = newest(true), names = st.order.map(i => FX[i]);
+    for (let k = 0; k < 16; k++) { g.fillStyle = k === step ? INK : k % 4 === 0 ? "#2c3350" : GRID; g.fillRect(8 + k * 14, 28, 12, 14); }
+    g.textAlign = "center";
+    if (names.length) { const f = names[names.length - 1]; g.font = "bold 24px monospace"; g.fillStyle = COL[f.g]; g.fillText(f.long, 120, 52);
+      g.font = "bold 11px monospace"; g.fillStyle = INK; g.fillText(names.slice(0, -1).map(f => f.name).join(" + "), 120, 82); }
+    else { g.fillStyle = DIM; g.font = "bold 14px monospace"; g.fillText("hold a key", 120, 58); }
+    g.textAlign = "left"; g.font = "bold 10px monospace";
+    FX.forEach((f, i) => { const r = i >> 3, c = i & 7, x = 8 + c * 28, y = 102 + r * 42, on = held.has(i);
+      g.fillStyle = on ? COL[f.g] : GRID; g.fillRect(x, y, 26, 36); g.fillStyle = on ? BG : COL[f.g]; g.fillRect(x, y, 26, 3);
+      g.textAlign = "center"; g.fillStyle = on ? BG : INK; g.fillText(f.name, x + 13, y + 13); g.fillStyle = on ? BG : DIM; g.fillText(f.k, x + 13, y + 25); g.textAlign = "left"; });
+    knobsRow([["DEPTH", amt], ["LATCH", latch() ? "ON" : "OFF"], ["TRACKS", trkText()], ["MIX", k4]]);
+  }
+  requestAnimationFrame(draw);
+}
+syncTrk(); setMode("PATTERN"); $("preset").value = "0"; loadPreset(0); draw();
+</script>
+</body>
+</html>

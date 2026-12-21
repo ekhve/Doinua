@@ -15,8 +15,8 @@ static const char *const DR_DECAY_NAMES[DR_NDECAYS] = { "25 %", "38 %", "50 %", 
 typedef struct { int8_t kit, src, tune; uint8_t decay, repeat, level, vel, att, hold, dec, grp, rvb, pp, pc, dly; int8_t sslot; uint8_t sidx; int16_t spred; int32_t sstart, slen; int32_t lo, hi; int16_t lpred; uint8_t lidx, rev; uint16_t gq; int8_t fine; uint8_t dfrom; kit_sample_edit_t edit; kit_sample_loop_t loop; } dr_pad_t;   /* pp, pc, dly: sends (ST-97); sslot..slen: a slice of a sample slot on the key (-1: none; ST-99) */   /* kit -1: the track's own kit */
 typedef char dr_pad_size[sizeof(dr_pad_t) == 44 + 12 + 4 && sizeof(kit_sample_edit_t) == 12 ? 1 : -1];   /* fine (D-149) and dfrom (D-242) sit in what was padding: saved songs keep their layout */
 /* a pad's shape (ST-96, API 45): EDIT SOUND's ATTACK, HOLD and DECAY in ms; HOLD ends with full (the whole sound) and key */
-#define DR_NATTS 8
-static const uint16_t DR_ATTS[DR_NATTS] = { 0, 1, 2, 5, 10, 20, 50, 100 };
+#define DR_NATTS 12                             /* #293: up to 2 s, the kit's longest (the first eight as before) */
+static const uint16_t DR_ATTS[DR_NATTS] = { 0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000 };
 /* #121 (D-215): no HOLD. A key's hold field is its PLAY: 0 ONE SHOT, DR_NOTE_ON NOTE ON (the old HOLD key's index, so a song
  * saved with HOLD key plays NOTE ON); DECAY fades from the end of ATTACK (ONE SHOT) or from the release (NOTE ON), FULL: no fade.
  * A song saved before: HOLD full (21) is DECAY FULL, a HOLD in ms is dropped (dr_norm). */
@@ -106,6 +106,7 @@ static void dr_norm(dr_pad_t *d)                /* a key as saved before #121: H
     if (d->dfrom == DR_FROM_OLD) { d->dec = DR_DEC_OLD[d->dec < 10 ? d->dec : 9]; d->dfrom = DR_FROM_START; }   /* D-242: as it sounded */
     if (d->dfrom > DR_FROM_START) d->dfrom = DR_FROM_END;
     if (d->dec >= DR_NDECS) d->dec = DR_DEC_FULL;
+    if (d->att >= DR_NATTS) d->att = DR_NATTS - 1;
     if (d->level <= 10) d->level = DR_LVL(d->level * 10);   /* D-267: a LEVEL saved as 0..10 */
     if (d->level < DR_LVL0 || d->level > DR_LVL(100)) d->level = DR_LVL(80);
 }
@@ -997,7 +998,7 @@ static void de_sec(char *v, int32_t n)          /* samples at 22050 Hz as "1.25 
 }
 static void de_wave(int y, int h, int win, int len, const dr_pad_t *d, int shape, kit_color_t col)
 {
-    int x, mid = y + h / 2;
+    int x, mid = y + h / 2, rev = d && d->rev && dr_is_sample(d);   /* REVERSE: drawn back to front, as it plays (#292) */
     uint32_t r = 0x9E3779B9u;
     for (x = 0; x < 220; x++) {
         int t = x * win / 220, a = de_nat(t, len), v;
@@ -1005,7 +1006,7 @@ static void de_wave(int y, int h, int win, int len, const dr_pad_t *d, int shape
         r = r * 1664525u + 1013904223u;
         v = a * (60 + (int)(r >> 28) * 40 / 15) / 100 * (h / 2) / 1000;
         if (v < 1) v = a ? 1 : 0;
-        if (v) kit_rect(10 + x, mid - v, 1, v * 2, col);
+        if (v) kit_rect(rev ? 229 - x : 10 + x, mid - v, 1, v * 2, col);
     }
 }
 static void de_strip(int x0, int y, int h)      /* the drum map: a key each, its group's colour, the key played last */
@@ -1262,7 +1263,8 @@ static void draw_drums_edit(void)
     if (dr_ed == DE_TRIM) {                     /* R-628: ATTACK, DECAY of every sound; D-242: DECAY FROM on SELECT */
         cat(cat(cat(s, "DECAY FROM "), d->dfrom == DR_FROM_START ? "START" : "END"), " (SELECT)");
         kit_text(10, 38, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, d->hold != DR_NOTE_ON ? DE_INK : DE_DIM);
-        cat(cat_int(val[2], DR_ATTS[d->att]), " ms"); pct[2] = d->att * 100 / (DR_NATTS - 1);
+        if (DR_ATTS[d->att] >= 1000) cat(cat_int(val[2], DR_ATTS[d->att] / 1000), " s"); else cat(cat_int(val[2], DR_ATTS[d->att]), " ms");
+        pct[2] = d->att * 100 / (DR_NATTS - 1);
         if (d->dec == DR_DEC_FULL) cat(val[3], "FULL"); else cat(cat_int(val[3], DR_DECS[d->dec]), " ms");
         pct[3] = d->dec * 100 / (DR_NDECS - 1);
     }
@@ -1336,7 +1338,7 @@ static void draw_drums_fx(void)
         }
     } else {                                    /* SPACE: the hit, its repeats at the delay's time, the reverb's tail behind */
         int step = DR_DLYB[k->dtime] * 220 / 16, h = 88, r, tail = 30 + (k->rsize + 1) * (k->rtype == 2 ? 17 : k->rtype == 1 ? 13 : 9);
-        kit_text(10, 38, "REPEATS AND TAIL", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
+        kit_text(10, 38, "EVERY TRACK'S DELAY AND REVERB", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);   /* shared (#61, D-314) */
         for (x = 0; x < tail && x < 220; x++) { int hh = 70 * (tail - x) / tail; kit_rect(10 + x, 148 - hh, 1, hh, KIT_RGB(38, 58, 72)); }
         for (r = 0, x = 0; x <= 220 && h > 2; r++, x += step) {
             kit_rect(10 + x, 148 - h, 3, h, r ? col : DE_INK);
@@ -1346,7 +1348,8 @@ static void draw_drums_fx(void)
         cat(val[0], DR_DLYN[k->dtime]); cat_int(val[1], k->dfb); cat(val[2], DR_RVBN[k->rtype]); cat_int(val[3], k->rsize);
         pct[0] = k->dtime * 25; pct[1] = k->dfb * 10; pct[2] = k->rtype * 33; pct[3] = k->rsize * 10;
     }
-    for (i = 0; i < 4; i++) fx_dial(30 + i * 60, LB[dr_fxp][i], val[i], pct[i], on[i] ? DE_KNOB_COL[i] : DE_DIM);
+    for (i = 0; i < 4; i++)                     /* SPACE's knobs are the song's: grey, as Sound Edit's shared knobs (D-244) */
+        fx_dial(30 + i * 60, LB[dr_fxp][i], val[i], pct[i], !on[i] ? DE_DIM : dr_fxp == DF_SPACE ? KIT_RGB(176, 184, 204) : DE_KNOB_COL[i]);
 }
 
 static void dr_ideas_lights(void);
