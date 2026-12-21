@@ -140,7 +140,7 @@ void kit__unlock(uint32_t k);
 int kit__gl_map(int t, int f, int L, int *off, int *tr, int *cap);
 void kit__gl_block(const int32_t *x, int32_t *mix);
 int kit__gl_active(void);
-void kit__voc_block(int t, int32_t *x);    /* VOCODER (D-315): the singing track's sound, in place */
+void kit__voc_block(int t, int32_t *x);    /* VOCODER (D-319): the singing track's sound, in place */
 void kit__voc_note(int t);
 int kit__voc_track(void);
 int kit__seq_fine(int *bpm, int *L);

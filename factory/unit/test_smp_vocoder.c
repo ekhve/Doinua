@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* VOCODER (D-315, #310, R-875..): a track's synth sings a MY KIT slice. The voice here: 0.6 s of a vowel (150 Hz, its
+/* VOCODER (D-319, #310, R-875..): a track's synth sings a MY KIT slice. The voice here: 0.6 s of a vowel (150 Hz, its
  * harmonics shaped by two formants), 0.3 s of silence, 0.3 s of a vowel again. The carrier: a 110 Hz saw. Checks: nothing
  * sings before a note; after a note the track sings about as loud as the synth; the voice's silence is silence; the
  * bands follow the voice (the meter); ONE SHOT ends with the slice; LOOP keeps on; other tracks are left as they are. */
@@ -18,6 +18,7 @@ const uint8_t *kit__smp_base(void) { return flash; }
 static int fails;
 static void check(int ok, const char *what) { printf("  %s %s\n", ok ? "ok  " : "FAIL", what); if (!ok) fails++; }
 
+static double voice_amp = 5000;
 static double voice_at(int i)
 {
     double t = (double)i / KIT_SMP_RATE, s = 0;
@@ -28,7 +29,7 @@ static double voice_at(int i)
         double f = h * 150.0, g = exp(-pow((f - 700) / 250, 2)) + 0.6 * exp(-pow((f - 1200) / 300, 2)) + 0.05;
         s += g * sin(2 * M_PI * f * t);
     }
-    return s * 5000;
+    return s * voice_amp;
 }
 
 static int len;
@@ -79,7 +80,7 @@ int main(void)
     double car, sung, gap, after, other;
     uint8_t m[16];
     int pos, i, lit = 0;
-    printf("== vocoder (D-315)\n");
+    printf("== vocoder (D-319)\n");
     encode();
     kit_vocoder_set(&v);
     kit_vocoder_track(2);
@@ -123,6 +124,21 @@ int main(void)
     kit__voc_note(2);
     sung = run(2, 0.3, 0.1, &car);
     check(sung > 1000, "DRY 100: the voice itself is heard with the synth");
+    {   /* a voice four times as loud sings about as loud: the bands follow the voice's shape, not its level */
+        double quiet, loud;
+        v.dry = 0; v.loop = 1;
+        kit_vocoder_set(&v);
+        kit__voc_note(2);
+        quiet = run(2, 0.4, 0.1, &car);
+        voice_amp = 20000;
+        encode();
+        kit_vocoder_voice(0, 0, len, &st0);
+        kit__voc_note(2);
+        loud = run(2, 0.4, 0.1, &car);
+        printf("       a quiet voice %.0f, four times as loud %.0f\n", quiet, loud);
+        check(loud < quiet * 1.6 && loud > quiet * 0.6, "a loud take sings about as loud as a quiet one");
+        check(loud < 32768, "the singing track stays within the output");
+    }
     kit_vocoder_track(-1);
     sung = run(2, 0.1, 0, &car);
     check(kit_vocoder_track_of() == -1 && fabs(sung - car) < 1, "off: the track is the synth as it is");

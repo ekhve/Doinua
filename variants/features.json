@@ -80,7 +80,7 @@
    "kit": true
   },
   "vocoder": {
-   "name": "VOCODER: a track's synth sings a MY KIT slice (D-315)",
+   "name": "VOCODER: a track's synth sings a MY KIT slice (D-319)",
    "switch": "VOCODER",
    "files": [
     "apps/companion/vocoderpage.c",

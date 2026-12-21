@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* VOCODER (D-315, docs/labs/vocoder-lab.html v4): the sixth FX page, Studio only (FM1_FEAT_VOCODER). The track's synth sings
+/* VOCODER (D-319, docs/labs/vocoder-lab.html v4): the sixth FX page, Studio only (FM1_FEAT_VOCODER). The track's synth sings
  * a MY KIT slice. SELECT turns between two views: VOICE (K1 VOICE: OFF or a MY KIT key holding a slice, K2 START, K3 PLAY:
  * LOOP or ONCE, K4 STYLE: FORMANT, RELEASE, AIR and DRY VOICE together) and TONE (K1 FORMANT, K2 RELEASE, K3 AIR,
  * K4 DRY VOICE). One track sings at a time: a voice chosen on another track moves it there. The keys play the track, as on

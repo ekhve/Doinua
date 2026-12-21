@@ -871,7 +871,7 @@ void kit_glitch_buffer(uint8_t *buf, int n);    /* the read-back buffer, n bytes
                                                  * 12288, about 0.56 s); 0: none */
 int kit_glitch_step(void);                      /* the step of the bar the glitch is on (0..15), -1 when the song stops */
 
-/* ----------------------------------------------------------------- VOCODER (API 90, D-315) --- */
+/* ----------------------------------------------------------------- VOCODER (API 90, D-319) --- */
 /* One track's sound sings a voice (#310; Studio, FM1_FEAT_VOCODER: elsewhere these do nothing). The track's own synth is the
  * carrier; the voice is a part of a slot (a MY KIT slice: start, length and the decoder's state at its start, as
  * kit_track_grain_slice). The voice plays while the track sounds: a note starts it at START, every note (loop 0, ONCE)

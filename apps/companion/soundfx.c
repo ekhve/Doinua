@@ -6,7 +6,7 @@
 #ifndef FM1_FEAT_VOCODER
 #define FM1_FEAT_VOCODER 0
 #endif
-/* GLITCH (D-313) and VOCODER (D-315): Studio's; a page a feature, after DIRT */
+/* GLITCH (D-313) and VOCODER (D-319): Studio's; a page a feature, after DIRT */
 enum { FXP_NONE, FXP_PERFORM, FXP_DELAY, FXP_REVERB, FXP_DIRT,
 #if FM1_FEAT_GLITCH
        FXP_GLITCH,

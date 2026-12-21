@@ -1,6 +1,6 @@
 {
  "scenario": "The track's synth sings a MY KIT slice",
- "name": "companion, D-315 (#310): a take chopped in 4 in the Sampler, slice 2 put on MY KIT 1's A4 (as companion_grain_mykit); HOME, CHORDS (Piano); FX six times: VOCODER, VOICE OFF; K1: MY KIT 1 . A4, its outline and START; C4 held: the piano sings the slice (bands and the read line live); K4 STYLE to GIANT, SELECT: TONE shows FORMANT -10 st, RELEASE 60 ms, AIR 20%, DRY VOICE 0%",
+ "name": "companion, D-319 (#310): a take chopped in 4 in the Sampler, slice 2 put on MY KIT 1's A4 (as companion_grain_mykit); HOME, CHORDS (Piano); FX six times: VOCODER, VOICE OFF; K1: MY KIT 1 . A4, its outline and START; C4 held: the piano sings the slice (bands and the read line live); K4 STYLE to GIANT, SELECT: TONE shows FORMANT -10 st, RELEASE 60 ms, AIR 20%, DRY VOICE 0%",
  "app": "companion",
  "ms": 18000,
  "input": {
