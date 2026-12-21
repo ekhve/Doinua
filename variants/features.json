@@ -91,6 +91,15 @@
    ],
    "kit": true
   },
+  "silence": {
+   "name": "EDIT SILENCE: a part of a MY KIT sample made silent, with fades (D-320)",
+   "switch": "SILENCE",
+   "files": [],
+   "scenarios": [
+    "companion_drums_silence*.json"
+   ],
+   "kit": true
+  },
   "guided": {
    "name": "Guided play: the lessons",
    "switch": "GUIDED",
@@ -168,6 +177,7 @@
     "vibe",
     "glitch",
     "vocoder",
+    "silence",
     "second_core",
     "six_tracks"
    ],

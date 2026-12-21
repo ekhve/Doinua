@@ -107,11 +107,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#310](https://github.com/ekhve/Doinua/issues/310) VOCODER: a track's synth sings your sample (Studio)
-- **Who:** Claude (build), Owner (requirements, screens, play test)
-- **Description:** The sixth FX page, as the vocoder lab v4: VOICE (a MY KIT key, START, ONCE/LOOP, STYLE) and TONE (FORMANT, RELEASE, AIR, DRY VOICE). The track's own synth is the carrier; AIR and DRY keep the sample's harmonics (D-319). About 15 % of the CPU while a track sings.
-- **Benefit:** Vocals in tune with the song: "baby baby" as an instrument, a long vocal over the chords.
-- **Acceptance:** Factory passes; your OK on R-875..R-883 and the VOCODER screens; a play test on your FM-1.
+### [#315](https://github.com/ekhve/Doinua/issues/315) SILENCE: clean the pauses of a sample (Studio)
+- **Who:** Claude (build), Owner (requirements, screens, FM-1 test)
+- **Description:** Drum EDIT's page after TRIM on a key holding a slice, as the [silence lab](labs/silence-lab.html) v2: K1 FROM and K2 TO 5 ms a click with a zoom on the edge, K3 FADE, K4 the pauses found; SELECT asks, PLAY silences it with fades (D-320).
+- **Benefit:** Phone recordings lose their background noise between words, so the vocoder and the slices sound clean.
+- **Acceptance:** Factory passes; your OK on R-884..R-892 and the SILENCE screens; a test on your FM-1 (the emulator has no audio input).
 
 ### [#263](https://github.com/ekhve/Doinua/issues/263) More progressions and scales
 - **Who:** Codex
@@ -219,6 +219,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#310](https://github.com/ekhve/Doinua/issues/310) VOCODER: a track's synth sings your sample (Studio)
+- **Description:** The sixth FX page, as the vocoder lab v4: VOICE (a MY KIT key, START, ONCE/LOOP, STYLE) and TONE (FORMANT, RELEASE, AIR, DRY VOICE). The track's own synth is the carrier; AIR and DRY keep the sample's harmonics (D-319). About 15 % of the CPU while a track sings.
+- **Benefit:** Vocals in tune with the song: "baby baby" as an instrument, a long vocal over the chords.
+- **Acceptance:** Factory passed; screens approved by the owner; merged in #312. A play test on your FM-1 is still welcome.
 
 ### [#307](https://github.com/ekhve/Doinua/issues/307) GLITCH: punch-in and pattern glitch effects (D-313)
 - **Description:** The fifth FX page in Studio, as the glitch lab v4: 14 patterns and the dice, 16 held punch-ins, any mix of tracks.

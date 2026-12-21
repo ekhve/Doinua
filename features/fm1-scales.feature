@@ -2980,3 +2980,31 @@ Feature: VOCODER (D-319, #310)
     Given the Learn firmware
     When FX is tapped five times
     Then it goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM
+
+Feature: SILENCE (D-320, #315)
+
+  @D-320 @UC-07 @approved:agent @auto
+  Scenario: SILENCE silences the part chosen, with fades
+    Given a tone taken and put on MY KIT 1's F3 in Studio
+    When EDIT shows SILENCE after TRIM, K1 moves FROM to the part's start and K2 moves TO later
+    And SELECT asks and PLAY says yes
+    Then a note says how much was silenced and F3 plays silence over that part
+
+  @D-320 @UC-07 @approved:agent @auto
+  Scenario: HOME keeps the sample as it was
+    Given a tone taken and put on MY KIT 1's F3 in Studio, SILENCE showing
+    When SELECT asks and HOME says no
+    Then the page shows again and F3 still sounds
+
+  @D-320 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: A silenced part lands back on the sample exactly
+    Given a synthetic voice in a sample slot and 200 random parts with fades of 5 and 20 ms
+    When each part is silenced
+    Then the decoder lands on the sample's own state within 108 samples of the fade in, and nothing after it changes
+    And the silence holds and no click is louder than the sample's own
+
+  @D-320 @UC-07 @approved:agent @auto
+  Scenario: Learn has no SILENCE page
+    Given the Learn firmware and a tone taken and put on MY KIT 1's F3
+    When EDIT is tapped four times
+    Then it goes KIT, SOUND, TRIM and FILTER

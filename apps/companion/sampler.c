@@ -300,6 +300,30 @@ static int sm_pack(int n)                       /* the bytes used after packing 
     return used;
 }
 
+#if FM1_FEAT_SILENCE
+/* #315 (D-320): a part of the key's sample silenced, fading out over fade samples before from and in after to; the keys
+ * on that slot whose START or part begins in what was rewritten get their decoder's state again (as sm_pack moves them) */
+static int si_apply(dr_pad_t *d, int from, int to, int fade)
+{
+    int slot = d->sslot, start = from - fade, e, i, t, k;
+    kit_ima_t st;
+    st.pred = d->lpred; st.idx = d->lidx;
+    kit_smp_advance(slot, (int)d->lo, start, &st);   /* the state at the fade out's start: bytes before it stay */
+    e = kit_smp_silence(slot, from, to, fade, &st, (int)d->hi);
+    if (e < 0) return -1;
+    for (i = 0; i < SM_NPADS; i++) {
+        dr_pad_t *q = sm_pad_at(i);
+        kit_ima_t s2;
+        if (q->sslot != slot || q->slen <= 0) continue;
+        if (q->hi > q->lo && q->lo >= start && q->lo < e) { s2 = st; kit_smp_advance(slot, start, (int)q->lo, &s2); q->lpred = s2.pred; q->lidx = s2.idx; }
+        if (q->sstart >= start && q->sstart < e) { s2 = st; kit_smp_advance(slot, start, (int)q->sstart, &s2); q->spred = s2.pred; q->sidx = s2.idx; }
+    }
+    for (t = 0; t < KIT_NTRACKS; t++) for (k = 0; k < KIT_DRUM_PADS; k++) if (dr_pads[t][k].sslot == slot) dr_send(t, k);
+    dirty = 1;                                  /* the screen's rows held the bytes */
+    return e;
+}
+#endif
+
 /* a slice copied onto a key of MY KIT n (R-419, R-421, R-423): its ADPCM appended to that kit's slot */
 static int sm_copy(int k, int n, int key)
 {
