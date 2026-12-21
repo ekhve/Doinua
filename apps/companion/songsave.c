@@ -270,6 +270,10 @@ static void sg_chords_in(const int *v, int t0, int t1)
 {
     int t;
     for (t = t0; t < t1; t++, v += 8) {
+        /* HELP must keep the selection restored from either track bank. */
+        ph_chosen[t] = 1;
+        play_step[t] = v[0] == PH_PADS ? -1 : 0;
+        ph_source[t] = ph_now_on[t] = ph_pad_oct[t] = 0;
         play_helps[t] = v[0]; play_prog[t] = v[1]; ph_lock[t] = v[2]; play_feel[t] = v[3];
         play_trans[t] = v[4]; play_colour[t] = v[5]; man_arps[t] = v[6]; lights_offs[t] = v[7];
     }

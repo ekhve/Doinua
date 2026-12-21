@@ -104,12 +104,7 @@ static int ci_events(int style, int idea, ci_ev_t *ev, int *nev)
 /* a progression step as a chord in the song's key (the relative key for a set in the other mode) */
 static void ci_step_chord(int p, int s, ph_chord_t *c)
 {
-    const ph_step_t *st = &PH_PROGS[p].s[pmod(s, PH_PROGS[p].n ? PH_PROGS[p].n : 1)];
-    int home = pads[track].tonic;
-    if (PH_PROGS[p].mode == 2 && !pads[track].minor) home += 9;
-    if (PH_PROGS[p].mode == 1 && pads[track].minor) home += 3;
-    if (st->deg >= 0) { c->deg = st->deg; c->col = st->col; c->root = 0; c->iv = 0; }
-    else { c->deg = -1; c->col = 0; c->root = (int8_t)pmod(home + st->off, 12); c->iv = st->iv; }
+    ph_fixed(p,s,c);
 }
 
 static int ci_voiced(int p, int s, uint8_t *out, int *deg)    /* on the keys, root position */

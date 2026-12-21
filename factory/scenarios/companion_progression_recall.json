@@ -1,0 +1,19 @@
+{
+  "scenario": "Pads play progression steps and jump between groups",
+  "name": "companion, Pads: a saved Hip hop loop survives a trip through Shapes after reboot",
+  "app": "companion",
+  "ms": 9000,
+  "keys": "900:e2:+2,1100:e3:+10,3300:F3@100,3600:F3^",
+  "checks": [
+    {"type": "lights", "from": 3400, "to": 3550, "keys": {"F3": "on", "G3": "half", "A3": "off", "F5": "half"}}
+  ],
+  "reboot": {
+    "ms": 5000,
+    "keys": "1000:e2:-1,1250:e2:+1,1550:F3@100,2050:e3:+1,2100:F3^",
+    "checks": [
+      {"type": "lights", "from": 1700, "to": 2000, "keys": {"F3": "on", "G3": "half", "A3": "off", "F5": "half"}},
+      {"type": "sound", "from": 1700, "to": 2000},
+      {"type": "silence", "from": 4500, "to": 4900}
+    ]
+  }
+}

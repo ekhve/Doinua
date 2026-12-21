@@ -1,0 +1,89 @@
+{
+  "scenario": "Pads play progression steps and jump between groups",
+  "name": "companion, F major on Pads: I V vi IV, AGAIN, NEXT, upper tonic, K1 to Neo soul then Hip hop",
+  "app": "companion",
+  "ms": 8800,
+  "keys": "900:GLO,960:GLO^,1050:GLO,1120:GLO^,1250:e2:+11,1450:e3:-50,1920:HOME,1990:HOME^,2070:e2:+2,2130:e5:+3,2180:e3:+4,2250:F3@110,2420:F3^,2750:G3@110,2920:G3^,3250:A3@110,3420:A3^,3750:G5@110,3920:G5^,4250:F5@110,4420:F5^,4750:F4@110,4970:F4^,5400:e3:+1,5520:e2:+1,5900:e2:+1,8200:F3@100,8500:F3^",
+  "checks": [
+    {
+      "type": "pitch",
+      "from": 2275,
+      "to": 2322,
+      "note": "F3",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 2775,
+      "to": 2822,
+      "note": "C4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 3275,
+      "to": 3322,
+      "note": "D4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 3775,
+      "to": 3822,
+      "note": "D4",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 4275,
+      "to": 4322,
+      "note": "Bb3",
+      "cents": 30
+    },
+    {
+      "type": "pitch",
+      "from": 4775,
+      "to": 4822,
+      "note": "F4",
+      "cents": 30
+    },
+    {
+      "type": "lights",
+      "from": 4820,
+      "to": 4920,
+      "keys": {
+        "F4": "on",
+        "G4": "half",
+        "G3": "dim",
+        "F5": "half"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 4850
+    },
+    {
+      "type": "screen",
+      "at": 5700
+    },
+    {
+      "type": "screen",
+      "at": 6100
+    },
+    {
+      "type": "screen",
+      "at": 8370
+    },
+    {
+      "type": "lights",
+      "from": 8290,
+      "to": 8460,
+      "keys": {
+        "F3": "on",
+        "G3": "half",
+        "G4": "dim",
+        "F5": "half"
+      }
+    }
+  ]
+}

@@ -169,11 +169,18 @@ int kit_text(int x, int y, const char *s, int font, int align, kit_color_t fg)
         const uint8_t *d;
         if (!g) { x += f->height / 3; continue; }
         stride = (g->w + 1) / 2;
-        d = f->data + g->off;
+        const uint8_t *repeat = f->data + g->off;
+        d = repeat + (g->h + 7) / 8;
         if (f->rle) {                           /* runs across rows (D-092) */
             unsigned a = 0, run = 0, bits = 0, used = 0;
-            for (gy = 0; gy < g->h; gy++) {
-                int py = y + g->yo + gy;
+            for (gy = 0; gy < g->h; ) {
+                /* Decode once, then blend against each destination row.
+                 * The previous framebuffer row may have a different background. */
+                int top = y + g->yo + gy;
+                do { gy++; } while (gy < g->h && (repeat[gy / 8] & (1u << (gy % 8))));
+                int bottom = y + g->yo + gy;
+                if (top < kit__fb_top) top = kit__fb_top;
+                if (bottom > KIT_H) bottom = KIT_H;
                 for (gx = 0; gx < g->w; gx++) {
                     int px = x + g->xo + gx;
                     if (!run) {
@@ -184,17 +191,19 @@ int kit_text(int x, int y, const char *s, int font, int align, kit_color_t fg)
                         else { a = v == 31 ? 15 : 0; run = 9 + font_token(&d, &bits, &used); }
                     }
                     run--;
-                    if (!a || (unsigned)py >= KIT_H || py < kit__fb_top || (unsigned)px >= KIT_W) continue;
-                    kit__fb[py * KIT_W + px] = a == 15u ? fg : blend(kit__fb[py * KIT_W + px], fg, a);
+                    if (!a || (unsigned)px >= KIT_W) continue;
+                    for (int py = top; py < bottom; py++)
+                        kit__fb[py * KIT_W + px] = a == 15u ? fg : blend(kit__fb[py * KIT_W + px], fg, a);
                 }
             }
         } else
         for (gy = 0; gy < g->h; gy++) {
             int py = y + g->yo + gy;
+            if (gy && !(repeat[gy / 8] & (1u << (gy % 8)))) d += stride;
             if ((unsigned)py >= KIT_H || py < kit__fb_top) continue;
             for (gx = 0; gx < g->w; gx++) {
                 int px = x + g->xo + gx;
-                unsigned a = d[gy * stride + gx / 2];
+                unsigned a = d[gx / 2];
                 a = gx & 1 ? a & 15u : a >> 4;
                 if (!a || (unsigned)px >= KIT_W) continue;
                 kit__fb[py * KIT_W + px] = a == 15u ? fg : blend(kit__fb[py * KIT_W + px], fg, a);
