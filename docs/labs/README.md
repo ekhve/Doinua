@@ -32,3 +32,45 @@ owner approved in D-072). Older drafts were not kept.
 
 Not here: the sound audition page (171 MB of recordings, too big for the repo). The owner's 208 picks from it are
 `assets/sounds/browser.json`; the recording tools are `tools/audition/`.
+
+## Progression library
+
+In Chord Lab, choose a key and narrow the 120 progressions by genre, mood,
+complexity or length. **Hear loop** auditions one pass. **Use on pads**
+switches to PLAY and places the distinct chords in first-occurrence order. An
+asterisk flags a chord with tones outside the current major or natural
+minor scale. Complexity counts distinct pitch classes in the largest
+chord. Mood is an editorial suggestion. Scale choice is for audition only.
+
+The [catalogue](chord-catalogue.md) lists the lab IDs. The four source
+options (None, Mine and the two Follow modes) keep their slots outside
+the browser. Preserve these indices when adding to the catalogue.
+
+For the 29-scale comparison use Sketchpad's `codex-doinua-library` branch.
+Its `progressions.json` contains the reference score. Sketchpad's original
+17-scale library lacks that file. Check for drift before regenerating it.
+Run these commands from Doinua's root with the checkouts side by side.
+
+```sh
+node --test docs/labs/chord-library.test.cjs
+node docs/labs/chord-catalogue.cjs ../Sketchpad
+```
+
+To inspect a candidate export without overwriting the reference, run
+`node docs/labs/chord-catalogue.cjs --export`. The check compares the 29 scale definitions and Sketchpad's 18
+eight-pad sets. There is no network dependency at playback time.
+
+### Firmware and browser parity for #263
+
+The firmware stores each step in one byte. Codes 0–76 encode degree and
+colour. Codes 77–244 encode a shape and root offset. The first 52 selections
+keep their IDs and the 72 additions occupy IDs 52–123. The 911-byte
+variable-length score remains a lab experiment. Firmware uses fixed rows
+of up to eight steps for direct lookup. The scale audition stays in the lab.
+
+After building companion, run `sh docs/labs/check-chord-firmware.sh`.
+It compares all 14 white keys, the written steps and both NEXT registers
+between the C mapper and the browser model across 120 progressions in 24
+keys. For a listening check use F major and Pop I-V-vi-IV at 40 BPM with
+Rolled feel. Play F3, G3, A3, AGAIN, NEXT and F4. The roots are F3, C4,
+D4, D4, Bb3 and F4.

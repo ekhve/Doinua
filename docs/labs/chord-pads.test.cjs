@@ -10,7 +10,7 @@ function part(start, end) {
   return html.slice(i, j);
 }
 function pads() {
-  const context = { performance, noteOn: m => m, noteOff() {}, startAudio() {}, flash() {},
+  const context = { performance, noteOn: m => m, noteOff() {}, startAudio() {}, showScale() {}, flash() {},
     autoPage: () => false, padsPage: () => true, feelOf: () => [0,1], lastHeld: [], MOVES: {} };
   return vm.runInNewContext(
     part('const NAMES_S', 'function lightNear') +

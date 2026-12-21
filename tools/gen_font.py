@@ -7,6 +7,7 @@
 Inter Tight (SIL OFL 1.1, assets/fonts/OFL.txt). The HUGE size carries only what note names
 and big numbers need, to keep flash use small. MEDIUM, LARGE and HUGE are run-length coded (D-092): five bits per
 single pixel or short solid/empty run, ten for a longer run, row after row.
+Each glyph starts with one bit per row. Set bits repeat the preceding alpha row.
 The small sizes, mostly edges, stay 4-bit pixels (two a byte, a row padded to a byte)."""
 import sys
 from pathlib import Path
@@ -85,6 +86,17 @@ def rasterise(size, weight, chars, coded=False):
                 w, h = max(xs)-left+1, max(ys)-top+1
                 l, t = l+left, t+top
                 rows = [row[left:left+w] for row in rows[top:top+h]]
+            # A vertical stroke often has the same coverage on many rows.
+            # Store each consecutive group once, before either pixel codec.
+            repeats = bytearray((h + 7) // 8)
+            unique = []
+            for y, row in enumerate(rows):
+                if y and row == rows[y - 1]:
+                    repeats[y // 8] |= 1 << (y % 8)
+                else:
+                    unique.append(row)
+            data += repeats
+            rows = unique
             if coded:
                 data += rle([a for row in rows for a in row])
             else:
