@@ -79,6 +79,18 @@
    ],
    "kit": true
   },
+  "vocoder": {
+   "name": "VOCODER: a track's synth sings a MY KIT slice (D-319)",
+   "switch": "VOCODER",
+   "files": [
+    "apps/companion/vocoderpage.c",
+    "fm1kit/src/vocoder.c"
+   ],
+   "scenarios": [
+    "companion_vocoder*.json"
+   ],
+   "kit": true
+  },
   "guided": {
    "name": "Guided play: the lessons",
    "switch": "GUIDED",
@@ -155,6 +167,7 @@
     "sound_edit",
     "vibe",
     "glitch",
+    "vocoder",
     "second_core",
     "six_tracks"
    ],

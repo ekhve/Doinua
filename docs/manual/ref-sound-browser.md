@@ -64,6 +64,14 @@ second bar or in the turnaround. The pattern keeps playing when you leave the pa
 repeats, riser, tape stop, reverse, scratch, crush, sweeps and more; **K2 LATCH** keeps them on until tapped again.
 The first six black keys take tracks in and out; **K3 TRACKS** picks a set.
 
+In Studio, a sixth tap opens **VOCODER**: the track's own synth sings a sample. First put a slice of a take on a MY
+KIT key (Sampler, CHOP, PUT). **K1 VOICE** picks that key; play the keys and the synth sings the words on the notes you
+play, chords too. **K2 START** picks where the words begin, **K3 PLAY** sings them **ONCE** a note or in a **LOOP**
+while the track sounds (a long vocal over the song's chords), **K4 STYLE** sets the tone (CLASSIC, ROBOT, CHOIR,
+GIANT, CHIPMUNK, BREATHY, BLEND). **SELECT** shows **TONE**: **FORMANT** makes the voice bigger or smaller, **RELEASE**
+blurs the words, **AIR** keeps the sample's own s, t and breath, **DRY VOICE** mixes in the sample itself. One track
+sings at a time; for now the song does not keep it after a power cycle.
+
 On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
 That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
 

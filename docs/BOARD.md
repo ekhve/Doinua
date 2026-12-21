@@ -107,6 +107,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#310](https://github.com/ekhve/Doinua/issues/310) VOCODER: a track's synth sings your sample (Studio)
+- **Who:** Claude (build), Owner (requirements, screens, play test)
+- **Description:** The sixth FX page, as the vocoder lab v4: VOICE (a MY KIT key, START, ONCE/LOOP, STYLE) and TONE (FORMANT, RELEASE, AIR, DRY VOICE). The track's own synth is the carrier; AIR and DRY keep the sample's harmonics (D-319). About 15 % of the CPU while a track sings.
+- **Benefit:** Vocals in tune with the song: "baby baby" as an instrument, a long vocal over the chords.
+- **Acceptance:** Factory passes; your OK on R-875..R-883 and the VOCODER screens; a play test on your FM-1.
+
 ### [#263](https://github.com/ekhve/Doinua/issues/263) More progressions and scales
 - **Who:** Codex
 - **Description:** Play 72 new progressions in Pads or Shapes. Audition 12 more scales in the [Chord lab](labs/chord-lab.html).

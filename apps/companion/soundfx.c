@@ -3,11 +3,18 @@
 #ifndef FM1_FEAT_GLITCH
 #define FM1_FEAT_GLITCH 0
 #endif
-#if FM1_FEAT_GLITCH
-enum { FXP_NONE, FXP_PERFORM, FXP_DELAY, FXP_REVERB, FXP_DIRT, FXP_GLITCH, FXP_COUNT };   /* GLITCH: Studio (D-313) */
-#else
-enum { FXP_NONE, FXP_PERFORM, FXP_DELAY, FXP_REVERB, FXP_DIRT, FXP_COUNT };
+#ifndef FM1_FEAT_VOCODER
+#define FM1_FEAT_VOCODER 0
 #endif
+/* GLITCH (D-313) and VOCODER (D-319): Studio's; a page a feature, after DIRT */
+enum { FXP_NONE, FXP_PERFORM, FXP_DELAY, FXP_REVERB, FXP_DIRT,
+#if FM1_FEAT_GLITCH
+       FXP_GLITCH,
+#endif
+#if FM1_FEAT_VOCODER
+       FXP_VOCODER,
+#endif
+       FXP_COUNT };
 static int fx_page, fx_pressed, fx_long, fx_bend_track = -1;
 static uint32_t fx_press_at, fx_bend_at;
 static int fx_bend[KIT_NTRACKS], fx_mod[KIT_NTRACKS];
@@ -30,6 +37,9 @@ static const char *const fx_pair_knobs[][2] = {   /* PERFORM's X and Y knobs, by
 
 #if FM1_FEAT_GLITCH
 #include "glitchpage.c"
+#endif
+#if FM1_FEAT_VOCODER
+#include "vocoderpage.c"
 #endif
 
 static int sound_fx_open(void) { return fx_page != FXP_NONE; }
@@ -178,6 +188,9 @@ static int sound_fx_event(const kit_event_t *e)
 #if FM1_FEAT_GLITCH
     if (fx_page == FXP_GLITCH && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && gp_event(e)) return 1;
 #endif
+#if FM1_FEAT_VOCODER
+    if (fx_page == FXP_VOCODER && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && vp_event(e)) return 1;
+#endif
     if (!sound_fx_open() || e->type != KIT_EV_ENC || help) return 0;   /* kept under GLO's help (#95) */
     if (!sound_fx_available()) {
         sound_fx_close();
@@ -245,6 +258,9 @@ static void sound_fx_frame(uint32_t now)
     int in_producer = mode == MODE_PRODUCER;
 #if FM1_FEAT_GLITCH
     gp_frame();
+#endif
+#if FM1_FEAT_VOCODER
+    vp_frame();
 #endif
     if (was_producer != in_producer) {
         int t;
@@ -408,13 +424,17 @@ static void sound_fx_draw(void)
     int i, shared, v[4], ms = kit_delay_ms_of(), tail = kit_reverb_tail_ms_of();
     int perform = fx_page == FXP_PERFORM, reverb = fx_page == FXP_REVERB, dirt_page = fx_page == FXP_DIRT;
     int tone = kit_delay_tone_of();
-    const char *const *labels = page_labels[fx_page - 1];
-    const char *page = pages[fx_page - 1];
-    kit_color_t color = page_colors[fx_page - 1];
+    int pi = fx_page >= FXP_PERFORM && fx_page <= FXP_DIRT ? fx_page - 1 : 0;   /* GLITCH and VOCODER draw their own */
+    const char *const *labels = page_labels[pi];
+    const char *page = pages[pi];
+    kit_color_t color = page_colors[pi];
     char title[32], value[16];
     const char *name = kit_preset_name(kit_track_engine(track), kit_track_preset(track));
 #if FM1_FEAT_GLITCH
     if (fx_page == FXP_GLITCH) { gp_draw(); return; }
+#endif
+#if FM1_FEAT_VOCODER
+    if (fx_page == FXP_VOCODER) { vp_draw(); return; }
 #endif
     kit_fx_bus_of(&bus);
     kit_reverb_shape_of(&room);
