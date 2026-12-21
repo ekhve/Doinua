@@ -319,9 +319,6 @@ KIT_HOT void kit__scr_block(int t, int32_t *x)
     kv = 32768 - v * (32768 - kv) / 100;
     sp = ad > 512 ? 512 : ad;                   /* the speed, up to a sample a sample (Q9) */
     want = open ? 32768 : 0;
-#ifdef SC_DEBUG
-    { static int c; if (++c % 69 == 0) fprintf(stderr, "scr mode %d x %d base %d n %d dx %d kv %d gate %d lp %d\n", sc_mode, (int)sc_x, (int)sc_base, (int)sc_n, (int)dx, (int)kv, (int)sc_gate, (int)sc_lp); }
-#endif
     for (j = 0; j < KIT_BLOCK; j++) {
         int32_t pq = (sc_cue << 8) + (x0 << 4) + (dx * j >> 1), i = pq >> 8, fr = pq & 255, a, b, s;
         a = sc_read1(i); b = sc_read1(i + 1);
