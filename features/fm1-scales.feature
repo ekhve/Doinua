@@ -1227,6 +1227,16 @@ Feature: The chord pads and the progressions (ST-80)
     When K2 PROGRESSION is turned on Pads
     Then a list shows numbered progressions, None, Mine, Follow bass and Follow melody first, each with its style and numerals
 
+  @D-274 @ST-80 @UC-03 @approved:owner @auto
+  Scenario: Pads play progression steps and jump between groups
+    Given F major on HELP Pads with Pop I-V-vi-IV selected
+    When F3, G3, A3, AGAIN, NEXT and F4 are played
+    Then the roots sound F3, C4, D4, D4, Bb3 and F4
+    When K2 opens the browser and K1 advances twice
+    Then the groups shown are Neo soul then Hip hop
+    And a repeated chord keeps its key while NEXT follows both occurrences
+    And AGAIN repeats a suggestion without moving NEXT
+
 Feature: How the pads play a chord (ST-81)
   @D-077 @ST-81 @approved:owner @auto
   Scenario: FEEL pianist plays the bass first and the inner notes softer

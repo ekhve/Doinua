@@ -109,7 +109,7 @@ static void ci_step_chord(int p, int s, ph_chord_t *c)
     if (PH_PROGS[p].mode == 2 && !pads[track].minor) home += 9;
     if (PH_PROGS[p].mode == 1 && pads[track].minor) home += 3;
     if (st->deg >= 0) { c->deg = st->deg; c->col = st->col; c->root = 0; c->iv = 0; }
-    else { c->deg = -1; c->col = 0; c->root = (int8_t)pmod(home + st->off, 12); c->iv = st->iv; }
+    else { c->deg = -1; c->col = 0; c->root = (int8_t)pmod(home + st->off, 12); c->iv = PH_ROOTS[st->shape].iv; }
 }
 
 static int ci_voiced(int p, int s, uint8_t *out, int *deg)    /* on the keys, root position */

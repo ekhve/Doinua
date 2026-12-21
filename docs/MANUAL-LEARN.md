@@ -323,13 +323,17 @@ The HELP steps:
 - **Free**: only what you hold lights.
 - **Key**: the key's notes are dim and its home note half lit. Hold one note: the rest of a chord of the key with it lights full, and the screen says which (an arrow, then Am); SELECT gives the next chord that has your note (Am, F, Dm). The key's seven chords sit in a row on the screen: the one you hold is lit, the ones your note fits are half lit, and when you let go, the chords that usually come next.
 - **Shapes**: the progression's chord lights full and its next chord half. Play it; the screen ticks it and shows the next chord. It starts on **5 Pop I-V-vi-IV**. SELECT moves on.
-- **Pads**: each white key plays a chord of the key by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, with roots rising left to right and each repeated pad an octave higher. In F major at Oct 0, the first seven pad roots are Bb3, C4, D4, E4, F4, G4 and A4. Hold a black key for a colour, then press a pad: F#3 sus2, G#3 sus4, A#3 6, C#4 7, D#4 maj7, F#4 9, G#4 add9, A#4 11, C#5 13, D#5 dim. **F5 NEXT** plays the progression's next chord, **G5 AGAIN** the last one again, **F#5 LOCK** keeps the colour held on every pad (again: off). The screen draws the keys with what each plays; the next chord's pads are half lit. K2 PROGRESSION, K3 VOICING, K4 FEEL.
+- **Pads** with a fixed progression. Start on **F3** or play the same chords an octave higher from **F4**. Each distinct chord keeps its key, even if it appears twice in the strip. The strip spells out each chord. A short key label like FM7 means Fmaj7. Play in any order. **F5 NEXT** follows the written order, including repeats.
+- The dimmer spare keys offer other chords. Try Neo soul IV–iii–ii–I in C major. **A4** plays Dm9. **D5** borrows B flat. **G5 AGAIN** repeats it and **F5 NEXT** continues to Cmaj7. **C5** plays C7 and shows where it leads.
+- **Pads** with **None**, **Follow bass** or **Follow melody**: each white key plays a chord by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, with roots rising left to right and each repeated pad an octave higher. In F major at Oct 0, the first seven pad roots are Bb3, C4, D4, E4, F4, G4 and A4.
 
-Hold **GLO** on CHORDS PLAY to see the keys and knobs for the selected HELP mode. K1 still changes HELP when ARP is on and CHORDS PLAY is visible. Open ARP settings to adjust the arpeggiator mode with K1.
+Hold a black key for a colour, then press a pad: F#3 sus2, G#3 sus4, A#3 6, C#4 7, D#4 maj7, F#4 9, G#4 add9, A#4 11, C#5 13, D#5 dim. **F5 NEXT** plays the progression's next chord, **G5 AGAIN** the last one again, **F#5 LOCK** keeps the colour held on every pad (again: off). The screen draws the keys with what each plays; the next chord's pads are half lit. K2 PROGRESSION, K3 VOICING, K4 FEEL.
+
+Hold **GLO** on CHORDS PLAY to see the keys and knobs for the selected HELP mode. Outside the progression list, K1 still changes HELP when ARP is on and CHORDS PLAY is visible. Open ARP settings to adjust the arpeggiator mode with K1.
 
 **FEEL** (Pads) is how the hand plays the chord: **Tight** (together), **Pianist** (the bass first, the inner notes a little after and softer, the top note sings), **Laid back** (the whole hand a little late), **Rolled** (a harp, getting louder), **Strum up** and **Strum down** (a guitar, low to high or high to low), **Sloppy** (anyone's first try).
 
-**PROGRESSION** (Shapes and Pads): turning it opens a numbered list with each progression's style and numerals (ii9 V13 Imaj7). First **None** (no progression: NEXT plays the last pad again), **Mine** (the last eight chords you played on the pads), **Follow bass** and **Follow melody** (the key's chord on the bass or melody recorded at that moment), then the styles' progressions (Pop to Rock) and Sketchpad's chord sets.
+**PROGRESSION** (Shapes and Pads): turn **K2** to browse. While the list is on screen, turn **K1** to jump between groups. After two seconds without a turn, the list closes and K1 controls HELP again. The list shows each progression’s style and numerals. The selected row also shows the chords in your song key. For example, in F major, ii9 V13 Imaj7 plays Gm9 C13 Fmaj7. Switching HELP after loading a song keeps the saved selection. First **None** (no progression: NEXT plays the last pad again), **Mine** (up to eight recent pad chords, kept unchanged while you play Mine), **Follow bass** and **Follow melody** (the key's chord on the bass or melody recorded at that moment), then the styles' progressions (Pop to Rock) and Sketchpad's chord sets.
 
 ### Try this
 
@@ -424,7 +428,7 @@ the idea.
 
 | Knob | Does |
 |---|---|
-| **K1 STYLE** | G-funk, Boom bap, Latin, Disco, Blues, Shatta, Jazz walk, Reggae, Afrobeats, Reggaeton, Drum & bass |
+| **K1 STYLE** | G-funk, Boom bap, Latin, Disco, Blues, Shatta, Jazz walk, Reggae, Afrobeats, Reggaeton, Drum & bass, Electro funk, Soft funk, Electro |
 | **K2 LINE** (or SELECT) | The style's lines |
 | **K3 SPEED** | 50 to 100 %: the whole song slows while you learn, and is back when you leave |
 | **K4 HEAR** | **listen/play** (the line plays one time round, then it is your turn), **on**, **off** |
@@ -438,7 +442,9 @@ on that root; let go and it stops. Move between pads with your chords. REC recor
 |---|---|
 | **K1 STYLE**, **K2 PATTERN** | The pattern (tresillo, octaves, boogie, ...) |
 | **K3 FEEL** | Straight or swing |
-| **K4 FOLLOW** | **chords**: with the song playing, the bass follows the recorded chords by itself |
+| **K4 FOLLOW** | **off**: hold a pad. **chords**: with the song playing, the bass follows the recorded chords by itself. **+ kick**: and its notes move onto the kick of the drums you recorded, so bass and kick lock together. **+ fills**: and it plays what a bass player adds: a note that leads (and, on a gliding sound, slides) into the next chord, an octave pop on the "and" of 2, and soft ghost notes before the kick |
+
+The row under the cards is the bar: each lit square a note, a dim one a ghost note, **8** an octave pop, **/** a note into the next chord, and the small marks under the row are your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.
 
 ## The melody (MELODY)
 
@@ -781,6 +787,15 @@ its delay time. Turning K4 while the echo sounds bends its pitch continuously.
 
 DELAY and REVERB sends apply to the selected track. Their other controls shape the shared effects. DIRT shapes
 the selected track. Zero MIX bypasses the crush and tone blend. On the FX pages after PERFORM, SELECT moves between pages.
+
+In Studio, a fifth tap opens **GLITCH**: effects locked to the song, on any mix of tracks. **SELECT** switches
+its two views. **PATTERN**: the white keys are the 16 steps of a bar; hold steps and turn **SELECT** to give them a
+move (cut, repeats and rolls, grain, shuffle, octave, reverse, tape stop, crush, downsample, low-pass, gate, band,
+MP3). **K2** turns through named patterns (TURNAROUND, BAR-END FILL, MACHINE GUN ...) and past the last one each click
+rolls the dice; OFF plays the song as written. **K4 WHERE** plays the pattern every bar, at the end of each bar, every
+second bar or in the turnaround. The pattern keeps playing when you leave the page. **PLAY**: hold white keys for
+repeats, riser, tape stop, reverse, scratch, crush, sweeps and more; **K2 LATCH** keeps them on until tapped again.
+The first six black keys take tracks in and out; **K3 TRACKS** picks a set.
 
 On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
 That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.

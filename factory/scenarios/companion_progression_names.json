@@ -1,0 +1,12 @@
+{
+  "scenario": "Pads play progression steps and jump between groups",
+  "name": "companion, Storybook: complete extended names in the strip and compact symbols on both registers",
+  "app": "companion",
+  "ms": 4600,
+  "keys": "900:e2:+2,1100:e3:+49,3300:G4@110,3650:G4^,3800:B4@110,4250:B4^",
+  "checks": [
+    {"type":"lights","from":3400,"to":3550,"keys":{"G4":"on","A4":"half","G3":"dim"}},
+    {"type":"screen","at":3500},
+    {"type":"screen","at":4000}
+  ]
+}

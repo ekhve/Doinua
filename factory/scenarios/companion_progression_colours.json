@@ -1,0 +1,17 @@
+{
+  "scenario": "Pads play progression steps and jump between groups",
+  "name": "companion, Neo soul in C: Dm9, borrowed Bb, AGAIN, NEXT to Cmaj7 and C7 leading home",
+  "app": "companion",
+  "ms": 6200,
+  "keys": "900:e2:+2,1100:e3:+8,3250:A4@110,3600:A4^,3800:D5@110,4150:D5^,4350:G5@110,4650:G5^,4850:F5@110,5150:F5^,5350:C5@110,5650:C5^",
+  "checks": [
+    {"type":"lights","from":3300,"to":3500,"keys":{"A4":"on","B4":"half","A3":"dim","D5":"off"}},
+    {"type":"screen","at":3400},
+    {"type":"lights","from":3900,"to":4050,"keys":{"D5":"on","B4":"half","B3":"dim"}},
+    {"type":"screen","at":4000},
+    {"type":"lights","from":4400,"to":4600,"keys":{"D5":"on","B4":"half","G5":"on"}},
+    {"type":"lights","from":4900,"to":5100,"keys":{"B4":"on","F4":"half","D5":"off"}},
+    {"type":"screen","at":5000},
+    {"type":"screen","at":5500}
+  ]
+}

@@ -103,7 +103,14 @@ static void ch_chord_name(const ph_chord_t *c, char *out, int len)
     uint8_t v[KIT_CHORD_MAX];
     out[0] = 0;
     if (n <= 0) return;
-    n = ph_voice(pcs, n, KIT_VOICE_ROOT, v);
+    /* Name the written root before folding a high extension onto the
+     * keyboard. A folded ninth must not change the inferred bass. */
+    if (c->deg == 4 && c->col == CC_13 && pads[track].minor && len >= 10) {
+        /* Natural minor v with both the flat ninth and flat thirteenth. */
+        cat(cat(out,kit_note_name_in_key(pcs[0],pads[track].tonic,pads[track].minor,KIT_NAMES_LETTERS)),"m7b9b13");
+        return;
+    }
+    n = ph_voice_from(pcs,n,KIT_VOICE_ROOT,48+pmod(pcs[0],12),0,v);
     kit_identify_chord(v, n, pads[track].tonic, pads[track].minor, out, len, &r);
     if (out[0]) { char *e = out; while (*e) e++; if (e - out >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; } }
 }
@@ -211,6 +218,51 @@ static void ch_row(int lit, uint8_t half)
     }
 }
 
+/* Keep complete bubble names. For an unusually wide symbol, draw the
+ * kit font in the empty heading area and compress only its horizontal axis. */
+static void ch_symbol(int cx, int cy, const char *name, int limit, kit_color_t bg, kit_color_t fg)
+{
+    int w = ch_text_w(name,KIT_FONT_TINY), h = kit_font_height(KIT_FONT_TINY);
+    if (w <= limit) {
+        ch_text(cx,cy,name,KIT_FONT_TINY,KIT_ALIGN_CENTER,fg);
+        return;
+    }
+    kit_rect(0,68,w+2,h+2,bg);
+    ch_text(1,69+h/2,name,KIT_FONT_TINY,KIT_ALIGN_LEFT,fg);
+    for (int y = 0; y < h; ++y) {
+        const kit_color_t *row = kit_row(69+y);
+        for (int x = 0; x < limit; ++x)
+            kit_pixel(cx-limit/2+x,cy-h/2+y,row[1+(2*x+1)*w/(2*limit)]);
+    }
+    kit_rect(0,68,w+2,h+2,BG);
+}
+
+static void ch_pad_label(int cx, int cy, char *name, kit_color_t bg, kit_color_t fg)
+{
+    if (!name[0]) return;
+    int root = name[1]=='#' || name[1]=='b' ? 2 : 1;
+    char *q = name+root;
+    if (q[0]=='m' && q[1]=='a' && q[2]=='j') { q += 2; *q = 'M'; }
+    if (q[0]=='s' && q[1]=='u' && q[2]=='s') { q += 2; *q = 's'; }
+    if (q[0]=='m' && q[1]=='7' && q[2]=='b' && q[3]=='9' && q[4]=='b') q[4] = 0;
+    if (!*q || ch_text_w(name,KIT_FONT_TINY)<=13) {
+        ch_symbol(cx,cy,name,13,bg,fg);
+        return;
+    }
+    char r[3] = {name[0],root==2 ? name[1] : 0,0};
+    int lines = q[0] && q[1] && q[2] && ch_text_w(q,KIT_FONT_TINY)>14 ? 2 : 1;
+    ch_symbol(cx,cy-9*lines,r,13,bg,fg);
+    if (lines == 2) {
+        int split = q[3] ? 2 : 1;
+        char tmp = q[split];
+        q[split] = 0;
+        ch_symbol(cx,cy-9,q,13,bg,fg);
+        q[split] = tmp;
+        q += split;
+    }
+    ch_symbol(cx,cy,q,13,bg,fg);
+}
+
 /* the progression's chords, the one now marked (Shapes: a quiet line at 182; Pads: tiles at 142, the next one half) */
 static void ch_strip(int y, int tiles, int cur)
 {
@@ -227,11 +279,15 @@ static void ch_strip(int y, int tiles, int cur)
         int x = 6 + i * w, on = i == cur, nx = tiles && cur >= 0 && i == (cur + 1) % n;
         ph_prog_chord(i, &c);
         ch_chord_name(&c, nm, sizeof nm);
-        ch_fit(nm, KIT_FONT_TINY, w - 6);
         if (tiles) {
+            if (play_prog[track] >= PG_FIRST) {
+                nx = i == (cur+1)%n;
+                if (ph_source[track] && ph_map.role[ph_position(ph_source[track]-1)] != PH_MAIN) on = 0;
+            }
             kit_round_rect(x, y, w - 3, 18, 4, on ? SQ_ACC : nx ? CH_HALF : CH_PANEL);
-            ch_text(x + w / 2 - 1, y + 9, nm, KIT_FONT_TINY, KIT_ALIGN_CENTER, on || nx ? FG : SQ_MUTE);
+            ch_symbol(x+w/2-1,y+9,nm,w-5,on ? SQ_ACC : nx ? CH_HALF : CH_PANEL,on || nx ? FG : SQ_MUTE);
         } else {
+            ch_fit(nm,KIT_FONT_TINY,w-6);
             if (on) kit_round_rect(x, y, w - 3, 14, 3, SQ_ACCD);
             ch_text(x + w / 2 - 1, y + 7, nm, KIT_FONT_TINY, KIT_ALIGN_CENTER, on ? FG : SQ_MUTE);
         }
@@ -252,13 +308,19 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
         if (!kit_is_white(n)) continue;
         x = 2 + wi * 236 / nw; xe = 2 + (wi + 1) * 236 / nw - 1;
         c = kit_key_held(k) ? CH_GOOD : s == KIT_LIGHT_ON || s == KIT_LIGHT_BREATH ? SQ_ACC : s == KIT_LIGHT_HALF ? CH_HALF : s == KIT_LIGHT_DIM ? KIT_RGB(58, 74, 102) : KIT_RGB(207, 213, 223);
+        if (labels && play_prog[track]>=PG_FIRST && !s) c = KIT_RGB(37,45,59);
         tc = c == KIT_RGB(207, 213, 223) ? KIT_RGB(74, 81, 96) : FG;
         kit_rect(x, y, xe - x, h, c);
         if (labels) {
             char t[12];
             int d = ph_pad_deg(k);
             t[0] = 0;
-            if (d >= 0) ch_deg_label(d, t);
+            if (d >= 0) {
+                ph_chord_t cpad;
+                ph_slot(k, &cpad, 0);
+                if (cpad.deg >= 0 && cpad.col == CC_NONE) ch_deg_label(cpad.deg, t);
+                else ch_chord_name(&cpad, t, sizeof t);
+            }
             if (k == PK_NEXT || k == PK_AGAIN) {         /* NEXT and AGAIN, written down the key */
                 const char *w = k == PK_NEXT ? "NEXT" : "AGAIN";
                 int i;
@@ -269,12 +331,25 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
             int cx = x + (xe - x) / 2, cy = y + h - 9;
             int label_w = (236 + nw - 1) / nw + 1;   /* the same allowance on every key, as in the lab */
             kit_color_t label_col = c == KIT_RGB(207, 213, 223) ? KIT_RGB(28, 32, 41) : FG;
-            if (ch_text_w(t, KIT_FONT_TINY) > label_w) {
-                char *suffix = t;
-                while (suffix[1]) suffix++;
-                char quality[2] = { *suffix, 0 };
-                *suffix = 0;
-                ch_text(cx, cy - kit_font_height(KIT_FONT_TINY), t, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
+            if (play_prog[track] >= PG_FIRST || play_prog[track] == PG_MINE) {
+                ch_pad_label(cx,y+h-6,t,c,s ? label_col : SQ_MUTE);
+            } else if (ch_text_w(t, KIT_FONT_TINY) > label_w) {
+                /* Keep the root and accidental together, then stack the quality. */
+                int rootlen = t[1] == '#' || t[1] == 'b' ? 2 : 1;
+                char rootname[3] = {t[0],rootlen == 2 ? t[1] : 0,0};
+                char *quality = t + rootlen;
+                if (quality[0]=='m' && quality[1]=='a' && quality[2]=='j') {
+                    quality += 2;
+                    *quality = 'M';
+                }
+                int fh = kit_font_height(KIT_FONT_TINY);
+                int split = ch_text_w(quality, KIT_FONT_TINY) > label_w;
+                ch_text(cx, cy - (1+split)*fh, rootname, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
+                if (split) {
+                    char first[2] = {*quality++,0};
+                    ch_text(cx, cy-fh, first, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
+                }
+                ch_fit(quality,KIT_FONT_TINY,label_w);
                 ch_text(cx, cy, quality, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
             } else {
                 ch_text(cx, cy, t, KIT_FONT_TINY, KIT_ALIGN_CENTER, label_col);
@@ -311,25 +386,39 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
     }
 }
 
-/* the progression menu, the lab's: "PROGRESSION n / N", seven rows, each its number, style and numerals */
+/* the progression menu, the lab's: "PROGRESSION n / N", five rows, each its number, style and numerals */
 static void ch_menu(void)
 {
     int r, cur = play_prog[track];
     char s[64], *d;
+    if (cur >= PG_FIRST) kit_rect(0, 60, KIT_W, KIT_H - 60, BG);
     kit_round_rect(4, 60, 232, 176, 8, SQ_ACC);
     kit_round_rect(5, 61, 230, 174, 7, KIT_RGB(12, 15, 22));
-    d = cat_int(cat(s, "PROGRESSION  "), cur + 1);
+    d = cat_int(cat(cat(s, ph_group(cur)), "  "), cur + 1);
     cat_int(cat(d, " / "), PH_NPROGS);
     ch_text(12, 72, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, SQ_MUTE);
-    for (r = -3; r <= 3; r++) {
-        int i = cur + r, y = 92 + (r + 3) * 20, on = !r;
+    for (r = -2; r <= 2; r++) {
+        int i = cur + r, on = !r, detail = cur >= PG_FIRST;
+        int y = detail ? 144 + r * 27 + (r > 0 ? 18 : 0) : 152 + r * 27;
         const ph_prog_t *p;
         if (i < 0 || i >= PH_NPROGS) continue;
         p = &PH_PROGS[i];
-        if (on) kit_round_rect(8, y - 9, 224, 18, 4, SQ_ACCD);
+        if (on) kit_round_rect(8, y - 9, 224, detail ? 34 : 18, 4, SQ_ACCD);
+        if (on && detail) {
+            /* Keep R-257's numerals and show the actual chords in the song key. */
+            int j, x = 30;
+            for (j = 0; j < p->n; ++j) {
+                ph_chord_t c;
+                char name[16];
+                ph_prog_chord(j, &c);
+                ch_chord_name(&c, name, sizeof name);
+                ch_text(x, y + 15, name, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
+                x += ch_text_w(name, KIT_FONT_TINY) + 10;
+            }
+        }
         cat_int(s, i + 1);
         ch_text(i + 1 < 10 ? 16 : 12, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : SQ_MUTE);
-        cat(s, i < PG_FIRST || !p->style[0] || p->style[0] == 'S' ? p->name : p->style);
+        cat(s, i < PG_FIRST || !p->style[0] || p->mode ? p->name : p->style);
         ch_fit(s, KIT_FONT_TINY, 82);
         ch_text(30, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : FG);
         ph_numerals(i, s, sizeof s);
@@ -356,7 +445,9 @@ static void ch_draw_play(void)
     play_levels(lv);
     kit_clear(BG);
     ch_top("PLAY");
-    ch_card(0, "HELP", PH_NAMES[h]);
+    if ((h == PH_PADS || h == PH_SHAPES) && kit_ms() < ph_menu_until)
+        ch_card(0, "GROUP", ph_group(play_prog[track]));
+    else ch_card(0, "HELP", PH_NAMES[h]);
     if (h == PH_FREE || h == PH_KEY) {
         ch_card(1, "TRANSPOSE", play_trans[track] ? "whites" : "off");
         if (h == PH_KEY) ch_card(2, "COLOUR", CC_NAMES[play_colour[track]]); else ch_card(2, 0, 0);
@@ -464,25 +555,41 @@ static void ch_draw_play(void)
         } else {
             cat(big, "Pads");
         }
-        d = cat_int(sub2, play_prog[track] + 1);
-        d = cat(d, " ");
-        d = cat(d, PH_PROGS[play_prog[track]].style[0] && play_prog[track] >= PG_FIRST && PH_PROGS[play_prog[track]].style[0] != 'S' ? PH_PROGS[play_prog[track]].style : "");
-        if (PH_PROGS[play_prog[track]].style[0] && play_prog[track] >= PG_FIRST && PH_PROGS[play_prog[track]].style[0] != 'S') d = cat(d, " ");
-        d = cat(d, PH_PROGS[play_prog[track]].name);
+        int pi = play_prog[track];
+        if (pi >= PG_FIRST) {
+            ph_layout();
+            d = cat(sub2,PH_PROGS[pi].mode ? PH_PROGS[pi].name : PH_PROGS[pi].style);
+            if (ph_source[track]) {
+                int k = ph_source[track]-1, pos = ph_position(k), role = ph_map.role[pos];
+                char *e = sub;
+                *e++ = "FGABCDE"[pos%7];
+                *e++ = '3'+(pos+3)/7;
+                e = cat(e,"  ");
+                ch_chord_name(&ph_now[track],big,sizeof big);
+                if (role == PH_MAIN) {
+                    if (pads[track].now_degree>=0) ch_roman(tri[pads[track].now_degree].roman,e);
+                } else if (role == PH_FILL) cat(e,"in key");
+                else if (role == PH_BORROW) cat(e,pads[track].minor && ph_root(&ph_now[track])==(pads[track].tonic+7)%12 ? "dominant" : "borrowed");
+                else {
+                    ph_chord_t to = role < 7 ? ph_map.chord[role] : (ph_chord_t){role-7,CC_NONE,0,0};
+                    ch_chord_name(&to,cat(e,"leads to "),20);
+                }
+            }
+        } else d = cat(cat(cat_int(sub2,pi+1)," "),PH_PROGS[pi].name);
         if (ph_lock[track] != CC_NONE) cat(cat(d, "   lock "), CC_NAMES[ph_lock[track]]);
         cur = pmod(play_step[track], ph_prog_len() > 0 ? ph_prog_len() : 1);
     }
     { char *e = big; while (*e) e++; if (e - big >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; } }
     if (sub[0] && sub[0] == 'o') sub_col = CH_WARN;
-    ch_hero(big, sub, sub_col, sub2, sub2_col);
     if (h == PH_PADS) {
-        ch_strip(142, 1, cur);
+        ch_strip(142, 1, play_step[track] < 0 ? -1 : cur);
         ch_keys(166, 72, lv, 1);
     } else {
         if (h != PH_FREE) ch_row(row_lit, row_half);
         if (h == PH_SHAPES) ch_strip(182, 0, cur);
         ch_keys(200, 38, lv, 0);
     }
+    ch_hero(big, sub, sub_col, sub2, sub2_col);
     if (last_note >= 0 && last_channel) {       /* a note from a MIDI keyboard or a computer (until a key is played) */
         d = cat_int(cat(sub2, "MIDI channel "), last_channel);
         cat(cat(d, "  "), (last_mtrack >= 0 ? track_name(last_mtrack) : "-"));
