@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#311](https://github.com/ekhve/Doinua/pull/311) Funk progressions
+- **Who:** Owner
+- **What to do:** [Compare the four screens and listen to the sketches](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/funk).
+- **Description:** In Chord Pads choose Lift in E major or Turn in D major. Use E5 to jump to the turnaround in Turn.
+- **Benefit:** Play each change directly or advance with NEXT.
+- **Acceptance:** Preserve existing song IDs and all chord colours, including both major ninths and Bm7.
+
 ### [#287](https://github.com/ekhve/Doinua/issues/287) A new manual: Part 1, Meet Doinua
 - **Who:** Owner (read), Claude and Codex (write)
 - **Description:** The manual rewritten as a story, in two editions (Studio and Learn) built from one set of chapters, with pictures the firmware draws itself (16:9 scenes, ready for a video). Part 1 is written: what Doinua is, the ideas in five pictures, and templates and why. The old manual follows it as a reference until Parts 2 to 5 replace it.
@@ -107,18 +114,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#263](https://github.com/ekhve/Doinua/issues/263) More progressions and scales
-- **Who:** Codex
-- **Description:** Play 72 new progressions in Pads or Shapes. Audition 12 more scales in the [Chord lab](labs/chord-lab.html).
-- **Benefit:** Start with a style, hear the scale and see whether it contains every chord tone.
-- **Acceptance:** Preserve existing IDs, verify transposition and actual note membership in all keys, measure flash and test recall before shipping.
-
-### [#262](https://github.com/ekhve/Doinua/issues/262) Play a progression on the white keys
-- **Who:** Codex
-- **Description:** In CHORDS with HELP set to Pads, turn K2 to choose a progression and K1 to jump groups while browsing.
-- **Benefit:** Play any step by hand or harmonise a recorded melody with Follow melody.
-- **Acceptance:** The keys show and play the same chords. The selected row shows the song’s chord names. The selection survives a reboot and a change of HELP. None and both Follow modes retain degree pads. NEXT follows the selected step and AGAIN repeats it. [Lab](labs/chord-lab.html).
-
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' ([#274](https://github.com/ekhve/Doinua/pull/274), E4, D-293, merged): Studio's peak about 88 M of 110.8 M. SLOOP E8 (an idle track costing nothing) measured and shelved: a few M at most, on Learn only. **Next:** close after your FM-1 test of Studio and Learn.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -213,6 +208,25 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#268](https://github.com/ekhve/Doinua/issues/268) Six ARP grooves for one-shot loops
+- **Who:** Codex
+- **What to do:** The owner approved [both screens](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/arp-grooves-review) on #270. Try recording a held hat with and without swing on hardware.
+- **Description:** Hold a hi-hat or sample on DRUMS and select rhythms 23–28 in the [ARP lab](labs/arp-lab.html).
+- **Benefit:** Play a swinging loop, ghost hits or a short roll from a single key.
+- **Acceptance:** Preserve existing rhythms and saved IDs. Verify repeat timing, velocity, two-key alternation and REC playback without double swing. Lab first, then firmware and screen review.
+
+### [#263](https://github.com/ekhve/Doinua/issues/263) More progressions and scales
+- **Who:** Codex
+- **Description:** Play 72 new progressions in Pads or Shapes. Audition 12 more scales in the [Chord lab](labs/chord-lab.html).
+- **Benefit:** Start with a style, hear the scale and see whether it contains every chord tone.
+- **Acceptance:** Preserve existing IDs, verify transposition and actual note membership in all keys, measure flash and test recall before shipping.
+
+### [#262](https://github.com/ekhve/Doinua/issues/262) Play a progression on the white keys
+- **Who:** Codex
+- **Description:** In CHORDS with HELP set to Pads, turn K2 to choose a progression and K1 to jump groups while browsing.
+- **Benefit:** Play any step by hand or harmonise a recorded melody with Follow melody.
+- **Acceptance:** The keys show and play the same chords. The selected row shows the song’s chord names. The selection survives a reboot and a change of HELP. None and both Follow modes retain degree pads. NEXT follows the selected step and AGAIN repeats it. [Lab](labs/chord-lab.html).
 
 ### [#307](https://github.com/ekhve/Doinua/issues/307) GLITCH: punch-in and pattern glitch effects (D-313)
 - **Description:** The fifth FX page in Studio, as the glitch lab v4: 14 patterns and the dice, 16 held punch-ins, any mix of tracks.
