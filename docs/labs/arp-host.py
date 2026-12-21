@@ -1,12 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """After building companion, compare actual MIDI against two bars of the lab score."""
 import subprocess
+import sys
+import json
 import wave
 from array import array
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'factory'))
+from run import run_host, onsets, window
 
 
 def check_recall(folder):
@@ -60,6 +64,37 @@ def verify(folder, rhythm, playing, hits):
     return len(on)
 
 
+def check_feel(folder):
+    """The off-sixteenth at 500 ms should swing once on playback."""
+    for grid, feel, target in [(0, 0, 528), (2, 0, 500), (0, 2, 540), (2, 2, 540)]:
+        keys = ('900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,'
+                '1100:HOME,1150:HOME^,1200:e1:+3,1250:REC,1850:REC^,'
+                f'1900:e2:+{grid},1950:e3:+{feel},2000:REC,2050:REC^,'
+                '2100:ARP,2700:ARP^,2800:e0:-6,2900:HOME,2950:HOME^,3100:REC,3150:REC^,'
+                '3200:PLAY,3200:B3@100,3250:PLAY^,5840:B3^,5845:REC,5890:REC^')
+        sc = dict(app='companion', ms=8700, keys=keys, checks=[])
+        result = run_host(sc, folder)
+        loop = onsets(window(result['audio'], 5847, 8520))
+        assert len(loop) == 12 and abs(loop[2] - loop[0] - target) < 10, (grid, feel, loop)
+    print('PASS: Pocket Hats recorded with GRID off and 1/16, Straight and Swing 62')
+
+
+def check_sample(folder):
+    sc = json.loads((ROOT / 'factory/scenarios/companion_sample_sustain.json').read_text())
+    # Keep the existing take on a one-shot key, then select Trap Burst.
+    sc['keys'] = sc['keys'].split(',5500:')[0] + (
+        ',5400:ARP,6020:ARP^,6100:e0:-3,6300:HOME,6350:HOME^,6500:F4@100,9200:F4^')
+    sc.update(ms=10500, checks=[])
+    audio = run_host(sc, folder)['audio']
+    notes = [line for line in (folder / 'midi_out.txt').read_text().splitlines()
+             if ' 9941' in line and int(line.split()[0]) >= 6500]
+    assert len(notes) == 17
+    for time in (6550, 7960, 8700):
+        assert max(abs(window(audio, time, time+50))) > 500
+    assert max(abs(window(audio, 10200, 10400))) < 20
+    print('PASS: a recorded one-shot plays both rolls, retriggers and stops')
+
+
 with TemporaryDirectory() as tmp:
     folder = Path(tmp)
     exe = folder / 'arp-events'
@@ -73,3 +108,5 @@ with TemporaryDirectory() as tmp:
             total += verify(folder, rhythm, playing, rows[index:index+32])
     print(f'PASS: {total} drum attacks and releases, six rhythms with transport stopped and playing')
     check_recall(folder)
+    check_feel(folder)
+    check_sample(folder)

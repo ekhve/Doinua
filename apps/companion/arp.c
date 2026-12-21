@@ -322,6 +322,15 @@ static void ar_groove_frame(uint32_t now, const arp_t *a)
     }
     ar_hit_t hits[3];
     int count = ar_groove_hits(a->rhythm, cell, a->rate, hits);
+    /* REC keeps the attack time. On an off-sixteenth with track swing,
+     * leave the delay to playback. Rolls keep their subdivisions. */
+    if (playing && armed && ar_drums() && count == 1 && hits[0].offset > 0 &&
+        cell * AR_RTICKS[a->rate] % 12 == 6) {
+        int pad = ar_keys[ar_idx % ar_nkeys];
+        int swing = sq_feel_active[track] ? (sq_q[track] && sq_sw[track]) :
+                    RL_FEELS[rl_feel[track]].sw[dr_feel_group(track, pad)] > 50;
+        if (swing) hits[0].offset = 0;
+    }
     while (fired < count && (int32_t)(phase - ar_groove_due(0, width, hits[fired])) >= 0)
         ar_fire(now, hits[fired++]);
     if (!early && ar_groove_hits(a->rhythm, cell + 1, a->rate, hits) &&

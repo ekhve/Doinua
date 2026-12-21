@@ -20,6 +20,8 @@ record extra notes on the same track. The notes from the arpeggio stay in the lo
 On **DRUMS**, turn SELECT one step left from Straight for Broken Beat. Keep turning left for Afro Shake,
 Trap Burst, Drunken Hats, Skippy Hats and Pocket Hats. Hold a hi-hat or shaker and listen to the accents.
 Trap Burst squeezes four hits into steps 7 and 8 and six into steps 15 and 16. Try a triplet RATE for even spacing.
+For the groove’s own timing, use GRID off and Straight. When you record with track swing, the player
+adds the off-sixteenth delay once on playback. A coarse recording grid can pull several roll hits together.
 
 Selecting an FMini patch with a factory arpeggio turns on the track's ARP with its factory settings. It follows the
 song's tempo and keeps the preset's octave span, gate, swing and note order, including repeat and up + oct where used.
