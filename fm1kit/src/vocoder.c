@@ -11,9 +11,21 @@
 #endif
 #if FM1_FEAT_VOCODER
 #define KIT_VOC_BANDS 16
-#define VC_GAIN 2400                            /* the bands' sum into the track, Q8 (factory/unit/test_smp_vocoder.c) */
+#define VC_GAIN 4000                            /* the track gain to start from, Q8 (then it follows the synth, below) */
 #define VC_AIR_K 11141                          /* AIR's high pass, about 4 kHz at 22.05 kHz, Q14 */
 #define VC_FLOOR 6000                           /* the quietest voice heard at full level (the bands' sum) */
+#ifndef VC_DAMP
+#define VC_DAMP 3500                            /* the carrier bands' damping, Q14 (1/Q) */
+#endif
+#ifndef VC_HOP
+#define VC_HOP 128                              /* voice samples between analyses (128: frames overlap by half) */
+#endif
+#ifndef VC_BRIGHT
+#define VC_BRIGHT 123                            /* BRIGHT: the output's top lifted, Q8 (the lab's 0.48) */
+#endif
+#ifndef VC_PRE
+#define VC_PRE 28180                               /* the voice's pre-emphasis before the analysis, Q15 (0: none) */
+#endif
 #define VC_GATE 413                             /* blocks the voice runs on after the carrier falls silent (0.3 s) */
 static const int16_t VC_COS[256] = {32767, 32757, 32728, 32678, 32609, 32521, 32412, 32285, 32137, 31971, 31785, 31580, 31356, 31113, 30852, 30571, 30273, 29956, 29621, 29268, 28898, 28510, 28105, 27683, 27245, 26790, 26319, 25832, 25329, 24811, 24279, 23731, 23170, 22594, 22005, 21403, 20787, 20159, 19519, 18868, 18204, 17530, 16846, 16151, 15446, 14732, 14010, 13279, 12539, 11793, 11039, 10278, 9512, 8739, 7962, 7179, 6393, 5602, 4808, 4011, 3212, 2410, 1608, 804, 0, -804, -1608, -2410, -3212, -4011, -4808, -5602, -6393, -7179, -7962, -8739, -9512, -10278, -11039, -11793, -12539, -13279, -14010, -14732, -15446, -16151, -16846, -17530, -18204, -18868, -19519, -20159, -20787, -21403, -22005, -22594, -23170, -23731, -24279, -24811, -25329, -25832, -26319, -26790, -27245, -27683, -28105, -28510, -28898, -29268, -29621, -29956, -30273, -30571, -30852, -31113, -31356, -31580, -31785, -31971, -32137, -32285, -32412, -32521, -32609, -32678, -32728, -32757, -32767, -32757, -32728, -32678, -32609, -32521, -32412, -32285, -32137, -31971, -31785, -31580, -31356, -31113, -30852, -30571, -30273, -29956, -29621, -29268, -28898, -28510, -28105, -27683, -27245, -26790, -26319, -25832, -25329, -24811, -24279, -23731, -23170, -22594, -22005, -21403, -20787, -20159, -19519, -18868, -18204, -17530, -16846, -16151, -15446, -14732, -14010, -13279, -12539, -11793, -11039, -10278, -9512, -8739, -7962, -7179, -6393, -5602, -4808, -4011, -3212, -2410, -1608, -804, 0, 804, 1608, 2410, 3212, 4011, 4808, 5602, 6393, 7179, 7962, 8739, 9512, 10278, 11039, 11793, 12539, 13279, 14010, 14732, 15446, 16151, 16846, 17530, 18204, 18868, 19519, 20159, 20787, 21403, 22005, 22594, 23170, 23731, 24279, 24811, 25329, 25832, 26319, 26790, 27245, 27683, 28105, 28510, 28898, 29268, 29621, 29956, 30273, 30571, 30852, 31113, 31356, 31580, 31785, 31971, 32137, 32285, 32412, 32521, 32609, 32678, 32728, 32757};
 static const uint16_t VC_HZ[KIT_VOC_BANDS] = {160, 205, 262, 335, 428, 547, 700, 895, 1144, 1463, 1871, 2393, 3060, 3914, 5005, 6400};
@@ -33,6 +45,15 @@ static int16_t vc_nin;                          /* voice samples in vc_in */
 static int8_t vc_stage = -1;                    /* the FFT's next stage (0..7), 8: the levels, -1: idle */
 static int32_t vc_target[KIT_VOC_BANDS], vc_env[KIT_VOC_BANDS], vc_lo[KIT_VOC_BANDS], vc_bp[KIT_VOC_BANDS];
 static int16_t vc_f[KIT_VOC_BANDS] = { 0 };     /* the carrier's bands, 2 sin(pi fc / 22050), Q14 */
+static int32_t vc_pre, vc_ylp;
+static int16_t vc_fast;                         /* blocks the level may still rise fast (a new voice) */
+static int32_t vc_tot, vc_cl, vc_yl, vc_lev = VC_GAIN;   /* the synth's and the bands' recent level (a block's sum); the gain, Q8 */
+#ifndef VC_ORDER4
+#define VC_ORDER4 1                             /* two filters a carrier band: sharper bands, as the lab (+9 M a second) */
+#endif
+#if VC_ORDER4
+static int32_t vc_lo2[KIT_VOC_BANDS], vc_bp2[KIT_VOC_BANDS];
+#endif
 static int32_t vc_rel = 1, vc_lp, vc_hold;      /* RELEASE's step (Q16); AIR's low pass; the last output */
 static int32_t vc_peak = VC_FLOOR;              /* the voice's recent loudest (the bands' sum), falling 0.74 s an e-fold */
 static int16_t vc_g[KIT_VOC_BANDS];             /* each band's gain, Q12: its share of the voice's recent loudest */
@@ -184,19 +205,20 @@ static KIT_HOT void vc_levels(void)             /* each band's level: the mean o
 KIT_HOT void kit__voc_block(int t, int32_t *x)
 {
     int j, b, loud = 0;
+    int32_t ca = 0, ya = 0;
     if (t != vc_track) return;
     for (j = 0; j < KIT_BLOCK; j++) if (x[j] > 64 || x[j] < -64) { loud = 1; break; }
     if (loud) vc_gate = VC_GATE;
     else if (vc_gate > 0) vc_gate--;
     if (vc_note) {
         vc_note = 0;
-        if ((!vc_loop || !vc_run) && vc_len > 0) { vc_pos = vc_s0; vc_st = vc_st0; vc_run = 1; vc_gate = VC_GATE; }
+        if ((!vc_loop || !vc_run) && vc_len > 0) { vc_pos = vc_s0; vc_st = vc_st0; vc_run = 1; vc_gate = VC_GATE; vc_fast = 138; }
     }
     if (!vc_gate) vc_run = 0;
     if (vc_stage >= 0) {                        /* the analysis, a stage a block */
-        if (vc_stage < 8) vc_fft_stage(vc_stage);
-        else vc_levels();
-        vc_stage = (int8_t)(vc_stage == 8 ? -1 : vc_stage + 1);
+        vc_fft_stage(vc_stage);
+        if (vc_stage == 7) vc_levels();
+        vc_stage = (int8_t)(vc_stage == 7 ? -1 : vc_stage + 1);
     }
     {
         int32_t tot = 0, inv;
@@ -211,6 +233,7 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
         if (tot > vc_peak) vc_peak = tot;
         else vc_peak -= vc_peak >> 10;
         if (vc_peak < VC_FLOOR) vc_peak = VC_FLOOR;
+        vc_tot = tot;
         inv = (int32_t)((1u << 24) / (uint32_t)vc_peak);
         for (b = 0; b < KIT_VOC_BANDS; b++) {
             int32_t e = vc_env[b] > vc_peak ? vc_peak : vc_env[b];
@@ -227,10 +250,13 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
                 else vc_run = 0;
             }
         }
-        vc_in[vc_nin++] = (int16_t)m;
+        {
+            int32_t e = m - ((vc_pre * VC_PRE) >> 15);   /* the voice made brighter for the analysis: clearer words */
+            vc_pre = m;
+            vc_in[vc_nin++] = (int16_t)(e > 32767 ? 32767 : e < -32767 ? -32767 : e);
+        }
         if (vc_nin == 256) {                    /* a frame: windowed (Hann) into the FFT, in bit-reversed order */
             int i;
-            vc_nin = 0;
             if (vc_stage < 0) {
                 for (i = 0; i < 256; i++) {
                     int r = vc_rev8((uint8_t)i);
@@ -239,27 +265,56 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
                 }
                 vc_stage = 0;
             }
+            for (i = VC_HOP; i < 256; i++) vc_in[i - VC_HOP] = vc_in[i];
+            vc_nin = (int16_t)(256 - VC_HOP);
         }
         for (b = 0; b < KIT_VOC_BANDS; b++) {   /* the carrier's band b, at the voice's band b's level */
             int32_t lo = vc_lo[b], bp = vc_bp[b], f = vc_f[b], h;
             lo += (f * bp) >> 14;
-            h = c - lo - ((bp * 4700) >> 14);
+            h = c - lo - ((bp * VC_DAMP) >> 14);
             bp += (f * h) >> 14;
             if (bp > 32767) bp = 32767;
             if (bp < -32768) bp = -32768;
             vc_lo[b] = lo;
             vc_bp[b] = bp;
+#if VC_ORDER4
+            {   /* a second filter on the band: sharper bands */
+                int32_t lo2 = vc_lo2[b], bp2 = vc_bp2[b], h2;
+                lo2 += (f * bp2) >> 14;
+                h2 = bp - lo2 - ((bp2 * VC_DAMP) >> 14);
+                bp2 += (f * h2) >> 14;
+                if (bp2 > 32767) bp2 = 32767;
+                if (bp2 < -32768) bp2 = -32768;
+                vc_lo2[b] = lo2; vc_bp2[b] = bp2; bp = (bp2 * VC_DAMP) >> 14;
+            }
+#endif
             y += (bp * vc_g[b]) >> 12;
         }
         vc_lp += ((m - vc_lp) * VC_AIR_K) >> 14;
         hp = m - vc_lp;
-        o = ((y * VC_GAIN) >> 8) + hp * vc_air / 100 + m * vc_dry / 100;
+        ca += c < 0 ? -c : c;
+        ya += y < 0 ? -y : y;
+        if (y > 131071) y = 131071;             /* y * gain stays within 32 bits (gain at most 16384) */
+        if (y < -131071) y = -131071;
+        o = ((y * vc_lev) >> 8) + hp * vc_air / 100 + m * vc_dry / 100;
+        if (VC_BRIGHT) { vc_ylp += ((o - vc_ylp) * 3932) >> 14; o += ((o - vc_ylp) * VC_BRIGHT) >> 8; }   /* a high shelf */
         if (o > 32767) o = 32767;
         if (o < -32767) o = -32767;
         x[j] = (vc_hold + o) >> 1;
         x[j + 1] = o;
         vc_hold = o;
     }
+    /* the singing track about as loud as the synth alone, whatever its sound (a bright saw or a mellow piano): the
+     * level follows the synth's over the bands' sum (0.19 s), while the voice is near its loudest (not on its fading tail), between 1 and 64 (VC_GAIN the start) */
+    vc_cl += (ca - vc_cl) >> 6;
+    vc_yl += (ya - vc_yl) >> 6;
+    if (vc_yl > 16 && vc_cl > 256 && vc_tot > (vc_peak >> 2)) {
+        int32_t want = (int32_t)(((uint32_t)vc_cl << 9) / (uint32_t)vc_yl);    /* 2 c / y, Q8: the bands are peakier than the synth */
+        if (want > 16384) want = 16384;
+        if (want < 256) want = 256;
+        vc_lev += (want - vc_lev) >> (vc_fast ? 3 : 8);   /* slowly (0.19 s): the words keep their shape; a new voice's first 0.1 s: 6 ms */
+    }
+    if (vc_fast) vc_fast--;
 }
 #else
 void kit_vocoder_track(int track) { (void)track; }

@@ -101,6 +101,7 @@ int main(void)
     check(gap < sung * 0.1, "the voice's silence is silence (RELEASE 40 ms)");
     run(2, 0.3, 1, 0);
     after = run(2, 0.4, 0.15, 0);   /* the slice ends at 1.2 s: heard from 1.3 */
+    printf("       after the slice %.0f\n", after);
     check(after < sung * 0.05, "ONE SHOT: after the slice's end the track is silent");
     v.loop = 1;
     kit_vocoder_set(&v);
