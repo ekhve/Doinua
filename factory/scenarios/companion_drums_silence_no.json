@@ -1,0 +1,29 @@
+{
+  "scenario": "HOME keeps the sample as it was",
+  "name": "companion, EDIT SILENCE (#315, D-320): the same key; SELECT asks; HOME: no, the page stays and the sample is as it was: F3 still sounds",
+  "app": "companion",
+  "ms": 11000,
+  "input": {
+    "kind": "tone",
+    "note": "A4",
+    "ms": 1500,
+    "gain": 0.2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,4000:REC,4050:REC^,4300:LFO,4350:LFO^,4600:REC,4650:REC^,4800:F3@100,4900:F3^,5200:F3@100,5300:F3^,5600:HOME,5650:HOME^,6200:F3@100,6700:F3^,7000:EDIT,7050:EDIT^,7150:EDIT,7200:EDIT^,7300:EDIT,7350:EDIT^,7450:EDIT,7500:EDIT^,7900:e0:+1,8200:HOME,8250:HOME^,9000:F3@100,9800:F3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 8100
+    },
+    {
+      "type": "screen",
+      "at": 8600
+    },
+    {
+      "type": "sound",
+      "from": 9100,
+      "to": 9500
+    }
+  ]
+}

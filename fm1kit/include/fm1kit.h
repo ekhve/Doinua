@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 90
+#define FM1KIT_API 91
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -771,6 +771,13 @@ void kit_smp_state_at(int slot, int pos, kit_ima_t *st);
 void kit_smp_states(int slot, const int *pos, int n, kit_ima_t *out);   /* at n rising positions, in one pass */
 void kit_smp_peaks(int slot, int from, int to, uint8_t *peaks, int cols);   /* the loudest of each column, 0..255 */
 int kit_smp_hits(int slot, int len, int *at, int max);   /* where the hits start (the first at 0); how many */
+/* API 91 (D-320, #315): silence samples [from, to) of a slot, fading out over the fade samples before from and in over the
+ * fade samples after to; st is the decoder's state at from - fade. The part is rewritten in flash (its 4 KB sectors erased
+ * and written again, the screen's memory lent as the buffer: draw the screen again after; the sound stops a moment) so that
+ * the decoder lands back exactly on the sample's own state a few samples after to + fade: the rest of the slot plays as it
+ * did and each state taken after that point stays right. Returns where the rewrite ends (at most limit), or -1: nothing
+ * changed (a part out of the slot, the screen's rows lent to a take, or no landing found). */
+int kit_smp_silence(int slot, int from, int to, int fade, const kit_ima_t *st, int limit);
 enum { KIT_TAKE_IDLE = 0, KIT_TAKE_ARMED, KIT_TAKE_RECORDING, KIT_TAKE_ENDING, KIT_TAKE_DONE };
 int kit_take_arm(int threshold);
 void kit_take_stop(void);
