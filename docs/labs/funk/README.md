@@ -9,6 +9,19 @@ Listen to the first four bars for the bass and drum pattern. The keys and melody
 | [Loose](Loose.wav?raw=true) | 86 | 11.16 s | Em9 → Cmaj7 → Am9 → B7 |
 | [Coast](Coast.wav?raw=true) | 96 | 10.00 s | Dm9 → G7 → Dm9 → G7 |
 
+## Chord Pads preview
+
+[Preview branch](https://github.com/ekhve/Doinua/tree/codex-funk-pads) · [Playable lab source](https://github.com/ekhve/Doinua/blob/codex-funk-pads/docs/labs/chord-lab.html)
+
+Turn PROGRESSION to the last two entries. The chord order follows the white keys from F3 or F4. The blue strip shows the complete names. The keys use shorter labels. The lab has a generic header and the device shows the current song key. These two sets are in the preview only. The audio above includes original accompaniment that you can play separately.
+
+| Play | Lab | FM-1 emulator |
+|---|---|---|
+| 125 · Lift in E major, F4 | ![Lift lab](lift-lab.png) | ![Lift device](lift-device.png) |
+| 126 · Turn in D major, menu | ![Menu lab](menu-lab.png) | ![Menu device](menu-device.png) |
+| F4 starts Turn | ![Start lab](turn-lab.png) | ![Start device](turn-device.png) |
+| E5 jumps to the turnaround | ![End lab](end-lab.png) | ![End device](end-device.png) |
+
 ## Try it on a 16-step grid
 
 Count from 1. Beats start at 1, 5, 9 and 13. Put the snare on 5 and 13. R is the current root, 5 its fifth and O its octave. Leave the gaps empty.
