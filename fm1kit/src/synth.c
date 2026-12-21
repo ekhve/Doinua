@@ -143,6 +143,19 @@ static void rv_rebuild(void);
 #define KIT_GRAIN_ON 1
 static struct { const uint8_t *data; uint32_t start, len; kit_ima_t st; uint8_t on; } gr_slice[KIT_NTRACKS];   /* a track's Grain slice (D-300) */
 #endif
+#ifndef FM1_FEAT_SCRATCH
+#define FM1_FEAT_SCRATCH 0
+#endif
+#ifndef FM1_FEAT_VOCODER
+#define FM1_FEAT_VOCODER 0
+#endif
+#if FM1_FEAT_SCRATCH
+static struct { const uint8_t *data; uint32_t start, len; kit_ima_t st; } sc_slice;   /* SCRATCH's MY KIT slice (D-321) */
+static void sc__slice_ready(uint16_t roff);
+#endif
+#if FM1_FEAT_VOCODER || FM1_FEAT_SCRATCH
+static union { struct { int16_t in[256], re[256], im[256]; } voc; int16_t scr[2][256]; } sfx_mem;   /* VOCODER's or SCRATCH's */
+#endif
 /* Plans are prepared outside the audio lock. A slot owns its checkpoints
  * until its pad changes. Retire only that pad's readers before reuse. */
 enum { LP_PLANS = 8, LP_SEEK = 80 };
@@ -319,6 +332,21 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
             gr_slice[t].on = (uint8_t)kit__grain_stream(t, &g);
         }
         at += n;
+    }
+#endif
+#if FM1_FEAT_SCRATCH
+    if (sc_slice.len) {                         /* SCRATCH's record (D-321): a state every GRAIN_CP samples */
+        kit_ima_t st = sc_slice.st;
+        n = (sc_slice.len + GRAIN_CP - 1u) / GRAIN_CP;
+        if (at + n <= RV_POOL) {
+            for (i = 0; i < sc_slice.len; i++) {
+                uint32_t a = sc_slice.start + i;
+                if (i % GRAIN_CP == 0) { rv_pred[at + i / GRAIN_CP] = st.pred; rv_idx[at + i / GRAIN_CP] = st.idx; }
+                kit__ima_decode(&st, (sc_slice.data[a >> 1] >> ((a & 1u) * 4u)) & 15);
+            }
+            sc__slice_ready((uint16_t)at);
+            at += n;
+        }
     }
 #endif
     rv_gen++;                                   /* a voice started while the tables were made stops too */
@@ -1173,6 +1201,7 @@ static void kit_track_note_on_(int t, int note, int vel)
     k = kit__lock();
     tr_live[t] = (uint8_t)!kit__bg;
     kit__voc_note(t);                               /* VOCODER (D-319): a note starts the voice */
+    if (kit__scr_note(t, note, vel)) { kit__unlock(k); return; }   /* SCRATCH (D-321): the turntable's hand */
     if (tr_engine[t] != KIT_ENGINE_DRUMS) {           /* API 27: where it glides from, and mono */
         from = glide_from(t, note);
         mono = tr_vmode[t] != KIT_VMODE_POLY;
@@ -1279,7 +1308,7 @@ static void kit_track_note_off_(int t, int note)
 {
     uint32_t k;
     int i;
-    if (!okt(t))
+    if (!okt(t) || kit__scr_off(t, note))       /* SCRATCH (D-321): the turntable's key let go */
         return;
     if (sus_on[t] && note >= 0 && note < 128) {     /* the pedal is down: it waits */
         sus_held[t][note >> 5] |= 1u << (note & 31);
@@ -1328,6 +1357,7 @@ static void kit_track_notes_off_(int t)
     for (i = 0; i < 4; i++)
         sus_held[t][i] = 0;
     nheld[t] = 0;                                    /* API 27: nothing held any more */
+    kit__scr_off(t, -1);
     k = kit__lock();
     kit__eng_all_off(t);
     for (i = 0; i < KIT_NVOICES; i++)
@@ -1586,11 +1616,12 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
     int b, i, j;
     unsigned gm = kit__gl_active() ? kit_glitch_tracks_of() : 0u;   /* GLITCH: these tracks go through its bus */
     int vt = kit__voc_track();                   /* VOCODER: the track that sings (D-319), -1: none */
+    int sct = kit__scr_track();                  /* SCRATCH: the turntable's track (D-321), -1: none */
     /* Track controls are set outside the audio render. Reuse their routing for every block and voice. */
     for (i = 0; i < KIT_NTRACKS; i++) {
         sends[i] = (uint8_t)kit__fx_sends(i);
         routed[i] = (uint8_t)(tr_fx[i] || sends[i]);
-        routed[i] = (uint8_t)(routed[i] || (gm >> i & 1u) || i == vt);   /* VOCODER: the whole track through it */
+        routed[i] = (uint8_t)(routed[i] || (gm >> i & 1u) || i == vt || i == sct);   /* VOCODER, SCRATCH: through it */
         punch[i] = (uint8_t)dfx_punch_on(i);
         color[i] = (uint8_t)dfx_color_on(i);
     }
@@ -1660,6 +1691,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         for (i = 0; i < KIT_NTRACKS; i++) {          /* the tracks' FX, then into the mix (and the bus: D-093) */
             int32_t *out = gm >> i & 1u ? gbuf : mix;
             if (!routed[i]) continue;
+            if (i == sct) kit__scr_block(i, fxbuf[i]);   /* SCRATCH (D-321): the turntable */
             if (i == vt && !sends[i]) {             /* VOCODER (D-319): the engine too, then the synth sings the voice */
                 kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
                 kit__voc_block(i, fxbuf[i]);
@@ -1739,3 +1771,4 @@ void kit__synth_render_st(int16_t *out, int n) { synth_render(out, n, 1); }
 
 #include "glitch.c"                             /* GLITCH (D-313): Studio only, FM1_FEAT_GLITCH (variants.py) */
 #include "vocoder.c"                            /* VOCODER (D-319): Studio only, FM1_FEAT_VOCODER (variants.py) */
+#include "scratch.c"                            /* SCRATCH (D-321): Studio only, FM1_FEAT_SCRATCH (variants.py) */

@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#314](https://github.com/ekhve/Doinua/issues/314) SCRATCH: a track is a turntable (Studio)
+- **Who:** Owner (screens, requirements, FM-1 play test), Claude (build)
+- **Description:** The seventh FX page (D-321): K1 puts a record on the track (the factory AHHH, made by us, or any MY KIT key), white keys hold the lab's patterns in time (1/4, 1/8, 1/16, PHRASE, GROOVE, CALL, CHIRP), black keys push the record by hand (further up, longer; harder, faster), PRESETS is the platter. VINYL, STROKE, START; SELECT: SWING, HUMAN, HAND. The keys are drawn with what each does. Flash gate now 98.5 % (D-322, your OK).
+- **What to do:** 1) Look at the SCRATCH screens on the PR and say "Approve screens" (or what to change). 2) After the merge, install the newest Studio from Actions, Factory. 3) On CHORDS tap FX seven times, turn K1 to AHHH, hold C4, then C#4..A#4, then turn PRESETS; record a bar with REC. 4) Tell Claude what felt wrong (speed, length, the platter's feel, timing).
+- **Benefit:** Scratch along with your songs on the FM-1, and record it.
+- **Acceptance:** Factory passes; your OK on the screens and R-893..R-902; your play test on the FM-1.
+
 ### [#287](https://github.com/ekhve/Doinua/issues/287) A new manual: Part 1, Meet Doinua
 - **Who:** Owner (read), Claude and Codex (write)
 - **Description:** The manual rewritten as a story, in two editions (Studio and Learn) built from one set of chapters, with pictures the firmware draws itself (16:9 scenes, ready for a video). Part 1 is written: what Doinua is, the ideas in five pictures, and templates and why. The old manual follows it as a reference until Parts 2 to 5 replace it.
@@ -106,12 +113,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** An OK, or problem reports.
 
 ## In progress
-
-### [#315](https://github.com/ekhve/Doinua/issues/315) SILENCE: clean the pauses of a sample (Studio)
-- **Who:** Claude (build), Owner (requirements, screens, FM-1 test)
-- **Description:** Drum EDIT's page after TRIM on a key holding a slice, as the [silence lab](labs/silence-lab.html) v2: K1 FROM and K2 TO 5 ms a click with a zoom on the edge, K3 FADE, K4 the pauses found; SELECT asks, PLAY silences it with fades (D-320).
-- **Benefit:** Phone recordings lose their background noise between words, so the vocoder and the slices sound clean.
-- **Acceptance:** Factory passes; your OK on R-884..R-892 and the SILENCE screens; a test on your FM-1 (the emulator has no audio input).
 
 ### [#263](https://github.com/ekhve/Doinua/issues/263) More progressions and scales
 - **Who:** Codex
@@ -219,6 +220,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#315](https://github.com/ekhve/Doinua/issues/315) SILENCE: clean the pauses of a sample (Studio)
+- **Description:** Drum EDIT's page after TRIM on a key holding a slice, as the [silence lab](labs/silence-lab.html) v2: K1 FROM and K2 TO with a zoom on the edge, K3 FADE, K4 the pauses found; SELECT asks, PLAY silences it with fades (D-320).
+- **Benefit:** Phone recordings lose their background noise between words, so the vocoder and the slices sound clean.
+- **Acceptance:** Factory passed; screens approved by the owner; merged in #316. Your OK on R-884..R-892 and a test on your FM-1 are still welcome.
 
 ### [#310](https://github.com/ekhve/Doinua/issues/310) VOCODER: a track's synth sings your sample (Studio)
 - **Description:** The sixth FX page, as the vocoder lab v4: VOICE (a MY KIT key, START, ONCE/LOOP, STYLE) and TONE (FORMANT, RELEASE, AIR, DRY VOICE). The track's own synth is the carrier; AIR and DRY keep the sample's harmonics (D-319). About 15 % of the CPU while a track sings.

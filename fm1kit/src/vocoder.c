@@ -40,7 +40,9 @@ static int32_t vc_from, vc_len, vc_s0, vc_pos;  /* samples: the slice's start an
 static kit_ima_t vc_slice_st, vc_st0, vc_st;    /* the decoder at the slice's start, at START, now */
 static uint8_t vc_run;                          /* the voice plays */
 static int32_t vc_gate;                         /* blocks left before the voice stops: the carrier is silent */
-static int16_t vc_in[256], vc_re[256], vc_im[256];
+#define vc_in sfx_mem.voc.in                    /* the work memory SCRATCH shares (synth.c sfx_mem, D-321) */
+#define vc_re sfx_mem.voc.re
+#define vc_im sfx_mem.voc.im
 static int16_t vc_nin;                          /* voice samples in vc_in */
 static int8_t vc_stage = -1;                    /* the FFT's next stage (0..7), 8: the levels, -1: idle */
 static int32_t vc_target[KIT_VOC_BANDS], vc_env[KIT_VOC_BANDS], vc_lo[KIT_VOC_BANDS], vc_bp[KIT_VOC_BANDS];
@@ -111,12 +113,14 @@ void kit_vocoder_track(int track)
     uint32_t k;
     if (!vc_tuned) vc_tune();
     k = kit__lock();
+    if (track >= 0 && track < KIT_NTRACKS) { kit__scr_yield(); vc_nin = 0; vc_stage = -1; }   /* one of the two (D-321) */
     vc_track = (int8_t)(track >= 0 && track < KIT_NTRACKS ? track : -1);
     vc_run = 0;
     vc_gate = 0;
     kit__unlock(k);
 }
 int kit_vocoder_track_of(void) { return vc_track; }
+void kit__voc_yield(void) { vc_track = -1; vc_run = 0; vc_gate = 0; }   /* SCRATCH takes the memory (D-321) */
 
 int kit_vocoder_voice(int slot, int start, int len, const kit_ima_t *st)
 {
@@ -319,6 +323,7 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
 #else
 void kit_vocoder_track(int track) { (void)track; }
 int kit_vocoder_track_of(void) { return -1; }
+void kit__voc_yield(void) {}
 int kit_vocoder_voice(int slot, int start, int len, const kit_ima_t *st) { (void)slot; (void)start; (void)len; (void)st; return 0; }
 void kit_vocoder_set(const kit_vocoder_t *v) { (void)v; }
 int kit_vocoder_meter(uint8_t *bands, int n) { (void)bands; (void)n; return -1; }
