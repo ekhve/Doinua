@@ -128,6 +128,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#324](https://github.com/ekhve/Doinua/issues/324) Sounds out of the box, and a kits page for MY KIT
+- **Description:** Your short sounds (kick, snare, txalaparta, pandero) inside the firmware; MY KIT 1 filled at first start with sounds our synths make (a kit, a voice for VOCODER, a pad for GRAIN); a page on our site that shows what each slot holds, plays it, and replaces it after asking.
+- **Benefit:** Install and play every feature at once; better kits one click away.
+- **Acceptance:** Your sounds within the flash gate; MY KIT 1 never written over a recording; a kit sent from the page and heard on the FM-1.
+
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' ([#274](https://github.com/ekhve/Doinua/pull/274), E4, D-293, merged): Studio's peak about 88 M of 110.8 M. SLOOP E8 (an idle track costing nothing) measured and shelved: a few M at most, on Learn only. **Next:** close after your FM-1 test of Studio and Learn.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -150,6 +155,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## Backlog
+
+### [#325](https://github.com/ekhve/Doinua/issues/325) Doinua web page: presets, songs, presets from a sound
+- **Description:** After the samples page (#324): edit presets on the page (with the FM-1 or without), back up and share songs, and make a preset from a recording (built on #276's matcher).
+- **Benefit:** Sound design and sharing on a big screen.
+- **Acceptance:** One story each, in that order.
 
 ### Round off for the v0.5 beta
 - **Description:** No new features: finish the manual (the gaps `TRACEABILITY.md` lists: Mixer and Vibe scene, and a thin Bass chapter), the FM-1 tests and the play test waiting in Needs you, fix what they find, then release (the Needs you card above).
@@ -220,6 +230,31 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** More factory sounds, once Sound Edit decides what a preset holds.
 - **Benefit:** More to start from.
 - **Acceptance:** To shape after #9 and #10.
+
+### Doinua in the browser
+- **Description:** Doinua running in the emulator on our site: try it with no FM-1, and the manual's examples play live.
+- **Benefit:** Anyone can try Doinua; the manual becomes interactive.
+- **Acceptance:** To shape when it comes up (#325).
+
+### Screen mirror
+- **Description:** The FM-1's screen shown live on the web page.
+- **Benefit:** Easy filming for the videos and the manual.
+- **Acceptance:** To shape when it comes up (#325).
+
+### Share by link
+- **Description:** A preset or a song as a short link, and a gallery on the site.
+- **Benefit:** Sounds and songs pass from one FM-1 to another.
+- **Acceptance:** To shape when it comes up (#325).
+
+### Backup everything
+- **Description:** Songs, sounds, samples and settings in one file, and put back.
+- **Benefit:** Nothing lost when changing firmware or FM-1.
+- **Acceptance:** To shape when it comes up (#325).
+
+### Record on the page
+- **Description:** Record from the FM-1's USB audio or the mic on the page, chop, send to MY KIT.
+- **Benefit:** Sampling with a big screen.
+- **Acceptance:** To shape when it comes up (#325).
 
 ## Done
 
