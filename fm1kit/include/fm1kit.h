@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 91
+#define FM1KIT_API 93
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -97,16 +97,19 @@ void kit_on_sending(void (*fn)(int sent));
 
 /* images (API 7, D-028): an app's PNGs in apps/<app>/assets/ become IMG_<name> in "app_assets.h" at build time.
  * Palette-indexed and compressed in flash; `clear` is the palette index left transparent (-1: none).
- * API 33 (D-089): `lz` 1 = the indices LZ-coded (KIT_IMAGE_LZ: about half the run-length size), 0 = run-length pairs. */
+ * API 33 (D-089): `lz` 1 = the indices LZ-coded (KIT_IMAGE_LZ: about half the run-length size), 0 = run-length pairs.
+ * API 93 (D-324): lz 2 = compact LZ. Both earlier formats remain readable. */
 typedef struct {
     uint16_t w, h;
     const kit_color_t *pal;
-    const uint8_t *rle;         /* lz 0: (count 1..255, palette index) pairs, row after row; lz 1: KIT_IMAGE_LZ */
+    const uint8_t *rle;         /* lz 0: (count 1..255, palette index) pairs, row after row; lz 1: KIT_IMAGE_LZ, 2: compact */
     int16_t clear;
     uint8_t lz;
 } kit_image_t;
 /* KIT_IMAGE_LZ: bytes b < 0x80: b + 1 indices follow as they are; b >= 0x80: (b & 0x7F) + 3 indices repeat those
- * `off` back (two bytes, little-endian, 1..4096), row after row. tools/gen_images.py writes it. */
+ * `off` back (two bytes, little-endian, 1..4096), row after row.
+ * Compact LZ (tools/gen_images.py): same literals. A copy is 1lllDDDD dddddddd, followed by one extra length
+ * byte if lll = 7. Distance is the 12-bit DDDDdddddddd + 1. Length is lll + 3, plus the extra byte if present. */
 void kit_image(int x, int y, const kit_image_t *im, int scale);        /* top-left at x, y; each pixel scale x scale (1..8) */
 /* Text: ASCII 32..126. Returns the advance width. x is the left edge, centre or right edge
  * depending on align; y is the top of the line. */

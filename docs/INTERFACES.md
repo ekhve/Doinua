@@ -17,9 +17,14 @@ playbook's analysis set: these events feed `When` and `If` requirements). Archit
 
 ---
 
-## IF-01 — fm1kit API (`fm1kit/include/fm1kit.h`, FM1KIT_API 43)
+## IF-01 — fm1kit API (`fm1kit/include/fm1kit.h`, FM1KIT_API 93)
 
 The header is the contract; `PLATFORM.md` explains it and records every change (rule 6 of `CLAUDE.md`).
+
+**Drawing images (D-324).** Both backends use the same `kit_image` decoder. Generated images use
+`kit_image_t.lz = 2` for compact copies. Rebuild the generated header with the firmware. Earlier images with
+run pairs (0) or original LZ copies (1) still draw. A copy before the start of the image stops decoding.
+Neither the palette nor the clipping and transparency rules change.
 
 `kit_track_filter` and `kit_track_filter_of` read and write the active FMini or Juno-106 patch's native cutoff, resonance, contour
 amount and key tracking. They return zero for unsupported tracks. The values are live until the sound is reloaded.

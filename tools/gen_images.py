@@ -6,7 +6,7 @@ And the user kit (ST-35, D-056): kits/user/NN-name.wav (or the folder FM1_USER_K
 sound on the key its number names (01 is F3, 27 G5), named the rest of its file name ("01-kick1.wav" is kick1),
 mono, 22 050 Hz, a second at most each, stored as 4-bit IMA ADPCM (D-134). Sound files without a LICENSE file (LICENSE, LICENSE.txt or
 LICENSE.md: whose sounds they are and on what terms) stop the build.
-Palette-indexed (at most 255 colours: pixel art, or quantise first) and LZ coded (D-089, fm1kit.h KIT_IMAGE_LZ):
+Palette-indexed (at most 255 colours: pixel art, or quantise first) and compact LZ coded (D-324, fm1kit.h):
 literal runs and copies of the last 4096 indices, row after row, about half the size of run-length pairs. Pixels with alpha below 128 use index 0, the transparent one; an image without such pixels
 has no transparent index."""
 import os
@@ -52,7 +52,7 @@ LZ_WIN = 4096
 def longest_copy(data, start):
     """Return the longest encodable copy and its backward distance."""
     window = max(0, start - LZ_WIN)
-    lo, hi = 3, min(130, len(data) - start)
+    lo, hi = 3, min(265, len(data) - start)
     best, distance = 0, 0
     while lo <= hi:
         length = (lo + hi) // 2
@@ -67,11 +67,12 @@ def longest_copy(data, start):
 
 
 def lz(indices):
-    """Choose the smallest encoding in the existing KIT_IMAGE_LZ format.
+    """Choose the smallest encoding in the compact LZ format.
 
     Literals cover 1..128 indices and cost their length plus one byte. Copies
-    cover 3..130 indices and cost three bytes. Every prefix of a valid copy
-    uses the same distance, so only the longest match is needed at each offset.
+    cover 3..9 indices in two bytes or 10..265 in three bytes.
+    Each prefix of a match can reuse its distance, so one search gives
+    the available lengths in both price ranges.
     """
     data = bytes(indices)
     n = len(data)
@@ -94,12 +95,15 @@ def lz(indices):
         length, distance = longest_copy(data, start)
         if length:
             first, last = start + 3, start + length + 1
-            best = min(cost[first:last])
-            if best + 3 < cost[start]:
-                end = cost.index(best, first, last)
-                tokens[start] = start - end
-                distances[start] = distance
-                cost[start] = best + 3
+            for begin, stop, size in ((first, min(last, start + 10), 2), (start + 10, last, 3)):
+                if begin >= stop:
+                    continue
+                best = min(cost[begin:stop])
+                if best + size < cost[start]:
+                    end = cost.index(best, begin, stop)
+                    tokens[start] = start - end
+                    distances[start] = distance
+                    cost[start] = best + size
 
     out = bytearray()
     start = 0
@@ -111,8 +115,10 @@ def lz(indices):
             start += token
         else:
             length = -token
-            distance = distances[start]
-            out.extend((0x80 | (length - 3), distance & 255, distance >> 8))
+            distance = distances[start] - 1
+            out.extend((0x80 | (min(7, length - 3) << 4) | (distance >> 8), distance & 255))
+            if length >= 10:
+                out.append(length - 10)
             start += length
     return out
 
@@ -229,7 +235,7 @@ def main():
         w, h, pal, rle, clear = convert(png)
         key = (w, h, tuple(pal), bytes(rle), clear)
         if key in same:
-            lines.append(f"static const kit_image_t IMG_{name} = {{ {w}, {h}, IMG_{same[key]}_pal, IMG_{same[key]}_rle, {clear}, 1 }};   /* = IMG_{same[key]} */")
+            lines.append(f"static const kit_image_t IMG_{name} = {{ {w}, {h}, IMG_{same[key]}_pal, IMG_{same[key]}_rle, {clear}, 2 }};   /* = IMG_{same[key]} */")
             lines.append("")
             continue
         same[key] = name
@@ -237,7 +243,7 @@ def main():
         lines.append(f"static const kit_color_t IMG_{name}_pal[] = {{ {', '.join(f'0x{c:04X}' for c in pal)} }};")
         body = ", ".join(str(b) for b in rle)
         lines.append(f"static const uint8_t IMG_{name}_rle[] = {{ {body} }};")
-        lines.append(f"static const kit_image_t IMG_{name} = {{ {w}, {h}, IMG_{name}_pal, IMG_{name}_rle, {clear}, 1 }};")
+        lines.append(f"static const kit_image_t IMG_{name} = {{ {w}, {h}, IMG_{name}_pal, IMG_{name}_rle, {clear}, 2 }};")
         lines.append("")
     kit = user_kit(lines)
     out.parent.mkdir(parents=True, exist_ok=True)

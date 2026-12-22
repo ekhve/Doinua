@@ -59,6 +59,15 @@ int main(void)
     CHECK(PX(55, 53) == 0xF800 && PX(56, 53) == 0x1234, "scale 2: the last pixel ends at x 55");
 
     fill(0x1234);
+    kit__fb_top = 1;
+    kit_image(-1, 0, &img, 2);
+    CHECK(PX(0, 0) == 0x1234 && PX(0, 1) == pal[1] && PX(3, 0) == 0x1234 && PX(3, 1) == pal[2],
+          "scale 2 clips the left edge and borrowed top row");
+    kit__fb_top = 0;
+    kit_image(KIT_W - 1, KIT_H - 1, &img, 2);
+    CHECK(PX(KIT_W - 1, KIT_H - 1) == pal[1] && guards(), "scale 2 clips the last pixel");
+
+    fill(0x1234);
     kit_image(-2, -1, &img, 3);
     kit_image(KIT_W - 2, KIT_H - 2, &img, 4);
     kit_image(-500, 100, &img, 8);
@@ -78,6 +87,37 @@ int main(void)
     fill(0x1234);
     kit_image(0, 0, &img_lz3, 1);
     CHECK(PX(0, 0) == 0xF800 && PX(1, 0) == 0x1234 && guards(), "LZ: a copy from before the start stops there");
+    /* Compact LZ: two literal indices, then overlapping copies of 3, 9, 10 and 265, all distance 2. */
+    static const uint8_t compact[] = { 1, 1, 2, 0x80, 1, 0xe0, 1, 0xf0, 1, 0, 0xf0, 1, 255 };
+    static const kit_image_t tile = { 17, 17, pal, compact, -1, 2 };
+    fill(0x1234);
+    kit_image(0, 0, &tile, 1);
+    for (int j = 0; j < 289; j++)
+        CHECK(PX(j % 17, j / 17) == pal[1 + (j & 1)], "compact copy at %d", j);
+    CHECK(PX(17, 16) == 0x1234 && guards(), "compact copy ends at the edge");
+
+    /* Fill the 4096-index window with A then B. A copy at the maximum distance must find the initial A. */
+    uint8_t far[64] = { 1, 1, 2 };
+    int pos = 3;
+    for (int j = 0; j < 16; ++j) {
+        far[pos++] = 0xf0;
+        far[pos++] = 0;
+        far[pos++] = j == 15 ? 244 : 246;
+    }
+    far[pos++] = 0xff;
+    far[pos++] = 255;
+    kit_image_t window = { 64, 65, pal, far, -1, 2 };
+    /* Use the remaining 64 pixels for one copy, then stop exactly at the image boundary. */
+    far[pos] = 54;
+    fill(0x1234);
+    kit_image(0, 0, &window, 1);
+    CHECK(PX(0, 64) == pal[1] && PX(1, 64) == pal[2] && PX(63, 64) == pal[2], "distance 4096");
+
+    static const uint8_t invalid[] = { 0, 1, 0x80, 1 };
+    static const kit_image_t truncated = { 4, 1, pal, invalid, -1, 2 };
+    fill(0x1234);
+    kit_image(0, 0, &truncated, 1);
+    CHECK(PX(0, 0) == pal[1] && PX(1, 0) == 0x1234 && guards(), "compact copy before start");
     printf("%s: image, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
 }
