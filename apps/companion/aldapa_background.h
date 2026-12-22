@@ -4,8 +4,7 @@
  * never visible during a sample take, when rows could be lent to audio. */
 static void a_background(const uint8_t *p, const kit_color_t *pal)
 {
-    int written = 0, col = 0;
-    kit_color_t *row = kit_row(0);
+    int written = 0, col = 0, y = 0;
     while (written < KIT_W * KIT_H) {
         int tag = *p++, count = tag + 1, distance = 0;
         if (tag >= 128) {
@@ -18,12 +17,12 @@ static void a_background(const uint8_t *p, const kit_color_t *pal)
         int src = written - distance, x = src % KIT_W;
         kit_color_t *from = distance ? kit_row(src / KIT_W) : 0;
         while (count--) {
-            if (col == KIT_W) { row = kit_row(written / KIT_W); col = 0; }
+            if (col == KIT_W) { y++; col = 0; }
             if (distance) {
                 if (x == KIT_W) { from = kit_row((written - distance) / KIT_W); x = 0; }
-                row[col++] = from[x++];
+                kit_pixel(col++, y, from[x++]);
             } else {
-                row[col++] = pal[*p++];
+                kit_pixel(col++, y, pal[*p++]);
             }
             written++;
         }

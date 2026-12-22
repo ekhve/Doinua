@@ -16,6 +16,11 @@ kit_color_t *kit_row(int y)
     if ((unsigned)y >= KIT_H) abort();
     return frame[y];
 }
+void kit_pixel(int x, int y, kit_color_t c)
+{
+    if ((unsigned)x >= KIT_W) abort();
+    kit_row(y)[x] = c;
+}
 const kit_color_t *decode(const uint8_t *stream, const kit_color_t *palette)
 {
     memset(frame, 0x55, sizeof frame);
