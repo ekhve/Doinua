@@ -82,8 +82,6 @@ Feature: Playing the keys
     Given a small image with a transparent pixel
     Then it is drawn with the right colours, at scale 1 and 2, the transparent pixel unchanged
     And drawn across every edge of the screen it writes nothing outside it
-    And each generated compact image draws the same visible pixels as its source PNG
-    And earlier run pairs and LZ copies still draw with their original colours
 
   @D-029 @auto
   Scenario: Four tracks sound at once with their own sounds

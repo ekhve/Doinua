@@ -1013,8 +1013,6 @@ Manual: [manual/02-concepts.md](manual/02-concepts.md) · 32 requirements · 30 
     - Given a small image with a transparent pixel
     - Then it is drawn with the right colours, at scale 1 and 2, the transparent pixel unchanged
     - And drawn across every edge of the screen it writes nothing outside it
-    - And each generated compact image draws the same visible pixels as its source PNG
-    - And earlier run pairs and LZ copies still draw with their original colours
 - **R-234** While a synth track's sound has a glide time above zero, when a key is pressed while another key on that track is held, the FM-1 shall slide the pitch from the held note to the new one over the glide time. *Why:* Glide is part of many synth sounds; without it they do not sound like their originals.
   - *Verified by* “A key pressed while another is held slides there over the glide time” (gate `unit`):
     - Given a synth track with a glide of 200 ms

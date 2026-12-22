@@ -168,13 +168,6 @@ int kit_text(int x, int y, const char *s, int font, int align, kit_color_t fg)
         int gx, gy, stride;
         const uint8_t *d;
         if (!g) { x += f->height / 3; continue; }
-        /* A scrolling label may be many screens away. Preserve its advance and dirty
-         * rows but skip unpacking the glyph until at least one column is visible. */
-        if (x + g->xo >= KIT_W || x + g->xo + g->w <= 0) {
-            kit__dirty(y + g->yo, y + g->yo + g->h - 1);
-            x += g->adv;
-            continue;
-        }
         stride = (g->w + 1) / 2;
         const uint8_t *repeat = f->data + g->off;
         d = repeat + (g->h + 7) / 8;

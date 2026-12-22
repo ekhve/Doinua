@@ -9,6 +9,7 @@
  * sheep's head (baa!); two in a row: that sheep poops and the robin hides its eyes. PLAY: listen first. K1 the mode,
  * K2 the voice (flute, music box, bird whistle), K4 the music. The picture: tools/aldapa/ (our own pixel art). */
 
+#include "aldapa_background.h"
 #define A_STEP 50
 #define A_NN 10
 #define A_NB 8
@@ -362,7 +363,7 @@ static void a_rays(void)
 static void a_draw(void)
 {
     int i, k = A.idx % A_LEN;
-    kit_image(0, 0, &IMG_ALD_BG, 1);
+    a_background(IMG_ALD_BG_compact, IMG_ALD_BG_pal);
     a_rays();
     for (i = 0; i < 4; i++) {                   /* thin cloud wisps, gold underneath, drifting */
         int x0 = A.wisp[i] >> 8, y0 = 26 + i * 23, len = 30 + i * 9, x;

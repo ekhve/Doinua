@@ -54,16 +54,8 @@ void kit_image(int x, int y, const kit_image_t *im, int scale)
             if (b < 0x80) {
                 for (k = 0; k <= b && i < n; k++, i++) { lz_win[i & (LZ_WIN - 1)] = *p; im_put(*p++); }
             } else {
-                int len, off;
-                if (im->lz == 2) {
-                    len = 3 + ((b >> 4) & 7);
-                    off = 1 + (((b & 15) << 8) | *p++);
-                    if (len == 10) len += *p++;
-                } else {
-                    len = (b & 0x7F) + 3;
-                    off = p[0] | p[1] << 8;
-                    p += 2;
-                }
+                int len = (b & 0x7F) + 3, off = p[0] | p[1] << 8;
+                p += 2;
                 if (off < 1 || off > LZ_WIN || off > i)
                     break;                      /* (a malformed image) */
                 for (k = 0; k < len && i < n; k++, i++) {
