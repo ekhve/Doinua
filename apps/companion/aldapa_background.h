@@ -14,17 +14,22 @@ static void a_background(const uint8_t *p, const kit_color_t *pal)
             if (distance > written) return;
         }
         if (count > KIT_W * KIT_H - written) return;
-        int src = written - distance, x = src % KIT_W;
-        kit_color_t *from = distance ? kit_row(src / KIT_W) : 0;
-        while (count--) {
-            if (col == KIT_W) { y++; col = 0; }
+        /* Split at either row edge. Earlier pixels in this very run can
+         * become the source, so copies must proceed left to right. */
+        while (count) {
+            int run = count < KIT_W - col ? count : KIT_W - col;
             if (distance) {
-                if (x == KIT_W) { from = kit_row((written - distance) / KIT_W); x = 0; }
-                kit_pixel(col++, y, from[x++]);
+                int src = written - distance, x = src % KIT_W;
+                const kit_color_t *from = kit_row(src / KIT_W) + x;
+                if (run > KIT_W - x) run = KIT_W - x;
+                for (int i = 0; i < run; i++) kit_pixel(col + i, y, from[i]);
             } else {
-                kit_pixel(col++, y, pal[*p++]);
+                for (int i = 0; i < run; i++) kit_pixel(col + i, y, pal[*p++]);
             }
-            written++;
+            written += run;
+            count -= run;
+            col += run;
+            if (col == KIT_W) { y++; col = 0; }
         }
     }
 }
