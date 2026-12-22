@@ -1,0 +1,46 @@
+{
+  "scenario": "SILENCE silences the part chosen, with fades",
+  "name": "companion, EDIT SILENCE (#315, D-320): a tone taken and put on F3 of MY KIT 1 sounds; EDIT four times: the SILENCE page (after TRIM), FROM and TO at 30 % and 40 % of the key's part; K1 FROM down to the part's start, K2 TO up to the end (the screen zooms on TO); SELECT asks 'Silence this part?'; PLAY: yes, a note says how much went; F3 now plays silence over the part",
+  "app": "companion",
+  "ms": 13500,
+  "input": {
+    "kind": "tone",
+    "note": "A4",
+    "ms": 1500,
+    "gain": 0.2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,4000:REC,4050:REC^,4300:LFO,4350:LFO^,4600:REC,4650:REC^,4800:F3@100,4900:F3^,5200:F3@100,5300:F3^,5600:HOME,5650:HOME^,6200:F3@100,6700:F3^,7000:EDIT,7050:EDIT^,7150:EDIT,7200:EDIT^,7300:EDIT,7350:EDIT^,7450:EDIT,7500:EDIT^,7900:e2:-65,8500:e2:-65,9100:e3:+60,9800:e0:+1,10300:PLAY,10350:PLAY^,11500:F3@100,12300:F3^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 6250,
+      "to": 6600
+    },
+    {
+      "type": "screen",
+      "at": 7800
+    },
+    {
+      "type": "screen",
+      "at": 9700
+    },
+    {
+      "type": "screen",
+      "at": 10100
+    },
+    {
+      "type": "screen",
+      "at": 10600
+    },
+    {
+      "type": "screen",
+      "at": 11200
+    },
+    {
+      "type": "silence",
+      "from": 11560,
+      "to": 12200
+    }
+  ]
+}

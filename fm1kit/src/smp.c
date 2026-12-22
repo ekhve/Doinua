@@ -846,3 +846,110 @@ void kit__smp_poll(void)                        /* the main loop: the take's sav
     }
     if (tk_flushed >= r_w) { tk_lend(0); tk_state = KIT_TAKE_DONE; kit__hush = 0; }
 }
+
+/* ---- SILENCE (API 91, D-320, #315): a part of a slot made silent, the decoder landing back exactly ----
+ * The rewrite runs from - fade .. e: fade out, silence (the encoder walks the decoder to step 0, where a 0 nibble holds it
+ * still), fade in, the sample itself, and the last VS_L nibbles found by a search so that the decoder's state at e is the
+ * sample's own there. e moves on a sample at a time (at most VS_SHIFT) until a landing is found: on a synthetic voice 200
+ * of 200 random cuts land, e at most 47 samples after the fade in (factory/unit/test_smp_silence.c); a function no app calls
+ * is left out of its image (--gc-sections, D-145), so Learn, without the page, carries none of it (D-320). */
+#define VS_L 12
+#define VS_ABS(v) ((v) < 0 ? -(v) : (v))
+#define VS_SHIFT 96
+#define VS_MORE 16
+#define VS_NODES 20000
+static void vs_copy(uint8_t *to, const uint8_t *from) { int i; for (i = 0; i < VS_L; i++) to[i] = from[i]; }   /* no C library on the FM-1 */
+static int vs_nodes;
+static uint8_t vs_path[VS_L];
+static int16_t vs_want[VS_L];
+static int vs_reach(int idx, int r)             /* the most the prediction can move in r nibbles from step idx */
+{
+    int m = 0;
+    while (r-- > 0) { m += IMA_STEP[idx] * 15 / 8; idx = idx + 8 > 88 ? 88 : idx + 8; }
+    return m;
+}
+static int vs_best;                             /* the best landing's largest miss of the sample (-1: none yet) */
+static uint8_t vs_cur[VS_L];
+static void vs_search(kit_ima_t s, int k, kit_ima_t target, int miss)   /* every landing within the budget; the closest kept */
+{
+    uint8_t order[16]; int32_t dist[16]; int i, j, r = VS_L - k;
+    if (++vs_nodes > VS_NODES) return;
+    if (k == VS_L) {
+        if (s.pred == target.pred && s.idx == target.idx && (vs_best < 0 || miss < vs_best)) { vs_best = miss; vs_copy(vs_path, vs_cur); }
+        return;
+    }
+    if ((int)s.idx - r > (int)target.idx && target.idx > 0) return;   /* the step falls one a nibble at most */
+    if ((int)s.idx + 8 * r < (int)target.idx) return;
+    if (VS_ABS(target.pred - s.pred) > vs_reach(s.idx, r)) return;
+    for (i = 0; i < 16; i++) {                  /* the nibbles nearest the sample first */
+        kit_ima_t c = s;
+        int d = VS_ABS(kit__ima_decode(&c, i) - vs_want[k]);
+        for (j = i; j > 0 && dist[j - 1] > d; j--) { dist[j] = dist[j - 1]; order[j] = order[j - 1]; }
+        dist[j] = d; order[j] = (uint8_t)i;
+    }
+    for (i = 0; i < 16; i++) {
+        kit_ima_t c = s;
+        int m = dist[i] > miss ? dist[i] : miss;
+        if (vs_best >= 0 && m >= vs_best) break;   /* no closer landing this way (the rest are further still) */
+        kit__ima_decode(&c, order[i]);
+        vs_cur[k] = order[i];
+        vs_search(c, k + 1, target, m);
+        if (vs_nodes > VS_NODES) return;
+    }
+}
+static int vs_target(int k, int a, int b, int f, int x)   /* what the rewrite aims at, sample k (x: the sample's own) */
+{
+    if (k < a) return f ? x * (a - k) / f : 0;
+    if (k < b) return 0;
+    if (k < b + f) return x * (k - b + 1) / f;
+    return x;
+}
+int kit_smp_silence(int slot, int from, int to, int fade, const kit_ima_t *st, int limit)
+{
+    const uint8_t *d = kit_smp_data(slot);
+    int n = kit_smp_bytes(slot) * 2, k, sh, e = -1, e0, start = from - fade, ring[VS_L], best_sh = 0, best_miss = 0;
+    uint8_t best_path[VS_L];
+    kit_ima_t g, o, land;
+    if (!d || !st || fade < 0 || from < fade || to <= from || limit > n || kit__fb_top > 0) return -1;
+    if (to + fade + VS_L > limit) return -1;
+    /* the plan: the generator g and the sample's own decoder o side by side up to e0, o then VS_L ahead in a ring */
+    g = *st; o = *st;
+    e0 = to + fade;
+    for (k = start; k < e0; k++) {
+        int x = kit__ima_decode(&o, (d[k >> 1] >> ((k & 1) * 4)) & 15);
+        ima_encode(&g, vs_target(k, from, to, fade, x));
+    }
+    for (k = 0; k < VS_L; k++) ring[(e0 + k) % VS_L] = kit__ima_decode(&o, (d[(e0 + k) >> 1] >> (((e0 + k) & 1) * 4)) & 15);
+    for (sh = 0; sh <= VS_SHIFT && e0 + sh + VS_L <= limit && (e < 0 || sh <= best_sh + VS_MORE); sh++) {
+        int p = e0 + sh;
+        land = o;                               /* the sample's own state at p + VS_L */
+        for (k = 0; k < VS_L; k++) vs_want[k] = (int16_t)ring[(p + k) % VS_L];
+        vs_nodes = 0; vs_best = -1;
+        vs_search(g, 0, land, 0);               /* a landing here; after the first, VS_MORE further tried, the closest kept */
+        if (vs_best >= 0 && (e < 0 || vs_best < best_miss)) { e = p + VS_L; best_sh = sh; best_miss = vs_best; vs_copy(best_path, vs_path); }
+        ima_encode(&g, ring[p % VS_L]);         /* one more sample as it is, then the landing one later */
+        if (p + VS_L < limit) ring[(p + VS_L) % VS_L] = kit__ima_decode(&o, (d[(p + VS_L) >> 1] >> (((p + VS_L) & 1) * 4)) & 15);
+    }
+    if (e < 0) return -1;
+    vs_copy(vs_path, best_path);
+    /* the rewrite, a 4 KB sector at a time through the screen's memory: the same generator again, then the path */
+    {
+        uint8_t *buf = (uint8_t *)kit__fb;
+        int s0 = (start >> 1) / 4096, s1 = ((e - 1) >> 1) / 4096, s, i;
+        g = *st; o = *st;
+        k = start;
+        for (s = s0; s <= s1; s++) {
+            int b0 = s * 4096, last = (b0 + 4096) * 2;
+            for (i = 0; i < 4096; i++) buf[i] = d[b0 + i];
+            for (; k < e && k < last; k++) {
+                int sel = (k & 1) * 4, x = kit__ima_decode(&o, (buf[(k >> 1) - b0] >> sel) & 15), nib;
+                if (k >= e - VS_L) { nib = vs_path[k - (e - VS_L)]; kit__ima_decode(&g, nib); }
+                else nib = ima_encode(&g, vs_target(k, from, to, fade, x));
+                buf[(k >> 1) - b0] = (uint8_t)((buf[(k >> 1) - b0] & (0xF0 >> sel)) | (nib << sel));
+            }
+            if (kit_smp_erase_sector(slot, s)) return -1;
+            for (i = 0; i < 4096; i += 256) if (kit_smp_write(slot, b0 + i, buf + i, 256)) return -1;
+        }
+    }
+    return e;
+}

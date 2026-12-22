@@ -79,6 +79,27 @@
    ],
    "kit": true
   },
+  "vocoder": {
+   "name": "VOCODER: a track's synth sings a MY KIT slice (D-319)",
+   "switch": "VOCODER",
+   "files": [
+    "apps/companion/vocoderpage.c",
+    "fm1kit/src/vocoder.c"
+   ],
+   "scenarios": [
+    "companion_vocoder*.json"
+   ],
+   "kit": true
+  },
+  "silence": {
+   "name": "EDIT SILENCE: a part of a MY KIT sample made silent, with fades (D-320)",
+   "switch": "SILENCE",
+   "files": [],
+   "scenarios": [
+    "companion_drums_silence*.json"
+   ],
+   "kit": true
+  },
   "guided": {
    "name": "Guided play: the lessons",
    "switch": "GUIDED",
@@ -155,6 +176,8 @@
     "sound_edit",
     "vibe",
     "glitch",
+    "vocoder",
+    "silence",
     "second_core",
     "six_tracks"
    ],

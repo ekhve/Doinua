@@ -1172,6 +1172,7 @@ static void kit_track_note_on_(int t, int note, int vel)
     sus_held[t][note >> 5] &= ~(1u << (note & 31));   /* played again: no longer waiting for the pedal */
     k = kit__lock();
     tr_live[t] = (uint8_t)!kit__bg;
+    kit__voc_note(t);                               /* VOCODER (D-319): a note starts the voice */
     if (tr_engine[t] != KIT_ENGINE_DRUMS) {           /* API 27: where it glides from, and mono */
         from = glide_from(t, note);
         mono = tr_vmode[t] != KIT_VMODE_POLY;
@@ -1584,11 +1585,12 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
     master_gain = gain;
     int b, i, j;
     unsigned gm = kit__gl_active() ? kit_glitch_tracks_of() : 0u;   /* GLITCH: these tracks go through its bus */
+    int vt = kit__voc_track();                   /* VOCODER: the track that sings (D-319), -1: none */
     /* Track controls are set outside the audio render. Reuse their routing for every block and voice. */
     for (i = 0; i < KIT_NTRACKS; i++) {
         sends[i] = (uint8_t)kit__fx_sends(i);
         routed[i] = (uint8_t)(tr_fx[i] || sends[i]);
-        routed[i] = (uint8_t)(routed[i] || (gm >> i & 1u));
+        routed[i] = (uint8_t)(routed[i] || (gm >> i & 1u) || i == vt);   /* VOCODER: the whole track through it */
         punch[i] = (uint8_t)dfx_punch_on(i);
         color[i] = (uint8_t)dfx_color_on(i);
     }
@@ -1658,12 +1660,17 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         for (i = 0; i < KIT_NTRACKS; i++) {          /* the tracks' FX, then into the mix (and the bus: D-093) */
             int32_t *out = gm >> i & 1u ? gbuf : mix;
             if (!routed[i]) continue;
+            if (i == vt && !sends[i]) {             /* VOCODER (D-319): the engine too, then the synth sings the voice */
+                kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
+                kit__voc_block(i, fxbuf[i]);
+            }
             if (!sends[i]) {
                 if (tr_fx[i]) fx_block(i, out);
                 else for (j = 0; j < KIT_BLOCK; j++) out[j] += fxbuf[i][j];   /* routed for GLITCH alone */
                 continue;
             }
             kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
+            if (i == vt) kit__voc_block(i, fxbuf[i]);   /* VOCODER (D-319): the synth sings the voice */
             if (tr_fx[i]) {
                 for (j = 0; j < KIT_BLOCK; j++) tb[j] = 0;
                 fx_block(i, tb);
@@ -1679,8 +1686,10 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             click_amp = (int32_t)(((uint32_t)click_amp * CLICK_DECAY) >> 16);
             if (click_amp < 40) click_amp = 0;
         }
-        for (i = 0; i < KIT_NTRACKS; i++)
-            if (!sends[i]) kit__eng_render_part(i, gm >> i & 1u ? gbuf : mix, KIT_BLOCK);
+        for (i = 0; i < KIT_NTRACKS; i++) {
+            if (sends[i] || i == vt) continue;      /* the singing track: rendered above (VOCODER) */
+            kit__eng_render_part(i, gm >> i & 1u ? gbuf : mix, KIT_BLOCK);
+        }
         if (gm) kit__gl_block(gbuf, mix);           /* GLITCH: before the shared reverb and delay */
         kit__fx_buses(mix);
         if (sfx_id != 0xFF) sfx_block(mix);
@@ -1729,3 +1738,4 @@ void kit__synth_render(int16_t *out, int n) { synth_render(out, n, 0); }
 void kit__synth_render_st(int16_t *out, int n) { synth_render(out, n, 1); }
 
 #include "glitch.c"                             /* GLITCH (D-313): Studio only, FM1_FEAT_GLITCH (variants.py) */
+#include "vocoder.c"                            /* VOCODER (D-319): Studio only, FM1_FEAT_VOCODER (variants.py) */
