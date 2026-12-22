@@ -10,6 +10,7 @@ what was pressed to get there, and the keyboard with its lights and the keys hel
 
 A shot: {"id": "...", "variant": "companion" | "companion-learn", "keys": "900:GLO,...", "at": 2500,
          "title": "...", "show": ["GLO"]}
+"input" is optional, as a scenario's (factory/run.py: a break played into the input, for a Sampler take).
 "show" is optional: by default the controls of the last 1.5 s before "at" are listed. Pictures go to
 docs/manual/img/<id>.png. A shot whose key script no longer reaches its screen shows it here: re-run
 after a screen change and look at the pictures again.
@@ -103,13 +104,20 @@ def pressed(ev, at, window=1500):
     return recent, held_keys, held_btn
 
 
-def run(variant, keys, at, ms):
+def run(variant, keys, at, ms, inp=None):
     exe = os.path.join(ROOT, "build", variant, "app-host")
     if not os.path.exists(exe):
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build.py"), "--host-only", variant],
                        check=True, stdout=subprocess.DEVNULL)
     d = tempfile.mkdtemp(prefix="shot-")
-    subprocess.run([exe, "--ms", str(ms), "--keys", keys, "--out", d, "--snap", str(at)],
+    extra = []
+    if inp:                                     # the scenarios' input, made by factory/run.py
+        sys.path.insert(0, os.path.join(ROOT, "factory"))
+        import pathlib
+        import run as scen
+        scen.make_input(inp, pathlib.Path(d) / "input.raw")
+        extra = ["--input", f"{os.path.join(d, 'input.raw')}@{inp.get('at', 0)}"]
+    subprocess.run([exe, "--ms", str(ms), "--keys", keys, "--out", d, "--snap", str(at)] + extra,
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     lcd = Image.open(os.path.join(d, f"lcd_{at}.ppm")).convert("RGB")
     with open(os.path.join(d, f"leds_{at}.json")) as f:
@@ -211,7 +219,7 @@ def main():
     for shot in shots:
         if want and shot["id"] not in want:
             continue
-        lcd, leds = run(shot.get("variant", "companion"), shot["keys"], shot["at"], shot.get("ms", shot["at"] + 200))
+        lcd, leds = run(shot.get("variant", "companion"), shot["keys"], shot["at"], shot.get("ms", shot["at"] + 200), shot.get("input"))
         scene(shot, lcd, leds).save(os.path.join(OUT, shot["id"] + ".png"), optimize=True)
         print("shot", shot["id"])
 
