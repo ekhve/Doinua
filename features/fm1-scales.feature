@@ -3056,6 +3056,14 @@ Feature: SCRATCH (D-321, #314)
     When SELECT shows FEEL, K1 turns SWING and K4 shows CALL
     Then SWING, HUMAN, HAND and CALL's strokes show, and SELECT shows RECORD again
 
+  @D-323 @UC-07 @approved:agent @auto
+  Scenario: While you scratch the vinyl fills the screen, and a knob brings the knobs back
+    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
+    When G4 is held
+    Then the record fills the screen with GROOVE and the fader
+    And K3 turned while G4 is held shows the knobs, still shown a second after G4 is let go
+    And A4 pressed shows the record again with CALL
+
   @D-321 @UC-07 @approved:agent @auto
   Scenario: Learn has no SCRATCH page
     Given the Learn firmware
