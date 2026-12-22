@@ -8,7 +8,7 @@
 *Doinua* is Basque for "melody". It is a new firmware for the FM-1: the program inside it. With Doinua the FM-1 is
 still a synthesizer you play with its keys and knobs, and it is also four things more:
 
-- **A band of four tracks.** Chords, a bass, a melody and drums. Each plays in a loop, and you add one over the other.
+- **A band you can play one track at a time.** Chords, a bass, a melody and drums. Each plays in a loop, and you add one over the other.
 - **A teacher that stays quiet until you ask.** Every track can help you, from not at all to a lot: it lights the
   notes that fit, names the chord you hold, or plays a whole part for you from one key.
 - **A studio.** More than a hundred sounds, effects, a sampler for your own sounds, a sequencer that turns loops into a song,
@@ -19,13 +19,16 @@ still a synthesizer you play with its keys and knobs, and it is also four things
 
 ### Two editions: Studio and Learn
 
-Doinua comes in two editions. They make the same songs, and your songs, kits, samples, sounds and settings stay when
-you install the other one. **GLO › SYSTEM** says which one your FM-1 runs.
+Look under **GLO › SETUP › SYSTEM** to check your edition. Learn opens the first four tracks of a Studio song.
+If you want to play a song in both editions, keep the parts you need on tracks 1–4 and choose sounds both editions have.
+A four-track song opens in Studio with tracks 5 and 6 empty.
 
 | | **Studio** | **Learn** |
 |---|---|---|
 | For | producers and anyone who wants every sound | children, new players and their grown-ups |
-| The four tracks, help, recording, sequencer, mixer, sampler, Sound Edit | yes | yes |
+| Tracks | 6 | 4 |
+| Help, recording, sequencer, mixer, sampler, Sound Edit | yes | yes |
+| Glitch, Vocoder and Silence | yes | no |
 | Sounds | every engine, including the Juno-106, OberVave and Grain | the engines for playing: pads, bass, leads, keys (no Juno-106, OberVave or Grain) |
 | Lessons (Guided) and games | no | yes |
 | EXPLAIN: a knob says what its value does | no | yes |

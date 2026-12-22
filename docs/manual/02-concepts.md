@@ -1,6 +1,6 @@
 ## The ideas in five pictures
 
-> **Scene.** A song is four tracks playing together in a loop. You pick a track, play it, record it, and play the next
+> **Scene.** In a loop the tracks play together. You pick a track, play it, record it, and play the next
 > one over it. Five ideas are all you need: the song, the tracks, the pages, the sounds and the recording.
 
 ### 1. The song
@@ -9,15 +9,26 @@ One **song** lives on the FM-1. It is a loop, 4 bars long at first, at 90 beats 
 set of notes that sound right together. You don't need to choose the key: Doinua works it out from what you play
 (**AUTO**). Or you can fix it yourself.
 
+<!-- studio -->
 ![The song page: the key, the tempo, the length and what each track has recorded](img/meet-song.png)
+<!-- /studio -->
+<!-- learn -->
+![The song page: the key, the tempo, the length and what each track has recorded](img/meet-song-learn.png)
+<!-- /learn -->
 
 **GLO** opens the mixer, and **GLO** again the song page: K1 the key, K2 the tempo, K3 the length (1 to 8 bars). The
 big letters are the key, and "not sure yet" means Doinua is still listening.
 
 ### 2. The tracks
 
-The song has four **tracks**, like the four players of a band. Turn **ALGORITHM** to go from one to the next: its name
-is at the top left of the screen, in its colour.
+<!-- studio -->
+Studio has **six tracks**. Tracks 5 and 6 start as a second melody and a second drum kit.
+<!-- /studio -->
+<!-- learn -->
+Learn has **four tracks**. They start as chords, bass, melody and drums.
+<!-- /learn -->
+
+Turn **ALGORITHM** to move between tracks. Look for the track name and colour at the top left.
 
 | | |
 |---|---|
@@ -70,14 +81,24 @@ Doinua records what you play exactly as you played it: when, how long and how ha
 
 ### And then: the sequencer and the mixer
 
-A loop becomes a **song** in the **sequencer**: tap **SEQ**. A song is made of up to 16 **sequences** (an intro, a verse,
+A loop becomes a **song** in the **sequencer**. Tap **SEQ** to see one track. Hold **SEQ** from the track page to see them together, then tap **SEQ** to arrange them. A song is made of up to 16 **sequences** (an intro, a verse,
 a chorus), played in the order you choose, and each sequence can be edited note by note in **STEPS**.
 
+<!-- studio -->
 ![The sequencer](img/meet-seq.png)
+<!-- /studio -->
+<!-- learn -->
+![The sequencer](img/meet-seq-learn.png)
+<!-- /learn -->
 
 The **mixer** (**GLO**) sets each track's level, pan and effects, and mutes or solos a track.
 
+<!-- studio -->
 ![The mixer](img/meet-mix.png)
+<!-- /studio -->
+<!-- learn -->
+![The mixer](img/meet-mix-learn.png)
+<!-- /learn -->
 <!-- learn -->
 
 ### And for learning: lessons and games

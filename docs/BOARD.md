@@ -155,7 +155,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** One story each, in that order.
 
 ### Round off for the v0.5 beta
-- **Description:** No new features: finish the manual (the gaps `TRACEABILITY.md` lists: Mixer and Vibe scene, and a thin Bass chapter), the FM-1 tests and the play test waiting in Needs you, fix what they find, then release (the Needs you card above).
+- **Description:** The Mixer and Vibe chapters, Bass exercises and edition-specific track instructions are in the manuals. Finish the FM-1 tests and play tests in Needs you, fix what they find, then review the release checklist.
 - **Benefit:** A beta that people can install, learn from and trust.
 - **Acceptance:** DONE.md's release checklist complete; v0.5.0 published.
 - **Who:** Claude and Codex
