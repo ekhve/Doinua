@@ -87,7 +87,7 @@ static int sound_fx_available(void)
 static int sp_platter(const kit_event_t *e)     /* PRESETS turns the record (before the Sound Browser takes it) */
 {
     if (e->type != KIT_EV_ENC || e->id != KIT_ENC_PRESETS || fx_page != FXP_SCRATCH || help || !sound_fx_available()) return 0;
-    if (sp_track == track) kit_scratch_platter(e->delta);
+    if (sp_track == track) { kit_scratch_platter(e->delta); sp_knob_until = 0; }
     dirty = 1;
     return 1;
 }
