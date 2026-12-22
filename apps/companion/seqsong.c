@@ -602,10 +602,14 @@ static const uint16_t SQ_QF[8] = { 0, 384, 192, 128, 96, 64, 48, 24 };   /* in s
 static const uint8_t SQ_SW[7] = { 50, 54, 58, 62, 66, 70, 75 };
 static uint8_t sq_q[KIT_NTRACKS], sq_sw[KIT_NTRACKS], sq_str[KIT_NTRACKS] = PER_TRACK(10, 10, 10, 10, 10, 10);
 
+/* FEEL and SEQUENCE both set the player. Remember which set it last
+ * so drum note repeat can leave swung sixteenths to playback. */
+static uint8_t sq_feel_active[KIT_NTRACKS];
 static void sq_apply(int t)
 {
     kit_feel_t f[12];
     int i;
+    sq_feel_active[t] = 1;
     kit_seq_quantize(t, SQ_QF[sq_q[t]], sq_str[t] * 10);
     for (i = 0; i < 12; i++) { f[i].swing = SQ_SW[sq_sw[t]]; f[i].shift_ms = 0; f[i].loose_ms = 0; }
     kit_seq_feel(t, sq_sw[t] ? f : 0);

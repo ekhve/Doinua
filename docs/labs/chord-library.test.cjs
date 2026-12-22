@@ -17,7 +17,7 @@ test('all pad mappings, Follow, scale tables and new progression fit', () => {
   new vm.Script(section('<script>', '</script>').slice(8));
   vm.runInNewContext(model + `
 let demoBassNow=1,demoMelNow=4;
-if (WHITE_ORDER.length!==14 || PROGS.length!==124 || auditionScales.length!==29) throw Error('catalogue');
+if (WHITE_ORDER.length!==14 || PROGS.length!==126 || auditionScales.length!==29) throw Error('catalogue');
 let count=0;
 for(let minor of [false,true])for(let tonic=0;tonic<12;tonic++){
  key={minor,tonic};
@@ -65,6 +65,12 @@ for (key.minor of [false,true]) for(key.tonic=0;key.tonic<12;key.tonic++) {
  }
 }
 
+for(const [id, tonic, expected] of [[124,4,'F#m7 G#m7 Amaj7 B'],[125,2,'F#m F#m7 Dmaj7 Dmaj9 Gmaj7 Gmaj9 Bm7']]) {
+ key={tonic,minor:false};
+ const result=PROGS[id].steps.map(s=>stepChord(s,PROGS[id]).label).join(' ');
+ if (result.replaceAll('♯','#')!==expected) throw Error(result);
+}
+
 // Replaying Mine must preserve the identity of repeated roots and their colours.
 key = {tonic:0,minor:false};
 st.prog = 1;
@@ -81,18 +87,18 @@ st.black.clear();
 st.lock = null;
 if (padStep(1).label !== "Cadd9") throw Error("Mine rewritten");
 
-if(count!==41664) throw Error('coverage');
+if(count!==42336) throw Error('coverage');
 `);
 });
 
 test('compact score preserves IDs, names and chord tones in both modes', () => {
   vm.runInNewContext(model + `
     // Lab estimate only. One 16-bit offset per group of six. Each group
-    // starts with its name, then six names followed by terminated scores.
+    // starts with its name, then up to six names followed by terminated scores.
     // The top bit marks the last step. Low three bits store the degree.
     const colours = ['none','7','9','sus2','sus4','add9'];
-    const first = 52, groups = 12, perGroup = 6;
-    if (PROGS.length !== first + groups * perGroup || PROGS[first] !== newSets[0])
+    const first = 52, groups = 13, perGroup = 6;
+    if (PROGS.length !== first + (groups-1) * perGroup + 2 || PROGS[first] !== newSets[0])
       throw Error('existing progression IDs moved');
     const data = Array(groups*2).fill(0);
     function writeName(name) {
@@ -152,7 +158,7 @@ test('compact score preserves IDs, names and chord tones in both modes', () => {
         });
       }
     }
-    console.log('72 additional progressions, packed data bytes:',bytes.length);
+    console.log('74 additional progressions, packed data bytes:',bytes.length);
   `, {console});
 });
 
