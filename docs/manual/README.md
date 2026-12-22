@@ -30,7 +30,7 @@ where it exists. Each **Scene** is a line to say aloud. Give the sound a turn be
 
 | Picture | Show | Leave room to hear |
 |---|---|---|
-| count | The REC cards, then a finger hovering over F3 | Four clicks without speech |
+| count | The REC cards, then a finger pressing F3 on the last click | Four clicks without speech |
 | beat | Lift the hand and let the red dot go out | A full bar with nobody touching the keys |
 | pads | Alternate between C4 and A4, holding each for four beats | The same beat under two chords |
 | follow | Keep both hands in view, clear of the keys | The bass moving from C to A |

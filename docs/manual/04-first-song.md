@@ -37,7 +37,7 @@ You'll build this in layers. Stop after any lesson and play back what you have. 
 <!-- /learn -->
 
 1. Tap **REC** to get ready. Tap **PLAY**. Count the four clicks.
-2. On the next **one**, hold **F3**, the lowest white key. Keep it down for both bars.
+2. On the fourth click, hold **F3**, the lowest white key. The kick lands on the next **one**. Keep the key down for both bars.
 3. On the last beat of bar two, release **F3** and tap **REC** before the loop starts again.
 4. Take your hands away. The red dot goes out. The drums carry on. Tap **PLAY** to stop.
 
