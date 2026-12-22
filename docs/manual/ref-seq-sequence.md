@@ -1,6 +1,6 @@
 ## The sequencer: SEQUENCE
 
-**SEQ** again from SONG: the sequence's four tracks, each note where it plays (a faint mark where you played it). The
+**SEQ** again from SONG: the sequence's tracks, each note where it plays (a faint mark where you played it). The
 top line says which sequence (SEQ 1). Play and record as on the track's own pages: REC, then PLAY.
 
 | Control | Does |

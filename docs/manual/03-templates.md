@@ -3,7 +3,12 @@
 > **Scene.** The FM-1 has 27 keys and four knobs. A drummer needs them to be drums, a pianist needs chords, a bass
 > player needs the root notes. A **template** gives a track the keys, pages and help for one job in the band.
 
-![The TRACKS page: each track's template on K1 to K4](img/meet-tracks.png)
+<!-- studio -->
+![The TRACKS page: K1 picks a track and K2 sets its template](img/meet-tracks.png)
+<!-- /studio -->
+<!-- learn -->
+![The TRACKS page: each track's template on K1 to K4](img/meet-tracks-learn.png)
+<!-- /learn -->
 
 Every track has a **template**: **CHORDS**, **BASS**, **MELODY** or **DRUMS**. The template decides:
 
@@ -32,11 +37,15 @@ Every track has a **template**: **CHORDS**, **BASS**, **MELODY** or **DRUMS**. T
 
 ### Choosing the templates
 
-The FM-1 starts with one of each: CHORDS, BASS, MELODY and DRUMS. To change them:
+A new song starts with CHORDS, BASS, MELODY and DRUMS on the first four tracks.
 
 1. Tap **GLO** twice for the song page, then **SCL** for **TRACKS**.
-2. Turn **K1** to **K4**: each sets one track's template. Two tracks may share one: they show as **MELODY 1** and
-   **MELODY 2**.
+<!-- studio -->
+2. Choose the track with **K1** and its template with **K2**. Two tracks can share a template, like **MELODY 1** and **MELODY 2**.
+<!-- /studio -->
+<!-- learn -->
+2. Turn the knob for the track you want to change. **K1** sets track 1, **K2** track 2, **K3** track 3 and **K4** track 4.
+<!-- /learn -->
 3. A track that already has notes asks first: **SAVE** changes it, any other button keeps it. Its notes stay.
 
 You choose templates once, for a song, not while you play. That is why they live in **GLO**, with the song.

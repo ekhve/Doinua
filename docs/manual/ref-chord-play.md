@@ -26,7 +26,7 @@ The HELP steps:
 - **Free**: only what you hold lights.
 - **Key**: the key's notes are dim and its home note half lit. Hold one note: the rest of a chord of the key with it lights full, and the screen says which (an arrow, then Am); SELECT gives the next chord that has your note (Am, F, Dm). The key's seven chords sit in a row on the screen: the one you hold is lit, the ones your note fits are half lit, and when you let go, the chords that usually come next.
 - **Shapes**: the progression's chord lights full and its next chord half. Play it; the screen ticks it and shows the next chord. It starts on **5 Pop I-V-vi-IV**. SELECT moves on.
-- **K2** offers 120 fixed progressions. Turn **K1** while browsing to jump groups. Longer progressions use two rows of chord bubbles. Jazz turns **Circle** has eight distinct chords, so they run once from F3 through F4.
+- **K2** offers 122 fixed progressions. Turn **K1** while browsing to jump groups. Longer progressions use two rows of chord bubbles. Jazz turns **Circle** has eight distinct chords, so they run once from F3 through F4.
 - **Pads** with a fixed progression. Start on **F3** or play the same chords an octave higher from **F4**. Each distinct chord keeps its key, even if it appears twice in the strip. The strip spells out each chord. A short key label like FM7 means Fmaj7. Play in any order. **F5 NEXT** follows the written order, including repeats.
 - The dimmer spare keys offer other chords. Try Neo soul IV–iii–ii–I in C major. **A4** plays Dm9. **D5** borrows B flat. **G5 AGAIN** repeats it and **F5 NEXT** continues to Cmaj7. **C5** plays C7 and shows where it leads.
 - **Pads** with **None**, **Follow bass** or **Follow melody**: each white key plays a chord by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, with roots rising left to right and each repeated pad an octave higher. In F major at Oct 0, the first seven pad roots are Bb3, C4, D4, E4, F4, G4 and A4.
@@ -37,7 +37,25 @@ Hold **GLO** on CHORDS PLAY to see the keys and knobs for the selected HELP mode
 
 **FEEL** (Pads) is how the hand plays the chord: **Tight** (together), **Pianist** (the bass first, the inner notes a little after and softer, the top note sings), **Laid back** (the whole hand a little late), **Rolled** (a harp, getting louder), **Strum up** and **Strum down** (a guitar, low to high or high to low), **Sloppy** (anyone's first try).
 
-**PROGRESSION** (Shapes and Pads): turn **K2** to browse. While the list is on screen, turn **K1** to jump between groups. After two seconds without a turn, the list closes and K1 controls HELP again. The list shows each progression’s style and numerals. The selected row also shows the chords in your song key. For example, in F major, ii9 V13 Imaj7 plays Gm9 C13 Fmaj7. Switching HELP after loading a song keeps the saved selection. First **None** (no progression: NEXT plays the last pad again), **Mine** (up to eight recent pad chords, kept unchanged while you play Mine), **Follow bass** and **Follow melody** (the key's chord on the bass or melody recorded at that moment), then the styles' progressions (Pop to Rock) and Sketchpad's chord sets.
+**PROGRESSION** (Shapes and Pads): turn **K2** to browse. While the list is on screen, turn **K1** to jump between groups. After two seconds without a turn, the list closes and K1 controls HELP again. The list shows each progression’s style and numerals. The selected row also shows the chords in your song key. For example, in F major, ii9 V13 Imaj7 plays Gm9 C13 Fmaj7. Switching HELP after loading a song keeps the saved selection. First **None** (no progression: NEXT plays the last pad again), **Mine** (up to eight recent pad chords, kept unchanged while you play Mine), **Follow bass** and **Follow melody** (the key's chord on the bass or melody recorded at that moment), then the style groups and Sketchpad sets. The last two numbers are Funk progressions.
+
+### Funk · Jump to the turnaround
+
+> **Scene.** You want to hear the last chord early. The seven white keys from F4 to E5 put each change under a finger.
+
+![Turn in D major with Bm7 on E5 highlighted in the strip and on the keyboard](img/pads-turn.png)
+
+1. From a track tap **GLO** twice. Set **K1** to D major and press **HOME**.
+2. On CHORDS PLAY set **K1 HELP** to **Pads**.
+3. Turn **K2 PROGRESSION** all the way right to **126 Turn**. Wait for the list to close.
+4. Play **F4** for F#m, then **G4** for F#m7. Skip ahead to **E5** for Bm7.
+5. Press **G5 AGAIN** to repeat Bm7. Press **F5 NEXT** to come back to F#m.
+
+**Try this.** Play A4 and B4 for Dmaj7 and Dmaj9, then C5 and D5 for Gmaj7 and Gmaj9.
+Listen for the extra note each time. The strip spells out the names above the shorter labels on the keys.
+
+For a rising four-chord loop, set the song to E major and select **125 Lift**.
+Play F4, G4, A4 and B4 for F#m7, G#m7, Amaj7 and B.
 
 ### Try this
 

@@ -929,7 +929,7 @@ by the owner. A requirement stays **Draft** until then.
 
 **Why.** Mixing and performing the song: volumes, pans, sends, mutes and solos at hand, without clicks.
 
-**Use cases:** UC-23. **Hazards:** HAZ-02. **Manual:** none yet (to write).
+**Use cases:** UC-23. **Hazards:** HAZ-02. **Manual:** [ref-mixer.md](manual/ref-mixer.md).
 
 **Checked by a person:** *Volume, mute and solo changes ramp without a click on a real FM-1* (FM-1)
 
@@ -1441,7 +1441,7 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 
 **Why.** A scene that moves with the music, to play over and to show the song to others.
 
-**Use cases:** UC-24. **Manual:** none yet (to write).
+**Use cases:** UC-24. **Manual:** [ref-vibe.md](manual/ref-vibe.md).
 
 **Checked by a person:** nothing yet beyond the factory's checks.
 

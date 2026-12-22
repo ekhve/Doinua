@@ -191,7 +191,7 @@ silence at the start. Root C helps: then C4 plays the sample's own note.
 
 ### How many notes at once
 
-The FM-1 plays up to 12 notes at once across the four tracks, as long as they fit its processor. Some sounds take more
+The FM-1 plays up to 12 notes at once across all tracks, as long as they fit its processor. Some sounds take more
 of it than others. Bass Something 2 plays one note per track: a second key takes over the same voice. A Juno
 sound plays up to five notes on its track (a Cm7 and its bass), an FMini sound up to four. When everything plays at
 once and there is no room left, the newest note takes the place of the oldest one (a note that is fading out first,

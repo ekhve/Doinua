@@ -15,6 +15,8 @@
   - [The melody (MELODY)](#the-melody-melody)
   - [With other gear (MIDI)](#with-other-gear-midi)
   - [The drums (DRUMS)](#the-drums-drums)
+  - [Mixer · Hear each part of your loop](#mixer--hear-each-part-of-your-loop)
+  - [Vibe · Watch the loop](#vibe--watch-the-loop)
   - [The sequencer: SONG (SEQ)](#the-sequencer-song-seq)
   - [The sequencer: SEQUENCE](#the-sequencer-sequence)
   - [The sequencer: STEPS](#the-sequencer-steps)
@@ -35,7 +37,7 @@
 *Doinua* is Basque for "melody". It is a new firmware for the FM-1: the program inside it. With Doinua the FM-1 is
 still a synthesizer you play with its keys and knobs, and it is also four things more:
 
-- **A band of four tracks.** Chords, a bass, a melody and drums. Each plays in a loop, and you add one over the other.
+- **A band you can play one track at a time.** Chords, a bass, a melody and drums. Each plays in a loop, and you add one over the other.
 - **A teacher that stays quiet until you ask.** Every track can help you, from not at all to a lot: it lights the
   notes that fit, names the chord you hold, or plays a whole part for you from one key.
 - **A studio.** More than a hundred sounds, effects, a sampler for your own sounds, a sequencer that turns loops into a song,
@@ -46,13 +48,16 @@ still a synthesizer you play with its keys and knobs, and it is also four things
 
 ### Two editions: Studio and Learn
 
-Doinua comes in two editions. They make the same songs, and your songs, kits, samples, sounds and settings stay when
-you install the other one. **GLO › SYSTEM** says which one your FM-1 runs.
+Look under **GLO › SETUP › SYSTEM** to check your edition. Learn opens the first four tracks of a Studio song.
+If you want to play a song in both editions, keep the parts you need on tracks 1–4 and choose sounds both editions have.
+A four-track song opens in Studio with tracks 5 and 6 empty.
 
 | | **Studio** | **Learn** |
 |---|---|---|
 | For | producers and anyone who wants every sound | children, new players and their grown-ups |
-| The four tracks, help, recording, sequencer, mixer, sampler, Sound Edit | yes | yes |
+| Tracks | 6 | 4 |
+| Help, recording, sequencer, mixer, sampler, Sound Edit | yes | yes |
+| Glitch, Vocoder and Silence | yes | no |
 | Sounds | every engine, including the Juno-106, OberVave and Grain | the engines for playing: pads, bass, leads, keys (no Juno-106, OberVave or Grain) |
 | Lessons (Guided) and games | no | yes |
 | EXPLAIN: a knob says what its value does | no | yes |
@@ -78,7 +83,7 @@ If the manual and the FM-1 disagree, the FM-1 is wrong: tell us.
 
 ## The ideas in five pictures
 
-> **Scene.** A song is four tracks playing together in a loop. You pick a track, play it, record it, and play the next
+> **Scene.** In a loop the tracks play together. You pick a track, play it, record it, and play the next
 > one over it. Five ideas are all you need: the song, the tracks, the pages, the sounds and the recording.
 
 ### 1. The song
@@ -94,8 +99,9 @@ big letters are the key, and "not sure yet" means Doinua is still listening.
 
 ### 2. The tracks
 
-The song has four **tracks**, like the four players of a band. Turn **ALGORITHM** to go from one to the next: its name
-is at the top left of the screen, in its colour.
+Studio has **six tracks**. Tracks 5 and 6 start as a second melody and a second drum kit.
+
+Turn **ALGORITHM** to move between tracks. Look for the track name and colour at the top left.
 
 | | |
 |---|---|
@@ -162,7 +168,7 @@ The **mixer** (**GLO**) sets each track's level, pan and effects, and mutes or s
 > **Scene.** The FM-1 has 27 keys and four knobs. A drummer needs them to be drums, a pianist needs chords, a bass
 > player needs the root notes. A **template** gives a track the keys, pages and help for one job in the band.
 
-![The TRACKS page: each track's template on K1 to K4](manual/img/meet-tracks.png)
+![The TRACKS page: K1 picks a track and K2 sets its template](manual/img/meet-tracks.png)
 
 Every track has a **template**: **CHORDS**, **BASS**, **MELODY** or **DRUMS**. The template decides:
 
@@ -191,11 +197,10 @@ Every track has a **template**: **CHORDS**, **BASS**, **MELODY** or **DRUMS**. T
 
 ### Choosing the templates
 
-The FM-1 starts with one of each: CHORDS, BASS, MELODY and DRUMS. To change them:
+A new song starts with CHORDS, BASS, MELODY and DRUMS on the first four tracks.
 
 1. Tap **GLO** twice for the song page, then **SCL** for **TRACKS**.
-2. Turn **K1** to **K4**: each sets one track's template. Two tracks may share one: they show as **MELODY 1** and
-   **MELODY 2**.
+2. Choose the track with **K1** and its template with **K2**. Two tracks can share a template, like **MELODY 1** and **MELODY 2**.
 3. A track that already has notes asks first: **SAVE** changes it, any other button keeps it. Its notes stay.
 
 You choose templates once, for a song, not while you play. That is why they live in **GLO**, with the song.
@@ -230,9 +235,9 @@ SETUP holds three groups, each a press of SCL: MIDI, SYSTEM and USB AUDIO (a dot
 
 | Page | Knobs |
 |---|---|
-| **TRACKS** | K1 to K4: each track's template, **CHORDS**, **BASS**, **MELODY** or **DRUMS**. Two tracks may share one (MELODY 1, MELODY 2). A track that has notes asks first: SAVE changes it, any other button keeps it; the notes stay. **SAVE held**: a new song (below). The help on every track listens to the other tracks' notes, whatever their template. At the bottom: the voices in use (up to 12) and the CPU they take |
+| **TRACKS** | K1 picks the track. K2 sets its template to **CHORDS**, **BASS**, **MELODY** or **DRUMS**. Two tracks may share one (MELODY 1, MELODY 2). A track that has notes asks first: SAVE changes it, any other button keeps it; the notes stay. **SAVE held**: a new song (below). The help on every track listens to the other tracks' notes, whatever their template. At the bottom: the voices in use (up to 12) and the CPU they take |
 | **The click** (in the REC layer: hold REC) | K3 **CLICK**: **Off**, or its level **1–10**: the click plays on every beat while the song plays. Fresh settings start at 6. With the click off, the count-in still counts (at 6). Changes are kept after power-off. K4 **COUNT-IN**: Off, 1 or 2 bars: On track and step pages, arm REC, then press PLAY to count in and record. The beats left show in red and PLAY breathes. PLAY with REC off starts immediately. PLAY during the count-in cancels it. The click is never recorded |
-| **SETUP: MIDI** | K1 **TRACK**, K2 its **CHANNEL** (1–16; the list shows all four). K3 **IN**: **Channels** (each channel plays its track), **This track** (every channel plays the track on screen), **Follow** (each channel plays its track, and the screen goes to it). K4 **WAKE**: Panel (only a key or a knob wakes the screen) or +MIDI (a MIDI note too). What you play goes out on these channels |
+| **SETUP: MIDI** | K1 **TRACK**, K2 its **CHANNEL** (1–16; one row per track). K3 **IN**: **Channels** (each channel plays its track), **This track** (every channel plays the track on screen), **Follow** (each channel plays its track, and the screen goes to it). K4 **WAKE**: Panel (only a key or a knob wakes the screen) or +MIDI (a MIDI note too). What you play goes out on these channels |
 | **SETUP: SYSTEM** | K1 **SCREEN OFF**: Never, 1, 5, 15, 30 or 60 minutes with nothing played, then the screen goes dark; the sound, the song, MIDI and the lights go on. The key, button or knob that wakes it does nothing else; a MIDI note that wakes it plays. (**TUNE** is SONG's K4: −50 to +50 cents, A4 between 427 and 453 Hz; the drums do not change.) K2 **VIBE**: INFO (the Vibe scene with the moon, the chord and the knob's value) or SCENE (the scene only). K3 **EXPLAIN** (Learn only): On (turning a knob shows, for under two seconds, what its new value does) or Off (as it starts). **Build**: the firmware, Studio or Learn, and its version |
 | **SETUP: USB AUDIO** | **USB AUDIO**: the FM-1 is a sound card for a phone, an MPC or a computer, both ways, over its USB cable (16-bit stereo, 44.1 kHz; no driver needed). What you hear goes to the phone, to record it. **K1 MONITOR**: when you hear what the phone plays into the FM-1: **off**, **sampling** (only on the sampler's TAKE and CHOP pages), **on** (always: play along). **K2 IN LEVEL** −12 to +24 dB. **K3 SPEAKER** off: the FM-1's own speaker and headphones go silent while a computer records it (the computer still gets the sound), so you don't hear yourself twice. The page says whether a phone or computer has the FM-1's audio open. |
 
@@ -308,7 +313,7 @@ The HELP steps:
 - **Free**: only what you hold lights.
 - **Key**: the key's notes are dim and its home note half lit. Hold one note: the rest of a chord of the key with it lights full, and the screen says which (an arrow, then Am); SELECT gives the next chord that has your note (Am, F, Dm). The key's seven chords sit in a row on the screen: the one you hold is lit, the ones your note fits are half lit, and when you let go, the chords that usually come next.
 - **Shapes**: the progression's chord lights full and its next chord half. Play it; the screen ticks it and shows the next chord. It starts on **5 Pop I-V-vi-IV**. SELECT moves on.
-- **K2** offers 120 fixed progressions. Turn **K1** while browsing to jump groups. Longer progressions use two rows of chord bubbles. Jazz turns **Circle** has eight distinct chords, so they run once from F3 through F4.
+- **K2** offers 122 fixed progressions. Turn **K1** while browsing to jump groups. Longer progressions use two rows of chord bubbles. Jazz turns **Circle** has eight distinct chords, so they run once from F3 through F4.
 - **Pads** with a fixed progression. Start on **F3** or play the same chords an octave higher from **F4**. Each distinct chord keeps its key, even if it appears twice in the strip. The strip spells out each chord. A short key label like FM7 means Fmaj7. Play in any order. **F5 NEXT** follows the written order, including repeats.
 - The dimmer spare keys offer other chords. Try Neo soul IV–iii–ii–I in C major. **A4** plays Dm9. **D5** borrows B flat. **G5 AGAIN** repeats it and **F5 NEXT** continues to Cmaj7. **C5** plays C7 and shows where it leads.
 - **Pads** with **None**, **Follow bass** or **Follow melody**: each white key plays a chord by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, with roots rising left to right and each repeated pad an octave higher. In F major at Oct 0, the first seven pad roots are Bb3, C4, D4, E4, F4, G4 and A4.
@@ -319,7 +324,25 @@ Hold **GLO** on CHORDS PLAY to see the keys and knobs for the selected HELP mode
 
 **FEEL** (Pads) is how the hand plays the chord: **Tight** (together), **Pianist** (the bass first, the inner notes a little after and softer, the top note sings), **Laid back** (the whole hand a little late), **Rolled** (a harp, getting louder), **Strum up** and **Strum down** (a guitar, low to high or high to low), **Sloppy** (anyone's first try).
 
-**PROGRESSION** (Shapes and Pads): turn **K2** to browse. While the list is on screen, turn **K1** to jump between groups. After two seconds without a turn, the list closes and K1 controls HELP again. The list shows each progression’s style and numerals. The selected row also shows the chords in your song key. For example, in F major, ii9 V13 Imaj7 plays Gm9 C13 Fmaj7. Switching HELP after loading a song keeps the saved selection. First **None** (no progression: NEXT plays the last pad again), **Mine** (up to eight recent pad chords, kept unchanged while you play Mine), **Follow bass** and **Follow melody** (the key's chord on the bass or melody recorded at that moment), then the styles' progressions (Pop to Rock) and Sketchpad's chord sets.
+**PROGRESSION** (Shapes and Pads): turn **K2** to browse. While the list is on screen, turn **K1** to jump between groups. After two seconds without a turn, the list closes and K1 controls HELP again. The list shows each progression’s style and numerals. The selected row also shows the chords in your song key. For example, in F major, ii9 V13 Imaj7 plays Gm9 C13 Fmaj7. Switching HELP after loading a song keeps the saved selection. First **None** (no progression: NEXT plays the last pad again), **Mine** (up to eight recent pad chords, kept unchanged while you play Mine), **Follow bass** and **Follow melody** (the key's chord on the bass or melody recorded at that moment), then the style groups and Sketchpad sets. The last two numbers are Funk progressions.
+
+### Funk · Jump to the turnaround
+
+> **Scene.** You want to hear the last chord early. The seven white keys from F4 to E5 put each change under a finger.
+
+![Turn in D major with Bm7 on E5 highlighted in the strip and on the keyboard](manual/img/pads-turn.png)
+
+1. From a track tap **GLO** twice. Set **K1** to D major and press **HOME**.
+2. On CHORDS PLAY set **K1 HELP** to **Pads**.
+3. Turn **K2 PROGRESSION** all the way right to **126 Turn**. Wait for the list to close.
+4. Play **F4** for F#m, then **G4** for F#m7. Skip ahead to **E5** for Bm7.
+5. Press **G5 AGAIN** to repeat Bm7. Press **F5 NEXT** to come back to F#m.
+
+**Try this.** Play A4 and B4 for Dmaj7 and Dmaj9, then C5 and D5 for Gmaj7 and Gmaj9.
+Listen for the extra note each time. The strip spells out the names above the shorter labels on the keys.
+
+For a rising four-chord loop, set the song to E major and select **125 Lift**.
+Play F4, G4, A4 and B4 for F#m7, G#m7, Amaj7 and B.
 
 ### Try this
 
@@ -393,9 +416,21 @@ ALGORITHM to BASS. Three pages, on **SCL**: **PLAY**, **IDEAS**, **AUTO**. One s
 lights, what the white keys play on Whites, and what IDEAS and AUTO keep their notes inside. It sits on the song's key
 (GLO).
 
-### PLAY: you play, with as much help as you like
+### PLAY · Find the first note
 
-The keys play the bass an octave down (OCT moves it).
+> **Scene.** You have a beat and want a bass part you can play with one hand. Start with just two white keys.
+
+![The first white key F3 sounds C3 with Whites in C major](manual/img/bass-whites.png)
+
+1. Turn **ALGORITHM** to **BASS**. Start on **PLAY** in C major.
+2. Turn **K1 HELP** to **Whites**.
+3. Play **F3**, the lowest white key. You hear C3, the first note of the scale.
+4. Play **G3**, the next white key. You hear D3.
+
+**Try this.** Count four beats. Play F3 on one, rest on two, play G3 on three and F3 on four.
+Repeat it with the drum loop running. In Whites, a black key gives you a rest.
+
+The keys normally play the bass an octave down. **OCT** moves it.
 
 | Knob | Does |
 |---|---|
@@ -406,11 +441,23 @@ The keys play the bass an octave down (OCT moves it).
 
 With HELP **Free** the scale does nothing, so SCALE and OUTSIDE are greyed; turning them says so.
 
-### IDEAS: learn a style's bassline
+### IDEAS · Catch the G-funk slide
 
-A style's line plays over your chords (or over the key's I-V-vi-IV when there are none). Its notes fall onto the keys
-they belong to and land on their time; the next key breathes. Play each note as it lands; REC keeps what you play, not
-the idea.
+> **Scene.** First you hear a bass player. Then the bass drops out and the falling notes are yours to play.
+
+![G-funk Slide line in the listening pass with a note approaching the keyboard](manual/img/bass-slide.png)
+
+1. Tap **SCL** once from PLAY to open **IDEAS**.
+2. Turn **K1 STYLE** to **G-funk**.
+3. Turn **K2 LINE** to **Slide line**.
+4. Set **K4 HEAR** to **listen/play**.
+5. Press **PLAY**. Watch where the first falling note lands. On your turn, play just that note each time it comes around.
+
+**Try this.** Turn **K3 SPEED** down to 75% and add the next note. The drums slow down with you.
+When you leave IDEAS the song returns to its normal speed.
+
+The line follows recorded chords. Without them it uses I–V–vi–IV in the song key. The next key pulses.
+**REC** keeps your performance. The guide stays out of the recording.
 
 | Knob | Does |
 |---|---|
@@ -419,10 +466,20 @@ the idea.
 | **K3 SPEED** | 50 to 100 %: the whole song slows while you learn, and is back when you leave |
 | **K4 HEAR** | **listen/play** (the line plays one time round, then it is your turn), **on**, **off** |
 
-### AUTO: one finger, a whole bassline
+### AUTO · Hold one key for a bassline
 
-The white keys are the key's degree pads (as on the chord pad). Hold one: the song starts and the style's pattern plays
-on that root; let go and it stops. Move between pads with your chords. REC records what it plays.
+> **Scene.** The player keeps the rhythm going. You decide when to change the bass note.
+
+![Latin Tresillo with the first degree held in C major](manual/img/bass-auto.png)
+
+1. Tap **SCL** once from IDEAS to open **AUTO**.
+2. Set **K1 STYLE** to **Latin**.
+3. Choose **Tresillo** with **K2 PATTERN**.
+4. Turn **K4 FOLLOW** to **off**.
+5. Hold **F3** for one bar. In C major the bass starts on C. Release it and hold **G3** to hear the pattern on D.
+
+The numbers on the white keys show the steps of the scale. With FOLLOW off, the pattern stops when you let go.
+**REC** keeps the notes AUTO plays.
 
 | Knob | Does |
 |---|---|
@@ -430,7 +487,18 @@ on that root; let go and it stops. Move between pads with your chords. REC recor
 | **K3 FEEL** | Straight or swing |
 | **K4 FOLLOW** | **off**: hold a pad. **chords**: with the song playing, the bass follows the recorded chords by itself. **+ kick**: and its notes move onto the kick of the drums you recorded, so bass and kick lock together. **+ fills**: and it plays what a bass player adds: a note that leads (and, on a gliding sound, slides) into the next chord, an octave pop on the "and" of 2, and soft ghost notes before the kick |
 
-The row under the cards is the bar: each lit square a note, a dim one a ghost note, **8** an octave pop, **/** a note into the next chord, and the small marks under the row are your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.
+### Make room for the kick
+
+> **Scene.** Your kick and bass sound like two people trying to lead. Give the bass your kick pattern and listen for the difference.
+
+![The bar under the four knobs with FOLLOW set to + fills](manual/img/bass-fills.png)
+
+1. Start with a song that has recorded chords and kick hits. Press **PLAY**.
+2. On BASS AUTO turn **K4 FOLLOW** to **chords**. Listen through one loop without touching the keys.
+3. Turn **K4** to **+ kick**. Listen for the bass attacks moving onto the kick hits.
+4. Turn **K4** to **+ fills**. If the extra notes crowd your drums, turn back one step.
+
+The row under the cards shows one bar. A bright square marks a note and a dim square marks a ghost note. **8** marks an octave pop and **/** leads into the next chord. The small marks underneath show your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.
 
 ## The melody (MELODY)
 
@@ -571,10 +639,94 @@ are the fifth kit, **USER**. Without the `LICENSE` file the build stops. `kits/u
 The firmware comes with a USER kit already: the owner's own kick (F3), snare (G3) and hat (F#3), free for anyone (CC0);
 the other keys play Dusty's sounds. Replace or add files to make it yours.
 
+## Mixer · Hear each part of your loop
+
+> **Scene.** The bass sounded great on its own. Now the kick covers it up. Leave the loop running and bring the drums down a little.
+
+![The outline shifts to tracks three through six when track five is selected](manual/img/mix-six.png)
+
+1. Start a loop with **PLAY**.
+2. Tap **GLO** once from a track to open **MIX**. Tap **SCL** until you see **VOLUMES**.
+3. Turn **ALGORITHM** to track 1. Read the names above the four strips.
+4. Turn **K4** down a little to lower track 4, the drums in a new song. Listen for the bass coming through.
+
+**Try this.** Turn **ALGORITHM** to track 5. The outline moves from tracks 1–4 to tracks 3–6.
+Now K1 controls track 3 and K4 controls track 6. Turn back to track 1 before repeating the first exercise.
+
+### Listen to one part
+
+> **Scene.** You hear a late note. Take the other players out for a moment and check whether it comes from the bass.
+
+![The second track is solo while C4 is held](manual/img/mix-solo.png)
+
+1. Turn **SELECT** left for mixer keys.
+2. Hold **C4** for a beat or two. With the default tracks, you hear the bass on its own.
+3. Release **C4**. The rest of the band comes back.
+4. Tap **B3** briefly to hear the opposite, the whole band without bass. Tap it again to bring the bass back.
+
+A tap flips a switch. Hold a key for at least 0.4 seconds and it returns to its old setting when you let go.
+You can solo several tracks together. Solo wins over mute.
+
+| Track | Mute | Solo |
+|---|---|---|
+| 1 | F3 | G3 |
+| 2 | B3 | C4 |
+| 3 | E4 | F4 |
+| 4 | A4 | B4 |
+| 5 | C5 | D5 |
+| 6 | E5 | F5 |
+
+**Try this.** Turn **SELECT** right to play notes again. **ALGORITHM** picks the track you play and record.
+If the keys change the mix when you meant to play a tune, check SELECT first.
+
+### Put your favourite controls together
+
+> **Scene.** One hand plays the keys. The other can now add chorus to the drums without leaving the mixer.
+
+![Assigning K2 to the chorus on the first drum track](manual/img/mix-custom.png)
+
+1. Tap **SCL** until **TRACK** appears. **ALGORITHM** picks one track. K1 controls volume, K2 reverb, K3 delay and K4 pan.
+2. Tap **SCL** again for **CUSTOM**.
+3. Hold **EDIT**. Turn **K2** until its card reads **CHORUS**.
+4. Keep holding **EDIT** and turn **ALGORITHM** to the drum track.
+5. Release **EDIT**. Turn **K2** to hear the change.
+
+Each knob can control volume, reverb, delay, chorus, drive or pan on any one track.
+The song remembers the mix and the custom assignments. Mutes and solos are temporary.
+Press **HOME** to return to the track.
+
+## Vibe · Watch the loop
+
+> **Scene.** The moon crosses the sky once per loop. When it comes round again, you know where to play the first note.
+
+![The recorded A minor chord lights up in the sky over the Kursaal](manual/img/vibe-chord.png)
+
+1. Play a loop with recorded chords and drums.
+2. From a track or **MIX**, hold **SCL** for half a second. A quick tap changes pages instead.
+3. Listen for the kick and snare as the lamps flash. Look for the chord name among the stars.
+4. Turn a knob slightly. Its name and value appear in the water. It still controls the page underneath.
+5. Tap **SCL** or **HOME** to return to that page.
+
+**Try this.** Open Vibe from MIX with **SELECT** turned left. Hold **C4** to solo track 2.
+Let go and watch the lamps as the drums come back.
+
+### Hide the labels
+
+> **Scene.** You are playing for someone else. Leave the music and the moving lights on screen.
+
+![The VIBE knob set to SCENE in Studio](manual/img/vibe-info.png)
+
+1. From a track, tap **GLO** twice to reach **SONG**.
+2. Tap **SCL** three times to reach **SETUP SYSTEM**.
+3. Turn **K2 VIBE** to **SCENE**. The moon, chord names and knob values disappear from Vibe.
+4. Press **HOME**, then hold **SCL** to see the result.
+
+The FM-1 remembers this choice after power-off. Choose **INFO** to bring the guides back.
+
 ## The sequencer: SONG (SEQ)
 
 **SEQ** opens the sequencer; **HOME** goes back to the track. A song is made of **sequences**: up to 16, each a section of
-the four tracks (what you record on the track pages goes into the sequence shown). On **SONG** the song is a row of
+the tracks (what you record on the track pages goes into the sequence shown). On **SONG** the song is a row of
 blocks, each a sequence, as wide as its bars; a block played more than once shows its repeats as dashed copies.
 
 The 16 white keys are the 16 sequences: half lit when they hold notes, dark when empty, the one shown full. The screen shows the song as blocks (a bar wide each, repeats dashed) with a lane per track under them, coloured where that track plays in the block, and the 16 sequence keys below.
@@ -600,7 +752,7 @@ each sequence keeps its own length (K3 on the song page).
 
 ## The sequencer: SEQUENCE
 
-**SEQ** again from SONG: the sequence's four tracks, each note where it plays (a faint mark where you played it). The
+**SEQ** again from SONG: the sequence's tracks, each note where it plays (a faint mark where you played it). The
 top line says which sequence (SEQ 1). Play and record as on the track's own pages: REC, then PLAY.
 
 | Control | Does |
@@ -695,6 +847,14 @@ rolls the dice; OFF plays the song as written. **K4 WHERE** plays the pattern ev
 second bar or in the turnaround. The pattern keeps playing when you leave the page. **PLAY**: hold white keys for
 repeats, riser, tape stop, reverse, scratch, crush, sweeps and more; **K2 LATCH** keeps them on until tapped again.
 The first six black keys take tracks in and out; **K3 TRACKS** picks a set.
+
+In Studio, a sixth tap opens **VOCODER**: the track's own synth sings a sample. First put a slice of a take on a MY
+KIT key (Sampler, CHOP, PUT). **K1 VOICE** picks that key; play the keys and the synth sings the words on the notes you
+play, chords too. **K2 START** picks where the words begin, **K3 PLAY** sings them **ONCE** a note or in a **LOOP**
+while the track sounds (a long vocal over the song's chords), **K4 STYLE** sets the tone (CLASSIC, ROBOT, CHOIR,
+GIANT, CHIPMUNK, BREATHY, BLEND). **SELECT** shows **TONE**: **FORMANT** makes the voice bigger or smaller, **RELEASE**
+blurs the words, **AIR** keeps the sample's own s, t and breath, **DRY VOICE** mixes in the sample itself. One track
+sings at a time; for now the song does not keep it after a power cycle.
 
 On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
 That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
@@ -813,7 +973,7 @@ silence at the start. Root C helps: then C4 plays the sample's own note.
 
 ### How many notes at once
 
-The FM-1 plays up to 12 notes at once across the four tracks, as long as they fit its processor. Some sounds take more
+The FM-1 plays up to 12 notes at once across all tracks, as long as they fit its processor. Some sounds take more
 of it than others. Bass Something 2 plays one note per track: a second key takes over the same voice. A Juno
 sound plays up to five notes on its track (a Cm7 and its bass), an FMini sound up to four. When everything plays at
 once and there is no room left, the newest note takes the place of the oldest one (a note that is fading out first,

@@ -4,9 +4,21 @@ ALGORITHM to BASS. Three pages, on **SCL**: **PLAY**, **IDEAS**, **AUTO**. One s
 lights, what the white keys play on Whites, and what IDEAS and AUTO keep their notes inside. It sits on the song's key
 (GLO).
 
-### PLAY: you play, with as much help as you like
+### PLAY · Find the first note
 
-The keys play the bass an octave down (OCT moves it).
+> **Scene.** You have a beat and want a bass part you can play with one hand. Start with just two white keys.
+
+![The first white key F3 sounds C3 with Whites in C major](img/bass-whites.png)
+
+1. Turn **ALGORITHM** to **BASS**. Start on **PLAY** in C major.
+2. Turn **K1 HELP** to **Whites**.
+3. Play **F3**, the lowest white key. You hear C3, the first note of the scale.
+4. Play **G3**, the next white key. You hear D3.
+
+**Try this.** Count four beats. Play F3 on one, rest on two, play G3 on three and F3 on four.
+Repeat it with the drum loop running. In Whites, a black key gives you a rest.
+
+The keys normally play the bass an octave down. **OCT** moves it.
 
 | Knob | Does |
 |---|---|
@@ -17,11 +29,23 @@ The keys play the bass an octave down (OCT moves it).
 
 With HELP **Free** the scale does nothing, so SCALE and OUTSIDE are greyed; turning them says so.
 
-### IDEAS: learn a style's bassline
+### IDEAS · Catch the G-funk slide
 
-A style's line plays over your chords (or over the key's I-V-vi-IV when there are none). Its notes fall onto the keys
-they belong to and land on their time; the next key breathes. Play each note as it lands; REC keeps what you play, not
-the idea.
+> **Scene.** First you hear a bass player. Then the bass drops out and the falling notes are yours to play.
+
+![G-funk Slide line in the listening pass with a note approaching the keyboard](img/bass-slide.png)
+
+1. Tap **SCL** once from PLAY to open **IDEAS**.
+2. Turn **K1 STYLE** to **G-funk**.
+3. Turn **K2 LINE** to **Slide line**.
+4. Set **K4 HEAR** to **listen/play**.
+5. Press **PLAY**. Watch where the first falling note lands. On your turn, play just that note each time it comes around.
+
+**Try this.** Turn **K3 SPEED** down to 75% and add the next note. The drums slow down with you.
+When you leave IDEAS the song returns to its normal speed.
+
+The line follows recorded chords. Without them it uses I–V–vi–IV in the song key. The next key pulses.
+**REC** keeps your performance. The guide stays out of the recording.
 
 | Knob | Does |
 |---|---|
@@ -30,10 +54,20 @@ the idea.
 | **K3 SPEED** | 50 to 100 %: the whole song slows while you learn, and is back when you leave |
 | **K4 HEAR** | **listen/play** (the line plays one time round, then it is your turn), **on**, **off** |
 
-### AUTO: one finger, a whole bassline
+### AUTO · Hold one key for a bassline
 
-The white keys are the key's degree pads (as on the chord pad). Hold one: the song starts and the style's pattern plays
-on that root; let go and it stops. Move between pads with your chords. REC records what it plays.
+> **Scene.** The player keeps the rhythm going. You decide when to change the bass note.
+
+![Latin Tresillo with the first degree held in C major](img/bass-auto.png)
+
+1. Tap **SCL** once from IDEAS to open **AUTO**.
+2. Set **K1 STYLE** to **Latin**.
+3. Choose **Tresillo** with **K2 PATTERN**.
+4. Turn **K4 FOLLOW** to **off**.
+5. Hold **F3** for one bar. In C major the bass starts on C. Release it and hold **G3** to hear the pattern on D.
+
+The numbers on the white keys show the steps of the scale. With FOLLOW off, the pattern stops when you let go.
+**REC** keeps the notes AUTO plays.
 
 | Knob | Does |
 |---|---|
@@ -41,4 +75,15 @@ on that root; let go and it stops. Move between pads with your chords. REC recor
 | **K3 FEEL** | Straight or swing |
 | **K4 FOLLOW** | **off**: hold a pad. **chords**: with the song playing, the bass follows the recorded chords by itself. **+ kick**: and its notes move onto the kick of the drums you recorded, so bass and kick lock together. **+ fills**: and it plays what a bass player adds: a note that leads (and, on a gliding sound, slides) into the next chord, an octave pop on the "and" of 2, and soft ghost notes before the kick |
 
-The row under the cards is the bar: each lit square a note, a dim one a ghost note, **8** an octave pop, **/** a note into the next chord, and the small marks under the row are your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.
+### Make room for the kick
+
+> **Scene.** Your kick and bass sound like two people trying to lead. Give the bass your kick pattern and listen for the difference.
+
+![The bar under the four knobs with FOLLOW set to + fills](img/bass-fills.png)
+
+1. Start with a song that has recorded chords and kick hits. Press **PLAY**.
+2. On BASS AUTO turn **K4 FOLLOW** to **chords**. Listen through one loop without touching the keys.
+3. Turn **K4** to **+ kick**. Listen for the bass attacks moving onto the kick hits.
+4. Turn **K4** to **+ fills**. If the extra notes crowd your drums, turn back one step.
+
+The row under the cards shows one bar. A bright square marks a note and a dim square marks a ghost note. **8** marks an octave pop and **/** leads into the next chord. The small marks underneath show your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.

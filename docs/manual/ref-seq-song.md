@@ -1,7 +1,7 @@
 ## The sequencer: SONG (SEQ)
 
 **SEQ** opens the sequencer; **HOME** goes back to the track. A song is made of **sequences**: up to 16, each a section of
-the four tracks (what you record on the track pages goes into the sequence shown). On **SONG** the song is a row of
+the tracks (what you record on the track pages goes into the sequence shown). On **SONG** the song is a row of
 blocks, each a sequence, as wide as its bars; a block played more than once shows its repeats as dashed copies.
 
 The 16 white keys are the 16 sequences: half lit when they hold notes, dark when empty, the one shown full. The screen shows the song as blocks (a bar wide each, repeats dashed) with a lane per track under them, coloured where that track plays in the block, and the 16 sequence keys below.
