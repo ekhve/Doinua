@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### Moog Bass, a preset from your recording (#170, D-326)
+- **Who:** Owner
+- **Description:** Your Moog one-shot matched on Bass Something 2 and searched setting by setting; in tune, and the low notes keep their weight. You liked the phrase ("Wow that bassline sounds dope").
+- **What to do:** 1. Look at the four Sound Browser screens (Clean Punch, Sub Bass, Bass Guitar, Moog Bass) on the PR. 2. Say "approve screens".
+- **Benefit:** A fat Moog-style bass from the start, and the method for more presets.
+- **Acceptance:** Screens approved by you; the play test on your FM-1 later.
+
 ### [#313](https://github.com/ekhve/Doinua/issues/313) VOCODER NEXT: a chopped voice sings slice by slice (Studio)
 - **Who:** Owner (screens, requirements, FM-1 play test), Claude (build)
 - **Description:** VOCODER's K3 PLAY gets a third value, NEXT (D-324, [vocoder lab](labs/vocoder-lab.html) v5): after each pause the voice moves to the following MY KIT key holding a slice of the same take, wrapping at the last; the page says which key comes next. K1 VOICE still picks any slice while you play.
