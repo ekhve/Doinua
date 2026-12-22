@@ -282,6 +282,13 @@
    "preset": "Bass Guitar"
   },
   {
+   "group": "Bass",
+   "name": "Moog Bass",
+   "from": "Doinua, searched to the owner's Moog bass recording",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Moog Bass"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",

@@ -2686,6 +2686,14 @@ Feature: Sub Bass and Bass Guitar after r10.groove (#209)
     When C3 is played and released, then D3
     Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
 
+Feature: Moog Bass, a preset from the owner's recording (#170)
+
+  @D-326 @UC-07 @approved:agent @auto
+  Scenario: Moog Bass plays in tune, sounds on its lowest notes and releases them
+    Given Moog Bass is selected in the Sound Browser's Bass group
+    When C3 is played and released, then D3, then E1
+    Then C3 and D3 sound within 15 cents of their pitches, E1 sounds, and the output returns to silence within 400 ms
+
   @ST-108 @UC-21 @D-195 @approved:owner @auto
   Scenario: SPEAKER off keeps the FM-1 silent while a computer records it
     (The owner, 2026-12-07: "It is actually very loud when i record from usb ... if i do it in public for instance.")

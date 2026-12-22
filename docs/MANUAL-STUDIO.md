@@ -1044,9 +1044,10 @@ Save As starts with the displayed name, including its capitalization. The name e
 **Clean Punch**, near the end of Bass, is an original dry mono preset with a sine sub and a short glide between
 overlapping notes.
 
-**Sub Bass** and **Bass Guitar** end the Bass group. Sub Bass is a clean sine sub with its octave and twelfth, so the
+**Sub Bass** and **Bass Guitar** come near the end of the Bass group. Sub Bass is a clean sine sub with its octave and twelfth, so the
 line still reads on a small speaker; overlapping notes stay one note. Bass Guitar is a plucked electric bass that fades
-like a string. Both follow r10.groove's SUB and BASS at their defaults.
+like a string. Both follow r10.groove's SUB and BASS at their defaults. **Moog Bass** ends the group: a fat, dark synth
+bass made to sound like a Moog, which keeps its weight on the lowest notes.
 
 ### Starting a sound from scratch
 

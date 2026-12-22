@@ -35,6 +35,17 @@ static const patch_t sub_bass = {
     .env_trig = { ENVT_SINGLE, ENVT_SINGLE },
 };
 
+static const patch_t moog_bass = {      /* D-326: searched on this engine to the owner's Moog bass (E1, held), from Sync Punch */
+    .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 112,
+    .wave2 = WAVE_SAW, .range2 = RANGE_8, .fine2 = 15, .lvl2 = 127, .sync = 1, .ring = 48, .pw1 = 50, .pw2 = 50,
+    .sub_wave = SUB_SQUARE, .sub_oct = 1,
+    .filter = FLT_LP24, .cutoff = 60, .reso = 16, .drive = 40, .key_trk = 7, .dist = 8,
+    .menv_a = 8, .menv_d = 80, .menv_r = 30, .menv_cut = 21, .menv_o2 = 38,
+    .amp_a = 32, .amp_s = 120, .amp_r = 30, .vel_amp = 63,
+    .lfo = {{.rate = 75}},
+    .env_trig = { ENVT_MULTI, ENVT_MULTI },
+};
+
 static const patch_t bass_guitar = {
     .wave1 = WAVE_PULSE, .range1 = RANGE_8, .lvl1 = 121, .pw1 = 17,
     .sub_wave = SUB_SINE, .sub_oct = 1,
@@ -51,13 +62,14 @@ static const patch_t bs2_init = {
     .env_trig = {ENVT_AUTOGLIDE, ENVT_AUTOGLIDE}
 };
 
-int kit__bs2_npresets(void) { return BS2_N + 3; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar (appended: saved songs keep their numbers) */
+int kit__bs2_npresets(void) { return BS2_N + 4; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass (appended: saved songs keep their numbers) */
 const char *kit__bs2_preset_name(int p)
 {
     if (p == KIT__INIT_PRESET) return "Init BS2";
     if (p == BS2_N) return "Clean Punch";
     if (p == BS2_N + 1) return "Sub Bass";
     if (p == BS2_N + 2) return "Bass Guitar";
+    if (p == BS2_N + 3) return "Moog Bass";
     return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
 }
 
@@ -75,6 +87,8 @@ void kit__bs2_select(int t, int p)
         patch = sub_bass;
     } else if (p == BS2_N + 2) {
         patch = bass_guitar;
+    } else if (p == BS2_N + 3) {
+        patch = moog_bass;
     } else {
         if (p < 0 || p >= BS2_N) return;
         if (!bsx_import(BS2_PATCHES[p], sizeof BS2_PATCHES[p], &patch, name)) return;
