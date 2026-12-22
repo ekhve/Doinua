@@ -50,4 +50,4 @@ A new song starts with CHORDS, BASS, MELODY and DRUMS on the first four tracks.
 
 You choose templates once, for a song, not while you play. That is why they live in **GLO**, with the song.
 
-**Hold SAVE** on this page for a new, empty song.
+**Take care with SAVE.** Holding it on TRACKS clears the notes of your one song. Hold it again before leaving this page to undo.

@@ -6,7 +6,9 @@
   - [What Doinua is](#what-doinua-is)
   - [The ideas in five pictures](#the-ideas-in-five-pictures)
   - [Templates: a job for each track](#templates-a-job-for-each-track)
-- **Reference (the manual before the rewrite; Parts 2 to 5 replace it)**
+- **Part 2. Make a song**
+  - [Your first song in ten minutes](#your-first-song-in-ten-minutes)
+- **Reference (the manual before the rewrite; Parts 3 to 5 replace it)**
   - [Getting around](#getting-around)
   - [Chord play (CHORDS · PLAY): what am I playing?](#chord-play-chords--play-what-am-i-playing)
   - [Chord auto (CHORDS · AUTO): the song's parts](#chord-auto-chords--auto-the-songs-parts)
@@ -155,7 +157,7 @@ Doinua records what you play exactly as you played it: when, how long and how ha
 
 ### And then: the sequencer and the mixer
 
-A loop becomes a **song** in the **sequencer**: tap **SEQ**. A song is made of up to 16 **sequences** (an intro, a verse,
+A loop becomes a **song** in the **sequencer**. Tap **SEQ** to see one track. Hold **SEQ** from the track page to see them together, then tap **SEQ** to arrange them. A song is made of up to 16 **sequences** (an intro, a verse,
 a chorus), played in the order you choose, and each sequence can be edited note by note in **STEPS**.
 
 ![The sequencer](manual/img/meet-seq.png)
@@ -206,9 +208,140 @@ A new song starts with CHORDS, BASS, MELODY and DRUMS on the first four tracks.
 
 You choose templates once, for a song, not while you play. That is why they live in **GLO**, with the song.
 
-**Hold SAVE** on this page for a new, empty song.
+**Take care with SAVE.** Holding it on TRACKS clears the notes of your one song. Hold it again before leaving this page to undo.
 
-# Reference (the manual before the rewrite; Parts 2 to 5 replace it)
+# Part 2. Make a song
+
+## Your first song in ten minutes
+
+> **Scene.** The beat goes round twice. The second time, a tune comes in. Can you make someone listening guess when it will return?
+
+You'll build this in layers. Stop after any lesson and play back what you have. If you're playing together, let one person count and the other play, then swap.
+
+**Before recording**, use an empty song with the usual first four tracks. The FM-1 keeps one song, including your edits. If you have music you want to keep, leave **REC** off and try the parts live over it. Skip the copying exercise.
+
+### 1 · Give yourself a count-in
+
+> **Scene.** It's hard to press a button and play the first beat together. Let the FM-1 count you in.
+
+![One bar of count-in with the click at 6](manual/img/lesson-count.png)
+
+1. From a track, tap **GLO** twice. Set **K1 KEY** to C major, **K2 TEMPO** to 90 and **K3 LENGTH** to 2 bars.
+2. Tap **HOME**. Turn **ALGORITHM** to track 4, **DRUMS**.
+3. From PLAY, tap **SCL** twice for **AUTO**. Choose **Boom bap** with **K1** and turn **K2 FILLS** off.
+4. Hold **REC** until the four cards change. Set **K3 CLICK** to 6 and **K4 COUNT-IN** to 1 bar.
+5. Tap **REC** to close the cards.
+
+**Count aloud.** Say “one, two, three, four” twice. That's the length of our loop. The four clicks before it give you time to get ready.
+
+### 2 · Keep a beat going after you let go
+
+> **Scene.** One finger plays the kick, snare and hats. See if you can hear the three sounds separately.
+
+![The main beat playing with a red recording dot and separate rows for kick, snare and hats](manual/img/lesson-beat.png)
+
+1. Tap **REC** to get ready. Tap **PLAY**. Count the four clicks.
+2. On the next **one**, hold **F3**, the lowest white key. Keep it down for both bars.
+3. On the last beat of bar two, release **F3** and tap **REC** before the loop starts again.
+4. Take your hands away. The red dot goes out. The drums carry on. Tap **PLAY** to stop.
+
+**Missed the first kick?** Hold **SAVE** on the track to undo that take. Try again. The click stays out of the recording.
+
+**Try this.** Before another take, hold REC and compare **K1 GRID** off with **1/16**. The grid moves new hits to the nearest step. **K2 FEEL** changes how the track plays back. Start with **Straight** so you can hear what changes when you add swing.
+
+### 3 · Change the mood with two keys
+
+> **Scene.** Keep the drums exactly the same. Change one chord and listen to what happens to the mood.
+
+![A4 lights green and the large name reads Am](manual/img/lesson-pads.png)
+
+1. Turn **ALGORITHM** to track 1, **CHORDS**. On PLAY set **K1 HELP** to **Pads** and **K2 PROGRESSION** to **1 None**. Wait for the list to close.
+2. Tap **REC**, then **PLAY**. Count in as before.
+3. Hold **C4** for the first four beats. Lift just before the next **one**.
+4. Hold **A4** for the next four. Release it and tap **REC** before the loop repeats.
+5. Listen once, then tap **PLAY** to stop.
+
+C major has **C, E, G**. A minor has **A, C, E**. Sing an E across the change. It belongs to both chords. We'll use that trick for the tune.
+
+### 4 · Give the bass a job
+
+> **Scene.** Can the bass tell when you change chords? Leave your hands off the keys and listen.
+
+![Bass AUTO playing C with FOLLOW set to chords](manual/img/lesson-follow.png)
+
+1. Turn **ALGORITHM** to track 2, **BASS**. From PLAY, tap **SCL** twice for **AUTO**.
+2. Set **K1 STYLE** to **Latin** and **K2 PATTERN** to **Tresillo**.
+3. Set **K4 FOLLOW** to **chords**. Press **PLAY**. Listen for the low C moving to A in bar two.
+4. Tap **PLAY** to stop. Tap **REC**, then **PLAY** to record that part. Let both bars play hands-free.
+5. Tap **REC** just before the repeat, then **PLAY** to stop. Turn **ALGORITHM** to track 3, **MELODY**.
+
+**Check by ear.** Press **PLAY** again. If you can still hear the bass on the melody page, you've caught the part.
+
+### 5 · Ask a question with two notes
+
+> **Scene.** Start both halves of a tune on the same note. Change only the ending.
+
+![A green E above the lit melody keys](manual/img/lesson-note.png)
+
+1. On MELODY PLAY, set **K1 HELP** to **Chord**. Leave **REC** off.
+2. Play **E4** once over C and once over Am. Its name lights green both times.
+3. Try this tune. Each dash is a beat of silence. Sing the answer before you play it.
+
+| | One | Two | Three | Four |
+|---|---|---|---|---|
+| Question over C | E4 | G4 | — | — |
+| Answer over Am | E4 | A4 | — | — |
+
+**Try this.** End on E4 instead of A4. Which ending sounds more settled to you? Tap **PLAY** to stop when you've chosen.
+
+### 6 · Leave space for the tune
+
+> **Scene.** Let the listener get to know the backing first. Make a second copy for the tune.
+
+![Two blocks with matching chords, bass and drums and an empty melody row](manual/img/lesson-copy.png)
+
+1. With playback stopped, hold **SEQ** for half a second and release it. You see the tracks together.
+2. Tap **SEQ** for **SONG**. The first white key, **F3**, holds your loop. Check that the next white key, **G3**, is dark. If it's already lit, stop here to keep your arrangement intact.
+3. Hold **F3**, tap **G3**, then release **F3**. That copies the music into sequence 2.
+4. Tap **G3** on its own. That puts sequence 2 after sequence 1 in the song.
+5. Check that block **2** is selected. Tap **HOME** to return to MELODY.
+
+**Read the picture.** Each row is a player. Each block is a turn through the loop. Both blocks have drums, bass and chords. The melody row is empty across both.
+
+### 7 · Bring the tune in on the second pass
+
+> **Scene.** The first time around, leave the listener guessing. The second time, give them your answer.
+
+![The melody row has colour under block 2 only](manual/img/lesson-order.png)
+
+1. Tap **REC**, then **PLAY**. After the count, play your question and answer from lesson 5.
+2. Tap **REC** before the repeat. Tap **PLAY** to stop.
+3. Hold **SEQ**, release it, then tap **SEQ**. Look for colour on the melody row under block **2** only.
+4. Turn **K1 CURSOR** back to block **1**. Tap **PLAY** here to hear the song in order.
+
+**Listen without looking.** Count two groups of four. Can you predict the first E before it comes in?
+
+### 8 · Give someone a front-row seat
+
+> **Scene.** Let the screen show the changes while you play the finished song for someone.
+
+![The C chord written in stars above the moving lights](manual/img/lesson-show.png)
+
+1. Leave the song playing and tap **HOME**.
+2. Hold **SCL** for half a second to open **Vibe**.
+3. Watch **C** change to **Am**. When C returns, listen for your melody. If the names are hidden, see **Vibe · Hide the labels** and choose **INFO**.
+4. Tap **HOME** to return. Tap **PLAY** to stop and wait about three seconds with the keys up so the song is kept.
+
+**Your turn.** Play the same backing for a friend. Let them answer E4–G4 with any two notes that light up over Am.
+
+### If you lose your place
+
+- **Which part am I playing?** Read the track and page at the top left. Hold **GLO** to see what the controls do here. Release it to go back.
+- **I see a piano roll instead of the two blocks.** Tap **HOME**. Hold **SEQ**, release, then tap **SEQ**.
+- **I'm hearing extra notes.** Check the red recording dot. Tap **REC** if it's on. Hold **SAVE** on the track to undo the most recent take.
+- **I want to start again.** The FM-1 has one song. Only if you're ready to clear its notes, tap **GLO** twice, tap **SCL** for **TRACKS** and hold **SAVE**. Changed your mind? Hold **SAVE** again **before leaving TRACKS**. The sounds, tempo, key and mix stay.
+
+# Reference (the manual before the rewrite; Parts 3 to 5 replace it)
 
 ## Getting around
 
@@ -821,7 +954,12 @@ then **A** (CALL), and end with a long **A#** push.
 
 ## The sequencer: SONG (SEQ)
 
-**SEQ** opens the sequencer; **HOME** goes back to the track. A song is made of **sequences**: up to 16, each a section of
+> **Scene.** You want a short intro before the tune. Put the backing first and the version with the melody second.
+
+From a track, hold **SEQ** for half a second, release it, then tap **SEQ** for **SONG**. Tap **HOME** to return.
+The two blocks in **Your first song in ten minutes** show how to play the same backing with two different endings.
+
+A song is made of **sequences**: up to 16, each a section of
 the tracks (what you record on the track pages goes into the sequence shown). On **SONG** the song is a row of
 blocks, each a sequence, as wide as its bars; a block played more than once shows its repeats as dashed copies.
 
@@ -848,15 +986,21 @@ each sequence keeps its own length (K3 on the song page).
 
 ## The sequencer: SEQUENCE
 
-**SEQ** again from SONG: the sequence's tracks, each note where it plays (a faint mark where you played it). The
-top line says which sequence (SEQ 1). Play and record as on the track's own pages: REC, then PLAY.
+> **Scene.** The bass and drums nearly land together. Listen to the same bar twice and decide how close you want them.
+
+1. Choose BASS with **ALGORITHM**. Hold **SEQ** from the track for half a second to see all the parts.
+2. Turn **K4 CURSOR** to the beat you want to hear. Press **PLAY** to start there.
+3. Set **K1 QUANTIZE** to **1/16**. Move **K3 STRENGTH** from 0% to 100%. Listen for the bass moving closer to the grid.
+4. Back off the strength until the bass still feels like your playing. A faint mark shows where you played each note.
+
+**Tap or hold?** From a track, a quick tap on **SEQ** shows just your track in a piano roll. Here **K1** sets swing, **K2** strength, **K3** quantize and **K4** the length in bars. Hold **SEQ** to see all tracks and use the controls below.
 
 | Control | Does |
 |---|---|
 | **K1 QUANTIZE** | off, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/64: the notes play on that grid; what you played is kept |
 | **K2 SWING** | **off** (straight), then 54 % to 75 % (66 %: the MPC's heavy swing) |
 | **K3 STRENGTH** | how far the notes move toward the grid: 0 % as played, 100 % on it |
-| **K4 LENGTH** | the sequence's bars, 1 to 8 |
+| **K4 CURSOR** | choose where playback starts, one beat per click |
 | **SAVE held** | undoes the last take (or clear, or erase) |
 | **EDIT + REC** | clears the track in this sequence (SAVE held brings it back); works on every page |
 
@@ -864,7 +1008,13 @@ A note played just before the loop's end (under half a 16th) lands on the first 
 
 ## The sequencer: STEPS
 
-**SEQ** again from SEQUENCE: one bar of the track, its four beats numbered, the cursor's beat split by the GRID. The keys
+> **Scene.** One note sticks out. Make that one quieter and leave the rest of the tune alone.
+
+1. From a track, tap **SEQ** for its piano roll. Tap **SEQ** again for **STEPS**.
+2. With recording off, turn **K2 STEP** until the note's key lights up. Tap the key to select it.
+3. Turn **K4 VELOCITY** down a little. Press **PLAY** and listen for the softer note.
+
+The page shows one bar of the track, its four beats numbered, with the cursor's beat split by the grid. The keys
 always sound. With **REC** on, keys write at the cursor while stopped and record in time during playback. A count-in
 allows you to hear the keys before recording starts.
 
@@ -872,8 +1022,8 @@ allows you to hear the keys before recording starts.
 |---|---|
 | **K1 GRID** | 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32: the cursor's step |
 | **K2 STEP** (and SELECT) | the cursor, a step at a time, across the whole sequence |
-| **K3 LENGTH** | the notes at the cursor, and the next ones written: 1 to 16 steps |
-| **K4 VELOCITY** | the same, how hard |
+| **K3 LENGTH** | the length of the selected note in grid steps |
+| **K4 VELOCITY** | how hard the selected note sounds |
 | **EDIT + a key** | removes that note at the cursor |
 
 The keys of the notes at the cursor are lit.

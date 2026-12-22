@@ -81,7 +81,7 @@ Doinua records what you play exactly as you played it: when, how long and how ha
 
 ### And then: the sequencer and the mixer
 
-A loop becomes a **song** in the **sequencer**: tap **SEQ**. A song is made of up to 16 **sequences** (an intro, a verse,
+A loop becomes a **song** in the **sequencer**. Tap **SEQ** to see one track. Hold **SEQ** from the track page to see them together, then tap **SEQ** to arrange them. A song is made of up to 16 **sequences** (an intro, a verse,
 a chorus), played in the order you choose, and each sequence can be edited note by note in **STEPS**.
 
 <!-- studio -->

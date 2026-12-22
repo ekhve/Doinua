@@ -1,5 +1,5 @@
 {
- "_doc": "The manual's chapters in order (#287). tools/manual.py builds docs/MANUAL-STUDIO.md and docs/MANUAL-LEARN.md from them; a chapter with 'editions' is only in those. The 'Reference' part is the manual before #287, kept until Parts 2 to 5 replace it.",
+ "_doc": "The manual's chapters in order (#287). tools/manual.py builds docs/MANUAL-STUDIO.md and docs/MANUAL-LEARN.md from them; a chapter with 'editions' is only in those. The 'Reference' part is the manual before #287, kept until Parts 3 to 5 replace it.",
  "parts": [
   {
    "title": "Part 1. Meet Doinua",
@@ -16,7 +16,15 @@
    ]
   },
   {
-   "title": "Reference (the manual before the rewrite; Parts 2 to 5 replace it)",
+   "title": "Part 2. Make a song",
+   "chapters": [
+    {
+     "file": "04-first-song.md"
+    }
+   ]
+  },
+  {
+   "title": "Reference (the manual before the rewrite; Parts 3 to 5 replace it)",
    "chapters": [
     {
      "file": "ref-getting-around.md"
