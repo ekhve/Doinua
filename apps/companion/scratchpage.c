@@ -164,7 +164,6 @@ static void sp_draw_big(const kit_scratch_meter_t *m, int live, int held)
             kit_line(120 + cs * 33 / 127, 110 + sn * 33 / 127 + j, 120 + cs * 85 / 127, 110 + sn * 85 / 127 + j, c);
         }
     }
-    kit_text(120, 92, live && !held ? "HAND" : SP_KEYS[sp_show], KIT_FONT_XSMALL, KIT_ALIGN_CENTER, FX_BG);
     kit_text(8, 206, live && !held ? "BY HAND" : m->mode == 2 && !held ? "PUSH" : kit_scratch_name(sp_show), KIT_FONT_SMALL, KIT_ALIGN_LEFT, FX_ORANGE);
     kit_rect(140, 208, 92, 1, FX_GRID); kit_rect(140, 221, 92, 1, FX_GRID);
     kit_rect(140, 208, 1, 14, FX_GRID); kit_rect(231, 208, 1, 14, FX_GRID);

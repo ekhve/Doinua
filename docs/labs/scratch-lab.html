@@ -337,7 +337,6 @@ function drawBig(lv, held) {
   angs.unshift(ang); if (angs.length > 7) angs.pop();
   angs.forEach((a, k) => { g.strokeStyle = k ? `rgba(233,236,242,${0.5 - k * 0.07})` : INK; g.lineWidth = k ? 2 : 4;
     g.beginPath(); g.moveTo(cx + Math.cos(a) * 33, cy + Math.sin(a) * 33); g.lineTo(cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3)); g.stroke(); });
-  g.textAlign = "center"; g.font = "bold 12px monospace"; g.fillStyle = BG; g.fillText(lv && !held ? "HAND" : p.n.split(" ").pop(), cx, cy - 18);
   g.textAlign = "left"; g.font = "bold 16px monospace"; g.fillStyle = ORANGE; g.fillText(lv && !held ? "BY HAND" : p.n, 8, 208);
   g.strokeStyle = "#22273a"; g.strokeRect(140.5, 208.5, 92, 12); g.fillStyle = ORANGE; g.fillRect(142, 210, 89 * Math.max(0, Math.min(1, gate)), 9);
 }
