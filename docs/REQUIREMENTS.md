@@ -932,6 +932,8 @@ by the owner. A requirement stays **Draft** until then.
 | R-900 | When a record is put on a track while VOCODER sings, the companion app shall let VOCODER go, and the other way round. | The two share their working memory, so one of them runs at a time. | D-321, #314 | A | Draft | A MY KIT slice is the record, and the vocoder takes the turntable over |
 | R-901 | While SCRATCH shows, the companion app shall draw the record turning with the hand, the pattern's stroke over a turn, the fader and an octave of keys labelled with what each key does. | The player sees what each key does and where the hand is. | D-321, #314 | A | Draft | A track is a turntable: patterns, a push and the platter scratch the factory AHHH |
 | R-902 | While the firmware is Learn, the companion app shall leave SCRATCH out of the FX pages. | Learn keeps its flash; its FX pages are as before. | D-321, #314 | A | Draft | Learn has no SCRATCH page |
+| R-903 | While SCRATCH shows and its track plays the record, the companion app shall draw the record across the screen with the mark's last places, the pattern's name and the fader, until a second after the playing stops. | A minimal turntable while scratching: the record and the scratch, big (the owner's option A). | D-323, #314 | A | Draft | While you scratch the vinyl fills the screen, and a knob brings the knobs back |
+| R-904 | While SCRATCH shows, when a knob or SELECT turns, the companion app shall show the knobs for 1.5 s, or until a new key or the platter plays the record. | A value can be set and seen while a key is held; the next scratch brings the record back. | D-323, #314 | A | Draft | While you scratch the vinyl fills the screen, and a knob brings the knobs back |
 
 ---
 

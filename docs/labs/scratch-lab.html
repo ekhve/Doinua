@@ -27,7 +27,7 @@ ol li { margin: 4px 0; }
 </head>
 <body>
 <main>
-<h1>SCRATCH lab <small style="color:var(--dim)">v2: LIVE</small></h1>
+<h1>SCRATCH lab <small style="color:var(--dim)">v6: the vinyl takes over while you play</small></h1>
 <p class="sub">A sample scratched like a record, in time with the song: hold a pad and a scratch pattern plays over the beat. No hands on a turntable needed. A study for a Doinua FX (punch-in, like GLITCH).</p>
 <div class="row">
   <canvas id="lcd" width="240" height="240"></canvas>
@@ -270,7 +270,8 @@ function press(i) { S.held = i; S.pat = i; showKnobs(); document.querySelectorAl
 function release(i) { if (S.held === i) S.held = -1; document.querySelectorAll("#pads button").forEach(b => b.classList.remove("on")); }
 addEventListener("keydown", e => { const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0 && !e.repeat) { start(); press(i); } });
 addEventListener("keyup", e => { const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) release(i); });
-function showKnobs() { $("k1").textContent = P[S.pat].n; $("k2v").textContent = S.start + "%"; $("k3v").textContent = S.stroke; $("k4v").textContent = S.vinyl + "%"; $("bpmv").textContent = S.bpm; }
+let bigUntil = 0, knobUntil = 0, angs = [];
+function showKnobs() { knobUntil = performance.now() + 1500; $("k1").textContent = P[S.pat].n; $("k2v").textContent = S.start + "%"; $("k3v").textContent = S.stroke; $("k4v").textContent = S.vinyl + "%"; $("bpmv").textContent = S.bpm; }
 $("k1m").onclick = () => { S.pat = (S.pat + P.length - 1) % P.length; showKnobs(); };
 $("k1p").onclick = () => { S.pat = (S.pat + 1) % P.length; showKnobs(); };
 $("k2").oninput = e => { S.start = +e.target.value; showKnobs(); };
@@ -284,6 +285,10 @@ $("bl").oninput = e => { S.beat = e.target.value / 100; };
 const g = $("lcd").getContext("2d"), BG = "#000", INK = "#e9ecf2", DIM = "#6c7386", PINK = "#ff6b9a", ORANGE = "#ff7a59", CYAN = "#6fd6ff";
 function draw() {
   g.fillStyle = BG; g.fillRect(0, 0, 240, 240); g.textBaseline = "top";
+  // A (the owner, 2026-12-22): while you play, the vinyl fills the screen; a knob, or a second still, brings the knobs back
+  { const now = performance.now(), lvb = live(), heldb = S.held >= 0;
+    if (lvb || heldb) bigUntil = now + 1000;
+    if (now < bigUntil && now >= knobUntil) { drawBig(lvb, heldb); requestAnimationFrame(draw); return; } }
   g.font = "bold 12px monospace"; g.fillStyle = DIM; g.textAlign = "left"; g.fillText("FX  PUNCH", 8, 6);
   const lv = live(); g.fillStyle = INK; g.textAlign = "right"; g.fillText("SCRATCH", 232, 6);
   if (lv) { g.fillStyle = ORANGE; g.fillRect(112, 4, 40, 16); g.fillStyle = BG; g.textAlign = "center"; g.fillText("LIVE", 132, 6); }
@@ -319,7 +324,24 @@ function draw() {
     g.font = "bold 10px monospace"; g.fillStyle = DIM; g.fillText(n, x, 200); g.font = "bold 14px monospace"; g.fillStyle = INK; g.fillText(String(v), x, 212); });
   requestAnimationFrame(draw);
 }
-showKnobs(); draw();
+
+function drawBig(lv, held) {
+  const p = P[S.pat], cx = 120, cy = 110, r = 88, ang = lastSec * 2 * Math.PI * 0.555 * 2 - Math.PI / 2;
+  g.font = "bold 12px monospace"; g.fillStyle = DIM; g.textAlign = "left"; g.fillText("FX  RECORD", 8, 2);
+  g.fillStyle = INK; g.textAlign = "right"; g.fillText("SCRATCH", 232, 2);
+  if (lv) { g.fillStyle = ORANGE; g.fillRect(112, 0, 40, 14); g.fillStyle = BG; g.textAlign = "center"; g.fillText("LIVE", 132, 2); }
+  g.fillStyle = "#15171f"; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  g.strokeStyle = "#262a38"; g.lineWidth = 1; for (let k = 36; k < r; k += 5) { g.beginPath(); g.arc(cx, cy, k, 0, 7); g.stroke(); }
+  g.fillStyle = PINK; g.beginPath(); g.arc(cx, cy, 30, 0, 7); g.fill(); g.fillStyle = BG; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill();
+  // the scratch: the mark and where it was the last frames, fading
+  angs.unshift(ang); if (angs.length > 7) angs.pop();
+  angs.forEach((a, k) => { g.strokeStyle = k ? `rgba(233,236,242,${0.5 - k * 0.07})` : INK; g.lineWidth = k ? 2 : 4;
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * 33, cy + Math.sin(a) * 33); g.lineTo(cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3)); g.stroke(); });
+  g.textAlign = "center"; g.font = "bold 12px monospace"; g.fillStyle = BG; g.fillText(lv && !held ? "HAND" : p.n.split(" ").pop(), cx, cy - 18);
+  g.textAlign = "left"; g.font = "bold 16px monospace"; g.fillStyle = ORANGE; g.fillText(lv && !held ? "BY HAND" : p.n, 8, 208);
+  g.strokeStyle = "#22273a"; g.strokeRect(140.5, 208.5, 92, 12); g.fillStyle = ORANGE; g.fillRect(142, 210, 89 * Math.max(0, Math.min(1, gate)), 9);
+}
+showKnobs(); knobUntil = 0; draw();
 { const hb = document.getElementById("hand");
   const on = e => { e.preventDefault(); start(); H.down = true; hb.style.background = "#ff9f43"; }, off = e => { e.preventDefault(); H.down = false; hb.style.background = ""; };
   hb.addEventListener("pointerdown", on); hb.addEventListener("pointerup", off); hb.addEventListener("pointerleave", off); hb.addEventListener("pointercancel", off);
