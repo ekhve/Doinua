@@ -1,0 +1,44 @@
+{
+ "scenario": "A MY KIT slice is the record, and the vocoder takes the turntable over",
+ "name": "companion, D-321 (#314): a take chopped in 4, slice 2 on MY KIT 1's A4 (as companion_vocoder_page); HOME, CHORDS; FX seven times: SCRATCH; K1 two clicks: AHHH, then MY KIT 1 . A4; D4 held (BABY 1/8) scratches the slice; FX to PERFORM and five more: VOCODER, K1: the same slice sings on C4; FX: SCRATCH shows RECORD OFF (one of the two at a time)",
+ "app": "companion",
+ "ms": 21400,
+ "input": {
+  "kind": "break",
+  "bpm": 90,
+  "bars": 2,
+  "at": 4000
+ },
+ "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+2,10400:G5@100,10500:G5^,11000:G5@100,11100:G5^,11300:e5:-2,11500:e0:+1,11800:A4@100,11900:A4^,12300:A4@100,12400:A4^,12800:HOME,12850:HOME^,13000:e1:-3,13200:FX,13250:FX^,13400:FX,13450:FX^,13600:FX,13650:FX^,13800:FX,13850:FX^,14000:FX,14050:FX^,14200:FX,14250:FX^,14400:FX,14450:FX^,14800:e2:+2,15200:D4@100,16700:D4^,17000:FX,17050:FX^,17200:FX,17250:FX^,17400:FX,17450:FX^,17600:FX,17650:FX^,17800:FX,17850:FX^,18000:FX,18050:FX^,18400:e2:+1,18800:C4@100,20300:C4^,20800:FX,20850:FX^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 15000
+  },
+  {
+   "type": "sound",
+   "from": 15300,
+   "to": 16600
+  },
+  {
+   "type": "screen",
+   "at": 16000,
+   "live_rect": [
+    8,
+    24,
+    224,
+    124
+   ],
+   "live_min": 3
+  },
+  {
+   "type": "sound",
+   "from": 18900,
+   "to": 20200
+  },
+  {
+   "type": "screen",
+   "at": 21200
+  }
+ ]
+}

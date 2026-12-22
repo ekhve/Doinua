@@ -2991,6 +2991,15 @@ Feature: VOCODER (D-319, #310)
     Then the track sings while the slice plays and is silent after it
     And with PLAY on LOOP a held C4 still sings after the slice's length
 
+  @D-324 @UC-07 @approved:agent @auto
+  Scenario: NEXT: each note after a pause sings the following slice of the take
+    Given slices of one take on MY KIT 1's A4, B4 and C5 sung by CHORDS
+    And VOCODER's K1 VOICE on A4 and K3 PLAY on NEXT
+    Then the page says the next slice is B4
+    When C4 is held and let go
+    Then after the pause the voice is B4 and the page says the next slice is C5
+    And C4 again sings, and after its pause the voice is C5
+
   @D-319 @UC-07 @approved:agent @auto
   Scenario: Learn has no VOCODER page
     Given the Learn firmware
@@ -3024,3 +3033,39 @@ Feature: SILENCE (D-320, #315)
     Given the Learn firmware and a tone taken and put on MY KIT 1's F3
     When EDIT is tapped four times
     Then it goes KIT, SOUND, TRIM and FILTER
+
+Feature: SCRATCH (D-321, #314)
+
+  @D-321 @UC-07 @approved:agent @auto
+  Scenario: A track is a turntable: patterns, a push and the platter scratch the factory AHHH
+    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
+    When C4 is held, then C#4, then PRESETS turns
+    Then the record scratches in BABY 1/4's time, is pushed and pulled back, and turns by hand with LIVE shown
+    And it is silent while nothing moves it
+
+  @D-321 @UC-07 @approved:agent @auto
+  Scenario: A MY KIT slice is the record, and the vocoder takes the turntable over
+    Given a slice of a take on MY KIT 1's A4 and CHORDS' FX on SCRATCH in Studio
+    When K1 chooses MY KIT 1's A4 and D4 is held
+    Then the slice scratches in BABY 1/8
+    And when VOCODER sings the slice, SCRATCH shows its record OFF
+
+  @D-321 @UC-07 @approved:agent @auto
+  Scenario: SCRATCH's FEEL view: swing, human, hand speed and the pattern shown
+    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
+    When SELECT shows FEEL, K1 turns SWING and K4 shows CALL
+    Then SWING, HUMAN, HAND and CALL's strokes show, and SELECT shows RECORD again
+
+  @D-323 @UC-07 @approved:agent @auto
+  Scenario: While you scratch the vinyl fills the screen, and a knob brings the knobs back
+    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
+    When G4 is held
+    Then the record fills the screen with GROOVE and the fader
+    And K3 turned while G4 is held shows the knobs, still shown a second after G4 is let go
+    And A4 pressed shows the record again with CALL
+
+  @D-321 @UC-07 @approved:agent @auto
+  Scenario: Learn has no SCRATCH page
+    Given the Learn firmware
+    When FX is tapped five times
+    Then it goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM

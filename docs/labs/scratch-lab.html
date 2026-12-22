@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCRATCH lab v2</title>
+<style>
+:root { --bg:#0b0c11; --panel:#14161f; --ink:#e9ecf2; --dim:#6c7386; --cyan:#6fd6ff; --orange:#ff7a59; --pink:#ff6b9a; --green:#8be38b; --line:#22273a; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; margin: 4px 0 2px; } h2 { font-size: 15px; margin: 18px 0 6px; }
+p.sub, .note { color: var(--dim); } p.sub { margin: 0 0 14px; } .note { font-size: 13px; }
+.row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+canvas#lcd { touch-action: none; cursor: grab; width: 480px; max-width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 6px solid #000; border-radius: 6px; background:#000; }
+.side { flex: 1; min-width: 260px; }
+button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; font: inherit; cursor: pointer; user-select: none; touch-action: none; }
+button.on { border-color: var(--cyan); color: var(--cyan); }
+.knobs { display:flex; gap:8px; margin: 10px 0; flex-wrap: wrap; }
+.knob { background: var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
+.knob label { display:block; font-size:12px; color:var(--dim); }
+#pads { display:grid; grid-template-columns: repeat(5, 1fr); gap:6px; margin: 12px 0; }
+#pads button { padding: 14px 4px; }
+#pads button small { display:block; color: var(--dim); font-size: 11px; }
+ol li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>SCRATCH lab <small style="color:var(--dim)">v6: the vinyl takes over while you play</small></h1>
+<p class="sub">A sample scratched like a record, in time with the song: hold a pad and a scratch pattern plays over the beat. No hands on a turntable needed. A study for a Doinua FX (punch-in, like GLITCH).</p>
+<div class="row">
+  <canvas id="lcd" width="240" height="240"></canvas>
+  <div class="side">
+    <button id="go">▶ Start the beat</button> <button id="beep">Test beep</button>
+    <span class="note" id="astat">audio off</span>
+    <div class="knobs">
+      <div class="knob"><label>K1 PATTERN</label><button id="k1m">−</button> <b id="k1">BABY</b> <button id="k1p">+</button></div>
+      <div class="knob"><label>K2 START (the mark)</label><input id="k2" type="range" min="0" max="95" value="0"> <b id="k2v">0%</b></div>
+      <div class="knob"><label>K3 STROKE</label><input id="k3" type="range" min="1" max="8" value="3"> <b id="k3v">3</b></div>
+      <div class="knob"><label>K4 VINYL</label><input id="k4" type="range" min="0" max="100" value="40"> <b id="k4v">40%</b></div>
+    </div>
+    <div class="knobs">
+      <div class="knob"><label>SWING</label><input id="sw" type="range" min="50" max="66" value="58"> <b id="swv">58%</b></div>
+      <div class="knob"><label>HUMAN</label><input id="hu" type="range" min="0" max="100" value="100"> <b id="huv">100%</b></div>
+      <div class="knob"><label>Tempo</label><input id="bpm" type="range" min="70" max="140" value="90"> <b id="bpmv">90</b></div>
+      <div class="knob"><label>Beat level</label><input id="bl" type="range" min="0" max="100" value="60"></div>
+      <div class="knob"><label>Sample</label><select id="smp"><option>AHHH (ours)</option></select> <input id="file" type="file" accept="audio/*"></div>
+    </div>
+    <p class="note" id="vinfo"></p>
+  </div>
+</div>
+<h2>LIVE: turn the PLATTER knob</h2>
+<p class="note">Drag round the record on the screen (finger or mouse), roll the mouse wheel over it, or press ← →. Like the FM-1's knob it moves in clicks (24 a turn), so this is what the FM-1 could do. While you turn it, you scratch: the record follows your hand. Hold a pad as well and the pad gives the fader: CHIRP cuts each time you turn back, TRANSFORMER chops in 32nds, FLARE and ORBIT click, the others keep it open. Stop turning and, with a pad held, the pattern takes over again.</p>
+<div class="knobs"><div class="knob"><button id="hand" style="font-size:18px;padding:14px 28px">HAND (hold)</button> <small>or hold SPACE: push while held, let go to pull back. Tap it in rhythm: a baby scratch</small></div>
+<div class="knob"><label>HAND SPEED</label><input id="hw" type="range" min="12" max="50" value="28"> <b id="hwv">28</b></div></div>
+<div class="knobs"><div class="knob"><label>PLATTER (touch)</label><input id="plat" type="range" min="0" max="96" value="0" style="width:220px"></div></div>
+<h2>Pads: hold one to scratch (keys A S D F G H J K L ;)</h2>
+<div id="pads"></div>
+<h2>Try it</h2>
+<ol>
+<li>Press <b>Start the beat</b>. No sound? Press <b>Test beep</b>; on an iPhone turn the volume up.</li>
+<li>Hold <b>BABY 1/4</b> (A): level 1, a stroke a beat; you hear the whole "Ahhh", deep and slow.</li>
+<li>Hold <b>BABY 1/8</b> (S): level 2, two strokes a beat, half the word, higher.</li>
+<li>Hold <b>BABY 1/16</b> (D): level 3, fast flicks of the attack only: a percussive "chicka".</li>
+<li>Hold <b>PHRASE</b> (F): level 4, a bar that talks: chicka, ahhh, a slow drag back, a rest, chicka, a stroke.</li>
+<li>Hold <b>GROOVE</b> (G): level 5, swung 16ths, a fast push and slow drag, harder strokes on the snares (2 and 4).</li>
+<li>Hold <b>CALL</b> (H): a preset bar, call and response: swung "ah-ha-ah", a lazy "haaa" into the snare, a breath, a long "Ahhhh" and a slow heavy pull, a quick pickup back to the cue.</li>
+<li>Turn <b>SWING</b>: 50 % is straight, 58 % an MPC's swing, 66 % a shuffle. <b>HUMAN</b>: each bar a little different (up to 8 ms and 4 % of a stroke); 0 % is a machine.</li>
+<li>Hold <b>CHIRP</b>, <b>TRANSFORMER</b>, <b>FLARE</b>, <b>TEAR</b>, <b>STAB</b> (J to '): the fader moves too.</li>
+<li>Turn <b>K2 START</b>: the mark moves along the record; scratch another part of it.</li>
+<li>Turn <b>K3 STROKE</b>: 3 is the levels as written; lower is shorter strokes, higher longer.</li>
+<li>Turn <b>K4 VINYL</b>: 0% is clean; up, the record gets darker when slow, and crackles.</li>
+<li>Load your own sample (a short word, an "ahhh" or a "fresh!" works best) and try again: the firmware scratches any MY KIT key the same way.</li>
+<li><b>LIVE</b>: drag round the record quickly, back and forth: you scratch by hand. Hard, fast moves sound like a real record.</li>
+<li>Keep turning and hold <b>CHIRP</b> (key S): each time you turn back the fader cuts. Try <b>TRANSFORMER</b> (D) and <b>FLARE</b> (F) while turning.</li>
+<li>Let go of the record while holding a pad: the pattern plays on its own again.</li>
+<li>Look at the FM-1 screen: the record turns with your hand, the curve is the pattern, the bar under it is the fader.</li>
+</ol>
+<p class="note">How it works: the pattern is a hand position over a beat (where the needle is on the record) and a fader (open or shut). The sample is read at that position, faster or backwards as the hand moves; a slow hand is darker. Everything is in time with the song's tempo.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+// a hand on vinyl: it gets up to speed fast, moves at an even speed, and turns sharply (a real stroke, not a sine)
+const ease = (a, b, x) => { x = Math.min(1, Math.max(0, x)); const r = 0.1, k = 1 / (1 - r);
+  const y = x < r ? k * x * x / (2 * r) : x > 1 - r ? 1 - k * (1 - x) * (1 - x) / (2 * r) : k * (x - r / 2); return a + (b - a) * y; };
+const fr = x => x - Math.floor(x);
+// a pattern: its length in beats and, at u (0..1 of it), the hand (0..1 of the stroke) and the fader (1 open, 0 shut)
+const baby = u => [u < 0.5 ? ease(0, 1, u / 0.5) : ease(1, 0, (u - 0.5) / 0.5), 1];
+// a stroke list: [from beat, to beat, from, to] with the place on the record in seconds from the cue (the sound's start); the
+// fader stays open (a baby scratch is faderless). Between strokes the hand rests on the cue. Each stroke's speed ramps up and
+// down over its first and last 15 % (a raised cosine), so the pitch bends into each turn and is even in between.
+// Each stroke moves the record on an S-curve, pos = 3t^2 - 2t^3: it speeds up out of the turn, peaks at 1.5x its average in
+// the middle and slows to a stop before the next (vinyl and finger friction). "o" eases out only (a lazy drag that starts
+// at speed); "h" holds the record still (a breath). SWING moves the off-beat of each pair; HUMAN adds up to 8 ms of timing
+// and 4 % of stroke length, new each bar, the same at both ends of a turn so the record always comes back to the cue.
+const CURVE = { c: t => t * t * (3 - 2 * t), o: t => 1 - (1 - t) * (1 - t), h: t => 0 };
+const hash = (a, b) => { let h = Math.imul((a * 1000 | 0) ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(b + 1, 0xC2B2AE35); h ^= h >>> 13; h = Math.imul(h, 0x27D4EB2F); return ((h ^ h >>> 15) >>> 0) / 4294967296 * 2 - 1; };
+const sw = (a, w) => a + w * S.swing / 100;   // the off-beat of a pair starting at a, w long
+function strokes(b, make) {
+  let key = null, list = null;
+  return u => {
+    if (key !== S.swing) { key = S.swing; list = make(); }
+    const hu = S.human / 100, jt = x => x + hu * hash(x, barN) * 0.008 * S.bpm / 60;   // a turn's time, a little off
+    const jp = (x, p) => p * (1 + hu * 0.04 * hash(x + 0.5, barN));                       // a peak's length, a little off
+    const t = u * b;
+    for (const [t0, t1, p0, p1, c] of list) {
+      const a = t0 > 0 ? jt(t0) : t0, e = t1 < b ? jt(t1) : t1;
+      if (t >= a && t < e) { const q0 = p0 ? jp(t0, p0) : 0, q1 = p1 ? jp(t1, p1) : 0; return [q0 + (q1 - q0) * CURVE[c || "c"]((t - a) / (e - a)), 1]; }
+    }
+    return [0, 1];
+  };
+}
+const P = [
+  { n: "BABY 1/4", h: "level 1: a beat a stroke, the whole word", b: 4, abs: 1, f: strokes(4, () => [[0, 1, 0, 0.6], [1, 2, 0.6, 0], [2, 3, 0, 0.6], [3, 4, 0.6, 0]]) },
+  { n: "BABY 1/8", h: "level 2: two strokes a beat, half the word", b: 1, abs: 1, f: strokes(1, () => [[0, sw(0, 1), 0, 0.3], [sw(0, 1), 1, 0.3, 0]]) },
+  { n: "BABY 1/16", h: "level 3: fast flicks, the attack only, swung", b: 1, abs: 1, f: strokes(1, () => [[0, sw(0, 0.5), 0, 0.1], [sw(0, 0.5), 0.5, 0.1, 0], [0.5, sw(0.5, 0.5), 0, 0.1], [sw(0.5, 0.5), 1, 0.1, 0]]) },
+  { n: "PHRASE", h: "level 4: chicka, ahhh, a slow drag back, a rest, chicka", b: 4, abs: 1, f: strokes(4, () => [[0, sw(0, 0.5), 0, 0.1], [sw(0, 0.5), 0.5, 0.1, 0], [0.5, 1, 0, 0.3], [1, 2, 0.3, 0, "o"],
+      [2.5, sw(2.5, 0.5), 0, 0.1], [sw(2.5, 0.5), 3, 0.1, 0], [3, sw(3, 1), 0, 0.35], [sw(3, 1), 4, 0.35, 0]]) },
+  { n: "GROOVE", h: "level 5: swung, a fast push and slow drag, accents on 2 and 4", b: 4, abs: 1, f: strokes(4, () => [
+      [0, sw(0, 0.5), 0, 0.12], [sw(0, 0.5), 0.5, 0.12, 0], [0.5, 0.625, 0, 0.3], [0.625, 1, 0.3, 0],
+      [1, 1.5, 0, 0.45], [1.5, 2, 0.45, 0],
+      [2, sw(2, 0.5), 0, 0.12], [sw(2, 0.5), 2.5, 0.12, 0], [2.5, sw(2.5, 0.5), 0, 0.18], [sw(2.5, 0.5), 3, 0.18, 0],
+      [3, sw(3, 0.5), 0, 0.16], [sw(3, 0.5), 3.5, 0.16, 0], [3.5, sw(3.5, 0.5), 0, 0.16], [sw(3.5, 0.5), 4, 0.16, 0]]) },
+  { n: "CALL", h: "preset: swung chatter, a rest for the snare, a long sweep, a slow heavy pull", b: 4, abs: 1, f: strokes(4, () => [
+      [0, 0.29, 0, 0.14], [0.29, sw(0, 1), 0.14, 0], [sw(0, 1), 0.85, 0, 0.14], [0.85, 1.25, 0.14, 0, "o"],
+      [1.25, 1.42, 0, 0, "h"], [1.42, 2, 0, 0.45], [2, 3.15, 0.45, 0], [3.15, 3.58, 0, 0, "h"],
+      [3.58, 3.79, 0, 0.1], [3.79, 4, 0.1, 0]]) },
+  { n: "CHIRP", h: "the fader cuts at each turn", b: 1, f: u => [baby(u)[0], (u < 0.36 || (u >= 0.5 && u < 0.86)) ? 1 : 0] },
+  { n: "TRANSFORMER", h: "a slow push, chopped in 32nds", b: 2, f: u => [u < 0.5 ? ease(0, 1, u / 0.5) : ease(1, 0, (u - 0.5) / 0.5), Math.floor(u * 16) % 2 ? 0 : 1] },
+  { n: "FLARE", h: "a click in each stroke", b: 1, f: u => [baby(u)[0], Math.abs(fr(u * 2) - 0.5) < 0.1 ? 0 : 1] },
+{ n: "TEAR", h: "the push in two pieces", b: 1, f: u => [u < 0.22 ? ease(0, 0.5, u / 0.22) : u < 0.28 ? 0.5 : u < 0.5 ? ease(0.5, 1, (u - 0.28) / 0.22) : ease(1, 0, (u - 0.5) / 0.5), 1] },
+  { n: "STAB", h: "a quick hit, back shut", b: 1, f: u => u < 0.14 ? [ease(0, 1, u / 0.14), 1] : [ease(1, 0, (u - 0.14) / 0.86), 0] },
+];
+const S = { swing: 58, human: 100, pat: 0, start: 0, stroke: 3, vinyl: 40, bpm: 90, beat: 0.6, held: -1 };
+let ctx, node, smp = null, smpRate = 44100, calls = 0;
+function setSample(data, rate, what) {
+  let peak = 0; for (const x of data) peak = Math.max(peak, Math.abs(x));
+  // from the first loud part to the last (a window of 1024 at a tenth of the loudest window's level): a click before a pause is not the start
+  const W = 1024, lv = []; let top = 0;
+  for (let i = 0; i + W <= data.length; i += W) { let q = 0; for (let j = 0; j < W; j++) q += data[i + j] * data[i + j]; lv.push(Math.sqrt(q / W)); top = Math.max(top, lv[lv.length - 1]); }
+  let wa = 0, wb = lv.length - 1; while (wa < wb && lv[wa] < top * 0.1) wa++; while (wb > wa && lv[wb] < top * 0.1) wb--;
+  let a = wa * W, b = Math.min(data.length - 1, (wb + 1) * W);
+  smp = Float32Array.from(data.subarray(Math.max(0, a - 600), b + 600), x => x / (peak || 1) * 0.9); smpRate = rate;
+  $("vinfo").textContent = `${what}: ${(smp.length / rate).toFixed(2)} s`;
+}
+async function decode(buf, what) {
+  const c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
+  let ab;
+  try { ab = await new Promise((ok, no) => { const r = c.decodeAudioData(buf.slice(0), ok, no); if (r && r.then) r.then(ok, no); }); }
+  catch (e) { const a = new (window.AudioContext || window.webkitAudioContext)(); ab = await new Promise((ok, no) => { const r = a.decodeAudioData(buf.slice(0), ok, no); if (r && r.then) r.then(ok, no); }); }
+  setSample(ab.getChannelData(0), ab.sampleRate, what);
+}
+// the factory AHHH, made here as tools/gen_scratch_voice.py makes it for the firmware (no recording: D-321)
+function makeAhhh() {
+  const R = 22050, F = [[730, 90, 1], [1090, 110, 0.7], [2440, 170, 0.35], [3400, 250, 0.2]], gain = f => F.reduce((g, [c, b, a]) => g + a / Math.sqrt(1 + ((f - c) / (b / 2)) ** 2), 0);
+  const W = new Float32Array(256); let pk = 0;
+  for (let i = 0; i < 256; i++) { let v = 0; for (let h = 1; h < 27; h++) v += (h ** -0.6 * gain(h * 180) + (h < 4 ? 0.08 / h : 0)) * Math.sin(2 * Math.PI * h * i / 256 - h * 0.5); W[i] = v; pk = Math.max(pk, Math.abs(v)); }
+  const N = 36 * 512, x = new Float32Array(N); let ph = 0;
+  for (let i = 0; i < N; i++) { const t = i / R, f0 = t < 0.09 ? 190 + 45 * t / 0.09 : 235 - 85 * (t - 0.09) / 0.75;
+    let a = Math.min(1, t / 0.012) * (t < 0.12 ? 1 : Math.exp(-(t - 0.12) / 0.35)); if (t > 0.78) a *= Math.max(0, 1 - (t - 0.78) / 0.06);
+    x[i] = (W[Math.floor(ph * 256) & 255] / pk + (Math.random() - 0.5) * 0.06) * a; ph += f0 / R; }
+  return x;
+}
+const BUILT = { "AHHH (ours)": "gen:" }, MINE = {};
+// the built-in samples: read from the page itself (no fetch, which some browsers refuse for a page's own data); "pcm8:" ones are
+// raw 8-bit samples (no decoder), the others mp3s decoded by the browser
+function b64(s) { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; }
+function load(name) { if (MINE[name]) return decode(MINE[name].slice(0), name);
+  const src = BUILT[name];
+  if (src === "gen:") { setSample(makeAhhh(), 22050, name); return; }
+  if (src.startsWith("pcm8:")) { const [, r, d] = src.split(":"), u = b64(d), x = new Float32Array(u.length); for (let i = 0; i < u.length; i++) x[i] = ((u[i] << 24) >> 24) / 127; setSample(x, +r, name); return; }
+  decode(b64(src.split(",")[1]).buffer, name).catch(e => $("vinfo").textContent = "the sample did not load (" + e + "): try another, or load a file"); }
+load("AHHH (ours)");
+$("smp").onchange = e => load(e.target.value);
+$("file").onchange = async e => { const f = e.target.files[0]; if (!f) return; MINE[f.name] = await f.arrayBuffer(); await decode(MINE[f.name].slice(0), f.name);
+  const o = document.createElement("option"); o.textContent = f.name; $("smp").appendChild(o); $("smp").value = f.name; };
+async function start() {
+  if (ctx) { await ctx.resume(); return; }
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  // unlock the sound in the tap itself (iPhone), then feed it short buffers a little ahead (no ScriptProcessor: some browsers leave it silent)
+  { const u = ctx.createBufferSource(); u.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); u.connect(ctx.destination); u.start(0); }
+  let nextT = 0; const N = 1024;
+  const pump = () => { if (ctx.state !== "running") return;
+    if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.03;
+    while (nextT < ctx.currentTime + 0.12) { const b = ctx.createBuffer(1, N, ctx.sampleRate); proc(b.getChannelData(0)); calls++;
+      const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(nextT); nextT += N / ctx.sampleRate; } };
+  setInterval(pump, 15);
+  await ctx.resume(); pump();
+  setInterval(() => $("astat").textContent = ctx.state === "running" ? (calls ? "audio on" : "audio starting…") : "audio " + ctx.state, 500);
+}
+$("go").onclick = async () => { await start(); S.run = !S.run; $("go").textContent = S.run ? "■ Stop the beat" : "▶ Start the beat"; };
+$("beep").onclick = async () => { await start(); const o = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = 0.2; o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.3); };
+// ---- LIVE: the PLATTER knob, in clicks like an FM-1 encoder (24 a turn) ----
+const L = { target: 0, hand: 0, last: -1e9, dir: 0, cut: 0, down: false, ang: null, acc: 0, trail: [] };
+const DETENT = 2 * Math.PI / 24;
+function detents(n) { if (!n) return; const d = Math.sign(n); for (let k = 0; k < Math.abs(n); k++) L.target += d * 0.008 * S.stroke;
+  if (L.target < -0.2) L.target = -0.2; if (L.target > 3) L.target = 3;
+  if (d !== L.dir) { if (L.dir) L.cut = performance.now(); L.dir = d; } L.last = performance.now(); start(); }
+const live = () => L.down || performance.now() - L.last < 350;
+const cv = document.getElementById("lcd");
+function angAt(e) { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 240 - 64, y = (e.clientY - r.top) / r.height * 240 - 100; return Math.atan2(y, x); }
+cv.addEventListener("pointerdown", e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); L.down = true; L.ang = angAt(e); L.acc = 0; start(); });
+cv.addEventListener("pointermove", e => { if (!L.down) return; const a = angAt(e); let d = a - L.ang; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+  L.ang = a; L.acc += d; const n = Math.trunc(L.acc / DETENT); if (n) { L.acc -= n * DETENT; detents(n); } });
+const up = () => { L.down = false; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+cv.addEventListener("wheel", e => { e.preventDefault(); detents(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); detents(1); } if (e.key === "ArrowLeft") { e.preventDefault(); detents(-1); } });
+{ let pv = 0; const pl = document.getElementById("plat"); pl.oninput = () => { detents(+pl.value - pv); pv = +pl.value; }; }
+// ---- the sound: a boom-bap beat and the scratch ----
+const H = { down: false, pos: 0, v: 0, w: 28 };   // the HAND key
+let barN = 0, dc = 0, liveNow = false, nowMs = 0, t = 0, beatPos = 0, hand = 0, lastSec = 0, gate = 0, lp = 0, pop = 0, kick = 0, kph = 0, snare = 0, hat = 0, hlp = 0;
+const KICK = [0, 0.75, 2.5], SNARE = [1, 3];
+function proc(out) {
+  const rate = ctx.sampleRate, dB = S.bpm / 60 / rate; liveNow = live(); nowMs = performance.now();
+  for (let i = 0; i < out.length; i++) {
+    let y = 0;
+    if (S.run || S.held >= 0) {
+      const prev = beatPos; beatPos += dB; if (beatPos >= 4) { beatPos -= 4; barN++; }
+      if (S.run) {   // the beat: hits when the bar's position passes them
+        const hit = (list, x) => list.some(h => prev <= x ? (prev < h && h <= x) || (h === 0 && prev === 0) : (h > prev || h <= x));
+        if (hit(KICK, beatPos)) { kick = 1; kph = 0; }
+        if (hit(SNARE, beatPos)) snare = 1;
+        if (Math.floor(prev * 2) !== Math.floor(beatPos * 2)) hat = 1;
+        kph += (50 + 110 * kick * kick) / rate; kick *= 0.99965;
+        const nz = Math.random() * 2 - 1; hlp += 0.5 * (nz - hlp);
+        y += (Math.sin(2 * Math.PI * kph) * kick * 0.9 + nz * snare * 0.35 + Math.sin(2 * Math.PI * 190 * t) * snare * 0.25 + (nz - hlp) * hat * 0.25) * S.beat;
+        snare *= 0.9993; hat *= 0.997;
+      }
+    }
+    // the scratch: the hand's place on the record, the fader, the needle reading at that place
+    let want = 0, sec0 = null;
+    if ((H.down || Math.abs(H.pos) > 1e-4 || Math.abs(H.v) > 1e-3) && smp) {   // HAND: a key held pushes, let go pulls back
+      const T = H.down ? S.stroke * 0.08 : 0, w = H.w;     // a critically damped hand: fast out of the turn, slows into the end
+      H.v += ((T - H.pos) * w * w - 2 * w * H.v) / rate; H.pos += H.v / rate; sec0 = H.pos; want = 1;
+      if (S.held >= 0) { const p = P[S.held]; want = p.f(fr(beatPos / p.b))[1]; }
+    } else if (liveNow && smp) {          // LIVE: the hand is the knob; a held pad gives the fader
+      L.hand += (L.target - L.hand) * 0.004; sec0 = L.hand; want = 1;
+      if (S.held >= 0) { const p = P[S.held];
+        if (p.n === "CHIRP") want = nowMs - L.cut < 45 ? 0 : 1;
+        else want = p.f(fr(beatPos / p.b))[1]; }
+    } else if (S.held >= 0 && smp) {
+      const p = P[S.held], u = fr(beatPos / p.b), [h, f] = p.f(u);
+      hand = p.abs ? h / 0.24 : h; want = f; L.hand = L.target = hand * S.stroke * 0.08;
+    }
+    gate += (want - gate) * 0.08;
+    const sec = S.start / 100 * (smp ? smp.length / smpRate : 0) + (sec0 !== null ? sec0 : hand * S.stroke * 0.08);
+    const speed = (sec - lastSec) * rate; lastSec = sec;
+    if (smp && gate > 0.001) {
+      const x = sec * smpRate, j = Math.floor(x), q = x - j, a = smp[j - 1] || 0, b = smp[j] || 0, c = smp[j + 1] || 0, d = smp[j + 2] || 0;
+      let s = b + 0.5 * q * (c - a + q * (2 * a - 5 * b + 4 * c - d + q * (3 * (b - c) + d - a)));
+      const v = S.vinyl / 100, k = Math.min(1, 0.04 + Math.abs(speed) * 0.45);   // a slow record is dark
+      lp += (1 - v + v * k) * (s - lp); s = lp;
+      if (Math.random() < 0.0003 * v * Math.min(1, Math.abs(speed))) pop = (Math.random() - 0.5) * 0.6;
+      s += pop + (Math.random() - 0.5) * 0.01 * v * Math.min(1, Math.abs(speed)); pop *= 0.8;
+      dc += 0.0015 * (s - dc); s -= dc;     // a record standing still is silent
+      y += s * gate * 0.9;
+    }
+    out[i] = Math.tanh(y * 0.9);
+    t += 1 / rate;
+  }
+}
+// ---- the pads, the keys, the knobs ----
+const KEYS = "asdfghjkl;'";
+P.forEach((p, i) => { const b = document.createElement("button"); b.innerHTML = `${p.n}<small>${KEYS[i].toUpperCase()} · ${p.h}</small>`; b.id = "pad" + i;
+  const on = async e => { e.preventDefault(); await start(); press(i); }, off = e => { e.preventDefault(); release(i); };
+  b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); $("pads").appendChild(b); });
+function press(i) { S.held = i; S.pat = i; showKnobs(); document.querySelectorAll("#pads button").forEach((b, k) => b.classList.toggle("on", k === i)); }
+function release(i) { if (S.held === i) S.held = -1; document.querySelectorAll("#pads button").forEach(b => b.classList.remove("on")); }
+addEventListener("keydown", e => { const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0 && !e.repeat) { start(); press(i); } });
+addEventListener("keyup", e => { const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0) release(i); });
+let bigUntil = 0, knobUntil = 0, angs = [];
+function showKnobs() { knobUntil = performance.now() + 1500; $("k1").textContent = P[S.pat].n; $("k2v").textContent = S.start + "%"; $("k3v").textContent = S.stroke; $("k4v").textContent = S.vinyl + "%"; $("bpmv").textContent = S.bpm; }
+$("k1m").onclick = () => { S.pat = (S.pat + P.length - 1) % P.length; showKnobs(); };
+$("k1p").onclick = () => { S.pat = (S.pat + 1) % P.length; showKnobs(); };
+$("k2").oninput = e => { S.start = +e.target.value; showKnobs(); };
+$("k3").oninput = e => { S.stroke = +e.target.value; showKnobs(); };
+$("k4").oninput = e => { S.vinyl = +e.target.value; showKnobs(); };
+$("sw").oninput = e => { S.swing = +e.target.value; $("swv").textContent = S.swing + "%"; };
+$("hu").oninput = e => { S.human = +e.target.value; $("huv").textContent = S.human + "%"; };
+$("bpm").oninput = e => { S.bpm = +e.target.value; showKnobs(); };
+$("bl").oninput = e => { S.beat = e.target.value / 100; };
+// ---- the FM-1 screen (240 x 240) ----
+const g = $("lcd").getContext("2d"), BG = "#000", INK = "#e9ecf2", DIM = "#6c7386", PINK = "#ff6b9a", ORANGE = "#ff7a59", CYAN = "#6fd6ff";
+function draw() {
+  g.fillStyle = BG; g.fillRect(0, 0, 240, 240); g.textBaseline = "top";
+  // A (the owner, 2026-12-22): while you play, the vinyl fills the screen; a knob, or a second still, brings the knobs back
+  { const now = performance.now(), lvb = live(), heldb = S.held >= 0;
+    if (lvb || heldb) bigUntil = now + 1000;
+    if (now < bigUntil && now >= knobUntil) { drawBig(lvb, heldb); requestAnimationFrame(draw); return; } }
+  g.font = "bold 12px monospace"; g.fillStyle = DIM; g.textAlign = "left"; g.fillText("FX  PUNCH", 8, 6);
+  const lv = live(); g.fillStyle = INK; g.textAlign = "right"; g.fillText("SCRATCH", 232, 6);
+  if (lv) { g.fillStyle = ORANGE; g.fillRect(112, 4, 40, 16); g.fillStyle = BG; g.textAlign = "center"; g.fillText("LIVE", 132, 6); }
+  // the record: grooves, the label, the mark turning with the hand
+  const cx = 64, cy = 100, r = 52, sec = lastSec;
+  g.fillStyle = "#15171f"; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  g.strokeStyle = "#262a38"; g.lineWidth = 1; for (let k = 22; k < r; k += 5) { g.beginPath(); g.arc(cx, cy, k, 0, 7); g.stroke(); }
+  g.fillStyle = PINK; g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.fill(); g.fillStyle = BG; g.beginPath(); g.arc(cx, cy, 2, 0, 7); g.fill();
+  const ang = sec * 2 * Math.PI * 0.555 * 2 - Math.PI / 2;
+  g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + Math.cos(ang) * 17, cy + Math.sin(ang) * 17); g.lineTo(cx + Math.cos(ang) * (r - 2), cy + Math.sin(ang) * (r - 2)); g.stroke();
+  // the pattern: the hand over one turn of it (bright where the fader is open), the playhead
+  const p = P[S.pat], X0 = 128, X1 = 232, Y0 = 50, Y1 = 132, held = S.held >= 0;
+  g.strokeStyle = "#22273a"; g.lineWidth = 1; g.strokeRect(X0 + 0.5, Y0 + 0.5, X1 - X0, Y1 - Y0);
+  for (let k = 1; k < p.b * 4; k++) { const x = X0 + (X1 - X0) * k / (p.b * 4); g.strokeStyle = k % 4 ? "#161a26" : "#2a3042"; g.beginPath(); g.moveTo(x + 0.5, Y0 + 1); g.lineTo(x + 0.5, Y1); g.stroke(); }
+  g.lineWidth = 2;
+  L.trail.push([L.hand, gate]); if (L.trail.length > 104) L.trail.shift();
+  if (lv) { const mx = Math.max(0.05, ...L.trail.map(q => q[0])), mn = Math.min(0, ...L.trail.map(q => q[0])), sc = h => Y1 - 4 - (h - mn) / (mx - mn) * (Y1 - Y0 - 8);
+    for (let k = 1; k < L.trail.length; k++) { g.strokeStyle = L.trail[k][1] > 0.5 ? ORANGE : "#3a4054"; g.beginPath(); g.moveTo(X0 + k - 1, sc(L.trail[k - 1][0])); g.lineTo(X0 + k, sc(L.trail[k][0])); g.stroke(); }
+  } else
+  for (let k = 0, hs = p.abs ? 1 / 0.6 : 1; k < 104; k++) { let [h0, f] = p.f(k / 104), [h1] = p.f((k + 1) / 104); h0 *= hs; h1 *= hs;   // a level's strokes are in seconds: 0.6 s fills the box
+    g.strokeStyle = f ? (held ? ORANGE : CYAN) : "#3a4054"; g.beginPath(); g.moveTo(X0 + k, Y1 - 4 - h0 * (Y1 - Y0 - 8)); g.lineTo(X0 + k + 1, Y1 - 4 - h1 * (Y1 - Y0 - 8)); g.stroke(); }
+  if (held && !lv) { const x = X0 + fr(beatPos / p.b) * (X1 - X0); g.fillStyle = INK; g.fillRect(x, Y0 + 1, 1, Y1 - Y0 - 1); }
+  // the fader
+  g.fillStyle = DIM; g.font = "bold 10px monospace"; g.textAlign = "left"; g.fillText("FADER", X0, 138);
+  g.strokeStyle = "#22273a"; g.lineWidth = 1; g.strokeRect(X0 + 36.5, 138.5, X1 - X0 - 36, 9);
+  g.fillStyle = held || lv ? ORANGE : DIM; g.fillRect(X0 + 38, 140, (X1 - X0 - 39) * Math.max(0, Math.min(1, gate)), 6);
+  // the pattern's name and what it does
+  g.textAlign = "center"; g.font = "bold 20px monospace"; g.fillStyle = held || lv ? ORANGE : INK; g.fillText(lv && !held ? "BY HAND" : p.n, 120, 158);
+  g.font = "bold 10px monospace"; g.fillStyle = DIM; g.fillText(lv ? (held ? p.n + "'s fader, your hand" : "turn PLATTER; hold a pad: its fader") : held ? p.h : "hold a pad, or turn PLATTER", 120, 180);
+  // the knobs
+  const kn = [["PATTERN", p.n.slice(0, 5)], ["START", S.start + "%"], ["STROKE", S.stroke], ["VINYL", S.vinyl + "%"]];
+  kn.forEach(([n, v], i) => { const right = i === 3, x = right ? 232 : 8 + i * 52; g.textAlign = right ? "right" : "left";
+    g.font = "bold 10px monospace"; g.fillStyle = DIM; g.fillText(n, x, 200); g.font = "bold 14px monospace"; g.fillStyle = INK; g.fillText(String(v), x, 212); });
+  requestAnimationFrame(draw);
+}
+
+function drawBig(lv, held) {
+  const p = P[S.pat], cx = 120, cy = 110, r = 88, ang = lastSec * 2 * Math.PI * 0.555 * 2 - Math.PI / 2;
+  g.font = "bold 12px monospace"; g.fillStyle = DIM; g.textAlign = "left"; g.fillText("FX  RECORD", 8, 2);
+  g.fillStyle = INK; g.textAlign = "right"; g.fillText("SCRATCH", 232, 2);
+  if (lv) { g.fillStyle = ORANGE; g.fillRect(112, 0, 40, 14); g.fillStyle = BG; g.textAlign = "center"; g.fillText("LIVE", 132, 2); }
+  g.fillStyle = "#15171f"; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  g.strokeStyle = "#262a38"; g.lineWidth = 1; for (let k = 36; k < r; k += 5) { g.beginPath(); g.arc(cx, cy, k, 0, 7); g.stroke(); }
+  g.fillStyle = PINK; g.beginPath(); g.arc(cx, cy, 30, 0, 7); g.fill(); g.fillStyle = BG; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill();
+  // the scratch: the mark and where it was the last frames, fading
+  angs.unshift(ang); if (angs.length > 7) angs.pop();
+  angs.forEach((a, k) => { g.strokeStyle = k ? `rgba(233,236,242,${0.5 - k * 0.07})` : INK; g.lineWidth = k ? 2 : 4;
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * 33, cy + Math.sin(a) * 33); g.lineTo(cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3)); g.stroke(); });
+  g.textAlign = "left"; g.font = "bold 16px monospace"; g.fillStyle = ORANGE; g.fillText(lv && !held ? "BY HAND" : p.n, 8, 208);
+  g.strokeStyle = "#22273a"; g.strokeRect(140.5, 208.5, 92, 12); g.fillStyle = ORANGE; g.fillRect(142, 210, 89 * Math.max(0, Math.min(1, gate)), 9);
+}
+showKnobs(); knobUntil = 0; draw();
+{ const hb = document.getElementById("hand");
+  const on = e => { e.preventDefault(); start(); H.down = true; hb.style.background = "#ff9f43"; }, off = e => { e.preventDefault(); H.down = false; hb.style.background = ""; };
+  hb.addEventListener("pointerdown", on); hb.addEventListener("pointerup", off); hb.addEventListener("pointerleave", off); hb.addEventListener("pointercancel", off);
+  addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); if (!e.repeat) on(e); } });
+  addEventListener("keyup", e => { if (e.code === "Space") off(e); });
+  document.getElementById("hw").oninput = e => { H.w = +e.target.value; document.getElementById("hwv").textContent = H.w; }; }
+</script>
+</body>
+</html>
