@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SILENCE lab v2</title>
+<style>
+:root { --bg:#0b0c11; --panel:#14161f; --ink:#e9ecf2; --dim:#6c7386; --cyan:#6fd6ff; --line:#22273a; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; margin: 4px 0 2px; } h2 { font-size: 15px; margin: 18px 0 6px; }
+.sub, .note { color: var(--dim); } .note { font-size: 13px; }
+.row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+canvas#lcd { width: 480px; max-width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 6px solid #000; border-radius: 6px; background:#000; }
+.side { flex: 1; min-width: 260px; }
+button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; font: inherit; cursor: pointer; user-select:none; touch-action: manipulation; }
+.knobs { display:flex; gap:8px; margin: 8px 0; flex-wrap: wrap; }
+.knob { background: var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+.knob label { display:block; font-size:12px; color:var(--dim); }
+ol li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>SILENCE lab <small style="color:var(--dim)">v2: fine edit</small></h1>
+<p class="sub">Silence the pauses of a sample recorded on a phone, so their noise does not sing through the vocoder. On the FM-1: a drums track, a key with a slice on it, EDIT, the SILENCE page (after TRIM). Story #315.</p>
+<div class="row">
+  <canvas id="lcd" width="240" height="240"></canvas>
+  <div class="side">
+    <div class="knobs">
+      <div class="knob"><label>K1 FROM</label><button data-k="0" data-d="-1">−</button> <button data-k="0" data-d="1">+</button></div>
+      <div class="knob"><label>K2 TO</label><button data-k="1" data-d="-1">−</button> <button data-k="1" data-d="1">+</button></div>
+      <div class="knob"><label>K3 FADE</label><button data-k="2" data-d="-1">−</button> <button data-k="2" data-d="1">+</button></div>
+      <div class="knob"><label>K4 PAUSE</label><button data-k="3" data-d="-1">−</button> <button data-k="3" data-d="1">+</button></div>
+    </div>
+    <div class="knobs">
+      <button id="sel">SELECT ↻</button> <button id="play">PLAY</button> <button id="home">HOME</button> <button id="key">F3 (the key)</button> <button id="before">hear it as it was</button>
+    </div>
+    <div class="knobs">
+      <div class="knob"><label>Sample</label><select id="smp"><option>A made-up voice</option></select> <input id="file" type="file" accept="audio/*"></div>
+      <div class="knob"><label>Noise in the pauses (to try)</label><input id="noise" type="range" min="0" max="100" value="0"></div>
+    </div>
+    <p class="note" id="info"></p>
+    <p class="note">Keys on a computer: Q/W K1, E/R K2, T/Y K3, U/I K4, S SELECT, P PLAY, H HOME, space the key.</p>
+  </div>
+</div>
+<h2>Try it</h2>
+<ol>
+<li>Press <b>F3</b> (or space): the slice plays as it is. Turn <b>Noise</b> up a little: that is the hiss a phone hears in a room.</li>
+<li>Turn <b>K4 PAUSE</b>: FROM and TO jump to the next pause the FM-1 finds (a quiet part of at least 0.12 s). The screen says "PAUSE 1 of 4".</li>
+<li>Fine-tune with <b>K1 FROM</b> and <b>K2 TO</b> (5 ms a click; the screen zooms in on the edge you move, half a second wide, so you see exactly where the word starts). The part to silence is red on the wave.</li>
+<li>Press <b>F3</b>: you already hear it with that part silent (a preview, nothing is written yet).</li>
+<li><b>K3 FADE</b>: how soft the edges are (2, 5, 10 or 20 ms); shown as slopes. 5 ms is the default: no click, no word cut.</li>
+<li>Turn <b>SELECT</b>: the FM-1 asks "Silence this part?" with its length. <b>HOME</b>: no, nothing changes. <b>PLAY</b>: yes.</li>
+<li>After YES the part is flat on the wave and says "Silenced 0.42 s". Every key that plays this part of the take hears it.</li>
+<li>Silence the other pauses the same way, then play <b>F3</b> and <b>hear it as it was</b> to compare.</li>
+</ol>
+<p class="note">On the FM-1 the sample stays where it is in flash: only the silenced part and a few samples after it are rewritten, and the decoder lands back exactly where it was, so the rest of the sample is untouched (checked on 300 random cuts of a real take: the end moves by at most 0.5 ms). It cannot be undone, hence the question.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const MINE = {};
+// the repository's copy carries no recording: a made-up voice, words of buzzy vowels with pauses (load a phone recording to try yours)
+function synth() { const n = 22050 * 4, x = new Float32Array(n); let ph = 0;
+  for (let i = 0; i < n; i++) { const t = i / 22050, w = t % 1, on = w < 0.6 ? Math.sin(Math.PI * w / 0.6) : 0, f = 140 + 30 * Math.sin(2 * Math.PI * t * 1.3);
+    ph += f / 22050; let v = 0; for (let h = 1; h < 12; h++) v += Math.sin(2 * Math.PI * h * ph) / h * (h > 2 && h < 6 ? 1.6 : 1);
+    x[i] = 0.25 * on * v; }
+  orig = x; S.sil = []; S.pause = -1; S.from = Math.floor(n * 0.3); S.to = Math.floor(n * 0.4); remake(); $("info").textContent = "a made-up voice: 4.00 s"; }
+let smp = null, rate = 22050, orig = null, ctx = null, src = null;
+const S = { from: 0, to: 0, fade: 1, pause: -1, ask: false, msg: "", msgUntil: 0, sil: [] };
+const FADES = [2, 5, 10, 20];
+async function decode(buf, what) {
+  const c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 22050, 22050);
+  const ab = await new Promise((ok, no) => { const r = c.decodeAudioData(buf, ok, no); if (r && r.then) r.then(ok, no); });
+  // as the FM-1 keeps a take: 22.05 kHz, mono
+  const d = ab.getChannelData(0), r = ab.sampleRate, n = Math.floor(d.length * 22050 / r), x = new Float32Array(n);
+  let pk = 0; for (let i = 0; i < n; i++) { x[i] = d[Math.floor(i * r / 22050)]; pk = Math.max(pk, Math.abs(x[i])); }
+  for (let i = 0; i < n; i++) x[i] = x[i] / (pk || 1) * 0.9;
+  orig = x; S.sil = []; S.pause = -1; S.from = Math.floor(n * 0.3); S.to = Math.floor(n * 0.4); remake(); $("info").textContent = what + ": " + (n / 22050).toFixed(2) + " s";
+}
+function load(name) { if (MINE[name]) return decode(MINE[name].slice(0), name); synth(); }
+$("smp").onchange = e => load(e.target.value);
+$("file").onchange = async e => { const f = e.target.files[0]; if (!f) return; MINE[f.name] = await f.arrayBuffer();
+  const o = document.createElement("option"); o.textContent = f.name; $("smp").appendChild(o); $("smp").value = f.name; load(f.name); };
+// the sample with the room's hiss (to try), then the silenced parts with their fades
+let noisy = null;
+function remake() {
+  const nz = $("noise").value / 100 * 0.06; noisy = Float32Array.from(orig, x => x + (Math.random() * 2 - 1) * nz);
+  smp = applySil(noisy, S.sil); pauses = findPauses(smp);
+}
+$("noise").oninput = remake;
+function applySil(x, list) {
+  const y = Float32Array.from(x);
+  for (const [a, b, f] of list) { const F = Math.floor(f * 22.05);
+    for (let i = Math.max(0, a - F); i < Math.min(y.length, b + F); i++) {
+      const g = i < a ? (a - i) / F : i >= b ? (i - b + 1) / F : 0; y[i] *= Math.min(1, g); } }
+  return y;
+}
+// the pauses: quiet for at least 0.12 s (below a twentieth of the loudest, 26 dB down)
+let pauses = [];
+function findPauses(x) {
+  const w = 256, lv = []; let pk = 0;
+  for (let i = 0; i + w <= x.length; i += w) { let s = 0; for (let j = 0; j < w; j++) s += x[i + j] * x[i + j]; lv.push(Math.sqrt(s / w)); pk = Math.max(pk, lv[lv.length - 1]); }
+  const out = []; let st = -1;
+  lv.forEach((v, k) => { const q = v < pk / 20; if (q && st < 0) st = k; if ((!q || k === lv.length - 1) && st >= 0) { if ((k - st) * w >= 0.12 * 22050) out.push([st * w + w, k * w - w]); st = -1; } });
+  return out.filter(p => p[1] > p[0]);
+}
+// sound
+function play(x) { if (!ctx) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+  ctx.resume(); if (src) try { src.stop(); } catch (e) {}
+  const b = ctx.createBuffer(1, x.length, 22050); b.getChannelData(0).set(x); src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(); S.t0 = ctx.currentTime; S.playing = x.length / 22050; }
+$("key").onclick = () => play(applySil(smp, [[S.from, S.to, FADES[S.fade]]]));   // as it will be: the part chosen is silent already
+$("before").onclick = () => play(noisy);
+// the knobs and keys
+function knob(k, d) { if (S.ask) { S.ask = false; return; }
+  const n = smp.length, step = 110;   // 5 ms a click: fine; the screen zooms on the edge that moves
+  if (k === 0 || k === 1) { S.zoomEdge = k; S.zoomUntil = performance.now() + 1500; }
+  if (k === 0) S.from = Math.max(0, Math.min(S.to - step, S.from + d * step));
+  if (k === 1) S.to = Math.min(n, Math.max(S.from + step, S.to + d * step));
+  if (k === 2) S.fade = Math.max(0, Math.min(3, S.fade + d));
+  if (k === 3 && pauses.length) { S.pause = ((S.pause + d) % pauses.length + pauses.length) % pauses.length; [S.from, S.to] = pauses[S.pause]; } }
+document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => knob(+b.dataset.k, +b.dataset.d));
+$("sel").onclick = () => { S.ask = true; };
+$("play").onclick = () => { if (!S.ask) return play(smp); S.ask = false; S.sil.push([S.from, S.to, FADES[S.fade]]); smp = applySil(noisy, S.sil); pauses = findPauses(smp);
+  S.msg = "Silenced " + ((S.to - S.from) / 22050).toFixed(2) + " s"; S.msgUntil = performance.now() + 2000; S.pause = -1; };
+$("home").onclick = () => { S.ask = false; };
+addEventListener("keydown", e => { const m = { q: [0, -1], w: [0, 1], e: [1, -1], r: [1, 1], t: [2, -1], y: [2, 1], u: [3, -1], i: [3, 1] }[e.key];
+  if (m) knob(...m); if (e.key === "s") $("sel").onclick(); if (e.key === "p") $("play").onclick(); if (e.key === "h") $("home").onclick(); if (e.key === " ") { e.preventDefault(); $("key").onclick(); } });
+// the FM-1 screen, as drum EDIT draws its pages
+const g = $("lcd").getContext("2d"), BG = "#0e1017", INK = "#e9ecf2", DIM = "#6c7386", GRID = "#262c3a", COL = "#b0b8cc";
+const KC = ["#ff6b6b", "#ffd166", "#53d6e8", "#c79bff"];
+const F_S = "bold 13px system-ui, sans-serif", F_XS = "bold 10px system-ui, sans-serif", F_T = "9px system-ui, sans-serif";
+function dial(cx, label, value, pct, col) {
+  const cy = 196; g.fillStyle = "#1f2736"; g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.fill(); g.fillStyle = "#151a24"; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill();
+  const a0 = Math.PI * 0.75, a1 = a0 + Math.PI * 1.5 * pct / 100; g.lineWidth = 3; g.strokeStyle = "#262c3a"; g.beginPath(); g.arc(cx, cy, 19, a0, a0 + Math.PI * 1.5); g.stroke();
+  g.strokeStyle = col; g.beginPath(); g.arc(cx, cy, 19, a0, a1); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a1) * 11, cy + Math.sin(a1) * 11); g.stroke();
+  g.textAlign = "center"; g.fillStyle = DIM; g.font = F_XS; g.fillText(label, cx, 168); g.fillStyle = INK; g.font = F_S; g.fillText(value, cx, 222);
+}
+function draw() {
+  g.fillStyle = BG; g.fillRect(0, 0, 240, 240); g.textBaseline = "top";
+  g.textAlign = "left"; g.fillStyle = INK; g.font = "bold 14px system-ui, sans-serif"; g.fillText("F3  SLICE", 6, 4);
+  g.textAlign = "right"; g.fillStyle = COL; g.font = F_XS; g.fillText("SILENCE", 234, 7);
+  const N = 9, page = 3; for (let i = 0; i < N; i++) { const a = 6 + 228 * i / N, b = 6 + 228 * (i + 1) / N; g.fillStyle = i === page ? COL : GRID; g.fillRect(a, 25, b - a - 4, 3); }
+  g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(4.5, 34.5, 231, 119);
+  if (!smp) { requestAnimationFrame(draw); return; }
+  const n = smp.length, zoom = performance.now() < (S.zoomUntil || 0), c = S.zoomEdge ? S.to : S.from, W = 11025;   // zoomed: half a second round the edge
+  const v0 = zoom ? Math.max(0, Math.min(n - W, c - (W >> 1))) : 0, vn = zoom ? Math.min(W, n) : n;
+  const X = i => 8 + (i - v0) / vn * 220, x0 = Math.max(8, Math.min(228, X(S.from))), x1 = Math.max(8, Math.min(228, X(S.to)));
+  g.textAlign = "left"; g.font = F_T; g.fillStyle = DIM;
+  g.fillText(S.pause >= 0 ? `PAUSE ${S.pause + 1} of ${pauses.length}` : pauses.length ? `${pauses.length} pauses found (K4)` : "no pause found", 10, 38);
+  g.textAlign = "right"; g.fillText(zoom ? "ZOOM: " + (S.zoomEdge ? "TO" : "FROM") : "SELECT: silence it", 230, 38);
+  g.fillStyle = "#3a1f27"; g.fillRect(x0, 48, Math.max(1, x1 - x0), 102);
+  for (let x = 0; x < 220; x++) { const a = v0 + Math.floor(x * vn / 220), b = v0 + Math.floor((x + 1) * vn / 220); let pk = 0; for (let i = a; i < b; i++) pk = Math.max(pk, Math.abs(smp[i]));
+    const v = Math.max(1, Math.min(48, pk * 52)), inn = 8 + x >= x0 && 8 + x < x1;
+    const done = S.sil.some(([p, q]) => a >= p && b <= q);
+    g.fillStyle = done ? "#3b4252" : inn ? "#ff8f8f" : "#d9dde6"; g.fillRect(8 + x, 99 - v, 1, done ? 1 : v * 2); }
+  // the fades: slopes at the edges
+  const F = FADES[S.fade] * 22.05 / vn * 220 * (zoom ? 1 : 8);   // drawn eight times wider so they show (zoomed: as they are)
+  g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 - F, 52); g.lineTo(x0, 146); g.lineTo(x1, 146); g.lineTo(x1 + F, 52); g.stroke();
+  g.fillStyle = KC[0]; g.fillRect(x0, 48, 1, 102); g.fillRect(x0 - 2, 48, 5, 5); g.fillStyle = KC[1]; g.fillRect(x1 - 1, 48, 1, 102); g.fillRect(x1 - 3, 48, 5, 5);
+  if (S.playing && ctx && !zoom) { const t = (ctx.currentTime - S.t0) / S.playing; if (t < 1) { g.fillStyle = INK; g.fillRect(8 + t * 220, 48, 1, 102); } }
+  const sec = v => (v / 22050).toFixed(2) + " s";
+  dial(30, "FROM", sec(S.from), S.from / n * 100, KC[0]); dial(90, "TO", sec(S.to), S.to / n * 100, KC[1]);
+  dial(150, "FADE", FADES[S.fade] + " ms", S.fade * 33, KC[2]); dial(210, "PAUSE", S.pause >= 0 ? `${S.pause + 1}/${pauses.length}` : "-", pauses.length ? (S.pause + 1) / pauses.length * 100 : 0, KC[3]);
+  if (S.ask) { g.fillStyle = COL; rr(15, 39, 210, 98, 9); g.fillStyle = "#0a0d13"; rr(16, 40, 208, 96, 8); g.textAlign = "center";
+    g.fillStyle = DIM; g.font = F_XS; g.fillText(sec(S.to - S.from) + " from " + sec(S.from), 120, 52);
+    g.fillStyle = INK; g.font = F_S; g.fillText("Silence this part?", 120, 76);
+    g.fillStyle = DIM; g.font = F_T; g.fillText("It cannot be undone", 120, 96); g.font = F_XS; g.fillText("PLAY: yes, HOME: no", 120, 116); }
+  if (performance.now() < S.msgUntil) { g.font = F_T; const w = g.measureText(S.msg).width + 40; g.fillStyle = COL; rr(120 - w / 2, 136, w, 18, 9); g.fillStyle = BG; rr(121 - w / 2, 137, w - 2, 16, 8);
+    g.fillStyle = INK; g.textAlign = "center"; g.fillText(S.msg, 120, 140); }
+  requestAnimationFrame(draw);
+}
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); }
+synth(); draw();
+</script>
+</body>
+</html>

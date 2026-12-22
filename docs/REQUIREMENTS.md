@@ -641,6 +641,20 @@ by the owner. A requirement stays **Draft** until then.
 | R-627 | While CHOP's put mode is on, the companion app shall mark with a dot each key of the chosen MY KIT that holds a slice. | Dots show which keys already hold slices before putting another. | D-214, #114 | A | Approved (owner) | PUT marks your slices and plays the key you select |
 | R-620 | While a take records, the companion app shall draw the take's wave as it comes in, below the screen's rows that hold the take. | Drawing the wave while recording shows the take is coming in. | D-203, D-204 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
 
+**SILENCE (#315)** (D-320; the owner, 2026-12-21: "One thing to add to sound edit maybe is the ability to create silence ... Pick start, end, and silence it with an are u sure ... Only for samples. The silence has a decay and attack so it avoids clipping", and on silence-lab v1: "Feels right. With the option to manually fine edit the silences". Studio only. Draft: the owner's OK is asked in the PR.)
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-884 | While the firmware is Studio and the key played last holds a slice, when EDIT is tapped on TRIM, the companion app shall show SILENCE. | SILENCE sits after TRIM, where the part a key plays is chosen. | D-320, #315 | A | Draft | SILENCE silences the part chosen, with fades |
+| R-885 | While SILENCE shows, when K1 or K2 turns, the companion app shall move FROM or TO by 5 ms a click and show half a second of the wave round the edge that moves. | A pause is cut by ear and by eye, to the edge of a word. | D-320, #315 | A | Draft | SILENCE silences the part chosen, with fades |
+| R-886 | While SILENCE shows, when K3 turns, the companion app shall set FADE to the next of 2, 5, 10 and 20 ms. | A fade out before and in after the silence avoids clicks. | D-320, #315 | A | Draft | SILENCE silences the part chosen, with fades |
+| R-887 | While SILENCE shows, when K4 turns, the companion app shall set FROM and TO to the next part of the key's sample that stays below a twentieth of its loudest for 0.12 s or more. | The pauses of a phone recording are found for the player, then fine-tuned with K1 and K2. | D-320, #315 | A | Draft | SILENCE silences the part chosen, with fades |
+| R-888 | While SILENCE shows, when SELECT turns, the companion app shall ask before it silences the part. | Silencing cannot be undone. | D-320, #315 | A | Draft | SILENCE silences the part chosen, with fades |
+| R-889 | While SILENCE asks, when PLAY is pressed, the companion app shall silence the key's sample from FROM to TO, fading out over FADE before FROM and in over FADE after TO. | Background noise in a voice's pauses goes, without a click. | D-320, #315 | A | Draft | SILENCE silences the part chosen, with fades |
+| R-890 | While SILENCE asks, when a button other than PLAY is pressed, the companion app shall keep the sample as it was. | Anything but yes is no. | D-320, #315 | A | Draft | HOME keeps the sample as it was |
+| R-891 | When a part of a sample is silenced, the firmware shall keep the sample after the fade in as it was. | The rest of the sample and the keys that play it sound as before. | D-320, #315 | A | Draft | A silenced part lands back on the sample exactly |
+| R-892 | While the firmware is Learn, the companion app shall leave SILENCE out of the EDIT pages. | Learn keeps its flash; its EDIT pages are as before. | D-320, #315 | A | Draft | Learn has no SILENCE page |
+
 ---
 
 ## F-11 Sounds: browser, Sound Edit and the engines
@@ -894,6 +908,20 @@ by the owner. A requirement stays **Draft** until then.
 | R-872 | While DELAY shows, the companion app shall name the knobs the tracks share. | The delay is one for the song: turning TIME on a melody changes the drums' echo too, and the page says so. | D-314 | A | Approved (owner) | FX opens a live performance page and delay |
 | R-873 | While REVERB shows, the companion app shall name the knobs the tracks share. | The reverb is one for the song, and the page says so. | D-314 | A | Approved (owner) | FX opens a live reverb page |
 | R-874 | While a drums track's FX SPACE shows, the companion app shall show its delay and reverb as shared by the tracks. | SPACE sets the same delay and reverb as the synth tracks' FX pages. | D-314 | A | Approved (owner) | The kit's effects run once, and each pad sends to them |
+
+**VOCODER (#310)** (D-319; the owner, 2026-12-21: "I want to preserve the rich harmonics of the sample with the fun of the fm1! Implement". Studio only. Draft: the owner's OK is asked in the PR.)
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-875 | While the firmware is Studio, when FX is tapped on GLITCH, the companion app shall show VOCODER. | VOCODER is the sixth FX page, after GLITCH. | D-319, #310 | A | Draft | The track's synth sings a MY KIT slice |
+| R-876 | While the firmware is Learn, the companion app shall leave VOCODER out of the FX pages. | Learn keeps its flash and RAM; FX turns from DIRT back to PERFORM. | D-319, #310 | A | Draft | Learn has no VOCODER page |
+| R-877 | While VOCODER's VOICE view shows, when K1 turns, the companion app shall set the track's voice to the next of OFF and the MY KIT keys that hold a slice. | The voice is a sample the player made or loaded; the FM-1 has no microphone. | D-319, #310 | A | Draft | The track's synth sings a MY KIT slice |
+| R-878 | While a track's voice is a MY KIT key, when a note starts on that track, the firmware shall make the track's sound sing the key's slice from START. | The FM-1's own synths are the carrier: the fun of the FM-1 with the sample's words. | D-319, #310 | A | Draft | The track's synth sings a MY KIT slice |
+| R-879 | While VOCODER's PLAY is ONCE, when the voice's slice ends, the firmware shall keep the singing track silent until its next note. | ONCE sings the words one time, like a sample played once. | D-319, #310 | A | Draft | ONCE: the voice ends with its slice; LOOP plays it again |
+| R-880 | While VOCODER's PLAY is LOOP and the singing track sounds, when the voice's slice ends, the firmware shall play the slice again from START. | A long vocal follows the song's chords for as long as they play. | D-319, #310 | A | Draft | ONCE: the voice ends with its slice; LOOP plays it again |
+| R-881 | While VOCODER's VOICE view shows, when K4 turns, the companion app shall set FORMANT, RELEASE, AIR and DRY VOICE to the next STYLE's values. | Styles that work, one knob away, as the lab's presets. | D-319, #310 | A | Draft | The track's synth sings a MY KIT slice |
+| R-882 | While VOCODER shows, when SELECT turns, the companion app shall switch between the VOICE and TONE views. | Eight controls on four knobs, as GLITCH's two views. | D-319, #310 | A | Draft | The track's synth sings a MY KIT slice |
+| R-883 | While a track sings its voice and VOCODER shows, the companion app shall draw the voice's 16 band levels and the place the voice reads. | The player sees the words move through the bands. | D-319, #310 | A | Draft | The track's synth sings a MY KIT slice |
 
 ---
 
