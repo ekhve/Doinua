@@ -114,18 +114,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#263](https://github.com/ekhve/Doinua/issues/263) More progressions and scales
-- **Who:** Codex
-- **Description:** Play 72 new progressions in Pads or Shapes. Audition 12 more scales in the [Chord lab](labs/chord-lab.html).
-- **Benefit:** Start with a style, hear the scale and see whether it contains every chord tone.
-- **Acceptance:** Preserve existing IDs, verify transposition and actual note membership in all keys, measure flash and test recall before shipping.
-
-### [#262](https://github.com/ekhve/Doinua/issues/262) Play a progression on the white keys
-- **Who:** Codex
-- **Description:** In CHORDS with HELP set to Pads, turn K2 to choose a progression and K1 to jump groups while browsing.
-- **Benefit:** Play any step by hand or harmonise a recorded melody with Follow melody.
-- **Acceptance:** The keys show and play the same chords. The selected row shows the song’s chord names. The selection survives a reboot and a change of HELP. None and both Follow modes retain degree pads. NEXT follows the selected step and AGAIN repeats it. [Lab](labs/chord-lab.html).
-
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' ([#274](https://github.com/ekhve/Doinua/pull/274), E4, D-293, merged): Studio's peak about 88 M of 110.8 M. SLOOP E8 (an idle track costing nothing) measured and shelved: a few M at most, on Learn only. **Next:** close after your FM-1 test of Studio and Learn.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -225,6 +213,25 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** Drum EDIT's page after TRIM on a key holding a slice, as the [silence lab](labs/silence-lab.html) v2: K1 FROM and K2 TO with a zoom on the edge, K3 FADE, K4 the pauses found; SELECT asks, PLAY silences it with fades (D-320).
 - **Benefit:** Phone recordings lose their background noise between words, so the vocoder and the slices sound clean.
 - **Acceptance:** Factory passed; screens approved by the owner; merged in #316. Your OK on R-884..R-892 and a test on your FM-1 are still welcome.
+
+### [#268](https://github.com/ekhve/Doinua/issues/268) Six ARP grooves for one-shot loops
+- **Who:** Codex
+- **What to do:** The owner approved [both screens](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/arp-grooves-review) on #270. Try recording a held hat with and without swing on hardware.
+- **Description:** Hold a hi-hat or sample on DRUMS and select rhythms 23–28 in the [ARP lab](labs/arp-lab.html).
+- **Benefit:** Play a swinging loop, ghost hits or a short roll from a single key.
+- **Acceptance:** Preserve existing rhythms and saved IDs. Verify repeat timing, velocity, two-key alternation and REC playback without double swing. Lab first, then firmware and screen review.
+
+### [#263](https://github.com/ekhve/Doinua/issues/263) More progressions and scales
+- **Who:** Codex
+- **Description:** Play 72 new progressions in Pads or Shapes. Audition 12 more scales in the [Chord lab](labs/chord-lab.html).
+- **Benefit:** Start with a style, hear the scale and see whether it contains every chord tone.
+- **Acceptance:** Preserve existing IDs, verify transposition and actual note membership in all keys, measure flash and test recall before shipping.
+
+### [#262](https://github.com/ekhve/Doinua/issues/262) Play a progression on the white keys
+- **Who:** Codex
+- **Description:** In CHORDS with HELP set to Pads, turn K2 to choose a progression and K1 to jump groups while browsing.
+- **Benefit:** Play any step by hand or harmonise a recorded melody with Follow melody.
+- **Acceptance:** The keys show and play the same chords. The selected row shows the song’s chord names. The selection survives a reboot and a change of HELP. None and both Follow modes retain degree pads. NEXT follows the selected step and AGAIN repeats it. [Lab](labs/chord-lab.html).
 
 ### [#310](https://github.com/ekhve/Doinua/issues/310) VOCODER: a track's synth sings your sample (Studio)
 - **Description:** The sixth FX page, as the vocoder lab v4: VOICE (a MY KIT key, START, ONCE/LOOP, STYLE) and TONE (FORMANT, RELEASE, AIR, DRY VOICE). The track's own synth is the carrier; AIR and DRY keep the sample's harmonics (D-319). About 15 % of the CPU while a track sings.
@@ -455,7 +462,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** The loop no longer stutters or shifts with the page shown, however busy the song is.
 - **Acceptance:** Full check and CI passed; merged 2026-12-11 (8f7ef76). A listen on your FM-1 with a song playing confirms it.
 - **Who:** Claude
-
 
 ### Loom 8 study
 - **Description:** How LOOM-8 is built for speed: its sequencer runs in the audio interrupt and its voices are split over both cores. Both ideas are now ours (D-246 in #157, D-247).

@@ -190,6 +190,7 @@ static void rl_apply(int t)                     /* the track's GRID and FEEL to 
 {
     const rl_feel_t *r = &RL_FEELS[rl_feel[t]];
     int n;
+    sq_feel_active[t] = 0;
     kit_seq_rec_grid(t, RL_GRID_TICKS[rl_grid[t]]);   /* GRID: as a note is recorded (R-371) */
     kit_seq_quantize(t, rl_feel[t] ? 6 * 16 : 0, 0);   /* FEEL: from where each note was recorded, its sixteenth (R-372) */
     for (n = 0; n < 128; n++) {                 /* a drums track: each pad its drum's part of the feel; else the rest's */
