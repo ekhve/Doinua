@@ -6,13 +6,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### [#311](https://github.com/ekhve/Doinua/pull/311) Funk progressions
-- **Who:** Owner
-- **What to do:** [Compare the four screens and listen to the sketches](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/funk).
-- **Description:** In Chord Pads choose Lift in E major or Turn in D major. Use E5 to jump to the turnaround in Turn.
-- **Benefit:** Play each change directly or advance with NEXT.
-- **Acceptance:** Preserve existing song IDs and all chord colours, including both major ninths and Bm7.
-
 ### [#287](https://github.com/ekhve/Doinua/issues/287) A new manual: Part 1, Meet Doinua
 - **Who:** Owner (read), Claude and Codex (write)
 - **Description:** The manual rewritten as a story, in two editions (Studio and Learn) built from one set of chapters, with pictures the firmware draws itself (16:9 scenes, ready for a video). Part 1 is written: what Doinua is, the ideas in five pictures, and templates and why. The old manual follows it as a reference until Parts 2 to 5 replace it.
@@ -214,6 +207,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape after #9 and #10.
 
 ## Done
+
+### [#311](https://github.com/ekhve/Doinua/pull/311) Funk progressions
+- **Who:** Codex
+- **Review** [Compare the four screens and listen to the sketches](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/funk).
+- **Description:** In Chord Pads choose Lift in E major or Turn in D major. Use E5 to jump to the turnaround in Turn.
+- **Benefit:** Play each change directly or advance with NEXT.
+- **Acceptance:** Preserve existing song IDs and all chord colours, including both major ninths and Bm7.
 
 ### [#268](https://github.com/ekhve/Doinua/issues/268) Six ARP grooves for one-shot loops
 - **Who:** Codex
