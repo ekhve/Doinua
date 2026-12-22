@@ -2991,6 +2991,15 @@ Feature: VOCODER (D-319, #310)
     Then the track sings while the slice plays and is silent after it
     And with PLAY on LOOP a held C4 still sings after the slice's length
 
+  @D-324 @UC-07 @approved:agent @auto
+  Scenario: NEXT: each note after a pause sings the following slice of the take
+    Given slices of one take on MY KIT 1's A4, B4 and C5 sung by CHORDS
+    And VOCODER's K1 VOICE on A4 and K3 PLAY on NEXT
+    Then the page says the next slice is B4
+    When C4 is held and let go
+    Then after the pause the voice is B4 and the page says the next slice is C5
+    And C4 again sings, and after its pause the voice is C5
+
   @D-319 @UC-07 @approved:agent @auto
   Scenario: Learn has no VOCODER page
     Given the Learn firmware

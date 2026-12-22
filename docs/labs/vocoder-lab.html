@@ -33,7 +33,7 @@ code { color:var(--acc); }
 <body>
 <main>
 <h1>Vocoder lab</h1>
-<p class="sub">Version 4 (2026-12-21, story #310). A voice sample speaks through a synth. <b>PLAY</b>: each key sings the voice on its note, chords too (keys <code>A W S E D F T G Y H U J K</code>). <b>FOLLOW</b>: the voice loops and sings the song's chords, one chord a bar. The voice is a MY KIT slice on the FM-1. Here: a built-in "baby baby", your own file, or the microphone.</p>
+<p class="sub">Version 5 (2026-12-22, story #313: <b>CHOP</b> a long voice into slices, PLAY <b>NEXT</b> sings them one after the other). Version 4 (2026-12-21, story #310). A voice sample speaks through a synth. <b>PLAY</b>: each key sings the voice on its note, chords too (keys <code>A W S E D F T G Y H U J K</code>). <b>FOLLOW</b>: the voice loops and sings the song's chords, one chord a bar. The voice is a MY KIT slice on the FM-1. Here: a built-in "baby baby", your own file, or the microphone.</p>
 
 <div class="row">
   <canvas id="lcd" width="240" height="240"></canvas>
@@ -50,6 +50,7 @@ code { color:var(--acc); }
       <button id="demo">"baby baby" (built in)</button>
       <input type="file" id="file" accept="audio/*">
       <button id="mic">Record 3 s from the mic</button>
+      <button id="chop">CHOP at the pauses (MY KIT keys)</button>
       <div class="note" id="vinfo">no voice yet</div>
     </div>
     <div class="box"><b>Presets</b><div id="presets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>
@@ -71,6 +72,7 @@ code { color:var(--acc); }
 <li><b>Other notes.</b> Hold a low key, then a high key: same words, lower and higher.</li>
 <li><b>ONCE.</b> K2 PLAY to ONCE. Each new key starts the words from START again; LOOP keeps them running.</li>
 <li><b>START picks the word.</b> K1 START to about 50%. The white line moves; a key now begins at a later word.</li>
+<li><b>CHOP, then NEXT (v5, #313).</b> With a long voice (a sentence with pauses), press <b>CHOP at the pauses</b>. The voice box says how many slices went to MY KIT 1 (C4, D4, E4 ...), K1 VOICE shows <i>1 C4</i> and K3 PLAY is <i>NEXT</i>; the screen's right line says <i>NEXT D4</i>. Play a chord, let go, play another: each chord after a pause sings the following slice, so the sentence goes on piece by piece over your chords. After the last slice it starts again at the first. Keys held without a pause keep singing the same slice. Turn K1 VOICE while you play: the next note sings the slice you chose.</li>
 <li><b>CARRIER.</b> K3 through SAW, SUPERSAW, SQUARE, PAD, CHOIR, WHISPER while holding a key: buzzy, huge, hollow, wide, soft, a whisper. SAMPLE is not a vocoder: it plays your recording itself at the key's pitch.</li>
 <li><b>DRY VOICE.</b> K4 to 50%: you hear your plain voice under the sung one.</li>
 <li><b>BANDS page.</b> Press <b>SELECT</b>. BANDS 8 is a robot, 20 is clearer words. FORMANT -12 is a big voice, +12 a small one. RELEASE long blurs the words. SIBILANCE 0 loses the "s" and "z", 100 hisses.</li>
@@ -93,9 +95,9 @@ const S = { mode: "PLAY", page: 0, k: { voice: 0, start: 0, loop: 1, style: 0, c
 const STYLES = [["CLASSIC", 0, 40, 40, 0], ["ROBOT", 0, 15, 10, 0], ["CHOIR", -3, 120, 30, 10], ["GIANT", -10, 60, 20, 0],
   ["CHIPMUNK", 10, 25, 60, 0], ["BREATHY", 0, 40, 85, 15], ["BLEND", 0, 40, 50, 45]];
 function applyStyle(i) { const t = STYLES[i]; S.k.style = i; S.k.formant = t[1]; S.k.release = t[2]; S.k.air = t[3]; S.k.mix = t[4]; makeBands(); }
-const VOICES = [];   // [name, data]: the MY KIT keys on the FM-1
+const VOICES = [];   // [name, data, take]: the MY KIT keys on the FM-1 (take: the recording a slice was cut from)
 const PAGES = [
-  { name: "VOICE", knobs: [["voice", "VOICE", 0, 3, 1], ["start", "START", 0, 100, 1], ["loop", "PLAY", 0, 1, 1], ["style", "STYLE", 0, 6, 1]] },
+  { name: "VOICE", knobs: [["voice", "VOICE", 0, 11, 1], ["start", "START", 0, 100, 1], ["loop", "PLAY", 0, 2, 1], ["style", "STYLE", 0, 6, 1]] },
   { name: "TONE", knobs: [["formant", "FORMANT", -12, 12, 1], ["release", "RELEASE", 5, 200, 1], ["air", "AIR", 0, 100, 1], ["mix", "DRY VOICE", 0, 100, 1]] },
   { name: "LAB", knobs: [["carrier", "CARRIER", 0, 6, 1], ["chord", "CHORD", 0, 6, 1], ["delay", "DELAY", 0, 100, 1], ["reverb", "REVERB", 0, 100, 1]] },
 ];
@@ -114,12 +116,12 @@ const PRESETS = {   // lab presets: the synth on the track (CARRIER, CHORD) and 
   "Pad wash":      { carrier: 3, chord: 6, delay: 35, reverb: 75, style: 2 },
   "Sample chords": { carrier: 6, chord: 1, delay: 20, reverb: 30, style: 0 },
 };
-const fmt = (k, v) => k === "voice" ? (VOICES[v] ? VOICES[v][0].split(" ").pop().toUpperCase().slice(0, 6) : "OFF") : k === "style" ? STYLES[v][0] : k === "chord" ? CHORDS[v][0] : k === "loop" ? (v ? "LOOP" : "ONCE") : k === "carrier" ? CARRIERS[v] : k === "formant" ? (v > 0 ? "+" : "") + v + " st" : k === "release" ? v + " ms" : k === "bands" ? String(v) : v + "%";
+const fmt = (k, v) => k === "voice" ? (VOICES[v] ? (VOICES[v][2] ? "1 " : "") + VOICES[v][0].split(" ").pop().toUpperCase().slice(0, 6) : "OFF") : k === "style" ? STYLES[v][0] : k === "chord" ? CHORDS[v][0] : k === "loop" ? ["ONCE", "LOOP", "NEXT"][v] : k === "carrier" ? CARRIERS[v] : k === "formant" ? (v > 0 ? "+" : "") + v + " st" : k === "release" ? v + " ms" : k === "bands" ? String(v) : v + "%";
 function drawKnobs() {
   const P = PAGES[S.page];
   $("knobs").innerHTML = P.knobs.map(([k, n, lo, hi, st], i) => `<div><label>K${i + 1} ${n}: <b id="v_${k}">${fmt(k, S.k[k])}</b></label><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${S.k[k]}"></div>`).join("");
   $("knobs").querySelectorAll("input").forEach(el => el.oninput = () => { S.k[el.dataset.k] = +el.value; if (el.dataset.k === "style") { applyStyle(+el.value); }
-    if (el.dataset.k === "voice") { if (VOICES[+el.value]) { voice = VOICES[+el.value][1]; $("vinfo").textContent = VOICES[+el.value][0]; } else { S.k.voice = VOICES.length - 1; } } $("v_" + el.dataset.k).textContent = fmt(el.dataset.k, S.k[el.dataset.k]); if (el.dataset.k === "bands" || el.dataset.k === "formant") makeBands(); fxSet(); $("presets").querySelectorAll("button").forEach(b => b.classList.remove("on")); });
+    if (el.dataset.k === "voice") { if (VOICES[+el.value]) pickVoice(+el.value); else { S.k.voice = VOICES.length - 1; } } $("v_" + el.dataset.k).textContent = fmt(el.dataset.k, S.k[el.dataset.k]); if (el.dataset.k === "bands" || el.dataset.k === "formant") makeBands(); fxSet(); $("presets").querySelectorAll("button").forEach(b => b.classList.remove("on")); });
   $("page").textContent = "SELECT: page " + P.name;
 }
 $("page").onclick = () => { S.page = (S.page + 1) % PAGES.length; drawKnobs(); };
@@ -172,6 +174,15 @@ function setVoice(data, rate, what) {
     S.k.voice = VOICES.findIndex(v => v[0] === what); if (typeof drawKnobs === "function") drawKnobs(); }
   $("vinfo").textContent = `${what}: ${(voice.length / rate).toFixed(2)} s (silence cut)`;
 }
+function chop() {   // the voice cut at its pauses (80 ms quieter than 6 % of its peak) into at most 8 slices, MY KIT 1 from C4
+  const src = VOICES[S.k.voice]; if (!src) return; const d = src[1], rate = voiceRate, gap = Math.floor(rate * 0.08), th = 0.054;
+  const cuts = [0]; let q = 0;
+  for (let i = 0; i < d.length; i++) { if (Math.abs(d[i]) < th) q++; else { if (q >= gap && i - q - cuts[cuts.length - 1] > rate * 0.15) cuts.push(i - (q >> 1)); q = 0; } }
+  cuts.push(d.length); while (cuts.length > 9) { let k = 1, best = 1e9; for (let j = 1; j < cuts.length - 1; j++) if (cuts[j + 1] - cuts[j - 1] < best) { best = cuts[j + 1] - cuts[j - 1]; k = j; } cuts.splice(k, 1); }
+  const take = src[0]; for (let i = VOICES.length - 1; i >= 0; i--) if (VOICES[i][2]) VOICES.splice(i, 1);
+  const first = VOICES.length;
+  for (let j = 0; j + 1 < cuts.length; j++) VOICES.push(["MY KIT 1 . " + NOTE(60 + [0, 2, 4, 5, 7, 9, 11, 12][j]), d.subarray(cuts[j], cuts[j + 1]), take]);
+  S.k.loop = 2; pickVoice(first); $("vinfo").textContent = `${take}: ${cuts.length - 1} slices on MY KIT 1 (C4 D4 E4 ...), PLAY NEXT`; }
 let calls = 0;
 const fx = {};
 function fxSet() { if (!fx.dry) return; const t = ctx.currentTime;
@@ -206,6 +217,7 @@ async function start() {
 }
 $("start").onclick = start;
 $("beep").onclick = beep;
+$("chop").onclick = async () => { await start(); chop(); };
 $("demo").onclick = async () => { await start(); setVoice(await makeDemo(ctx.sampleRate), ctx.sampleRate, "baby baby"); };
 $("file").onchange = async e => { await start(); const f = e.target.files[0]; if (!f) return;
   try { const b = await ctx.decodeAudioData(await f.arrayBuffer()); const d = b.getChannelData(0); setVoice(resample(d, b.sampleRate, ctx.sampleRate), ctx.sampleRate, f.name); }
@@ -232,7 +244,15 @@ function makeBands() {
 function biq(f, z, x) { const y = f.b0 * x + f.b2 * z[1] - f.a1 * z[2] - f.a2 * z[3]; z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = y; return y; }
 const notes = new Map();   // sounding note -> its voice
 let vpos = 0, vplaying = false;
-function voiceStart(force) { if (!voice) return; if (force || S.k.loop === 0 || !vplaying) { vpos = sampleStart(); vplaying = true; } }
+function voiceStart(force) { if (!voice) return; if (force || S.k.loop === 0 || !vplaying) { vpos = sampleStart(); vplaying = true; sang = true; } }
+const NOTE = n => ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][n % 12] + (Math.floor(n / 12) - 1);
+function nextSlice(i) {   // NEXT: the following MY KIT key holding a slice of the same take, wrapping at the last
+  const t = VOICES[i] && VOICES[i][2]; if (!t) return i;
+  const same = VOICES.map((v, j) => v[2] === t ? j : -1).filter(j => j >= 0);
+  return same[(same.indexOf(i) + 1) % same.length]; }
+function pickVoice(i) { if (!VOICES[i]) return; S.k.voice = i; voice = VOICES[i][1]; vplaying = false; sang = false;
+  $("vinfo").textContent = VOICES[i][0]; if (typeof drawKnobs === "function") drawKnobs(); }
+let sang = false, quiet = 0;   // NEXT: it sang since the last slice change; how long the keys have been silent
 function sampleStart() { return voice ? Math.floor(S.k.start / 100 * voice.length * 0.9) : 0; }
 function newVoice(key, n) { return { key, ph: Math.random(), u: [0, 1, 2, 3, 4].map(() => Math.random()), g: 0, off: false, pos: sampleStart(), done: false, n }; }
 function noteOn(n) { start(); if (!notes.size || S.k.loop === 0) voiceStart(true);
@@ -257,7 +277,9 @@ function proc(out) {
     // the voice, made a little brighter so the words stay clear (pre-emphasis)
     let m = 0;
     if (voice && vplaying) { m = voice[vpos++] || 0; if (vpos >= N) { if (S.k.loop || song.on) vpos = st; else vplaying = false; } }
-    if (!notes.size && !song.on) m = 0;
+    if (!notes.size && !song.on) { m = 0; if (vplaying && ++quiet > rate * 0.3) { vplaying = false; quiet = 0;
+      if (S.k.loop === 2 && sang) { const nx = nextSlice(S.k.voice); sang = false; if (nx !== S.k.voice) setTimeout(() => pickVoice(nx), 0); } } }
+    else quiet = 0;
     const me = (m - 0.86 * pre) * 2.2; pre = m;
     let c = 0, y = 0;
     for (const [n, v] of notes) {
@@ -328,7 +350,8 @@ function draw() {
     if (vplaying && (notes.size || song.on)) { g.fillStyle = ACC; g.fillRect(8 + Math.round(vpos / N * 223), 24, 1, 46); }
     txt(8, 76, VOICES[S.k.voice] ? VOICES[S.k.voice][0].toUpperCase() : "", 12, "left", INK);
   } else txt(120, 40, "K1: a MY KIT key", 12, "center", DIM);
-  txt(232, 78, ["SAW", "SUPERSAW", "SQUARE", "PAD", "CHOIR", "WHISPER", "SAMPLE"][S.k.carrier] + " SINGS", 10, "right", DIM);
+  if (voice && S.k.loop === 2) { const nx = VOICES[nextSlice(S.k.voice)]; txt(232, 78, "NEXT " + (nx ? nx[0].split(" ").pop() : ""), 10, "right", ACC); }
+  else txt(232, 78, ["SAW", "SUPERSAW", "SQUARE", "PAD", "CHOIR", "WHISPER", "SAMPLE"][S.k.carrier] + " SINGS", 10, "right", DIM);
   // 16 bands: how loud each band of the voice is now; the top ones pink (AIR's)
   for (let b = 0; b < 16; b++) { const k = B[Math.floor(b * (B.length || 16) / 16)], lv = k ? Math.min(1, k.show * 14) : 0, x = 8 + b * 14;
     g.fillStyle = GRID; g.fillRect(x, 96, 12, 72); g.fillStyle = b >= 13 ? "#ff6b9a" : ACC; const h = Math.round(lv * 72); g.fillRect(x, 168 - h, 12, h); }

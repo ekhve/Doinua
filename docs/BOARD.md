@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#313](https://github.com/ekhve/Doinua/issues/313) VOCODER NEXT: a chopped voice sings slice by slice (Studio)
+- **Who:** Owner (screens, requirements, FM-1 play test), Claude (build)
+- **Description:** VOCODER's K3 PLAY gets a third value, NEXT (D-324, [vocoder lab](labs/vocoder-lab.html) v5): after each pause the voice moves to the following MY KIT key holding a slice of the same take, wrapping at the last; the page says which key comes next. K1 VOICE still picks any slice while you play.
+- **What to do:** 1) Look at the three new VOCODER screens on the PR (NEXT B4, then B4 with NEXT C5, then C5) and say "Approve screens" (or what to change). 2) After the merge, install the newest Studio from Actions, Factory. 3) Record a sentence in the Sampler, CHOP it and PUT the slices on MY KIT 1. 4) On CHORDS tap FX six times (VOCODER), K1 to the first slice, K3 to NEXT, and play a chord, let go, play another.
+- **Benefit:** A whole phrase fits your chords, piece by piece.
+- **Acceptance:** Factory passes; your OK on the screens and R-905..R-908; your play test on the FM-1.
+
 ### [#314](https://github.com/ekhve/Doinua/issues/314) SCRATCH: a track is a turntable (Studio)
 - **Who:** Owner (screens, requirements, FM-1 play test), Claude (build)
 - **Description:** The seventh FX page (D-321): K1 puts a record on the track (the factory AHHH, made by us, or any MY KIT key), white keys hold the lab's patterns in time (1/4, 1/8, 1/16, PHRASE, GROOVE, CALL, CHIRP), black keys push the record by hand (further up, longer; harder, faster), PRESETS is the platter. VINYL, STROKE, START; SELECT: SWING, HUMAN, HAND. The keys are drawn with what each does. Flash gate now 98.5 % (D-322, your OK).

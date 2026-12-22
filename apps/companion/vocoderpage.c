@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* VOCODER (D-319, docs/labs/vocoder-lab.html v4): the sixth FX page, Studio only (FM1_FEAT_VOCODER). The track's synth sings
  * a MY KIT slice. SELECT turns between two views: VOICE (K1 VOICE: OFF or a MY KIT key holding a slice, K2 START, K3 PLAY:
- * LOOP or ONCE, K4 STYLE: FORMANT, RELEASE, AIR and DRY VOICE together) and TONE (K1 FORMANT, K2 RELEASE, K3 AIR,
+ * ONCE, LOOP or NEXT (#313, D-324: after each pause the next slice of the same take, lab v5), K4 STYLE: FORMANT, RELEASE, AIR and DRY VOICE together) and TONE (K1 FORMANT, K2 RELEASE, K3 AIR,
  * K4 DRY VOICE). One track sings at a time: a voice chosen on another track moves it there. The keys play the track, as on
  * the other FX pages. fm1kit does the sound (vocoder.c). */
 #define VP_ACC KIT_RGB(199, 155, 255)
@@ -13,7 +13,7 @@ static const struct { const char *name; int8_t formant; uint8_t release, air, dr
     { "CHIPMUNK", 10, 25, 60, 0 }, { "BREATHY", 0, 40, 85, 15 }, { "BLEND", 0, 40, 50, 45 },
 };
 #define VP_NSTYLES 7
-static int vp_view, vp_track = -1, vp_m, vp_key = -1, vp_style;
+static int vp_view, vp_track = -1, vp_m, vp_key = -1, vp_style, vp_play = 1, vp_sang;   /* PLAY: 0 ONCE, 1 LOOP, 2 NEXT */
 static kit_vocoder_t vp_set = { 1, 0, 40, 40, 0, 0 };
 static uint8_t vp_peaks[VP_COLS];
 static struct { int8_t slot, track; uint8_t idx; int16_t pred; int32_t start, len; } vp_was = { -1, -1, 0, 0, 0, -1 };
@@ -52,6 +52,23 @@ static void vp_choose(int i)
             if (vp_has(m, k) && ++n == i) { vp_m = m; vp_key = k; vp_track = track; return; }
 }
 
+static int vp_next(void)                        /* NEXT: the following key holding a slice of the same take, wrapping */
+{
+    int m, k, n = 0, first = 0, after = 0, seen = 0, slot;
+    if (!vp_has(vp_m, vp_key)) return 0;
+    slot = dr_mykit[vp_m - 1].pads[vp_key].sslot;
+    for (m = 1; m <= DR_NMY; m++)
+        for (k = 0; k < KIT_DRUM_PADS; k++) {
+            if (!vp_has(m, k)) continue;
+            n++;
+            if (dr_mykit[m - 1].pads[k].sslot != slot) continue;
+            if (!first) first = n;
+            if (seen && !after) after = n;
+            if (m == vp_m && k == vp_key) seen = 1;
+        }
+    return after ? after : first;
+}
+
 static char *vp_key_name(char *s, int m, int k, int full)   /* "MY KIT 1 . G5" or "1 G5" */
 {
     s = cat_int(cat(s, full ? "MY KIT " : ""), m);
@@ -72,6 +89,7 @@ static void vp_sync(void)                       /* the kit told of a new voice o
         kit_vocoder_voice(d->sslot, (int)d->sstart, (int)d->slen, &st);
         kit_smp_scan(d->sslot, (int)d->sstart, (int)(d->sstart + d->slen), &st, vp_peaks, VP_COLS);
         vp_was.slot = d->sslot; vp_was.start = d->sstart; vp_was.len = d->slen; vp_was.pred = d->spred; vp_was.idx = d->sidx;
+        vp_sang = 0;
         dirty = 1;
     } else if (!on && vp_was.len >= 0) {
         kit_vocoder_voice(0, 0, 0, 0);
@@ -81,6 +99,7 @@ static void vp_sync(void)                       /* the kit told of a new voice o
     if (vp_was.track != t) {
         kit_vocoder_track(t);
         vp_was.track = (int8_t)t;
+        vp_sang = 0;
     }
 }
 
@@ -95,8 +114,8 @@ static void vp_knob(int knob, int d)
             vp_sync();
             return;
         }
-        if (knob == 1) { v = vp_set.start; clampi(&v, d * 2, 0, 100); vp_set.start = (uint8_t)v; }
-        else if (knob == 2) vp_set.loop = (uint8_t)!vp_set.loop;
+        if (knob == 1) { v = vp_set.start; clampi(&v, d * 2, 0, 100); vp_set.start = (uint8_t)v; vp_sang = 0; }
+        else if (knob == 2) { vp_play = (vp_play + (d > 0 ? 1 : 2)) % 3; vp_set.loop = (uint8_t)(vp_play != 0); }
         else {
             clampi(&vp_style, d, 0, VP_NSTYLES - 1);
             vp_set.formant = VP_STYLES[vp_style].formant;
@@ -127,8 +146,15 @@ static void vp_frame(void)
     int at;
     uint8_t m[16];
     vp_sync();
-    if (fx_page != FXP_VOCODER) return;
     at = kit_vocoder_meter(m, 16);
+    if (at >= 0) vp_sang = 1;
+    else if (vp_sang && vp_play == 2 && vp_track >= 0) {   /* NEXT: the voice stopped after a pause, the next note sings on */
+        vp_choose(vp_next());
+        vp_sync();
+        vp_sang = 0;
+        dirty = 1;
+    }
+    if (fx_page != FXP_VOCODER) return;
     if (at >= 0 || at != was) dirty = 1;        /* the bands and the read line move while it sings */
     was = at;
 }
@@ -157,7 +183,18 @@ static void vp_draw(void)
     } else kit_text(120, 40, vp_count() ? "K1: a MY KIT key" : "put a slice on MY KIT first", KIT_FONT_SMALL, KIT_ALIGN_CENTER, FX_DIM);
     line[0] = 0;
     cat(cat(line, kit_preset_name(kit_track_engine(track), kit_track_preset(track))), " SINGS");
-    if (here) kit_text(232, 78, line, KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_DIM);
+    if (here && vp_play == 2) {                 /* NEXT: which slice the next note after a pause sings */
+        int m2, k2, n = 0, want = vp_next();
+        line[0] = 0;
+        for (m2 = 1; m2 <= DR_NMY; m2++)
+            for (k2 = 0; k2 < KIT_DRUM_PADS; k2++)
+                if (vp_has(m2, k2) && ++n == want) {
+                    char *e = cat(line, "NEXT  ");
+                    e = cat(e, kit_note_name(KIT_DRUM_LO + k2, KIT_NAMES_LETTERS));
+                    cat_int(e, kit_octave(KIT_DRUM_LO + k2));
+                }
+        kit_text(232, 78, line, KIT_FONT_TINY, KIT_ALIGN_RIGHT, VP_ACC);
+    } else if (here) kit_text(232, 78, line, KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_DIM);
     for (i = 0; i < 16; i++) {
         int x = 8 + i * 14, h = lv[i] * 72 / 255;
         kit_rect(x, 96, 12, 72, FX_GRID);
@@ -168,7 +205,7 @@ static void vp_draw(void)
         if (here) vp_key_name(a, vp_m, vp_key, 0); else cat(a, "OFF");
         cat(cat_int(b, vp_set.start), "%");
         names[0] = "VOICE"; names[1] = "START"; names[2] = "PLAY"; names[3] = "STYLE";
-        vals[0] = a; vals[1] = b; vals[2] = vp_set.loop ? "LOOP" : "ONCE"; vals[3] = VP_STYLES[vp_style].name;
+        vals[0] = a; vals[1] = b; vals[2] = vp_play == 2 ? "NEXT" : vp_play ? "LOOP" : "ONCE"; vals[3] = VP_STYLES[vp_style].name;
     } else {
         cat(cat_int(cat(a, vp_set.formant > 0 ? "+" : ""), vp_set.formant), " st");
         cat(cat_int(b, vp_set.release), " ms");
