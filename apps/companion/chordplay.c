@@ -265,6 +265,9 @@ static const ph_prog_t PH_PROGS[] = {
     { "Ambient", "Drift", 0, 4, { D_(0, CC_NONE), D_(4, CC_SUS4), D_(2, CC_NONE), D_(3, CC_ADD9) } },
     { "Ambient", "Orbit", 0, 4, { D_(5, CC_7), D_(2, CC_7), D_(0, CC_ADD9), D_(3, CC_7) } },
     { "Ambient", "Air", 0, 4, { D_(0, CC_ADD9), D_(3, CC_7), D_(0, CC_SUS2), D_(3, CC_9) } },
+    /* Append to preserve the progression numbers in saved songs. */
+    { "Funk", "Lift", 0, 4, { D_(1, CC_7), D_(2, CC_7), D_(3, CC_7), D_(4, CC_NONE) } },
+    { "Funk", "Turn", 0, 7, { D_(2, CC_NONE), D_(2, CC_7), D_(0, CC_7), D_(0, CC_9), D_(3, CC_7), D_(3, CC_9), D_(5, CC_7) } },
 };
 _Static_assert(R_(11,PH_M13) <= 255, "step code overflow");
 #define PH_NPROGS ((int)(sizeof PH_PROGS / sizeof PH_PROGS[0]))

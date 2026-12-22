@@ -1238,6 +1238,14 @@ Feature: The chord pads and the progressions (ST-80)
     And AGAIN repeats a suggestion without moving NEXT
 
 Feature: How the pads play a chord (ST-81)
+  @D-274 @ST-80 @UC-03 @approved:agent @auto
+  Scenario: Play both extra Funk sets from the end of the progression list
+    Given D major on HELP Pads
+    When Turn is selected and F4 then E5 are played
+    Then F sharp minor and the B minor seventh turnaround each have their own pad
+    When the key changes to E major and Lift is selected
+    Then F4 starts the four-chord climb on F sharp minor seventh
+
   @D-077 @ST-81 @approved:owner @auto
   Scenario: FEEL pianist plays the bass first and the inner notes softer
     Given HELP Pads with FEEL on pianist

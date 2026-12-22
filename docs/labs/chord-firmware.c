@@ -18,6 +18,8 @@ static void emit(const ph_chord_t *c)
 
 int main(void)
 {
+    if (ci_nideas(4) != 6 || ci_prog(4,6) != -1 || !PH_PROGS[CI_LESSONS_END].mode)
+        return 1;   /* the original three Funk lessons have two rhythms each */
     for (int m = 0; m < 2; ++m)
         for (int t = 0; t < 12; ++t)
             for (int p = PG_FIRST; p < PH_NPROGS; ++p) {
