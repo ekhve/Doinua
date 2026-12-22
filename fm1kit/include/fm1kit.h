@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 91
+#define FM1KIT_API 92
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -892,5 +892,28 @@ int kit_vocoder_track_of(void);
 int kit_vocoder_voice(int slot, int start, int len, const kit_ima_t *st);   /* len 0: none; 1 when it took the voice */
 void kit_vocoder_set(const kit_vocoder_t *v);   /* start 0..100 (%), as the API comment above */
 int kit_vocoder_meter(uint8_t *bands, int n);
+
+/* ----------------------------------------------------------------- SCRATCH (API 92, D-321) --- */
+/* One track is a turntable (#314; Studio, FM1_FEAT_SCRATCH: elsewhere these do nothing). Its record is the factory AHHH
+ * (slot KIT_SCRATCH_AHHH) or a part of a slot (a MY KIT slice, as kit_vocoder_voice). Its notes move the hand on the
+ * record instead of playing its sound: a white key (by pitch class C D E F G A B) holds pattern 0..6 in time (the song's,
+ * or bpm from the press while it is stopped), a black key pushes the record by hand, held, and lets it back when let go
+ * (C# shortest .. A# longest; the velocity the hand's speed). kit_scratch_platter turns the record by detents (a held
+ * pattern gives only its fader then). START 0..100 % (the cue), STROKE 1..10, SWING 50..75 %, HUMAN 0..100 %, HAND speed
+ * 5..60, VINYL 0..100 %. The meter: where the needle reads (per mille of the record, -1 at rest), the fader 0..255, what
+ * moves the hand (0 rest, 1 pattern, 2 hand, 3 platter), the pattern held (-1) and where in it (per mille), the hand
+ * (hundredths of a second from the cue). One of VOCODER and SCRATCH at a time: the one set last takes over. */
+#define KIT_SCRATCH_PATTERNS 7
+#define KIT_SCRATCH_AHHH (-1)
+typedef struct { uint8_t start, stroke, swing, human, hand, vinyl; uint16_t bpm; } kit_scratch_t;
+typedef struct { int16_t at, hand; uint16_t phase; uint8_t fader, mode; int8_t pattern; } kit_scratch_meter_t;
+void kit_scratch_track(int track);              /* -1: none */
+int kit_scratch_track_of(void);
+int kit_scratch_sound(int slot, int start, int len, const kit_ima_t *st);   /* 1 when the record is on */
+void kit_scratch_set(const kit_scratch_t *s);
+void kit_scratch_platter(int detents);
+int kit_scratch_meter(kit_scratch_meter_t *m);  /* 1 while the hand moves */
+void kit_scratch_shape(int pattern, uint8_t *pos, uint8_t *fader, int n);   /* the pattern in n columns: the hand (255: 0.6 s), the fader open */
+const char *kit_scratch_name(int pattern);
 
 #endif

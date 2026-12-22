@@ -91,6 +91,19 @@
    ],
    "kit": true
   },
+  "scratch": {
+   "name": "SCRATCH: a track is a turntable, its keys and the PLATTER the hand (D-321)",
+   "switch": "SCRATCH",
+   "files": [
+    "apps/companion/scratchpage.c",
+    "fm1kit/src/scratch.c",
+    "fm1kit/src/scratch_voice.h"
+   ],
+   "scenarios": [
+    "companion_scratch*.json"
+   ],
+   "kit": true
+  },
   "silence": {
    "name": "EDIT SILENCE: a part of a MY KIT sample made silent, with fades (D-320)",
    "switch": "SILENCE",
@@ -177,6 +190,7 @@
     "vibe",
     "glitch",
     "vocoder",
+    "scratch",
     "silence",
     "second_core",
     "six_tracks"

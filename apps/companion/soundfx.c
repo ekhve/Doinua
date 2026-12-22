@@ -6,13 +6,19 @@
 #ifndef FM1_FEAT_VOCODER
 #define FM1_FEAT_VOCODER 0
 #endif
-/* GLITCH (D-313) and VOCODER (D-319): Studio's; a page a feature, after DIRT */
+#ifndef FM1_FEAT_SCRATCH
+#define FM1_FEAT_SCRATCH 0
+#endif
+/* GLITCH (D-313), VOCODER (D-319) and SCRATCH (D-321): Studio's; a page a feature, after DIRT */
 enum { FXP_NONE, FXP_PERFORM, FXP_DELAY, FXP_REVERB, FXP_DIRT,
 #if FM1_FEAT_GLITCH
        FXP_GLITCH,
 #endif
 #if FM1_FEAT_VOCODER
        FXP_VOCODER,
+#endif
+#if FM1_FEAT_SCRATCH
+       FXP_SCRATCH,
 #endif
        FXP_COUNT };
 static int fx_page, fx_pressed, fx_long, fx_bend_track = -1;
@@ -40,6 +46,9 @@ static const char *const fx_pair_knobs[][2] = {   /* PERFORM's X and Y knobs, by
 #endif
 #if FM1_FEAT_VOCODER
 #include "vocoderpage.c"
+#endif
+#if FM1_FEAT_SCRATCH
+#include "scratchpage.c"                        /* (after vocoderpage.c: it shares its MY KIT helpers, D-321) */
 #endif
 
 static int sound_fx_open(void) { return fx_page != FXP_NONE; }
@@ -73,6 +82,16 @@ static int sound_fx_available(void)
 {
     return mode == MODE_PRODUCER && !picker && !help && !song_page && !rl_open && !rl_ask && sq_view < 0 && !is_drums();
 }
+
+#if FM1_FEAT_SCRATCH
+static int sp_platter(const kit_event_t *e)     /* PRESETS turns the record (before the Sound Browser takes it) */
+{
+    if (e->type != KIT_EV_ENC || e->id != KIT_ENC_PRESETS || fx_page != FXP_SCRATCH || help || !sound_fx_available()) return 0;
+    if (sp_track == track) { kit_scratch_platter(e->delta); sp_knob_until = 0; }
+    dirty = 1;
+    return 1;
+}
+#endif
 
 static int fx_time_limit(const kit_fx_t *bus) { return bus->dly_type == 3 ? 127 : 93; }
 
@@ -191,6 +210,9 @@ static int sound_fx_event(const kit_event_t *e)
 #if FM1_FEAT_VOCODER
     if (fx_page == FXP_VOCODER && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && vp_event(e)) return 1;
 #endif
+#if FM1_FEAT_SCRATCH
+    if (fx_page == FXP_SCRATCH && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && sp_event(e)) return 1;
+#endif
     if (!sound_fx_open() || e->type != KIT_EV_ENC || help) return 0;   /* kept under GLO's help (#95) */
     if (!sound_fx_available()) {
         sound_fx_close();
@@ -262,6 +284,9 @@ static void sound_fx_frame(uint32_t now)
 #if FM1_FEAT_VOCODER
     vp_frame();
 #endif
+#if FM1_FEAT_SCRATCH
+    sp_frame();
+#endif
     if (was_producer != in_producer) {
         int t;
         was_producer = in_producer;
@@ -300,6 +325,7 @@ static kit_color_t fx_dial_shade(kit_color_t stroke, int alpha)
     return (kit_color_t)(red | green | blue);
 }
 
+static int fx_dial_up;                          /* how far above the bottom row the dials sit (SCRATCH: on top, D-321) */
 static void fx_dial(int cx, const char *label, const char *value, int percent, kit_color_t col)
 {
     /* Directions for the 270-degree sweep, starting at the lower left. */
@@ -308,7 +334,7 @@ static void fx_dial(int cx, const char *label, const char *value, int percent, k
         {-90, -90}, {-71, -106}, {-49, -118}, {-25, -125}, {0, -127}, {25, -125}, {49, -118}, {71, -106},
         {90, -90}, {106, -71}, {118, -49}, {125, -25}, {127, 0}, {125, 25}, {118, 49}, {106, 71}, {90, 90}
     };
-    const int cy = 196;
+    const int cy = 196 - fx_dial_up;
     kit_color_t shade[2][5];
     int x, y, alpha, end = percent * 24 / 100, fraction = percent * 24 % 100;
     int dx = arc[end][0], dy = arc[end][1], past_top = percent >= 50;
@@ -337,8 +363,8 @@ static void fx_dial(int cx, const char *label, const char *value, int percent, k
         }
     }
     kit_line(cx + dx * 4 / 127, cy + dy * 4 / 127, cx + dx * 12 / 127, cy + dy * 12 / 127, FX_INK);
-    kit_text(cx, 163, label, KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
-    kit_text(cx, 222, value, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, FX_INK);
+    kit_text(cx, 163 - fx_dial_up, label, KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
+    kit_text(cx, 222 - fx_dial_up, value, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, FX_INK);
 }
 
 static void fx_draw_delay(int delay_ms, int feedback, int send, int tone)
@@ -435,6 +461,9 @@ static void sound_fx_draw(void)
 #endif
 #if FM1_FEAT_VOCODER
     if (fx_page == FXP_VOCODER) { vp_draw(); return; }
+#endif
+#if FM1_FEAT_SCRATCH
+    if (fx_page == FXP_SCRATCH) { sp_draw(); return; }
 #endif
     kit_fx_bus_of(&bus);
     kit_reverb_shape_of(&room);

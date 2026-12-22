@@ -1,0 +1,44 @@
+{
+ "scenario": "While you scratch the vinyl fills the screen, and a knob brings the knobs back",
+ "name": "companion, D-323 (#314, the owner's option A): FX seven times: SCRATCH; K1: AHHH; G4 held (GROOVE): the big vinyl; K3 +1 while held: the knobs (STROKE 4); G4 let go, a second later: still the knobs; A4 pressed: the big vinyl again, CALL",
+ "app": "companion",
+ "ms": 7600,
+ "keys": "900:FX,950:FX^,1100:FX,1150:FX^,1300:FX,1350:FX^,1500:FX,1550:FX^,1700:FX,1750:FX^,1900:FX,1950:FX^,2100:FX,2150:FX^,2400:e2:+1,2800:G4@100,3800:e4:+1,4800:G4^,6200:A4@100,7400:A4^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 3500,
+   "live_rect": [
+    22,
+    18,
+    196,
+    186
+   ],
+   "live_min": 3
+  },
+  {
+   "type": "screen",
+   "at": 4300
+  },
+  {
+   "type": "screen",
+   "at": 6000
+  },
+  {
+   "type": "screen",
+   "at": 6800,
+   "live_rect": [
+    22,
+    18,
+    196,
+    186
+   ],
+   "live_min": 3
+  },
+  {
+   "type": "sound",
+   "from": 2900,
+   "to": 4700
+  }
+ ]
+}

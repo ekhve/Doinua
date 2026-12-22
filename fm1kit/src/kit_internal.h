@@ -143,6 +143,12 @@ int kit__gl_active(void);
 void kit__voc_block(int t, int32_t *x);    /* VOCODER (D-319): the singing track's sound, in place */
 void kit__voc_note(int t);
 int kit__voc_track(void);
+void kit__voc_yield(void);                  /* SCRATCH (D-321) took the shared memory: the vocoder lets go */
+void kit__scr_block(int t, int32_t *x);    /* SCRATCH (D-321): the turntable track's sound, added */
+int kit__scr_note(int t, int note, int vel);   /* 1: the turntable's note, taken */
+int kit__scr_off(int t, int note);
+int kit__scr_track(void);
+void kit__scr_yield(void);                  /* VOCODER took the shared memory: the turntable lets go */
 int kit__seq_fine(int *bpm, int *L);
 int kit__pot(void);
 /* samples (API 49, smp.c): the backend's flash for the three slots, 65 sectors from 0x9F000; the input */
