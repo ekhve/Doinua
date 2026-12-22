@@ -1012,6 +1012,9 @@ static void ar_close_page(void);
 static void ar_draw(void);
 static void ar_lights(void);
 static int sound_fx_event(const kit_event_t *e);
+#if FM1_FEAT_SCRATCH
+static int sp_platter(const kit_event_t *e);   /* SCRATCH: PRESETS is the PLATTER on its page (D-321) */
+#endif
 static void sound_fx_close(void);
 static void sound_fx_bend(int t, int value);
 static void sound_fx_mod(int t, int value);
@@ -1340,6 +1343,9 @@ void app_event(const kit_event_t *e)
     if (dr_ask_event(e)) return;                /* a kit change asked on a track with notes (#117) */
     if (vibe_event(e)) return;                  /* Vibe: SCL held, and leaving it (ST-107) */
     if (e->type == KIT_EV_ENC) exp_knob(e->id);  /* explain the card once the page shows its new value (ST-43) */
+#if FM1_FEAT_SCRATCH
+    if (sp_platter(e)) return;
+#endif
     if (preset_panel_event(e))
         return;
     if (sb_event(e))                            /* the Sound Browser: PRESETS, and K1 and HOME while it shows (ST-68) */

@@ -3024,3 +3024,31 @@ Feature: SILENCE (D-320, #315)
     Given the Learn firmware and a tone taken and put on MY KIT 1's F3
     When EDIT is tapped four times
     Then it goes KIT, SOUND, TRIM and FILTER
+
+Feature: SCRATCH (D-321, #314)
+
+  @D-321 @UC-07 @approved:agent @auto
+  Scenario: A track is a turntable: patterns, a push and the platter scratch the factory AHHH
+    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
+    When C4 is held, then C#4, then PRESETS turns
+    Then the record scratches in BABY 1/4's time, is pushed and pulled back, and turns by hand with LIVE shown
+    And it is silent while nothing moves it
+
+  @D-321 @UC-07 @approved:agent @auto
+  Scenario: A MY KIT slice is the record, and the vocoder takes the turntable over
+    Given a slice of a take on MY KIT 1's A4 and CHORDS' FX on SCRATCH in Studio
+    When K1 chooses MY KIT 1's A4 and D4 is held
+    Then the slice scratches in BABY 1/8
+    And when VOCODER sings the slice, SCRATCH shows its record OFF
+
+  @D-321 @UC-07 @approved:agent @auto
+  Scenario: SCRATCH's FEEL view: swing, human, hand speed and the pattern shown
+    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
+    When SELECT shows FEEL, K1 turns SWING and K4 shows CALL
+    Then SWING, HUMAN, HAND and CALL's strokes show, and SELECT shows RECORD again
+
+  @D-321 @UC-07 @approved:agent @auto
+  Scenario: Learn has no SCRATCH page
+    Given the Learn firmware
+    When FX is tapped five times
+    Then it goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM
