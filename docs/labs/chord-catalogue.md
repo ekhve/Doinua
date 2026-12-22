@@ -1,6 +1,6 @@
 # Doinua chord lab catalogue
 
-120 progressions. IDs are lab indices. An asterisk marks a chord containing a note outside the selected major or natural minor scale. Sketchpad sets use the relative key when modes differ.
+122 progressions. IDs are lab indices. An asterisk marks a chord containing a note outside the selected major or natural minor scale. Sketchpad sets use the relative key when modes differ.
 
 | ID | Group | Name | C major | C minor |
 |---:|---|---|---|---|
@@ -124,6 +124,8 @@
 | 121 | Ambient | Drift | C → Gsus4 → Em → Fadd9 | Cm → Gsus4 → Eb → Fm(add9) |
 | 122 | Ambient | Orbit | Am7 → Em7 → Cadd9 → Fmaj7 | Abmaj7 → Ebmaj7 → Cm(add9) → Fm7 |
 | 123 | Ambient | Air | Cadd9 → Fmaj7 → Csus2 → Fmaj9 | Cm(add9) → Fm7 → Csus2 → Fm9 |
+| 124 | Funk | Lift | Dm7 → Em7 → Fmaj7 → G | Dm7b5 → Ebmaj7 → Fm7 → Gm |
+| 125 | Funk | Turn | Em → Em7 → Cmaj7 → Cmaj9 → Fmaj7 → Fmaj9 → Am7 | Eb → Ebmaj7 → Cm7 → Cm9 → Fm7 → Fm9 → Abmaj7 |
 
 ## Scale auditions
 

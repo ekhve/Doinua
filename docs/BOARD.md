@@ -208,6 +208,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Done
 
+### [#311](https://github.com/ekhve/Doinua/pull/311) Funk progressions
+- **Who:** Codex
+- **Review** [Compare the four screens and listen to the sketches](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/funk).
+- **Description:** In Chord Pads choose Lift in E major or Turn in D major. Use E5 to jump to the turnaround in Turn.
+- **Benefit:** Play each change directly or advance with NEXT.
+- **Acceptance:** Preserve existing song IDs and all chord colours, including both major ninths and Bm7.
+
 ### [#268](https://github.com/ekhve/Doinua/issues/268) Six ARP grooves for one-shot loops
 - **Who:** Codex
 - **What to do:** The owner approved [both screens](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/arp-grooves-review) on #270. Try recording a held hat with and without swing on hardware.
