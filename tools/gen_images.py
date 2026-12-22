@@ -8,7 +8,8 @@ mono, 22 050 Hz, a second at most each, stored as 4-bit IMA ADPCM (D-134). Sound
 LICENSE.md: whose sounds they are and on what terms) stop the build.
 Palette-indexed (at most 255 colours: pixel art, or quantise first) and LZ coded (D-089, fm1kit.h KIT_IMAGE_LZ):
 literal runs and copies of the last 4096 indices, row after row, about half the size of run-length pairs. Pixels with alpha below 128 use index 0, the transparent one; an image without such pixels
-has no transparent index."""
+has no transparent index.
+The opaque Learn backdrop ald_bg.png uses private compact copies (D-327, aldapa_background.h)."""
 import os
 import re
 import struct
@@ -24,7 +25,7 @@ def rgb565(r, g, b):
     return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
 
 
-def convert(path):
+def convert(path, compact=False):
     im = Image.open(path).convert("RGBA")
     w, h = im.size
     px = list(im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata())
@@ -43,16 +44,16 @@ def convert(path):
     if len(pal) > 255:
         raise SystemExit(f"gen_images: {path.name} has {len(pal)} colours (255 at most: quantise it)")
     pal = [0 if c is None else c for c in pal]
-    return w, h, pal, lz(idx), 0 if clear else -1
+    return w, h, pal, lz(idx, compact), 0 if clear else -1
 
 
 LZ_WIN = 4096
 
 
-def longest_copy(data, start):
+def longest_copy(data, start, max_length=130):
     """Return the longest encodable copy and its backward distance."""
     window = max(0, start - LZ_WIN)
-    lo, hi = 3, min(130, len(data) - start)
+    lo, hi = 3, min(max_length, len(data) - start)
     best, distance = 0, 0
     while lo <= hi:
         length = (lo + hi) // 2
@@ -66,12 +67,14 @@ def longest_copy(data, start):
     return best, distance
 
 
-def lz(indices):
-    """Choose the smallest encoding in the existing KIT_IMAGE_LZ format.
+def lz(indices, compact=False):
+    """Minimise output bytes for the kit format or the Aldapa background (D-327).
 
     Literals cover 1..128 indices and cost their length plus one byte. Copies
-    cover 3..130 indices and cost three bytes. Every prefix of a valid copy
-    uses the same distance, so only the longest match is needed at each offset.
+    normally cost three bytes for 3..130 indices. In compact mode they
+    cover 3..9 indices in two bytes or 10..265 in three bytes.
+    Each prefix of a match can reuse its distance, so one search gives
+    the available lengths in both price ranges.
     """
     data = bytes(indices)
     n = len(data)
@@ -91,15 +94,21 @@ def lz(indices):
         tokens[start] = end - start
         cost[start] = cost[end] + tokens[start] + 1
 
-        length, distance = longest_copy(data, start)
+        length, distance = longest_copy(data, start, 265 if compact else 130)
         if length:
             first, last = start + 3, start + length + 1
-            best = min(cost[first:last])
-            if best + 3 < cost[start]:
-                end = cost.index(best, first, last)
-                tokens[start] = start - end
-                distances[start] = distance
-                cost[start] = best + 3
+            ranges = ((first, last, 3),)
+            if compact:
+                ranges = ((first, min(last, start + 10), 2), (start + 10, last, 3))
+            for begin, stop, size in ranges:
+                if begin >= stop:
+                    continue
+                best = min(cost[begin:stop])
+                if best + size < cost[start]:
+                    end = cost.index(best, begin, stop)
+                    tokens[start] = start - end
+                    distances[start] = distance
+                    cost[start] = best + size
 
     out = bytearray()
     start = 0
@@ -109,10 +118,16 @@ def lz(indices):
             out.append(token - 1)
             out.extend(data[start:start + token])
             start += token
+        elif not compact:
+            distance = distances[start]
+            out.extend((0x80 | (-token - 3), distance & 255, distance >> 8))
+            start -= token
         else:
             length = -token
-            distance = distances[start]
-            out.extend((0x80 | (length - 3), distance & 255, distance >> 8))
+            distance = distances[start] - 1
+            out.extend((0x80 | (min(7, length - 3) << 4) | (distance >> 8), distance & 255))
+            if length >= 10:
+                out.append(length - 10)
             start += length
     return out
 
@@ -226,7 +241,15 @@ def main():
     same = {}                                   # an image identical to an earlier one shares its data (D-207)
     for png in sorted(src.glob("*.png")) if src.exists() else []:
         name = re.sub(r"\W", "_", png.stem).upper()
-        w, h, pal, rle, clear = convert(png)
+        compact = name == "ALD_BG" and src.parent.name == "companion"
+        w, h, pal, rle, clear = convert(png, compact)
+        if compact:
+            if (w, h, clear) != (240, 240, -1):
+                raise SystemExit("ald_bg.png must be opaque and fill the screen")
+            total += len(rle) + 2 * len(pal)
+            lines.append("static const kit_color_t IMG_ALD_BG_pal[] = { " + ", ".join(map(str, pal)) + " };")
+            lines.append("static const uint8_t IMG_ALD_BG_compact[] = { " + ", ".join(map(str, rle)) + " };")
+            continue
         key = (w, h, tuple(pal), bytes(rle), clear)
         if key in same:
             lines.append(f"static const kit_image_t IMG_{name} = {{ {w}, {h}, IMG_{same[key]}_pal, IMG_{same[key]}_rle, {clear}, 1 }};   /* = IMG_{same[key]} */")
