@@ -832,12 +832,18 @@ pads, chords) is sounded only by the ARP. **Hold ARP** to open its settings; the
 | **K2 RATE** | 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, in time with the song |
 | **K3 OCTAVES** | 1 to 4 |
 | **K4 GATE** | how long each note sounds, short to legato |
-| **SELECT** | the rhythm: straight, or one of 21 with rests and accents (reggaeton, clave, trap roll …) |
+| **SELECT** | choose from 22 rhythms on every track and six more on DRUMS |
 
 On **CHORDS** each key arpeggiates its chord. On **DRUMS** ARP is note repeat: hold a sound and it repeats at RATE; K1
 RAMP makes it grow or fade, K3 PITCH makes it rise or fall. **REC** stores the individual notes or hits ARP generates.
 On playback, the track plays those notes through its current FX. Tap **ARP** on the track page to switch it off and
 record extra notes on the same track. The notes from the arpeggio stay in the loop.
+
+On **DRUMS**, turn SELECT one step left from Straight for Broken Beat. Keep turning left for Afro Shake,
+Trap Burst, Drunken Hats, Skippy Hats and Pocket Hats. Hold a hi-hat or shaker and listen to the accents.
+Trap Burst squeezes four hits into steps 7 and 8 and six into steps 15 and 16. Try a triplet RATE for even spacing.
+For the groove’s own timing, use GRID off and Straight. When you record with track swing, the player
+adds the off-sixteenth delay once on playback. A coarse recording grid can pull several roll hits together.
 
 Selecting an FMini patch with a factory arpeggio turns on the track's ARP with its factory settings. It follows the
 song's tempo and keeps the preset's octave span, gate, swing and note order, including repeat and up + oct where used.
