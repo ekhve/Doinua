@@ -20,7 +20,7 @@ typedef struct {
     int32_t fill[DR_NMY];                       /* MY KIT 1 and 2: bytes of their slot used (-1: not yet erased) */
 } sm_t;
 static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
-static int sm_arm_shown, sm_from;               /* FROM (D-336): 0 the USB input, 1 Doinua's own sound */
+static int sm_arm_shown, sm_from, sm_song;     /* sm_song: REC started the song for this take (R-932) */               /* FROM (D-336): 0 the USB input, 1 Doinua's own sound */
 static const char *const SM_START[3] = { "on sound", "at once", "next bar" };
 #define SM_STI (sm.onsound == 2 ? 2 : !sm.onsound)   /* START's place on K2: on sound, at once, next bar */
 static int sm_arm_shown2;                        /* D-203: the frame saying it records is drawn (the screen's top keeps it) */
@@ -580,9 +580,12 @@ static void sm_frame(void)
         for (c = 0; c < 220; c++) sm_rpk[c] = 0;
         sm_rcol = 0;
         sm_arming = 0; sm_arm_shown = 0;
-        kit_take_arm(sm.onsound == 2 ? (kit_seq_playing() ? KIT_TAKE_ON_BAR : 0) : sm.onsound ? 656 : 0);   /* -34 dBFS (R-407); the bar (R-931, R-932) */
+        sm_song = sm_from && !kit_seq_playing();   /* Doinua with the song stopped: REC plays it from the top (R-932) */
+        kit_take_arm(sm_song || (sm.onsound == 2 && kit_seq_playing()) ? KIT_TAKE_ON_BAR : sm.onsound == 1 ? 656 : 0);   /* -34 dBFS (R-407); the bar (R-931) */
+        if (sm_song) kit_seq_play(&song);       /* after the arm: its first bar line starts the take */
         dirty = 1;
     }
+    if (sm_song && s >= KIT_TAKE_ENDING) { sm_song = 0; song_stop(); }   /* the take ends: so does the song it started (R-933) */
     if (s == KIT_TAKE_DONE && last_s != KIT_TAKE_DONE) {   /* a take: the whole of it on F3, SLICES 1 (R-448, R-449) */
         sm.len = kit_take_samples();
         sm_root = -2;                           /* its note: found when TAKE next shows it */
@@ -681,7 +684,7 @@ static void draw_sampler(void)
     if (sm_page == SMP_TAKE) {
         int lvl, pk, x;
         lvl = kit_input_level(&pk);
-        if (sm_arming) { cat(s, sm.onsound == 2 && kit_seq_playing() ? "NEXT BAR. REC: stop" : sm.onsound == 1 ? "ON SOUND. REC: stop" : "RECORDING. REC: stop"); sm_arm_shown = 1; }   /* kept while it records */   /* #102: stays while it records */
+        if (sm_arming) { cat(cat(s, sm.onsound == 2 && kit_seq_playing() ? "NEXT BAR" : sm.onsound == 1 && !sm_from ? "ON SOUND" : "RECORDING"), ". REC: stop"); sm_arm_shown = 1; }   /* kept while it records */   /* #102: stays while it records */
         else if (st == KIT_TAKE_RECORDING) s[0] = 0;
         else cat(s, sm.len ? "REC: A NEW TAKE" : "REC: RECORD");
         if (st == KIT_TAKE_RECORDING) {         /* the seconds, to a tenth */
