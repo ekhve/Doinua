@@ -54,3 +54,11 @@ The other MY KIT, SAMPLE and the song are never touched.
 (`companion_usb_load`, `companion_usb_no`, `companion_usb_stop`); `factory/unit/test_smp_usb.c` covers the broken
 cases. The host simulator reads `FM1_USB_SEND="ms:hex;..."` (or `@file`) and prints `usb in:` lines, as the emulator
 does with `--shot --usb`.
+
+## The Samples page
+
+`docs/web/samples/` (published at `/samples/` with the board, `.github/workflows/board.yml`): connect, see the three
+slots (click a key to hear it, save a slot as a WAV), add WAV files (one a key from F3, in order) or the test sounds
+made on the page, see whether they fit, and send them to MY KIT 1 or 2. `smx.js` is the protocol; it is tested against
+the host simulator by `factory/web/test_smx.mjs` (in `factory/check.sh`'s USB step). Kits to pick from come when the
+owner's recordings do (#324: the owner's own or CC0 only).
