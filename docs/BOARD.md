@@ -6,6 +6,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### MIX CHAIN: every track's effects in one view (lab v1)
+- **Description:** A fourth view on MIX: six rows, one a track, its DRIVE, CRUSH, FILTER, PAN and its CHORUS, DELAY, REVERB sends as blocks, lit when on. The black keys switch the picked track's blocks on and off (the amount kept), the knobs set them, and REC records both as MOTION. DUCK (side-chain: the kick pushes a track down) shows as a preview: its own story after.
+- **Benefit:** See and play the whole mix's effects at once; switch an effect without losing its setting; record the switches in the song.
+- **Acceptance:** You play `docs/labs/chain-lab.html` and choose; then the stories (A: CHAIN, B: DUCK) with their requirements.
+- **What to do:** 1. Open the lab, press Start sound, then PLAY. 2. Pick a track with ALGORITHM, switch its blocks with the black keys, turn K1-K4, EDIT for the sends. 3. Try DUCK on BASS (EDIT, then A#4, then K4). 4. Answer the three questions in the lab's last card.
+
 ### The trap kit: TRAP drum kit and Trap 808 (D-328)
 - **Who:** Owner
 - **Description:** TRAP, a fifth drum kit on the drum track after USER: a heavy 808 kick, snare, clap, hats, and the log drum hit on the three tom keys (C4, D4, E4). Trap 808 ends the Bass group for a synth track.

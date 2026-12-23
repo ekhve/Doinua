@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain Lab</title>
+<style>
+/* Layout: the FM-1 panel (screen, knobs, buttons, keys), then the concept in cards. The same frame as the other labs. */
+:root {
+  --bg: #eceef2; --panel: #ffffff; --fg: #14171c; --muted: #5d6573; --line: #d6dae1;
+  --dev: #23262c; --dev-edge: #31353d; --btn: #3a3f48; --btn-fg: #e9edf3; --acc: #4d8dff; --accd: #1d3a6e;
+  --wk: #d7dbe3; --bk: #1b1e24; --body: Inter, system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root { --bg: #0e1116; --panel: #161a21; --fg: #e8ecf2; --muted: #9aa3b1; --line: #2a303a; color-scheme: dark } }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--body); margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 22px max(16px, env(safe-area-inset-right, 0px)) 50px max(16px, env(safe-area-inset-left, 0px)); }
+h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
+.lead { color: var(--muted); margin: 4px 0 14px; max-width: 82ch; }
+.dev { background: var(--dev); border: 1px solid var(--dev-edge); border-radius: 18px; padding: 16px; color: var(--btn-fg); overflow-x: auto; }
+.top { display: grid; grid-template-columns: auto 1fr; gap: 18px; min-width: 780px; }
+.screen { width: 360px; height: 360px; background: #0a0d13; border-radius: 6px; }
+.controls { display: grid; gap: 12px; align-content: start; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.knob { width: 78px; text-align: center; font-size: .7rem; color: #aab2bf; user-select: none; }
+.knob .dial { width: 50px; height: 50px; margin: 0 auto 4px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5a606b, #2a2e35); border: 2px solid #4a505a; position: relative; cursor: ns-resize; touch-action: none; }
+.knob .dial::after { content: ""; position: absolute; left: 50%; top: 5px; width: 3px; height: 13px; margin-left: -1.5px; background: #e9edf3; border-radius: 2px; transform-origin: 50% 20px; transform: rotate(var(--a, 0deg)); }
+.knob .b { display: flex; gap: 4px; justify-content: center; margin-top: 2px; }
+.knob button, .btn { font: 600 .72rem var(--body); background: var(--btn); color: var(--btn-fg); border: 1px solid #4a505a; border-radius: 6px; padding: 6px 9px; cursor: pointer; }
+.knob button { padding: 2px 8px; }
+.btn.on { background: var(--accd); border-color: var(--acc); }
+.btn.rec.on { background: #6e1d22; border-color: #ef6a6a; }
+.btn:focus-visible, .knob button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.keys { position: relative; height: 150px; margin-top: 16px; min-width: 780px; user-select: none; touch-action: none; }
+.k { position: absolute; top: 0; border-radius: 0 0 6px 6px; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; font: 600 .6rem var(--body); padding-bottom: 6px; box-sizing: border-box; }
+.k.w { background: var(--wk); color: #555c68; height: 150px; border: 1px solid #9aa1ad; z-index: 1; }
+.k.b { background: var(--bk); color: #8a909b; height: 92px; z-index: 2; border: 1px solid #000; }
+.k .lab { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: .56rem; }
+.k.lit { box-shadow: inset 0 0 0 150px rgba(255,255,255,.97), 0 0 10px rgba(255,255,255,.6); color: #14171c; }
+.k.b.lit { box-shadow: inset 0 0 0 150px rgba(96,160,255,.95), 0 0 10px rgba(96,160,255,.8); color: #fff; }
+.k.b.dim { box-shadow: inset 0 0 0 150px rgba(70,76,88,.9); color: #c8ceda; }
+.k.dim { box-shadow: inset 0 0 0 150px rgba(120,126,138,.55); color: #e8ecf2; }
+.k.dark { box-shadow: inset 0 0 0 150px rgba(18,20,26,.88); color: #4a505a; }
+.hint { font-size: .78rem; color: #aab2bf; max-width: 460px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.card h3 { margin: 0 0 6px; font: 600 1rem var(--body); }
+.card li { margin: 4px 0; font-size: .87rem; }
+.card ul, .card ol { padding-left: 18px; margin: 4px 0; }
+.q { border-left: 3px solid var(--acc); }
+@media (max-width: 820px) { .top { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap">
+  <h1>Chain Lab</h1>
+  <p class="lead">Version 1 (2026-12-23), a fourth view on <b>MIX</b>: <b>CHAIN</b>. Every track's effects in one picture, each on or off with
+  one key, the amounts on the knobs, and all of it recorded as MOTION. The effects already exist (DRIVE, CRUSH, the mix filter, PAN, the
+  chorus, delay and reverb sends); what is new is seeing them together and switching them without losing the setting.
+  <b>DUCK</b> (side-chain: the kick pushes a track down) is a preview of a second story. Press <b>Start sound</b>, then <b>PLAY</b>.</p>
+  <button class="btn" id="start" style="background:var(--acc);border-color:var(--acc);margin-bottom:12px">Start sound</button>
+
+  <div class="dev">
+    <div class="top">
+      <canvas id="scr" class="screen" width="480" height="480"></canvas>
+      <div class="controls">
+        <div class="row" id="knobs"></div>
+        <div class="row">
+          <button class="btn" id="scl">SCL</button>
+          <button class="btn" id="edit">EDIT</button>
+          <button class="btn" id="play">PLAY</button>
+          <button class="btn rec" id="rec">REC</button>
+          <button class="btn" id="clear">clear MOTION</button>
+        </div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+    <div class="keys" id="keys"></div>
+  </div>
+
+  <div class="notes">
+    <div class="card">
+      <h3>Try it</h3>
+      <ol>
+        <li><b>PLAY</b>. The six rows are the six tracks; the lit blocks are the effects that are on.</li>
+        <li><b>ALGORITHM</b> picks the track (its row is outlined). <b>K1–K4</b> set the four blocks under the blue line.</li>
+        <li><b>EDIT</b> moves the line: the inserts (DRV CRU FLT PAN) or the sends (CHO DLY REV DCK).</li>
+        <li>The <b>black keys</b> switch the picked track's eight blocks on and off. Off keeps the amount: on again, it sounds as before. Try BASS's DRV on F♯3, off and on, or MEL's DLY.</li>
+        <li><b>REC</b>, then turn a knob or tap a black key: the moves and the switches play back every loop (MOTION). <b>clear MOTION</b> forgets them.</li>
+        <li>The white keys mute and solo, as on the other MIX views.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>What the blocks are</h3>
+      <ul>
+        <li><b>DRV</b> drive, <b>CRU</b> crush, <b>FLT</b> the mix filter (CUTOFF), <b>PAN</b>: on the track, in this order.</li>
+        <li><b>CHO DLY REV</b>: how much goes to the shared chorus, delay and reverb (their kind is set on FX, as now).</li>
+        <li><b>DCK</b> duck: how far the kick pushes the track down, and back. Dashed until its story is done.</li>
+        <li>A block's bar is its amount; a dim block with a bar is off with its amount kept.</li>
+        <li>An effect off costs no CPU (the profiling of D-338: a send that is off is skipped).</li>
+      </ul>
+    </div>
+    <div class="card q">
+      <h3>Two stories</h3>
+      <ul>
+        <li><b>A. CHAIN view</b>: the view, the on/off of every block (kept with the song), the black keys, MOTION for the knobs and the switches. Uses the effects that exist. About 1–2 KB of flash.</li>
+        <li><b>B. DUCK (side-chain)</b>: the drums' kick ducks the tracks you choose (most often the bass and the chords: the pumping of house and trap). The CPU is small: one envelope a kick and one multiply a sample for each ducked track, under 1 % of the time. Its own story, after A.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Questions for you</h3>
+      <ul>
+        <li>The black keys for on/off, or EDIT held with a knob's push?</li>
+        <li>Should DUCK listen to the kick only, or to any drum you pick?</li>
+        <li>A fourth view on SCL (VOLUMES, TRACK, CUSTOM, CHAIN), or CHAIN in place of TRACK?</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+/* the firmware's colours (apps/companion/app.c) */
+const BG = "#0d0f15", FG = "#eaeef5", MUTED = "#788092", CARD = "#181b25", CARD2 = "#1f2330", LINE = "#222736", ACC = "#60a0ff",
+      REC = "#eb5050", OK = "#6ed28c", OFFC = "#5b6270", MODE = "#60a0ff";
+const COL = { CHRD: "#a07cff", BASS: "#f2a33c", MEL: "#3fc4d6", DRUM: "#d77cc2" };
+const BLK = ["DRV", "CRU", "FLT", "PAN", "CHO", "DLY", "REV", "DCK"];
+const BNAME = ["DRIVE", "CRUSH", "CUTOFF", "PAN", "CHORUS", "DELAY", "REVERB", "DUCK"];
+const TR = [
+  { n: "CHRD", c: COL.CHRD, on: [0,0,0,0,1,0,1,0], v: [30,40,70,0,40,25,35,50] },
+  { n: "BASS", c: COL.BASS, on: [1,0,1,0,0,0,0,0], v: [30,30,60,0,20,20,10,60] },
+  { n: "MEL",  c: COL.MEL,  on: [0,0,0,0,0,1,1,0], v: [20,30,80,0,20,30,25,40] },
+  { n: "DRUM", c: COL.DRUM, on: [1,0,0,0,0,0,1,0], v: [15,40,85,0,10,15,15,0] },
+  { n: "MEL 2", c: COL.MEL, on: [0,0,0,1,0,1,0,0], v: [20,30,70,-30,20,40,20,40] },
+  { n: "DRUM 2", c: COL.DRUM, on: [0,0,1,1,0,0,0,0], v: [20,40,70,30,10,10,10,0] },
+];
+const S = { t: 1, half: 0, playing: false, rec: false, mute: [0,0,0,0,0,0], solo: [0,0,0,0,0,0], motion: new Map(), flash: 0 };
+const BLACK = [54, 56, 58, 61, 63, 66, 68, 70];   /* F#3 G#3 A#3 C#4 | D#4 F#4 G#4 A#4: the picked track's eight blocks */
+const MUTEK = [53, 59, 64, 69, 72, 76], SOLOK = [55, 60, 65, 71, 74, 77];
+const KEYS = Array.from({ length: 25 }, (_, i) => 53 + i), WHITE = n => [0,2,4,5,7,9,11].includes(n % 12);
+const NAMES = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+
+/* ---- the screen, drawn as the firmware would (240 x 240, here at 2x) ---- */
+const cv = $("scr"), g = cv.getContext("2d"); g.scale(2, 2);
+function T(s, x, y, size, col, al = "left", w = 600) { g.font = `${w} ${size}px Inter, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = al; g.textBaseline = "top"; g.fillText(s, x, y); return g.measureText(s).width; }
+function rr(x, y, w, h, r, c) { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }
+function mix(a, b, f) { const p = h => [1,3,5].map(i => parseInt(h.substr(i, 2), 16)); const A = p(a), B = p(b); return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * f)).join(",") + ")"; }
+function heard(t) { return S.solo.some(x => x) ? !!S.solo[t] : !S.mute[t]; }
+function draw() {
+  g.fillStyle = BG; g.fillRect(0, 0, 240, 240);
+  g.fillStyle = MODE; g.fillRect(0, 0, 240, 2);
+  const w = T("MIX", 8, 5, 11, FG); T("CHAIN", 14 + w, 7, 8, ACC);
+  if (S.rec) rr(177, 10, 8, 8, 4, REC);
+  T("100", 232, 7, 8, S.playing ? OK : MUTED, "right");
+  const pos = S.playing ? Math.floor(step % 32) : -1;
+  for (let i = 0; i < 32; i++) { g.fillStyle = i === pos ? (S.rec ? REC : OK) : i % 4 === 0 ? "#3a4252" : "#222936"; g.fillRect(8 + i * 7, 23, 6, 2); }
+  /* the column heads */
+  for (let b = 0; b < 8; b++) T(BLK[b], 50 + b * 23 + (b >= 4 ? 4 : 0) + 10.5, 30, 7, b === 7 ? OFFC : MUTED, "center");
+  for (let t = 0; t < 6; t++) {
+    const y = 40 + t * 29, tr = TR[t], on = heard(t);
+    if (t === S.t) { rr(4, y - 2, 232, 28, 5, FG); rr(5, y - 1, 230, 26, 4, BG); }
+    T(tr.n, 9, y + 8, 8, on ? tr.c : OFFC);
+    for (let b = 0; b < 8; b++) {
+      const x = 50 + b * 23 + (b >= 4 ? 4 : 0), v = tr.v[b], isOn = tr.on[b], amt = b === 3 ? Math.abs(v) / 50 : v / 100;
+      if (b === 7) { g.setLineDash([2, 2]); g.strokeStyle = isOn ? tr.c : "#3a4252"; g.lineWidth = 1; g.beginPath(); g.roundRect(x + .5, y + .5, 20, 21, 3); g.stroke(); g.setLineDash([]); }
+      else rr(x, y, 21, 22, 3, isOn ? mix(CARD, tr.c, .32) : CARD);
+      T(b === 3 ? (v === 0 ? "C" : (v < 0 ? "L" : "R") + Math.abs(v)) : String(v), x + 10.5, y + 4, 7, isOn ? FG : "#4a5160", "center");
+      g.fillStyle = "#262d3a"; g.fillRect(x + 3, y + 16, 15, 2);
+      if (b === 3) { const cx = x + 10.5, pw = 7.5 * v / 50; g.fillStyle = isOn ? tr.c : "#4a5160"; g.fillRect(Math.min(cx, cx + pw), y + 16, Math.max(1.5, Math.abs(pw)), 2); }
+      else { g.fillStyle = isOn ? tr.c : "#4a5160"; g.fillRect(x + 3, y + 16, 15 * amt, 2); }
+    }
+    if (t === S.t) { g.fillStyle = ACC; g.fillRect(50 + S.half * 96, y + 24, 88, 1.5); }
+  }
+  /* what K1..K4 do now */
+  const tr = TR[S.t];
+  for (let k = 0; k < 4; k++) {
+    const b = S.half * 4 + k, x = 8 + k * 57;
+    rr(x, 216, 53, 20, 4, CARD2);
+    T("K" + (k + 1) + " " + BNAME[b], x + 4, 218, 7, MUTED);
+    const v = tr.v[b];
+    T(tr.on[b] ? (b === 3 ? (v === 0 ? "C" : (v < 0 ? "L" : "R") + Math.abs(v)) : v + "%") : "off", x + 4, 227, 8, tr.on[b] ? FG : OFFC);
+  }
+}
+
+/* ---- sound: six tracks, each a chain (drive, crush, filter, pan, duck) and three sends ---- */
+let ac, master, sends, step = 0, nextT = 0, t0 = 0;
+const BPM = 100, SIX = () => 60 / BPM / 4;
+function curveDrive(a) { const k = 1 + a / 8, c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); } return c; }
+function curveCrush(a) { const lv = Math.max(2, Math.round(64 - a * .6)), c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.round(x * lv) / lv; } return c; }
+const LIN = new Float32Array([-1, 1]);
+function startAudio() {
+  if (ac) return; ac = new AudioContext();
+  master = ac.createGain(); master.gain.value = .55; const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
+  const rev = ac.createConvolver(), len = ac.sampleRate * 1.8, ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  rev.buffer = ir; const revIn = ac.createGain(); revIn.connect(rev).connect(master);
+  const dl = ac.createDelay(1), fb = ac.createGain(), dlIn = ac.createGain(); dl.delayTime.value = SIX() * 3; fb.gain.value = .4; dlIn.connect(dl); dl.connect(fb).connect(dl); dl.connect(master);
+  const ch = ac.createDelay(.05), lfo = ac.createOscillator(), dep = ac.createGain(), chIn = ac.createGain(); ch.delayTime.value = .012; lfo.frequency.value = .8; dep.gain.value = .004; lfo.connect(dep).connect(ch.delayTime); lfo.start(); chIn.connect(ch).connect(master);
+  sends = [chIn, dlIn, revIn];
+  TR.forEach(tr => {
+    tr.in = ac.createGain(); tr.drv = ac.createWaveShaper(); tr.cru = ac.createWaveShaper(); tr.flt = ac.createBiquadFilter(); tr.pan = ac.createStereoPanner();
+    tr.duck = ac.createGain(); tr.fader = ac.createGain();
+    tr.in.connect(tr.drv).connect(tr.cru).connect(tr.flt).connect(tr.pan).connect(tr.duck).connect(tr.fader).connect(master);
+    tr.snd = sends.map(s => { const gg = ac.createGain(); tr.duck.connect(gg).connect(s); return gg; });
+  });
+  apply();
+}
+function apply() {
+  if (!ac) return;
+  TR.forEach((tr, t) => {
+    tr.drv.curve = tr.on[0] ? curveDrive(tr.v[0]) : LIN;
+    tr.cru.curve = tr.on[1] ? curveCrush(tr.v[1]) : LIN;
+    tr.flt.frequency.setTargetAtTime(tr.on[2] ? 120 * Math.pow(150, tr.v[2] / 100) : 20000, ac.currentTime, .02);
+    tr.pan.pan.setTargetAtTime(tr.on[3] ? tr.v[3] / 50 : 0, ac.currentTime, .02);
+    for (let s = 0; s < 3; s++) tr.snd[s].gain.setTargetAtTime(tr.on[4 + s] ? tr.v[4 + s] / 100 * (s === 2 ? 1.2 : .9) : 0, ac.currentTime, .02);
+    tr.fader.gain.setTargetAtTime(heard(t) ? 1 : 0, ac.currentTime, .01);
+  });
+}
+function env(dst, at, a, d, peak) { const e = ac.createGain(); e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(peak, at + a); e.gain.exponentialRampToValueAtTime(.0001, at + a + d); e.connect(dst); return e; }
+function osc(type, f, at, dur, dst, peak, a = .005) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(env(dst, at, a, dur, peak)); o.start(at); o.stop(at + a + dur + .05); }
+function noise(at, dur, dst, peak, hp) { const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; const f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp; n.connect(f).connect(env(dst, at, .001, dur, peak)); n.start(at); }
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+const PROG = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];   /* Am F C G */
+const MEL = [76, -1, 74, 72, -1, 72, 69, -1, 72, -1, 74, -1, 76, 79, -1, 76];
+function kick(at) {
+  const o = ac.createOscillator(), e = env(TR[3].in, at, .001, .3, 1); o.frequency.setValueAtTime(140, at); o.frequency.exponentialRampToValueAtTime(45, at + .12); o.connect(e); o.start(at); o.stop(at + .4);
+  TR.forEach(tr => { if (tr.on[7] && tr.v[7] > 0) { const dg = tr.duck.gain, low = 1 - tr.v[7] / 100 * .9; dg.cancelScheduledValues(at); dg.setValueAtTime(dg.value, at); dg.linearRampToValueAtTime(low, at + .01); dg.setTargetAtTime(1, at + .03, .09); } });
+}
+function sched() {
+  while (nextT < ac.currentTime + .12) {
+    const s = step % 32, bar = Math.floor(step / 16) % 4, at = nextT, ch = PROG[bar];
+    playMotion(step, at);
+    if (s % 16 === 0) ch.forEach(n => osc("sawtooth", hz(n), at, SIX() * 15, TR[0].in, .07, .08));
+    if (s % 2 === 0) osc("sawtooth", hz(ch[0] - 24 + (s % 8 === 6 ? 12 : 0)), at, SIX() * 1.6, TR[1].in, .22);
+    const m = MEL[s % 16]; if (m > 0 && bar % 2 === 0) osc("square", hz(m), at, SIX() * 1.8, TR[2].in, .07);
+    if (s % 4 === 0) kick(at);
+    if (s % 8 === 4) noise(at, .18, TR[3].in, .45, 1200);
+    if (s % 2 === 1) noise(at, .04, TR[3].in, .12, 7000);
+    if (s % 3 === 0) osc("triangle", hz(ch[s % 3 === 0 ? (s / 3) % 3 : 0] + 24), at, SIX() * .9, TR[4].in, .08);
+    if (s % 4 === 2) noise(at, .06, TR[5].in, .18, 4000);
+    nextT += SIX(); step++;
+  }
+}
+/* MOTION: a value or a switch recorded on its step plays back every loop (the lab keeps it per 1/16 of a two-bar loop) */
+function recordMove(t, b) { if (!S.rec || !S.playing) return; S.motion.set(`${step % 32}:${t}:${b}`, [TR[t].on[b], TR[t].v[b]]); }
+function playMotion(st, at) {
+  let changed = false;
+  S.motion.forEach((val, key) => { const [s, t, b] = key.split(":").map(Number); if (s === st % 32 && !(S.rec && t === S.t)) { TR[t].on[b] = val[0]; TR[t].v[b] = val[1]; changed = true; } });
+  if (changed) setTimeout(() => { apply(); }, Math.max(0, (at - ac.currentTime) * 1000));
+}
+
+/* ---- controls ---- */
+function turn(k, d) {
+  if (k === "alg") { S.t = (S.t + d + 6) % 6; return ui(); }
+  const tr = TR[S.t], b = S.half * 4 + k, lo = b === 3 ? -50 : 0, hi = b === 3 ? 50 : 100;
+  tr.v[b] = Math.max(lo, Math.min(hi, tr.v[b] + d * (b === 3 ? 5 : 5)));
+  if (!tr.on[b] && b !== 3) tr.on[b] = 1;                 /* turning an off block turns it on */
+  if (b === 3) tr.on[3] = 1;
+  recordMove(S.t, b); apply(); ui();
+}
+function knob(label, k) {
+  const el = document.createElement("div"); el.className = "knob";
+  el.innerHTML = `<div class="dial"></div><div>${label}</div><div class="b"><button>−</button><button>+</button></div>`;
+  const [m, p] = el.querySelectorAll("button"); m.onclick = () => turn(k, -1); p.onclick = () => turn(k, 1);
+  const dial = el.querySelector(".dial"); let y0 = null;
+  dial.onpointerdown = e => { y0 = e.clientY; dial.setPointerCapture(e.pointerId); };
+  dial.onpointermove = e => { if (y0 === null) return; const d = Math.trunc((y0 - e.clientY) / 6); if (d) { turn(k, d); y0 = e.clientY; } };
+  dial.onpointerup = () => y0 = null;
+  dial.onwheel = e => { e.preventDefault(); turn(k, e.deltaY < 0 ? 1 : -1); };
+  return el;
+}
+function knobs() {
+  const box = $("knobs"); box.innerHTML = "";
+  box.appendChild(knob("ALGORITHM: track", "alg"));
+  for (let k = 0; k < 4; k++) box.appendChild(knob("K" + (k + 1) + " " + BNAME[S.half * 4 + k], k));
+}
+function buildKeys() {
+  const box = $("keys"), whites = KEYS.filter(WHITE), ww = 100 / whites.length; let wi = 0;
+  KEYS.forEach(n => {
+    const el = document.createElement("div"), white = WHITE(n); el.className = "k " + (white ? "w" : "b"); el.dataset.n = n;
+    if (white) { el.style.left = wi * ww + "%"; el.style.width = ww + "%"; wi++; } else { el.style.left = (wi * ww - ww * .3) + "%"; el.style.width = ww * .6 + "%"; }
+    el.innerHTML = `<span class="lab"></span>` + NAMES[n % 12] + (Math.floor(n / 12) - 1);
+    el.onpointerdown = () => keyDown(n); box.appendChild(el);
+  });
+}
+function keyDown(n) {
+  startAudio();
+  const bi = BLACK.indexOf(n), mi = MUTEK.indexOf(n), si = SOLOK.indexOf(n);
+  if (bi >= 0) { const tr = TR[S.t]; tr.on[bi] = tr.on[bi] ? 0 : 1; if (bi === 3 && tr.on[3] && tr.v[3] === 0) tr.v[3] = 25; recordMove(S.t, bi); }
+  else if (mi >= 0) S.mute[mi] ^= 1;
+  else if (si >= 0) S.solo[si] ^= 1;
+  apply(); ui();
+}
+function keysLight() {
+  document.querySelectorAll(".k").forEach(el => {
+    const n = +el.dataset.n, bi = BLACK.indexOf(n), mi = MUTEK.indexOf(n), si = SOLOK.indexOf(n), lab = el.querySelector(".lab");
+    lab.textContent = bi >= 0 ? BLK[bi] : mi >= 0 ? "MUTE" : si >= 0 ? "SOLO" : "";
+    const mine = bi >= 0 || mi >= 0 || si >= 0, on = bi >= 0 ? !!TR[S.t].on[bi] : mi >= 0 ? !S.mute[mi] : si >= 0 && !!S.solo[si];
+    el.classList.toggle("lit", mine && on); el.classList.toggle("dim", mine && !on); el.classList.toggle("dark", !mine);
+  });
+}
+function ui() {
+  draw(); keysLight();
+  $("play").classList.toggle("on", S.playing); $("rec").classList.toggle("on", S.rec); $("edit").classList.toggle("on", S.half === 1);
+  $("hint").textContent = `CHAIN · ${TR[S.t].n}: K1–K4 set its ${S.half ? "sends (CHO DLY REV DCK)" : "inserts (DRV CRU FLT PAN)"}; EDIT switches · black keys: on/off · REC records the moves (MOTION: ${S.motion.size} recorded) · white keys: mute, solo`;
+}
+$("start").onclick = () => { startAudio(); ac.resume(); };
+$("scl").onclick = () => { S.flash = performance.now(); ui(); };
+$("edit").onclick = () => { S.half ^= 1; knobs(); ui(); };
+$("play").onclick = () => { startAudio(); ac.resume(); S.playing = !S.playing; if (S.playing) { step = 0; nextT = ac.currentTime + .05; } else S.rec = false; ui(); };
+$("rec").onclick = () => { startAudio(); S.rec = !S.rec; if (S.rec && !S.playing) $("play").onclick(); ui(); };
+$("clear").onclick = () => { S.motion.clear(); ui(); };
+setInterval(() => { if (ac && S.playing) sched(); if (S.playing) draw(); }, 25);
+buildKeys(); knobs(); ui();
+</script>
+</html>
