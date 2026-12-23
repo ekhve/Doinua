@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doinua · Loop workshop</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:20px;max-width:1020px;background:#10121b;color:#f5f3ec;font:16px/1.45 system-ui}
+header,.row,.top,nav,.options{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:16px}strong{font-size:23px;letter-spacing:-.7px}small,label,p{color:#b7bdd2}
+h1,h2,p{margin:0 0 12px}h1{font-size:clamp(23px,4vw,36px);letter-spacing:-1px}h2{font-size:19px}
+button,input,select{font:inherit;max-width:100%;accent-color:#fcaa67}
+button,select,input[type=number]{background:#2c3245;color:inherit;padding:9px 13px;border:1px solid #485067;border-radius:9px;min-height:44px}
+button,select{cursor:pointer}button:hover,button:focus-visible,select:hover{border-color:#ffb574}
+button[aria-pressed=true],.hot{background:#ffbc80;color:#181720;border-color:#ffc597}
+button:disabled{opacity:.5;cursor:default}input[type=number]{width:90px}input[type=range]{width:100%;display:block}
+label{font-size:14px;display:block}label select,label input{display:block;color:#fff;font-size:16px}
+.top{align-items:flex-end}.top label:first-child{flex:1;min-width:180px}.top select{width:100%}
+section,.box{padding:18px;border:1px solid #33394c;border-radius:16px;background:#1a1e2c;margin:12px 0}
+nav{margin:20px 0 12px}nav button{flex:1}
+#bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:7px;margin:17px 0}
+#bars button{font-weight:bold;font-size:19px;padding:12px 5px}
+#bars span{display:block;font:12px/1.45 system-ui;margin-top:4px}
+#bars .playing{box-shadow:0 0 0 3px #7ee6d7}
+#status{color:#8de5d3;font-size:14px;min-height:22px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin:7px 0 10px}
+.grid button{padding:0;font:14px system-ui;min-width:0}.grid button:nth-child(4n+1){border-left:3px solid #a48bef}
+.grid .on{background:#89e1d0;color:#132521}button.selected{outline:2px solid #ffbc80;outline-offset:1px}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#pads{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin:15px 0}
+#pads button{padding:7px 0}#pads .filled{background:#8ee4cf;color:#132521}
+canvas{display:block;width:100%;height:100px;background:#10121b;border-radius:10px;margin:14px 0}
+.row{margin:10px 0}.options{margin:14px 0}.options>*{flex:1}footer{font-size:13px;color:#a6acc3}
+[hidden]{display:none!important}summary{cursor:pointer}
+@media(max-width:640px){body{padding:11px}section,.box{padding:12px}.grid{grid-template-columns:repeat(8,1fr)}.cols{grid-template-columns:1fr 1fr}#pads{grid-template-columns:repeat(6,1fr)}nav button{font-size:14px;padding:6px}.options{display:grid;grid-template-columns:1fr 1fr}}
+</style>
+<header><strong>Doinua <span style="color:#ffbc80">/</span> Loop workshop</strong><small>POST-BETA LAB · OFFLINE</small></header>
+<div class="box">
+<div class="top">
+<label>Progression<select id="song"></select></label>
+<label>Key<select id="key"></select></label>
+<label>Mode<select id="mode"><option>major</option><option>minor</option></select></label>
+<label>Groove<select id="style"></select></label>
+<label>BPM<input id="bpm" type="number" min="60" max="160" value="100"></label>
+</div>
+<div id="bars"></div>
+<div class="row"><button id="play" class="hot">▶ Play loop</button><button id="stop">■ Stop</button>
+<select aria-label="Listen to" id="part"><option value="mix">Full mix</option><option value="keys">Chords</option><option value="bass">Bass</option><option value="lead">Melody</option><option value="kick">Kick</option><option value="snare">Snare</option><option value="hat">Hats</option></select>
+<button id="export">Save WAV</button></div>
+<div id="status" role="status"></div>
+</div>
+<nav><button data-tab="harmony">Harmony</button><button data-tab="timing">Timing</button><button data-tab="custom">Custom</button><button data-tab="kit">Sample kit</button></nav>
+<section id="harmony">
+<h1>Keep the bass. Move fewer fingers.</h1>
+<p>Choose Chords above, play the loop and switch between the two takes. Listen across the last bar back to the first.</p>
+<div class="row"><button id="root">Root</button><button id="smooth">Smooth</button><small id="distance"></small></div>
+<hr style="border:1px solid #363b4c;margin:20px 0">
+<h2 id="barTitle"></h2>
+<p>Select a chord above. Enter one melody note per beat or leave a rest. Try alternatives below, then keep the one you like.</p>
+<div id="beats" class="cols"></div>
+<div class="row"><button id="record">Tap four beats</button><button id="live">Record a loop</button><button id="clear">Clear bar</button></div>
+<small id="liveHelp" hidden>Play the keys below or A W S E D F T G Y H U J K. One note per beat. Recording stops after one loop.</small><div class="row" id="keys"></div>
+<div id="choices" class="options"></div>
+<div class="row"><button id="auto">Try whole melody</button><button id="keep">Keep chord</button><button id="cancel">Discard preview</button><button id="restore">Original chord</button></div>
+<small>Choices favour notes on beat one. The melody stays the same when you change chords. Changing the progression starts another sketch.</small>
+</section>
+<section id="timing" hidden>
+<h1>Move one hit</h1>
+<p>Pick a lit step. Push the second snare two ticks late. Compare it with the first snare while the hats stay in place. Edits repeat each bar.</p>
+<div id="lanes"></div>
+<label id="offsetLabel" for="offset"></label><input id="offset" type="range" min="-3" max="3">
+<button id="reset">Reset this hit</button>
+</section>
+<section id="custom" hidden>
+<h1>Put four sounds under your fingers</h1>
+<p>Choose a destination for each knob. Move Cutoff on a long Soft funk chord, then compare the attack of the kick with Punch low and high.</p>
+<div id="knobs" class="cols"></div>
+<small>Browser sound model. The two tone controls shape the pitched parts. Punch changes kick attack and Color changes drum brightness.</small>
+</section>
+<section id="kit" hidden>
+<h1>Turn a sound into a kit</h1>
+<p>Choose a part above and capture it with its release, or drop your own WAV on the waveform. Set the trim, pick a destination and put the sound on a key.</p>
+<div class="row"><button id="take">Capture selected part</button><input id="file" aria-label="Load audio" type="file" accept="audio/*"></div>
+<canvas id="wave" width="1000" height="128"></canvas>
+<div class="cols"><label>Start<input id="start" type="range" min="0"></label><label>End<input id="end" type="range" min="1"></label><button id="hear">Hear trim</button><button id="trimWav">Save trim WAV</button></div>
+<p id="length"></p>
+<div class="row"><button id="put">Put on F3</button><select id="chops" aria-label="Chop count"><option>2</option><option selected>4</option><option>8</option><option>16</option></select><button id="chop">Chop across keys</button><button id="edit">Edit slice</button><button id="remove">Remove key</button></div>
+<div id="pads"></div>
+<p id="kitMessage" role="status"></p><p id="budget"></p>
+<div class="row"><button id="save">Save kit project</button><input type="file" id="load" aria-label="Open kit project" accept=".json"></div>
+<small>Green keys play the encoded preview. Saving keeps source audio and slice positions locally. This lab has no connection to your device.</small>
+</section>
+<footer>Original practice grooves · 22,050 Hz mono · Browser synthesis · No upload. Save audio or a kit project before closing.</footer>
+<script>
+'use strict';
+const score=[{"id":4,"name":"I-V-vi-IV","group":"Pop","mood":"Bright","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":5,"name":"I-vi-IV-V","group":"Pop","mood":"Bright","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":6,"name":"vi-IV-I-V","group":"Pop","mood":"Bright","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false}]}},{"id":7,"name":"ii-V-I","group":"Neo soul","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"13","intervals":[0,4,7,10,14,21],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":7,"sym":"m7(b9,b13)","intervals":[0,3,7,10,13,20],"outside":false},{"root":0,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true}]}},{"id":8,"name":"IV-iii-ii-I","group":"Neo soul","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":5,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":0,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true}]}},{"id":9,"name":"IV-V-iii-vi","group":"Neo soul","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"9","intervals":[0,4,7,10,14],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":5,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true},{"root":7,"sym":"m7(b9)","intervals":[0,3,7,10,13],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false}]}},{"id":10,"name":"vi-IV","group":"Hip hop","mood":"Warm","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true}]}},{"id":11,"name":"vi-iii-IV","group":"Hip hop","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true}]}},{"id":12,"name":"ii-V","group":"Hip hop","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"13","intervals":[0,4,7,10,14,21],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":7,"sym":"m7(b9,b13)","intervals":[0,3,7,10,13,20],"outside":false}]}},{"id":13,"name":"vi-ii","group":"West coast","mood":"Relaxed","major":{"complexity":"5+ tones","steps":[{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false}]}},{"id":14,"name":"vi-IV-V","group":"West coast","mood":"Relaxed","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":15,"name":"iii-vi","group":"West coast","mood":"Relaxed","major":{"complexity":"5+ tones","steps":[{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false}]}},{"id":16,"name":"I vamp","group":"Funk","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false}]}},{"id":17,"name":"I-IV","group":"Funk","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":5,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":5,"sym":"m9","intervals":[0,3,7,10,14],"outside":false}]}},{"id":18,"name":"ii-V","group":"Funk","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"9","intervals":[0,4,7,10,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7(b9)","intervals":[0,3,7,10,13],"outside":false}]}},{"id":19,"name":"vi-IV-I-V","group":"Electronic","mood":"Bright","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":5,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":8,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":5,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false}]}},{"id":20,"name":"I-V-vi-IV","group":"Electronic","mood":"Bright","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":5,"sym":"add9","intervals":[0,4,7,14],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":5,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false}]}},{"id":21,"name":"IV-V-vi","group":"Electronic","mood":"Bright","major":{"complexity":"4 tones","steps":[{"root":5,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":5,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false}]}},{"id":22,"name":"ii-V-I","group":"Jazz","mood":"Rich","major":{"complexity":"4 tones","steps":[{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true}]}},{"id":23,"name":"I-vi-ii-V","group":"Jazz","mood":"Rich","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":24,"name":"iii-vi-ii-V","group":"Jazz","mood":"Rich","major":{"complexity":"5+ tones","steps":[{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"13","intervals":[0,4,7,10,14,21],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7(b9,b13)","intervals":[0,3,7,10,13,20],"outside":false}]}},{"id":25,"name":"I-IV","group":"Reggae","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":26,"name":"vi-ii","group":"Reggae","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":2,"sym":"m","intervals":[0,3,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":2,"sym":"\u00b0","intervals":[0,3,6],"outside":false}]}},{"id":27,"name":"I-IV-V","group":"Reggae","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":28,"name":"IV-V-vi","group":"Afrobeats","mood":"Relaxed","major":{"complexity":"4 tones","steps":[{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":5,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":29,"name":"ii-iii-IV","group":"Afrobeats","mood":"Relaxed","major":{"complexity":"4 tones","steps":[{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true}]}},{"id":30,"name":"vi-IV-I-V","group":"Afrobeats","mood":"Relaxed","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":31,"name":"vi-V","group":"Shatta","mood":"Driving","major":{"complexity":"Up to 3 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":32,"name":"vi-IV-V","group":"Shatta","mood":"Driving","major":{"complexity":"Up to 3 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":33,"name":"vi-IV-I-V","group":"Reggaeton","mood":"Driving","major":{"complexity":"Up to 3 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":34,"name":"vi-V-IV-V","group":"Reggaeton","mood":"Driving","major":{"complexity":"Up to 3 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":35,"name":"vi-IV-V-iii","group":"Drum & bass","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"9","intervals":[0,4,7,10,14],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":5,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true},{"root":7,"sym":"m7(b9)","intervals":[0,3,7,10,13],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":36,"name":"ii-V-I","group":"Drum & bass","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"9","intervals":[0,4,7,10,14],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":7,"sym":"m7(b9)","intervals":[0,3,7,10,13],"outside":false},{"root":0,"sym":"m(maj7)","intervals":[0,3,7,11],"outside":true}]}},{"id":37,"name":"I-\u266dVII-IV","group":"Rock","mood":"Driving","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":10,"sym":"","intervals":[0,4,7],"outside":true},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":10,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":38,"name":"Neo-soul keys","group":"Sketchpad","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":9,"sym":"m9","intervals":[0,2,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m9","intervals":[0,2,3,7,10],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":3,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false},{"root":10,"sym":"7","intervals":[0,4,7,10],"outside":false}]}},{"id":39,"name":"Lo-fi loop","group":"Sketchpad","mood":"Relaxed","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"maj7","intervals":[0,4,7,11],"outside":true}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":10,"sym":"maj7","intervals":[0,4,7,11],"outside":true}]}},{"id":40,"name":"House stabs","group":"Sketchpad","mood":"Driving","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":10,"sym":"7","intervals":[0,4,7,10],"outside":false}]}},{"id":41,"name":"Soul changes","group":"Sketchpad","mood":"Warm","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":10,"sym":"7","intervals":[0,4,7,10],"outside":false}]}},{"id":42,"name":"ii \u2013 V \u2013 I","group":"Sketchpad","mood":"Rich","major":{"complexity":"4 tones","steps":[{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":10,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":43,"name":"West coast","group":"Sketchpad","mood":"Relaxed","major":{"complexity":"5+ tones","steps":[{"root":9,"sym":"m9","intervals":[0,2,3,7,10],"outside":false},{"root":7,"sym":"maj7","intervals":[0,4,7,11],"outside":true},{"root":2,"sym":"m9","intervals":[0,2,3,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m9","intervals":[0,2,3,7,10],"outside":false},{"root":10,"sym":"maj7","intervals":[0,4,7,11],"outside":true},{"root":5,"sym":"m9","intervals":[0,2,3,7,10],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":44,"name":"Dark loop","group":"Sketchpad","mood":"Reflective","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":10,"sym":"maj7","intervals":[0,4,7,11],"outside":true},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":1,"sym":"maj7","intervals":[0,4,7,11],"outside":true},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":45,"name":"Gospel turns","group":"Sketchpad","mood":"Warm","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":10,"sym":"7","intervals":[0,4,7,10],"outside":false}]}},{"id":46,"name":"Bossa","group":"Sketchpad","mood":"Relaxed","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"9","intervals":[0,2,4,7,10],"outside":false},{"root":0,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false},{"root":0,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":10,"sym":"9","intervals":[0,2,4,7,10],"outside":false},{"root":3,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false},{"root":3,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false}]}},{"id":47,"name":"Boom bap","group":"Sketchpad","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":8,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false},{"root":10,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":48,"name":"Ambient major","group":"Sketchpad","mood":"Reflective","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":9,"sym":"m9","intervals":[0,2,3,7,10],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":3,"sym":"maj9","intervals":[0,2,4,7,11],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"m9","intervals":[0,2,3,7,10],"outside":false},{"root":10,"sym":"sus4","intervals":[0,5,7],"outside":false}]}},{"id":49,"name":"Storybook","group":"Sketchpad","mood":"Bright","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj13","intervals":[0,2,4,7,9,11],"outside":false},{"root":5,"sym":"maj7#11","intervals":[0,4,6,7,11],"outside":false},{"root":9,"sym":"m11","intervals":[0,2,3,5,7,10],"outside":false},{"root":7,"sym":"sus4(9)","intervals":[0,2,5,7],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":3,"sym":"maj13","intervals":[0,2,4,7,9,11],"outside":false},{"root":8,"sym":"maj7#11","intervals":[0,4,6,7,11],"outside":false},{"root":0,"sym":"m11","intervals":[0,2,3,5,7,10],"outside":false},{"root":10,"sym":"sus4(9)","intervals":[0,2,5,7],"outside":false}]}},{"id":50,"name":"Wandering minor","group":"Sketchpad","mood":"Rich","major":{"complexity":"5+ tones","steps":[{"root":9,"sym":"m11","intervals":[0,2,3,5,7,10],"outside":false},{"root":5,"sym":"maj13","intervals":[0,2,4,7,9,11],"outside":false},{"root":2,"sym":"m13","intervals":[0,2,3,7,9,10],"outside":false},{"root":0,"sym":"maj7#11","intervals":[0,4,6,7,11],"outside":true}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m11","intervals":[0,2,3,5,7,10],"outside":false},{"root":8,"sym":"maj13","intervals":[0,2,4,7,9,11],"outside":false},{"root":5,"sym":"m13","intervals":[0,2,3,7,9,10],"outside":false},{"root":3,"sym":"maj7#11","intervals":[0,4,6,7,11],"outside":true}]}},{"id":51,"name":"Cinematic minor","group":"Sketchpad","mood":"Reflective","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":10,"sym":"","intervals":[0,4,7],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":52,"name":"Stoop","group":"Boom bap","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":53,"name":"Crate","group":"Boom bap","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":54,"name":"Corner","group":"Boom bap","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":55,"name":"Backbeat","group":"Boom bap","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":56,"name":"Dust","group":"Boom bap","mood":"Warm","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":57,"name":"After hours","group":"Boom bap","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":5,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":5,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false}]}},{"id":58,"name":"Low light","group":"Trap","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false}]}},{"id":59,"name":"Tunnel","group":"Trap","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false}]}},{"id":60,"name":"Half time","group":"Trap","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false}]}},{"id":61,"name":"Static","group":"Trap","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":62,"name":"Noir","group":"Trap","mood":"Reflective","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":63,"name":"Pulse","group":"Trap","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"sus4","intervals":[0,5,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"sus4","intervals":[0,5,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":64,"name":"Sunday","group":"Soul","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":65,"name":"Porch","group":"Soul","mood":"Warm","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":66,"name":"Honey","group":"Soul","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":67,"name":"Letter","group":"Soul","mood":"Warm","major":{"complexity":"4 tones","steps":[{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":68,"name":"Home","group":"Soul","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":5,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":5,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":69,"name":"Answer","group":"Soul","mood":"Warm","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":70,"name":"Roller","group":"Disco","mood":"Driving","major":{"complexity":"4 tones","steps":[{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":71,"name":"Glitter","group":"Disco","mood":"Driving","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":72,"name":"Mirror","group":"Disco","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false}]}},{"id":73,"name":"Velvet","group":"Disco","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false}]}},{"id":74,"name":"Boogie","group":"Disco","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":75,"name":"Uptown","group":"Disco","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":76,"name":"Warehouse","group":"House","mood":"Driving","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":77,"name":"Pool","group":"House","mood":"Driving","major":{"complexity":"4 tones","steps":[{"root":5,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":5,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":78,"name":"Lift","group":"House","mood":"Driving","major":{"complexity":"4 tones","steps":[{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":79,"name":"Deep","group":"House","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":80,"name":"Strobe","group":"House","mood":"Driving","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":81,"name":"Dawn","group":"House","mood":"Driving","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":5,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":5,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false}]}},{"id":82,"name":"Patio","group":"Latin","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":83,"name":"Bolero","group":"Latin","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":2,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":2,"sym":"\u00b0","intervals":[0,3,6],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":84,"name":"Calle","group":"Latin","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":85,"name":"Rumba","group":"Latin","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":86,"name":"Bossa walk","group":"Latin","mood":"Relaxed","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":87,"name":"Olas","group":"Latin","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":2,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":2,"sym":"\u00b0","intervals":[0,3,6],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":88,"name":"Echo","group":"Dub","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":89,"name":"Island","group":"Dub","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":90,"name":"Offbeat","group":"Dub","mood":"Relaxed","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":91,"name":"Reef","group":"Dub","mood":"Relaxed","major":{"complexity":"Up to 3 tones","steps":[{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":2,"sym":"m","intervals":[0,3,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":2,"sym":"\u00b0","intervals":[0,3,6],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false}]}},{"id":92,"name":"Smoke","group":"Dub","mood":"Relaxed","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":93,"name":"Tide","group":"Dub","mood":"Relaxed","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":94,"name":"North","group":"Indie","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":95,"name":"Coast","group":"Indie","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":96,"name":"Basement","group":"Indie","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":2,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":2,"sym":"\u00b0","intervals":[0,3,6],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":97,"name":"Open sky","group":"Indie","mood":"Reflective","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":98,"name":"Window","group":"Indie","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false}]}},{"id":99,"name":"Long way","group":"Indie","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":100,"name":"Slow dance","group":"Ballad","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":101,"name":"Memory","group":"Ballad","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":102,"name":"Old radio","group":"Ballad","mood":"Reflective","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":103,"name":"Waltz","group":"Ballad","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":104,"name":"Two hearts","group":"Ballad","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":105,"name":"Reunion","group":"Ballad","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":106,"name":"Cadence","group":"Jazz turns","mood":"Rich","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"9","intervals":[0,4,7,10,14],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7(b9)","intervals":[0,3,7,10,13],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":107,"name":"Late set","group":"Jazz turns","mood":"Rich","major":{"complexity":"5+ tones","steps":[{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":108,"name":"Circle","group":"Jazz turns","mood":"Rich","major":{"complexity":"5+ tones","steps":[{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":11,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":10,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false}]}},{"id":109,"name":"Rain","group":"Jazz turns","mood":"Rich","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false}]}},{"id":110,"name":"Tag","group":"Jazz turns","mood":"Rich","major":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m9","intervals":[0,3,7,10,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":2,"sym":"m7b5(b9)","intervals":[0,3,6,10,13],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false}]}},{"id":111,"name":"Blue room","group":"Jazz turns","mood":"Rich","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":5,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"7","intervals":[0,4,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":5,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":7,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":112,"name":"Choir","group":"Gospel","mood":"Warm","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":113,"name":"Amen","group":"Gospel","mood":"Warm","major":{"complexity":"4 tones","steps":[{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false}]}},{"id":114,"name":"Grace","group":"Gospel","mood":"Warm","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false}]}},{"id":115,"name":"Rise","group":"Gospel","mood":"Warm","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":9,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":8,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":116,"name":"Reply","group":"Gospel","mood":"Warm","major":{"complexity":"Up to 3 tones","steps":[{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":117,"name":"Hymn","group":"Gospel","mood":"Warm","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"","intervals":[0,4,7],"outside":false},{"root":0,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"m","intervals":[0,3,7],"outside":false},{"root":0,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":118,"name":"Glass","group":"Ambient","mood":"Reflective","major":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":5,"sym":"sus2","intervals":[0,2,7],"outside":false}]},"minor":{"complexity":"Up to 3 tones","steps":[{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":5,"sym":"sus2","intervals":[0,2,7],"outside":false}]}},{"id":119,"name":"Still","group":"Ambient","mood":"Reflective","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false}]}},{"id":120,"name":"Fog","group":"Ambient","mood":"Reflective","major":{"complexity":"4 tones","steps":[{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}},{"id":121,"name":"Drift","group":"Ambient","mood":"Reflective","major":{"complexity":"4 tones","steps":[{"root":0,"sym":"","intervals":[0,4,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false},{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":5,"sym":"add9","intervals":[0,4,7,14],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":0,"sym":"m","intervals":[0,3,7],"outside":false},{"root":7,"sym":"sus4","intervals":[0,5,7],"outside":false},{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":5,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false}]}},{"id":122,"name":"Orbit","group":"Ambient","mood":"Reflective","major":{"complexity":"4 tones","steps":[{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false}]}},{"id":123,"name":"Air","group":"Ambient","mood":"Reflective","major":{"complexity":"5+ tones","steps":[{"root":0,"sym":"add9","intervals":[0,4,7,14],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":5,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":0,"sym":"m(add9)","intervals":[0,3,7,14],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"sus2","intervals":[0,2,7],"outside":false},{"root":5,"sym":"m9","intervals":[0,3,7,10,14],"outside":false}]}},{"id":124,"name":"Lift","group":"Funk","mood":"Driving","major":{"complexity":"4 tones","steps":[{"root":2,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":7,"sym":"","intervals":[0,4,7],"outside":false}]},"minor":{"complexity":"4 tones","steps":[{"root":2,"sym":"m7b5","intervals":[0,3,6,10],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":7,"sym":"m","intervals":[0,3,7],"outside":false}]}},{"id":125,"name":"Turn","group":"Funk","mood":"Driving","major":{"complexity":"5+ tones","steps":[{"root":4,"sym":"m","intervals":[0,3,7],"outside":false},{"root":4,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":5,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":5,"sym":"maj9","intervals":[0,4,7,11,14],"outside":false},{"root":9,"sym":"m7","intervals":[0,3,7,10],"outside":false}]},"minor":{"complexity":"5+ tones","steps":[{"root":3,"sym":"","intervals":[0,4,7],"outside":false},{"root":3,"sym":"maj7","intervals":[0,4,7,11],"outside":false},{"root":0,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":0,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":5,"sym":"m7","intervals":[0,3,7,10],"outside":false},{"root":5,"sym":"m9","intervals":[0,3,7,10,14],"outside":false},{"root":8,"sym":"maj7","intervals":[0,4,7,11],"outside":false}]}}], table=[7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+
+// SPDX-License-Identifier: GPL-3.0-only
+// Portable audition model. No browser APIs, so listening examples run the same code.
+const rate = 22050, capacity = 19 * 4096;
+const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
+const pitch = 'C C# D D# E F F# G G# A A# B'.split(' ');
+const nameOf = n => pitch[n%12] + (Math.floor(n/12)-1);
+const notesOf = chord => chord.intervals.map(i => 48+chord.root+i);
+
+// Each candidate is a cyclic inversion. Keep the root in the separate bass part.
+function inversions(chord) {
+  const notes = notesOf(chord), options = [notes.slice()];
+  for (let k=0;k<notes.length;k++) {
+    for (const shift of [-24,-12,0,12]) {
+      const row = notes.map(x=>x+shift);
+      if (row[0]>=48 && row.at(-1)<=81 && !options.some(o=>o.join()==row.join())) options.push(row);
+    }
+    let n=notes.shift()+12;
+    while(n<=notes.at(-1)) n+=12;
+    notes.push(n);
+  }
+  return options;
+}
+function movement(a,b) {
+  // Ordered matching. An added or released voice costs five semitones.
+  let row = Array.from({length:b.length+1},(_,i)=>5*i);
+  for(const x of a) {
+    const next=[row[0]+5];
+    b.forEach((y,j)=>next.push(Math.min(row[j]+Math.abs(x-y),row[j+1]+5,next[j]+5)));
+    row=next;
+  }
+  return row.at(-1);
+}
+function smooth(chords) {
+  // Anchor the first chord for a fair comparison and include the return to bar one.
+  const first=notesOf(chords[0]);
+  let states=[{cost:0,path:[first]}];
+  for(const chord of chords.slice(1)) {
+    states=inversions(chord).map(row=>states.map(s=>({
+      cost:s.cost+movement(s.path.at(-1),row),path:s.path.concat([row])
+    })).sort((a,b)=>a.cost-b.cost)[0]);
+  }
+  for(const s of states) s.cost+=movement(s.path.at(-1),first);
+  return states.sort((a,b)=>a.cost-b.cost)[0].path;
+}
+function optionsFor(key,minor,melody) {
+  const scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+  const degree=i=>scale[i%7]+12*Math.floor(i/7);
+  const candidates=scale.map((r,i)=>{
+    const intervals=[0,2,4,6].map(d=>degree(i+d)-r);
+    const root=(r+key)%12;
+    const sym=intervals[2]===6?'m7b5':intervals[1]===3?'m7':intervals[3]===11?'maj7':'7';
+    return {root,intervals,sym};
+  });
+  return candidates.map(c=>{
+    const score=melody.reduce((s,n,i)=>{
+      if(n===null) return s;
+      const d=(n-c.root+12)%12;
+      return s+(i===0?2:1)*(c.intervals.includes(d)?4:[1,6].includes(d)?-3:0);
+    },0);
+    return {...c,score};
+  }).sort((a,b)=>b.score-a.score);
+}
+// Steps use six ticks each. Bass tuples specify step, semitones and length in steps.
+const grooves={
+  'Mirror ball':{kick:[0,4,8,12],snare:[4,12],hat:[2,6,10,14],stab:[0,3,6,10,14],bass:[[0,0,2],[3,12,1],[6,7,2],[8,0,2],[11,12,1],[14,7,1]],swing:0},
+  'Soft funk':{kick:[0,7,10],snare:[4,12],hat:[0,2,4,6,8,10,12,14],stab:[0,7,11],bass:[[0,0,5],[7,7,1],[10,0,3],[14,12,1]],swing:0.4},
+  'Loose pocket':{kick:[0,6,9,15],snare:[4,12],hat:[0,2,5,6,8,10,13,14],stab:[0,6,13],bass:[[0,0,4],[6,0,2],[9,7,3],[15,12,1]],swing:1.6},
+  'West coast':{kick:[0,3,8,11],snare:[4,12],hat:[0,2,4,6,8,10,12,14,15],stab:[2,6,10,14],bass:[[0,0,3],[3,7,3],[8,12,2],[11,0,3],[15,7,1]],swing:0.85}
+};
+function tick(step,swing,nudge=0) {
+  return step*6+(step%2?swing:0)+clamp(nudge,-3,3);
+}
+const hz=n=>440*2**((n-69)/12);
+function render(state,part='mix',tail=true) {
+  const {chords,bpm,style,melody,offsets,controls}=state;
+  const [cut,res,punch,color]=controls.map(x=>x/100);
+  const rows=state.smooth?smooth(chords):chords.map(notesOf);
+  const g=grooves[style], seconds=60/bpm/24;
+  const size=Math.round(chords.length*96*seconds*rate);
+  const out=new Float32Array(size+(tail?Math.round(rate*.65):0));
+  // Resonant two-pole low-pass for the pitched voices.
+  const omega=2*Math.PI*180*40**cut/rate;
+  const cos=Math.cos(omega), alpha=Math.sin(omega)/(2*(.68+res*3.1));
+  const b0=(1-cos)/2/(1+alpha), a1=-2*cos/(1+alpha), a2=(1-alpha)/(1+alpha);
+  let seed=783;
+  function play(lane,start,duration,n,level,slide=0) {
+    if(part!=='mix' && part!==lane) return;
+    const pos=Math.round(start*seconds*rate);
+    const drum=['kick','hat','snare'].includes(lane);
+    const decay=lane==='hat'?.045:lane==='kick'?.17:.12;
+    const len=drum?decay*4:duration*seconds+.14;
+    const tau=Math.PI*2;
+    let phase=0,previous=0,z1=0,z2=0;
+    for(let i=0;i<Math.round(rate*len);i++) {
+      const t=i/rate;
+      let v;
+      if(drum) {
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const noise=seed/2147483648-1;
+        const hiss=noise-previous*color;
+        previous=noise;
+        v=lane==='kick'?Math.sin(tau*(49*t+(1+3*punch)*(1-Math.exp(-t*36)))) :
+          lane==='snare'?hiss*.64+.4*Math.sin(tau*184*t):hiss;
+        v*=Math.exp(-t/decay);
+      } else {
+        phase+=tau*hz(n+slide*Math.exp(-t*36))/rate;
+        const raw=Math.sin(phase)+.28*Math.sin(phase*2+.38*Math.sin(phase*3)*Math.exp(-5*t))+.09*Math.sin(phase*4);
+        const tone=b0*raw+z1;
+        z1=2*b0*raw-a1*tone+z2;
+        z2=b0*raw-a2*tone;
+        v=tone*Math.min(1,t*185)*Math.exp(-t*(lane==='keys'?2:1.2))
+          *Math.exp(-Math.max(0,t-duration*seconds)*38);
+      }
+      // An early first hit wraps into the previous bar. Keep releases on loop boundaries.
+      const at=pos+i;
+      const index=at<0?at+size:tail?at:at%size;
+      if(index<out.length) out[index]+=v*level;
+    }
+  }
+  chords.forEach((c,bar)=>{
+    const at=bar*96;
+    for(const lane of ['kick','snare','hat']) for(const step of g[lane]) {
+      const accent=lane==='kick'?.32:lane==='snare'?.17:step%4===2?.073:.042;
+      play(lane,at+tick(step,g.swing,offsets[lane+step]),0,0,accent);
+    }
+    for(const step of g.stab) rows[bar].forEach((n,j)=>
+      play('keys',at+tick(step,g.swing)+j*.17,style==='Soft funk'?20:8,n,.22/Math.sqrt(rows[bar].length)));
+    for(const [step,interval,len] of g.bass)
+      play('bass',at+tick(step,g.swing),len*6-1,36+c.root+interval,.20,style==='West coast'&&step===8?-5:0);
+    melody[bar].forEach((n,j)=>{if(n!==null) play('lead',at+j*24,16,n,.135)});
+  });
+  return out.map(x=>Math.tanh(x)*.84);
+}
+
+// Same continuous IMA predictor, index and nibble order as fm1kit/src/smp.c.
+function encode(pcm,table) {
+  const packed=new Uint8Array(Math.ceil(pcm.length/2)), preview=new Float32Array(pcm.length);
+  let pred=0,index=0;
+  pcm.forEach((v,i)=>{
+    const step=table[index],diff=clamp(Math.round(v*32768),-32768,32767)-pred;
+    let nib=diff<0?8:0,rest=Math.abs(diff),d=step>>3;
+    for(let b=0;b<3;b++) if(rest>=(step>>b)) {
+      nib|=4>>b;
+      rest-=step>>b;
+      d+=step>>b;
+    }
+    pred=clamp(pred+(diff<0?-d:d),-32768,32767);
+    index=clamp(index+[-1,-1,-1,-1,2,4,6,8][nib&7],0,88);
+    packed[i>>1]|=nib<<((i%2)*4);
+    preview[i]=pred/32768;
+  });
+  return {packed,preview};
+}
+function pack(slots,sources,table) {
+  const groups=new Map();
+  // A set of chops shares the same source span. Unused ends are trimmed once.
+  for(const s of slots) if(s) {
+    if(!sources[s.id]||!Number.isInteger(s.start)||!Number.isInteger(s.end)||
+       s.start<0||s.start>=s.end||s.end>sources[s.id].length) throw Error('Invalid slice');
+    const g=groups.get(s.id)||{start:s.start,end:s.end};
+    g.start=Math.min(s.start,g.start);
+    g.end=Math.max(s.end,g.end);
+    groups.set(s.id,g);
+  }
+  let size=0;
+  for(const g of groups.values()) {g.offset=size-g.start;size+=g.end-g.start}
+  if(size>capacity*2) throw Error('Over budget by '+Math.ceil((size-capacity*2)/2)+' bytes. Shorten the take.');
+  const pcm=new Float32Array(size);
+  for(const [id,g] of groups) pcm.set(sources[id].subarray(g.start,g.end),g.offset+g.start);
+  const map=slots.map(s=>s&&[s.start+groups.get(s.id).offset,s.end+groups.get(s.id).offset]);
+  return {...encode(pcm,table),map};
+}
+function wav(pcm) {
+  const bytes=new Uint8Array(44+2*pcm.length), view=new DataView(bytes.buffer);
+  const put=(offset,str)=>[...str].forEach((c,i)=>bytes[offset+i]=c.charCodeAt(0));
+  put(0,'RIFF'); put(8,'WAVEfmt '); put(36,'data');
+  for(const [i,n] of [[4,bytes.length-8],[16,16],[24,rate],[28,rate*2],[40,bytes.length-44]]) view.setUint32(i,n,true);
+  for(const [i,n] of [[20,1],[22,1],[32,2],[34,16]]) view.setUint16(i,n,true);
+  pcm.forEach((x,i)=>view.setInt16(44+2*i,clamp(Math.round(x*32768),-32768,32767),true));
+  return bytes;
+}
+
+// UI begins
+// SPDX-License-Identifier: GPL-3.0-only
+const el=id=>document.getElementById(id);
+function setStatus(t) {
+  el('status').textContent=t;
+  el('kitMessage').textContent=el('kit').hidden?'':t;
+}
+function button(text,action) {
+  const b=document.createElement('button');
+  b.textContent=text;
+  b.onclick=action;
+  return b;
+}
+function fill(select,labels) {
+  select.replaceChildren(...labels.map((text,i)=>new Option(text,i)));
+}
+const pressed=(b,yes)=>b.setAttribute('aria-pressed',String(yes));
+const state={smooth:true,controls:[50,28,58,66],offsets:{},chords:[],melody:[]};
+let bar=0,original=[],trial=null,recording=-1;
+let context,player,looping=false,epoch=0,period=0;
+function audio() {
+  context??=new AudioContext();
+  context.resume();
+  return context;
+}
+let live=false, draft=null, liveTimer;
+function endTake(keep) {
+  clearTimeout(liveTimer);
+  live=false;
+  el('live').textContent='Record a loop';
+  el('liveHelp').hidden=true;
+  document.querySelectorAll('button,select,input').forEach(e=>{
+    if(e.dataset.liveLock){e.disabled=false;delete e.dataset.liveLock}
+  });
+  if(keep) state.melody=draft;
+  recording=-1;
+  redraw();
+  setStatus(keep?'Melody captured. Try a chord under each bar.':'Take cancelled. Previous melody kept.');
+}
+function stop() {
+  if(live){looping=false;endTake(false)}
+  if(player) player.stop();
+  player=null;
+  looping=false;
+  el('play').textContent='▶ Play loop';
+  document.querySelectorAll('.playing').forEach(b=>b.classList.remove('playing'));
+}
+function sound(pcm,loop=false,resume=false) {
+  const ctx=audio();
+  const phase=resume&&looping?((ctx.currentTime-epoch)%period)/period:0;
+  stop();
+  const data=ctx.createBuffer(1,pcm.length,rate);
+  data.copyToChannel(pcm,0);
+  player=ctx.createBufferSource();
+  player.buffer=data;
+  player.loop=loop;
+  const gain=ctx.createGain();
+  gain.gain.value=.58;
+  player.connect(gain).connect(ctx.destination);
+  period=data.duration;
+  epoch=ctx.currentTime-phase*period;
+  player.start(0,phase*period);
+  looping=loop;
+  if(loop) el('play').textContent='↻ Restart';
+}
+setInterval(()=>{
+  if(!looping) return;
+  const current=Math.floor((context.currentTime-epoch)%period/period*state.chords.length);
+  [...el('bars').children].forEach((b,i)=>b.classList.toggle('playing',current===i));
+},60);
+function current() {
+  const chords=state.chords.slice();
+  if(Array.isArray(trial)) return {...state,chords:trial};
+  if(trial) chords[bar]=trial;
+  return {...state,chords};
+}
+function play(resume=false) {
+  sound(render(current(),el('part').value,false),true,resume);
+  setStatus(Array.isArray(trial)?'Previewing the whole melody. Keep or discard the changes.':trial?'Previewing '+label(trial)+' in bar '+(bar+1)+'. Choose Keep chord to apply.':'Playing '+state.style+' · '+state.bpm+' BPM');
+}
+function refresh(){if(looping) play(true)}
+let timer;
+function debounce(){clearTimeout(timer);timer=setTimeout(refresh,100)}
+function download(bytes,name,type) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([bytes],{type}));
+  a.download=name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+el('play').onclick=()=>play();
+el('stop').onclick=()=>{stop();setStatus('Stopped')};
+el('export').onclick=()=>download(wav(render(current(),el('part').value,false)),'Doinua-'+el('part').value+'.wav','audio/wav');
+el('part').onchange=refresh;
+const tabs=[...document.querySelectorAll('nav button')];
+tabs.forEach(b=>b.onclick=()=>tabs.forEach(t=>{
+  pressed(t,b===t);
+  el(t.dataset.tab).hidden=b!==t;
+}));
+tabs[0].click();
+const label=c=>pitch[c.root]+c.sym;
+fill(el('song'),score.map(r=>(r.id+1)+' · '+r.group+' / '+r.name));
+fill(el('key'),pitch);
+fill(el('style'),Object.keys(grooves));
+el('song').value=score.length-2;
+el('key').value=4;
+const tonic=()=>Number(el('key').value);
+function resetScore() {
+  original=score[+el('song').value][el('mode').value].steps.map(c=>({...c,root:(c.root+tonic())%12}));
+  state.chords=original.slice();
+  state.melody=original.map((_,i)=>state.melody[i]||[null,null,null,null]);
+  bar=0; trial=null; recording=-1;
+  redraw();
+}
+el('song').onchange=()=>{state.melody=[];resetScore()};
+el('key').onchange=el('mode').onchange=resetScore;
+function drawBars() {
+  const chords=current().chords;
+  const voiced=smooth(chords),plain=chords.map(notesOf);
+  const cost=rows=>rows.reduce((n,row,i)=>n+movement(row,rows[(i+1)%rows.length]),0);
+  el('distance').textContent='Loop movement score · '+cost(plain)+' → '+cost(voiced)+' (lower is closer)';
+  pressed(el('root'),!state.smooth);
+  pressed(el('smooth'),state.smooth);
+  el('bars').replaceChildren(...chords.map((c,i)=>{
+    const b=button(label(c)+(Array.isArray(trial)||i===bar&&trial?' *':''),()=>{
+      bar=i;trial=null;recording=-1;redraw();tabs[0].click();
+      if(!looping) preview();
+    });
+    const details=document.createElement('span');
+    details.textContent=(state.smooth?voiced:plain)[i].map(nameOf).join(' ');
+    b.append(details);pressed(b,i===bar);
+    return b;
+  }));
+}
+function preview(){
+  const s=current();
+  const notes=(s.smooth?smooth(s.chords):s.chords.map(notesOf))[bar];
+  const clip=render({...s,chords:[{root:s.chords[bar].root,intervals:notes.map(n=>n-48-s.chords[bar].root)}],smooth:false,melody:[s.melody[bar]]},'keys',true);
+  sound(clip);
+}
+function suggest() {
+  const list=optionsFor(tonic(),el('mode').value==='minor',state.melody[bar]).slice(0,4);
+  el('choices').replaceChildren(...list.map(c=>{
+    const b=button('Try '+label(c),()=>{
+      trial=c;drawBars();suggest();refresh();
+      if(!looping) play();
+    });
+    pressed(b,trial && !Array.isArray(trial) ? label(trial)===label(c) : false);
+    return b;
+  }));
+  el('auto').disabled=!state.melody.some(row=>row.some(n=>n!==null));
+  el('keep').disabled=el('cancel').disabled=!trial;
+  el('keep').textContent=Array.isArray(trial)?'Keep progression':'Keep chord';
+}
+function redraw(){
+  drawBars();
+  el('barTitle').textContent='Melody · Bar '+(bar+1)+' of '+original.length;
+  el('beats').replaceChildren(...state.melody[bar].map((n,i)=>{
+    const l=document.createElement('label');
+    l.textContent='Beat '+(i+1);
+    const select=document.createElement('select');
+    fill(select,['Rest',...Array.from({length:25},(_,j)=>nameOf(60+j))]);
+    select.value=n===null?0:n-59;
+    select.onchange=()=>{
+      state.melody[bar][i]=+select.value?+select.value+59:null;
+      trial=null;redraw();
+    };
+    l.append(select);
+    return l;
+  }));
+  el('record').textContent=recording<0?'Tap four beats':'Cancel · Waiting for '+(recording+1);
+  el('keys').hidden=recording<0&&!live;
+  suggest();refresh();
+}
+el('record').onclick=()=>{recording=recording<0?0:-1;redraw()};
+el('clear').onclick=()=>{state.melody[bar].fill(null);trial=null;recording=-1;redraw()};
+function enterNote(n) {
+  if(live){
+    const beat=Math.min(draft.length*4-1,Math.floor((context.currentTime-epoch)*state.bpm/60));
+    draft[beat>>2][beat%4]=n;
+    const voice=context.createOscillator(), gain=context.createGain();
+    voice.frequency.value=hz(n);
+    const now=context.currentTime;
+    gain.gain.setValueAtTime(.085,now);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+.45);
+    voice.connect(gain).connect(context.destination);
+    voice.start();voice.stop(now+.46);
+    setStatus('Bar '+((beat>>2)+1)+' · Beat '+(beat%4+1)+' · '+nameOf(n));
+  } else if(recording>=0) {
+    state.melody[bar][recording++]=n;
+    if(recording===4) recording=-1;
+    trial=null;redraw();
+    if(!looping) sound(render({...state,chords:[original[bar]],melody:[[n]]},'lead').slice(0,rate*.55));
+  }
+}
+for(let n=60;n<=72;n++) el('keys').append(button(nameOf(n),()=>enterNote(n)));
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||el('keys').hidden||el('harmony').hidden) return;
+  const k='awsedftgyhujk'.indexOf(e.key.toLowerCase());
+  if(k>=0) enterNote(60+k);
+});
+el('live').onclick=()=>{
+  stop();
+  clearTimeout(timer);
+  trial=null;recording=-1;
+  draft=state.chords.map(()=>[null,null,null,null]);
+  sound(render({...state,melody:draft},'mix',false),true);
+  live=true;
+  el('live').textContent='Recording…';
+  el('liveHelp').hidden=false;
+  el('keys').hidden=false;
+  document.querySelectorAll('button,select,input').forEach(e=>{
+    if(!e.disabled&&e.id!=='stop'&&!e.closest('#keys')){e.dataset.liveLock='1';e.disabled=true}
+  });
+  setStatus('Play now. Stop cancels this take.');
+  liveTimer=setTimeout(()=>endTake(true),1000*period);
+};
+el('auto').onclick=()=>{
+  trial=state.melody.map((row,i)=>row.every(n=>n===null)?state.chords[i]:
+    optionsFor(tonic(),el('mode').value==='minor',row)[0]);
+  redraw();
+  if(!looping) play();
+};
+el('cancel').onclick=()=>{trial=null;redraw();setStatus('Previous chords restored.')};
+el('keep').onclick=()=>{
+  if(Array.isArray(trial)) state.chords=trial;
+  else state.chords[bar]=trial;
+  trial=null;redraw();setStatus('Kept in this sketch.');
+};
+el('restore').onclick=()=>{state.chords[bar]=original[bar];trial=null;redraw()};
+for(const id of ['root','smooth']) el(id).onclick=()=>{state.smooth=id==='smooth';drawBars();refresh()};
+let hit='snare12';
+function offsetText(){
+  const value=state.offsets[hit]||0;
+  el('offset').value=value;
+  el('offsetLabel').textContent=hit.replace(/(\d+)/,(_,n)=>' · Step '+(+n+1))+' · '+value+' ticks ('+Math.round(value*60000/state.bpm/24)+' ms) before groove swing';
+}
+function lanes(){
+  el('lanes').replaceChildren();
+  for(const lane of ['kick','snare','hat']){
+    const row=document.createElement('div');
+    row.className='grid';
+    for(let i=0;i<16;i++){
+      const id=lane+i;
+      const b=button(i+1,()=>{hit=id;lanes()});
+      b.disabled=!grooves[state.style][lane].includes(i);
+      if(!b.disabled) b.className='on'+(id===hit?' selected':'');
+      b.setAttribute('aria-label',lane+' '+(i+1));
+      row.append(b);
+    }
+    el('lanes').append(lane.toUpperCase(),row);
+  }
+  offsetText();
+}
+el('offset').oninput=()=>{state.offsets[hit]=+el('offset').value;offsetText();debounce()};
+el('reset').onclick=()=>{delete state.offsets[hit];offsetText();refresh()};
+el('style').onchange=()=>{
+  state.style=Object.keys(grooves)[+el('style').value];
+  hit='snare12';lanes();refresh();
+};
+el('bpm').onchange=()=>{
+  state.bpm=clamp(Math.round(+el('bpm').value)||100,60,160);
+  el('bpm').value=state.bpm;offsetText();refresh();
+};
+const targets=['Cutoff','Resonance','Punch','Color'];
+const assignments=[0,1,2,3];
+function knobs() {
+  el('knobs').replaceChildren(...assignments.map((dest,i)=>{
+    const box=document.createElement('div'),select=document.createElement('select');
+    const slider=document.createElement('input'),read=document.createElement('label');
+    fill(select,targets);select.value=dest;
+    read.textContent='K'+(i+1)+' · '+state.controls[dest];
+    slider.type='range';slider.value=state.controls[dest];
+    slider.setAttribute('aria-label',targets[dest]);
+    slider.oninput=()=>{
+      state.controls[dest]=+slider.value;
+      read.textContent='K'+(i+1)+' · '+slider.value;
+      debounce();
+    };
+    select.onchange=()=>{
+      assignments[assignments.indexOf(+select.value)]=dest;
+      assignments[i]=+select.value;
+      knobs();
+    };
+    box.append(read,select,slider);
+    return box;
+  }));
+}
+knobs();
+el('style').onchange();
+el('bpm').onchange();
+resetScore();
+setStatus('Lift · E major · Press Play or tap a chord.');
+let sources=[],slots=Array(27).fill(null),destination=0,source=-1,packed=pack(slots,sources,table);
+const trim=()=>({id:source,start:+el('start').value,end:+el('end').value});
+function trimmed(){
+  const {id,start,end}=trim();
+  return sources[id].slice(start,end);
+}
+function plot() {
+  const {id,start,end}=trim(),samples=sources[id];
+  const canvas=el('wave'),ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,1000,128);
+  if(!samples) return;
+  const scale=samples.length/1000;
+  ctx.fillStyle='#214d50';
+  ctx.fillRect(start/scale,0,(end-start)/scale,128);
+  ctx.fillStyle='#8de5d3';
+  for(let x=0;x<1000;x++){
+    let peak=0;
+    for(let i=Math.floor(x*scale);i<(x+1)*scale&&i<samples.length;i++) peak=Math.max(peak,Math.abs(samples[i]));
+    ctx.fillRect(x,64-60*peak,1,1+120*peak);
+  }
+  el('length').textContent=(start/rate).toFixed(3)+' – '+(end/rate).toFixed(3)+' s · '+Math.ceil((end-start)/2)+' bytes alone';
+}
+function selectSource(id,start=0,end=sources[id]?.length){
+  source=id;
+  for(const key of ['start','end','put','chop','hear','trimWav']) el(key).disabled=id<0;
+  if(id>=0){
+    el('start').max=end? sources[id].length-1:0;
+    el('end').max=sources[id].length;
+    el('start').value=start;el('end').value=end;
+  } else el('length').textContent='Capture a part or load audio.';
+  plot();
+}
+el('start').oninput=()=>{el('start').value=Math.min(+el('start').value,+el('end').value-1);plot()};
+el('end').oninput=()=>{el('end').value=Math.max(+el('end').value,+el('start').value+1);plot()};
+function take(samples) {
+  if(!samples.length||samples.length>rate*60) throw Error('Use up to one minute of audio.');
+  // Retain every original referenced by a key, release abandoned recordings.
+  const used=new Set(slots.filter(Boolean).map(s=>s.id));
+  for(let i=0;i<sources.length;i++) if(!used.has(i)) sources[i]=null;
+  selectSource(sources.push(samples)-1);
+  setStatus('New source ready. Select a key and trim before placing.');
+}
+el('take').onclick=()=>take(render(current(),el('part').value));
+el('file').onchange=e=>{importAudio(e.target.files[0]);e.target.value=''};
+el('wave').ondragover=e=>e.preventDefault();
+el('wave').ondrop=e=>{e.preventDefault();importAudio(e.dataTransfer.files[0])};
+async function importAudio(file){
+  if(!file)return;
+  try {
+    const decoder=new OfflineAudioContext(1,rate,rate);
+    const buf=await decoder.decodeAudioData(await file.arrayBuffer());
+    const mono=new Float32Array(buf.length);
+    for(let i=0;i<buf.numberOfChannels;i++) {
+      const ch=buf.getChannelData(i);
+      for(let j=0;j<mono.length;j++) mono[j]+=ch[j]/buf.numberOfChannels;
+    }
+    take(mono);
+  } catch(err){setStatus(err.message)}
+}
+el('hear').onclick=()=>sound(trimmed());
+el('trimWav').onclick=()=>download(wav(trimmed()),'trim.wav','audio/wav');
+function pads() {
+  el('pads').replaceChildren(...slots.map((s,i)=>{
+    const b=button(nameOf(i+53),()=>{
+      destination=i;
+      if(s) {
+        sound(packed.preview.slice(...packed.map[i]));
+        setStatus('Encoded preview · '+nameOf(i+53));
+      }
+      pads();
+    });
+    b.className=(s?'filled ':'')+(destination===i?'selected':'');
+    return b;
+  }));
+  el('budget').textContent=packed.packed.length+' / '+capacity+' bytes · '+(capacity-packed.packed.length)+' free';
+  el('put').textContent='Put on '+nameOf(53+destination);
+  el('remove').disabled=!slots[destination];
+  el('edit').disabled=!slots[destination];
+  el('save').disabled=!slots.some(Boolean);
+}
+el('edit').onclick=()=>{
+  const {id,start,end}=slots[destination];selectSource(id,start,end);
+};
+function change(count) {
+  try {
+    const next=slots.slice(),s=trim();
+    if(count+destination>27) throw Error('Choose a lower starting key.');
+    if(s.end-s.start<count) throw Error('Too few samples for that many slices.');
+    if(!count) next[destination]=null;
+    for(let i=0;i<count;i++){
+      const point=n=>s.start+Math.floor(n*(s.end-s.start)/count);
+      next[destination+i]={id:s.id,start:point(i),end:point(i+1)};
+    }
+    const candidate=pack(next,sources,table);
+    if(slots.slice(destination,destination+Math.max(count,1)).some(Boolean)&&!confirm('Replace occupied keys in this range?')) return;
+    slots=next; packed=candidate; pads();
+    setStatus(count?'Tap a green key to audition.':'Key removed.');
+  } catch(err){setStatus(err.message)}
+}
+el('put').onclick=()=>change(1);
+el('chop').onclick=()=>change(+el('chops').value);
+el('remove').onclick=()=>change(0);
+el('save').onclick=()=>{
+  const ids=[...new Set(slots.filter(Boolean).map(s=>s.id))];
+  const project={version:1,rate,slots:slots.map(s=>s&&({...s,id:ids.indexOf(s.id)})),
+    sources:ids.map(id=>{
+      const bytes=new Uint8Array(sources[id].buffer);
+      let str='';
+      for(let i=0;i<bytes.length;i+=8192) str+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      return btoa(str);
+    })};
+  download(JSON.stringify(project),'kit.json','application/json');
+};
+el('load').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const p=JSON.parse(await file.text());
+    if(p.version!==1||p.rate!==rate||!Array.isArray(p.slots)||p.slots.length!==27||
+       !Array.isArray(p.sources)||p.sources.length>27||
+       p.slots.some(s=>s!==null&&(!Number.isInteger(s.id)||s.id<0||s.id>=p.sources.length))) throw Error('Invalid project');
+    const data=p.sources.map(str=>{
+      const pcm=new Float32Array(Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)).buffer);
+      if(!pcm.every(Number.isFinite)||pcm.length>60*rate) throw Error('Invalid audio');
+      return pcm;
+    });
+    const candidate=pack(p.slots,data,table);
+    if(slots.some(Boolean)&&!confirm('Replace this local kit with the saved project?')) return;
+    sources=data;slots=p.slots;packed=candidate;destination=0;
+    selectSource(-1);pads();setStatus('Kit restored. Select a filled key to edit a slice.');
+  }catch(err){setStatus('Could not open kit. '+err.message)}
+  finally{e.target.value=''}
+};
+selectSource(-1);pads();
+
+</script></html>

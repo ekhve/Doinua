@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doinua · Loop workshop</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:20px;max-width:1020px;background:#10121b;color:#f5f3ec;font:16px/1.45 system-ui}
+header,.row,.top,nav,.options{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:16px}strong{font-size:23px;letter-spacing:-.7px}small,label,p{color:#b7bdd2}
+h1,h2,p{margin:0 0 12px}h1{font-size:clamp(23px,4vw,36px);letter-spacing:-1px}h2{font-size:19px}
+button,input,select{font:inherit;max-width:100%;accent-color:#fcaa67}
+button,select,input[type=number]{background:#2c3245;color:inherit;padding:9px 13px;border:1px solid #485067;border-radius:9px;min-height:44px}
+button,select{cursor:pointer}button:hover,button:focus-visible,select:hover{border-color:#ffb574}
+button[aria-pressed=true],.hot{background:#ffbc80;color:#181720;border-color:#ffc597}
+button:disabled{opacity:.5;cursor:default}input[type=number]{width:90px}input[type=range]{width:100%;display:block}
+label{font-size:14px;display:block}label select,label input{display:block;color:#fff;font-size:16px}
+.top{align-items:flex-end}.top label:first-child{flex:1;min-width:180px}.top select{width:100%}
+section,.box{padding:18px;border:1px solid #33394c;border-radius:16px;background:#1a1e2c;margin:12px 0}
+nav{margin:20px 0 12px}nav button{flex:1}
+#bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:7px;margin:17px 0}
+#bars button{font-weight:bold;font-size:19px;padding:12px 5px}
+#bars span{display:block;font:12px/1.45 system-ui;margin-top:4px}
+#bars .playing{box-shadow:0 0 0 3px #7ee6d7}
+#status{color:#8de5d3;font-size:14px;min-height:22px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin:7px 0 10px}
+.grid button{padding:0;font:14px system-ui;min-width:0}.grid button:nth-child(4n+1){border-left:3px solid #a48bef}
+.grid .on{background:#89e1d0;color:#132521}button.selected{outline:2px solid #ffbc80;outline-offset:1px}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#pads{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin:15px 0}
+#pads button{padding:7px 0}#pads .filled{background:#8ee4cf;color:#132521}
+canvas{display:block;width:100%;height:100px;background:#10121b;border-radius:10px;margin:14px 0}
+.row{margin:10px 0}.options{margin:14px 0}.options>*{flex:1}footer{font-size:13px;color:#a6acc3}
+[hidden]{display:none!important}summary{cursor:pointer}
+@media(max-width:640px){body{padding:11px}section,.box{padding:12px}.grid{grid-template-columns:repeat(8,1fr)}.cols{grid-template-columns:1fr 1fr}#pads{grid-template-columns:repeat(6,1fr)}nav button{font-size:14px;padding:6px}.options{display:grid;grid-template-columns:1fr 1fr}}
+</style>
+<header><strong>Doinua <span style="color:#ffbc80">/</span> Loop workshop</strong><small>POST-BETA LAB · OFFLINE</small></header>
+<div class="box">
+<div class="top">
+<label>Progression<select id="song"></select></label>
+<label>Key<select id="key"></select></label>
+<label>Mode<select id="mode"><option>major</option><option>minor</option></select></label>
+<label>Groove<select id="style"></select></label>
+<label>BPM<input id="bpm" type="number" min="60" max="160" value="100"></label>
+</div>
+<div id="bars"></div>
+<div class="row"><button id="play" class="hot">▶ Play loop</button><button id="stop">■ Stop</button>
+<select aria-label="Listen to" id="part"><option value="mix">Full mix</option><option value="keys">Chords</option><option value="bass">Bass</option><option value="lead">Melody</option><option value="kick">Kick</option><option value="snare">Snare</option><option value="hat">Hats</option></select>
+<button id="export">Save WAV</button></div>
+<div id="status" role="status"></div>
+</div>
+<nav><button data-tab="harmony">Harmony</button><button data-tab="timing">Timing</button><button data-tab="custom">Custom</button><button data-tab="kit">Sample kit</button></nav>
+<section id="harmony">
+<h1>Keep the bass. Move fewer fingers.</h1>
+<p>Choose Chords above, play the loop and switch between the two takes. Listen across the last bar back to the first.</p>
+<div class="row"><button id="root">Root</button><button id="smooth">Smooth</button><small id="distance"></small></div>
+<hr style="border:1px solid #363b4c;margin:20px 0">
+<h2 id="barTitle"></h2>
+<p>Select a chord above. Enter one melody note per beat or leave a rest. Try alternatives below, then keep the one you like.</p>
+<div id="beats" class="cols"></div>
+<div class="row"><button id="record">Tap four beats</button><button id="live">Record a loop</button><button id="clear">Clear bar</button></div>
+<small id="liveHelp" hidden>Play the keys below or A W S E D F T G Y H U J K. One note per beat. Recording stops after one loop.</small><div class="row" id="keys"></div>
+<div id="choices" class="options"></div>
+<div class="row"><button id="auto">Try whole melody</button><button id="keep">Keep chord</button><button id="cancel">Discard preview</button><button id="restore">Original chord</button></div>
+<small>Choices favour notes on beat one. The melody stays the same when you change chords. Changing the progression starts another sketch.</small>
+</section>
+<section id="timing" hidden>
+<h1>Move one hit</h1>
+<p>Pick a lit step. Push the second snare two ticks late. Compare it with the first snare while the hats stay in place. Edits repeat each bar.</p>
+<div id="lanes"></div>
+<label id="offsetLabel" for="offset"></label><input id="offset" type="range" min="-3" max="3">
+<button id="reset">Reset this hit</button>
+</section>
+<section id="custom" hidden>
+<h1>Put four sounds under your fingers</h1>
+<p>Choose a destination for each knob. Move Cutoff on a long Soft funk chord, then compare the attack of the kick with Punch low and high.</p>
+<div id="knobs" class="cols"></div>
+<small>Browser sound model. The two tone controls shape the pitched parts. Punch changes kick attack and Color changes drum brightness.</small>
+</section>
+<section id="kit" hidden>
+<h1>Turn a sound into a kit</h1>
+<p>Choose a part above and capture it with its release, or drop your own WAV on the waveform. Set the trim, pick a destination and put the sound on a key.</p>
+<div class="row"><button id="take">Capture selected part</button><input id="file" aria-label="Load audio" type="file" accept="audio/*"></div>
+<canvas id="wave" width="1000" height="128"></canvas>
+<div class="cols"><label>Start<input id="start" type="range" min="0"></label><label>End<input id="end" type="range" min="1"></label><button id="hear">Hear trim</button><button id="trimWav">Save trim WAV</button></div>
+<p id="length"></p>
+<div class="row"><button id="put">Put on F3</button><select id="chops" aria-label="Chop count"><option>2</option><option selected>4</option><option>8</option><option>16</option></select><button id="chop">Chop across keys</button><button id="edit">Edit slice</button><button id="remove">Remove key</button></div>
+<div id="pads"></div>
+<p id="kitMessage" role="status"></p><p id="budget"></p>
+<div class="row"><button id="save">Save kit project</button><input type="file" id="load" aria-label="Open kit project" accept=".json"></div>
+<small>Green keys play the encoded preview. Saving keeps source audio and slice positions locally. This lab has no connection to your device.</small>
+</section>
+<footer>Original practice grooves · 22,050 Hz mono · Browser synthesis · No upload. Save audio or a kit project before closing.</footer>
+<script>
+'use strict';
+/* DATA */
+/* MUSIC */
+// UI begins
+/* UI */
+</script></html>
