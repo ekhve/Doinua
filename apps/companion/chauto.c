@@ -13,7 +13,9 @@
  * (off, or the chord of the key on the recorded bass or melody at that moment, R-270). What it plays is recorded while
  * REC is armed, as the pads were. */
 
-typedef struct { uint8_t at, len; int8_t what; } au_ev_t;   /* a 16th of the bar, its length in 16ths, what plays */
+/* Internal score only. Start 0..15, duration 1..16, tone or negative action. */
+typedef struct { uint16_t at:4, len:5; int16_t what:5; } au_ev_t;
+_Static_assert(sizeof(au_ev_t) == 2, "AUTO event packing");
 enum { AW_END = -9, AW_C = -1, AW_R = -2, AW_B = -3 };      /* the chord, rolled, the root an octave down; 0..3 a tone */
 /* generated from the Chord Lab's AUTO_STYLES (scratchpad st83/gen.py): two patterns a player, 16ths */
 static const au_ev_t *const AU_PATS[][2] = {
@@ -123,27 +125,24 @@ static int au_moves(void)
 /* a part's chords, one a bar, laid out in 2 or 4 bars (R-269): the progression's steps (-1: home, I) */
 static int au_part_bars(int part, int *prog, int8_t *bars)
 {
-    int8_t st[8];
-    int n = 0, i, k, np, nb = 0;
-    static const uint8_t PLAN[4][4][2] = { { { 0, 4 } }, { { 0, 1 }, { 1, 1 }, { 0, 1 }, { 1, 1 } },
-                                           { { 0, 1 }, { 1, 1 }, { 2, 2 } }, { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } } };
-    static const uint8_t PLAN_N[4] = { 1, 4, 3, 4 };
+    /* Expand one to four steps directly into four bars. */
+    static const uint8_t plan[4][4] = {{0,0,0,0}, {0,1,0,1}, {0,1,2,2}, {0,1,2,3}};
+    int n, i, np;
     *prog = -1;
     if (au_style[track] >= CI_NSTYLES)
         *prog = AU_EXTRA[au_style[track]-CI_NSTYLES].prog[AU_PARTS[part].prog];
     for (i = AU_PARTS[part].prog; i >= 0 && *prog < 0; i--) *prog = ci_prog(au_style[track], i * 2);   /* the style may have fewer */
     if (*prog < 0) return 0;
     np = PH_PROGS[*prog].n;
-    for (i = 0; i < np; i++) st[n++] = (int8_t)((i + AU_PARTS[part].from) % np);
-    if (AU_PARTS[part].take && AU_PARTS[part].take < n) n = AU_PARTS[part].take;
-    if (AU_PARTS[part].home) {                  /* the outro ends home on I: at most 3 of its chords before it */
-        if (n > 3) n = 3;
-        st[n++] = -1;
-    }
+    n = AU_PARTS[part].take;
+    if (!n || n > np) n = np;
+    if (AU_PARTS[part].home) n++;   /* the outro ends on I */
     if (n > 4) n = 4;
-    for (i = 0; i < PLAN_N[n - 1]; i++)
-        for (k = 0; k < PLAN[n - 1][i][1]; k++) bars[nb++] = st[PLAN[n - 1][i][0]];
-    return nb;
+    for (i = 0; i < 4; i++) {
+        int step = plan[n - 1][i];
+        bars[i] = AU_PARTS[part].home && step == n - 1 ? -1 : (step + AU_PARTS[part].from) % np;
+    }
+    return 4;
 }
 
 /* the part's chord in bar b of it, voiced on the keys; FOLLOW: the key's chord on the recorded bass or melody (R-270) */

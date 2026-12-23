@@ -77,3 +77,22 @@ def attacks(name, channel):
     return [(int(t), m[4:]) for line in (out / (name + '.txt')).read_text().splitlines() for t, m in [line.split()[:2]] if m.startswith(channel)]
 hat = attacks('HatLift', '99')
 assert len(hat) == 17 and hat == attacks('Pluck', '92')
+
+
+def check_auto_follow(role, note, mode, expected):
+    """Record a guide. Check AUTO's last verse stab while the guide sounds."""
+    keys = (f'800:e1:+{role},900:REC,940:REC^,1000:PLAY,1050:PLAY^,1250:{note}@100,3470:{note}^,'
+            f'3600:REC,3650:REC^,3700:PLAY,3750:PLAY^,3800:e1:-{role},4000:SCL,4060:SCL^,'
+            f'4100:SCL,4160:SCL^,4200:e5:+{mode},6100:G3@100,6250:G3^')
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(['build/companion/app-host', '--ms', '8600', '--keys', keys, '--out', d], check=True)
+        events = Path(d, 'midi_out.txt').read_text().splitlines()
+        chord = sorted(int(m[2:4], 16) for t, m in map(str.split, events)
+                       if m.startswith('90') and 8400 <= int(t) < 8550)
+        assert chord == expected, (mode, chord)
+
+
+check_auto_follow(1, 'D4', 1, [62, 65, 69])
+check_auto_follow(1, 'D4', 3, [62, 65, 69, 72])
+check_auto_follow(2, 'E4', 2, [60, 64, 67])
+check_auto_follow(2, 'E4', 4, [57, 60, 64, 67])
