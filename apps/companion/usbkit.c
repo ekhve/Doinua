@@ -33,10 +33,7 @@ static int ux_set(int slot, const kit_smx_key_t *k, int n)   /* n 0: the slot is
         ux_slot = (uint8_t)slot;
         return 0;
     }
-    if (!dr_mykit[slot].used) {                 /* an unsaved MY KIT starts as Dusty (as PUT, sm_copy) */
-        dr_mykit[slot].used = 1; dr_mykit[slot].base = 0;
-        for (p = 0; p < KIT_DRUM_PADS; p++) { dr_pad_t *q = &dr_mykit[slot].pads[p]; dr_reset(q, p); q->kit = 0; q->src = (int8_t)p; }
-    }
+    sm_mystart(slot + 1);                       /* an unsaved MY KIT starts as Dusty (as PUT) */
     for (i = 0; i < n; i++) {
         dr_pad_t *d = &dr_mykit[slot].pads[k[i].key];
         kit_ima_t st;
@@ -62,7 +59,7 @@ static void ux_init(void) { kit_smx_register(&UX_APP); }
 static int ux_card(void)                        /* the card to show: a state, KIT_SMX_IDLE + 100 the done card, or -1 */
 {
     int s = kit_smx_state();
-    if (s == KIT_SMX_ASK || s == KIT_SMX_ERASING || s == KIT_SMX_LOADING || s == KIT_SMX_KEYS || s == KIT_SMX_FAILED) return s;
+    if (s != KIT_SMX_IDLE) return s;            /* asking, erasing, loading, keys or stopped */
     return ux_done_until ? 100 : -1;
 }
 

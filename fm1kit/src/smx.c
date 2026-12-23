@@ -148,20 +148,20 @@ SMX_COLD void kit__smx_frame(const uint8_t *msg, uint32_t d)   /* a decoded fram
         break;
     case 0x43:
         if (n != 5 || b[0] > KIT_SMP_KIT2 || smx_busy() || smx_rd32(b + 1) == 0 ||
-            smx_rd32(b + 1) > (uint32_t)kit_smp_bytes(b[0]) || kit_take_state() == KIT_TAKE_ARMED ||
-            kit_take_state() == KIT_TAKE_RECORDING || kit_take_state() == KIT_TAKE_ENDING) { smx_one(0x43, 0); break; }
+            smx_rd32(b + 1) > (uint32_t)kit_smp_bytes(b[0]) ||
+            (unsigned)(kit_take_state() - KIT_TAKE_ARMED) <= KIT_TAKE_ENDING - KIT_TAKE_ARMED) { smx_one(0x43, 0); break; }   /* not while a take is armed, recording or saved */
         smx_slot = b[0]; smx_total = smx_rd32(b + 1); smx_next = 0; smx_erased = 0;
         smx_state = KIT_SMX_ASK;                /* the app shows the question; kit_smx_answer */
         break;
-    case 0x45:
-        if (smx_state != KIT_SMX_LOADING || n < 5 || n - 4u > SMX_CHUNK || smx_rd32(b) != smx_next ||
-            smx_next + (n - 4u) > smx_total) {
-            uint8_t r[5]; r[0] = 0; smx_wr32(r + 1, smx_next); smx_send(0x45, r, 5); break;
-        }
-        kit_smp_write(smx_slot, (int)smx_next, b + 4, (int)(n - 4u));
-        smx_next += n - 4u;
-        { uint8_t r[5]; r[0] = 1; smx_wr32(r + 1, smx_next); smx_send(0x45, r, 5); }
+    case 0x45: {
+        uint8_t r[5];
+        r[0] = smx_state == KIT_SMX_LOADING && n >= 5 && n - 4u <= SMX_CHUNK && smx_rd32(b) == smx_next &&
+               smx_next + (n - 4u) <= smx_total;           /* in order, inside the load */
+        if (r[0]) { kit_smp_write(smx_slot, (int)smx_next, b + 4, (int)(n - 4u)); smx_next += n - 4u; }
+        smx_wr32(r + 1, smx_next);
+        smx_send(0x45, r, 5);
         break;
+    }
     case 0x46:
         if (smx_state == KIT_SMX_LOADING && n == 4 && smx_next == smx_total &&
             kit__crc32(kit_smp_data(smx_slot), smx_total) == smx_rd32(b)) {

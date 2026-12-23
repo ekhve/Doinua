@@ -336,6 +336,13 @@ static void sm_keyset(dr_pad_t *d, int slot, int32_t start, int32_t len, const k
 }
 
 /* a slice copied onto a key of MY KIT n (R-419, R-421, R-423): its ADPCM appended to that kit's slot */
+static void sm_mystart(int n)                   /* an unsaved MY KIT n starts as Dusty (PUT, and a load from the computer) */
+{
+    int p;
+    if (dr_mykit[n - 1].used) return;
+    dr_mykit[n - 1].used = 1; dr_mykit[n - 1].base = 0;
+    for (p = 0; p < KIT_DRUM_PADS; p++) { dr_pad_t *q = &dr_mykit[n - 1].pads[p]; dr_reset(q, p); q->kit = 0; q->src = (int8_t)p; }
+}
 static int sm_copy(int k, int n, int key)
 {
     int slot = n == 1 ? KIT_SMP_KIT1 : KIT_SMP_KIT2, cap = kit_smp_bytes(slot);
@@ -357,11 +364,7 @@ static int sm_copy(int k, int n, int key)
     }
     sm.fill[n - 1] += nbytes;
     kit_smp_state_at(KIT_SMP_SAMPLE, a, &st);
-    if (!dr_mykit[n - 1].used) {                /* an unsaved MY KIT starts as Dusty */
-        int p;
-        dr_mykit[n - 1].used = 1; dr_mykit[n - 1].base = 0;
-        for (p = 0; p < KIT_DRUM_PADS; p++) { dr_pad_t *q = &dr_mykit[n - 1].pads[p]; dr_reset(q, p); q->kit = 0; q->src = (int8_t)p; }
-    }
+    sm_mystart(n);
     d = &dr_mykit[n - 1].pads[key];
     sm_keyset(d, slot, at * 2 + (a & 1), b - a, &st);
     if (sm_fit == 1 && sm_bpm) {                /* FIT speed: it plays at the song's tempo, its pitch moves with it (R-446) */
