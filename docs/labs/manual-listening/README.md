@@ -1,10 +1,11 @@
 # Hear the templates at work
 
-Seven short examples for Part 3 of the Doinua manual. Each one comes from the same key presses as the lesson. The Studio and Learn simulators produced identical audio for each take. Open the WAV and choose **View raw** or **Download** if GitHub doesn't play it in the page.
+Eight short examples for Part 3 of the Doinua manual. Each one comes from the same key presses as the lesson. The Studio and Learn simulators produced identical audio for each take. Open the WAV and choose **View raw** or **Download** if GitHub doesn't play it in the page.
 
 | Listen | First | Then |
 |---|---|---|
 | [Grow a chord](grow.wav) | Am | G and B join, then lift away |
+| [A detour](detour.wav) | Dm9 | A borrowed B flat twice, then Cmaj7 on NEXT |
 | [One low D](bass-note.wav) | Dm over D | Dm7 over the same bass |
 | [One sung E](melody-note.wav) | E with C | E with Am7 |
 | [Ask for a chorus](verse.wav) | Trance, verse into chorus | Ambient from 0:05.5 with the same keys |
