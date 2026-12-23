@@ -19,7 +19,7 @@ too: its notes are named with the keys'. Everything you play is recorded as play
 | **K2 PROGRESSION** (Shapes, Pads) | the progression to play: the styles' progressions, one after the other |
 | **K3 COLOUR** (Key, Shapes) | none, sus2, sus4, 6, 7, maj7, 9, add9, 11, 13, dim: the chords suggested get it. 7 is the key's own seventh (G7, Dm7, Cmaj7) |
 | **K4 VOICING** (Shapes) | Root, Inv 1, Inv 2, Open, Wide |
-| **SELECT** | Key: another chord with the notes you hold. Shapes: the next chord |
+| **SELECT** | Key: another chord with the notes you hold. Shapes: the next chord. Pads with Follow: plain or seventh chords |
 
 The HELP steps:
 
@@ -30,6 +30,10 @@ The HELP steps:
 - **Pads** with a fixed progression. Start on **F3** or play the same chords an octave higher from **F4**. Each distinct chord keeps its key, even if it appears twice in the strip. The strip spells out each chord. A short key label like FM7 means Fmaj7. Play in any order. **F5 NEXT** follows the written order, including repeats.
 - The dimmer spare keys offer other chords. Try Neo soul IV–iii–ii–I in C major. **A4** plays Dm9. **D5** borrows B flat. **G5 AGAIN** repeats it and **F5 NEXT** continues to Cmaj7. **C5** plays C7 and shows where it leads.
 - **Pads** with **None**, **Follow bass** or **Follow melody**: each white key plays a chord by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, with roots rising left to right and each repeated pad an octave higher. In F major at Oct 0, the first seven pad roots are Bb3, C4, D4, E4, F4, G4 and A4.
+
+**Keep a progression close together.** Select **125 Lift** in Pads and play F4, G4, A4, B4. Try **K3 Root**, then turn past Wide to **Smooth**. Smooth fits the notes into one octave so shared notes stay on the same keys. Listen to the last change from Fmaj7 to G. Press **G5 AGAIN** to hear the same voicing. Use the lower row to move the whole phrase down an octave.
+
+**Find another harmony for your loop.** In C major, record a long D on BASS. Start playback, choose **K2 Follow bass** in Pads and press **F5 NEXT** over D. Turn **SELECT** right to **Bass 7** and play NEXT again. Dm becomes Dm7. Try **Follow melody** over a recorded E instead. Plain gives C and **Mel 7** gives Am7, keeping E in the chord. Turn SELECT left for plain chords. The choice is live and separate from AUTO. The white letter pads still play your own chords.
 
 Hold a black key for a colour, then press a pad: F#3 sus2, G#3 sus4, A#3 6, C#4 7, D#4 maj7, F#4 9, G#4 add9, A#4 11, C#5 13, D#5 dim. **F5 NEXT** plays the progression's next chord, **G5 AGAIN** the last one again, **F#5 LOCK** keeps the colour held on every pad (again: off). The screen draws the keys with what each plays; the next chord's pads are half lit. K2 PROGRESSION, K3 VOICING, K4 FEEL.
 

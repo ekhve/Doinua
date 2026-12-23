@@ -1,0 +1,22 @@
+{
+  "scenario": "Pocket Follow2",
+  "name": "Follow2 live audition",
+  "app": "companion",
+  "ms": 8300,
+  "keys": "800:e1:+1,900:REC,940:REC^,1000:PLAY,1050:PLAY^,1250:D4@100,3470:D4^,3600:REC,3650:REC^,3700:PLAY,3750:PLAY^,3800:e1:-1,3900:e2:+2,4000:e3:+2,6100:PLAY,6150:PLAY^,6700:F5@100,7100:F5^,7300:e0:+1,7500:F5@100,7900:F5^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 6900
+    },
+    {
+      "type": "screen",
+      "at": 7660
+    },
+    {
+      "type": "sound",
+      "from": 7500,
+      "to": 7900
+    }
+  ]
+}

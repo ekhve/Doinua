@@ -11,12 +11,13 @@ cc -std=c11 -Wall -Wextra -Werror -Iapps/companion -x c - -o work/unit/arp-groov
 
 int main(void)
 {
-    static const unsigned counts[] = {12,11,13,16,11,11};
+    static const unsigned counts[] = {12,11,13,16,11,11,9,7,10,9,6,14};
     static const unsigned ticks[] = {24,12,8,6,4,3,48};
     static const unsigned bpm[] = {60,90,137,240};
     ar_hit_t hits[3];
     assert(!ar_groove_hits(21,0,3,hits));
-    assert(!ar_groove_hits(28,0,3,hits));
+    assert(!ar_groove_hits(28,0,3,hits)); /* pickup starts on a rest */
+    assert(!ar_groove_hits(34,0,3,hits));
     assert(!ar_groove_hits(22,0,7,hits));
     /* At 90 BPM the early hat crosses zero. The late hat adds 34 ms. */
     assert(ar_groove_hits(24,6,3,hits)==1);
@@ -28,7 +29,7 @@ int main(void)
     assert(ar_groove_gate(75,hits[2])==25);
     assert(ar_groove_gate(2,hits[2])==1);
 
-    for (unsigned r=22; r<28; ++r)
+    for (unsigned r=22; r<34; ++r)
         for (unsigned rate=0; rate<7; ++rate)
             for (unsigned b=0; b<4; ++b) {
                 unsigned step = 60000u*ticks[rate]/(24u*bpm[b]);
@@ -51,7 +52,7 @@ int main(void)
                 }
                 assert(count==2*counts[r-22]);
             }
-    puts("PASS: ARP groove deadlines, 6 rhythms x 7 rates x 4 tempi, two cycles across clock wrap");
+    puts("PASS: ARP groove deadlines, 12 rhythms x 7 rates x 4 tempi, two cycles across clock wrap");
     return 0;
 }
 C

@@ -1,0 +1,18 @@
+{
+  "scenario": "Pocket Smooth",
+  "name": "Smooth live audition",
+  "app": "companion",
+  "ms": 4680,
+  "keys": "900:e2:+2,950:e3:+124,980:e4:+5,3100:F4@100,3660:F4^,3800:G4@100,4360:G4^,4500:A4@100",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 4000
+    },
+    {
+      "type": "sound",
+      "from": 3800,
+      "to": 4200
+    }
+  ]
+}

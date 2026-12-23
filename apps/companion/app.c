@@ -93,7 +93,7 @@ static const int8_t BLACK_COL[KIT_NKEYS] = { -1, KIT_COL_SUS2, -1, KIT_COL_SUS4,
                                              KIT_COL_6, -1, -1, -1, -1, -1, -1 };
 static const char *const TRACK_NAMES[] = { "CHORDS", "BASS", "MELODY", "DRUMS" };   /* the templates' names */
 enum { ROLE_CHORDS = 0, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS, NROLES };
-static const char *const VOICING_NAMES[KIT_NVOICINGS] = { "Root", "Inv 1", "Inv 2", "Open", "Wide" };
+static const char *const VOICING_NAMES[] = { "Root", "Inv 1", "Inv 2", "Open", "Wide", "Smooth" };
 static const char *const FEEL_NAMES[PAD_NFEELS] = { "Block", "Strum", "Arp" };
 
 static pad_t pads[KIT_NTRACKS];           /* each track's chord pad, manual page and bass (D-046) */

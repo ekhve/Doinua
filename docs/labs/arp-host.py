@@ -43,7 +43,7 @@ def check_recall(folder):
 
 def verify(folder, rhythm, playing, hits):
     start = "1800:HOME,1850:HOME^,2000:PLAY,2050:PLAY^," if playing else ""
-    keys = (f"900:e1:+3,1000:ARP,1600:ARP^,1700:e0:{rhythm-28},"
+    keys = (f"900:e1:+3,1000:ARP,1600:ARP^,1700:e0:{rhythm-28 if rhythm < 28 else rhythm-6},"
             f"{start}2000:F4@100,7340:F4^")
     subprocess.run([ROOT / 'build/companion/app-host', '--ms', '7600', '--keys', keys,
                     '--out', folder], check=True, stdout=subprocess.DEVNULL)
@@ -102,11 +102,11 @@ with TemporaryDirectory() as tmp:
                     '-o', exe], check=True)
     rows = subprocess.check_output([exe], text=True).splitlines()
     total = 0
-    for rhythm in range(22, 28):
+    for rhythm in range(22, 34):
         index = ((rhythm - 22) * 7 + 3) * 32
         for playing in (False, True):
             total += verify(folder, rhythm, playing, rows[index:index+32])
-    print(f'PASS: {total} drum attacks and releases, six rhythms with transport stopped and playing')
+    print(f'PASS: {total} drum attacks and releases, twelve rhythms with transport stopped and playing')
     check_recall(folder)
     check_feel(folder)
     check_sample(folder)

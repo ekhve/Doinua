@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#330](https://github.com/ekhve/Doinua/issues/330) Play a loop several ways (0.5 beta)
+- **Who:** Owner (review), Codex (firmware and tests)
+- **Description:** Smooth on Pads, two Follow variations, six CHORDS AUTO styles and six ARP rhythms on every track.
+- **What to do:** 1. [Listen to the examples and compare the screens](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/beta-pocket-review). 2. Review the proposed scenarios and both Trap Burst counters. 3. Approve the screens and behaviour for Studio and Learn or name the changes you want.
+- **Benefit:** Try another harmony over the same line, or take the drummer’s timing to a synth.
+- **Acceptance:** The recorded line stays intact, the old shortcuts work, the approved screens match and Factory passes.
+
 ### Moog Bass, a preset from your recording (#170, D-326)
 - **Who:** Owner
 - **Description:** Your Moog one-shot matched on Bass Something 2 and searched setting by setting; in tune, and the low notes keep their weight. You liked the phrase ("Wow that bassline sounds dope").
