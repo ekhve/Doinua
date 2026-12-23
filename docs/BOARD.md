@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### The trap kit: Trap Kick, Trap 808, Log Drum, Log Drum Dark (D-328)
+- **Who:** Owner
+- **Description:** Four new sounds at the end of the Bass group. The 808 kick and bass you heard in the trap sketch ("The 808 was ok"), and two log drums matched to your recordings, in tune on every key.
+- **What to do:** 1. Listen to the A/B on the PR (your log drums, then ours, then a phrase). 2. Look at the Sound Browser screens on the PR (BASS now 25) and say "approve screens". 3. Play them on your FM-1 after the merge.
+- **Benefit:** Heavy trap drums and an amapiano log drum melody from the start.
+- **Acceptance:** Screens approved by you; the play test on your FM-1 later.
+
 ### Moog Bass, a preset from your recording (#170, D-326)
 - **Who:** Owner
 - **Description:** Your Moog one-shot matched on Bass Something 2 and searched setting by setting; in tune, and the low notes keep their weight. You liked the phrase ("Wow that bassline sounds dope").

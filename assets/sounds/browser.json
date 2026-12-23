@@ -289,6 +289,34 @@
    "preset": "Moog Bass"
   },
   {
+   "group": "Bass",
+   "name": "Trap Kick",
+   "from": "Doinua, the owner's trap 808 kick",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Trap Kick"
+  },
+  {
+   "group": "Bass",
+   "name": "Trap 808",
+   "from": "Doinua, the owner's trap 808 bass",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Trap 808"
+  },
+  {
+   "group": "Bass",
+   "name": "Log Drum",
+   "from": "Doinua, searched to the owner's log drum recording",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Log Drum"
+  },
+  {
+   "group": "Bass",
+   "name": "Log Drum Dark",
+   "from": "Doinua, searched to the owner's muffled log drum recording",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Log Drum Dark"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",

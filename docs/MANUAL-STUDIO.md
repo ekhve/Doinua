@@ -1046,8 +1046,13 @@ overlapping notes.
 
 **Sub Bass** and **Bass Guitar** come near the end of the Bass group. Sub Bass is a clean sine sub with its octave and twelfth, so the
 line still reads on a small speaker; overlapping notes stay one note. Bass Guitar is a plucked electric bass that fades
-like a string. Both follow r10.groove's SUB and BASS at their defaults. **Moog Bass** ends the group: a fat, dark synth
+like a string. Both follow r10.groove's SUB and BASS at their defaults. **Moog Bass** follows: a fat, dark synth
 bass made to sound like a Moog, which keeps its weight on the lowest notes.
+
+**The trap kit** ends the Bass group. **Trap Kick** is an 808 kick: one heavy hit that drops in pitch and rings out.
+**Trap 808** is the long, distorted 808 bass under a trap beat; its notes slide into each other. **Log Drum** and
+**Log Drum Dark** are amapiano log drums, a short woody hit with a bounce; Dark is muffled. Every key plays them in
+tune, an octave under the key, so you can play a log drum melody.
 
 ### Starting a sound from scratch
 

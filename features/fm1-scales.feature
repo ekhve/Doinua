@@ -2847,6 +2847,20 @@ Feature: Moog Bass, a preset from the owner's recording (#170)
     When the divider reports a low reading then recovers to 561
     Then the amber icon appears while the reading is low and disappears on recovery
 
+Feature: The trap kit: Trap Kick, Trap 808, Log Drum, Log Drum Dark
+
+  @D-328 @UC-07 @approved:agent @auto
+  Scenario: Log Drum and Log Drum Dark play in tune on every key and stop by themselves
+    Given Log Drum is selected in the Sound Browser's Bass group
+    When the C3, C4 and G4 keys are struck, then the same on Log Drum Dark
+    Then each key sounds an octave under it within 15 cents and each hit dies away to silence
+
+  @D-328 @UC-07 @approved:agent @auto
+  Scenario: Trap Kick hits and dies away, and Trap 808 plays in tune and sounds on its low notes
+    Given Trap Kick is selected in the Sound Browser's Bass group
+    When it is struck, then Trap 808 plays the C4 key and the E2 key
+    Then the kick is silent within 2 seconds, the C4 key sounds C3 within 15 cents, and the E2 key sounds
+
 Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edit lab's Grain engine)
 
   @D-300 @UC-07 @auto @gate:unit

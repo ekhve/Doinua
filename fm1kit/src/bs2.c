@@ -46,6 +46,43 @@ static const patch_t moog_bass = {      /* D-326: searched on this engine to the
     .env_trig = { ENVT_MULTI, ENVT_MULTI },
 };
 
+static const patch_t trap_kick = {      /* D-328: the owner's trap 808 kick (sketched on this engine, the owner: "ok") */
+    .wave1 = WAVE_SINE, .range1 = RANGE_16, .lvl1 = 127, .sub_oct = 1,
+    .filter = FLT_LP24, .cutoff = 127, .drive = 60, .dist = 50,
+    .menv_d = 30, .menv_o1 = 63,
+    .amp_d = 92, .amp_r = 40,
+    .env_trig = { ENVT_MULTI, ENVT_MULTI },
+};
+
+static const patch_t trap_808 = {       /* D-328: the long 808 under a trap beat, its notes sliding into each other */
+    .wave1 = WAVE_SINE, .range1 = RANGE_16, .lvl1 = 127, .sub_oct = 1,
+    .filter = FLT_LP24, .cutoff = 127, .drive = 40, .dist = 30,
+    .menv_d = 25, .menv_o1 = 40, .glide = 30,
+    .amp_d = 100, .amp_s = 60, .amp_r = 40,
+    .env_trig = { ENVT_MULTI, ENVT_MULTI },
+};
+
+static const patch_t log_drum = {       /* D-328: searched on this engine to the owner's "bounce" log drum (D3); its sub an
+                                         * octave down, so it sounds an octave under the key, as Trap 808 */
+    .wave1 = WAVE_SINE, .range1 = RANGE_8, .lvl1 = 127,
+    .wave2 = WAVE_SINE, .range2 = RANGE_8, .lvl2 = 104,
+    .sub_wave = SUB_PULSE, .sub_oct = 1, .lvl_sub = 72,
+    .filter = FLT_LP24, .cutoff = 20, .reso = 56, .key_trk = 7, .dist = 16,
+    .menv_d = 24, .menv_cut = 33, .menv_o1 = 32, .menv_o2 = 12,
+    .amp_d = 78, .amp_r = 56,
+    .env_trig = { ENVT_MULTI, ENVT_MULTI },
+};
+
+static const patch_t log_drum_dark = {  /* D-328: searched on this engine to the owner's "muffled" log drum (B2); oscillator 2
+                                         * an octave down (the search's fifth under that made the keys out of tune) */
+    .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 104,
+    .wave2 = WAVE_SQUARE, .range2 = RANGE_16, .lvl2 = 16, .sub_oct = 1,
+    .filter = FLT_LP24, .cutoff = 20, .reso = 32, .drive = 8, .key_trk = 7, .dist = 56,
+    .menv_d = 20, .menv_cut = -15, .menv_o1 = 60, .menv_o2 = 20,
+    .amp_d = 78, .amp_r = 56,
+    .env_trig = { ENVT_MULTI, ENVT_MULTI },
+};
+
 static const patch_t bass_guitar = {
     .wave1 = WAVE_PULSE, .range1 = RANGE_8, .lvl1 = 121, .pw1 = 17,
     .sub_wave = SUB_SINE, .sub_oct = 1,
@@ -62,7 +99,8 @@ static const patch_t bs2_init = {
     .env_trig = {ENVT_AUTOGLIDE, ENVT_AUTOGLIDE}
 };
 
-int kit__bs2_npresets(void) { return BS2_N + 4; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass (appended: saved songs keep their numbers) */
+int kit__bs2_npresets(void) { return BS2_N + 8; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass, Trap Kick,
+                                                     * Trap 808, Log Drum, Log Drum Dark (appended: saved songs keep their numbers) */
 const char *kit__bs2_preset_name(int p)
 {
     if (p == KIT__INIT_PRESET) return "Init BS2";
@@ -70,6 +108,10 @@ const char *kit__bs2_preset_name(int p)
     if (p == BS2_N + 1) return "Sub Bass";
     if (p == BS2_N + 2) return "Bass Guitar";
     if (p == BS2_N + 3) return "Moog Bass";
+    if (p == BS2_N + 4) return "Trap Kick";
+    if (p == BS2_N + 5) return "Trap 808";
+    if (p == BS2_N + 6) return "Log Drum";
+    if (p == BS2_N + 7) return "Log Drum Dark";
     return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
 }
 
@@ -89,6 +131,14 @@ void kit__bs2_select(int t, int p)
         patch = bass_guitar;
     } else if (p == BS2_N + 3) {
         patch = moog_bass;
+    } else if (p == BS2_N + 4) {
+        patch = trap_kick;
+    } else if (p == BS2_N + 5) {
+        patch = trap_808;
+    } else if (p == BS2_N + 6) {
+        patch = log_drum;
+    } else if (p == BS2_N + 7) {
+        patch = log_drum_dark;
     } else {
         if (p < 0 || p >= BS2_N) return;
         if (!bsx_import(BS2_PATCHES[p], sizeof BS2_PATCHES[p], &patch, name)) return;
