@@ -6,12 +6,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### The trap kit: TRAP drum kit and Trap 808 (D-328)
+### [#328](https://github.com/ekhve/Doinua/pull/328) The trap kit: TRAP drum kit and Trap 808 (D-328), merged
 - **Who:** Owner
-- **Description:** TRAP, a fifth drum kit on the drum track after USER: a heavy 808 kick, snare, clap, hats, and the log drum hit on the three tom keys (C4, D4, E4). Trap 808 ends the Bass group for a synth track.
-- **What to do:** 1. Look at the screens on the PR and say "approve screens". 2. Play TRAP and Trap 808 on your FM-1 after the merge.
+- **Description:** TRAP, a fifth drum kit on the drum track after USER: a heavy 808 kick, snare, clap, hats, and the log drum hit on the three tom keys (C4, D4, E4). Trap 808 ends the Bass group for a synth track. Screens approved by you, merged.
+- **What to do:** 1. Install the next build. 2. Play TRAP and Trap 808 on your FM-1 and say what to change (you asked for heavier later: a card in the Backlog).
 - **Benefit:** Heavy trap drums and a log drum from the start, without spending a track on the kick.
-- **Acceptance:** Screens approved by you; the play test on your FM-1 later.
+- **Acceptance:** The play test on your FM-1.
 
 ### Moog Bass, a preset from your recording (#170, D-326)
 - **Who:** Owner
@@ -136,7 +136,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ## In progress
 
 ### [#324](https://github.com/ekhve/Doinua/issues/324) Sounds out of the box, and a kits page for MY KIT
-- **Description:** Your short sounds (kick, snare, txalaparta, pandero) inside the firmware; MY KIT 1 filled at first start with sounds our synths make (a kit, a voice for VOCODER, a pad for GRAIN); a page on our site that shows what each slot holds, plays it, and replaces it after asking.
+- **Description:** Your short sounds (kick, snare, txalaparta, pandero) inside the firmware; MY KIT 1 filled at first start with sounds our synths make (a kit, a voice for VOCODER, a pad for GRAIN); a page on our site that shows what each slot holds, plays it, and replaces it after asking. **Built** (branch `samples-usb`, D-332): the FM-1 side (it asks, loads, checks the CRC from the flash, a broken load leaves an empty kit) and the Samples page at `/samples/` (Web MIDI: read, hear and save the slots; add WAVs or test sounds; send). **Waiting on:** your flash decision (148 B over the gate), the four new screens, your recordings, a test with your FM-1 and your phone.
 - **Benefit:** Install and play every feature at once; better kits one click away.
 - **Acceptance:** Your sounds within the flash gate; MY KIT 1 never written over a recording; a kit sent from the page and heard on the FM-1.
 
@@ -163,10 +163,40 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Backlog
 
-### [#325](https://github.com/ekhve/Doinua/issues/325) Doinua web page: presets, songs, presets from a sound
-- **Description:** After the samples page (#324): edit presets on the page (with the FM-1 or without), back up and share songs, and make a preset from a recording (built on #276's matcher).
-- **Benefit:** Sound design and sharing on a big screen.
-- **Acceptance:** One story each, in that order.
+### [#325](https://github.com/ekhve/Doinua/issues/325) Web page 2: Presets
+- **Description:** After Samples (#324), in your order (Samples, Presets, RemoteFM1, Songs, Presets from a recording, More connections): edit a preset with big knobs on the page, hear it on the FM-1 as you turn, save and send it. On a computer or on your iPhone (the page in a Web MIDI browser app; our own iOS app later).
+- **Benefit:** Sound design on a big screen, from the computer or the phone.
+- **Acceptance:** A preset edited on the page plays the same on the FM-1; saved and sent back.
+
+### Web page 3: Doinua on RemoteFM1
+- **Description:** RemoteFM1 (Quixotic7) runs FM-1 firmwares built for the host as `.rfm1` on iOS (AUv3), Android, a browser and the Move. Build Doinua that way and test it there; being listed in their catalog publishes Doinua outside our repo, so that step is yours.
+- **Benefit:** Doinua on the phone and in a DAW without an FM-1.
+- **Acceptance:** A `.rfm1` that plays and draws as on the FM-1 in our tests; listing only with your yes.
+
+### Web page 4: Songs
+- **Description:** Back up, restore and share songs from the page (the song part of the web lab you refined).
+- **Benefit:** Songs are never lost, and you can share one.
+- **Acceptance:** A song backed up and restored to the FM-1 plays the same.
+
+### Web page 5: Presets from a recording
+- **Description:** Drop a recording of one note; the page searches our synths for the closest preset and plays yours, then ours (built on #276's matcher, as Moog Bass was made).
+- **Benefit:** A preset from any sound you like.
+- **Acceptance:** A recording gives a preset you keep.
+
+### More connections
+- **Description:** Other community tools and hosts after RemoteFM1 (to list when we get there).
+- **Benefit:** Doinua plays with more of the FM-1's world.
+- **Acceptance:** To shape when it comes up.
+
+### [#329](https://github.com/ekhve/Doinua/issues/329) RESAMPLE: take the FM-1's own sound with its effects
+- **Description:** A take of the mix (reverb included) into SAMPLE, as the input is taken now. Explored on branch `resample` (works on the host; about 8 dB quieter than playback). Next: level match, a TAKE source on the page (lab first), the cost measured on the emulator, start on the next bar.
+- **Benefit:** Your own sounds with effects, chopped and played again: very creative.
+- **Acceptance:** Lab and story approved by you; the CPU gate green.
+
+### Heavier trap kit
+- **Description:** You: "We could make it sound heavier, but lets work in the rest so far." More weight in TRAP's 808 and snare.
+- **Benefit:** Trap that hits harder.
+- **Acceptance:** You choose it by ear (A/B).
 
 ### Round off for the v0.5 beta
 - **Description:** The Mixer and Vibe chapters, Bass exercises and edition-specific track instructions are in the manuals. Finish the FM-1 tests and play tests in Needs you, fix what they find, then review the release checklist.
