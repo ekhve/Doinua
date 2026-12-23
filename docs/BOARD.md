@@ -6,11 +6,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### MIX CHAIN: every track's effects in one view (lab v1)
-- **Description:** A fourth view on MIX: six rows, one a track, its DRIVE, CRUSH, FILTER, PAN and its CHORUS, DELAY, REVERB sends as blocks, lit when on. The black keys switch the picked track's blocks on and off (the amount kept), the knobs set them, and REC records both as MOTION. DUCK (side-chain: the kick pushes a track down) shows as a preview: its own story after.
+### MIX CHAIN: every track's effects in one view (lab v4)
+- **Description:** A fourth view on MIX: a map of the six tracks' pedals on top, the picked track's pedalboard below (DRV CRU FLT PAN GLT, then the CHO DLY REV sends, then DCK), the four framed pedals big on K1-K4. SELECT slides the frame, ALGORITHM picks the track, the black keys switch the pedals (the amount kept), REC records it as MOTION. GLT sends the track through the one GLITCH; DUCK listens to any track, or one key of a drums track; SCRATCH and VOCODER show as a tag at the start of their track's row.
 - **Benefit:** See and play the whole mix's effects at once; switch an effect without losing its setting; record the switches in the song.
-- **Acceptance:** You play `docs/labs/chain-lab.html` and choose; then the stories (A: CHAIN, B: DUCK) with their requirements.
-- **What to do:** 1. Open the lab, press Start sound, then PLAY. 2. Pick a track with ALGORITHM, switch its blocks with the black keys, turn K1-K4, turn SELECT to slide the frame. 3. Try DUCK on BASS (A#4, then the knob under DUCK). 4. Answer the three questions in the lab's last card.
+- **Acceptance:** You play `docs/labs/chain-lab.html` (v4: your "good proposals"); then the stories, A: CHAIN (with GLT and the tags), B: DUCK, with their requirements for your approval.
+- **What to do:** 1. Open the lab, Start sound, PLAY. 2. ALGORITHM to BASS; D#4 turns GLT on (it chops with the drums if DRUM's GLT is on too). 3. SELECT to the end; C#5 turns DUCK on; hold C#5 and turn ALGORITHM to choose what it listens to. 4. Say go for the two stories, or what to change.
 
 ### The trap kit: TRAP drum kit and Trap 808 (D-328)
 - **Who:** Owner
