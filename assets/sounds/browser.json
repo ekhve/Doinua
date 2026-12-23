@@ -289,6 +289,13 @@
    "preset": "Moog Bass"
   },
   {
+   "group": "Bass",
+   "name": "Trap 808",
+   "from": "Doinua, the owner's trap 808 bass",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Trap 808"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
@@ -1596,6 +1603,13 @@
    "from": "Ours",
    "engine": "Drums",
    "preset": "USER"
+  },
+  {
+   "group": "Drums",
+   "name": "TRAP",
+   "from": "Ours",
+   "engine": "Drums",
+   "preset": "TRAP"
   },
   {
    "group": "Drums",

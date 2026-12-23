@@ -3,7 +3,7 @@
   "name": "companion, #170: Moog Bass, searched to the owner's Moog bass: in tune, and E1 still sounds (D-326)",
   "app": "companion",
   "ms": 5600,
-  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-1,1900:m903064,2500:m803064,3000:m903264,3600:m803264,4100:m901c64,4700:m801c64",
+  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-2,1900:m903064,2500:m803064,3000:m903264,3600:m803264,4100:m901c64,4700:m801c64",
   "checks": [
     {"type": "screen", "at": 1700},
     {"type": "silence", "from": 1450, "to": 1850},
