@@ -1,5 +1,5 @@
 {
- "name": "companion, RESAMPLE (#329, R-927, R-929, R-930): DRUMS, LFO: TAKE; K4 FROM to Doinua; K2 START at once; C4 (a tom) plays and the meter follows Doinua's own sound; REC, C4 again, REC: the take holds Doinua's tom; F3 plays the take as loud as the tom played",
+ "name": "companion, RESAMPLE (#329, R-935, R-937, R-938): DRUMS, LFO: TAKE; K4 FROM to Doinua; K2 START at once; C4 (a tom) plays and the meter follows Doinua's own sound; REC, C4 again, REC: the take holds Doinua's tom; F3 plays the take as loud as the tom played",
  "scenario": "A take of Doinua's own sound plays back as loud as it played",
  "app": "companion",
  "ms": 6000,

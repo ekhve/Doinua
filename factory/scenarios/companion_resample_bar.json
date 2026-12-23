@@ -1,5 +1,5 @@
 {
- "name": "companion, RESAMPLE on the bar (#329, R-928, R-931): DRUMS, PLAY (the click plays), LFO: TAKE; K4 FROM Doinua, K2 START next bar; REC mid-bar waits (NEXT BAR); the take starts on the bar line at 3767 ms; C4 at 3900; REC stops; the song stops; F3 plays the take: the tom 133 ms in, and no click (on the bar line, on the next beat)",
+ "name": "companion, RESAMPLE on the bar (#329, R-936, R-939): DRUMS, PLAY (the click plays), LFO: TAKE; K4 FROM Doinua, K2 START next bar; REC mid-bar waits (NEXT BAR); the take starts on the bar line at 3767 ms; C4 at 3900; REC stops; the song stops; F3 plays the take: the tom 133 ms in, and no click (on the bar line, on the next beat)",
  "scenario": "A take from Doinua starts on the next bar, without the click",
  "app": "companion",
  "ms": 7000,

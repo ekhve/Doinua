@@ -3110,10 +3110,12 @@ Feature: RESAMPLE (D-336, #329)
     Then F3 plays a silent take
 
   @D-336 @UC-21 @approved:agent @auto
-  Scenario: With the song stopped, next bar records at once
+  Scenario: With the song stopped, REC plays the song and takes it from its first beat
     Given the song stopped, and DRUMS' TAKE with FROM on Doinua and START on next bar
     When REC is tapped, C4 plays 1.6 s later, and REC is tapped again
-    Then the FM-1 shows "RECORDING. REC: stop" at once, and F3 plays the tom 1.6 s into the take
+    Then the song plays with its click and the FM-1 shows "RECORDING. REC: stop" at once
+    And the second REC stops the take and the song
+    And F3 plays the tom 1.6 s into the take
 
 Feature: SCRATCH (D-321, #314)
 

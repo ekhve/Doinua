@@ -210,12 +210,13 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
         <li><b>Tab</b>: CHOP, K4 SLICES 1. <b>Enter</b>: put mode (red). Press <b>a</b>: <i>F3 · KICK: press again to store</i>; press
         <b>a</b> again: <i>Stored on F3</i>. The first press plays what F3 has now, so you can search for what to replace; keys with a dot hold one of your slices; SELECT plays the slice (#114).</li>
       </ol>
-      <h4>7c. RESAMPLE: take Doinua's own sound (#329, v17)</h4><ol>
+      <h4>7c. RESAMPLE: take Doinua's own sound (#329, v18)</h4><ol>
         <li>Record a bar of drums (PLAY, REC on the PLAY page) and give them FX: COLOR tape, SPACE a long REVERB.</li>
         <li><b>Space</b> (PLAY): the song plays. <b>Tab</b> (LFO): TAKE. <b>4</b> (K4 FROM) to <i>Doinua</i>: the meter
         follows the mix, not the phone. <b>2</b> twice (K2 START) to <i>next bar</i>.</li>
         <li>The song plays on (you started it on PLAY; PLAY on TAKE plays the take). <b>Enter</b> (REC): <i>NEXT BAR. REC: stop</i>; it records from the bar's first
-        beat. <b>Enter</b> after two bars. The take holds the drums with their tape and reverb; the click and the USB input are not in it.</li>
+        beat. <b>Enter</b> after two bars. With the song stopped, <b>Enter</b> plays it from the top and records from its first beat (<i>RECORDING</i>);
+        <b>Enter</b> again stops the take and the song (v18, the owner: option A). The take holds the drums with their tape and reverb; the click and the USB input are not in it.</li>
         <li><b>Tab</b>: CHOP, K4 <i>hits</i>, put the slices on keys: the reverb tails are cut with them. Play them backwards with REVERSE,
         or on GRAIN.</li>
       </ol>
@@ -556,12 +557,14 @@ function recBtn() {
   if (st.rec) { stopRec(); return; }
   if (take && !take.used && st.confirm !== "take") { st.confirm = "take"; flash("REC again: replace the take"); return; }
   st.confirm = null; startAudio();
-  if (st.start === 2 && S.playing) { const t = ac.currentTime, b = Math.ceil((t - S.t0) / BAR - 1e-6); st.rec = { armed: false, bar: S.t0 + b * BAR, t0: S.t0 + b * BAR }; }
+  if (st.from && !S.playing) { transport(); st.rec = { armed: false, t0: S.t0, song: true }; }   /* Doinua, stopped: REC plays the song from the top, the take from its first beat (R-940) */
+  else if (st.start === 2 && S.playing) { const t = ac.currentTime, b = Math.ceil((t - S.t0) / BAR - 1e-6); st.rec = { armed: false, bar: S.t0 + b * BAR, t0: S.t0 + b * BAR }; }
   else st.rec = { armed: st.start === 0, t0: ac.currentTime };
   routePhone();
 }
 function stopRec() {
   const r = st.rec; if (!r) return; st.rec = null; routePhone();
+  if (r.song && S.playing) transport();   /* the take ends: so does the song it started (R-941) */
   if (r.armed) { flash("Nothing came in"); return; }
   const a = captured(r.t0, Math.min(ac.currentTime, r.t0 + RAM_S));
   if (a.length < SR * .05 || peakOf(a, 0, a.length) < .003) { flash("Nothing heard"); return; }

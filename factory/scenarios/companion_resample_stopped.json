@@ -1,6 +1,6 @@
 {
- "name": "companion, RESAMPLE next bar with the song stopped (#329, R-932): DRUMS, LFO: TAKE; K4 FROM Doinua, K2 START next bar; the song is stopped: REC records at once (RECORDING); C4 at 3900; REC at 4700; F3 plays the take: the tom 1.6 s in, silence before",
- "scenario": "With the song stopped, next bar records at once",
+ "name": "companion, RESAMPLE with the song stopped (#329, R-940, R-941): DRUMS, LFO: TAKE; K4 FROM Doinua, K2 START next bar; the song is stopped: REC plays it from the top (its click: rms 93 here, 0 when stopped) and records from its first beat (RECORDING); C4 at 3900; REC at 4700 stops the take and the song (silence); F3 plays the take: the tom 1.6 s in, silence before",
+ "scenario": "With the song stopped, REC plays the song and takes it from its first beat",
  "app": "companion",
  "ms": 7800,
  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1400:e5:+1,1600:e3:+2,2300:REC,2350:REC^,3900:C4@127,4000:C4^,4700:REC,4750:REC^,5800:F3@127,7700:F3^",
@@ -8,6 +8,17 @@
   {
    "type": "screen",
    "at": 2500
+  },
+  {
+   "type": "sound",
+   "from": 2400,
+   "to": 3800,
+   "rms": 60
+  },
+  {
+   "type": "silence",
+   "from": 4900,
+   "to": 5700
   },
   {
    "type": "silence",

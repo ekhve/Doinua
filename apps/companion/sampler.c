@@ -20,7 +20,7 @@ typedef struct {
     int32_t fill[DR_NMY];                       /* MY KIT 1 and 2: bytes of their slot used (-1: not yet erased) */
 } sm_t;
 static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
-static int sm_arm_shown, sm_from, sm_song;     /* sm_song: REC started the song for this take (R-932) */               /* FROM (D-336): 0 the USB input, 1 Doinua's own sound */
+static int sm_arm_shown, sm_from, sm_song;     /* FROM (D-336): 0 the USB input, 1 Doinua's own sound; sm_song: REC started the song for this take (R-940) */
 static const char *const SM_START[3] = { "on sound", "at once", "next bar" };
 #define SM_STI (sm.onsound == 2 ? 2 : !sm.onsound)   /* START's place on K2: on sound, at once, next bar */
 static int sm_arm_shown2;                        /* D-203: the frame saying it records is drawn (the screen's top keeps it) */
@@ -471,7 +471,7 @@ static int sm_event(const kit_event_t *e)
         if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB1) { v = usb_set.lvl;   /* K1, K2: the first knobs (the owner, 2026-11-29, D-143) */ clampi(&v, e->delta, -12, 24); usb_set.lvl = (int8_t)v; kit_usb_audio(usb_set.mon, usb_set.lvl); dirty = 1; return 1; }
         if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB2) { v = SM_STI; clampi(&v, e->delta, 0, 2); sm.onsound = (uint8_t)(v == 2 ? 2 : !v); dirty = 1; return 1; }
         if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB4 && !sm_arming && kit_take_state() != KIT_TAKE_ARMED
-            && kit_take_state() != KIT_TAKE_RECORDING) { sm_from = e->delta > 0; kit_take_source(sm_from); dirty = 1; return 1; }   /* R-927 */
+            && kit_take_state() != KIT_TAKE_RECORDING) { sm_from = e->delta > 0; kit_take_source(sm_from); dirty = 1; return 1; }   /* R-935 */
         if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB3) { v = sm_fit; clampi(&v, e->delta, 0, 2); sm_fit = v; dirty = 1; return 1; }   /* FIT (R-446, R-447) */
         if (e->type == KIT_EV_ENC && e->id == KIT_ENC_SELECT && sm.len && sm_root == -1 && sm_key >= 0 && !sm_arming
             && kit_take_state() != KIT_TAKE_ARMED && kit_take_state() != KIT_TAKE_RECORDING) { sm_askkey = 1; dirty = 1; return 1; }   /* R-444 */
@@ -580,12 +580,12 @@ static void sm_frame(void)
         for (c = 0; c < 220; c++) sm_rpk[c] = 0;
         sm_rcol = 0;
         sm_arming = 0; sm_arm_shown = 0;
-        sm_song = sm_from && !kit_seq_playing();   /* Doinua with the song stopped: REC plays it from the top (R-932) */
-        kit_take_arm(sm_song || (sm.onsound == 2 && kit_seq_playing()) ? KIT_TAKE_ON_BAR : sm.onsound == 1 ? 656 : 0);   /* -34 dBFS (R-407); the bar (R-931) */
+        sm_song = sm_from && !kit_seq_playing();   /* Doinua with the song stopped: REC plays it from the top (R-940) */
+        kit_take_arm(sm_song || (sm.onsound == 2 && kit_seq_playing()) ? KIT_TAKE_ON_BAR : sm.onsound == 1 ? 656 : 0);   /* -34 dBFS (R-407); the bar (R-939) */
         if (sm_song) kit_seq_play(&song);       /* after the arm: its first bar line starts the take */
         dirty = 1;
     }
-    if (sm_song && s >= KIT_TAKE_ENDING) { sm_song = 0; song_stop(); }   /* the take ends: so does the song it started (R-933) */
+    if (sm_song && s >= KIT_TAKE_ENDING) { sm_song = 0; song_stop(); }   /* the take ends: so does the song it started (R-941) */
     if (s == KIT_TAKE_DONE && last_s != KIT_TAKE_DONE) {   /* a take: the whole of it on F3, SLICES 1 (R-448, R-449) */
         sm.len = kit_take_samples();
         sm_root = -2;                           /* its note: found when TAKE next shows it */
@@ -737,7 +737,7 @@ static void draw_sampler(void)
         }
         cat(val[1], SM_START[SM_STI]);
         pct[1] = SM_STI * 50;
-        cat(val[3], sm_from ? "Doinua" : "USB in"); pct[3] = sm_from * 100;   /* R-927 */
+        cat(val[3], sm_from ? "Doinua" : "USB in"); pct[3] = sm_from * 100;   /* R-935 */
         cat(val[2], SM_FIT[sm_fit]); pct[2] = sm_fit * 50;
         on[0] = !sm_from; on[1] = 1; on[2] = sm_fit > 0; on[3] = 1;
         if (sm_askkey) {                        /* R-444, as the lab: the song's key now, the take's, PLAY or HOME */

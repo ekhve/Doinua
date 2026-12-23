@@ -1,5 +1,5 @@
 {
- "name": "companion, RESAMPLE without the input (#329, R-928): DRUMS, LFO: TAKE; K4 FROM Doinua, K2 START at once; the USB input plays a break from 2 s; REC from 2100 to 3700 takes Doinua (silent), not the break; after the break, F3 plays a silent take",
+ "name": "companion, RESAMPLE without the input (#329, R-936): DRUMS, LFO: TAKE; K4 FROM Doinua, K2 START at once; the USB input plays a break from 2 s; REC from 2100 to 3700 takes Doinua (silent), not the break; after the break, F3 plays a silent take",
  "scenario": "A take from Doinua leaves the USB input out",
  "app": "companion",
  "ms": 7200,
