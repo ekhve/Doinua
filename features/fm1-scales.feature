@@ -3086,6 +3086,35 @@ Feature: SILENCE (D-320, #315)
     When EDIT is tapped four times
     Then it goes KIT, SOUND, TRIM and FILTER
 
+Feature: RESAMPLE (D-336, #329)
+
+  @D-336 @UC-21 @approved:agent @auto
+  Scenario: A take of Doinua's own sound plays back as loud as it played
+    (The owner, #329: "reuse the 10 sec sample recording from our own audio with fx".)
+    Given DRUMS' TAKE with K4 FROM on Doinua and START at once
+    When C4 plays a tom, then REC, C4 again, and REC
+    Then the meter follows the tom, and the take holds the tom
+    And F3 at full velocity plays it within 1 dB of the tom's level
+
+  @D-336 @UC-21 @approved:agent @auto
+  Scenario: A take from Doinua starts on the next bar, without the click
+    Given the song playing with its click, and DRUMS' TAKE with FROM on Doinua and START on next bar
+    When REC is tapped in the middle of a bar, C4 plays after the next bar line, and REC is tapped again
+    Then the FM-1 shows "NEXT BAR. REC: stop" and records from the bar line
+    And F3 plays the take: the tom 133 ms in, and no click on the bar line or the next beat
+
+  @D-336 @UC-21 @approved:agent @auto
+  Scenario: A take from Doinua leaves the USB input out
+    Given DRUMS' TAKE with FROM on Doinua and a break coming in on the USB input
+    When REC records while the break plays
+    Then F3 plays a silent take
+
+  @D-336 @UC-21 @approved:agent @auto
+  Scenario: With the song stopped, next bar records at once
+    Given the song stopped, and DRUMS' TAKE with FROM on Doinua and START on next bar
+    When REC is tapped, C4 plays 1.6 s later, and REC is tapped again
+    Then the FM-1 shows "RECORDING. REC: stop" at once, and F3 plays the tom 1.6 s into the take
+
 Feature: SCRATCH (D-321, #314)
 
   @D-321 @UC-07 @approved:agent @auto

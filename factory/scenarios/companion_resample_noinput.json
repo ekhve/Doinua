@@ -1,0 +1,25 @@
+{
+ "name": "companion, RESAMPLE without the input (#329, R-928): DRUMS, LFO: TAKE; K4 FROM Doinua, K2 START at once; the USB input plays a break from 2 s; REC from 2100 to 3700 takes Doinua (silent), not the break; after the break, F3 plays a silent take",
+ "scenario": "A take from Doinua leaves the USB input out",
+ "app": "companion",
+ "ms": 7200,
+ "input": {
+  "kind": "break",
+  "bpm": 90,
+  "bars": 1,
+  "at": 2000
+ },
+ "keys": "900:e1:+3,1200:LFO,1250:LFO^,1400:e5:+1,1600:e3:+1,2100:REC,2150:REC^,3700:REC,3750:REC^,5200:F3@127,7000:F3^",
+ "checks": [
+  {
+   "type": "sound",
+   "from": 2200,
+   "to": 3600
+  },
+  {
+   "type": "silence",
+   "from": 5200,
+   "to": 6700
+  }
+ ]
+}

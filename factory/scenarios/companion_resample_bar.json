@@ -1,0 +1,32 @@
+{
+ "name": "companion, RESAMPLE on the bar (#329, R-928, R-931): DRUMS, PLAY (the click plays), LFO: TAKE; K4 FROM Doinua, K2 START next bar; REC mid-bar waits (NEXT BAR); the take starts on the bar line at 3767 ms; C4 at 3900; REC stops; the song stops; F3 plays the take: the tom 133 ms in, and no click (on the bar line, on the next beat)",
+ "scenario": "A take from Doinua starts on the next bar, without the click",
+ "app": "companion",
+ "ms": 7000,
+ "keys": "900:e1:+3,1100:PLAY,1140:PLAY^,1300:LFO,1350:LFO^,1500:e5:+1,1700:e3:+2,2300:REC,2350:REC^,3900:C4@127,4000:C4^,4700:REC,4750:REC^,5000:HOME,5040:HOME^,5100:PLAY,5140:PLAY^,5300:LFO,5350:LFO^,6000:F3@127,6900:F3^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 2500
+  },
+  {
+   "type": "screen",
+   "at": 4400
+  },
+  {
+   "type": "silence",
+   "from": 6000,
+   "to": 6110
+  },
+  {
+   "type": "sound",
+   "from": 6130,
+   "to": 6300
+  },
+  {
+   "type": "silence",
+   "from": 6630,
+   "to": 6720
+  }
+ ]
+}

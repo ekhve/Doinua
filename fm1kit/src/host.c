@@ -375,7 +375,6 @@ int main(int argc, char **argv)
         }
     }
     kit__synth_init();
-    if (getenv("FM1_TAKE_MIX")) kit__take_source(1);   /* RESAMPLE prototype (#329) */
     kit__usb_sysex = host_sysex;
     kit__smx_clock = kit_ms;                /* API 94 */
     if ((sx_env = getenv("FM1_USB_SEND")) && *sx_env == '@') {   /* a file: the emulator's form */

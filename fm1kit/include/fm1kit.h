@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 94
+#define FM1KIT_API 95
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -781,6 +781,14 @@ int kit_smp_hits(int slot, int len, int *at, int max);   /* where the hits start
 int kit_smp_silence(int slot, int from, int to, int fade, const kit_ima_t *st, int limit);
 enum { KIT_TAKE_IDLE = 0, KIT_TAKE_ARMED, KIT_TAKE_RECORDING, KIT_TAKE_ENDING, KIT_TAKE_DONE };
 int kit_take_arm(int threshold);
+/* API 95 (D-336, #329): RESAMPLE. kit_take_source(KIT_TAKE_FROM_MIX) makes a take record Doinua's own sound: the mix after
+ * the track effects, the delay and the reverb, before the click, the sound effects and the USB input, at full scale (a
+ * sample played back at unity is as loud as it was); kit_input_level then reads that mix. KIT_TAKE_FROM_INPUT (the start)
+ * takes the USB input again. kit_take_arm(KIT_TAKE_ON_BAR) waits for the sequencer's next bar line (it records at once
+ * when the song is not playing: the app arms with 0 then). */
+enum { KIT_TAKE_FROM_INPUT = 0, KIT_TAKE_FROM_MIX };
+#define KIT_TAKE_ON_BAR (-1)
+void kit_take_source(int src);
 void kit_take_stop(void);
 int kit_take_state(void);
 int kit_take_samples(void);

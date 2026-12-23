@@ -655,6 +655,17 @@ by the owner. A requirement stays **Draft** until then.
 | R-891 | When a part of a sample is silenced, the firmware shall keep the sample after the fade in as it was. | The rest of the sample and the keys that play it sound as before. | D-320, #315 | A | Draft | A silenced part lands back on the sample exactly |
 | R-892 | While the firmware is Learn, the companion app shall leave SILENCE out of the EDIT pages. | Learn keeps its flash; its EDIT pages are as before. | D-320, #315 | A | Draft | Learn has no SILENCE page |
 
+**RESAMPLE (#329)** (D-336; the owner, 2026-12-23: "do and explore resample while u work in samples ... So we can reuse the 10 sec sample recording from our own audio with fx? The cpu is the limit so worth checking", and on sampler-lab v17: "Build it". The lab put FROM on K1; the firmware's TAKE knobs start at K1 (D-143), so FROM is K4, and the lab follows.)
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-927 | While TAKE shows and no take records, when K4 turns, the companion app shall set FROM to the USB input or to Doinua. | One knob chooses what the take hears: the phone or Doinua's own sound. | D-336, #329 | A | Approved (agent) | A take of Doinua's own sound plays back as loud as it played |
+| R-928 | While FROM is Doinua, the firmware shall take into the take the song's mix after the track effects, the delay and the reverb, without the click, the sound effects and the USB input. | Doinua's sounds with their effects become a sample; the click and the phone never do. | D-336, #329 | A | Approved (agent) | A take from Doinua leaves the USB input out |
+| R-929 | While FROM is Doinua, the companion app shall draw the level of Doinua's mix on TAKE's meter. | The meter shows what REC would take. | D-336, #329 | A | Approved (agent) | A take of Doinua's own sound plays back as loud as it played |
+| R-930 | The firmware shall take Doinua's mix into a take at the level it plays, so that the take played on a key at full velocity sounds as loud as the sound did. | A resampled sound is as loud as it was, not 8 dB quieter. | D-336, #329 | A | Approved (agent) | A take of Doinua's own sound plays back as loud as it played |
+| R-931 | While the song plays with START on next bar, when REC is tapped, the companion app shall start the take on the next bar line. | A loop taken on the bar chops cleanly. | D-336, #329 | A | Approved (agent) | A take from Doinua starts on the next bar, without the click |
+| R-932 | While the song is stopped with START on next bar, when REC is tapped, the companion app shall start the take at once. | With no bar to wait for, REC records. | D-336, #329 | A | Approved (agent) | With the song stopped, next bar records at once |
+
 ---
 
 ## F-11 Sounds: browser, Sound Edit and the engines

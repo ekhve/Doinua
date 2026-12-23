@@ -161,7 +161,7 @@ const uint8_t *kit__smp_base(void);
 int kit__smp_erase(int sector);
 int kit__smp_write(int off, const void *src, int n);
 void kit__audio_input(const int16_t *in, int n);   /* the input, mono, 44.1 kHz, from the audio interrupt */
-void kit__take_source(int src);                 /* RESAMPLE prototype (#329): 1 takes the mix */
+void kit__take_bar(void);                       /* RESAMPLE (D-336): the sequencer reached a bar line */
 void kit__take_mix(const int32_t *mix, int n);   /* RESAMPLE: the mix after the effects, from the audio interrupt */
 void kit__smx_frame(const uint8_t *msg, uint32_t d);   /* API 94: a decoded SysEx frame from the computer (smx.c) */
 extern void (*kit__usb_sysex)(const uint8_t *wire, int n);   /* the backend sets it: one F0..F7 message to the computer */
