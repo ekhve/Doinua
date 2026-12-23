@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### MIX FX CHAIN: every track's effects in one view, and DUCK (D-340)
+- **Who:** Owner (requirements, screens, FM-1 play test), Claude (build)
+- **Description:** A fourth view on MIX, as the [chain lab](labs/chain-lab.html) v5: every track's pedals in a map (DRV CRU FLT PAN, GLT, CHO DLY REV, DCK), SELECT jumps between three groups, K1-K4 turn them, the black keys switch them and off keeps the amount, kept with the song. DUCK (side-chain): a track dips when another track, or one key of a drums track, plays. Building on branch `mix-chain`.
+- **What to do:** 1. Look at the FX CHAIN screens and the requirements on the PR. 2. Say "approve" or what to change.
+- **Benefit:** See and play the whole mix's effects at once; the kick pushes the bass down.
+- **Acceptance:** Factory passes; your OK on the screens and the requirements; your play test on the FM-1.
+
 ### [#328](https://github.com/ekhve/Doinua/pull/328) The trap kit: TRAP drum kit and Trap 808 (D-328), merged
 - **Who:** Owner
 - **Description:** TRAP, a fifth drum kit on the drum track after USER: a heavy 808 kick, snare, clap, hats, and the log drum hit on the three tom keys (C4, D4, E4). Trap 808 ends the Bass group for a synth track. Screens approved by you, merged.
