@@ -27,7 +27,7 @@ change counts as done is in `DONE.md`. This file says **how** each kind of evide
 
 | Level | What | Tool | Catches |
 |---|---|---|---|
-| L0 Static | Requirement wording, trace links, apps use only `fm1kit.h`, no register addresses, the update path pinned | `reqlint.py`, `trace.py`, `safety.py` | Untraced work, unsafe code, a broken update path |
+| L0 Static | Requirement wording, trace links, apps use only `fm1kit.h`, no register addresses, the update path pinned, no text using a character the fonts leave out (D-338) | `reqlint.py`, `trace.py`, `safety.py`, `glyphs.py` | Untraced work, unsafe code, a broken update path, text drawn with gaps |
 | L1 Unit | The portable fm1kit code on the host (engines, sequencer, store, samples, music) | `factory/unit/test_*.c` | Logic and arithmetic, bit-exact engine output |
 | L2 Oracle | Music theory against Sketchpad, every key | `factory/oracle/check.py` | Wrong notes, chords, scales |
 | L3 Scenarios | Gherkin scenarios as key scripts with sound, pitch, light and screen checks, on host and emulated firmware | `factory/run.py` | Behaviour, screens (against approved references), device vs host |

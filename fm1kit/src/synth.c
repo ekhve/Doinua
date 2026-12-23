@@ -91,7 +91,7 @@ void kit__synth_init(void)
 }
 
 static int okt(int t) { return t >= 0 && t < KIT_NTRACKS; }
-static inline int32_t sine(uint32_t ph);
+static inline __attribute__((always_inline)) int32_t sine(uint32_t ph);
 #include "drums.c"
 
 static void pads_init(void)
@@ -711,7 +711,7 @@ static uint32_t sl_empty = SL_EMPTY_BLOCKS + 1u;   /* blocks the tank had nothin
 static int32_t rv_hold;                         /* the last pair's input, for the halfway sample */
 static void rv_clear(void);
 
-static int16_t sat16(int32_t x) { return (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x); }
+static inline __attribute__((always_inline)) int16_t sat16(int32_t x) { return (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x); }
 /* D-287, D-289: the tank's SRAM is proved (kit__sloop_init, once) the first time the reverb is set or sent to, not
  * at boot; until it proves good the tank stays silent. Its interrupt only runs it once proved. */
 #define rv_prove() ((void)kit__sloop_init())
@@ -1391,7 +1391,7 @@ void kit_all_notes_off(void)
     KIT_MAIN_OUT();
 }
 
-static inline int32_t sine(uint32_t ph)
+static inline __attribute__((always_inline)) int32_t sine(uint32_t ph)
 {
     uint32_t i = ph >> 22, f = (ph >> 6) & 0xFFFFu;
     int32_t a = KIT_SINE[i], b = KIT_SINE[i + 1];
