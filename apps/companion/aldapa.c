@@ -9,7 +9,6 @@
  * sheep's head (baa!); two in a row: that sheep poops and the robin hides its eyes. PLAY: listen first. K1 the mode,
  * K2 the voice (flute, music box, bird whistle), K4 the music. The picture: tools/aldapa/ (our own pixel art). */
 
-#include "aldapa_background.h"
 #define A_STEP 50
 #define A_NN 10
 #define A_NB 8
