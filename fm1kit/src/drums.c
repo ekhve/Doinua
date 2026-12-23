@@ -30,8 +30,8 @@ typedef struct {
     uint8_t mlvl;
 } recipe_t;
 
-/* [kit][slot]: Dusty, 808, Live, Latin */
-static const recipe_t RECIPES[4][SL_N] = {
+/* [recipe row][slot]: Dusty, 808, Live, Latin, TRAP (kit KIT_DRUM_TRAP, after USER: D-328) */
+static const recipe_t RECIPES[5][SL_N] = {
     {   /* Dusty: soft and dark, a dusty sampler */
         { W_SINE, 92, 50, 70, 320, 240, 0, 0, 1800, 20, 30, 0, 0, 0, 0 },          /* kick */
         { W_TRI, 1700, 1600, 10, 25, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0 },             /* rim */
@@ -96,8 +96,25 @@ static const recipe_t RECIPES[4][SL_N] = {
         { W_NONE, 0, 0, 0, 0, 0, 0, 4800, 0, 1600, 52, 0, 90, 1200, 13 },
         { W_NONE, 0, 0, 0, 0, 0, 0, 2500, 6500, 8, 70, 5, 0, 0, 0 },
     },
+    {   /* TRAP (D-328): the trap kit, an 808 kick and a log drum on the toms */
+        { W_SINE, 130, 46, 40, 1400, 250, 0, 1500, 6000, 8, 70, 0, 0, 0, 0 },   /* 808 kick, long, a click on top */
+        { W_TRI, 1700, 1600, 10, 25, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+        { W_SINE, 210, 190, 20, 90, 120, 0, 1800, 9000, 170, 150, 0, 0, 0, 0 },   /* snare */
+        { W_NONE, 0, 0, 0, 0, 0, 0, 900, 2500, 200, 150, 0, 0, 0, 0 },   /* clap */
+        { W_SINE, 210, 190, 20, 60, 40, 0, 1800, 9000, 100, 50, 0, 0, 0, 0 },
+        { W_SINE, 196, 49, 45, 850, 230, 192, 0, 500, 12, 80, 0, 0, 0, 0 },   /* log drum: the note falling from two octaves up, a loud twelfth, a knock (G1) */
+        { W_NONE, 0, 0, 0, 0, 0, 0, 7000, 0, 35, 90, 0, 0, 0, 0 },   /* hat */
+        { W_SINE, 233, 58, 45, 850, 230, 192, 0, 500, 12, 80, 0, 0, 0, 0 },   /* log drum (A#1) */
+        { W_NONE, 0, 0, 0, 0, 0, 0, 4500, 8000, 60, 72, 0, 0, 0, 0 },
+        { W_SINE, 294, 73, 45, 850, 230, 192, 0, 500, 12, 80, 0, 0, 0, 0 },   /* log drum (D2) */
+        { W_NONE, 0, 0, 0, 0, 0, 0, 6500, 0, 300, 70, 0, 0, 0, 0 },   /* open hat */
+        { W_SQR, 540, 540, 1, 300, 50, 95, 0, 0, 0, 0, 0, 0, 0, 0 },
+        { W_NONE, 0, 0, 0, 0, 0, 0, 4800, 0, 1600, 52, 0, 90, 1200, 13 },
+        { W_NONE, 0, 0, 0, 0, 0, 0, 2500, 6500, 8, 70, 5, 0, 0, 0 },
+    },
 };
-static const char *const KIT_NAMES[KIT_DRUM_KITS + 1] = { "Dusty", "808", "Live", "Latin", "USER" };
+static const char *const KIT_NAMES[KIT_DRUM_TRAP + 1] = { "Dusty", "808", "Live", "Latin", "USER", "TRAP" };
+static int recipe_row(int kit) { return kit == KIT_DRUM_TRAP ? 4 : kit; }   /* TRAP is kit 5, its recipes row 4 */
 static const kit_sample_t *user_pad[KIT_DRUM_PADS];   /* the user kit's sounds, by pad (D-056) */
 static int user_n;
 void kit_drum_user_kit(const kit_sample_t *s, int n)
@@ -108,7 +125,7 @@ void kit_drum_user_kit(const kit_sample_t *s, int n)
     for (i = 0; i < n; i++)
         if (s[i].pad < KIT_DRUM_PADS && s[i].adp && s[i].len) { user_pad[s[i].pad] = &s[i]; user_n++; }
 }
-static int nkits(void) { return KIT_DRUM_KITS + (user_n > 0); }
+static int nkits(void) { return user_n > 0 ? KIT_DRUM_TRAP + 1 : KIT_DRUM_KITS; }   /* TRAP follows USER (D-328): a song's kit 4 stays USER */
 
 /* a pad: its name, the slot and the kit whose recipe it plays (-1: its own kit's), tune (x/64) and decay (x/64) */
 typedef struct { const char *name; uint8_t slot; int8_t rk; uint8_t tf, df; } pad_t;
@@ -120,11 +137,12 @@ static const pad_t PADS_COMMON[22] = {
     { "open1", SL_HATO, -1, 64, 64 }, { "open2", SL_HATO, -1, 70, 38 }, { "shaker1", SL_SHAKER, -1, 64, 64 }, { "shaker2", SL_SHAKER, -1, 51, 90 },
     { "tom1", SL_TOML, -1, 64, 64 }, { "tom2", SL_TOMM, -1, 64, 64 }, { "tom3", SL_TOMH, -1, 64, 64 },
 };
-static const pad_t PADS_EXTRA[4][4] = {
+static const pad_t PADS_EXTRA[5][4] = {
     { { "tamb1", SL_PERC, 0, 64, 64 }, { "tamb2", SL_PERC, 0, 77, 38 }, { "perc1", SL_PERC, 2, 51, 45 }, { "vinyl1", SL_VINYL, 0, 64, 64 } },
     { { "cowbell1", SL_PERC, 1, 64, 64 }, { "clave1", SL_RIM, 3, 64, 64 }, { "maracas1", SL_SHAKER, 3, 64, 64 }, { "conga1", SL_TOMM, 3, 64, 64 } },
     { { "ride1", SL_PERC, 2, 64, 64 }, { "bell1", SL_PERC, 2, 90, 38 }, { "cowbell1", SL_PERC, 1, 64, 64 }, { "tamb1", SL_PERC, 0, 64, 64 } },
     { { "conga1", SL_TOML, 3, 64, 64 }, { "conga2", SL_TOMM, 3, 64, 64 }, { "bongo1", SL_TOMH, 3, 64, 64 }, { "timbal1", SL_PERC, 3, 64, 64 } },
+    { { "cowbell1", SL_PERC, 1, 64, 64 }, { "clap3", SL_CLAP, 1, 70, 83 }, { "open3", SL_HATO, 1, 64, 64 }, { "vinyl1", SL_VINYL, 0, 64, 64 } },
 };
 static const pad_t PAD_CRASH = { "crash1", SL_CRASH, -1, 64, 64 };
 
@@ -150,7 +168,7 @@ static pad_t pad_of(int kit, int key)
     }
     pad = KEY_SOUND[key];
     if (pad < 22) p = PADS_COMMON[pad];
-    else if (pad < 26) p = PADS_EXTRA[kit][pad - 22];
+    else if (pad < 26) p = PADS_EXTRA[recipe_row(kit)][pad - 22];
     else p = PAD_CRASH;
     if (kit == 2 && p.slot == SL_RIM && pad < 22) p.name = pad == 7 ? "stick1" : "stick2";
     if (kit == 3 && pad < 22) {
@@ -158,7 +176,8 @@ static pad_t pad_of(int kit, int key)
         if (pad == 17) p.name = "guiro1";
         if (pad == 18) p.name = "guiro2";
     }
-    if (p.rk < 0) p.rk = (int8_t)kit;
+    if (kit == KIT_DRUM_TRAP && pad >= 19 && pad < 22) p.name = pad == 19 ? "log1" : pad == 20 ? "log2" : "log3";
+    if (p.rk < 0) p.rk = (int8_t)recipe_row(kit);
     return p;
 }
 

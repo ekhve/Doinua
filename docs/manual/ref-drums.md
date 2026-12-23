@@ -10,7 +10,7 @@ snares and claps, teal hats and shakers, purple toms and percussion). OCT− and
 
 | Control | Does |
 |---|---|
-| **PRESETS** | The kit: **Dusty**, **808**, **Live**, **Latin**, then **MY KIT 1** and **2** (your own; an empty one starts as Dusty) and **SAMPLE** (your take, below). Its name is on the top line |
+| **PRESETS** | The kit: **Dusty**, **808**, **Live**, **Latin**, **USER** (recorded drums), **TRAP** (an 808 kick, and a log drum on C4, D4 and E4), then **MY KIT 1** and **2** (your own; an empty one starts as Dusty) and **SAMPLE** (your take, below). Its name is on the top line |
 | **A key held + PRESETS** | Opens the drum sound list for that key, as the sound browser (K1: the next kit): build your own kit, as on an MPC. The top line says **My kit** |
 | **K1 LEVEL** | Of the key played last: 0 to 10 (8 is the kit as it plays) |
 | **K2 REVERB** | Of the key played last: how much of it goes to the reverb (0 to 10) |

@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 92
+#define FM1KIT_API 93
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -165,6 +165,7 @@ int kit_track_fx_of(int track);
 typedef struct { uint8_t pad; const char *name; const uint8_t *adp; uint32_t len; } kit_sample_t;   /* API 50 (D-134): adp is
                                                  * len samples of 4-bit IMA ADPCM (low nibble first) from the state {0, 0} */
 #define KIT_DRUM_USER 4
+#define KIT_DRUM_TRAP 5                 /* API 93 (D-328): TRAP, the trap kit, after USER (there when USER is) */
 void kit_drum_user_kit(const kit_sample_t *sounds, int n);
 const char *kit_drum_kit_name(int kit);
 const char *kit_drum_name(int kit, int pad);    /* "kick1" */

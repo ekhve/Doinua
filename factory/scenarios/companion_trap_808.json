@@ -1,18 +1,15 @@
 {
-  "scenario": "Trap Kick hits and dies away, and Trap 808 plays in tune and sounds on its low notes",
-  "name": "companion: the trap kit's Trap Kick (one hit, gone within 2 s) and Trap 808 (C4 key plays C3 in tune, E2 key still sounds) (D-328)",
+  "scenario": "Trap 808 plays in tune and sounds on its low notes",
+  "name": "companion: Trap 808 at the end of the Bass group (C4 key plays C3 in tune, E2 key still sounds, silent after) (D-328)",
   "app": "companion",
-  "ms": 8000,
-  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-2,1900:m903064,2000:m803064,4200:e6:+1,4600:m903c64,5400:m803c64,6000:m902864,6800:m802864",
+  "ms": 5200,
+  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-1,1900:m903c64,2700:m803c64,3300:m902864,4100:m802864",
   "checks": [
     {"type": "screen", "at": 1700},
     {"type": "silence", "from": 1450, "to": 1850},
-    {"type": "sound", "from": 1900, "to": 2300},
-    {"type": "silence", "from": 3900, "to": 4500},
-    {"type": "screen", "at": 4400},
-    {"type": "pitch", "from": 4800, "to": 5300, "note": "C3", "cents": 15},
-    {"type": "sound", "from": 6100, "to": 6700},
-    {"type": "peak", "from": 1900, "to": 7500, "max_dbfs": -1.0},
-    {"type": "silence", "from": 7500, "to": 8000}
+    {"type": "pitch", "from": 2100, "to": 2600, "note": "C3", "cents": 15},
+    {"type": "sound", "from": 3400, "to": 4000},
+    {"type": "peak", "from": 1900, "to": 4700, "max_dbfs": -1.0},
+    {"type": "silence", "from": 4800, "to": 5200}
   ]
 }

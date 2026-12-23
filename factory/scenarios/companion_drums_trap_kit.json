@@ -1,0 +1,18 @@
+{
+  "scenario": "The TRAP kit plays its 808 kick and a log drum on the tom keys",
+  "name": "companion, DRUMS: PRESETS five on from Dusty is TRAP (after USER); F3 its 808 kick, C4 D4 E4 the log drum low, mid and high; each dies away by itself (D-328)",
+  "app": "companion",
+  "ms": 7600,
+  "keys": "900:e1:+3,1200:e6:+1,1260:e6:+1,1320:e6:+1,1380:e6:+1,1440:e6:+1,1900:F3@100,2000:F3^,3700:C4@100,3800:C4^,4900:D4@100,5000:D4^,6000:E4@100,6100:E4^",
+  "checks": [
+    {"type": "screen", "at": 1700},
+    {"type": "silence", "from": 1500, "to": 1880},
+    {"type": "sound", "from": 1900, "to": 2400},
+    {"type": "silence", "from": 3400, "to": 3680},
+    {"type": "sound", "from": 3700, "to": 3900},
+    {"type": "sound", "from": 4900, "to": 5100},
+    {"type": "sound", "from": 6000, "to": 6200},
+    {"type": "peak", "from": 1900, "to": 7000, "max_dbfs": -1.0},
+    {"type": "silence", "from": 7200, "to": 7600}
+  ]
+}

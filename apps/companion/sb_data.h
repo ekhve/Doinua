@@ -30,7 +30,6 @@ static const sb_entry_t SB_ALL[SB_NALL] = {
     { 0, 6, "Sub Bass", "Sub Bass" },
     { 0, 6, "Bass Guitar", "Bass Guitar" },
     { 0, 6, "Moog Bass", "Moog Bass" },
-    { 0, 6, "Trap Kick", "Trap Kick" },
     { 0, 6, "Trap 808", "Trap 808" },
     { 1, 7, "SYNC LEAD", "SYNC LEAD" },
     { 1, 7, "UNISON LD", "UNISON LD" },
@@ -167,6 +166,7 @@ static const sb_entry_t SB_ALL[SB_NALL] = {
     { 10, 12, "Init Noise", "Init Noise" },
     { 10, 13, "Init Grain", "Init Grain" },
     { 11, 3, "USER", "USER" },
+    { 11, 3, "TRAP", "TRAP" },
     { 11, 3, "Dusty", "Dusty" },
     { 11, 7, "HIHAT", "HIHAT" },
 };

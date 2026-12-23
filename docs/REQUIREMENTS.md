@@ -734,13 +734,15 @@ by the owner. A requirement stays **Draft** until then.
 | R-910 | When Moog Bass plays E1, the firmware shall sound the note. | The owner asked that the bass stays good on its lowest notes, where basses often fail. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 | R-911 | When a Moog Bass note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 
-**The trap kit: Trap Kick and Trap 808 (D-328)**
+**The trap kit: the TRAP drum kit and Trap 808 (D-328)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
-| R-914 | When Trap Kick is struck, the firmware shall return its output to silence within 2 seconds. | A kick that rings on muddies the next beat. | D-328, UC-07 | A | Draft | Trap Kick hits and dies away, and Trap 808 plays in tune and sounds on its low notes |
-| R-915 | When Trap 808 plays the C4 key, the firmware shall sound C3 within 15 cents. | The 808 carries the bass line, so it must be in tune with the song. | D-328, UC-07 | A | Draft | Trap Kick hits and dies away, and Trap 808 plays in tune and sounds on its low notes |
-| R-916 | When Trap 808 plays the E2 key, the firmware shall sound the note. | Trap 808s sit at the bottom of the range, where basses often fail. | D-328, UC-07 | A | Draft | Trap Kick hits and dies away, and Trap 808 plays in tune and sounds on its low notes |
+| R-914 | When the TRAP kit's F3 key is struck, the firmware shall return its output to silence within 2 seconds. | A kick that rings on muddies the next beat. | D-328, UC-07 | A | Draft | The TRAP kit plays its 808 kick and a log drum on the tom keys |
+| R-917 | While the USER kit is there, the firmware shall offer TRAP after USER in the drum track's PRESETS. | Songs keep the kit number they saved; the new kit comes last. | D-328, UC-07 | A | Draft | The TRAP kit plays its 808 kick and a log drum on the tom keys |
+| R-918 | When the TRAP kit's C4, D4 or E4 key is struck, the firmware shall play a log drum that is silent within 1.2 seconds. | The log drum on three close notes plays a figure without a melody track. | D-328, UC-07 | A | Draft | The TRAP kit plays its 808 kick and a log drum on the tom keys |
+| R-915 | When Trap 808 plays the C4 key, the firmware shall sound C3 within 15 cents. | The 808 carries the bass line, so it must be in tune with the song. | D-328, UC-07 | A | Draft | Trap 808 plays in tune and sounds on its low notes |
+| R-916 | When Trap 808 plays the E2 key, the firmware shall sound the note. | Trap 808s sit at the bottom of the range, where basses often fail. | D-328, UC-07 | A | Draft | Trap 808 plays in tune and sounds on its low notes |
 
 **The Grain engine (#142, Draft).** (D-300; the owner, 2026-12-19: "the idea is the presets and at least a couple of melodic samples that we can ship to get the people started", each Grain sound with its own sample, a simple animation, no SOURCE knob; the lab: Sound Edit lab, engine Grain.) Why: a sample turned into pads, textures and voices that move; the first sounds work before anything is recorded. Studio only (Learn has no room for the samples). Putting a MY KIT slice to GRAIN and saving it with a USER sound are the next story.
 

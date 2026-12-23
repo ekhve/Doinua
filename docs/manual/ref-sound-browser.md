@@ -19,8 +19,9 @@ line still reads on a small speaker; overlapping notes stay one note. Bass Guita
 like a string. Both follow r10.groove's SUB and BASS at their defaults. **Moog Bass** follows: a fat, dark synth
 bass made to sound like a Moog, which keeps its weight on the lowest notes.
 
-**The trap kit** ends the Bass group. **Trap Kick** is an 808 kick: one heavy hit that drops in pitch and rings out.
-**Trap 808** is the long, distorted 808 bass under a trap beat; its notes slide into each other.
+**Trap 808** ends the Bass group: the long, distorted 808 bass under a trap beat; its notes slide into each other.
+Its drums are the **TRAP** kit on the drum track (PRESETS, after USER): a heavy 808 kick on F3, a bright snare and
+clap, hats, and a log drum on the three tom keys C4, D4 and E4, three close notes for a log drum figure.
 
 ### Starting a sound from scratch
 
