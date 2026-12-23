@@ -1717,6 +1717,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         }
         if (gm) kit__gl_block(gbuf, mix);           /* GLITCH: before the shared reverb and delay */
         kit__fx_buses(mix);
+        if (sfx_id != 0xFF) sfx_block(mix);     /* the sound effects: through the reverb, as before */
         {
             const int32_t *rs = rev_in;
             int sent = 0;
@@ -1737,7 +1738,6 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             rv_sent = (uint8_t)(sent || rv_tail);
         }
         kit__take_mix(mix, KIT_BLOCK);              /* RESAMPLE (#329): the take hears the mix, not the click */
-        if (sfx_id != 0xFF) sfx_block(mix);
         if (click_amp) {                            /* the click, on its own: never on a track, never in a take */
             for (j = 0; j < KIT_BLOCK; j++) {
                 mix[j] += (sine(click_ph) * click_amp) >> 15;
