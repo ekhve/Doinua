@@ -64,6 +64,13 @@ A scenario (JSON):
     "usb_rec": [2000, 5000]                optional (API 59): a computer records the FM-1 from 2000 to 5000 ms (host
                                            alone); a check with "out": "usb" (silence, sound, level_ratio, ...) looks at
                                            what the computer gets instead of what the FM-1 plays
+    "usb_send": [[1400, "F0..F7"], ...]   optional (API 94, D-332): a computer sends these SysEx messages over USB at those
+                                           ms (FM1_USB_SEND on both targets). The emulator takes USB only in its --shot mode:
+                                           there each screen check is a run of its own to that ms and its replies come from a
+                                           run to the end; it has no audio then, so sound checks run on the host alone
+      {"type": "usb_reply", "from": 1400, "to": 1600, "cmd": 64, "body": "0103"}   a reply from the FM-1 in the window,
+                                           in the update's framing (8-to-7, [00 59 cmd len24 body ~sum]), with that command
+                                           and a body starting with those bytes (hex; optional); "none": true wants none
     "one_core": true                       optional (D-247): the second core fails: the emulator misreads every word
                                            it loads (--flaky-core1 1), so its first job is refused and the FM-1 goes on
                                            with one core; the host, which has no second core, says one (--one-core) }
@@ -72,6 +79,7 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -168,14 +176,19 @@ def run_host(sc, out, store=None):
         cmd += ["--usb-rec", f"{sc['usb_rec'][0]}:{sc['usb_rec'][1]}"]
     if sc.get("one_core"):
         cmd += ["--one-core"]
+    env = None
+    if sc.get("usb_send"):                       # API 94: the computer's SysEx (FM1_USB_SEND, as the emulator's)
+        (out / "usb_send.txt").write_text(usb_send_text(sc["usb_send"]))
+        env = dict(os.environ, FM1_USB_SEND="@" + str(out / "usb_send.txt"))
     if snaps:
         cmd += ["--snap", ",".join(str(s) for s in sorted(set(snaps)))]
     if store:
         cmd += ["--store", store]
-    subprocess.run([str(c) for c in cmd], check=True)
+    r = subprocess.run([str(c) for c in cmd], check=True, env=env, capture_output=bool(env), text=True)
     rate, st = read_wav(out / "audio.wav")
     usb = read_wav(out / "usb.wav")[1][:, 0] if (out / "usb.wav").exists() else None
     return {"audio": st[:, 0], "right": st[:, -1], "usb": usb,   # the left channel, as the emulator's (API 58: stereo)
+            "usb_in": usb_replies(r.stdout) if env else [],
             "lcd": lambda ms: np.asarray(Image.open(out / f"lcd_{ms}.ppm").convert("RGB"), dtype=np.int16),
             "lights": lambda a, b: host_lights(out, (a + b) // 2)}
 
@@ -203,12 +216,77 @@ def install(fwsc, store):
     store.write_bytes(bytes(new))
 
 
+def usb_send_text(sends):
+    return ";".join(f"{int(ms)}:{hx}" for ms, hx in sends)
+
+
+def usb_replies(log):
+    """the FM-1's USB SysEx in a run's output ("[ ms] usb in: f0 .. f7"): (ms, bytes)"""
+    got = []
+    for ln in log.splitlines():
+        m = re.match(r"\[\s*(\d+) ms\] usb in:\s+(f0( [0-9a-f]{2})* f7)\s*$", ln.strip())
+        if m:
+            got.append((int(m.group(1)), bytes.fromhex(m.group(2).replace(" ", ""))))
+    return got
+
+
+def unframe(w):
+    """an F0..F7 message in the update's framing: (cmd, body), or None"""
+    acc, nb, d = 0, 0, bytearray()
+    for b in w[1:-1]:
+        acc |= (b & 0x7F) << nb
+        nb += 7
+        if nb >= 8:
+            d.append(acc & 255)
+            acc >>= 8
+            nb -= 8
+    if len(d) < 7 or d[0] != 0 or d[1] != 0x59:
+        return None
+    n = d[3] | d[4] << 8 | d[5] << 16
+    if n + 7 != len(d) or (~sum(d[6:6 + n])) & 255 != d[6 + n]:
+        return None
+    return d[2], bytes(d[6:6 + n])
+
+
+def run_emu_usb(sc, out):
+    """API 94: the emulator with a USB cable to a computer that sends sc["usb_send"]. Its --shot mode is the one that
+    takes USB: a run to each screen's ms (the panel's screen, 2x, at 42, 370), and one to the end for the replies"""
+    (out / "work").mkdir(parents=True, exist_ok=True)
+    (out / "usb_send.txt").write_text(usb_send_text(sc["usb_send"]))
+    env = dict(os.environ, FM1_FACTORY="1", FM1_NO_PLAY="1", FM1_BENCH_KEYS=sc["keys"],
+               FM1_USB_SEND="@" + str(out / "usb_send.txt"))
+    fwsc = ROOT / "build" / sc["app"] / f"{sc['app']}.fwsc"
+
+    def shot(ms):
+        r = subprocess.run([str(EMU), "--fwsc", str(fwsc), "--usb", "--shot", str(ms)], env=env, capture_output=True,
+                           text=True, cwd=out)
+        if r.returncode:
+            sys.stderr.write(r.stdout + r.stderr)
+            raise SystemExit("emulator failed")
+        return r.stdout + r.stderr
+
+    frames = {}
+
+    def lcd(ms):
+        if ms not in frames:
+            shot(ms)
+            p = np.asarray(Image.open(out / "work" / "panel.ppm").convert("RGB"), dtype=np.int16)
+            frames[ms] = p[42:522:2, 370:850:2]
+            Image.fromarray(frames[ms].astype(np.uint8)).save(out / f"lcd_{ms}.png")
+        return frames[ms]
+
+    return {"audio": None, "right": None, "lcd": lcd, "lights": None, "usb_in": usb_replies(shot(sc["ms"]))}
+
+
 def run_emu(sc, out, store=None):
     if not EMU.exists():
         raise SystemExit(f"no emulator at {EMU} (tools/setup.sh builds it)")
     out.mkdir(parents=True, exist_ok=True)
     for f in out.glob("*"):
-        f.unlink()
+        if f.is_file():
+            f.unlink()
+    if sc.get("usb_send"):
+        return run_emu_usb(sc, out)
     env = dict(os.environ, FM1_FACTORY="1", FM1_BENCH_KEYS=sc["keys"], FM1_BENCH_WAV=str(out / "bench.raw"),
                FM1_BENCH_FRAMES=f"{out},{FRAME_MS}")
     if sc.get("lcd_timed"):     # the panel takes its real time over SPI, as on an FM-1 (D-140)
@@ -318,6 +396,17 @@ def region_stat(img, rect, stat):
 
 def check(c, res, target, sc, out):
     t = c["type"]
+    if t == "usb_reply":                # API 94: what the FM-1 answered over USB in the window
+        hits = []
+        for ms, w in res.get("usb_in", []):
+            f = unframe(w)
+            if f and c["from"] <= ms <= c["to"] and f[0] == c["cmd"] and f[1].startswith(bytes.fromhex(c.get("body", ""))):
+                hits.append(ms)
+        if c.get("none"):
+            return not hits, f"no reply {c['cmd']:#04x}" + (f" (one at {hits[0]} ms)" if hits else "")
+        return bool(hits), f"reply {c['cmd']:#04x}" + (f" {c['body']}..." if c.get("body") else "") + (f" at {hits[0]} ms" if hits else ": none")
+    if res.get("audio") is None and t not in ("screen", "same_screen", "region", "region_ratio"):
+        return None, "no audio on this target (USB: the emulator's --shot)"
     if c.get("out") == "usb":           # API 59: what the computer records (usb_rec), not what the FM-1 plays
         if res.get("usb") is None:
             return False, "no USB recording in this run (usb_rec)"

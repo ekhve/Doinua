@@ -1469,6 +1469,20 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 | R-617 | While the input is monitored, the firmware shall play it at a level that follows MASTER. | MASTER turns the monitored input down too, for safe levels (HAZ-01). | UC-21, ST-108, D-195 | A | Approved (owner) | MASTER sets how loud the monitored input is heard |
 | R-618 | When a song is saved, the companion app shall store SPEAKER with it. | SPEAKER is part of the song's setup. | UC-21, ST-108, D-195 | I | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
 
+
+**MY KIT from the computer (#324, D-332)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-919 | When a computer asks over USB to load MY KIT 1 or MY KIT 2, the companion app shall show "Load MY KIT n?" and leave that MY KIT unchanged until HOME is pressed. | A web page never replaces sounds without the player saying yes (#324, part 3). | #324, D-332 | A | Approved (agent) | The computer loads MY KIT 1 after the FM-1 asks |
+| R-920 | While "Load MY KIT n?" shows, when a button or key other than HOME is pressed, the companion app shall answer no to the computer and keep MY KIT n as it was. | Any other press is a no, as the mode switch reads it, so nothing is replaced by accident. | #324, D-332 | A | Approved (agent) | A no on the FM-1 keeps MY KIT as it was |
+| R-921 | When HOME answers yes to "Load MY KIT n?", the firmware shall erase MY KIT n's samples and take the computer's data into them, showing how much has arrived. | The player sees the load go and keeps the cable in until it ends. | #324, D-332 | A | Approved (agent) | The computer loads MY KIT 1 after the FM-1 asks |
+| R-922 | When a load ends and the CRC-32 read back from the flash equals the computer's, the firmware shall put the computer's sounds on the keys it names. | Only sounds that arrived whole are played. | #324, D-332 | A | Approved (agent) | The computer loads MY KIT 1 after the FM-1 asks |
+| R-926 | If the CRC-32 read back from the flash differs from the computer's at the end of a load, then the firmware shall leave MY KIT n with no sounds on its keys and show "Load stopped". | A broken load gives an empty kit, never a wrong one. | #324, D-332 | A | Approved (agent) | A load that arrives broken is refused |
+| R-923 | If no message arrives from the computer for 5 s during a load, then the companion app shall show "Load stopped" and give MY KIT n's keys their kit sounds. | A pulled cable leaves an empty kit and says so, never a half-loaded one. | #324, D-332 | A | Approved (agent) | A load cut off leaves MY KIT empty, never wrong |
+| R-924 | While the FM-1 is connected by USB, the firmware shall answer a computer's read of MY KIT 1, MY KIT 2 or SAMPLE with its bytes and its keys. | The page shows what is on the FM-1 and can save it. | #324, D-332 | A | Approved (agent) | The computer loads MY KIT 1 after the FM-1 asks |
+| R-925 | The firmware shall refuse a computer's write to SAMPLE. | SAMPLE is the FM-1's own take; the page loads MY KIT 1 and 2 only. | #324, D-332 | A | Approved (agent) | A no on the FM-1 keeps MY KIT as it was |
+
 ---
 
 ## F-20 Vibe scene

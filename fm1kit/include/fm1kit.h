@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 93
+#define FM1KIT_API 94
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -825,6 +825,23 @@ int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st);
  * from st at from; and the loudest of each of cols columns (0..255) and of the whole part (0..32767) */
 void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
 int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);
+/* API 94 (D-332, #324): the sample slots over USB. A computer (the web page) reads the slots and their keys and, after a yes
+ * on the FM-1, writes one (docs/SAMPLES-USB.md). The app registers how to read and set a MY KIT slot's keys: keys fills
+ * up to max keys, returns how many; set gives a slot new keys (n 0: none, the slot is being replaced) and saves them,
+ * 0 when kept; take_bytes: the take's bytes in SAMPLE, for INFO (SAMPLE is read only). KIT_SMX_ASK: a computer asks to replace MY KIT 1 or 2
+ * (kit_smx_asked: which, how many bytes); the app shows it and answers with kit_smx_answer. KIT_SMX_FAILED: a load stopped
+ * (cancelled, a wrong checksum, no frame for 5 s): the slot is empty; kit_smx_answer says the player has seen it. */
+typedef struct { uint8_t key; int32_t start, len; } kit_smx_key_t;   /* a MY KIT key: its part of the slot, samples */
+typedef struct {
+    int (*keys)(int slot, kit_smx_key_t *out, int max);
+    int (*set)(int slot, const kit_smx_key_t *keys, int n);
+    int (*take_bytes)(void);
+} kit_smx_app_t;
+enum { KIT_SMX_IDLE = 0, KIT_SMX_ASK, KIT_SMX_ERASING, KIT_SMX_LOADING, KIT_SMX_KEYS, KIT_SMX_FAILED };
+void kit_smx_register(const kit_smx_app_t *app);
+int kit_smx_state(void);
+int kit_smx_asked(int *slot, int *bytes, int *done);   /* the slot asked for or loading, its bytes, how many came */
+void kit_smx_answer(int yes);
 /* API 84 (D-300, #142): the Grain engine's sample, a track's. Each Grain sound brings one of the factory samples
  * (kit_grain_factory_name); kit_track_grain_factory sets one, kit_track_grain_slice a part of a slot (a MY KIT slice: its
  * start, length and the decoder's state at its start, as kit_drum_pad_sample; len 0 lets it go: API 88, the sound's own factory sample

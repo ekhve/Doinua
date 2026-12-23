@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Doinua lab: MY KIT from the computer (#324, D-332)</title>
+<style>
+  body { background: #0d0f15; color: #eaeef5; font: 14px/1.45 system-ui, sans-serif; margin: 24px; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { max-width: 760px; color: #b8c0d0; }
+  .row { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 18px; }
+  figure { margin: 0; }
+  canvas { width: 240px; height: 240px; image-rendering: pixelated; border: 1px solid #2a3040; border-radius: 6px; }
+  figcaption { width: 240px; font-size: 12px; color: #8a93a8; margin-top: 6px; }
+  b { color: #eaeef5; }
+</style>
+</head>
+<body>
+<h1>MY KIT from the computer</h1>
+<p>The web page sends sounds to MY KIT 1, MY KIT 2 or SAMPLE over the USB cable. Before anything on the FM-1 changes, the
+FM-1 asks on top of whatever page is open, the same card as the mode switch: <b>HOME yes, any other button no</b>. While it
+loads, the card shows how far it is; the keys keep playing the other kit. When it is done, the card says what came in
+and goes after two seconds. If the cable comes out or the computer stops, the card says the slot is empty (its old
+sounds went at the yes) and goes when any button is pressed.</p>
+<div class="row" id="row"></div>
+<script>
+const W = 240, BG = "rgb(13,15,21)", FG = "rgb(234,238,245)", MUTED = "rgb(120,128,146)", CARD2 = "rgb(31,35,48)",
+      COL = "rgb(255,158,203)", OK = "rgb(120,214,140)", BAD = "rgb(239,91,91)";
+function screen(cap, draw) {
+  const f = document.createElement("figure"), c = document.createElement("canvas");
+  c.width = W; c.height = W;
+  const g = c.getContext("2d");
+  g.fillStyle = BG; g.fillRect(0, 0, W, W);
+  page(g);
+  draw(g);
+  f.appendChild(c);
+  const fc = document.createElement("figcaption"); fc.innerHTML = cap; f.appendChild(fc);
+  document.getElementById("row").appendChild(f);
+}
+function text(g, x, y, s, px, col, align) {
+  g.font = `${px}px system-ui, sans-serif`; g.fillStyle = col; g.textAlign = align || "center"; g.textBaseline = "middle";
+  g.fillText(s, x, y);
+}
+function page(g) {                     /* the page under the card: the drum track, dimmed */
+  g.globalAlpha = 0.35;
+  text(g, 8, 14, "DRUMS 1  PLAY", 13, FG, "left");
+  text(g, 232, 14, "My kit  90", 11, MUTED, "right");
+  for (let i = 0; i < 4; i++) { g.fillStyle = CARD2; g.fillRect(4 + i * 59, 34, 55, 34); }
+  g.fillStyle = "#e9e9ee"; for (let i = 0; i < 14; i++) g.fillRect(2 + i * 17, 168, 15, 70);
+  g.globalAlpha = 1;
+}
+function card(g, edge) {
+  g.fillStyle = CARD2; g.beginPath(); g.roundRect(16, 64, 208, 112, 10); g.fill();
+  g.strokeStyle = edge; g.lineWidth = 2; g.beginPath(); g.roundRect(17, 65, 206, 110, 9); g.stroke();
+}
+function bar(g, frac) {
+  g.fillStyle = "rgb(13,15,21)"; g.fillRect(36, 128, 168, 8);
+  g.fillStyle = COL; g.fillRect(36, 128, Math.round(168 * frac), 8);
+}
+screen("<b>Ask.</b> The computer wants to replace MY KIT 1 with 12 sounds (4.2 s). HOME: yes. Any other button: no, nothing changes.", g => {
+  card(g, COL);
+  text(g, 120, 86, "Load MY KIT 1?", 15, FG);
+  text(g, 120, 108, "From the computer: 4.2 s", 11, MUTED);
+  text(g, 120, 124, "Replaces its sounds now", 11, MUTED);
+  text(g, 120, 152, "HOME yes     other: no", 11, COL);
+});
+screen("<b>Loading.</b> The bar fills as the data comes in; the old sounds are already gone, the other kit plays.", g => {
+  card(g, COL);
+  text(g, 120, 90, "Loading MY KIT 1", 15, FG);
+  text(g, 120, 112, "45 %", 11, MUTED);
+  bar(g, 0.45);
+  text(g, 120, 156, "Keep the cable in", 11, MUTED);
+});
+screen("<b>Done.</b> Checked against the computer's checksum, the keys set and saved. The card goes after two seconds.", g => {
+  card(g, OK);
+  text(g, 120, 100, "MY KIT 1 loaded", 15, FG);
+  text(g, 120, 124, "12 sounds", 11, OK);
+});
+screen("<b>Stopped.</b> The cable came out, the computer stopped or the data did not check: the slot is left empty, never wrong. Any button: the card goes.", g => {
+  card(g, BAD);
+  text(g, 120, 92, "Load stopped", 15, FG);
+  text(g, 120, 114, "MY KIT 1 is empty", 11, BAD);
+  text(g, 120, 152, "Load it again from the computer", 11, MUTED);
+});
+</script>
+</body>
+</html>

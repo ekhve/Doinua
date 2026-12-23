@@ -174,7 +174,7 @@ static int loop_tonal(const int16_t *window)
     return 0;
 }
 
-static int loop_read_windows(const uint8_t *data, int from, kit_ima_t state,
+KIT_SMALL static int loop_read_windows(const uint8_t *data, int from, kit_ima_t state,
                              const int *anchors, int16_t *windows)
 {
     int cursor = from, tonal = 0;
@@ -207,7 +207,7 @@ static unsigned loop_slope(const int16_t *window, int at, unsigned power)
     return 64u * (unsigned)(slope * slope) / (power + 1);
 }
 
-int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit__loop_t *loop)
+KIT_SMALL int kit__smp_loop_find(int slot, int from, int to, const kit_ima_t *initial, kit__loop_t *loop)
 {
     const uint8_t *data = kit_smp_data(slot);
     int start = -1, last = -1, active_start = 0, active_end = 0;
@@ -548,7 +548,7 @@ static int32_t log2_q16(uint32_t x)              /* log2(x), Q16, x > 0 */
     }
     return r + 15 * 65536;
 }
-int kit_smp_root(int slot, int start, int len, const kit_ima_t *st0)
+KIT_SMALL int kit_smp_root(int slot, int start, int len, const kit_ima_t *st0)
 {
     const uint8_t *d = kit_smp_data(slot);
     kit_ima_t st;
@@ -617,7 +617,7 @@ static uint32_t isqrt32(uint32_t x)
     while (bit) { if (x >= r + bit) { x -= r + bit; r = (r >> 1) + bit; } else r >>= 1; bit >>= 2; }
     return r;
 }
-int kit_smp_key(int slot, int start, int len, const kit_ima_t *st0)
+KIT_SMALL int kit_smp_key(int slot, int start, int len, const kit_ima_t *st0)
 {
     const uint8_t *d = kit_smp_data(slot);
     uint32_t ch[12], top = 1, sum = 0, dx = 0;
@@ -660,7 +660,7 @@ int kit_smp_key(int slot, int start, int len, const kit_ima_t *st0)
     }
     return key >= 0 && (uint32_t)best > 39322u * isqrt32(dx) ? key : -1;   /* r > 0.6, as the lab */
 }
-int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st0)
+KIT_SMALL int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st0)
 {
     const uint8_t *d = kit_smp_data(slot);
     kit_ima_t st;
@@ -722,7 +722,7 @@ void kit_smp_peaks(int slot, int from, int to, uint8_t *peaks, int cols)
         peaks[c] = (uint8_t)(m >> 7);
     }
 }
-int kit_smp_hits(int slot, int len, int *at, int max)   /* the lab's: a hop's peak well above the recent ones */
+KIT_SMALL int kit_smp_hits(int slot, int len, int *at, int max)   /* the lab's: a hop's peak well above the recent ones */
 {
     const uint8_t *d = kit_smp_data(slot);
     kit_ima_t st = { 0, 0 };
@@ -818,9 +818,11 @@ void kit__audio_input(const int16_t *in, int n)   /* the backend's audio interru
         tk_samples = tk_samples + 1;
     }
 }
+#include "smx.c"                               /* API 94 (D-332): the slots over USB */
 void kit__smp_poll(void)                        /* the main loop: the take's save after it ends (D-203) */
 {
     int k;
+    kit__smx_poll();
     if (tk_state != KIT_TAKE_ENDING) return;
     if (!kit__hush) {                           /* the take's last nibble, then the sound out */
         if (tk_nib && r_w < (uint32_t)kit_smp_bytes(KIT_SMP_SAMPLE) && tk_buf) { tk_buf[r_w] = (uint8_t)tk_acc; r_w = r_w + 1; tk_nib = 0; }
@@ -870,7 +872,7 @@ static int vs_reach(int idx, int r)             /* the most the prediction can m
 }
 static int vs_best;                             /* the best landing's largest miss of the sample (-1: none yet) */
 static uint8_t vs_cur[VS_L];
-static void vs_search(kit_ima_t s, int k, kit_ima_t target, int miss)   /* every landing within the budget; the closest kept */
+KIT_SMALL static void vs_search(kit_ima_t s, int k, kit_ima_t target, int miss)   /* every landing within the budget; the closest kept */
 {
     uint8_t order[16]; int32_t dist[16]; int i, j, r = VS_L - k;
     if (++vs_nodes > VS_NODES) return;
@@ -904,7 +906,7 @@ static int vs_target(int k, int a, int b, int f, int x)   /* what the rewrite ai
     if (k < b + f) return x * (k - b + 1) / f;
     return x;
 }
-int kit_smp_silence(int slot, int from, int to, int fade, const kit_ima_t *st, int limit)
+KIT_SMALL int kit_smp_silence(int slot, int from, int to, int fade, const kit_ima_t *st, int limit)
 {
     const uint8_t *d = kit_smp_data(slot);
     int n = kit_smp_bytes(slot) * 2, k, sh, e = -1, e0, start = from - fade, ring[VS_L], best_sh = 0, best_miss = 0;
