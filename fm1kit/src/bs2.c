@@ -62,24 +62,24 @@ static const patch_t trap_808 = {       /* D-328: the long 808 under a trap beat
     .env_trig = { ENVT_MULTI, ENVT_MULTI },
 };
 
-static const patch_t log_drum = {       /* D-328: searched on this engine to the owner's "bounce" log drum (D3); its sub an
-                                         * octave down, so it sounds an octave under the key, as Trap 808 */
-    .wave1 = WAVE_SINE, .range1 = RANGE_8, .lvl1 = 127,
-    .wave2 = WAVE_SINE, .range2 = RANGE_8, .lvl2 = 104,
-    .sub_wave = SUB_PULSE, .sub_oct = 1, .lvl_sub = 72,
-    .filter = FLT_LP24, .cutoff = 20, .reso = 56, .key_trk = 7, .dist = 16,
-    .menv_d = 24, .menv_cut = 33, .menv_o1 = 32, .menv_o2 = 12,
-    .amp_d = 78, .amp_r = 56,
+static const patch_t log_drum = {       /* D-328: searched on this engine to the owner's "bounce" log drum. Its note is G1 and
+                                         * its loudest part the twelfth above (three times the note), as a log drum: oscillator
+                                         * 1 at 16' (an octave under the key), oscillator 2 a twelfth over it */
+    .wave1 = WAVE_SINE, .range1 = RANGE_16, .lvl1 = 88,
+    .wave2 = WAVE_SINE, .range2 = RANGE_8, .coarse2 = 7, .lvl2 = 96, .sub_oct = 1, .pw1 = 50, .pw2 = 50,
+    .filter = FLT_LP24, .cutoff = 52, .reso = 88, .key_trk = 7, .dist = 16, .noise = 24,
+    .menv_d = 60, .menv_o1 = 16, .menv_o2 = 28,
+    .amp_d = 90, .amp_r = 48,
     .env_trig = { ENVT_MULTI, ENVT_MULTI },
 };
 
-static const patch_t log_drum_dark = {  /* D-328: searched on this engine to the owner's "muffled" log drum (B2); oscillator 2
-                                         * an octave down (the search's fifth under that made the keys out of tune) */
-    .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 104,
-    .wave2 = WAVE_SQUARE, .range2 = RANGE_16, .lvl2 = 16, .sub_oct = 1,
-    .filter = FLT_LP24, .cutoff = 20, .reso = 32, .drive = 8, .key_trk = 7, .dist = 56,
-    .menv_d = 20, .menv_cut = -15, .menv_o1 = 60, .menv_o2 = 20,
-    .amp_d = 78, .amp_r = 56,
+static const patch_t log_drum_dark = {  /* D-328: searched to the owner's "muffled" log drum (E1, its twelfth the loudest), as
+                                         * Log Drum, with a triangle for the twelfth */
+    .wave1 = WAVE_SINE, .range1 = RANGE_16, .lvl1 = 120,
+    .wave2 = WAVE_TRI, .range2 = RANGE_8, .coarse2 = 7, .lvl2 = 120, .sub_oct = 1, .pw1 = 50, .pw2 = 50,
+    .filter = FLT_LP24, .cutoff = 48, .reso = 96, .key_trk = 7,
+    .menv_d = 60, .menv_cut = 6, .menv_o1 = 28, .menv_o2 = 13,
+    .amp_d = 88, .amp_r = 48,
     .env_trig = { ENVT_MULTI, ENVT_MULTI },
 };
 

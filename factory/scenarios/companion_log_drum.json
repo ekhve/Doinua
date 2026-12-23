@@ -1,6 +1,6 @@
 {
   "scenario": "Log Drum and Log Drum Dark play in tune on every key and stop by themselves",
-  "name": "companion: Log Drum and Log Drum Dark, searched to the owner's log drums: an octave under the key (C4 key: C3, G4 key: G3), each hit dies away (D-328)",
+  "name": "companion: Log Drum and Log Drum Dark, searched to the owner's log drums: an octave under the key (C4 key: C3, G4 key: G3) once the hit's pitch drop settles, each hit dies away (D-328)",
   "app": "companion",
   "ms": 6200,
   "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-2,1900:m903064,2050:m803064,2500:m903c64,2650:m803c64,3100:m904364,3250:m804364,3700:e6:+1,4000:m903064,4150:m803064,4600:m903c64,4750:m803c64,5200:m904364,5350:m804364",
@@ -21,15 +21,15 @@
     },
     {
       "type": "pitch",
-      "from": 2550,
-      "to": 2670,
+      "from": 2600,
+      "to": 2720,
       "note": "C3",
       "cents": 15
     },
     {
       "type": "pitch",
-      "from": 3150,
-      "to": 3270,
+      "from": 3200,
+      "to": 3320,
       "note": "G3",
       "cents": 15
     },
@@ -49,15 +49,15 @@
     },
     {
       "type": "pitch",
-      "from": 4650,
-      "to": 4770,
+      "from": 4700,
+      "to": 4820,
       "note": "C3",
       "cents": 15
     },
     {
       "type": "pitch",
-      "from": 5250,
-      "to": 5370,
+      "from": 5300,
+      "to": 5420,
       "note": "G3",
       "cents": 15
     },
