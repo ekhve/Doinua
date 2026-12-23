@@ -1,0 +1,22 @@
+{
+  "scenario": "Pocket Auto7",
+  "name": "Auto7 live audition",
+  "app": "companion",
+  "ms": 4130,
+  "keys": "800:SCL,855:SCL^,900:SCL,940:SCL^,970:e5:+3,1100:G3@105,1300:G3^,2800:e5:+1",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1800
+    },
+    {
+      "type": "screen",
+      "at": 3450
+    },
+    {
+      "type": "sound",
+      "from": 1850,
+      "to": 2250
+    }
+  ]
+}

@@ -340,6 +340,13 @@ static void ar_groove_frame(uint32_t now, const arp_t *a)
     }
 }
 
+/* Swap two six-entry blocks for display only. Saved drum IDs 22..27
+ * stay intact, as do the six left turns from Straight. */
+static int ar_position(int id)
+{
+    return id < AR_NRHY ? id : id < 28 ? id + 6 : id - 6;
+}
+
 static void ar_frame(uint32_t now)
 {
     int i;
@@ -362,7 +369,7 @@ static void ar_frame(uint32_t now)
     if (ar_close_at && (int32_t)(now - ar_close_at) >= 0) { ar_close_at = 0; ar_open[track] = 0; dirty = 1; }
     if (ar_track != track) { ar_clear(); ar_track = track; }
     if (mode != MODE_PRODUCER || !arps[track].on || !ar_nkeys) { if (ar_running) ar_stop(); return; }
-    if (is_drums() && arps[track].rhythm >= AR_NRHY && arps[track].rhythm < AR_DRUM_RHY) {
+    if ((is_drums() || arps[track].rhythm >= 28) && arps[track].rhythm >= AR_NRHY && arps[track].rhythm < AR_DRUM_RHY) {
         ar_groove_frame(now, &arps[track]);
         return;
     }
@@ -449,9 +456,10 @@ static int ar_event(const kit_event_t *e)
         else if (e->id == KIT_ENC_KNOB3) { if (is_drums()) { v = a->pitch; clampi(&v, e->delta, 0, 2); a->pitch = (uint8_t)v; } else { v = a->oct; clampi(&v, e->delta, 1, 4); a->oct = (uint8_t)v; } }
         else if (e->id == KIT_ENC_KNOB4) { v = a->gate; clampi(&v, e->delta, 0, AR_NGATES - 1); a->gate = (uint8_t)v; ar_factory_gate[track] = 0; }
         else if (e->id == KIT_ENC_SELECT) {
-            v = a->rhythm;
+            v = ar_position(a->rhythm);
             if (is_drums()) v = ((v + e->delta) % AR_DRUM_RHY + AR_DRUM_RHY) % AR_DRUM_RHY;
-            else clampi(&v, e->delta, 0, AR_NRHY - 1);
+            else clampi(&v, e->delta, 0, 27);
+            v = ar_position(v);
             if (v != a->rhythm && (v >= AR_NRHY || a->rhythm >= AR_NRHY)) ar_stop();
             a->rhythm = (uint8_t)v;
             ar_menu_until = kit_ms() + 1600u;
@@ -513,7 +521,7 @@ static void ar_draw(void)                       /* the ARP page, as the lab */
         ctext(4 + i * 58 + 27, 34, lb, KIT_FONT_TINY, MUTED);
         ctext(4 + i * 58 + 27, 47, vl, KIT_FONT_XSMALL, ACC);
     }
-    d = cat_int(cat(s, "RHYTHM "), a->rhythm + 1);
+    d = cat_int(cat(s, "RHYTHM "), ar_position(a->rhythm) + 1);
     cat(cat(d, "  "), ar_pattern(a->rhythm)[0]);
     kit_text(8, 63, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
     ar_bars(6, 98, 143, 12, 16, ar_pattern(a->rhythm)[1], ar_running && ar_step ? (ar_step - 1) % 16 : -1, 0);
@@ -541,18 +549,18 @@ static void ar_draw(void)                       /* the ARP page, as the lab */
     if (ar_menu_until) {                        /* SELECT: the rhythms, number, name and their 16 steps (R-306) */
         kit_round_rect(4, 22, 232, 214, 8, ACC);
         kit_round_rect(5, 23, 230, 212, 7, KIT_RGB(10, 13, 19));
-        d = cat_int(cat(s, "RHYTHM  "), a->rhythm + 1);
-        int total = is_drums() ? AR_DRUM_RHY : AR_NRHY;
+        d = cat_int(cat(s, "RHYTHM  "), ar_position(a->rhythm) + 1);
+        int total = is_drums() ? AR_DRUM_RHY : 28;
         cat_int(cat(d, " / "), total);
         kit_text(12, 28, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
         for (r = -3; r <= 3; r++) {
-            int k = a->rhythm + r, y = 56 + (r + 3) * 25, on = r == 0;
+            int k = ar_position(a->rhythm) + r, y = 56 + (r + 3) * 25, on = r == 0;
             if (k < 0 || k >= total) continue;
             if (on) kit_round_rect(8, y - 11, 224, 22, 4, ACC_D);
             cat_int(v, k + 1);
             kit_text(14, y - 6, v, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? KIT_WHITE : MUTED);
-            kit_text(32, y - 6, ar_pattern(k)[0], KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? KIT_WHITE : FG);
-            ar_bars(130, y + 7, 63, 4, 12, ar_pattern(k)[1], -1, on ? 2 : 1);
+            kit_text(32, y - 6, ar_pattern(ar_position(k))[0], KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? KIT_WHITE : FG);
+            ar_bars(130, y + 7, 63, 4, 12, ar_pattern(ar_position(k))[1], -1, on ? 2 : 1);
         }
     }
     if (ar_flash_until) { kit_round_rect(80, 210, 80, 20, 6, ACC_D); ctext(120, 214, ar_flash, KIT_FONT_TINY, KIT_WHITE); }

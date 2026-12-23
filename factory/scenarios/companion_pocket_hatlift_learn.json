@@ -1,0 +1,26 @@
+{
+  "scenario": "Pocket HatLift",
+  "name": "HatLift live audition",
+  "app": "companion-learn",
+  "ms": 4780,
+  "keys": "800:e1:+3,850:ARP,1400:ARP^,1500:e0:+22,1700:F#3@105",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2100
+    },
+    {
+      "type": "screen",
+      "at": 4100
+    },
+    {
+      "type": "grid",
+      "from": 1800,
+      "to": 4600,
+      "origin": 1720,
+      "step_ms": 166.667,
+      "tol_ms": 25,
+      "min": 10
+    }
+  ]
+}

@@ -140,6 +140,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Install and play every feature at once; better kits one click away.
 - **Acceptance:** Your sounds within the flash gate; MY KIT 1 never written over a recording; a kit sent from the page and heard on the FM-1.
 
+### Profiling: room in flash, time and memory (D-338)
+- **Description:** A profiler for where the flash and the time go (`tools/profile.py`), then savings that keep the sound and the screens the same. First pass: fonts without the 11 characters no text uses (2.8 KB, a gate keeps it so) and the effects' small helpers inlined (six-track song 98.0 % to 94.1 % of the time). Next: the effects' sends without slowing the main loop (a first try made two screens a frame late), the effects bus, the two big page functions, RAM.
+- **Benefit:** Room for RESAMPLE, Codex's musical parts and more voices, without a gate raised.
+- **Acceptance:** The same samples and screens (the full check); CPU and flash gates green with more headroom.
+- **Who:** Claude
+
 ### [#104](https://github.com/ekhve/Doinua/issues/104) Faster audio: optimise one core, then use both
 - **Description:** One core: the Juno's filter skips work it only needs near self-oscillation, same samples ([#160](https://github.com/ekhve/Doinua/pull/160): Juno 109.1 to 105.8 M of 110.8 M). FMini SPACE DRONE (108.3 M) is now the heaviest; its profile found no further same-sample saving yet. Both cores (D-247, as Melodee, fm1-base, LOOM-8 and X0X): built and measured on branch `both-cores` (Juno 109.1 to 74.9 M; if the second core misreads, it stops for good, the sound goes on with one and SYSTEM says so). **Done on Studio** ([#176](https://github.com/ekhve/Doinua/pull/176), merged 2026-12-11: 8-voice peak 105.8 to 99.8 M; Learn stays on one core). The FMini's voices on both cores ([#181](https://github.com/ekhve/Doinua/pull/181)); six more engines' ([#274](https://github.com/ekhve/Doinua/pull/274), E4, D-293, merged): Studio's peak about 88 M of 110.8 M. SLOOP E8 (an idle track costing nothing) measured and shelved: a few M at most, on Learn only. **Next:** close after your FM-1 test of Studio and Learn.
 - **Benefit:** Room for more voices, engines and effects without clicks.
@@ -294,6 +300,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#330](https://github.com/ekhve/Doinua/issues/330) Play a loop several ways (0.5 beta)
+- **Who:** Codex
+- **Description:** Smooth on Pads, two Follow variations, six CHORDS AUTO styles and six ARP rhythms on every track.
+- **What to do:** The owner approved [the scenarios and screens for both builds](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/beta-pocket-review). Try the grooves on the FM-1 at the next play test.
+- **Benefit:** Try another harmony over the same line, or take the drummer’s timing to a synth.
+- **Acceptance:** The recorded line stays intact, the old shortcuts work, the approved screens match and Factory passes.
 
 ### [#315](https://github.com/ekhve/Doinua/issues/315) SILENCE: clean the pauses of a sample (Studio)
 - **Description:** Drum EDIT's page after TRIM on a key holding a slice, as the [silence lab](labs/silence-lab.html) v2: K1 FROM and K2 TO with a zoom on the edge, K3 FADE, K4 the pauses found; SELECT asks, PLAY silences it with fades (D-320).

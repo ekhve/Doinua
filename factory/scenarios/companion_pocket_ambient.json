@@ -1,0 +1,18 @@
+{
+  "scenario": "Pocket Ambient",
+  "name": "Ambient live audition",
+  "app": "companion",
+  "ms": 2480,
+  "keys": "800:SCL,855:SCL^,900:SCL,940:SCL^,970:e2:+13,1100:G3@105,1300:G3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1800
+    },
+    {
+      "type": "sound",
+      "from": 1850,
+      "to": 2250
+    }
+  ]
+}

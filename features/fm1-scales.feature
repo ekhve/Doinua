@@ -3150,3 +3150,51 @@ Feature: SCRATCH (D-321, #314)
     Given the Learn firmware
     When FX is tapped five times
     Then it goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM
+
+  @D-331 @UC-07 @approved:owner @auto
+  Scenario: Pocket Smooth
+    Given Lift in C major
+    When I set K3 to Smooth and play G4 after F4
+    Then Em7 sounds in the same octave as Dm7
+
+  @D-331 @UC-07 @approved:owner @auto
+  Scenario: Pocket Follow2
+    Given a recorded D bass
+    When I play NEXT before and after turning SELECT right
+    Then I hear Dm followed by Dm7
+
+  @D-331 @UC-07 @approved:owner @auto
+  Scenario: Pocket Follow3
+    Given a recorded E melody
+    When I play NEXT before and after turning SELECT right
+    Then I hear C followed by Am7
+
+  @D-331 @UC-07 @approved:owner @auto
+  Scenario: Pocket Auto7
+    Given AUTO playing a verse without recorded guide notes
+    When I turn K4 to Bass 7 then Mel 7
+    Then the card names each choice and the tonic sounds
+
+  @D-331 @UC-07 @approved:owner @auto
+  Scenario: Pocket Trance
+    Given AUTO in Trance
+    When I play G3
+    Then the verse starts on Am(add9)
+
+  @D-331 @UC-07 @approved:owner @auto
+  Scenario: Pocket Ambient
+    Given AUTO in Ambient
+    When I play G3
+    Then the verse starts on Csus2
+
+  @D-331 @UC-07 @approved:owner @auto
+  Scenario: Pocket HatLift
+    Given DRUMS with Hat Lift at 1/16
+    When I hold F♯3
+    Then the menu shows 23 of 34 and ten attacks sound between 1.8 and 4.6 seconds in the test
+
+  @D-331 @UC-07 @approved:owner @auto
+  Scenario: Pocket Pluck
+    Given MELODY with Hat Lift
+    When I hold C E G
+    Then the menu shows 23 of 28 and the notes cycle with the same timing and accents as the closed hat

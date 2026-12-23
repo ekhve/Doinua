@@ -454,7 +454,7 @@ too: its notes are named with the keys'. Everything you play is recorded as play
 | **K2 PROGRESSION** (Shapes, Pads) | the progression to play: the styles' progressions, one after the other |
 | **K3 COLOUR** (Key, Shapes) | none, sus2, sus4, 6, 7, maj7, 9, add9, 11, 13, dim: the chords suggested get it. 7 is the key's own seventh (G7, Dm7, Cmaj7) |
 | **K4 VOICING** (Shapes) | Root, Inv 1, Inv 2, Open, Wide |
-| **SELECT** | Key: another chord with the notes you hold. Shapes: the next chord |
+| **SELECT** | Key: another chord with the notes you hold. Shapes: the next chord. Pads with Follow: plain or seventh chords |
 
 The HELP steps:
 
@@ -465,6 +465,10 @@ The HELP steps:
 - **Pads** with a fixed progression. Start on **F3** or play the same chords an octave higher from **F4**. Each distinct chord keeps its key, even if it appears twice in the strip. The strip spells out each chord. A short key label like FM7 means Fmaj7. Play in any order. **F5 NEXT** follows the written order, including repeats.
 - The dimmer spare keys offer other chords. Try Neo soul IV–iii–ii–I in C major. **A4** plays Dm9. **D5** borrows B flat. **G5 AGAIN** repeats it and **F5 NEXT** continues to Cmaj7. **C5** plays C7 and shows where it leads.
 - **Pads** with **None**, **Follow bass** or **Follow melody**: each white key plays a chord by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, with roots rising left to right and each repeated pad an octave higher. In F major at Oct 0, the first seven pad roots are Bb3, C4, D4, E4, F4, G4 and A4.
+
+**Keep a progression close together.** Select **125 Lift** in Pads and play F4, G4, A4, B4. Try **K3 Root**, then turn past Wide to **Smooth**. Smooth fits the notes into one octave so shared notes stay on the same keys. Listen to the last change from Fmaj7 to G. Press **G5 AGAIN** to hear the same voicing. Use the lower row to move the whole phrase down an octave.
+
+**Find another harmony for your loop.** In C major, record a long D on BASS. Start playback, choose **K2 Follow bass** in Pads and press **F5 NEXT** over D. Turn **SELECT** right to **Bass 7** and play NEXT again. Dm becomes Dm7. Try **Follow melody** over a recorded E instead. Plain gives C and **Mel 7** gives Am7, keeping E in the chord. Turn SELECT left for plain chords. The choice is live and separate from AUTO. The white letter pads still play your own chords.
 
 Hold a black key for a colour, then press a pad: F#3 sus2, G#3 sus4, A#3 6, C#4 7, D#4 maj7, F#4 9, G#4 add9, A#4 11, C#5 13, D#5 dim. **F5 NEXT** plays the progression's next chord, **G5 AGAIN** the last one again, **F#5 LOCK** keeps the colour held on every pad (again: off). The screen draws the keys with what each plays; the next chord's pads are half lit. K2 PROGRESSION, K3 VOICING, K4 FEEL.
 
@@ -516,10 +520,12 @@ and louder, up an octave after two seconds), **A#** half time, **C#** an octave 
 
 | Knob | Does |
 |---|---|
-| **K1 STYLE** | the 13 styles, each with its own three players (Neo soul: neo soul, pads, ballad; Funk: funk, house, pop piano; ...) |
+| **K1 STYLE** | the 19 styles, each with its own three players (Neo soul: neo soul, pads, ballad; Funk: funk, house, pop piano; ...) |
 | **K2 DENSITY** | sparse, normal, busy |
 | **K3 SWING** | straight, light, medium, heavy |
-| **K4 FOLLOW** | **off**, or **bass** / **melody**: the parts play the key's chord on the bass or melody you recorded, at each moment |
+| **K4 FOLLOW** | **off**, or **bass** / **melody**: the parts play the key's chord on the bass or melody you recorded, at each moment. **Bass 7** and **Mel 7** use seventh chords |
+
+**Build a verse and a lift.** Turn K1 past Rock to **Trance**. Tap **G3** for a calm verse, let it cycle and tap **B4** to queue the chorus. Try **Ambient** with the same two keys. Listen for the space between attacks. For a dance groove, compare **Disco**, **House** and **E-Funk**. Try **Chill** with a sparse density to leave room for a melody. To keep your recorded bass as the guide while you change styles, turn **K4** to **Bass 7**.
 
 With **REC** armed, what AUTO plays is recorded on the track.
 
@@ -795,6 +801,18 @@ The FM-1 talks MIDI over USB (in and out) and on its TRS jack (in only: the jack
 |---|---|
 | Notes | What you play, on the track's channel (the drums on 10) |
 | **Start, clock, Stop** | PLAY sends Start and then the clock at the song's tempo (24 a beat), so a computer or a drum machine follows; stopping sends Stop |
+
+### MY KIT from a computer
+
+A web page on the computer (or a phone with a Web MIDI browser) can send a kit into MY KIT 1 or MY KIT 2 over the
+USB cable. The FM-1 asks first: **Load MY KIT 1?** with how long the sounds are. **HOME** says yes; any other button
+or key says no, and nothing changes. After the yes a bar shows the load (keep the cable in); at the end the card
+says **MY KIT 1 loaded** and how many sounds, and the keys play them.
+
+If the cable comes out or the computer stops for 5 seconds, the card says **Load stopped: MY KIT 1 is empty**: the kit
+has no sounds of its own until it is loaded again (never half a kit). A press puts the card away. The other MY KIT,
+the SAMPLE take and your song are never touched; the computer can read all three slots to keep a copy. How it works:
+[SAMPLES-USB.md](../SAMPLES-USB.md).
 
 ## The drums (DRUMS)
 
@@ -1175,12 +1193,18 @@ pads, chords) is sounded only by the ARP. **Hold ARP** to open its settings; the
 | **K2 RATE** | 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, in time with the song |
 | **K3 OCTAVES** | 1 to 4 |
 | **K4 GATE** | how long each note sounds, short to legato |
-| **SELECT** | choose from 22 rhythms on every track and six more on DRUMS |
+| **SELECT** | choose from 28 rhythms on every track and six more on DRUMS |
 
 On **CHORDS** each key arpeggiates its chord. On **DRUMS** ARP is note repeat: hold a sound and it repeats at RATE; K1
 RAMP makes it grow or fade, K3 PITCH makes it rise or fall. **REC** stores the individual notes or hits ARP generates.
 On playback, the track plays those notes through its current FX. Tap **ARP** on the track page to switch it off and
 record extra notes on the same track. The notes from the arpeggio stay in the loop.
+
+### Give a synth the drummer’s timing
+
+1. On **DRUMS**, hold **ARP** and set **K2 RATE** to 1/16. Turn **SELECT** to **23 Hat Lift**. Hold **F#3** for two bars. Listen for the quiet pickup before the stronger hit.
+2. Try **24 Brush Snare** on G3, **25 Ride Bell** on the open hat G#3, **26 Conga Talk** on the tom C4, **27 Rim Skip** on B3 or **28 Shaker Air** on A#3. The names suggest a way to play. Each pattern uses the sound you hold.
+3. Switch to **MELODY**, open **ARP** there and choose **23 Hat Lift** again. Hold C, E and G together. The same accents now move between pitches. Try changing K1 MODE while keeping the rhythm.
 
 On **DRUMS**, turn SELECT one step left from Straight for Broken Beat. Keep turning left for Afro Shake,
 Trap Burst, Drunken Hats, Skippy Hats and Pocket Hats. Hold a hi-hat or shaker and listen to the accents.

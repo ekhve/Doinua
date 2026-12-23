@@ -61,6 +61,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
           <button class="btn" id="selL">SELECT ◀</button>
           <button class="btn" id="selR">SELECT ▶</button>
           <button class="btn" id="glo">GLO (hold)</button>
+          <label>BPM <select id="tempo"><option>90</option><option selected>100</option><option>120</option></select></label>
         </div>
         <div class="hint">ARP tapped: on and off (its light shows it). ARP double-tapped: LATCH, so the pattern keeps going after you let go, until you hold new keys. SELECT: the rhythm. ALGORITHM: the track.</div>
       </div>
@@ -77,7 +78,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
       <li><b>K1 MODE:</b> up, down, up-down, down-up, as played, random, converge, diverge, pinky (the top note between every note), thumb (the bottom note between), chord (all at once, in rhythm).</li>
       <li><b>K2 RATE:</b> 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/2, following the tempo and swing.</li>
       <li><b>K3 OCTAVES:</b> 1 to 4. <b>K4 GATE:</b> short to legato.</li>
-      <li><b>One-shot grooves:</b> choose DRUMS, turn ARP on and hold a hat. From Straight, tap SELECT left to reach 28, then step back through 23. Try 1/16 first. Trap Burst plays four quick hits, then six at the end of the bar. The tall bars mark the rolls.</li>
+      <li><b>One-shot grooves:</b> choose DRUMS, turn ARP on and hold a hat. From Straight, tap SELECT left to reach 34, then step back through 29. Try 23 Hat Lift on a hat, then on MELODY with C E G. Patterns 23 to 28 work on every track. Try 1/16 first. Trap Burst plays four quick hits, then six at the end of the bar. The tall bars mark the rolls.</li>
       <li><b>SELECT RHYTHM:</b> straight, or a rhythm with rests and accents (offbeat, 3-3-2, skip, gallop, reggaeton, dotted).</li>
     </ul></div>
     <div class="card"><h3>On DRUMS: note repeat</h3><ul>
@@ -116,7 +117,10 @@ const RHYTHMS = [
   ["Drunken Hats", "2g1010g12g1g101g", "loose"],
   ["Trap Burst", "2010201020102010", "roll"],
   ["Afro Shake", "20g201g020g201g1", .52],
-  ["Broken Beat", "20g10g201g0201g2", .55]
+  ["Broken Beat", "20g10g201g0201g2", .55],
+  ["Hat Lift", "0g2010200g20102g", .53], ["Brush Snare", "000g200g0g01200g", "human"],
+  ["Ride Bell", "20102g1020102g10", .545], ["Conga Talk", "20010g20g01002g1", .5175],
+  ["Rim Skip", "200200100020100g", .5675], ["Shaker Air", "2g11201g2g112g10", "human"]
 ];
 const LEVEL = { "0": 0, "g": .35, "1": .72, "2": 1 };
 // Offset from the grid in fractions of a step. Keep each bar on the transport.
@@ -136,7 +140,8 @@ function hitsAt(rhythm, step, rate) {
   let offset = 0;
   if (feel === undefined) offset = k%2 * .12; // preserve the original lab rhythms
   else if (!RATES[rate][0].endsWith("T")) {
-    if (feel === "loose") offset = LOOSE_MS[k] * .006; // 90 BPM sixteenths
+    if (feel === "human") offset = LOOSE_MS[k] * .003;
+    else if (feel === "loose") offset = LOOSE_MS[k] * .006; // 90 BPM sixteenths
     else if (typeof feel === "number") offset = k%2 * (2*feel-1);
   }
   return [{offset,velocity:level,length:1}];
@@ -147,7 +152,7 @@ function previewPattern(rhythm,rate) {
     return hits.length > 1 ? "2" : RHYTHMS[rhythm][1][k];
   }).join("");
 }
-const DRUMS = ["kick", "snare", "hat", "open hat", "clap", "tom", "rim", "shaker"];
+const DRUMS = ["kick", "hat", "snare", "open hat", "clap", "shaker", "rim", "tom", "ghost", "tom 2", "perc", "tom 3"];
 const PITCHES = ["flat", "rise", "fall"];
 const st = { pitch: 0, popT: -1e9, trk: 0, on: false, latch: false, mode: 0, rate: 3, oct: 1, gate: 2, rhythm: 0, ramp: 0, held: [], latched: [], playing: false, step: 0, lastNote: -1, flashT: 0, flash: "", glo: false, holdT: 0 };
 const WHITES = []; for (let i = 0; i < NK; i++) if (!isBlack(LOW + i)) WHITES.push(i);
@@ -163,9 +168,9 @@ function blip(n, vel, dur, when = 0, pitch = 1) {
   if (!ac) return; const T = ac.currentTime + when;
   if (drumsTrk()) {
     const g = ac.createGain(); g.connect(master);
-    if (n === 0 || n === 5) { const o = ac.createOscillator(); o.frequency.setValueAtTime((n ? 180 : 140) * pitch, T); o.frequency.exponentialRampToValueAtTime(45 * pitch, T + .15); g.gain.setValueAtTime(vel, T); g.gain.exponentialRampToValueAtTime(.001, T + .3); o.connect(g); o.start(T); o.stop(T + .35); return; }
-    const len = n === 3 ? .4 : n === 1 || n === 4 ? .15 : .05, b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = b; f.type = n === 1 || n === 4 ? "bandpass" : "highpass"; f.frequency.value = (n === 1 ? 1800 : n === 4 ? 1200 : 7000) * pitch;
+    if (n === 0 || [7,9,11].includes(n)) { const o = ac.createOscillator(); o.frequency.setValueAtTime((n ? 180 : 140) * pitch, T); o.frequency.exponentialRampToValueAtTime(45 * pitch, T + .15); g.gain.setValueAtTime(vel, T); g.gain.exponentialRampToValueAtTime(.001, T + .3); o.connect(g); o.start(T); o.stop(T + .35); return; }
+    const len = n === 3 ? .4 : n === 2 || n === 4 ? .15 : .05, b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = b; f.type = n === 2 || n === 4 ? "bandpass" : "highpass"; f.frequency.value = (n === 2 ? 1800 : n === 4 ? 1200 : 7000) * pitch;
     g.gain.setValueAtTime(vel * .6, T); g.gain.exponentialRampToValueAtTime(.001, T + len); s.connect(f); f.connect(g); s.start(T); return;
   }
   const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), k = TRK[st.trk].name;
@@ -176,7 +181,7 @@ function blip(n, vel, dur, when = 0, pitch = 1) {
 // ---------------------------------------------------------------- the arp: the order of the notes, then the clock
 function source() {
   const keys = st.held.length ? st.held : st.latch ? st.latched : [];
-  if (drumsTrk()) return keys.map(i => WHITES.indexOf(i)).filter(d => d >= 0 && d < DRUMS.length);
+  if (drumsTrk()) return keys.slice();
   let notes = keys.map(i => LOW + i);
   if (TRK[st.trk].name === "CHORDS") notes = notes.flatMap(chordOf);
   return [...new Set(notes)];
@@ -199,7 +204,7 @@ function order(notes) {            // the notes in MODE's order, over OCTAVES
   return [up];                                            // chord: all at once
 }
 let timer = null, next = 0, idx = 0, tick = 0;
-const bpm = 100, s16 = () => 60 / bpm / 4;
+const s16 = () => 60 / (st.bpm || 100) / 4;
 function run() {
   startAudio();
   if (timer) return; next = ac.currentTime + .03; tick = 0; idx = 0;
@@ -252,11 +257,10 @@ addEventListener("keydown", e => { const i = KB.indexOf(e.key.toLowerCase()); if
 addEventListener("keyup", e => { const i = KB.indexOf(e.key.toLowerCase()); if (i >= 0) { down.delete(i); release(i); } });
 function press(i) {
   startAudio();
-  if (drumsTrk() && (isBlack(LOW + i) || WHITES.indexOf(i) >= DRUMS.length)) return;
   if (!st.held.length) { st.latched = []; st.holdT = performance.now(); }
   st.held.push(i);
   if (st.latch) st.latched = st.held.slice();
-  if (st.on) run(); else blip(drumsTrk() ? WHITES.indexOf(i) : TRK[st.trk].name === "CHORDS" ? LOW + i : LOW + i, .8, .4);
+  if (st.on) run(); else blip(drumsTrk() ? i : TRK[st.trk].name === "CHORDS" ? LOW + i : LOW + i, .8, .4);
   if (!st.on && TRK[st.trk].name === "CHORDS") chordOf(LOW + i).slice(1).forEach(n => blip(n, .7, .4));
 }
 function release(i) { st.held = st.held.filter(k => k !== i); }
@@ -265,7 +269,8 @@ const $ = id => document.getElementById(id);
 $("start").onclick = () => { startAudio(); ac.resume(); $("start").textContent = "Sound on"; };
 let arpT = 0;
 $("arp").onclick = () => { const n = performance.now(); if (n - arpT < 350) { st.latch = !st.latch; st.on = true; flash(st.latch ? "LATCH" : "latch off"); if (!st.latch) st.latched = []; } else { st.on = !st.on; if (!st.on) st.latched = []; else if (source().length) run(); } arpT = n; };
-const rhythmCount = () => drumsTrk() ? RHYTHMS.length : 22;
+const rhythmCount = () => drumsTrk() ? RHYTHMS.length : 28;
+const positionOf = id => id < 22 ? id : id < 28 ? id+6 : id-6;
 const rhythmByTrack = [0,0,0,0];
 function selectTrack(delta) {
   rhythmByTrack[st.trk] = st.rhythm;
@@ -274,12 +279,13 @@ function selectTrack(delta) {
   st.held = []; st.latched = [];
 }
 function selectRhythm(delta) {
-  const count = rhythmCount(), next = st.rhythm + delta;
-  st.rhythm = drumsTrk() ? (next + count) % count : Math.max(0, Math.min(next, count-1));
+  const count = rhythmCount(), next = positionOf(st.rhythm) + delta;
+  st.rhythm = positionOf(drumsTrk() ? ((next % count) + count) % count : Math.max(0, Math.min(next, count-1)));
   st.popT = performance.now();
 }
 $("trkL").onclick = () => selectTrack(-1);
 $("trkR").onclick = () => selectTrack(1);
+$("tempo").onchange = e => { st.bpm = +e.target.value; };
 $("selL").onclick = () => selectRhythm(-1);
 $("selR").onclick = () => selectRhythm(1);
 const gb = $("glo"); gb.addEventListener("pointerdown", e => { e.preventDefault(); st.glo = true; }); ["pointerup", "pointerleave"].forEach(ev => gb.addEventListener(ev, () => { st.glo = false; }));
@@ -314,13 +320,13 @@ const NN = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"], nm = n => NN[
 function draw() {
   const tr = TRK[st.trk];
   g.fillStyle = C.bg; g.fillRect(0, 0, 240, 240); g.fillStyle = tr.col; g.fillRect(0, 0, 240, 2);
-  T(tr.name, 6, 12, 11, C.fg, 700); T("ARP", 62, 12, 10, st.on ? C.acc : C.mute, 700); if (st.latch) T("LATCH", 90, 12, 9, "#f2a33c", 700);
-  T("SEQ 1  100", 234, 12, 10, C.mute, 600, "right");
+  T(tr.name+" 1", 6, 12, 11, C.fg, 700); T("ARP", 72, 12, 10, st.on ? C.acc : C.mute, 700); if (st.latch) T("LATCH", 90, 12, 9, "#f2a33c", 700);
+  T("C maj  " + (st.bpm || 100) + "  Oct 0", 234, 12, 10, C.mute, 600, "right");
   g.fillStyle = "#222936"; g.fillRect(6, 21, 228, 1);
   knobDefs().forEach((k, i) => { const x = 4 + i * 58; g.fillStyle = C.card; rr(x, 26, 54, 30, 5); g.fill(); T(k.n, x + 27, 34, 7.5, C.mute, 500, "center"); T(String(k.v()), x + 27, 47, 9.5, C.acc, 600, "center"); });
   // the pattern of the rhythm, 16 cells, the one playing lit
   const rh = previewPattern(st.rhythm,st.rate);
-  T("RHYTHM " + (st.rhythm + 1) + "  " + RHYTHMS[st.rhythm][0], 8, 68, 9, C.fg, 700);
+  T("RHYTHM " + (positionOf(st.rhythm) + 1) + "  " + RHYTHMS[st.rhythm][0], 8, 68, 9, C.fg, 700);
   for (let k = 0; k < 16; k++) { const x = 6 + k * 14.3, on = st.playing && (tick - 1) % 16 === k, h = 4 + 16 * LEVEL[rh[k]]; g.fillStyle = on ? C.acc : rh[k] === "0" ? "#11151d" : rh[k] === "2" ? "#4d6fae" : rh[k] === "g" ? "#1c2333" : "#2b3650"; rr(x, 98 - h, 12.5, h, 3); g.fill(); }
   // the notes in order, the one sounding lit
   const seq = order(source());
@@ -331,7 +337,7 @@ function draw() {
     flat.forEach((it, k) => {
       const ns = Array.isArray(it) ? it : [it], x = 6 + k * w, on = st.playing && k === cur;
       g.fillStyle = on ? C.acc : C.card; rr(x, 124, w - 3, 60, 4); g.fill();
-      ns.forEach((n, j) => { const label = drumsTrk() ? DRUMS[n].slice(0, 4) : nm(n); T(label, x + (w - 3) / 2, 136 + j * 11, w > 22 ? 8 : 6.5, on ? "#fff" : C.mute, 600, "center"); });
+      ns.forEach((n, j) => { const label = drumsTrk() ? "#" + (n+1) : nm(n); T(label, x + (w - 3) / 2, 136 + j * 11, w > 22 ? 8 : 6.5, on ? "#fff" : C.mute, 600, "center"); });
     });
   }
   T(drumsTrk() ? "hold a sound: it repeats at RATE" : "REC: what it plays goes into SEQ 1", 8, 200, 8.5, C.mute, 500);
@@ -341,12 +347,12 @@ function draw() {
   }
   if (performance.now() - st.popT < 1600) {             // the rhythm menu: number, name and its 16 steps
     g.fillStyle = "rgba(10,13,19,.97)"; rr(4, 22, 232, 214, 8); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke();
-    T("RHYTHM  " + (st.rhythm + 1) + " / " + rhythmCount(), 12, 34, 9, C.mute, 600);
+    T("RHYTHM  " + (positionOf(st.rhythm) + 1) + " / " + rhythmCount(), 12, 34, 9, C.mute, 600);
     for (let r = -3; r <= 3; r++) {
-      const i = st.rhythm + r; if (i < 0 || i >= rhythmCount()) continue;
-      const y = 56 + (r + 3) * 25, on = r === 0, pat = previewPattern(i,st.rate);
+      const i = positionOf(st.rhythm) + r; if (i < 0 || i >= rhythmCount()) continue;
+      const y = 56 + (r + 3) * 25, on = r === 0, pat = previewPattern(positionOf(i),st.rate);
       if (on) { g.fillStyle = C.accd; rr(8, y - 11, 224, 22, 4); g.fill(); }
-      T(String(i + 1), 14, y, 9, on ? "#fff" : C.mute, 600); T(RHYTHMS[i][0], 32, y, 9.5, on ? "#fff" : C.fg, on ? 700 : 500);
+      T(String(i + 1), 14, y, 9, on ? "#fff" : C.mute, 600); T(RHYTHMS[positionOf(i)][0], 32, y, 9.5, on ? "#fff" : C.fg, on ? 700 : 500);
       for (let k = 0; k < 16; k++) { const h = 2 + 12 * LEVEL[pat[k]]; g.fillStyle = pat[k] === "0" ? "#1a1f2a" : on ? "#9cc0ff" : "#5d6b86"; g.fillRect(130 + k * 6.3, y + 7 - h, 4.5, h); }
     }
   }
@@ -356,7 +362,7 @@ function draw() {
   keyEls.forEach((el, i) => {
     el.classList.toggle("held", st.held.includes(i) || (st.latch && !st.held.length && st.latched.includes(i)));
     el.classList.toggle("on", fresh && !drumsTrk() && [...sounding].some(n => n === LOW + i || (n - LOW - i) % 12 === 0 && n >= LOW + i));
-    el.querySelector(".lab").textContent = drumsTrk() && WHITES.indexOf(i) >= 0 && WHITES.indexOf(i) < DRUMS.length ? DRUMS[WHITES.indexOf(i)] : "";
+    el.querySelector(".lab").textContent = drumsTrk() && i < DRUMS.length ? DRUMS[i] : "";
   });
   $("arp").classList.toggle("on", st.on);
   $("arp").textContent = st.latch ? "ARP · LATCH" : "ARP";

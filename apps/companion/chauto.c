@@ -13,56 +13,75 @@
  * (off, or the chord of the key on the recorded bass or melody at that moment, R-270). What it plays is recorded while
  * REC is armed, as the pads were. */
 
-typedef struct { uint8_t at, len; int8_t what; } au_ev_t;   /* a 16th of the bar, its length in 16ths, what plays */
+/* Internal score only. Start 0..15, duration 1..16, tone or negative action. */
+typedef struct { uint16_t at:4, len:5; int16_t what:5; } au_ev_t;
+_Static_assert(sizeof(au_ev_t) == 2, "AUTO event packing");
 enum { AW_END = -9, AW_C = -1, AW_R = -2, AW_B = -3 };      /* the chord, rolled, the root an octave down; 0..3 a tone */
 /* generated from the Chord Lab's AUTO_STYLES (scratchpad st83/gen.py): two patterns a player, 16ths */
-static const au_ev_t AU_PATS[9][2][17] = {
+static const au_ev_t *const AU_PATS[][2] = {
     /* Pop piano */ {
-        { { 0, 4, AW_B }, { 0, 4, AW_C }, { 4, 2, AW_C }, { 6, 2, AW_C }, { 8, 4, AW_B }, { 8, 4, AW_C }, { 12, 2, AW_C }, { 14, 2, AW_C }, { 0, 0, AW_END } },
-        { { 0, 6, AW_C }, { 6, 4, AW_C }, { 10, 6, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 4, AW_B }, { 0, 4, AW_C }, { 4, 2, AW_C }, { 6, 2, AW_C }, { 8, 4, AW_B }, { 8, 4, AW_C }, { 12, 2, AW_C }, { 14, 2, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 6, AW_C }, { 6, 4, AW_C }, { 10, 6, AW_C }, { 0, 0, AW_END } },
     },
     /* Ballad */ {
-        { { 0, 3, 0 }, { 2, 3, 1 }, { 4, 3, 2 }, { 6, 3, 1 }, { 8, 3, 3 }, { 10, 3, 2 }, { 12, 3, 1 }, { 14, 3, 2 }, { 0, 0, AW_END } },
-        { { 0, 16, AW_B }, { 0, 4, 1 }, { 4, 4, 2 }, { 8, 4, 3 }, { 12, 4, 2 }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 3, 0 }, { 2, 3, 1 }, { 4, 3, 2 }, { 6, 3, 1 }, { 8, 3, 3 }, { 10, 3, 2 }, { 12, 3, 1 }, { 14, 3, 2 }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 16, AW_B }, { 0, 4, 1 }, { 4, 4, 2 }, { 8, 4, 3 }, { 12, 4, 2 }, { 0, 0, AW_END } },
     },
     /* Arp */ {
-        { { 0, 1, 0 }, { 1, 1, 1 }, { 2, 1, 2 }, { 3, 1, 3 }, { 4, 1, 0 }, { 5, 1, 1 }, { 6, 1, 2 }, { 7, 1, 3 }, { 8, 1, 0 }, { 9, 1, 1 }, { 10, 1, 2 }, { 11, 1, 3 }, { 12, 1, 0 }, { 13, 1, 1 }, { 14, 1, 2 }, { 15, 1, 3 }, { 0, 0, AW_END } },
-        { { 0, 2, 0 }, { 2, 2, 1 }, { 4, 2, 2 }, { 6, 2, 3 }, { 8, 2, 2 }, { 10, 2, 1 }, { 12, 2, 0 }, { 14, 2, 1 }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 1, 0 }, { 1, 1, 1 }, { 2, 1, 2 }, { 3, 1, 3 }, { 4, 1, 0 }, { 5, 1, 1 }, { 6, 1, 2 }, { 7, 1, 3 }, { 8, 1, 0 }, { 9, 1, 1 }, { 10, 1, 2 }, { 11, 1, 3 }, { 12, 1, 0 }, { 13, 1, 1 }, { 14, 1, 2 }, { 15, 1, 3 }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 2, 0 }, { 2, 2, 1 }, { 4, 2, 2 }, { 6, 2, 3 }, { 8, 2, 2 }, { 10, 2, 1 }, { 12, 2, 0 }, { 14, 2, 1 }, { 0, 0, AW_END } },
     },
     /* Alberti */ {
-        { { 0, 2, 0 }, { 2, 2, 2 }, { 4, 2, 1 }, { 6, 2, 2 }, { 8, 2, 0 }, { 10, 2, 2 }, { 12, 2, 1 }, { 14, 2, 2 }, { 0, 0, AW_END } },
-        { { 0, 1, 0 }, { 1, 1, 2 }, { 2, 1, 1 }, { 3, 1, 2 }, { 4, 1, 0 }, { 5, 1, 2 }, { 6, 1, 1 }, { 7, 1, 2 }, { 8, 1, 0 }, { 9, 1, 2 }, { 10, 1, 1 }, { 11, 1, 2 }, { 12, 1, 0 }, { 13, 1, 2 }, { 14, 1, 1 }, { 15, 1, 2 }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 2, 0 }, { 2, 2, 2 }, { 4, 2, 1 }, { 6, 2, 2 }, { 8, 2, 0 }, { 10, 2, 2 }, { 12, 2, 1 }, { 14, 2, 2 }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 1, 0 }, { 1, 1, 2 }, { 2, 1, 1 }, { 3, 1, 2 }, { 4, 1, 0 }, { 5, 1, 2 }, { 6, 1, 1 }, { 7, 1, 2 }, { 8, 1, 0 }, { 9, 1, 2 }, { 10, 1, 1 }, { 11, 1, 2 }, { 12, 1, 0 }, { 13, 1, 2 }, { 14, 1, 1 }, { 15, 1, 2 }, { 0, 0, AW_END } },
     },
     /* Reggae */ {
-        { { 4, 2, AW_C }, { 12, 2, AW_C }, { 0, 0, AW_END } },
-        { { 4, 1, AW_C }, { 6, 1, AW_C }, { 12, 1, AW_C }, { 14, 1, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 4, 2, AW_C }, { 12, 2, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 4, 1, AW_C }, { 6, 1, AW_C }, { 12, 1, AW_C }, { 14, 1, AW_C }, { 0, 0, AW_END } },
     },
     /* House */ {
-        { { 2, 1, AW_C }, { 6, 1, AW_C }, { 10, 1, AW_C }, { 14, 1, AW_C }, { 0, 0, AW_END } },
-        { { 0, 1, AW_C }, { 3, 1, AW_C }, { 6, 1, AW_C }, { 10, 2, AW_C }, { 14, 1, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 2, 1, AW_C }, { 6, 1, AW_C }, { 10, 1, AW_C }, { 14, 1, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 1, AW_C }, { 3, 1, AW_C }, { 6, 1, AW_C }, { 10, 2, AW_C }, { 14, 1, AW_C }, { 0, 0, AW_END } },
     },
     /* Funk */ {
-        { { 0, 1, AW_C }, { 3, 1, AW_C }, { 6, 1, AW_C }, { 10, 1, AW_C }, { 11, 1, AW_C }, { 14, 1, AW_C }, { 0, 0, AW_END } },
-        { { 0, 2, AW_C }, { 4, 1, AW_C }, { 7, 1, AW_C }, { 8, 1, AW_C }, { 12, 1, AW_C }, { 15, 1, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 1, AW_C }, { 3, 1, AW_C }, { 6, 1, AW_C }, { 10, 1, AW_C }, { 11, 1, AW_C }, { 14, 1, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 2, AW_C }, { 4, 1, AW_C }, { 7, 1, AW_C }, { 8, 1, AW_C }, { 12, 1, AW_C }, { 15, 1, AW_C }, { 0, 0, AW_END } },
     },
     /* Neo soul */ {
-        { { 0, 10, AW_R }, { 14, 2, AW_C }, { 0, 0, AW_END } },
-        { { 0, 6, AW_R }, { 7, 7, AW_R }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 10, AW_R }, { 14, 2, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 6, AW_R }, { 7, 7, AW_R }, { 0, 0, AW_END } },
     },
     /* Pads */ {
-        { { 0, 16, AW_C }, { 0, 0, AW_END } },
-        { { 0, 8, AW_C }, { 8, 8, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 16, AW_C }, { 0, 0, AW_END } },
+        (const au_ev_t[]){ { 0, 8, AW_C }, { 8, 8, AW_C }, { 0, 0, AW_END } },
     },
+    /* Trance: syncopated upper line and an alternating low pulse. */
+    { (const au_ev_t[]){{0,1,0},{2,1,2},{3,1,1},{5,1,3},{6,1,2},{8,1,0},{10,1,2},{11,1,1},{13,1,2},{15,1,3},{0,0,AW_END}},
+      (const au_ev_t[]){{1,1,AW_B},{4,1,AW_B},{7,1,AW_B},{9,1,AW_B},{12,1,AW_B},{14,1,AW_B},{0,0,AW_END}} },
+    /* Ambient: slow overlapping entries. */
+    { (const au_ev_t[]){{0,15,0},{3,12,2},{7,9,1},{0,0,AW_END}},
+      (const au_ev_t[]){{0,16,AW_B},{12,4,0},{0,0,AW_END}} },
+    /* Boogie: a bass pickup answers the offbeat chords. */
+    { (const au_ev_t[]){{0,2,AW_B},{3,1,AW_C},{6,2,AW_C},{8,2,AW_B},{11,1,AW_C},{14,1,AW_C},{0,0,AW_END}},
+      (const au_ev_t[]){{2,1,2},{5,1,AW_B},{10,1,1},{15,1,AW_B},{0,0,AW_END}} },
 };
-static const char *const AU_PLAYERS[9] = { "Pop piano", "Ballad", "Arp", "Alberti", "Reggae", "House", "Funk", "Neo soul", "Pads" };
-
-enum { PL_POP = 0, PL_BALLAD, PL_ARP, PL_ALBERTI, PL_REGGAE, PL_HOUSE, PL_FUNK, PL_NEOSOUL, PL_PADS };
-static const uint8_t AU_GENRE[CI_NSTYLES][3] = {   /* each style's players (the lab's GENRE_PLAYERS), by CI_STYLES */
+enum { PL_POP = 0, PL_BALLAD, PL_ARP, PL_ALBERTI, PL_REGGAE, PL_HOUSE, PL_FUNK, PL_NEOSOUL, PL_PADS, PL_TRANCE, PL_AIR, PL_BOOGIE };
+static const uint8_t AU_GENRE[][3] = {   /* each style's players (the lab's GENRE_PLAYERS), by CI_STYLES */
     { PL_POP, PL_BALLAD, PL_ARP }, { PL_NEOSOUL, PL_PADS, PL_BALLAD }, { PL_NEOSOUL, PL_PADS, PL_ARP },
     { PL_PADS, PL_NEOSOUL, PL_ARP }, { PL_FUNK, PL_HOUSE, PL_POP }, { PL_HOUSE, PL_ARP, PL_PADS },
     { PL_BALLAD, PL_NEOSOUL, PL_ALBERTI }, { PL_REGGAE, PL_POP, PL_PADS }, { PL_HOUSE, PL_ARP, PL_POP },
     { PL_REGGAE, PL_HOUSE, PL_PADS }, { PL_REGGAE, PL_HOUSE, PL_ARP }, { PL_PADS, PL_ARP, PL_HOUSE },
-    { PL_POP, PL_BALLAD, PL_PADS } };
+    { PL_POP, PL_BALLAD, PL_PADS },
+    { PL_TRANCE, PL_ARP, PL_HOUSE }, { PL_AIR, PL_PADS, PL_BALLAD },
+    { PL_BOOGIE, PL_FUNK, PL_HOUSE }, { PL_HOUSE, PL_AIR, PL_TRANCE },
+    { PL_FUNK, PL_BOOGIE, PL_NEOSOUL }, { PL_NEOSOUL, PL_BALLAD, PL_AIR } };
+/* Zero-based PH_PROGS IDs for verse, pre and chorus. No IDEAS changes. */
+static const struct { const char *name; uint8_t prog[3]; } AU_EXTRA[] = {
+    {"Trance",{19,21,20}}, {"Ambient",{118,122,123}}, {"Disco",{70,72,74}},
+    {"House",{79,81,76}}, {"E-Funk",{124,71,75}}, {"Chill",{120,119,121}}
+};
+#define AU_COUNT ((int)(sizeof AU_GENRE / sizeof AU_GENRE[0]))
+_Static_assert(AU_COUNT == CI_NSTYLES + sizeof AU_EXTRA / sizeof AU_EXTRA[0], "AUTO styles");
 enum { PT_INTRO = 0, PT_VERSE, PT_PRE, PT_CHORUS, PT_BRIDGE, PT_BREAK, PT_OUTRO, PT_N };
 static const char *const PT_NAMES[PT_N] = { "INTRO", "VERSE", "PRE", "CHORUS", "BRIDGE", "BREAK", "OUTRO" };
 static const char *const PT_SHORT[PT_N] = { "IN", "VE", "PR", "CH", "BR", "BK", "OU" };
@@ -74,7 +93,7 @@ static const struct { uint8_t prog, pl, dens, take, from, home; } AU_PARTS[PT_N]
 static const char *const AU_DENS[3] = { "sparse", "normal", "busy" };
 static const char *const AU_SWING[4] = { "straight", "light", "medium", "heavy" };
 static const uint8_t AU_SWING_PCT[4] = { 0, 22, 40, 60 };   /* the off-beat 16th later by this % of a 16th */
-static const char *const AU_FOLLOW[3] = { "off", "bass", "melody" };
+static const char *const AU_FOLLOW[] = { "off", "bass", "melody", "Bass 7", "Mel 7" };
 enum { MV_FILL = 1, MV_BUILD = 2, MV_HALF = 4, MV_OCT = 8, MV_STOP = 16 };
 static const uint8_t AU_MOVE[KIT_NKEYS] = { 0, MV_FILL, 0, MV_BUILD, 0, MV_HALF, 0, 0, MV_OCT, 0, MV_STOP, 0,
                                             0, MV_FILL, 0, MV_BUILD, 0, MV_HALF, 0, 0, MV_OCT, 0, MV_STOP, 0, 0, 0, 0 };
@@ -106,25 +125,24 @@ static int au_moves(void)
 /* a part's chords, one a bar, laid out in 2 or 4 bars (R-269): the progression's steps (-1: home, I) */
 static int au_part_bars(int part, int *prog, int8_t *bars)
 {
-    int8_t st[8];
-    int n = 0, i, k, np, nb = 0;
-    static const uint8_t PLAN[4][4][2] = { { { 0, 4 } }, { { 0, 1 }, { 1, 1 }, { 0, 1 }, { 1, 1 } },
-                                           { { 0, 1 }, { 1, 1 }, { 2, 2 } }, { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } } };
-    static const uint8_t PLAN_N[4] = { 1, 4, 3, 4 };
+    /* Expand one to four steps directly into four bars. */
+    static const uint8_t plan[4][4] = {{0,0,0,0}, {0,1,0,1}, {0,1,2,2}, {0,1,2,3}};
+    int n, i, np;
     *prog = -1;
+    if (au_style[track] >= CI_NSTYLES)
+        *prog = AU_EXTRA[au_style[track]-CI_NSTYLES].prog[AU_PARTS[part].prog];
     for (i = AU_PARTS[part].prog; i >= 0 && *prog < 0; i--) *prog = ci_prog(au_style[track], i * 2);   /* the style may have fewer */
     if (*prog < 0) return 0;
     np = PH_PROGS[*prog].n;
-    for (i = 0; i < np; i++) st[n++] = (int8_t)((i + AU_PARTS[part].from) % np);
-    if (AU_PARTS[part].take && AU_PARTS[part].take < n) n = AU_PARTS[part].take;
-    if (AU_PARTS[part].home) {                  /* the outro ends home on I: at most 3 of its chords before it */
-        if (n > 3) n = 3;
-        st[n++] = -1;
-    }
+    n = AU_PARTS[part].take;
+    if (!n || n > np) n = np;
+    if (AU_PARTS[part].home) n++;   /* the outro ends on I */
     if (n > 4) n = 4;
-    for (i = 0; i < PLAN_N[n - 1]; i++)
-        for (k = 0; k < PLAN[n - 1][i][1]; k++) bars[nb++] = st[PLAN[n - 1][i][0]];
-    return nb;
+    for (i = 0; i < 4; i++) {
+        int step = plan[n - 1][i];
+        bars[i] = AU_PARTS[part].home && step == n - 1 ? -1 : (step + AU_PARTS[part].from) % np;
+    }
+    return 4;
 }
 
 /* the part's chord in bar b of it, voiced on the keys; FOLLOW: the key's chord on the recorded bass or melody (R-270) */
@@ -134,10 +152,8 @@ static int au_chord(int b, uint8_t *out, int *deg)
     int prog, nb = au_part_bars(au_part, &prog, bars), pcs[8], n;
     ph_chord_t c;
     if (au_follow[track]) {
-        int keep = play_prog[track];
-        play_prog[track] = au_follow[track] == 1 ? PG_FBASS : PG_FMEL;
-        ph_prog_chord(0, &c);
-        play_prog[track] = keep;
+        int f = au_follow[track];
+        ph_progression(f & 1 ? PG_FBASS : PG_FMEL, 0, f > 2, &c);
     } else if (!nb) {
         return 0;
     } else if (bars[pmod(b, nb)] < 0) {
@@ -272,10 +288,10 @@ static void ch_turned(int id);
 static void au_knob(int id, int d)
 {
     ch_turned(id);
-    if (id == KIT_ENC_KNOB1) clampi(&au_style[track], d, 0, CI_NSTYLES - 1);
+    if (id == KIT_ENC_KNOB1) clampi(&au_style[track], d, 0, AU_COUNT - 1);
     if (id == KIT_ENC_KNOB2) clampi(&au_dens[track], d, 0, 2);
     if (id == KIT_ENC_KNOB3) clampi(&au_swing[track], d, 0, 3);
-    if (id == KIT_ENC_KNOB4) clampi(&au_follow[track], d, 0, 2);
+    if (id == KIT_ENC_KNOB4) clampi(&au_follow[track], d, 0, 4);
 }
 
 /* the lights: the part playing full, the next one half, the other parts and the moves dim, what is held full */
@@ -320,3 +336,9 @@ static void au_draw_keys(int y)
 
 static void ch_draw_auto(void);
 static void au_draw(void) { ch_draw_auto(); }   /* the lab's AUTO page (chdraw.c, D-084) */
+
+static const char *au_name(void)
+{
+    int i = au_style[track];
+    return i < CI_NSTYLES ? CI_STYLES[i] : AU_EXTRA[i-CI_NSTYLES].name;
+}
