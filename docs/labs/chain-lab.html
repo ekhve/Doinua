@@ -51,7 +51,7 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
 
 <div class="wrap">
   <h1>Chain Lab</h1>
-  <p class="lead">Version 2 (2026-12-23: the map and the pedalboard in one view, the owner on v1: "I cannot control all in that screen since I have 4 knobs"), a fourth view on <b>MIX</b>: <b>CHAIN</b>. Every track's effects in one picture, each on or off with
+  <p class="lead">Version 3 (2026-12-23: SELECT is a knob that slides the frame a pedal a step; solo and mute silence a track's sends too. v2: the map and the pedalboard in one view, the owner on v1: "I cannot control all in that screen since I have 4 knobs"), a fourth view on <b>MIX</b>: <b>CHAIN</b>. Every track's effects in one picture, each on or off with
   one key, the amounts on the knobs, and all of it recorded as MOTION. The effects already exist (DRIVE, CRUSH, the mix filter, PAN, the
   chorus, delay and reverb sends); what is new is seeing them together and switching them without losing the setting.
   <b>DUCK</b> (side-chain: the kick pushes a track down) is a preview of a second story. Press <b>Start sound</b>, then <b>PLAY</b>.</p>
@@ -64,7 +64,6 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
         <div class="row" id="knobs"></div>
         <div class="row">
           <button class="btn" id="scl">SCL</button>
-          <button class="btn" id="edit">SELECT</button>
           <button class="btn" id="play">PLAY</button>
           <button class="btn rec" id="rec">REC</button>
           <button class="btn" id="clear">clear MOTION</button>
@@ -81,7 +80,7 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
       <ol>
         <li><b>PLAY</b>. The six rows are the six tracks; the lit blocks are the effects that are on.</li>
         <li>The top is the <b>map</b>: a row a track, a dot an effect, lit when on. <b>ALGORITHM</b> picks the track.</li>
-        <li>Under it, the picked track's <b>pedalboard</b>, in the order the sound goes through. <b>K1–K4</b> set the four framed pedals, shown big below; <b>SELECT</b> slides the frame: the inserts (DRV CRU FLT PAN) or the sends (CHO DLY REV DCK).</li>
+        <li>Under it, the picked track's <b>pedalboard</b>, in the order the sound goes through. <b>K1–K4</b> set the four framed pedals, shown big below; <b>SELECT</b> (a knob) turns the frame along the chain, a pedal a step.</li>
         <li>The <b>black keys</b> switch the picked track's eight blocks on and off. Off keeps the amount: on again, it sounds as before. Try BASS's DRV on F♯3, off and on, or MEL's DLY.</li>
         <li><b>REC</b>, then turn a knob or tap a black key: the moves and the switches play back every loop (MOTION). <b>clear MOTION</b> forgets them.</li>
         <li>The white keys mute and solo, as on the other MIX views.</li>
@@ -133,7 +132,7 @@ const TR = [
   { n: "MEL 2", c: COL.MEL, on: [0,0,0,1,0,1,0,0], v: [20,30,70,-30,20,40,20,40] },
   { n: "DRUM 2", c: COL.DRUM, on: [0,0,1,1,0,0,0,0], v: [20,40,70,30,10,10,10,0] },
 ];
-const S = { t: 1, half: 0, playing: false, rec: false, mute: [0,0,0,0,0,0], solo: [0,0,0,0,0,0], motion: new Map(), flash: 0 };
+const S = { t: 1, win: 0, playing: false, rec: false, mute: [0,0,0,0,0,0], solo: [0,0,0,0,0,0], motion: new Map(), flash: 0 };
 const BLACK = [54, 56, 58, 61, 63, 66, 68, 70];   /* F#3 G#3 A#3 C#4 | D#4 F#4 G#4 A#4: the picked track's eight blocks */
 const MUTEK = [53, 59, 64, 69, 72, 76], SOLOK = [55, 60, 65, 71, 74, 77];
 const KEYS = Array.from({ length: 25 }, (_, i) => 53 + i), WHITE = n => [0,2,4,5,7,9,11].includes(n % 12);
@@ -176,11 +175,11 @@ function draw() {
     T(BLK[b], x + 12, cy + 8, 7, lit ? FG : "#4a5160", "center");
     if (b < 7) { g.fillStyle = b === 3 ? "#5b6270" : "#3a4252"; g.fillRect(x + 24.5, cy + 11.5, 3.5, 1); }
   }
-  g.strokeStyle = ACC; g.lineWidth = 1.5; g.beginPath(); g.roundRect(5 + S.half * 114, cy, 116, 24, 5); g.stroke();
+  g.strokeStyle = ACC; g.lineWidth = 1.5; g.beginPath(); g.roundRect(5 + S.win * 28.5, cy, 4 * 28.5 + 1, 24, 5); g.stroke();
   T("on the track", 8 + 57, cy + 26, 7, "#4a5160", "center"); T("sends to the shared FX", 8 + 4 * 28.5 + 57, cy + 26, 7, "#4a5160", "center");
   /* the four pedals under the knobs, big */
   for (let k = 0; k < 4; k++) {
-    const b = S.half * 4 + k, x = 8 + k * 57, y = 146, v = tr.v[b], lit = tr.on[b];
+    const b = S.win + k, x = 8 + k * 57, y = 146, v = tr.v[b], lit = tr.on[b];
     rr(x, y, 53, 88, 5, CARD);
     T("K" + (k + 1), x + 5, y + 4, 7, MUTED);
     g.fillStyle = lit ? tr.c : "#3a4252"; g.beginPath(); g.arc(x + 46, y + 8, 3, 0, 7); g.fill();
@@ -214,7 +213,7 @@ function startAudio() {
     tr.in = ac.createGain(); tr.drv = ac.createWaveShaper(); tr.cru = ac.createWaveShaper(); tr.flt = ac.createBiquadFilter(); tr.pan = ac.createStereoPanner();
     tr.duck = ac.createGain(); tr.fader = ac.createGain();
     tr.in.connect(tr.drv).connect(tr.cru).connect(tr.flt).connect(tr.pan).connect(tr.duck).connect(tr.fader).connect(master);
-    tr.snd = sends.map(s => { const gg = ac.createGain(); tr.duck.connect(gg).connect(s); return gg; });
+    tr.snd = sends.map(s => { const gg = ac.createGain(); tr.fader.connect(gg).connect(s); return gg; });   /* after the fader, as the firmware (API 57): a muted track sends nothing */
   });
   apply();
 }
@@ -265,7 +264,8 @@ function playMotion(st, at) {
 /* ---- controls ---- */
 function turn(k, d) {
   if (k === "alg") { S.t = (S.t + d + 6) % 6; return ui(); }
-  const tr = TR[S.t], b = S.half * 4 + k, lo = b === 3 ? -50 : 0, hi = b === 3 ? 50 : 100;
+  if (k === "sel") { S.win = Math.max(0, Math.min(4, S.win + d)); knobs(); return ui(); }   /* the frame slides a pedal a step */
+  const tr = TR[S.t], b = S.win + k, lo = b === 3 ? -50 : 0, hi = b === 3 ? 50 : 100;
   tr.v[b] = Math.max(lo, Math.min(hi, tr.v[b] + d * (b === 3 ? 5 : 5)));
   if (!tr.on[b] && b !== 3) tr.on[b] = 1;                 /* turning an off block turns it on */
   if (b === 3) tr.on[3] = 1;
@@ -284,8 +284,9 @@ function knob(label, k) {
 }
 function knobs() {
   const box = $("knobs"); box.innerHTML = "";
+  box.appendChild(knob("SELECT: pedals", "sel"));
   box.appendChild(knob("ALGORITHM: track", "alg"));
-  for (let k = 0; k < 4; k++) box.appendChild(knob("K" + (k + 1) + " " + BNAME[S.half * 4 + k], k));
+  for (let k = 0; k < 4; k++) box.appendChild(knob("K" + (k + 1) + " " + BNAME[S.win + k], k));
 }
 function buildKeys() {
   const box = $("keys"), whites = KEYS.filter(WHITE), ww = 100 / whites.length; let wi = 0;
@@ -314,12 +315,11 @@ function keysLight() {
 }
 function ui() {
   draw(); keysLight();
-  $("play").classList.toggle("on", S.playing); $("rec").classList.toggle("on", S.rec); $("edit").classList.toggle("on", S.half === 1);
-  $("hint").textContent = `CHAIN · ${TR[S.t].n}: K1–K4 set its ${S.half ? "sends (CHO DLY REV DCK)" : "inserts (DRV CRU FLT PAN)"}; SELECT slides · black keys: on/off · REC records the moves (MOTION: ${S.motion.size} recorded) · white keys: mute, solo`;
+  $("play").classList.toggle("on", S.playing); $("rec").classList.toggle("on", S.rec);
+  $("hint").textContent = `CHAIN · ${TR[S.t].n}: K1–K4 set the framed pedals (${BLK.slice(S.win, S.win + 4).join(" ")}); SELECT turns the frame along the chain · black keys: on/off · REC records the moves (MOTION: ${S.motion.size} recorded) · white keys: mute, solo`;
 }
 $("start").onclick = () => { startAudio(); ac.resume(); };
 $("scl").onclick = () => { S.flash = performance.now(); ui(); };
-$("edit").onclick = () => { S.half ^= 1; knobs(); ui(); };
 $("play").onclick = () => { startAudio(); ac.resume(); S.playing = !S.playing; if (S.playing) { step = 0; nextT = ac.currentTime + .05; } else S.rec = false; ui(); };
 $("rec").onclick = () => { startAudio(); S.rec = !S.rec; if (S.rec && !S.playing) $("play").onclick(); ui(); };
 $("clear").onclick = () => { S.motion.clear(); ui(); };
