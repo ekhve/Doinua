@@ -15,3 +15,15 @@ The FM-1 talks MIDI over USB (in and out) and on its TRS jack (in only: the jack
 |---|---|
 | Notes | What you play, on the track's channel (the drums on 10) |
 | **Start, clock, Stop** | PLAY sends Start and then the clock at the song's tempo (24 a beat), so a computer or a drum machine follows; stopping sends Stop |
+
+### MY KIT from a computer
+
+A web page on the computer (or a phone with a Web MIDI browser) can send a kit into MY KIT 1 or MY KIT 2 over the
+USB cable. The FM-1 asks first: **Load MY KIT 1?** with how long the sounds are. **HOME** says yes; any other button
+or key says no, and nothing changes. After the yes a bar shows the load (keep the cable in); at the end the card
+says **MY KIT 1 loaded** and how many sounds, and the keys play them.
+
+If the cable comes out or the computer stops for 5 seconds, the card says **Load stopped: MY KIT 1 is empty**: the kit
+has no sounds of its own until it is loaded again (never half a kit). A press puts the card away. The other MY KIT,
+the SAMPLE take and your song are never touched; the computer can read all three slots to keep a copy. How it works:
+[SAMPLES-USB.md](../SAMPLES-USB.md).
