@@ -43,6 +43,7 @@ APP_APP = [f if f != "-Os" else "-Oz" for f in APP_CFLAGS] + ["-mllvm", "-inline
 # The FPU is used on the audio path alone, so no other code's float state can be disturbed.
 FPU_FLAGS = {src: ["-mcpu=r3", "-mfprev1", "-ffp-contract=off"] for src in ("juno.c", "bs2.c", "device.c")}   # device.c: usb.c's audio input resampler (D-130)
 ENGINE_SRCS = ("engines.c", "juno.c", "obervave.c", "synth.c")   # the files a variant's "engines_off" reaches (D-252; synth.c: Grain's samples, D-300)
+SIZE_SRCS = ("app.c", "store.c", "bank.c", "image.c", "music.c")   # D-330: never on the audio path; built as the app is
 PORTABLE = ["core.c", "gfx.c", "synth.c", "music.c", "engines.c", "store.c", "bank.c", "bs2.c", "obervave.c", "juno.c", "fxbus.c", "midi.c", "player.c", "image.c", "seq.c", "smp.c"]
 ENGINES = ROOT / "third_party" / "felucca-engines"
 APP_BASE = 0x02000120
@@ -146,7 +147,7 @@ def build_app(app, out, gen, tc, defines=()):
         objs.append(o)
     for src in [KIT / "src" / "device.c"] + [KIT / "src" / f for f in PORTABLE] + [ROOT / "apps" / src_app(app) / "app.c"]:
         o = obj / (src.stem + ".o")
-        fl = APP_APP if src.name == "app.c" else APP_CFLAGS   # the app's own code for size (D-208)
+        fl = APP_APP if src.name in SIZE_SRCS else APP_CFLAGS   # the app's own code and fm1kit's cold files for size (D-208, D-330)
         var = (variants.defines(app) if src.name == "app.c"      # the variant's switches: the app's code only (D-249),
                else variants.engine_defines(app) if src.name in ENGINE_SRCS else [])   # and its engines (D-252)
         cc(tc, *fl, *FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{product(app)}"', *defines, *var, *inc, "-c", src, "-o", o)
