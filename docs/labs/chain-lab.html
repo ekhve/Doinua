@@ -50,11 +50,12 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
 </style>
 
 <div class="wrap">
-  <h1>Chain Lab</h1>
-  <p class="lead">Version 4 (2026-12-23, the owner's "good proposals"): <b>GLT</b>, a pedal on every track that sends it through the one
-  GLITCH; <b>DUCK</b> listens to any track or, on a drums track, to one key; <b>SCRATCH</b> and <b>VOCODER</b> are what a track plays, a tag at
-  the start of its row, not pedals. v3: SELECT a knob that slides the frame; solo and mute silence a track's sends. v2: the map and the
-  pedalboard. CHAIN is a fourth view on MIX, after VOLUMES, TRACK and CUSTOM. Press <b>Start sound</b>, then <b>PLAY</b>.</p>
+  <h1>Mix FX Chain Lab</h1>
+  <p class="lead">Version 5 (2026-12-23, the owner on v4): <b>MIX FX CHAIN</b>. One map, bigger: the pedals as columns in the order the
+  sound goes (DRV CRU FLT PAN, then GLT CHO DLY REV, then DCK), a row a track, the value in each pedal that is on. <b>SELECT</b> jumps between
+  three groups (INSERTS, GLITCH + SENDS, DUCK); the knobs, small, turn the framed columns of the picked track, and in DUCK, K1 its depth and
+  K2 what it listens to (FROM). The numbers only, no bars. SCRATCH and VOCODER are left out (their own pages). A fourth view on MIX.
+  Press <b>Start sound</b>, then <b>PLAY</b>.</p>
   <button class="btn" id="start" style="background:var(--acc);border-color:var(--acc);margin-bottom:12px">Start sound</button>
 
   <div class="dev">
@@ -78,12 +79,11 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
     <div class="card">
       <h3>Try it</h3>
       <ol>
-        <li><b>PLAY</b>. The top is the <b>map</b>: a row a track, a dot a pedal, lit when on. <b>ALGORITHM</b> picks the track.</li>
-        <li>Under it, the track's <b>pedalboard</b> in the order the sound goes. <b>SELECT</b> slides the frame a pedal a step; <b>K1–K4</b> set the four framed pedals, big below.</li>
-        <li>The <b>black keys</b> switch the track's nine pedals on and off; off keeps the amount.</li>
-        <li><b>GLT</b>: turn it on for BASS and for DRUM (D♯4 on each): both go through the one GLITCH, chopped in time. Its knob is how much of the track goes through.</li>
-        <li><b>DUCK</b> on BASS: C♯5 on, its knob for how deep. <b>FROM</b>: hold C♯5 and turn ALGORITHM: DRUM · kick, DRUM · snare, DRUM 2 · shaker, or a whole track (MEL: the bass dips under the melody's notes).</li>
-        <li>MEL 2 plays as a turntable (<b>SCR</b>), CHRD sings (<b>VOC</b>): the tags at the start of their rows; set on their own pages. The pedals still act on them.</li>
+        <li><b>PLAY</b>. Each row is a track, each column a pedal, in the order the sound goes; a lit pedal shows its value.</li>
+        <li><b>ALGORITHM</b> picks the track (its row outlined). <b>SELECT</b> jumps to the next group: its column names turn blue and the knobs turn them.</li>
+        <li>The <b>black keys</b> switch the track's nine pedals on and off; off keeps the value. Delay: SELECT once, then K3; or G♯4 to switch it.</li>
+        <li><b>GLT</b>: on for BASS and DRUM (D♯4 on each): both go through the one GLITCH, chopped in time.</li>
+        <li><b>DUCK</b>: SELECT to DUCK, C♯5 on, K1 how deep, K2 FROM: DRUM kick, DRUM snare, DRUM 2 shaker, or a whole track.</li>
         <li><b>REC</b>: knob turns and switches record as MOTION. White keys: mute and solo, as on the other MIX views.</li>
       </ol>
     </div>
@@ -93,13 +93,14 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
         <li>On the track: <b>DRV</b> drive, <b>CRU</b> crush, <b>FLT</b> the mix filter, <b>PAN</b>, <b>GLT</b> through GLITCH.</li>
         <li>Sends to the shared effects: <b>CHO</b>, <b>DLY</b>, <b>REV</b>; then <b>DCK</b> duck, the last before the fader.</li>
         <li>One GLITCH for the song (its patterns on the GLITCH page); GLT here and the GLITCH page's track keys are the same switch.</li>
-        <li>The drums' per-key effects (PUNCH, COLOR, SILENCE, a key's sends) stay on DRUMS EDIT: the map's <b>+ keys</b>.</li>
+        <li>The drums' per-key effects (PUNCH, COLOR, SILENCE, a key's sends) stay on DRUMS EDIT: the map's <b>+keys</b>.</li>
+        <li>DUCK is set here only: it is the mix's, like a fader.</li>
       </ul>
     </div>
     <div class="card q">
       <h3>Stories</h3>
       <ul>
-        <li><b>A. CHAIN view</b>: the view, on/off for every pedal (kept with the song), GLT as the GLITCH page's switch, the SCR/VOC tags, MOTION. The effects exist. About 1–2 KB.</li>
+        <li><b>A. MIX FX CHAIN</b>: the view, on/off for every pedal (kept with the song), GLT as the GLITCH page's switch, MOTION. The effects exist. About 1–2 KB.</li>
         <li><b>B. DUCK</b>: a key of a drums track triggers it, or another track's level; one follower a source, under 1 % of the time.</li>
         <li>Later, measured first: a GLITCH of its own per track (a buffer each: RAM is the limit).</li>
       </ul>
@@ -118,11 +119,11 @@ const BLK = ["DRV", "CRU", "FLT", "PAN", "GLT", "CHO", "DLY", "REV", "DCK"];
 const BNAME = ["DRIVE", "CRUSH", "CUTOFF", "PAN", "GLITCH", "CHORUS", "DELAY", "REVERB", "DUCK"];
 const NB = BLK.length, SENDS0 = 5, GLT = 4, DCK = 8;
 const TR = [
-  { n: "CHRD", c: COL.CHRD, tag: "VOC", on: [0,0,0,0,0,1,0,1,0], v: [30,40,70,0,60,40,25,35,50] },
+  { n: "CHRD", c: COL.CHRD, on: [0,0,0,0,0,1,0,1,0], v: [30,40,70,0,60,40,25,35,50] },
   { n: "BASS", c: COL.BASS, on: [1,0,1,0,0,0,0,0,0], v: [30,30,60,0,70,20,20,10,60] },
   { n: "MEL",  c: COL.MEL,  on: [0,0,0,0,0,0,1,1,0], v: [20,30,80,0,60,20,30,25,40] },
   { n: "DRUM", c: COL.DRUM, drum: ["kick", "snare", "hat"], on: [1,0,0,0,0,0,0,1,0], v: [15,40,85,0,80,10,15,15,0] },
-  { n: "MEL 2", c: COL.MEL, tag: "SCR", on: [0,0,0,1,0,0,1,0,0], v: [20,30,70,-30,60,20,40,20,40] },
+  { n: "MEL 2", c: COL.MEL, on: [0,0,0,1,0,0,1,0,0], v: [20,30,70,-30,60,20,40,20,40] },
   { n: "DRUM 2", c: COL.DRUM, drum: ["shaker"], on: [0,0,1,1,0,0,0,0,0], v: [20,40,70,30,60,10,10,10,0] },
 ];
 /* DUCK's sources: a drums track's keys, or any other track (its notes) */
@@ -130,12 +131,13 @@ const SRC = [];
 TR.forEach((tr, t) => { if (tr.drum) tr.drum.forEach(k => SRC.push({ t, key: k, n: tr.n + " · " + k })); else SRC.push({ t, key: null, n: tr.n }); });
 const KICK = SRC.findIndex(s => s.key === "kick");
 TR.forEach((tr, t) => tr.from = tr.drum ? -1 : KICK);   /* the index in SRC: the tracks start on DRUM · kick */
-const S = { t: 1, win: 0, playing: false, rec: false, mute: [0,0,0,0,0,0], solo: [0,0,0,0,0,0], motion: new Map(), dckHeld: false };
+const S = { t: 1, win: 0, playing: false, rec: false, mute: [0,0,0,0,0,0], solo: [0,0,0,0,0,0], motion: new Map() };
 const BLACK = [54, 56, 58, 61, 63, 66, 68, 70, 73];   /* F#3 .. C#5: the picked track's nine pedals */
 const MUTEK = [53, 59, 64, 69, 72, 76], SOLOK = [55, 60, 65, 71, 74, 77];
 const KEYS = Array.from({ length: 25 }, (_, i) => 53 + i), WHITE = n => [0,2,4,5,7,9,11].includes(n % 12);
 const NAMES = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
 const keyName = n => NAMES[n % 12] + (Math.floor(n / 12) - 1);
+const short = s => s;
 
 /* ---- the screen, drawn as the firmware would (240 x 240, here at 2x) ---- */
 const cv = $("scr"), g = cv.getContext("2d"); g.scale(2, 2);
@@ -144,59 +146,53 @@ function rr(x, y, w, h, r, c) { g.fillStyle = c; g.beginPath(); g.roundRect(x, y
 function mix(a, b, f) { const p = h => [1,3,5].map(i => parseInt(h.substr(i, 2), 16)); const A = p(a), B = p(b); return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * f)).join(",") + ")"; }
 function heard(t) { return S.solo.some(x => x) ? !!S.solo[t] : !S.mute[t]; }
 function fmtv(b, v) { return b === 3 ? (v === 0 ? "C" : (v < 0 ? "L" : "R") + Math.abs(v)) : String(v); }
-function tag(tr, x, y) { if (!tr.tag) return 0; rr(x, y, 17, 9, 2, mix(CARD, WARN, .35)); T(tr.tag, x + 8.5, y + 1, 6, WARN, "center", 700); return 19; }
+/* SELECT's three groups: what K1..K4 turn (DUCK's: its depth and FROM) */
+const GROUPS = [{ n: "INSERTS", b: [0, 1, 2, 3] }, { n: "GLITCH + SENDS", b: [4, 5, 6, 7] }, { n: "DUCK", b: [8, "from"] }];
+const grp = () => GROUPS[S.win];
 function draw() {
   g.fillStyle = BG; g.fillRect(0, 0, 240, 240);
   g.fillStyle = MODE; g.fillRect(0, 0, 240, 2);
-  const w = T("MIX", 8, 5, 11, FG); T("CHAIN", 14 + w, 7, 8, ACC);
+  const w = T("MIX", 8, 5, 11, FG); T("FX CHAIN", 14 + w, 7, 8, ACC);
   if (S.rec) rr(177, 10, 8, 8, 4, REC);
   T("100", 232, 7, 8, S.playing ? OK : MUTED, "right");
   const pos = S.playing ? Math.floor(step % 32) : -1;
   for (let i = 0; i < 32; i++) { g.fillStyle = i === pos ? (S.rec ? REC : OK) : i % 4 === 0 ? "#3a4252" : "#222936"; g.fillRect(8 + i * 7, 23, 6, 2); }
-  /* the map: a row a track, a dot a pedal, lit when on; the SCR / VOC tag at the start */
-  for (let t = 0; t < 6; t++) {
-    const y = 30 + t * 12, tr = TR[t], on = heard(t);
-    if (t === S.t) rr(4, y - 1, 232, 12, 3, CARD2);
-    T(tr.n, 9, y + 1, 7, on ? tr.c : OFFC);
-    if (tr.tag) tag(tr, 42, y + 1);
-    for (let b = 0; b < NB; b++) {
-      const x = 64 + b * 15 + (b >= SENDS0 ? 6 : 0), cy = y + 5, lit = tr.on[b];
-      g.lineWidth = 1;
-      if (b === DCK) { g.setLineDash([1.5, 1.5]); g.strokeStyle = lit ? tr.c : "#3a4252"; g.beginPath(); g.arc(x + 4, cy, 3.3, 0, 7); g.stroke(); g.setLineDash([]); if (lit) { g.fillStyle = tr.c; g.beginPath(); g.arc(x + 4, cy, 1.6, 0, 7); g.fill(); } }
-      else if (lit) { g.fillStyle = b === GLT ? WARN : tr.c; g.beginPath(); g.arc(x + 4, cy, 3.3, 0, 7); g.fill(); }
-      else { g.strokeStyle = "#3a4252"; g.beginPath(); g.arc(x + 4, cy, 3, 0, 7); g.stroke(); }
-    }
-    if (tr.drum) T("+keys", 234, y + 1, 6, MUTED, "right");
-  }
-  /* the picked track's pedalboard, in signal order; the four under the knobs framed */
-  const tr = TR[S.t], cy = 106, P = 25, x0 = 7;
-  let sx = x0;
+  /* the map: the pedals as columns, in the order the sound goes; a row a track */
+  const X0 = 41, CW = 20, PITCH = 21, cx = b => X0 + b * PITCH + (b >= 4 ? 3 : 0) + (b >= 8 ? 3 : 0), framed = grp().b;
   for (let b = 0; b < NB; b++) {
-    const x = x0 + b * P, lit = tr.on[b], col = b === GLT ? WARN : tr.c;
-    if (b === DCK) { g.setLineDash([2, 2]); g.strokeStyle = lit ? col : "#3a4252"; g.lineWidth = 1; g.beginPath(); g.roundRect(x + .5, cy + 3.5, 21, 17, 3); g.stroke(); g.setLineDash([]); if (lit) rr(x + 2, cy + 5, 18, 14, 2, mix(CARD, col, .35)); }
-    else rr(x, cy + 3, 22, 18, 3, lit ? mix(CARD, col, .35) : CARD);
-    T(BLK[b], x + 11, cy + 8, 7, lit ? FG : "#4a5160", "center");
-    if (b < NB - 1) { g.fillStyle = b === SENDS0 - 1 ? "#5b6270" : "#3a4252"; g.fillRect(x + 22, cy + 11.5, 3, 1); }
+    const f = framed.includes(b);
+    T(BLK[b], cx(b) + CW / 2, 30, 7, f ? ACC : MUTED, "center", f ? 700 : 600);
   }
-  g.strokeStyle = ACC; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x0 - 3 + S.win * P, cy, 4 * P + 2, 24, 5); g.stroke();
-  T(tr.tag ? (tr.tag === "SCR" ? "a turntable, then" : "a voice, then") : "", x0, cy + 26, 6, WARN);
-  T("on the track", x0 + 2.5 * P, cy + 26, 7, "#4a5160", "center"); T("sends", x0 + 6.5 * P, cy + 26, 7, "#4a5160", "center"); T("duck", x0 + 8.5 * P, cy + 26, 7, "#4a5160", "center");
-  /* the four pedals under the knobs, big */
+  /* the framed columns: what the knobs turn, a line under their names */
+  const f0 = cx(framed[0]), f1 = cx(framed.filter(x => typeof x === "number").slice(-1)[0]) + CW;
+  g.fillStyle = ACC; g.fillRect(f0, 39, f1 - f0, 1.5);
+  for (let t = 0; t < 6; t++) {
+    const y = 43 + t * 22, tr = TR[t], on = heard(t), pick = t === S.t;
+    if (pick) { rr(3, y - 2, 234, 22, 4, FG); rr(4, y - 1, 232, 20, 3, BG); }
+    T(tr.n, 8, y + 5, 7, on ? tr.c : OFFC, "left", 700);
+    for (let b = 0; b < NB; b++) {
+      const x = cx(b), lit = tr.on[b], col = b === GLT ? WARN : tr.c, v = tr.v[b];
+      if (b === DCK && !lit) { g.setLineDash([2, 2]); g.strokeStyle = "#3a4252"; g.lineWidth = 1; g.beginPath(); g.roundRect(x + .5, y + .5, CW - 1, 17, 3); g.stroke(); g.setLineDash([]); }
+      else rr(x, y, CW, 18, 3, lit ? mix(CARD, col, pick && framed.includes(b) ? .55 : .35) : CARD);
+      if (lit) T(fmtv(b, v), x + CW / 2, y + 5, 7, FG, "center", 700);
+      else T("·", x + CW / 2, y + 4, 8, "#3a4252", "center");
+    }
+    if (tr.drum) T("+keys", 8, y + 13, 5, MUTED);
+  }
+  /* the four knobs, small: K, the name, the number */
+  const tr = TR[S.t];
+  T(tr.n + " · " + grp().n, 8, 178, 7, tr.c, "left", 700); T("SELECT: next group", 232, 178, 7, MUTED, "right");
   for (let k = 0; k < 4; k++) {
-    const b = S.win + k, x = 8 + k * 57, y = 146, v = tr.v[b], lit = tr.on[b], col = b === GLT ? WARN : tr.c;
-    rr(x, y, 53, 88, 5, CARD);
+    const b = grp().b[k], x = 8 + k * 57, y = 190;
+    rr(x, y, 53, 44, 5, CARD);
     T("K" + (k + 1), x + 5, y + 4, 7, MUTED);
-    if (lit) { g.fillStyle = col; g.beginPath(); g.arc(x + 46, y + 8, 3, 0, 7); g.fill(); }
-    T(BNAME[b], x + 5, y + 16, 8, lit ? FG : OFFC);
-    const vw = T(fmtv(b, v), x + 5, y + 30, 16, lit ? FG : "#3f4654", "left", 700);
-    if (b !== 3) T("%", x + 8 + vw, y + 37, 7, lit ? MUTED : "#3f4654");
-    if (!lit) T("OFF", x + 48, y + 4, 7, OFFC, "right");
-    if (b === DCK) { const f = SRC[tr.from]; T("FROM", x + 5, y + 50, 6, MUTED); T(f ? f.n : "-", x + 5, y + 58, 7, S.dckHeld ? ACC : lit ? FG : OFFC); }
-    if (b === GLT) T("one GLITCH", x + 5, y + 50, 6, MUTED);
-    g.fillStyle = "#262d3a"; g.fillRect(x + 5, y + 72, 43, 3);
-    if (b === 3) { const c = x + 26.5, pw = 21.5 * v / 50; g.fillStyle = lit ? col : "#4a5160"; g.fillRect(Math.min(c, c + pw), y + 72, Math.max(2, Math.abs(pw)), 3); }
-    else { g.fillStyle = lit ? col : "#4a5160"; g.fillRect(x + 5, y + 72, 43 * v / 100, 3); }
-    T(keyName(BLACK[b]), x + 5, y + 78, 6, "#4a5160");
+    if (b === undefined) continue;
+    if (b === "from") { const f = SRC[tr.from]; T("FROM", x + 15, y + 4, 7, MUTED); T(f ? f.n.replace(" · ", " ") : "-", x + 5, y + 21, 8, tr.on[DCK] ? FG : OFFC, "left", 700); continue; }
+    const lit = tr.on[b];
+    T(BNAME[b], x + 15, y + 4, 7, lit ? FG : OFFC);
+    const vw = T(fmtv(b, tr.v[b]), x + 5, y + 18, 15, lit ? FG : "#3f4654", "left", 700);
+    if (b !== 3) T("%", x + 7 + vw, y + 24, 7, lit ? MUTED : "#3f4654");
+    if (!lit) T("OFF", x + 48, y + 34, 6, OFFC, "right");
   }
 }
 
@@ -291,12 +287,12 @@ function playMotion(st, at) {
 
 /* ---- controls ---- */
 function turn(k, d) {
-  if (k === "alg") {
-    if (S.dckHeld) { const tr = TR[S.t]; let f = tr.from; do { f = (f + d + SRC.length) % SRC.length; } while (SRC[f].t === S.t); tr.from = f; dckTurned = true; recordMove(S.t, DCK); return ui(); }   /* FROM: never itself */
-    S.t = (S.t + d + 6) % 6; return ui();
-  }
-  if (k === "sel") { S.win = Math.max(0, Math.min(NB - 4, S.win + d)); knobs(); return ui(); }   /* the frame slides a pedal a step */
-  const tr = TR[S.t], b = S.win + k, lo = b === 3 ? -50 : 0, hi = b === 3 ? 50 : 100;
+  if (k === "alg") { S.t = (S.t + d + 6) % 6; return ui(); }
+  if (k === "sel") { S.win = Math.max(0, Math.min(GROUPS.length - 1, S.win + d)); knobs(); return ui(); }   /* the next group */
+  const tr = TR[S.t], b = grp().b[k];
+  if (b === undefined) return;
+  if (b === "from") { let f = tr.from < 0 ? 0 : tr.from; do { f = (f + d + SRC.length) % SRC.length; } while (SRC[f].t === S.t); tr.from = f; recordMove(S.t, DCK); return ui(); }   /* FROM: never itself */
+  const lo = b === 3 ? -50 : 0, hi = b === 3 ? 50 : 100;
   tr.v[b] = Math.max(lo, Math.min(hi, tr.v[b] + d * 5));
   tr.on[b] = 1;                                   /* turning an off pedal turns it on */
   if (b === DCK && tr.from < 0) tr.from = SRC.findIndex(s => s.t !== S.t);
@@ -315,9 +311,9 @@ function knob(label, k) {
 }
 function knobs() {
   const box = $("knobs"); box.innerHTML = "";
-  box.appendChild(knob("SELECT: pedals", "sel"));
-  box.appendChild(knob(S.dckHeld ? "ALGORITHM: DUCK FROM" : "ALGORITHM: track", "alg"));
-  for (let k = 0; k < 4; k++) box.appendChild(knob("K" + (k + 1) + " " + BNAME[S.win + k], k));
+  box.appendChild(knob("SELECT: group", "sel"));
+  box.appendChild(knob("ALGORITHM: track", "alg"));
+  for (let k = 0; k < 4; k++) { const b = grp().b[k]; box.appendChild(knob("K" + (k + 1) + " " + (b === undefined ? "-" : b === "from" ? "FROM" : BNAME[b]), k)); }
 }
 function buildKeys() {
   const box = $("keys"), whites = KEYS.filter(WHITE), ww = 100 / whites.length; let wi = 0;
@@ -330,23 +326,15 @@ function buildKeys() {
     box.appendChild(el);
   });
 }
-let dckDownAt = 0, dckTurned = false;
 function keyDown(n) {
   startAudio();
   const bi = BLACK.indexOf(n), mi = MUTEK.indexOf(n), si = SOLOK.indexOf(n);
-  if (bi === DCK) { S.dckHeld = true; dckTurned = false; dckDownAt = performance.now(); knobs(); ui(); return; }   /* held: ALGORITHM picks FROM; a tap switches */
-  if (bi >= 0) { const tr = TR[S.t]; tr.on[bi] ^= 1; if (bi === 3 && tr.on[3] && tr.v[3] === 0) tr.v[3] = 25; recordMove(S.t, bi); }
+  if (bi >= 0) { const tr = TR[S.t]; tr.on[bi] ^= 1; if (bi === 3 && tr.on[3] && tr.v[3] === 0) tr.v[3] = 25; if (bi === DCK && tr.on[DCK] && tr.from < 0) tr.from = SRC.findIndex(s => s.t !== S.t); recordMove(S.t, bi); }
   else if (mi >= 0) S.mute[mi] ^= 1;
   else if (si >= 0) S.solo[si] ^= 1;
   apply(); ui();
 }
-function keyUp(n) {
-  if (BLACK.indexOf(n) !== DCK || !S.dckHeld) return;
-  const tr = TR[S.t], held = performance.now() - dckDownAt;
-  S.dckHeld = false;
-  if (held < 350 && !dckTurned) { tr.on[DCK] ^= 1; if (tr.on[DCK] && tr.from < 0) tr.from = SRC.findIndex(s => s.t !== S.t); recordMove(S.t, DCK); }
-  knobs(); apply(); ui();
-}
+function keyUp(n) {}
 function keysLight() {
   document.querySelectorAll(".k").forEach(el => {
     const n = +el.dataset.n, bi = BLACK.indexOf(n), mi = MUTEK.indexOf(n), si = SOLOK.indexOf(n), lab = el.querySelector(".lab");
@@ -358,8 +346,7 @@ function keysLight() {
 function ui() {
   draw(); keysLight();
   $("play").classList.toggle("on", S.playing); $("rec").classList.toggle("on", S.rec);
-  $("hint").textContent = S.dckHeld ? `DUCK FROM: turn ALGORITHM (now ${SRC[TR[S.t].from] ? SRC[TR[S.t].from].n : "-"}); let go of C♯5`
-    : `CHAIN · ${TR[S.t].n}: K1–K4 set ${BLK.slice(S.win, S.win + 4).join(" ")}; SELECT slides the frame · black keys: on/off (C♯5 held: DUCK FROM) · REC: MOTION (${S.motion.size} recorded) · white keys: mute, solo`;
+  $("hint").textContent = `FX CHAIN · ${TR[S.t].n} · ${grp().n}: K1–K4 turn the framed columns (DUCK: K1 depth, K2 FROM); SELECT: the next group · black keys: on/off · REC: MOTION (${S.motion.size} recorded) · white keys: mute, solo`;
 }
 $("start").onclick = () => { startAudio(); ac.resume(); };
 $("scl").onclick = () => ui();

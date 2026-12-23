@@ -6,11 +6,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### MIX CHAIN: every track's effects in one view (lab v4)
+### MIX FX CHAIN: every track's effects in one view (lab v5)
 - **Description:** A fourth view on MIX: a map of the six tracks' pedals on top, the picked track's pedalboard below (DRV CRU FLT PAN GLT, then the CHO DLY REV sends, then DCK), the four framed pedals big on K1-K4. SELECT slides the frame, ALGORITHM picks the track, the black keys switch the pedals (the amount kept), REC records it as MOTION. GLT sends the track through the one GLITCH; DUCK listens to any track, or one key of a drums track; SCRATCH and VOCODER show as a tag at the start of their track's row.
 - **Benefit:** See and play the whole mix's effects at once; switch an effect without losing its setting; record the switches in the song.
-- **Acceptance:** You play `docs/labs/chain-lab.html` (v4: your "good proposals"); then the stories, A: CHAIN (with GLT and the tags), B: DUCK, with their requirements for your approval.
-- **What to do:** 1. Open the lab, Start sound, PLAY. 2. ALGORITHM to BASS; D#4 turns GLT on (it chops with the drums if DRUM's GLT is on too). 3. SELECT to the end; C#5 turns DUCK on; hold C#5 and turn ALGORITHM to choose what it listens to. 4. Say go for the two stories, or what to change.
+- **Acceptance:** You play `docs/labs/chain-lab.html` (v5: one bigger map, SELECT in three groups); then the stories, A: CHAIN (with GLT and the tags), B: DUCK, with their requirements for your approval.
+- **What to do:** 1. Open the lab, Start sound, PLAY. 2. ALGORITHM to BASS; D#4 turns GLT on (it chops with the drums if DRUM's GLT is on too). 3. SELECT twice to DUCK; C#5 turns it on, K1 sets how deep, K2 what it listens to. 4. Say go for the two stories, or what to change.
 
 ### The trap kit: TRAP drum kit and Trap 808 (D-328)
 - **Who:** Owner
