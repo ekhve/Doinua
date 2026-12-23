@@ -141,7 +141,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Your sounds within the flash gate; MY KIT 1 never written over a recording; a kit sent from the page and heard on the FM-1.
 
 ### Profiling: room in flash, time and memory (D-338)
-- **Description:** A profiler for where the flash and the time go (`tools/profile.py`), then savings that keep the sound and the screens the same. First pass: fonts without the 11 characters no text uses (2.8 KB, a gate keeps it so) and the effects' small helpers inlined and a loop for each set of sends (six-track song 98.0 % to 92.2 % of the time). Next: the Juno's render and the effects bus, the two big page functions, RAM.
+- **Description:** A profiler for where the flash and the time go (`tools/profile.py`), then savings that keep the sound and the screens the same. First pass: fonts without the 11 characters no text uses (2.8 KB, a gate keeps it so) and the effects' small helpers inlined (six-track song 98.0 % to 94.1 % of the time). Next: the effects' sends without slowing the main loop (a first try made two screens a frame late), the effects bus, the two big page functions, RAM.
 - **Benefit:** Room for RESAMPLE, Codex's musical parts and more voices, without a gate raised.
 - **Acceptance:** The same samples and screens (the full check); CPU and flash gates green with more headroom.
 - **Who:** Claude
