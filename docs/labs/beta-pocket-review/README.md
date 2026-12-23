@@ -89,3 +89,15 @@ Existing Trap Burst regression. Both rolls, the downbeat and the silence after r
 ![Lab](companion_arp_trap_burst-3600-lab.png) ![Device](companion_arp_trap_burst-3600.png)
 
 [Previous approved screen](companion_arp_trap_burst-3600-before.png)
+
+## Learn headers
+
+Learn omits the track number. All nine chord captures match Studio pixel for pixel. These are the four ARP frames with the shorter header, paired with the same lab states.
+
+![Lab](HatLift-2100-lab.png) ![Learn](HatLift-2100-learn.png)
+
+![Lab](HatLift-4100-lab.png) ![Learn](HatLift-4100-learn.png)
+
+![Lab](Pluck-2100-lab.png) ![Learn](Pluck-2100-learn.png)
+
+![Lab](Pluck-4100-lab.png) ![Learn](Pluck-4100-learn.png)
