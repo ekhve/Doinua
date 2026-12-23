@@ -5,8 +5,8 @@ const html = fs.readFileSync(__dirname + '/arp-lab.html','utf8');
 const model = html.slice(html.indexOf('const RATES'),html.indexOf('const DRUMS'));
 test('one-shot ARP timing, dynamics, triplets and bar boundaries', () => {
   new Function(model + `
-const counts = [12,11,13,16,11,11];
-if (RHYTHMS.length !== 28) throw Error('catalogue');
+const counts = [12,11,13,16,11,11,9,7,10,9,6,14];
+if (RHYTHMS.length !== 34) throw Error('catalogue');
 for (let r=0; r<RHYTHMS.length; r++) {
   for (let rate=0; rate<RATES.length; rate++) {
     let last = -1, count = 0;
@@ -49,7 +49,7 @@ test('C groove events match the lab over two cycles and all firmware rates', t =
   execFileSync('cc', ['-std=c11','-Wall','-Wextra','-Werror','-I',__dirname+'/../../apps/companion',__dirname+'/arp-events.c','-o',bin]);
   const lines = execFileSync(bin,{encoding:'utf8'}).trim().split('\n');
   const hitsAt = new Function(model + 'return hitsAt;')();
-  for (let r=22;r<28;r++) for (let rate=0;rate<7;rate++) for (let k=0;k<32;k++) {
+  for (let r=22;r<34;r++) for (let rate=0;rate<7;rate++) for (let k=0;k<32;k++) {
     const hits = hitsAt(r,k,rate);
     const expected = [hits.length,...hits.flatMap(h => [Math.round(h.offset*1000),Math.round(h.velocity*100),Math.round(1/h.length)])];
     assert.equal(lines.shift(),expected.join(' '), JSON.stringify({r,rate,k}));

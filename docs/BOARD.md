@@ -295,6 +295,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Done
 
+### [#330](https://github.com/ekhve/Doinua/issues/330) Play a loop several ways (0.5 beta)
+- **Who:** Codex
+- **Description:** Smooth on Pads, two Follow variations, six CHORDS AUTO styles and six ARP rhythms on every track.
+- **What to do:** The owner approved [the scenarios and screens for both builds](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/beta-pocket-review). Try the grooves on the FM-1 at the next play test.
+- **Benefit:** Try another harmony over the same line, or take the drummer’s timing to a synth.
+- **Acceptance:** The recorded line stays intact, the old shortcuts work, the approved screens match and Factory passes.
+
 ### [#315](https://github.com/ekhve/Doinua/issues/315) SILENCE: clean the pauses of a sample (Studio)
 - **Description:** Drum EDIT's page after TRIM on a key holding a slice, as the [silence lab](labs/silence-lab.html) v2: K1 FROM and K2 TO with a zoom on the edge, K3 FADE, K4 the pauses found; SELECT asks, PLAY silences it with fades (D-320).
 - **Benefit:** Phone recordings lose their background noise between words, so the vocoder and the slices sound clean.

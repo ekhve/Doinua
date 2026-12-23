@@ -457,9 +457,12 @@ static void ch_draw_play(void)
         ch_card(3, 0, 0);                       /* the lab's PLUS (hold, octave): no story builds it yet (#125) */
     } else {
         cat_int(v, play_prog[track] + 1);
-        ch_card(1, "PROGRESSION", v);
-        if (h == PH_SHAPES) { ch_card(2, "COLOUR", CC_NAMES[play_colour[track]]); ch_card(3, "VOICING", PV_NAMES[pads[track].voicing]); }
-        else { ch_card(2, "VOICING", PV_NAMES[pads[track].voicing]); ch_card(3, "FEEL", FEEL_WORDS[play_feel[track]]); }
+        int pi = play_prog[track];
+        if (h == PH_PADS && (pi == PG_FBASS || pi == PG_FMEL))
+            ch_card(1, "SELECT", AU_FOLLOW[pi - 1 + 2 * ph_rich[track]]);
+        else ch_card(1, "PROGRESSION", v);
+        if (h == PH_SHAPES) { ch_card(2, "COLOUR", CC_NAMES[play_colour[track]]); ch_card(3, "VOICING", VOICING_NAMES[pads[track].voicing]); }
+        else { ch_card(2, "VOICING", VOICING_NAMES[pads[track].voicing]); ch_card(3, "FEEL", FEEL_WORDS[play_feel[track]]); }
     }
     for (i = 0; i < nh; i++) if (!kit_scale_has(sc, pads[track].tonic, held[i])) inkey = 0;
     if (h != PH_PADS && nh) {                   /* what is held: a note, a chord, or notes */
@@ -679,7 +682,7 @@ static void ch_draw_auto(void)
     int deg = -1, root, n, k, b = 0;
     kit_clear(BG);
     ch_top("AUTO");
-    ch_card(0, "STYLE", CI_STYLES[au_style[track]]);
+    ch_card(0, "STYLE", au_name());
     ch_card(1, "DENSITY", AU_DENS[au_dens[track]]);
     ch_card(2, "SWING", AU_SWING[au_swing[track]]);
     ch_card(3, "FOLLOW", AU_FOLLOW[au_follow[track]]);
@@ -710,7 +713,7 @@ static void ch_draw_auto(void)
             ch_text(6 + i * bw + bw / 2 - 1, 149, nm, KIT_FONT_TINY, KIT_ALIGN_CENTER, on || nx ? FG : SQ_MUTE);
         }
     } else {
-        ch_hero(CI_STYLES[au_style[track]], "a white key: a part", SQ_MUTE, "", SQ_MUTE);
+        ch_hero(au_name(), "a white key: a part", SQ_MUTE, "", SQ_MUTE);
     }
     for (k = 0; k < 14; k++) {                  /* the parts on their keys: calm F3..E4, energy F4..E5 */
         static const char *const KL = "FGABCDE";

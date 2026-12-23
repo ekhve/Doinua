@@ -16,10 +16,12 @@ and louder, up an octave after two seconds), **A#** half time, **C#** an octave 
 
 | Knob | Does |
 |---|---|
-| **K1 STYLE** | the 13 styles, each with its own three players (Neo soul: neo soul, pads, ballad; Funk: funk, house, pop piano; ...) |
+| **K1 STYLE** | the 19 styles, each with its own three players (Neo soul: neo soul, pads, ballad; Funk: funk, house, pop piano; ...) |
 | **K2 DENSITY** | sparse, normal, busy |
 | **K3 SWING** | straight, light, medium, heavy |
-| **K4 FOLLOW** | **off**, or **bass** / **melody**: the parts play the key's chord on the bass or melody you recorded, at each moment |
+| **K4 FOLLOW** | **off**, or **bass** / **melody**: the parts play the key's chord on the bass or melody you recorded, at each moment. **Bass 7** and **Mel 7** use seventh chords |
+
+**Build a verse and a lift.** Turn K1 past Rock to **Trance**. Tap **G3** for a calm verse, let it cycle and tap **B4** to queue the chorus. Try **Ambient** with the same two keys. Listen for the space between attacks. For a dance groove, compare **Disco**, **House** and **E-Funk**. Try **Chill** with a sparse density to leave room for a melody. To keep your recorded bass as the guide while you change styles, turn **K4** to **Bass 7**.
 
 With **REC** armed, what AUTO plays is recorded on the track.
 

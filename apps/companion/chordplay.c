@@ -19,7 +19,9 @@
 
 enum { CC_NONE = 0, CC_SUS2, CC_SUS4, CC_6, CC_7, CC_MAJ7, CC_9, CC_ADD9, CC_11, CC_13, CC_DIM, CC_N };
 static const char *const CC_NAMES[CC_N] = { "none", "sus2", "sus4", "6", "7", "maj7", "9", "add9", "11", "13", "dim" };
-static const char *const PV_NAMES[KIT_NVOICINGS] = { "Root", "Inv 1", "Inv 2", "Open", "Wide" };
+enum { PH_SMOOTH = KIT_NVOICINGS };
+
+static uint8_t ph_rich[KIT_NTRACKS];
 static const int8_t PH_NEXT[7][3] = { { 3, 4, 5 }, { 4, -1, -1 }, { 5, 3, -1 }, { 4, 0, 1 }, { 0, 5, -1 }, { 3, 1, 4 }, { 0, -1, -1 } };
 
 static int play_trans[KIT_NTRACKS];             /* K2 TRANSPOSE on Free and Key: 0 off, 1 whites */
@@ -329,12 +331,12 @@ static void ph_fixed(int pi, int i, ph_chord_t *c)
 }
 
 /* the progression's chord i (any integer) */
-static void ph_prog_chord(int i, ph_chord_t *c)
+static void ph_progression(int pi, int i, int rich, ph_chord_t *c)
 {
     uint8_t nt[16];
     int n, d, k;
     c->deg = 0; c->col = CC_NONE; c->root = 0; c->iv = 0;
-    switch (play_prog[track]) {
+    switch (pi) {
     case PG_NONE: *c = ph_last_pad[track]; return;
     case PG_MINE: if (ph_nmine[track]) *c = ph_mine[track][pmod(i, ph_nmine[track])]; return;
     case PG_FBASS:                              /* the chord of the key on the bass's lowest note */
@@ -342,21 +344,27 @@ static void ph_prog_chord(int i, ph_chord_t *c)
         if (n) {
             int lo = nt[0];
             for (k = 1; k < n; k++) if (nt[k] < lo) lo = nt[k];
-            for (d = 0; d < 7; d++) if (pmod(ph_scale(d, 0), 12) == lo % 12) { c->deg = (int8_t)d; return; }
+            for (d = 0; d < 7; d++) if (pmod(ph_scale(d, 0), 12) == lo % 12) { c->deg = (int8_t)d; if (rich) c->col = CC_7; return; }
         }
         return;
     case PG_FMEL: {                             /* the key's first chord, of I IV V vi ii iii vii, with the melody's note */
-        static const int8_t ORDER[7] = { 0, 3, 4, 5, 1, 2, 6 };
+        static const int8_t order[2][7] = {{0,3,4,5,1,2,6}, {5,1,2,3,4,0,6}};
+        const int8_t *priority = order[rich];
         n = ph_track_notes(ROLE_MELODY, nt, 16);
         if (n)
             for (k = 0; k < 7; k++) {
-                int pcs[8], m = ph_deg_notes(ORDER[k], CC_NONE, pcs);
-                if (ph_mask(pcs, m) >> (nt[n - 1] % 12) & 1u) { c->deg = ORDER[k]; return; }
+                int pcs[8], m = ph_deg_notes(priority[k], rich ? CC_7 : CC_NONE, pcs);
+                if (ph_mask(pcs, m) >> (nt[n - 1] % 12) & 1u) { c->deg = priority[k]; if (rich) c->col = CC_7; return; }
             }
         return;
     }
     }
-    ph_fixed(play_prog[track],i,c);
+    ph_fixed(pi,i,c);
+}
+
+static void ph_prog_chord(int i, ph_chord_t *c)
+{
+    ph_progression(play_prog[track], i, play_helps[track] == PH_PADS && ph_rich[track], c);
 }
 
 static int ph_prog_len(void)
@@ -488,6 +496,17 @@ static void ph_play(int key, const ph_chord_t *c, int vel)
         offset = 0;
     } else {
         n = ph_voice(pcs, n, pads[track].voicing, v);
+    }
+    if (pads[track].voicing == PH_SMOOTH) {
+        /* Keep common tones on the very same keys, even after AGAIN or
+         * a jump across the progression. Preserve the written root below. */
+        int base = 57 + pmod(pads[track].tonic - 57, 12) + 12 * octave + ph_pad_oct[track];
+        for (i = 0; i < n; i++) {
+            int x = base + pmod(v[i] - base, 12), j = i;
+            while (j && v[j-1] > x) { v[j] = v[j-1]; j--; }
+            v[j] = (uint8_t)x;
+        }
+        offset = 0;
     }
     now->n = 0;
     for (i = 0; i < n; i++) {
@@ -927,6 +946,7 @@ static void play_knob(int id, int d)
         kit_track_notes_off(track);
         clampi(&play_helps[track], d, 0, PH_N - 1);
         play_cand[track] = 0;
+        if (play_helps[track] != PH_PADS && pads[track].voicing == PH_SMOOTH) pads[track].voicing = KIT_VOICE_ROOT;
         if (!ph_chosen[track]) {
             play_prog[track] = play_helps[track] == PH_SHAPES ? PG_FIRST : PG_NONE;
             play_step[track] = 0;
@@ -948,7 +968,11 @@ static void play_knob(int id, int d)
         if (id == KIT_ENC_KNOB4) clampi(&pads[track].voicing, d, 0, KIT_NVOICINGS - 1);
         if (id == KIT_ENC_SELECT) play_step[track] += d;
     } else {                                    /* Pads */
-        if (id == KIT_ENC_KNOB3) clampi(&pads[track].voicing, d, 0, KIT_NVOICINGS - 1);
+        if (id == KIT_ENC_KNOB3) clampi(&pads[track].voicing, d, 0, PH_SMOOTH);
+        if (id == KIT_ENC_SELECT && (play_prog[track] == PG_FBASS || play_prog[track] == PG_FMEL)) {
+            ph_rich[track] = d > 0;
+            ph_menu_until = 0;
+        }
         if (id == KIT_ENC_KNOB4) clampi(&play_feel[track], d, 0, FEEL_N - 1);
     }
 }

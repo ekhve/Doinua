@@ -437,7 +437,7 @@ function libraryInfo(p) {
 }
 
 // Fit Shapes to F3..G5. Pads supply a root in the selected register.
-const VOICINGS = ["Root","Inv 1","Inv 2","Open","Wide"];
+const VOICINGS = ["Root","Inv 1","Inv 2","Open","Wide","Smooth"];
 function voice(notes, v, root = null) {
   let out = [root ?? (57 + mod(notes[0] - 57))];
   for (let i = 1; i < notes.length; i++) { let m = out[0] + mod(notes[i] - notes[0]); while (m <= out[i - 1]) m += 12; out.push(m); }
@@ -527,7 +527,16 @@ const MODES = ["PLAY","IDEAS","AUTO"], HELPS = ["Free","Key","Shapes","Pads"], P
 const IDEA_STYLES = OURS.map(([s]) => s);
 // a pattern: [16th, length in 16ths, what]: "c" the chord, "r" rolled, "b" the root an octave down, 0..3 one note of the chord
 const arp = (order, every, len) => Array.from({ length: 16 / every }, (_, i) => [i * every, len || every, order[i % order.length]]);
+const FOLLOW = ["off","bass","melody","Bass 7","Mel 7"];
+const AUTO_EXTRA = [
+  ["Trance",[19,21,20]], ["Ambient",[118,122,123]], ["Disco",[70,72,74]],
+  ["House",[79,81,76]], ["E-Funk",[124,71,75]], ["Chill",[120,119,121]]
+];
+const AUTO_LIST = OURS.concat(AUTO_EXTRA);
 const AUTO_STYLES = [
+  { name: "Trance", pats: [[[0,1,0],[2,1,2],[3,1,1],[5,1,3],[6,1,2],[8,1,0],[10,1,2],[11,1,1],[13,1,2],[15,1,3]], [1,4,7,9,12,14].map(i=>[i,1,"b"])] },
+  { name: "Air", pats: [[[0,15,0],[3,12,2],[7,9,1]], [[0,16,"b"],[12,4,0]]] },
+  { name: "Boogie", pats: [[[0,2,"b"],[3,1,"c"],[6,2,"c"],[8,2,"b"],[11,1,"c"],[14,1,"c"]], [[2,1,2],[5,1,"b"],[10,1,1],[15,1,"b"]]] },
   { name: "Pop piano", pats: [[[0,4,"b"],[0,4,"c"],[4,2,"c"],[6,2,"c"],[8,4,"b"],[8,4,"c"],[12,2,"c"],[14,2,"c"]], [[0,6,"c"],[6,4,"c"],[10,6,"c"]]] },
   { name: "Ballad", pats: [arp([0,1,2,1,3,2,1,2], 2, 3), [[0,16,"b"], ...arp([1,2,3,2], 4, 4)]] },
   { name: "Arp", pats: [arp([0,1,2,3], 1), arp([0,1,2,3,2,1], 2)] },
@@ -545,7 +554,7 @@ const padDeg = i => (i >= 24 || isBlack(LOW + i)) ? -1 : [0, -1, 1, -1, 2, 3, -1
 const KEYL = "CDEFGAB";
 const COLKEY = { sus2: "F#", sus4: "G#", "6": "A#", "7": "C#", maj7: "D#", "9": "F#↑", add9: "G#↑", "11": "A#↑", "13": "C#↑", dim: "D#↑" };
 const st = {
-  mode: 0, help: 3, trans: 0, plus: 0, prog: 0, colour: 0, voicing: 0, feel: 0, pstep: 0, keyCand: 0,
+  mode: 0, rich: false, help: 3, trans: 0, plus: 0, prog: 0, colour: 0, voicing: 0, feel: 0, pstep: 0, keyCand: 0,
   istyle: 1, iidea: 0, ideaSel: 0, speed: 100, hear: 1, astyle: 1, aprog: 4, afeel: 0, apat: 0, apos: 0, starter: -1, dens: 1, afollow: 0, vars: new Set(),
   held: new Map(), black: new Set(), lock: null, lastPad: null, lastOct: 0, padNow: null, mine: [],
   nextHint: null, latched: [], popT: -1e9, popWhich: "play", playing: false, knobFlash: -1, knobFlashT: 0, flash: "", flashT: 0
@@ -558,7 +567,7 @@ const colourHeld = () => { const b = [...st.black]; return b.length ? BLACK_COL[
 // ---------------------------------------------------------------- knobs per page
 // #262. Follow modes keep degree pads. Never infer step identity from a chord root.
 function padStep(step) {
-  const base = progChord(st.prog,step), colour = colourHeld();
+  const base = progChord(st.prog,step,st.rich), colour = colourHeld();
   return colour && base.deg >= 0 ? mkDeg(base.deg,colour) : base;
 }
 const chordKey = c => mod(c.notes[0]) + ":" + [...new Set(c.notes.map(pc12))].sort((a, b) => a - b).join();
@@ -658,7 +667,7 @@ function knobDefs() {
   const m = MODES[st.mode], h = HELPS[st.help];
   const NONE = { n: "—", v: () => "", turn: () => {} };
   if (m === "PLAY") {
-    const K1 = { n: "HELP", v: () => h, turn: d => { st.help = clamp(st.help + d, 0, 3); st.keyCand = 0; } };
+    const K1 = { n: "HELP", v: () => h, turn: d => { st.help = clamp(st.help + d, 0, 3); if (st.help !== 3 && st.voicing === 5) st.voicing = 0; st.keyCand = 0; } };
     const TR = { n: "TRANSPOSE", v: () => st.trans ? "whites" : "off", turn: d => { st.trans = clamp(st.trans + d, 0, 1); } };
     const PL = { n: "PLUS", v: () => PLUS[st.plus], turn: d => { st.plus = clamp(st.plus + d, 0, 2); releaseLatch(); } };
     const PR = { n:"PROGRESSION", v:() => String(st.prog+1), turn:d => chooseProgression(st.prog+d) };
@@ -671,11 +680,14 @@ function knobDefs() {
       };
     }
     const CO = { n: "COLOUR", v: () => COLOURS[st.colour], turn: d => { st.colour = clamp(st.colour + d, 0, COLOURS.length - 1); } };
-    const VO = { n: "VOICING", v: () => VOICINGS[st.voicing], turn: d => { st.voicing = clamp(st.voicing + d, 0, 4); } };
+    const VO = { n: "VOICING", v: () => VOICINGS[st.voicing], turn: d => { st.voicing = clamp(st.voicing + d, 0, h === "Pads" ? 5 : 4); } };
     const FE = { n: "FEEL", v: () => FEELS[st.feel], turn: d => { st.feel = clamp(st.feel + d, 0, FEELS.length - 1); } };
     if (h === "Free") return [K1, TR, NONE, PL];
     if (h === "Key") return [K1, TR, CO, PL];
     if (h === "Shapes") return [K1, PR, CO, VO];
+    if (st.prog === 2 || st.prog === 3) {
+      PR.n = "SELECT"; PR.v = () => FOLLOW[st.prog-1+(st.rich ? 2 : 0)];
+    }
     return [K1, PR, VO, FE];
   }
   if (m === "IDEAS") return [
@@ -684,10 +696,10 @@ function knobDefs() {
     { n: "SPEED", v: () => st.speed + "%", turn: d => { st.speed = clamp(st.speed + 10 * d, 50, 100); } },
     { n: "HEAR", v: () => ["once","on","off"][st.hear], turn: d => { st.hear = clamp(st.hear + d, 0, 2); } }];
   return [
-    { n: "STYLE", v: () => OURS[st.astyle][0], turn: d => { st.astyle = clamp(st.astyle + d, 0, OURS.length - 1); } },
+    { n: "STYLE", v: () => AUTO_LIST[st.astyle][0], turn: d => { st.astyle = clamp(st.astyle + d, 0, AUTO_LIST.length - 1); } },
     { n: "DENSITY", v: () => ["sparse", "normal", "busy"][st.dens], turn: d => { st.dens = clamp(st.dens + d, 0, 2); } },
     { n: "SWING", v: () => SWINGS[st.afeel], turn: d => { st.afeel = clamp(st.afeel + d, 0, 3); } },
-    { n: "FOLLOW", v: () => ["off", "bass", "melody"][st.afollow], turn: d => { st.afollow = clamp(st.afollow + d, 0, 2); } }];
+    { n: "FOLLOW", v: () => FOLLOW[st.afollow], turn: d => { st.afollow = clamp(st.afollow + d, 0, 4); } }];
   return [
     { n: "PROGRESSION", v: () => String(st.aprog + 1), turn: d => { st.aprog = clamp(st.aprog + d, 0, PROGS.length - 1); st.popT = performance.now(); st.popWhich = "auto"; } },
     { n: "SWING", v: () => SWINGS[st.afeel], turn: d => { st.afeel = clamp(st.afeel + d, 0, 3); } },
@@ -758,12 +770,13 @@ function ideasTick(step, bar, when) {           // the idea's chords, each on it
   });
 }
 // the chord a progression gives now (AUTO, Shapes, Pads' NEXT)
-function progChord(pi, stepIdx) {
+function progChord(pi, stepIdx, rich = false) {
+  const colour = rich ? "7" : "none";
   const p = PROGS[pi];
   if (p.name === "None") return st.lastPad || mkDeg(0, "none");
   if (p.name === "Mine") return st.mine.length ? st.mine[mod(stepIdx, st.mine.length)] : mkDeg(0, "none");
-  if (p.name === "Follow bass") return mkDeg(demoBassNow, "none");
-  if (p.name === "Follow melody") { for (const d of [0, 3, 4, 5, 1, 2, 6]) if (degChord(d, "none").map(pc12).includes(mod(degPc(demoMelNow)))) return mkDeg(d, "none"); }
+  if (p.name === "Follow bass") return mkDeg(demoBassNow, colour);
+  if (p.name === "Follow melody") { for (const d of rich ? [5,1,2,3,4,0,6] : [0,3,4,5,1,2,6]) if (degChord(d, colour).map(pc12).includes(mod(degPc(demoMelNow)))) return mkDeg(d, colour); }
   return stepChord(p.steps[mod(stepIdx, p.steps.length)], p);
 }
 const progLen = pi => { const p = PROGS[pi]; return p.name === "Mine" ? Math.max(1, st.mine.length) : p.special ? 1 : p.steps.length; };
@@ -772,11 +785,10 @@ function autoTick(step, bar, when, sp) {
   if (step === 0 && st.partNext) { st.part = st.partNext; st.partNext = null; st.aBar = bar; }   // a new part starts on the bar
   if (!st.part) return;
   const parts = partsOf(st.astyle), pt = parts[st.part.idx], hi = st.part.hi, chords = partSteps(pt);
-  const ch = st.afollow === 1 ? progChord(PROGS.findIndex(q => q.name === "Follow bass"), 0)
-    : st.afollow === 2 ? progChord(PROGS.findIndex(q => q.name === "Follow melody"), 0) : chords[mod(bar - st.aBar, chords.length)];
+  const ch = st.afollow ? progChord(st.afollow % 2 ? 2 : 3, 0, st.afollow > 2) : chords[mod(bar - st.aBar, chords.length)];
   if (step === 0) later(when, () => { autoNow = ch; st.partBar = mod(bar - st.aBar, chords.length); });
   const sw = SWING_AMT[st.afeel], swingDelay = (step % 4 === 2 ? sw : step % 2 === 1 ? sw * .5 : 0) * sp;   // the off-beats lean late
-  const v = st.vars, pl = AUTO_STYLES[hi && pt.pl === AUTO_STYLES.findIndex(a => a.name === "Pads") ? AUTO_STYLES.findIndex(a => a.name === GENRE_PLAYERS[OURS[st.astyle][0]][0]) : pt.pl];
+  const v = st.vars, pl = AUTO_STYLES[hi && pt.pl === AUTO_STYLES.findIndex(a => a.name === "Pads") ? AUTO_STYLES.findIndex(a => a.name === GENRE_PLAYERS[AUTO_LIST[st.astyle][0]][0]) : pt.pl];
   let dens = clamp(pt.dens + (hi ? 1 : 0) + (st.dens - 1), 0, 2); if (v.has("fill") || v.has("build")) dens = 2;
   if (v.has("stop")) return;
   let pat = dens === 2 ? pl.pats[0].concat(pl.pats[1]) : pl.pats[0];
@@ -821,13 +833,16 @@ function releaseLatch() { st.latched.forEach(v => noteOff(v)); st.latched = []; 
 const soundingHeld = () => [...st.held.keys()].filter(i => !(i in BLACK_COL) || !padsPage()).map(i => LOW + i + tShift());
 const padsPage = () => MODES[st.mode] === "PLAY" && HELPS[st.help] === "Pads";
 const autoPage = () => MODES[st.mode] === "AUTO";
-const GENRE_PLAYERS = { Pop: ["Pop piano", "Ballad", "Arp"], "Neo soul": ["Neo soul", "Pads", "Ballad"], "Hip hop": ["Neo soul", "Pads", "Arp"],
+const GENRE_PLAYERS = {
+  Trance:["Trance","Arp","House"], Ambient:["Air","Pads","Ballad"], Disco:["Boogie","Funk","House"],
+  House:["House","Air","Trance"], "E-Funk":["Funk","Boogie","Neo soul"], Chill:["Neo soul","Ballad","Air"],
+  Pop: ["Pop piano", "Ballad", "Arp"], "Neo soul": ["Neo soul", "Pads", "Ballad"], "Hip hop": ["Neo soul", "Pads", "Arp"],
   "West coast": ["Pads", "Neo soul", "Arp"], Funk: ["Funk", "House", "Pop piano"], Electronic: ["House", "Arp", "Pads"], Jazz: ["Ballad", "Neo soul", "Alberti"],
   Reggae: ["Reggae", "Pop piano", "Pads"], Afrobeats: ["House", "Arp", "Pop piano"], Shatta: ["Reggae", "House", "Pads"], Reggaeton: ["Reggae", "House", "Arp"],
   "Drum & bass": ["Pads", "Arp", "House"], Rock: ["Pop piano", "Ballad", "Pads"] };
 const PARTS = ["INTRO", "VERSE", "PRE", "CHORUS", "BRIDGE", "BREAK", "OUTRO"];
 function partsOf(si) {             // each part: a progression (or part of one), a player and a density, written for the style
-  const [style, ps] = OURS[si], P = k => PROGS.findIndex(q => q.name === style + " " + ps[Math.min(k, ps.length - 1)][0]);
+  const [style, ps] = AUTO_LIST[si], P = k => si >= OURS.length ? ps[k] : PROGS.findIndex(q => q.name === style + " " + ps[Math.min(k, ps.length - 1)][0]);
   const pl = GENRE_PLAYERS[style].map(n => AUTO_STYLES.findIndex(a => a.name === n)), pads = AUTO_STYLES.findIndex(a => a.name === "Pads");
   return [
     { prog: P(0), pl: pads, dens: 0, take: 2 },            // intro: the first two chords, held
@@ -915,7 +930,9 @@ function playChord(ch, oct = 0, audition = false) {
   // Pads climb from the song tonic. Shapes still fits each chord on the keyboard.
   const pad = padsPage() && ch.deg >= 0;
   const root = pad ? 57 + mod(key.tonic - 57) + degPc(ch.deg) - key.tonic : null;
-  const ms = voice(ch.notes, st.voicing, root).map(x => x + oct + 12 * (pad ? st.oct || 0 : 0));
+  const base = 57 + mod(key.tonic - 57) + oct + 12 * (st.oct || 0);
+  const ms = st.voicing === 5 && padsPage() ? ch.notes.map(n => base + mod(n-base)).sort((a,b)=>a-b)
+    : voice(ch.notes, st.voicing, root).map(x => x + oct + 12 * (pad ? st.oct || 0 : 0));
   return ms.map((m, k) => { const [w, v] = feelOf(k, ms.length, st.feel); return noteOn(m, v, w, audition ? 0.7 : 0); }).filter(() => !audition);
 }
 
@@ -924,6 +941,7 @@ function select(dir) {
   const m = MODES[st.mode], h = HELPS[st.help];
   if (m === "PLAY" && h === "Key") st.keyCand += dir;
   else if (m === "PLAY" && h === "Shapes") st.pstep += dir;
+  else if (padsPage() && (st.prog === 2 || st.prog === 3)) { st.rich = dir > 0; st.popT = -5000; }
   else if (m === "PLAY" && h === "Pads") { st.pstep = mod(st.pstep+dir,progLen(st.prog)); st.source=padOfStep(st.pstep); playChord(padStep(st.pstep), st.lastOct, true); }
   else if (m === "IDEAS") { const id = idea(); st.ideaSel = mod(st.ideaSel + dir, id.ev.length); if (!st.playing) playChord(stepChord(id.prog.steps[id.ev[st.ideaSel][0]], id.prog), 0, true); }
   else if (m === "AUTO") { const c = st.partNext || st.part || { idx: -1, hi: false }; const next = { idx: mod(c.idx + dir, 7), hi: c.hi }; if (st.playing) st.partNext = next; else st.part = next; }
@@ -1134,7 +1152,6 @@ function draw() {
     if (st.prog !== 0) set(24, "half");
     if (st.padNow) { big = st.padNow.label.replace(/^([A-G])b/,"$1♭"); sub = st.padNow.num + (st.padNow.outside ? "  outside" : ""); rowLit = st.padNow.deg; } else { big = "Pads"; }
     sub2 = (st.prog + 1) + " " + PROGS[st.prog].name + (st.lock ? "   lock " + st.lock : "");
-    if (st.prog === 2 || st.prog === 3) sub2 += "  → " + nx.label;
     if (PROGS[st.prog].name === "Mine") { strip = st.mine; stripCur = mod(st.pstep, Math.max(1, st.mine.length)); }
     else if (!PROGS[st.prog].special) { strip = PROGS[st.prog].steps.map(s => stepChord(s, PROGS[st.prog])); stripCur = mod(st.pstep, strip.length); }
     if (st.pstep < 0) stripCur = -1;
@@ -1169,8 +1186,8 @@ function draw() {
     WHITE_ORDER.forEach((i, k) => { const on = st.part && st.part.idx === k % 7 && st.part.hi === k >= 7, nx = st.partNext && st.partNext.idx === k % 7 && st.partNext.hi === k >= 7; set(i, on ? "on" : nx ? "half" : "dim"); });
     Object.keys(MOVES).forEach(i => set(+i, "dim"));
     if (st.part) { const pt = partsOf(st.astyle)[st.part.idx]; strip = partSteps(pt); stripCur = st.playing ? st.partBar ?? 0 : -1;
-      big = st.playing && autoNow ? autoNow.label : strip[0].label; sub = PARTS[st.part.idx] + (st.part.hi ? " · energy" : " · calm") + (st.partNext ? "   → " + PARTS[st.partNext.idx] : ""); }
-    else { big = OURS[st.astyle][0]; sub = "a white key: a part"; }
+      big = st.playing && autoNow ? autoNow.label : strip[0].label; if (st.afollow) strip = []; sub = PARTS[st.part.idx] + (st.part.hi ? " · energy" : " · calm") + (st.partNext ? "   → " + PARTS[st.partNext.idx] : ""); }
+    else { big = AUTO_LIST[st.astyle][0]; sub = "a white key: a part"; }
   }
   st.held.forEach((_, i) => set(i, "on"));
   keyEls.forEach((el, i) => {
@@ -1188,7 +1205,7 @@ function draw() {
   g.fillStyle = C.bg; g.fillRect(0, 0, 240, 240); g.fillStyle = C.acc; g.fillRect(0, 0, 240, 2);
   g.textBaseline = "middle"; g.font = "600 11px Inter, sans-serif"; g.fillStyle = C.fg; g.fillText("CHORDS", 6, 12);
   g.fillStyle = C.mute; g.fillText(m, 56, 12);
-  g.textAlign = "right"; g.fillText(pcName(key.tonic) + (key.minor ? " min" : " maj") + "   " + Math.round(bpm()) + "   Oct " + ((st.oct || 0) > 0 ? "+" : "") + (st.oct || 0) + (st.playing ? " ▶" : ""), 234, 12);   // the octave on every page whose keys play notes (the owner, 2026-11-21) g.textAlign = "left";
+  g.textAlign = "right"; g.fillText(pcName(key.tonic) + (key.minor ? " min" : " maj") + "   " + Math.round(bpm()) + "   Oct " + ((st.oct || 0) > 0 ? "+" : "") + (st.oct || 0), 234, 12);   // the octave on every page whose keys play notes (the owner, 2026-11-21) g.textAlign = "left";
   g.fillStyle = "#222936"; g.fillRect(6, 21, 228, 1);
   const recent = performance.now() - st.knobFlashT < 900;
   knobDefs().forEach((k, idx) => {
