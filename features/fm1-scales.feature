@@ -3027,6 +3027,33 @@ Feature: GLITCH (D-313, #307)
     When FX is tapped five times
     Then it goes PERFORM, DELAY, REVERB, DIRT and back to PERFORM
 
+Feature: MIX FX CHAIN and DUCK (D-340, the chain lab v5; the owner: "you can build the chain")
+
+  @D-340 @UC-23 @approved:agent @auto
+  Scenario: FX CHAIN shows every track's pedals and switches them on the black keys
+    Given MIX on its FX CHAIN view, BASS picked
+    When D#4 is tapped, SELECT turns right, K3 turns 4 clicks right, and G#4 is tapped twice
+    Then GLT switches, the map frames GLT CHO DLY REV, DELAY comes on at 20 %
+    And G#4 switches DELAY off with 20 % kept and dim, then on again at 20 %
+
+  @D-340 @UC-23 @approved:agent @auto
+  Scenario: In FX CHAIN's DUCK group, K1 sets how deep and K2 what it listens to
+    Given MIX on its FX CHAIN view, BASS picked, SELECT on DUCK
+    When C#5 is tapped, K1 turns 2 clicks right and K2 one click right
+    Then DUCK comes on at 70 % listening to DRUMS' first key, and then to its second
+
+  @D-340 @UC-23 @approved:agent @gate:unit @auto
+  Scenario: DUCK dips a track when its source's key plays, and only then
+    Given CHORDS holding a note with DUCK 100 listening to DRUMS' kick key
+    When another drums key plays, then the kick key
+    Then CHORDS stays for the other key, dips more than 10 dB for the kick and is back within half a second
+
+  @D-340 @UC-23 @approved:agent @auto
+  Scenario: FX CHAIN's switches and DUCK come back with the song
+    Given BASS with DELAY switched off and DUCK on from DRUMS' first key
+    When the FM-1 starts again
+    Then FX CHAIN shows DELAY off with its amount kept and DUCK as it was
+
 Feature: VOCODER (D-319, #310)
 
   @D-319 @UC-07 @approved:agent @auto

@@ -1,0 +1,25 @@
+{
+  "scenario": "In FX CHAIN's DUCK group, K1 sets how deep and K2 what it listens to",
+  "name": "companion (D-340, R-946): MIX, SCL three times: FX CHAIN; ALGORITHM to BASS; SELECT right twice: DUCK; C#5 on at 60 % from DRUM 1's first key; K1 +2: 70 %; K2 +1: its second key",
+  "app": "companion",
+  "ms": 2400,
+  "keys": "900:GLO,950:GLO^,1000:SCL,1050:SCL^,1100:SCL,1150:SCL^,1200:SCL,1250:SCL^,1300:e1:+1,1400:e0:+1,1450:e0:+1,1600:C#5,1650:C#5^,1800:e2:+2,2000:e3:+1",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1700
+    },
+    {
+      "type": "lights",
+      "from": 1700,
+      "to": 1780,
+      "keys": {
+        "C#5": "on"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 2300
+    }
+  ]
+}

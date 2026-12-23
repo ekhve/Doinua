@@ -241,6 +241,37 @@ int main(void)
               "ordinary sound selection still loads the preset's shared effects");
     }
 
+    {   /* DUCK (D-340, R-949): CHORDS dips when DRUMS' kick key plays, only that key, and comes back */
+        long before, dip, back, other;
+        int f, k;
+        kit_all_notes_off();
+        for (i = 0; i < 300 && kit__synth_active(); i++) energy(8);
+        kit_track_sound(KIT_TRACK_CHORDS, KIT_ENGINE_BASIC, KIT_INST_ORGAN);
+        kit_track_level(KIT_TRACK_DRUMS, 0);   /* the drums silent: only their notes' timing reaches DUCK */
+        kit_track_duck(KIT_TRACK_CHORDS, 100, KIT_TRACK_DRUMS, KIT_DRUM_LO);
+        CHECK(kit_track_duck_of(KIT_TRACK_CHORDS, &f, &k) == 100 && f == KIT_TRACK_DRUMS && k == KIT_DRUM_LO, "DUCK set: 100 from DRUMS' kick key");
+        kit_track_note_on(KIT_TRACK_CHORDS, 60, 100);
+        energy(64);
+        before = energy(16);
+        kit_track_note_on(KIT_TRACK_DRUMS, KIT_DRUM_LO + 1, 100);   /* another key: nothing */
+        other = energy(16);
+        kit_track_note_on(KIT_TRACK_DRUMS, KIT_DRUM_LO, 100);       /* the kick key: it dips (the fader's glide, ~6 ms) */
+        energy(12);
+        dip = energy(8);
+        energy(64); energy(64); energy(64); energy(64); energy(64);
+        back = energy(16);
+        CHECK(other > before * 9 / 10, "another drums key leaves CHORDS alone (%ld -> %ld)", before, other);
+        CHECK(dip * 100 < before * 32, "the kick key ducks CHORDS by more than 10 dB at 100, 9-14 ms after it (%ld -> %ld)", before, dip);
+        CHECK(back > before * 8 / 10, "and it comes back within half a second (%ld)", back);
+        kit_track_duck(KIT_TRACK_CHORDS, 0, -1, -1);
+        CHECK(kit_track_duck_of(KIT_TRACK_CHORDS, &f, &k) == 0 && f == -1, "DUCK off");
+        kit_track_note_on(KIT_TRACK_DRUMS, KIT_DRUM_LO, 100);
+        energy(2);
+        CHECK(energy(16) > before * 9 / 10, "off: the kick leaves CHORDS alone");
+        kit_track_level(KIT_TRACK_DRUMS, 10);
+        kit_all_notes_off();
+    }
+
     printf("%s: synth tracks, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
 }

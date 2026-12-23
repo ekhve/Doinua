@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 94
+#define FM1KIT_API 96
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -412,6 +412,12 @@ int kit_track_meter(int track);
 #define KIT_PAN_MAX 50
 void kit_track_pan(int track, int pan);
 int kit_track_pan_of(int track);
+/* API 96 (D-340): DUCK (side-chain). A track's level dips when FROM plays: any note of track FROM, or, with KEY
+ * 0..127, only that note (a drums track's key, e.g. its kick). DEPTH 0 (off) .. 100 (-20 dB); it comes back with a
+ * ~95 ms time constant. It rides the track's fader, so the track's sends dip with it. FROM -1 or the track itself: off. */
+#define KIT_DUCK_ANY 0xFF
+void kit_track_duck(int track, int depth, int from, int key);
+int kit_track_duck_of(int track, int *from, int *key);   /* the depth; FROM and KEY -1 when none */
 /* API 80 (D-280): a filter on a track's mix, after its DRIVE and before its fader, for the sounds with no filter of their
  * own (the drums, the Basic sounds, the six Felucca engines): a low-pass with resonance. cutoff 0..126 is 120 Hz .. 7.2 kHz,
  * KIT_MIX_FILTER_OPEN (127, the default) no filter; resonance 0..127. A change glides over a few ms. kit_mix_filter_hz:
