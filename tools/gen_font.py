@@ -16,7 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 TTF = ROOT / "assets" / "fonts" / "InterTight.ttf"
-ASCII = "".join(chr(c) for c in range(32, 127))
+DROPPED = '"$@[\\]^`{}~'   # D-338: no text on the screen uses these; factory/glyphs.py keeps it so
+ASCII = "".join(chr(c) for c in range(32, 127) if chr(c) not in DROPPED)
 HUGE_CHARS = " #b0123456789ABCDEFGLMRSadeilors?!-"
 RLE = {"SMALL", "XSMALL", "MEDIUM", "LARGE", "HUGE"}
 FONTS = [  # (enum name, pixel size, weight, characters)

@@ -38,12 +38,12 @@ static struct {
 } fx;
 static int32_t cho_in[KIT_BLOCK], dly_in[KIT_BLOCK], rev_in[KIT_BLOCK];
 
-static int32_t clamp32(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
+static inline __attribute__((always_inline)) int32_t clamp32(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 static int32_t louder(int32_t a, int32_t b) { return a > b ? a : b; }
 /* a * b / 32768, rounded (b <= 32768: 32-bit, rule 8). Rounded, not floored: a loop's last -1 dies out instead of
  * going round for ever (a floor rounds every small negative down) */
 KIT_HOT static int32_t mulq15(int32_t a, int32_t b) { return (a >> 15) * b + (((a & 32767) * b + 16384) >> 15); }
-static int32_t tri(uint32_t ph) { int32_t t = (int32_t)(ph >> 16) - 32768; return (t < 0 ? -t : t) * 2 - 32768; }   /* -32768..32767 */
+static inline __attribute__((always_inline)) int32_t tri(uint32_t ph) { int32_t t = (int32_t)(ph >> 16) - 32768; return (t < 0 ? -t : t) * 2 - 32768; }   /* -32768..32767 */
 
 void kit_track_sends(int t, int drive, int chorus, int delay, int reverb)
 {
@@ -398,7 +398,7 @@ void kit__fx_begin(void)                        /* a block: the buses' inputs em
     if (side_used) { for (i = 0; i < KIT_BLOCK; i++) side[i] = nul[i] = 0; side_used = 0; }
 }
 
-static inline int32_t fx_drive(int32_t x, int32_t gain)
+static inline __attribute__((always_inline)) int32_t fx_drive(int32_t x, int32_t gain)
 {
     int32_t u = clamp32((x >> 4) * gain >> 4, -49152, 49152);
     int32_t u2 = ((u >> 1) * (u >> 1)) >> 13;
@@ -584,13 +584,13 @@ static int any(const int32_t *b)
     return 0;
 }
 
-static int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two */
+static inline __attribute__((always_inline)) int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two */
 {
     uint32_t ri = (uint32_t)r >> 8;
     int32_t f = r & 255, c0 = cho_buf[(wp - ri) & (CHO_LEN - 1u)], c1 = cho_buf[(wp - ri - 1u) & (CHO_LEN - 1u)];
     return (c0 + (((c1 - c0) * f) >> 8)) * 2;
 }
-static int32_t dly_at(uint32_t w, uint32_t available, uint32_t d)
+static inline __attribute__((always_inline)) int32_t dly_at(uint32_t w, uint32_t available, uint32_t d)
 {
     return d <= available ? dly_buf[(w - d) & (DLY_LEN - 1u)] : 0;
 }

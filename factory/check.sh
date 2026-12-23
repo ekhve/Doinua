@@ -36,6 +36,8 @@ echo "== reqlint (requirement wording, docs/REQUIREMENTS-PLAYBOOK.md)"
 python3 "$ROOT/factory/reqlint.py"
 echo "== trace (requirements, scenarios, checks, decisions)"
 python3 "$ROOT/factory/trace.py"
+echo "== glyphs (no text uses a character the fonts leave out, D-338)"
+python3 "$ROOT/factory/glyphs.py"
 fi
 echo "== build"
 python3 "$ROOT/factory/userkit.py"            # the user kit (R-137, R-138): before the real build, which follows
