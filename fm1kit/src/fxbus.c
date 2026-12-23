@@ -551,22 +551,26 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix)
     if (mf_cut[t] != KIT_MIX_FILTER_OPEN) fx_mix_filter(t, x);   /* API 80 (D-280) */
     fx_volume(t, x);                            /* the fader: after DRIVE, before the sends (API 57) */
     if (pan_tgt[t] | pan_now[t]) { fx_pan(t, x, mix); mix = nul; }   /* panned: into mix and side; the sends as before */
-    if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
-        for (i = 0; i < KIT_BLOCK; i++) {
-            int32_t sample = x[i];
-            mix[i] += sample;
-            cho_in[i] += mulq15(sample, c);
-            rev_in[i] += mulq15(sample, r);
+    /* into the mix and the sends: a loop for each set of sends on (D-338: a send tested in the loop cost a branch a
+     * sample; the same sums) */
+#define FX_SENDS(C, L, R) for (i = 0; i < KIT_BLOCK; i++) { \
+            int32_t sample = x[i]; \
+            mix[i] += sample; \
+            if (C) cho_in[i] += mulq15(sample, c); \
+            if (L) dly_in[i] += mulq15(sample, l); \
+            if (R) rev_in[i] += mulq15(sample, r); \
         }
-    } else {
-        for (i = 0; i < KIT_BLOCK; i++) {
-            int32_t sample = x[i];
-            mix[i] += sample;
-            if (c) cho_in[i] += mulq15(sample, c);
-            if (l) dly_in[i] += mulq15(sample, l);
-            if (r) rev_in[i] += mulq15(sample, r);
-        }
+    switch ((c != 0) | (l != 0) << 1 | (r != 0) << 2) {
+    case 0: FX_SENDS(0, 0, 0) break;
+    case 1: FX_SENDS(1, 0, 0) break;
+    case 2: FX_SENDS(0, 1, 0) break;
+    case 3: FX_SENDS(1, 1, 0) break;
+    case 4: FX_SENDS(0, 0, 1) break;
+    case 5: FX_SENDS(1, 0, 1) break;          /* the chorus + room path used by several factory patches */
+    case 6: FX_SENDS(0, 1, 1) break;
+    default: FX_SENDS(1, 1, 1) break;
     }
+#undef FX_SENDS
     if (perform.track == t && !perform.wah_target && !perform.wah_mix &&
         !perform.space_target && !perform.space_mix && !perform.drive && !perform.crush &&
         !perform.delay && !perform.reverb && !perform.wobble_depth)
