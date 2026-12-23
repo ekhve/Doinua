@@ -812,7 +812,7 @@ void kit__take_mix(const int32_t *mix, int n)   /* the mix after the effects, be
     int16_t b[KIT_BLOCK];
     int i;
     if (!tk_src) return;
-    for (i = 0; i < n; i++) { int32_t v = mix[i] >> 1; b[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
+    for (i = 0; i < n; i++) { int32_t v = mix[i]; b[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }   /* full scale: played back at unity it is as loud as it was (#329) */
     take_feed(b, n);
 }
 static void take_feed(const int16_t *in, int n)
