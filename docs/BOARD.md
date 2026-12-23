@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### The trap kit: TRAP drum kit and Trap 808 (D-328)
+- **Who:** Owner
+- **Description:** TRAP, a fifth drum kit on the drum track after USER: a heavy 808 kick, snare, clap, hats, and the log drum hit on the three tom keys (C4, D4, E4). Trap 808 ends the Bass group for a synth track.
+- **What to do:** 1. Look at the screens on the PR and say "approve screens". 2. Play TRAP and Trap 808 on your FM-1 after the merge.
+- **Benefit:** Heavy trap drums and a log drum from the start, without spending a track on the kick.
+- **Acceptance:** Screens approved by you; the play test on your FM-1 later.
+
 ### Moog Bass, a preset from your recording (#170, D-326)
 - **Who:** Owner
 - **Description:** Your Moog one-shot matched on Bass Something 2 and searched setting by setting; in tune, and the low notes keep their weight. You liked the phrase ("Wow that bassline sounds dope").

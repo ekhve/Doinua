@@ -232,6 +232,34 @@ int main(void)
             CHECK(kit__track_voices(t) == 0, "%s %s falls silent by itself", kit_drum_kit_name(k), kit_drum_name(k, p));
         }
     }
+    {   /* TRAP (D-328, API 93): kit 5, after USER, there when USER is; the log drum on the toms, G1 A#1 D2 */
+        static const uint8_t adp[64] = { 0x77, 0x77 };
+        static const kit_sample_t one = { 0, "mine", adp, 128 };
+        CHECK(!strcmp(kit_drum_kit_name(KIT_DRUM_TRAP), "?"), "no USER kit: no TRAP");
+        kit_drum_user_kit(&one, 1);
+        CHECK(kit_preset_count(KIT_ENGINE_DRUMS) == 6 && !strcmp(kit_drum_kit_name(KIT_DRUM_USER), "USER")
+              && !strcmp(kit_drum_kit_name(KIT_DRUM_TRAP), "TRAP"), "USER then TRAP");
+        CHECK(!strcmp(kit_drum_name(KIT_DRUM_TRAP, 7), "log1") && !strcmp(kit_drum_name(KIT_DRUM_TRAP, 9), "log2")
+              && !strcmp(kit_drum_name(KIT_DRUM_TRAP, 11), "log3"), "the log drums on the tom keys");
+        CHECK(kit_drum_note(KIT_DRUM_TRAP, 7, 0) == 31 && kit_drum_note(KIT_DRUM_TRAP, 9, 0) == 34 && kit_drum_note(KIT_DRUM_TRAP, 11, 0) == 38,
+              "log1 G1, log2 A#1, log3 D2 (%d %d %d)", kit_drum_note(KIT_DRUM_TRAP, 7, 0), kit_drum_note(KIT_DRUM_TRAP, 9, 0), kit_drum_note(KIT_DRUM_TRAP, 11, 0));
+        for (p = 0; p < KIT_DRUM_PADS; p++)
+            for (q = p + 1; q < KIT_DRUM_PADS; q++)
+                CHECK(strcmp(kit_drum_name(KIT_DRUM_TRAP, p), kit_drum_name(KIT_DRUM_TRAP, q)), "TRAP: %s twice", kit_drum_name(KIT_DRUM_TRAP, p));
+        kit_track_sound(t, KIT_ENGINE_DRUMS, KIT_DRUM_TRAP);
+        for (p = 0; p < KIT_DRUM_PADS; p++) {
+            int peak = 0;
+            long e;
+            kit_track_note_on(t, KIT_DRUM_LO + p, 127);
+            e = run(20, &peak);
+            kit_track_note_off(t, KIT_DRUM_LO + p);
+            CHECK(e > 20000, "TRAP %s sounds (%ld)", kit_drum_name(KIT_DRUM_TRAP, p), e);
+            CHECK(peak < 30000, "TRAP %s within the output (%d)", kit_drum_name(KIT_DRUM_TRAP, p), peak);
+            run(KIT_FS / KIT_BLOCK * 3, 0);
+            CHECK(kit__track_voices(t) == 0, "TRAP %s falls silent by itself", kit_drum_name(KIT_DRUM_TRAP, p));
+        }
+        kit_drum_user_kit(0, 0);
+    }
     /* My kit: pad 0 plays the Latin kit's conga1 */
     kit_track_sound(t, KIT_ENGINE_DRUMS, 0);
     kit_drum_pad_set(t, 0, 3, 10, 0, 64);

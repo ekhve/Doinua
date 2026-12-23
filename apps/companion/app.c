@@ -45,6 +45,7 @@
 #endif
 #include "build_version.h"
 #include "app_assets.h"   /* generated: the user kit from kits/user/ (D-056), when there is one */
+#include "aldapa_background.h"   /* the compact full-screen pictures: Aldapa's and the startup (D-327, D-330) */
 /* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN; only Studio has the second core */
 #ifndef FM1_FEAT_GUIDED
 #define FM1_FEAT_GUIDED 1
@@ -1118,7 +1119,7 @@ void app_init(void)
     song_restore();                             /* the song kept at the last power-off (ST-89, R-297) */
     last_input = kit_ms();
     kit_log("companion: up");
-    kit_image(0, 0, &IMG_STARTUP, 1);
+    a_background(IMG_STARTUP_compact, IMG_STARTUP_pal);   /* D-330: compact, 1.7 KB smaller */
     kit_text(KIT_W / 2, 185, "BUILD " DOINUA_BUILD_VERSION,
              KIT_FONT_XSMALL, KIT_ALIGN_CENTER, KIT_RGB(255, 230, 175));
     startup_at = kit_ms();

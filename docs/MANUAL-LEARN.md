@@ -814,7 +814,7 @@ snares and claps, teal hats and shakers, purple toms and percussion). OCT− and
 
 | Control | Does |
 |---|---|
-| **PRESETS** | The kit: **Dusty**, **808**, **Live**, **Latin**, then **MY KIT 1** and **2** (your own; an empty one starts as Dusty) and **SAMPLE** (your take, below). Its name is on the top line |
+| **PRESETS** | The kit: **Dusty**, **808**, **Live**, **Latin**, **USER** (recorded drums), **TRAP** (an 808 kick, and a log drum on C4, D4 and E4), then **MY KIT 1** and **2** (your own; an empty one starts as Dusty) and **SAMPLE** (your take, below). Its name is on the top line |
 | **A key held + PRESETS** | Opens the drum sound list for that key, as the sound browser (K1: the next kit): build your own kit, as on an MPC. The top line says **My kit** |
 | **K1 LEVEL** | Of the key played last: 0 to 10 (8 is the kit as it plays) |
 | **K2 REVERB** | Of the key played last: how much of it goes to the reverb (0 to 10) |
@@ -1054,8 +1054,12 @@ overlapping notes.
 
 **Sub Bass** and **Bass Guitar** come near the end of the Bass group. Sub Bass is a clean sine sub with its octave and twelfth, so the
 line still reads on a small speaker; overlapping notes stay one note. Bass Guitar is a plucked electric bass that fades
-like a string. Both follow r10.groove's SUB and BASS at their defaults. **Moog Bass** ends the group: a fat, dark synth
+like a string. Both follow r10.groove's SUB and BASS at their defaults. **Moog Bass** follows: a fat, dark synth
 bass made to sound like a Moog, which keeps its weight on the lowest notes.
+
+**Trap 808** ends the Bass group: the long, distorted 808 bass under a trap beat; its notes slide into each other.
+Its drums are the **TRAP** kit on the drum track (PRESETS, after USER): a heavy 808 kick on F3, a bright snare and
+clap, hats, and a log drum on the three tom keys C4, D4 and E4, three close notes for a log drum figure.
 
 ### Starting a sound from scratch
 
