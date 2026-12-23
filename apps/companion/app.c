@@ -45,6 +45,7 @@
 #endif
 #include "build_version.h"
 #include "app_assets.h"   /* generated: the user kit from kits/user/ (D-056), when there is one */
+#include "aldapa_background.h"   /* the compact full-screen pictures: Aldapa's and the startup (D-327, D-330) */
 /* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN; only Studio has the second core */
 #ifndef FM1_FEAT_GUIDED
 #define FM1_FEAT_GUIDED 1
@@ -995,6 +996,8 @@ static int ev_event(const kit_event_t *e);
 static void ev_close(void);
 static void ev_lights(void);
 static int sm_event(const kit_event_t *e);
+static int ux_event(const kit_event_t *e);       /* usbkit.c (#324) */
+static void ux_init(void);
 static void sm_close(void);
 static int is_drums(void);
 static void dr_init(void);
@@ -1117,8 +1120,9 @@ void app_init(void)
     sb_init();                                  /* the Sound Browser's sounds (ST-68) */
     song_restore();                             /* the song kept at the last power-off (ST-89, R-297) */
     last_input = kit_ms();
+    ux_init();                                  /* MY KIT over USB (#324) */
     kit_log("companion: up");
-    kit_image(0, 0, &IMG_STARTUP, 1);
+    a_background(IMG_STARTUP_compact, IMG_STARTUP_pal);   /* D-330: compact, 1.7 KB smaller */
     kit_text(KIT_W / 2, 185, "BUILD " DOINUA_BUILD_VERSION,
              KIT_FONT_XSMALL, KIT_ALIGN_CENTER, KIT_RGB(255, 230, 175));
     startup_at = kit_ms();
@@ -1340,6 +1344,7 @@ void app_event(const kit_event_t *e)
     }
     if (e->type == KIT_EV_KEY_UP && st_key_up(e->id)) return;
     if (eat && panel) return;
+    if (mode == MODE_PRODUCER && !picker && ux_event(e)) return;   /* the computer's MY KIT card (#324) */
     if (dr_ask_event(e)) return;                /* a kit change asked on a track with notes (#117) */
     if (vibe_event(e)) return;                  /* Vibe: SCL held, and leaving it (ST-107) */
     if (e->type == KIT_EV_ENC) exp_knob(e->id);  /* explain the card once the page shows its new value (ST-43) */
@@ -2693,6 +2698,7 @@ static void keyboard_lights(void)
 
 #include "drumpage.c"
 #include "sampler.c"
+#include "usbkit.c"                           /* MY KIT from the computer (#324, D-332) */
 #include "envpage.c"
 #include "reclayer.c"
 #if FM1_FEAT_GAME                               /* the games (D-248: Learn) */
@@ -2913,6 +2919,7 @@ static void app_frame_page(uint32_t now_ms)
     rl_frame(now_ms);
     dr_frame(now_ms);
     sm_frame();                                 /* the sampler: arming, a take done (ST-99) */
+    ux_frame(now_ms);                           /* the computer's MY KIT card (#324) */
     dr_poll();
     exp_frame(now_ms);
     chord_poll(now_ms);
@@ -3006,6 +3013,7 @@ static void app_frame_page(uint32_t now_ms)
         if (!asleep && !help && !mix_open && !sound_fx_open() && !sound_edit_open()) exp_draw(now_ms);
         if (!asleep && !help && !song_page && !mix_open) preset_panel_draw();
         if (sb_open && !asleep && !help && !song_page && !mix_open) sb_draw();   /* the Sound Browser over the page (ST-68) */
+        if (!asleep) ux_draw();                 /* the computer's MY KIT card, over everything (#324) */
     }
     if (mix_open && !mix_play && mode == MODE_PRODUCER) mix_lights();   /* the mixer keys (R-484..R-486) */
     else if (sq_view == SQV_SONG && !help && !song_page) sq_lights();

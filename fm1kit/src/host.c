@@ -255,6 +255,45 @@ static void write_leds(const char *path)
 static void put32(FILE *f, uint32_t v) { fputc(v & 255, f); fputc((v >> 8) & 255, f); fputc((v >> 16) & 255, f); fputc(v >> 24, f); }
 static void put16(FILE *f, uint32_t v) { fputc(v & 255, f); fputc((v >> 8) & 255, f); }
 
+
+/* API 94 (D-332): the computer's SysEx, as the emulator's FM1_USB_SEND ("MS:HEX;..." or "@file"): each F0..F7 message is
+ * unpacked 8-to-7 and given to smx.c as device.c's ota_service would; the replies go to stdout as the emulator prints
+ * them ("[ms] usb in: f0 .. f7") and to DIR/usb_sysex.txt */
+static FILE *sxf;
+static char *sx_env;
+static void host_sysex(const uint8_t *w, int n)
+{
+    int i;
+    printf("[%6u ms] usb in:", (unsigned)now_ms_);
+    for (i = 0; i < n; i++) printf(" %02x", w[i]);
+    printf("\n");
+    if (sxf) { fprintf(sxf, "%u", (unsigned)now_ms_); for (i = 0; i < n; i++) fprintf(sxf, " %02x", w[i]); fprintf(sxf, "\n"); fflush(sxf); }
+}
+static void host_sysex_in(void)                 /* the messages due now */
+{
+    static char *p;
+    if (!sx_env) return;
+    if (!p) p = sx_env;
+    while (*p) {
+        char *q;
+        unsigned long at = strtoul(p, &q, 10);
+        static uint8_t w[2048], d[2048];
+        int n = 0, i;
+        uint32_t acc = 0, nb = 0, o = 0;
+        if (q == p || *q != ':') { sx_env = 0; return; }
+        if (at > now_ms_) return;
+        q++;
+        while (q[0] && q[1] && q[0] != ';' && n < (int)sizeof w) { char h[3] = { q[0], q[1], 0 }; w[n++] = (uint8_t)strtoul(h, 0, 16); q += 2; }
+        p = *q == ';' ? q + 1 : q;
+        if (n < 2 || w[0] != 0xF0 || w[n - 1] != 0xF7) continue;
+        for (i = 1; i < n - 1; i++) {
+            acc |= (uint32_t)(w[i] & 0x7F) << nb; nb += 7;
+            if (nb >= 8) { if (o < sizeof d) d[o] = (uint8_t)acc; o++; acc >>= 8; nb -= 8; }
+        }
+        if (o <= sizeof d) kit__smx_frame(d, o);
+    }
+}
+
 int main(int argc, char **argv)
 {
     uint32_t total_ms = 3000, snaps[64], next_frame = 0, samples = 0;
@@ -337,6 +376,18 @@ int main(int argc, char **argv)
     }
     kit__synth_init();
     if (getenv("FM1_TAKE_MIX")) kit__take_source(1);   /* RESAMPLE prototype (#329) */
+    kit__usb_sysex = host_sysex;
+    kit__smx_clock = kit_ms;                /* API 94 */
+    if ((sx_env = getenv("FM1_USB_SEND")) && *sx_env == '@') {   /* a file: the emulator's form */
+        FILE *f = fopen(sx_env + 1, "rb");
+        long len;
+        sx_env = 0;
+        if (f && !fseek(f, 0, SEEK_END) && (len = ftell(f)) > 0 && !fseek(f, 0, SEEK_SET) && (sx_env = malloc((size_t)len + 1))) {
+            sx_env[fread(sx_env, 1, (size_t)len, f)] = 0;
+        }
+        if (f) fclose(f);
+    }
+    if (sx_env) { char pth[1024]; snprintf(pth, sizeof pth, "%s/usb_sysex.txt", out); sxf = fopen(pth, "w"); }
     app_init();
     while (now_ms_ < total_ms) {
         while (a < nacts && acts[a].t <= now_ms_) apply(&acts[a++]);
@@ -344,6 +395,7 @@ int main(int argc, char **argv)
         kit__seq_main();                         /* (the song player itself runs in the render: D-246) */
         kit__store_poll(now_ms_);
         kit__bank_poll(now_ms_);
+        host_sysex_in();
         kit__smp_poll();
         if (now_ms_ >= next_frame) {             /* the main loop: ~100 passes a second */
             kit__core_poll(in_notes, in_buttons, in_enc, in_vel);

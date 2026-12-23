@@ -1,0 +1,79 @@
+{
+ "name": "companion, MY KIT over USB, a no (#324, R-920, R-924, R-925): the computer asks what is there (INFO: 3 slots; the SAMPLE read) and to load MY KIT 2: the FM-1 asks; C4 (not HOME): no, nothing changes and the computer is told",
+ "scenario": "A no on the FM-1 keeps MY KIT as it was",
+ "app": "companion",
+ "ms": 3200,
+ "keys": "900:e1:+3,2100:C4@100,2200:C4^",
+ "usb_send": [
+  [
+   1200,
+   "F0003201020000407FF7"
+  ],
+  [
+   1300,
+   "F000320932000000010000000000223BF7"
+  ],
+  [
+   1400,
+   "F00032211200000001007A03F7"
+  ],
+  [
+   1600,
+   "F000320D2A00004000605403004016F7"
+  ],
+  [
+   2600,
+   "F00032152201000000000000000000000000000000000000000000000000603FF7"
+  ]
+ ],
+ "checks": [
+  {
+   "type": "usb_reply",
+   "from": 1200,
+   "to": 1290,
+   "cmd": 64,
+   "body": "0103"
+  },
+  {
+   "type": "usb_reply",
+   "from": 1300,
+   "to": 1390,
+   "cmd": 66,
+   "body": "0200000000"
+  },
+  {
+   "type": "usb_reply",
+   "from": 1400,
+   "to": 1490,
+   "cmd": 72,
+   "body": "00"
+  },
+  {
+   "type": "screen",
+   "at": 1900
+  },
+  {
+   "type": "usb_reply",
+   "from": 2100,
+   "to": 2300,
+   "cmd": 67,
+   "body": "00"
+  },
+  {
+   "type": "silence",
+   "from": 2100,
+   "to": 2500
+  },
+  {
+   "type": "usb_reply",
+   "from": 2600,
+   "to": 2700,
+   "cmd": 69,
+   "body": "00"
+  },
+  {
+   "type": "screen",
+   "at": 2900
+  }
+ ]
+}

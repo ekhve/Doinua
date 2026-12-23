@@ -3,6 +3,7 @@
  * A port of Sketchpad core/notes.mjs and core/scales.mjs (same scales, same spelling rules);
  * factory/oracle/golden.json is generated from the JavaScript and checked against this file. */
 #include "fm1kit.h"
+#include "kit_internal.h"                       /* KIT_SMALL: the theory the pages ask for, seldom run (D-332) */
 
 const kit_scale_t KIT_SCALES[] = {
     { "major",            "Major",            7, { 0, 2, 4, 5, 7, 9, 11 }, 0 },
@@ -76,7 +77,7 @@ static int leans_flat(int tonic, int minor)
 static char ring[8][6];
 static unsigned ring_i;
 
-const char *kit_note_name_in_key(int note, int tonic, int minor, int names)
+KIT_SMALL const char *kit_note_name_in_key(int note, int tonic, int minor, int names)
 {
     const char *const *plain = leans_flat(tonic, minor) ? FLAT_NAMES : NAMES;
     const uint8_t (*deg)[2] = minor ? DEG_MINOR : DEG_MAJOR;
@@ -155,7 +156,7 @@ static uint32_t scale_down(uint32_t r, uint32_t m)
     return ((r >> 16) * m + (((r & 0xFFFFu) * m) >> 16)) >> 16;
 }
 
-int kit_run_order(const uint8_t *notes, int n, int pattern, uint32_t seed, int end_on, uint8_t *out)
+KIT_SMALL int kit_run_order(const uint8_t *notes, int n, int pattern, uint32_t seed, int end_on, uint8_t *out)
 {
     uint8_t asc[64];
     int k = 0, i, j, m;
@@ -221,7 +222,7 @@ static void roman_for(int tonic, int root, int degree, int q, char *out)
     out[k] = 0;
 }
 
-int kit_triads(int tonic, int scale, kit_chord_t out[7])
+KIT_SMALL int kit_triads(int tonic, int scale, kit_chord_t out[7])
 {
     const kit_scale_t *s;
     int i, k;
@@ -248,7 +249,7 @@ int kit_triads(int tonic, int scale, kit_chord_t out[7])
     return 7;
 }
 
-int kit_inversion(const kit_chord_t *c, int inv, uint8_t *out)
+KIT_SMALL int kit_inversion(const kit_chord_t *c, int inv, uint8_t *out)
 {
     int n = c->n, i, j, k;
     uint8_t v[4];
@@ -284,7 +285,7 @@ static int chord_in(const kit_chord_t *c, uint16_t key)
     return 1;
 }
 
-void kit_key_fit(const kit_chord_t *prog, int n, int tonic, int minor, kit_keyfit_t *out)
+KIT_SMALL void kit_key_fit(const kit_chord_t *prog, int n, int tonic, int minor, kit_keyfit_t *out)
 {
     uint16_t own = key_mask(tonic, minor);
     int i, m, t, best_rank = -1, best_t = 0, best_m = 0, best_n = 0;
@@ -425,7 +426,7 @@ static void sort_notes(int *v, int n)
         for (j = i; j > 0 && v[j - 1] > v[j]; j--) { int t = v[j]; v[j] = v[j - 1]; v[j - 1] = t; }
 }
 
-int kit_colour_chord(int root, int quality, int colour, int slash3, int voicing, int base, kit_vchord_t *out)
+KIT_SMALL int kit_colour_chord(int root, int quality, int colour, int slash3, int voicing, int base, kit_vchord_t *out)
 {
     const char *sym = kit_colour_sym(quality, colour);
     const dict_t *d = dict_find(sym);
@@ -466,7 +467,7 @@ int kit_colour_chord(int root, int quality, int colour, int slash3, int voicing,
     return n;
 }
 
-int kit_chord_label(const kit_vchord_t *c, int tonic, int minor, char *out, int len)
+KIT_SMALL int kit_chord_label(const kit_vchord_t *c, int tonic, int minor, char *out, int len)
 {
     int k = 0;
     const char *s;
@@ -483,7 +484,7 @@ int kit_chord_label(const kit_vchord_t *c, int tonic, int minor, char *out, int 
     return k;
 }
 
-int kit_next_degree(int tonic, int minor, int degree)
+KIT_SMALL int kit_next_degree(int tonic, int minor, int degree)
 {
     kit_chord_t pal[7];
     int i, j, best = -1, best_score = -1;
@@ -518,7 +519,7 @@ static const sig_t SIGS[] = {
     { 0x0a5, 3, "sus4(9)" }, { 0x8d1, 3, "maj7#11" }, { 0x4a1, 3, "7sus4" }, { 0x4a5, 3, "9sus4" },
 };
 
-int kit_identify_chord(const uint8_t *notes, int n, int tonic, int minor, char *out, int len, int *root)
+KIT_SMALL int kit_identify_chord(const uint8_t *notes, int n, int tonic, int minor, char *out, int len, int *root)
 {
     int pcs[12], np = 0, i, j, low = 128, hi = -1, bass, best_score = -1, best_root = -1, k = 0, prev = -1;
     const char *best_sym = 0, *s;
@@ -575,7 +576,7 @@ int kit_identify_chord(const uint8_t *notes, int n, int tonic, int minor, char *
  * major pentatonic, mixolydian, lydian, then the seven of D-116 ---- */
 static const uint8_t SKETCHPAD_ORDER[17] = { 1, 3, 4, 5, 6, 7, 0, 2, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
 
-int kit_fit_scales(uint16_t used, int tonic, uint8_t *out, uint8_t *held, int limit, int *nused)
+KIT_SMALL int kit_fit_scales(uint16_t used, int tonic, uint8_t *out, uint8_t *held, int limit, int *nused)
 {
     uint8_t idx[17], h[17];
     int n = 0, i, j, u = 0, p;
@@ -617,7 +618,7 @@ static const dict_t FULL_DICT[] = {
     { "mMaj7", 4, { 0, 3, 7, 11 } }, { "7sus4", 4, { 0, 5, 7, 10 } }, { "9sus4", 5, { 0, 5, 7, 10, 14 } },
 };
 
-int kit_closest_chord(const uint8_t *notes, int n, int tonic, int minor, char *out, int len)
+KIT_SMALL int kit_closest_chord(const uint8_t *notes, int n, int tonic, int minor, char *out, int len)
 {
     int pcs[12], np = 0, i, j, d, low = 128, prev = -1, best_pen = 1000, best_ord = 0, best_root = -1, best_miss = 0, k = 0;
     const char *s;
@@ -689,7 +690,7 @@ static int fig_place(int pcl, int near)         /* the note of pitch class pcl n
     return d0 <= d1 ? base : base + 12;
 }
 
-int kit_render_figure(const kit_fig_step_t *steps, int n, int root_pc, const uint8_t *iv, int niv, int next_root_pc,
+KIT_SMALL int kit_render_figure(const kit_fig_step_t *steps, int n, int root_pc, const uint8_t *iv, int niv, int next_root_pc,
                       uint16_t scale_pcs, int32_t seed, int center, kit_fig_note_t *out)
 {
     uint32_t a = (uint32_t)seed;

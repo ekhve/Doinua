@@ -241,14 +241,14 @@ def main():
     same = {}                                   # an image identical to an earlier one shares its data (D-207)
     for png in sorted(src.glob("*.png")) if src.exists() else []:
         name = re.sub(r"\W", "_", png.stem).upper()
-        compact = name == "ALD_BG" and src.parent.name == "companion"
+        compact = name in ("ALD_BG", "STARTUP") and src.parent.name == "companion"   # D-327, D-330
         w, h, pal, rle, clear = convert(png, compact)
         if compact:
             if (w, h, clear) != (240, 240, -1):
-                raise SystemExit("ald_bg.png must be opaque and fill the screen")
+                raise SystemExit(f"{png.name} must be opaque and fill the screen")
             total += len(rle) + 2 * len(pal)
-            lines.append("static const kit_color_t IMG_ALD_BG_pal[] = { " + ", ".join(map(str, pal)) + " };")
-            lines.append("static const uint8_t IMG_ALD_BG_compact[] = { " + ", ".join(map(str, rle)) + " };")
+            lines.append(f"static const kit_color_t IMG_{name}_pal[] = {{ " + ", ".join(map(str, pal)) + " };")
+            lines.append(f"static const uint8_t IMG_{name}_compact[] = {{ " + ", ".join(map(str, rle)) + " };")
             continue
         key = (w, h, tuple(pal), bytes(rle), clear)
         if key in same:

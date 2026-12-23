@@ -358,6 +358,8 @@ static void put(char c)
     co_w++;
 }
 
+static void usb_sysex(const uint8_t *p, int n) { ota_wire_send(p, (uint32_t)n); }   /* API 94 (smx.c) */
+
 void kit_log(const char *s)
 {
     while (*s)
@@ -673,6 +675,8 @@ static void app_main(void)
     for (i = 0; i < 2u * HALF_WORDS; i++)
         abuf[i] = 0;
     kit__synth_init();
+    kit__usb_sysex = usb_sysex;
+    kit__smx_clock = kit_ms;                 /* API 94: the samples' replies, in the update's framing */
     fm1_cpu1_bar_build(build_id());             /* the second core: at power-on, before the audio and the timers, with
                                                  * the interrupts off (the start that works: Melodee's, X0X's) */
     if (*(const volatile int *)&app_cores > 1)  /* the app's choice (fm1kit.h, a variant's: D-248); read through
@@ -710,7 +714,7 @@ static void app_main(void)
             usb_retry(now);
         if (usb.uboot_req)                      /* the SysEx soft key */
             enter_uboot();
-        ota_service();                          /* the installer's handshake */
+        { uint32_t d = ota_service(); if (d) kit__smx_frame(ota_dec, d); }   /* the installer's handshake; API 94: MY KIT over USB (owner OK, #324) */
         if (usb.ota_req) {                      /* and its update: commits and resets, or comes back */
             usb.ota_req = 0;
             kit_all_notes_off();
