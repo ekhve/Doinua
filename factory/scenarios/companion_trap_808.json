@@ -3,7 +3,7 @@
   "name": "companion: the trap kit's Trap Kick (one hit, gone within 2 s) and Trap 808 (C4 key plays C3 in tune, E2 key still sounds) (D-328)",
   "app": "companion",
   "ms": 8000,
-  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-4,1900:m903064,2000:m803064,4200:e6:+1,4600:m903c64,5400:m803c64,6000:m902864,6800:m802864",
+  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-2,1900:m903064,2000:m803064,4200:e6:+1,4600:m903c64,5400:m803c64,6000:m902864,6800:m802864",
   "checks": [
     {"type": "screen", "at": 1700},
     {"type": "silence", "from": 1450, "to": 1850},

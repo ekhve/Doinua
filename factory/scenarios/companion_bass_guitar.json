@@ -3,7 +3,7 @@
   "name": "companion, #209: Bass Guitar, after r10.groove's BASS: a plucked pulse through a closing low-pass (D-288)",
   "app": "companion",
   "ms": 4400,
-  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-6,1900:m903064,2500:m803064,3000:m903264,3600:m803264",
+  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-4,1900:m903064,2500:m803064,3000:m903264,3600:m803264",
   "checks": [
     {"type": "screen", "at": 1700},
     {"type": "silence", "from": 1450, "to": 1850},

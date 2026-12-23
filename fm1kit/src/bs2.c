@@ -62,27 +62,6 @@ static const patch_t trap_808 = {       /* D-328: the long 808 under a trap beat
     .env_trig = { ENVT_MULTI, ENVT_MULTI },
 };
 
-static const patch_t log_drum = {       /* D-328: searched on this engine to the owner's "bounce" log drum. Its note is G1 and
-                                         * its loudest part the twelfth above (three times the note), as a log drum: oscillator
-                                         * 1 at 16' (an octave under the key), oscillator 2 a twelfth over it */
-    .wave1 = WAVE_SINE, .range1 = RANGE_16, .lvl1 = 88,
-    .wave2 = WAVE_SINE, .range2 = RANGE_8, .coarse2 = 7, .lvl2 = 96, .sub_oct = 1, .pw1 = 50, .pw2 = 50,
-    .filter = FLT_LP24, .cutoff = 52, .reso = 88, .key_trk = 7, .dist = 16, .noise = 24,
-    .menv_d = 60, .menv_o1 = 16, .menv_o2 = 28,
-    .amp_d = 90, .amp_r = 48,
-    .env_trig = { ENVT_MULTI, ENVT_MULTI },
-};
-
-static const patch_t log_drum_dark = {  /* D-328: searched to the owner's "muffled" log drum (E1, its twelfth the loudest), as
-                                         * Log Drum, with a triangle for the twelfth */
-    .wave1 = WAVE_SINE, .range1 = RANGE_16, .lvl1 = 120,
-    .wave2 = WAVE_TRI, .range2 = RANGE_8, .coarse2 = 7, .lvl2 = 120, .sub_oct = 1, .pw1 = 50, .pw2 = 50,
-    .filter = FLT_LP24, .cutoff = 48, .reso = 96, .key_trk = 7,
-    .menv_d = 60, .menv_cut = 6, .menv_o1 = 28, .menv_o2 = 13,
-    .amp_d = 88, .amp_r = 48,
-    .env_trig = { ENVT_MULTI, ENVT_MULTI },
-};
-
 static const patch_t bass_guitar = {
     .wave1 = WAVE_PULSE, .range1 = RANGE_8, .lvl1 = 121, .pw1 = 17,
     .sub_wave = SUB_SINE, .sub_oct = 1,
@@ -99,8 +78,8 @@ static const patch_t bs2_init = {
     .env_trig = {ENVT_AUTOGLIDE, ENVT_AUTOGLIDE}
 };
 
-int kit__bs2_npresets(void) { return BS2_N + 8; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass, Trap Kick,
-                                                     * Trap 808, Log Drum, Log Drum Dark (appended: saved songs keep their numbers) */
+int kit__bs2_npresets(void) { return BS2_N + 6; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass, Trap Kick,
+                                                     * Trap 808 (appended: saved songs keep their numbers) */
 const char *kit__bs2_preset_name(int p)
 {
     if (p == KIT__INIT_PRESET) return "Init BS2";
@@ -110,8 +89,6 @@ const char *kit__bs2_preset_name(int p)
     if (p == BS2_N + 3) return "Moog Bass";
     if (p == BS2_N + 4) return "Trap Kick";
     if (p == BS2_N + 5) return "Trap 808";
-    if (p == BS2_N + 6) return "Log Drum";
-    if (p == BS2_N + 7) return "Log Drum Dark";
     return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
 }
 
@@ -135,10 +112,6 @@ void kit__bs2_select(int t, int p)
         patch = trap_kick;
     } else if (p == BS2_N + 5) {
         patch = trap_808;
-    } else if (p == BS2_N + 6) {
-        patch = log_drum;
-    } else if (p == BS2_N + 7) {
-        patch = log_drum_dark;
     } else {
         if (p < 0 || p >= BS2_N) return;
         if (!bsx_import(BS2_PATCHES[p], sizeof BS2_PATCHES[p], &patch, name)) return;

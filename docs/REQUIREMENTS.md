@@ -734,12 +734,10 @@ by the owner. A requirement stays **Draft** until then.
 | R-910 | When Moog Bass plays E1, the firmware shall sound the note. | The owner asked that the bass stays good on its lowest notes, where basses often fail. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 | R-911 | When a Moog Bass note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 
-**The trap kit: Trap Kick, Trap 808, Log Drum, Log Drum Dark (D-328)**
+**The trap kit: Trap Kick and Trap 808 (D-328)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
-| R-912 | When Log Drum or Log Drum Dark plays a key, the firmware shall sound the note an octave under that key within 15 cents. | The owner plays the log drums as a melody on the keys, so every key must be in tune. | D-328, UC-07 | A | Draft | Log Drum and Log Drum Dark play in tune on every key and stop by themselves |
-| R-913 | When a Log Drum or Log Drum Dark key is released, the firmware shall return its output to silence within 600 milliseconds. | A log drum is a hit: it must end by itself so a fast pattern stays clear. | D-328, UC-07 | A | Draft | Log Drum and Log Drum Dark play in tune on every key and stop by themselves |
 | R-914 | When Trap Kick is struck, the firmware shall return its output to silence within 2 seconds. | A kick that rings on muddies the next beat. | D-328, UC-07 | A | Draft | Trap Kick hits and dies away, and Trap 808 plays in tune and sounds on its low notes |
 | R-915 | When Trap 808 plays the C4 key, the firmware shall sound C3 within 15 cents. | The 808 carries the bass line, so it must be in tune with the song. | D-328, UC-07 | A | Draft | Trap Kick hits and dies away, and Trap 808 plays in tune and sounds on its low notes |
 | R-916 | When Trap 808 plays the E2 key, the firmware shall sound the note. | Trap 808s sit at the bottom of the range, where basses often fail. | D-328, UC-07 | A | Draft | Trap Kick hits and dies away, and Trap 808 plays in tune and sounds on its low notes |

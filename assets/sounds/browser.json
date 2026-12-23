@@ -303,20 +303,6 @@
    "preset": "Trap 808"
   },
   {
-   "group": "Bass",
-   "name": "Log Drum",
-   "from": "Doinua, searched to the owner's log drum recording",
-   "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Log Drum"
-  },
-  {
-   "group": "Bass",
-   "name": "Log Drum Dark",
-   "from": "Doinua, searched to the owner's muffled log drum recording",
-   "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Log Drum Dark"
-  },
-  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",

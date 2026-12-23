@@ -20,9 +20,7 @@ like a string. Both follow r10.groove's SUB and BASS at their defaults. **Moog B
 bass made to sound like a Moog, which keeps its weight on the lowest notes.
 
 **The trap kit** ends the Bass group. **Trap Kick** is an 808 kick: one heavy hit that drops in pitch and rings out.
-**Trap 808** is the long, distorted 808 bass under a trap beat; its notes slide into each other. **Log Drum** and
-**Log Drum Dark** are amapiano log drums, a short woody hit with a bounce; Dark is muffled. Every key plays them in
-tune, an octave under the key, so you can play a log drum melody.
+**Trap 808** is the long, distorted 808 bass under a trap beat; its notes slide into each other.
 
 ### Starting a sound from scratch
 
