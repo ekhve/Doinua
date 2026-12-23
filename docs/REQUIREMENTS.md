@@ -734,6 +734,19 @@ by the owner. A requirement stays **Draft** until then.
 | R-910 | When Moog Bass plays E1, the firmware shall sound the note. | The owner asked that the bass stays good on its lowest notes, where basses often fail. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 | R-911 | When a Moog Bass note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 
+**Explore a loop several ways (D-331, #330)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-919 | While CHORDS PLAY is in Pads, the companion app shall offer Smooth after Wide on K3. | Shared notes stay in one octave across the pad row and AGAIN repeats the voicing. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Smooth |
+| R-920 | While Pads follows bass, when SELECT turns right, the companion app shall play a diatonic seventh on the recorded bass note at NEXT. | Turn left to restore the plain chord. Letter pads stay available. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Follow2 |
+| R-921 | While Pads follows melody, when SELECT turns right, the companion app shall play a diatonic seventh containing the recorded scale note at NEXT. | Turn left to restore the original harmony without changing the melody. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Follow3 |
+| R-922 | While CHORDS AUTO shows, the companion app shall offer Bass 7 and Mel 7 on K4 independently of Pads. | The same song can have a plain verse and a richer live accompaniment. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Auto7 |
+| R-923 | While CHORDS AUTO shows, the companion app shall append Trance, Ambient, Disco, House, E-Funk and Chill to K1 STYLE. | The existing part keys and bar transitions work across more styles. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Trance |
+| R-924 | While CHORDS AUTO plays Ambient in C maj with FOLLOW off, the companion app shall start the verse on Csus2. | A suspended opening leaves space for a melody. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Ambient |
+| R-925 | While ARP shows, the companion app shall offer Hat Lift, Brush Snare, Ride Bell, Conga Talk, Rim Skip and Shaker Air at positions 23 to 28 on each track. | Existing DRUMS patterns keep their stored numbers and leftward shortcuts. | D-331, #330, UC-07 | A | Approved (owner) | Pocket HatLift |
+| R-926 | While ARP plays Hat Lift at the same rate on MELODY and DRUMS, the companion app shall use the same attack times and accents on both tracks. | Move a rhythm to a synth without changing STEPS or FEEL. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Pluck |
+
 **The trap kit: the TRAP drum kit and Trap 808 (D-328)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |

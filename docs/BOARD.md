@@ -20,13 +20,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** A fat Moog-style bass from the start, and the method for more presets.
 - **Acceptance:** Screens approved by you; the play test on your FM-1 later.
 
-### [#330](https://github.com/ekhve/Doinua/issues/330) Play a loop several ways (0.5 beta)
-- **Who:** Owner (review), Codex (firmware and tests)
-- **Description:** Smooth on Pads, two Follow variations, six CHORDS AUTO styles and six ARP rhythms on every track.
-- **What to do:** 1. [Listen to the examples and compare the screens](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/beta-pocket-review). 2. Review the proposed scenarios and both Trap Burst counters. 3. Approve the screens and behaviour for Studio and Learn or name the changes you want.
-- **Benefit:** Try another harmony over the same line, or take the drummer’s timing to a synth.
-- **Acceptance:** The recorded line stays intact, the old shortcuts work, the approved screens match and Factory passes.
-
 ### [#313](https://github.com/ekhve/Doinua/issues/313) VOCODER NEXT: a chopped voice sings slice by slice (Studio)
 - **Who:** Owner (screens, requirements, FM-1 play test), Claude (build)
 - **Description:** VOCODER's K3 PLAY gets a third value, NEXT (D-324, [vocoder lab](labs/vocoder-lab.html) v5): after each pause the voice moves to the following MY KIT key holding a slice of the same take, wrapping at the last; the page says which key comes next. K1 VOICE still picks any slice while you play.
@@ -271,6 +264,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#330](https://github.com/ekhve/Doinua/issues/330) Play a loop several ways (0.5 beta)
+- **Who:** Codex
+- **Description:** Smooth on Pads, two Follow variations, six CHORDS AUTO styles and six ARP rhythms on every track.
+- **What to do:** The owner approved [the scenarios and screens for both builds](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/beta-pocket-review). Try the grooves on the FM-1 at the next play test.
+- **Benefit:** Try another harmony over the same line, or take the drummer’s timing to a synth.
+- **Acceptance:** The recorded line stays intact, the old shortcuts work, the approved screens match and Factory passes.
 
 ### [#315](https://github.com/ekhve/Doinua/issues/315) SILENCE: clean the pauses of a sample (Studio)
 - **Description:** Drum EDIT's page after TRIM on a key holding a slice, as the [silence lab](labs/silence-lab.html) v2: K1 FROM and K2 TO with a zoom on the edge, K3 FADE, K4 the pauses found; SELECT asks, PLAY silences it with fades (D-320).

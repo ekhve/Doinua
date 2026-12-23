@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Render the beta listening examples and check host MIDI. See README.md."""
 from pathlib import Path
-import json
 import subprocess
 import sys
 import tempfile
@@ -9,22 +8,10 @@ import wave
 import numpy as np
 from PIL import Image, ImageDraw
 out = Path(sys.argv[1])
-here = Path(__file__).resolve().parent
 out.mkdir(exist_ok=True)
 panels = []
 
 def demo(name, events, times, length=6600):
-    if name in ('Trance', 'Ambient', 'Smooth', 'Follow2', 'Follow3', 'HatLift', 'Pluck', 'Auto7'):
-        checks = [dict(type='screen', at=t) for t in times]
-        start = 7500 if name.startswith('Follow') else 3800 if name == 'Smooth' else 1850
-        checks.append(dict(type='sound', **{'from': start, 'to': start + 400}))
-        # Count attacks across the phrase, including the late pickup.
-        if name == 'HatLift':
-            checks[-1] = {'type': 'grid', 'from': 1800, 'to': 4600, 'origin': 1720, 'step_ms': 166.667, 'tol_ms': 25, 'min': 10}
-        spec = dict(scenario='Pocket ' + name, name=name + ' live audition', app='companion', ms=min(length, max(times) + 680), keys=events, checks=checks)
-        spec['keys'] = ','.join((e for e in events.split(',') if int(e.split(':')[0]) < spec['ms']))
-        if '--specs' in sys.argv:
-            (here / (name + '.json')).write_text(json.dumps(spec, indent=2) + '\n')
     with tempfile.TemporaryDirectory() as d:
         subprocess.run(['build/companion/app-host', '--ms', str(length), '--out', d, '--keys', events, '--snap', ','.join(map(str, times))], check=True)
         notes = Path(d, 'midi_out.txt').read_text().splitlines()

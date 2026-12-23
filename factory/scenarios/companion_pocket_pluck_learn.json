@@ -1,0 +1,22 @@
+{
+  "scenario": "Pocket Pluck",
+  "name": "Pluck live audition",
+  "app": "companion-learn",
+  "ms": 4780,
+  "keys": "800:e1:+2,850:ARP,1400:ARP^,1500:e0:+22,1700:C4@105,1700:E4@105,1700:G4@105",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2100
+    },
+    {
+      "type": "screen",
+      "at": 4100
+    },
+    {
+      "type": "sound",
+      "from": 1850,
+      "to": 2250
+    }
+  ]
+}
