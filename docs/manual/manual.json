@@ -1,5 +1,5 @@
 {
- "_doc": "The manual's chapters in order (#287). tools/manual.py builds docs/MANUAL-STUDIO.md and docs/MANUAL-LEARN.md from them; a chapter with 'editions' is only in those. The 'Reference' part is the manual before #287, kept until Parts 3 to 5 replace it.",
+ "_doc": "The manual's chapters in order (#287). tools/manual.py builds both editions. Keep each chapter in just one part.",
  "parts": [
   {
    "title": "Part 1. Meet Doinua",
@@ -24,25 +24,30 @@
    ]
   },
   {
-   "title": "Reference (the manual before the rewrite; Parts 3 to 5 replace it)",
+   "title": "Part 3. The templates in depth",
    "chapters": [
-    {
-     "file": "ref-getting-around.md"
-    },
     {
      "file": "ref-chord-play.md"
     },
     {
-     "file": "ref-chord-auto.md"
+     "file": "ref-chord-ideas.md"
     },
     {
-     "file": "ref-chord-ideas.md"
+     "file": "ref-chord-auto.md"
     },
     {
      "file": "ref-bass.md"
     },
     {
      "file": "ref-melody.md"
+    }
+   ]
+  },
+  {
+   "title": "Reference",
+   "chapters": [
+    {
+     "file": "ref-getting-around.md"
     },
     {
      "file": "ref-game-unicorn.md",

@@ -34,12 +34,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Scratch along with your songs on the FM-1, and record it.
 - **Acceptance:** Factory passes; your OK on the screens and R-893..R-902; your play test on the FM-1.
 
-### [#287](https://github.com/ekhve/Doinua/issues/287) A new manual: Part 1, Meet Doinua
+### [#287](https://github.com/ekhve/Doinua/issues/287) Manual · Play chords, bass and melody
 - **Who:** Owner (read), Claude and Codex (write)
-- **Description:** The manual rewritten as a story, in two editions (Studio and Learn) built from one set of chapters, with pictures the firmware draws itself (16:9 scenes, ready for a video). Part 1 is written: what Doinua is, the ideas in five pictures, and templates and why. The old manual follows it as a reference until Parts 2 to 5 replace it.
-- **What to do:** 1) Open `docs/MANUAL-STUDIO.md` (or Learn) on the PR's branch and read Part 1. 2) Comment on the PR or in the chat: tone, pictures, what is missing. 3) Claude goes on with Part 2 (your first beat); Codex drafts the chords, bass and melody chapters.
-- **Benefit:** Someone new gets from "what is this?" to a first song, and finds every feature.
-- **Acceptance:** Your comments on Part 1 answered; then a part at a time, each read by you.
+- **Description:** Parts 1 and 2 introduce the instrument and build a song. Part 3 now teaches CHORDS, BASS and MELODY in both editions, with firmware pictures and [listening examples](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/manual-listening).
+- **What to do:** 1. Open Part 3 in the Studio or Learn manual. 2. Try the borrowed chord on D5, then return with NEXT. 3. Compare the three passes of the bass example and flag any step you would need to see on video.
+- **Benefit:** Each exercise gives the player a musical choice they can hear.
+- **Acceptance:** The owner reviews each part. Sound editing, drums, sampling, sequencing and the Learn chapters continue separately.
 
 ### Release v0.5 beta on The Firmware Hub
 - **Who:** Owner

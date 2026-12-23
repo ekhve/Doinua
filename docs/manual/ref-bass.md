@@ -1,8 +1,6 @@
-## The bass (BASS)
+## The bass (BASS) · Give the beat a shape
 
-ALGORITHM to BASS. Three pages, on **SCL**: **PLAY**, **IDEAS**, **AUTO**. One scale for the whole track: what PLAY
-lights, what the white keys play on Whites, and what IDEAS and AUTO keep their notes inside. It sits on the song's key
-(GLO).
+Choose **BASS** with **ALGORITHM**. Use **SCL** to move between PLAY, IDEAS and AUTO. The scale you choose on PLAY also guides the other two pages. Leave **REC** off while you compare sounds.
 
 ### PLAY · Find the first note
 
@@ -17,6 +15,8 @@ lights, what the white keys play on Whites, and what IDEAS and AUTO keep their n
 
 **Try this.** Count four beats. Play F3 on one, rest on two, play G3 on three and F3 on four.
 Repeat it with the drum loop running. In Whites, a black key gives you a rest.
+
+**Playing with the first song?** Before recording the bass, turn **K1** to **Key+root** and tap **PLAY**. Watch the bright note change from C to A with the recorded chords. Play just that note on beat one of each bar. The root is the note the chord takes its name from. Stop with **PLAY** before the next exercise.
 
 The keys normally play the bass an octave down. **OCT** moves it.
 
@@ -79,11 +79,15 @@ The numbers on the white keys show the steps of the scale. With FOLLOW off, the 
 
 > **Scene.** Your kick and bass sound like two people trying to lead. Give the bass your kick pattern and listen for the difference.
 
-![The bar under the four knobs with FOLLOW set to + fills](img/bass-fills.png)
+![Latin Tresillo following C, with kick marks below the bass rhythm and a slide into the next chord](img/bass-fills.png)
 
-1. Start with a song that has recorded chords and kick hits. Press **PLAY**.
+1. Pick up the first song after the drum and chord takes, **before** recording bass. On **BASS AUTO**, choose **Latin** and **Tresillo**. Leave **REC** off and press **PLAY**.
 2. On BASS AUTO turn **K4 FOLLOW** to **chords**. Listen through one loop without touching the keys.
 3. Turn **K4** to **+ kick**. Listen for the bass attacks moving onto the kick hits.
 4. Turn **K4** to **+ fills**. If the extra notes crowd your drums, turn back one step.
+
+[Hear chords, + kick and + fills over the same backing (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/kick.wav)
+
+**Check by ear.** Sing the low C and then A. Those roots stay put while K4 changes the rhythm. If you see **Hold a pad** briefly, listen for a gap in the recorded chords. If it stays there, check that the current loop has chord notes.
 
 The row under the cards shows one bar. A bright square marks a note and a dim square marks a ghost note. **8** marks an octave pop and **/** leads into the next chord. The small marks underneath show your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.
