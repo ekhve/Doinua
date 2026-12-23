@@ -336,6 +336,7 @@ int main(int argc, char **argv)
         }
     }
     kit__synth_init();
+    if (getenv("FM1_TAKE_MIX")) kit__take_source(1);   /* RESAMPLE prototype (#329) */
     app_init();
     while (now_ms_ < total_ms) {
         while (a < nacts && acts[a].t <= now_ms_) apply(&acts[a++]);

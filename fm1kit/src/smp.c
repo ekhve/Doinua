@@ -800,7 +800,22 @@ static void put_nib(int nib)
     tk_buf[r_w] = (uint8_t)(tk_acc | nib << 4);
     r_w = r_w + 1;
 }
+static uint8_t tk_src;                          /* RESAMPLE (prototype, #329): 0 the input, 1 Doinua's own mix */
+void kit__take_source(int src) { tk_src = (uint8_t)(src != 0); }
+static void take_feed(const int16_t *in, int n);
 void kit__audio_input(const int16_t *in, int n)   /* the backend's audio interrupt: the input, mono, 44.1 kHz */
+{
+    if (!tk_src) take_feed(in, n);
+}
+void kit__take_mix(const int32_t *mix, int n)   /* the mix after the effects, before the click and the input (#329) */
+{
+    int16_t b[KIT_BLOCK];
+    int i;
+    if (!tk_src) return;
+    for (i = 0; i < n; i++) { int32_t v = mix[i] >> 1; b[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
+    take_feed(b, n);
+}
+static void take_feed(const int16_t *in, int n)
 {
     int i;
     int32_t lvl = 0;
