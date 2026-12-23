@@ -324,6 +324,17 @@ static int si_apply(dr_pad_t *d, int from, int to, int fade)
 }
 #endif
 
+/* a MY KIT key playing a part of its slot, as a new sample key: PUT (sm_copy) and the computer (usbkit.c, #324) */
+static void sm_keyset(dr_pad_t *d, int slot, int32_t start, int32_t len, const kit_ima_t *st)
+{
+    d->sslot = (int8_t)slot; d->sstart = start; d->slen = len; d->spred = st->pred; d->sidx = st->idx;
+    d->lo = start; d->hi = start + len; d->lpred = st->pred; d->lidx = st->idx;   /* the take may go: TRIM keeps to the copy (R-427) */
+    d->rev = 0; d->gq = 256; d->fine = 0; d->pp = 0;   /* a sample starts without PUNCH (R-808) */
+    d->edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
+    d->loop = (kit_sample_loop_t){0};
+    d->level = DR_LVL(80); d->hold = 0; d->dec = DR_DEC_FULL; d->dfrom = DR_FROM_END;
+}
+
 /* a slice copied onto a key of MY KIT n (R-419, R-421, R-423): its ADPCM appended to that kit's slot */
 static int sm_copy(int k, int n, int key)
 {
@@ -352,18 +363,13 @@ static int sm_copy(int k, int n, int key)
         for (p = 0; p < KIT_DRUM_PADS; p++) { dr_pad_t *q = &dr_mykit[n - 1].pads[p]; dr_reset(q, p); q->kit = 0; q->src = (int8_t)p; }
     }
     d = &dr_mykit[n - 1].pads[key];
-    d->sslot = (int8_t)slot; d->sstart = at * 2 + (a & 1); d->slen = b - a; d->spred = st.pred; d->sidx = st.idx;
-    d->lo = d->sstart; d->hi = d->sstart + d->slen; d->lpred = st.pred; d->lidx = st.idx;   /* the take may go: TRIM keeps to the copy (R-427) */
-    d->rev = 0; d->gq = 256; d->fine = 0; d->pp = 0;   /* a sample starts without PUNCH (R-808) */
-    d->edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
-    d->loop = (kit_sample_loop_t){0};
+    sm_keyset(d, slot, at * 2 + (a & 1), b - a, &st);
     if (sm_fit == 1 && sm_bpm) {                /* FIT speed: it plays at the song's tempo, its pitch moves with it (R-446) */
         int c = sm_cents(song.bpm, sm_bpm), tn = (c + (c >= 0 ? 50 : -50)) / 100;
         tn = tn < -12 ? -12 : tn > 12 ? 12 : tn;
         d->tune = (int8_t)tn; c -= tn * 100;
         d->fine = (int8_t)(c < -50 ? -50 : c > 50 ? 50 : c);
     }
-    d->level = DR_LVL(80); d->hold = 0; d->dec = DR_DEC_FULL; d->dfrom = DR_FROM_END;
     {
         int t;
         for (t = 0; t < KIT_NTRACKS; t++) if (dr_my[t] == n) { dr_pads[t][key] = *d; if (d->kit == dr_kit(t)) dr_pads[t][key].kit = -1; dr_apply(t, key); }
@@ -371,19 +377,29 @@ static int sm_copy(int k, int n, int key)
     return 1;
 }
 
-static void sm_clear(int n)                     /* #129: MY KIT n's samples erased; its slice keys get their kit sound again */
+static void sm_tracks(int n, int p)             /* the tracks playing MY KIT n get its key p as it is now */
 {
-    int slot = n == 1 ? KIT_SMP_KIT1 : KIT_SMP_KIT2, p, t;
-    kit_smp_erase(slot);                        /* the sound stops a moment (fm1kit API 49) */
-    sm.fill[n - 1] = 0;
+    int t;
+    const dr_pad_t *d = &dr_mykit[n - 1].pads[p];
+    for (t = 0; t < KIT_NTRACKS; t++)
+        if (dr_my[t] == n) { dr_pads[t][p] = *d; if (d->kit == dr_kit(t)) dr_pads[t][p].kit = -1; dr_send(t, p); }
+}
+static void sm_unkey(int n)                     /* MY KIT n's slice keys get their kit sound again (#129, #324) */
+{
+    int slot = n == 1 ? KIT_SMP_KIT1 : KIT_SMP_KIT2, p;
     for (p = 0; p < KIT_DRUM_PADS; p++) {
         dr_pad_t *d = &dr_mykit[n - 1].pads[p];
         if (d->sslot != slot) continue;
         dr_reset(d, p);
         d->kit = (int8_t)dr_mykit[n - 1].base; d->src = (int8_t)p;
-        for (t = 0; t < KIT_NTRACKS; t++)
-            if (dr_my[t] == n) { dr_pads[t][p] = *d; if (d->kit == dr_kit(t)) dr_pads[t][p].kit = -1; dr_send(t, p); }
+        sm_tracks(n, p);
     }
+}
+static void sm_clear(int n)                     /* #129: MY KIT n's samples erased; its slice keys get their kit sound again */
+{
+    kit_smp_erase(n == 1 ? KIT_SMP_KIT1 : KIT_SMP_KIT2);   /* the sound stops a moment (fm1kit API 49) */
+    sm.fill[n - 1] = 0;
+    sm_unkey(n);
     sm_say(n == 1 ? "MY KIT 1 is clear" : "MY KIT 2 is clear");
 }
 
