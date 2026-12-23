@@ -66,6 +66,10 @@ echo "== usb midi (out and in, emulated USB cable)"
 for a in $IMPACT_USB; do python3 "$ROOT/factory/usb_midi.py" "$a"; done
 echo "== usb audio (the FM-1 recorded over USB, emulated)"
 for a in $IMPACT_USB; do python3 "$ROOT/factory/usb_audio.py" "$a"; done
+case " $IMPACT_USB " in *" companion "*)
+    echo "== the Samples page's protocol against the host simulator (D-332)"
+    node "$ROOT/factory/web/test_smx.mjs" "$ROOT/build/companion/app-host";;
+esac
 fi
 want scenarios && echo "== scenarios (host simulator and emulated firmware; each on its feature's variant, D-249)"
 if ! want scenarios; then :

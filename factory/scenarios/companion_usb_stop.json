@@ -1,0 +1,49 @@
+{
+ "name": "companion, MY KIT over USB, the cable pulled (#324, R-923): a yes, one block of 128 bytes, then nothing for 5 s: \"Load stopped, MY KIT 1 is empty\"; HOME: seen; MY KIT 1 is empty (KEYS: none)",
+ "scenario": "A load cut off leaves MY KIT empty, never wrong",
+ "app": "companion",
+ "ms": 9000,
+ "keys": "900:e1:+3,1000:e6:-1,1150:e6:-1,1300:e6:-1,2100:HOME,2150:HOME^,8000:HOME,8050:HOME^",
+ "usb_send": [
+  [
+   1600,
+   "F000320D2A0000000000100000701EF7"
+  ],
+  [
+   2500,
+   "F0003215220800000000000038776E7F7F776E7D7F7F6E5D7F7F6F5D7B7F7F5D3B7F7F5F3B777F7F3B777E7F3F776E7F7F776E7D7F7F6E5D7F7F6F5D7B7F7F5D3B7F7F5F3B777F7F3B777E7F3F776E7F7F776E7D7F7F6E5D7F7F6F5D7B7F7F5D3B7F7F5F3B777F7F3B777E7F3F776E7F7F776E7D7F7F6E5D7F7F6F5D7B7F7F5D3B7F7F5F3B777F7F3B777E7F3F776E7F7F776E7D7F7F6E5D7F7F6F5D7B7F7F1FF7"
+  ],
+  [
+   8600,
+   "F00032050A000000007F01F7"
+  ]
+ ],
+ "checks": [
+  {
+   "type": "usb_reply",
+   "from": 2500,
+   "to": 2590,
+   "cmd": 69,
+   "body": "01"
+  },
+  {
+   "type": "screen",
+   "at": 7300
+  },
+  {
+   "type": "screen",
+   "at": 7800
+  },
+  {
+   "type": "screen",
+   "at": 8400
+  },
+  {
+   "type": "usb_reply",
+   "from": 8600,
+   "to": 8700,
+   "cmd": 65,
+   "body": "0000"
+  }
+ ]
+}

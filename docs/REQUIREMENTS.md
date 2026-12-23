@@ -738,14 +738,14 @@ by the owner. A requirement stays **Draft** until then.
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
-| R-919 | While CHORDS PLAY is in Pads, the companion app shall offer Smooth after Wide on K3. | Shared notes stay in one octave across the pad row and AGAIN repeats the voicing. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Smooth |
-| R-920 | While Pads follows bass, when SELECT turns right, the companion app shall play a diatonic seventh on the recorded bass note at NEXT. | Turn left to restore the plain chord. Letter pads stay available. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Follow2 |
-| R-921 | While Pads follows melody, when SELECT turns right, the companion app shall play a diatonic seventh containing the recorded scale note at NEXT. | Turn left to restore the original harmony without changing the melody. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Follow3 |
-| R-922 | While CHORDS AUTO shows, the companion app shall offer Bass 7 and Mel 7 on K4 independently of Pads. | The same song can have a plain verse and a richer live accompaniment. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Auto7 |
-| R-923 | While CHORDS AUTO shows, the companion app shall append Trance, Ambient, Disco, House, E-Funk and Chill to K1 STYLE. | The existing part keys and bar transitions work across more styles. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Trance |
-| R-924 | While CHORDS AUTO plays Ambient in C maj with FOLLOW off, the companion app shall start the verse on Csus2. | A suspended opening leaves space for a melody. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Ambient |
-| R-925 | While ARP shows, the companion app shall offer Hat Lift, Brush Snare, Ride Bell, Conga Talk, Rim Skip and Shaker Air at positions 23 to 28 on each track. | Existing DRUMS patterns keep their stored numbers and leftward shortcuts. | D-331, #330, UC-07 | A | Approved (owner) | Pocket HatLift |
-| R-926 | While ARP plays Hat Lift at the same rate on MELODY and DRUMS, the companion app shall use the same attack times and accents on both tracks. | Move a rhythm to a synth without changing STEPS or FEEL. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Pluck |
+| R-927 | While CHORDS PLAY is in Pads, the companion app shall offer Smooth after Wide on K3. | Shared notes stay in one octave across the pad row and AGAIN repeats the voicing. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Smooth |
+| R-928 | While Pads follows bass, when SELECT turns right, the companion app shall play a diatonic seventh on the recorded bass note at NEXT. | Turn left to restore the plain chord. Letter pads stay available. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Follow2 |
+| R-929 | While Pads follows melody, when SELECT turns right, the companion app shall play a diatonic seventh containing the recorded scale note at NEXT. | Turn left to restore the original harmony without changing the melody. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Follow3 |
+| R-930 | While CHORDS AUTO shows, the companion app shall offer Bass 7 and Mel 7 on K4 independently of Pads. | The same song can have a plain verse and a richer live accompaniment. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Auto7 |
+| R-931 | While CHORDS AUTO shows, the companion app shall append Trance, Ambient, Disco, House, E-Funk and Chill to K1 STYLE. | The existing part keys and bar transitions work across more styles. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Trance |
+| R-932 | While CHORDS AUTO plays Ambient in C maj with FOLLOW off, the companion app shall start the verse on Csus2. | A suspended opening leaves space for a melody. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Ambient |
+| R-933 | While ARP shows, the companion app shall offer Hat Lift, Brush Snare, Ride Bell, Conga Talk, Rim Skip and Shaker Air at positions 23 to 28 on each track. | Existing DRUMS patterns keep their stored numbers and leftward shortcuts. | D-331, #330, UC-07 | A | Approved (owner) | Pocket HatLift |
+| R-934 | While ARP plays Hat Lift at the same rate on MELODY and DRUMS, the companion app shall use the same attack times and accents on both tracks. | Move a rhythm to a synth without changing STEPS or FEEL. | D-331, #330, UC-07 | A | Approved (owner) | Pocket Pluck |
 
 **The trap kit: the TRAP drum kit and Trap 808 (D-328)**
 
@@ -1481,6 +1481,20 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 | R-616 | While a computer records the FM-1 over USB, the firmware shall send it the same audio whether SPEAKER is on or off. | What the computer records does not depend on SPEAKER. | UC-21, ST-108, D-195 | A | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
 | R-617 | While the input is monitored, the firmware shall play it at a level that follows MASTER. | MASTER turns the monitored input down too, for safe levels (HAZ-01). | UC-21, ST-108, D-195 | A | Approved (owner) | MASTER sets how loud the monitored input is heard |
 | R-618 | When a song is saved, the companion app shall store SPEAKER with it. | SPEAKER is part of the song's setup. | UC-21, ST-108, D-195 | I | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
+
+
+**MY KIT from the computer (#324, D-332)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-919 | When a computer asks over USB to load MY KIT 1 or MY KIT 2, the companion app shall show "Load MY KIT n?" and leave that MY KIT unchanged until HOME is pressed. | A web page never replaces sounds without the player saying yes (#324, part 3). | #324, D-332 | A | Approved (agent) | The computer loads MY KIT 1 after the FM-1 asks |
+| R-920 | While "Load MY KIT n?" shows, when a button or key other than HOME is pressed, the companion app shall answer no to the computer and keep MY KIT n as it was. | Any other press is a no, as the mode switch reads it, so nothing is replaced by accident. | #324, D-332 | A | Approved (agent) | A no on the FM-1 keeps MY KIT as it was |
+| R-921 | When HOME answers yes to "Load MY KIT n?", the firmware shall erase MY KIT n's samples and take the computer's data into them, showing how much has arrived. | The player sees the load go and keeps the cable in until it ends. | #324, D-332 | A | Approved (agent) | The computer loads MY KIT 1 after the FM-1 asks |
+| R-922 | When a load ends and the CRC-32 read back from the flash equals the computer's, the firmware shall put the computer's sounds on the keys it names. | Only sounds that arrived whole are played. | #324, D-332 | A | Approved (agent) | The computer loads MY KIT 1 after the FM-1 asks |
+| R-926 | If the CRC-32 read back from the flash differs from the computer's at the end of a load, then the firmware shall leave MY KIT n with no sounds on its keys and show "Load stopped". | A broken load gives an empty kit, never a wrong one. | #324, D-332 | A | Approved (agent) | A load that arrives broken is refused |
+| R-923 | If no message arrives from the computer for 5 s during a load, then the companion app shall show "Load stopped" and give MY KIT n's keys their kit sounds. | A pulled cable leaves an empty kit and says so, never a half-loaded one. | #324, D-332 | A | Approved (agent) | A load cut off leaves MY KIT empty, never wrong |
+| R-924 | While the FM-1 is connected by USB, the firmware shall answer a computer's read of MY KIT 1, MY KIT 2 or SAMPLE with its bytes and its keys. | The page shows what is on the FM-1 and can save it. | #324, D-332 | A | Approved (agent) | The computer loads MY KIT 1 after the FM-1 asks |
+| R-925 | The firmware shall refuse a computer's write to SAMPLE. | SAMPLE is the FM-1's own take; the page loads MY KIT 1 and 2 only. | #324, D-332 | A | Approved (agent) | A no on the FM-1 keeps MY KIT as it was |
 
 ---
 

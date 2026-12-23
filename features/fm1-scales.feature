@@ -2694,6 +2694,36 @@ Feature: Moog Bass, a preset from the owner's recording (#170)
     When C3 is played and released, then D3, then E1
     Then C3 and D3 sound within 15 cents of their pitches, E1 sounds, and the output returns to silence within 400 ms
 
+  @D-332 @UC-21 @approved:agent @auto
+  Scenario: The computer loads MY KIT 1 after the FM-1 asks
+    (#324, part 3: a page sends a kit into MY KIT 1 or 2 over USB MIDI SysEx, the FM-1 asking before it overwrites.)
+    Given DRUMS 1 on MY KIT 1 and a computer connected by USB
+    When the computer sends 2048 bytes for MY KIT 1
+    Then the FM-1 asks "Load MY KIT 1?" and nothing changes until HOME
+    And after HOME the bar shows the load, the CRC is checked, and "MY KIT 1 loaded, 1 sound" shows
+    And F3 plays the computer's sound, and the computer reads back the bytes and the key
+
+  @D-332 @UC-21 @approved:agent @auto
+  Scenario: A no on the FM-1 keeps MY KIT as it was
+    Given a computer connected by USB
+    When it asks what is there, then to load MY KIT 2
+    Then it is told three slots and gets SAMPLE's bytes, and a write to SAMPLE is refused
+    And C4 while "Load MY KIT 2?" shows is a no: C4 plays nothing, the computer is told no, and its data is refused
+
+  @D-332 @UC-21 @approved:agent @auto
+  Scenario: A load cut off leaves MY KIT empty, never wrong
+    Given a yes to "Load MY KIT 1?"
+    When one block arrives and then nothing for 5 s
+    Then "Load stopped: MY KIT 1 is empty" shows until a press, and MY KIT 1 has no sounds on its keys
+
+  @D-332 @UC-21 @approved:agent @auto @gate:unit
+  Scenario: A load that arrives broken is refused
+    (factory/unit/test_smp_usb.c: a CRC that differs, writes out of order, too many bytes, a key out of range, a load
+    bigger than the slot, a take in progress.)
+    Given a load into MY KIT 1
+    When its CRC-32 read back from the flash differs from the computer's
+    Then the computer is told no, MY KIT 1 has no sounds on its keys and "Load stopped" shows
+
   @ST-108 @UC-21 @D-195 @approved:owner @auto
   Scenario: SPEAKER off keeps the FM-1 silent while a computer records it
     (The owner, 2026-12-07: "It is actually very loud when i record from usb ... if i do it in public for instance.")

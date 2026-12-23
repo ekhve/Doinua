@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Samples</title>
+<style>
+:root{--bg:#0b1016;--panel:#121a23;--line:#24344a;--txt:#e6edf5;--dim:#8a9bb0;--acc:#5fa2ff;--pink:#ff7ab8;--ok:#5fd38d;--warn:#ffc35f;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:20px;margin:0;letter-spacing:.5px}h1 span{color:var(--acc)}
+.conn{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--dim);font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+nav{display:flex;gap:4px;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav span{color:var(--dim);padding:8px 14px;border-radius:8px;border:1px solid transparent}
+nav span.on{color:var(--txt);border-color:var(--line);background:var(--panel)}
+nav small{font-size:11px;color:var(--warn);margin-left:4px}
+main{padding:20px;max-width:1100px;margin:0 auto}
+.note{color:var(--dim);font-size:13px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--dim);font-weight:400}
+.keys{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:10px 0}
+.k{background:#1a2635;border:1px solid var(--line);border-radius:6px;height:46px;font-size:10px;color:var(--dim);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:2px;position:relative;overflow:hidden;text-align:center}
+.k.has{background:#1d3550;color:var(--txt);cursor:pointer}
+.k.has::before{content:"";position:absolute;top:6px;left:20%;right:20%;height:14px;background:repeating-linear-gradient(90deg,var(--acc) 0 2px,transparent 2px 4px);opacity:.7}
+.k.has:hover{outline:1px solid var(--acc)}
+.k.new{background:#3a1d2e;color:var(--txt);cursor:pointer}.k.new::before{content:"";position:absolute;top:6px;left:20%;right:20%;height:14px;background:repeating-linear-gradient(90deg,var(--pink) 0 2px,transparent 2px 4px);opacity:.7}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.btn{background:#1d3550;border:1px solid var(--acc);color:var(--txt);border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:none;border-color:var(--line);color:var(--dim)}
+.btn.pink{border-color:var(--pink);background:#3a1d2e}
+select{background:#1a2635;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--dim);cursor:pointer}
+.drop.over{border-color:var(--pink);color:var(--txt)}
+.bar{height:8px;border-radius:4px;background:#1a2635;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .15s}
+.bar.over i{background:var(--bad)}
+.modal{background:#0f1720;border:1px solid var(--warn);border-radius:10px;padding:12px;margin-top:12px;font-size:14px;display:none}
+.modal.on{display:block}.modal.bad{border-color:var(--bad)}.modal.good{border-color:var(--ok)}
+.list{font-size:13px;color:var(--dim);margin:8px 0 0;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}
+.list b{color:var(--txt);font-weight:500}
+.help{font-size:13px;color:var(--dim)}.help b{color:var(--txt)}
+@media (max-width:600px){.keys{grid-template-columns:repeat(6,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Doinua <span>web</span></h1>
+  <div class="conn"><div class="dot" id="dot"></div><span id="status">Not connected</span><button class="btn" id="connect">Connect the FM-1</button></div>
+</header>
+<nav><span class="on">1 Samples</span><span>2 Presets<small>later</small></span><span>3 RemoteFM1<small>later</small></span><span>4 Songs<small>later</small></span></nav>
+<main>
+  <p class="note">What the FM-1 holds, read over USB. Click a key to hear it. Nothing is written until the FM-1 asks and you press HOME on it.</p>
+  <div class="grid" id="slots"></div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Load sounds <span class="tag">WAV files, one a key from F3, in the order you add them</span></h3>
+    <div class="drop" id="drop">Drop WAV files here, or click to choose them<input type="file" id="files" accept="audio/*,.wav" multiple hidden></div>
+    <div class="row"><button class="btn ghost" id="tones">Try test sounds</button><button class="btn ghost" id="clear">Clear</button></div>
+    <ul class="list" id="list"></ul>
+    <div class="bar" id="fitbar"><i></i></div>
+    <div class="help" id="fit" style="margin-top:6px">Nothing added yet.</div>
+    <div class="row"><span class="help">Into</span><select id="slot"><option value="0">MY KIT 1</option><option value="1">MY KIT 2</option></select>
+      <button class="btn pink" id="send" disabled>Send to the FM-1</button></div>
+    <div class="modal" id="modal"><span id="msg"></span><div class="bar" id="sendbar"><i></i></div></div>
+  </div>
+
+  <p class="note" style="margin-top:18px">Works in Chrome or Edge on a computer (it asks to use MIDI devices: say yes). On an iPhone or iPad, open this
+  page in a browser app that adds Web MIDI. The other MY KIT, the SAMPLE take and your songs are never changed. How it works:
+  <a style="color:var(--acc)" href="https://github.com/ekhve/Doinua/blob/main/docs/SAMPLES-USB.md">SAMPLES-USB.md</a>.</p>
+</main>
+<script type="module">
+import * as smx from "./smx.js";
+const $ = (id) => document.getElementById(id);
+let fm1 = null, info = null, ac = null;
+const slotKeys = [[], [], []], slotData = [null, null, null];
+let adds = [];                                // [{name, samples}] going onto keys 0.. in order
+
+const audio = () => (ac ||= new AudioContext());
+function play(samples) {
+  const c = audio(), b = c.createBuffer(1, samples.length, smx.RATE), d = b.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) d[i] = samples[i] / 32768;
+  const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start();
+}
+const secs = (bytes) => (bytes * 2 / smx.RATE).toFixed(1) + " s";
+
+function drawSlots() {
+  $("slots").innerHTML = "";
+  smx.SLOTS.forEach((name, s) => {
+    const sl = info && info.slots[s];
+    const card = document.createElement("div"); card.className = "card";
+    card.innerHTML = `<h3>${name} <span class="tag">${sl ? (sl.keys ? secs(sl.used) + " of " + secs(sl.cap) : "empty · " + secs(sl.cap)) : "—"}</span></h3><div class="keys"></div>
+      <div class="row"><button class="btn ghost" data-a="save">Save as WAV</button></div>`;
+    const keys = card.querySelector(".keys");
+    for (let k = 0; k < smx.KEYS; k++) {
+      const e = document.createElement("div"), has = slotKeys[s].find((x) => x.key === k);
+      e.className = "k" + (has ? " has" : ""); e.textContent = smx.keyName(k);
+      if (has) e.onclick = () => hear(s, has);
+      keys.appendChild(e);
+    }
+    const save = card.querySelector('[data-a="save"]');
+    save.disabled = !sl || !sl.used;
+    save.onclick = () => saveWav(s, name);
+    $("slots").appendChild(card);
+  });
+}
+
+async function slotBytes(s) {                 // read once, then from memory
+  if (!slotData[s]) {
+    say(`Reading ${smx.SLOTS[s]}…`, "");
+    slotData[s] = await fm1.read(s, info.slots[s].used, (n, all) => bar("sendbar", n / all));
+    hide();
+  }
+  return slotData[s];
+}
+async function hear(s, k) { try { play(smx.decode(await slotBytes(s), k.start, k.len)); } catch (e) { say(e.message, "bad"); } }
+async function saveWav(s, name) {
+  try {
+    const b = await slotBytes(s), pcm = smx.decode(b, 0, b.length * 2), n = pcm.length * 2, v = new DataView(new ArrayBuffer(44 + n));
+    const w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, smx.RATE, true); v.setUint32(28, smx.RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n, true);
+    pcm.forEach((x, i) => v.setInt16(44 + 2 * i, x, true));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([v], { type: "audio/wav" })); a.download = name.toLowerCase().replace(/ /g, "-") + ".wav"; a.click();
+  } catch (e) { say(e.message, "bad"); }
+}
+
+async function refresh() {
+  info = await fm1.info();
+  for (let s = 0; s < 3; s++) { slotKeys[s] = await fm1.keys(s); slotData[s] = null; }
+  drawSlots(); drawAdds();
+}
+
+$("connect").onclick = async () => {
+  try {
+    if (!navigator.requestMIDIAccess) throw new Error("This browser has no Web MIDI: use Chrome or Edge, or a Web MIDI browser app on iOS.");
+    const m = await navigator.requestMIDIAccess({ sysex: true });
+    const pick = (map) => [...map.values()].find((p) => /felucca|fm-?1/i.test(p.name)) || [...map.values()][0];
+    const inp = pick(m.inputs), out = pick(m.outputs);
+    if (!inp || !out) throw new Error("No FM-1 found: plug it in with Doinua running, then connect again.");
+    fm1 = new smx.FM1((w) => out.send(w));
+    inp.onmidimessage = (ev) => { if (ev.data[0] === 0xf0) fm1.receive(ev.data); };
+    await refresh();
+    $("dot").className = "dot on"; $("status").textContent = `${out.name} connected`;
+    $("connect").textContent = "Read again";
+  } catch (e) { say(e.message, "bad"); }
+};
+
+// ---- sounds to load ----
+async function toSamples(file) {             // any audio file the browser reads -> mono Int16 at 22,050 Hz
+  const buf = await audio().decodeAudioData(await file.arrayBuffer());
+  const off = new OfflineAudioContext(1, Math.ceil(buf.duration * smx.RATE), smx.RATE);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const r = (await off.startRendering()).getChannelData(0);
+  return Int16Array.from(r, (x) => Math.max(-32768, Math.min(32767, Math.round(x * 32767))));
+}
+async function addFiles(files) {
+  for (const f of files) {
+    if (adds.length >= smx.KEYS) break;
+    try { adds.push({ name: f.name.replace(/\.[^.]+$/, ""), samples: await toSamples(f) }); } catch { say(`${f.name}: not a sound this browser can read.`, "bad"); }
+  }
+  drawAdds();
+}
+function testTones() {                        // made here, so free to use: a kick, a snare, a hat, a blip, a pad
+  const n = (s) => Math.round(s * smx.RATE), mk = (len, f) => Int16Array.from({ length: n(len) }, (_, i) => f(i / smx.RATE));
+  let ph = 0;
+  const kick = mk(0.4, (t) => { ph += 2 * Math.PI * (50 + 120 * Math.exp(-t * 30)) / smx.RATE; return 26000 * Math.sin(ph) * Math.exp(-t * 7); });
+  const snare = mk(0.25, (t) => (Math.random() * 2 - 1) * 16000 * Math.exp(-t * 18) + 9000 * Math.sin(2 * Math.PI * 190 * t) * Math.exp(-t * 25));
+  const hat = mk(0.08, (t) => (Math.random() * 2 - 1) * 12000 * Math.exp(-t * 60));
+  const blip = mk(0.2, (t) => 14000 * Math.sign(Math.sin(2 * Math.PI * 660 * t)) * Math.exp(-t * 14));
+  const pad = mk(1.2, (t) => 7000 * (Math.sin(2 * Math.PI * 220 * t) + Math.sin(2 * Math.PI * 277.2 * t) + Math.sin(2 * Math.PI * 329.6 * t)) * Math.min(1, t * 4, (1.2 - t) * 4));
+  adds = [["kick", kick], ["snare", snare], ["hat", hat], ["blip", blip], ["pad", pad]].map(([name, samples]) => ({ name, samples }));
+  drawAdds();
+}
+function drawAdds() {
+  const cap = info ? info.slots[+$("slot").value].cap : 0;
+  const total = adds.reduce((a, s) => a + s.samples.length, 0), bytes = (total + 1) >> 1;
+  $("list").innerHTML = adds.map((s, i) => `<li><span><b>${smx.keyName(i)}</b> ${s.name}</span><span>${(s.samples.length / smx.RATE).toFixed(2)} s <button class="btn ghost" data-i="${i}" style="padding:2px 8px">▶</button></span></li>`).join("");
+  $("list").querySelectorAll("button").forEach((b) => (b.onclick = () => play(adds[+b.dataset.i].samples)));
+  const frac = cap ? bytes / cap : 0;
+  $("fitbar").className = "bar" + (frac > 1 ? " over" : ""); $("fitbar").firstElementChild.style.width = Math.min(100, frac * 100) + "%";
+  $("fit").textContent = !adds.length ? "Nothing added yet." : !info ? `${secs(bytes)} of sound: connect the FM-1 to see if it fits.`
+    : frac > 1 ? `${secs(bytes)}: ${secs(bytes - cap)} too long for ${smx.SLOTS[+$("slot").value]} (${secs(cap)}). Remove or shorten a sound.`
+    : `${secs(bytes)} of ${secs(cap)}.`;
+  $("send").disabled = !fm1 || !adds.length || frac > 1;
+}
+$("slot").onchange = drawAdds;
+$("tones").onclick = testTones;
+$("clear").onclick = () => { adds = []; drawAdds(); };
+$("drop").onclick = () => $("files").click();
+$("files").onchange = (e) => addFiles([...e.target.files]);
+$("drop").ondragover = (e) => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = (e) => { e.preventDefault(); $("drop").classList.remove("over"); addFiles([...e.dataTransfer.files]); };
+
+function say(t, kind) { $("modal").className = "modal on " + kind; $("msg").innerHTML = t; }
+function hide() { $("modal").className = "modal"; }
+function bar(id, f) { $(id).firstElementChild.style.width = Math.round(f * 100) + "%"; }
+$("send").onclick = async () => {
+  const slot = +$("slot").value, name = smx.SLOTS[slot];
+  const kit = smx.buildKit(adds.map((s, i) => ({ key: i, samples: s.samples })));
+  $("send").disabled = true; bar("sendbar", 0);
+  try {
+    await fm1.load(slot, kit, (step, n, all) => {
+      if (step === "ask") say(`On the FM-1: <b>Load ${name}?</b> Press <b>HOME</b> for yes (any other button: no).`, "");
+      if (step === "send") { say(`Loading ${name}: keep the cable in.`, ""); bar("sendbar", n / all); }
+    });
+    say(`${name} loaded: ${kit.keys.length} sound${kit.keys.length === 1 ? "" : "s"} from F3.`, "good");
+    await refresh();
+  } catch (e) { say(e.message, "bad"); }
+  $("send").disabled = false;
+};
+drawSlots();
+</script>
+</body>
+</html>
