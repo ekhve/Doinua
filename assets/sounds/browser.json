@@ -296,6 +296,34 @@
    "preset": "Trap 808"
   },
   {
+   "group": "Bass",
+   "name": "Punch Plus",
+   "from": "Doinua, Clean Punch made bigger (D-348)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Punch Plus"
+  },
+  {
+   "group": "Bass",
+   "name": "Sub Bass Plus",
+   "from": "Doinua, Sub Bass made bigger (D-348)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Sub Bass Plus"
+  },
+  {
+   "group": "Bass",
+   "name": "Bass Guitar Plus",
+   "from": "Doinua, Bass Guitar made bigger (D-348)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Bass Guitar Plus"
+  },
+  {
+   "group": "Bass",
+   "name": "TAURUS PEDAL",
+   "from": "Doinua, a Sub 37-style pedal bass after Marcus Padrini's TAURJAM BASS in AMBER37, matched on FMini to the Sub 37 recording",
+   "engine": "FMini",
+   "preset": "TAURUS PEDAL"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
@@ -539,6 +567,20 @@
    "from": "Melodee",
    "engine": "Melodee: Prophet",
    "preset": "Velocipeed"
+  },
+  {
+   "group": "Lead",
+   "name": "DUO LEAD",
+   "from": "Doinua, a Sub 37-style duo lead after Marcus Padrini's LEAD DUO MP in AMBER37, matched on FMini to the Sub 37 recording",
+   "engine": "FMini",
+   "preset": "DUO LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "TRIBE",
+   "from": "Doinua, a Sub 37-style riff synth after Marcus Padrini's MOPHOTRIBE in AMBER37, matched on FMini to the Sub 37 recording",
+   "engine": "FMini",
+   "preset": "TRIBE"
   },
   {
    "group": "Keys",

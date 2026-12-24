@@ -15,7 +15,7 @@ void kit_track_voice(int t, int mode, int ms, int slide)
 int main(void)
 {
     const int engine = KIT_ENGINE_BS2 - 2;
-    enum { UPSTREAM_PRESETS = 11, PRESETS = UPSTREAM_PRESETS + 5 };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
+    enum { UPSTREAM_PRESETS = 11, PRESETS = UPSTREAM_PRESETS + 8 };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
                                                                       * the trap kit's Trap 808 (D-328) */
     int32_t block[256];
     _Static_assert(KIT_ENGINE_BS2 == 10, "saved Bass Something 2 engine ID");
@@ -27,6 +27,9 @@ int main(void)
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 2), "Bass Guitar"));
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 3), "Moog Bass"));
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 4), "Trap 808"));   /* D-328 (its kick is the TRAP drum kit's) */
+    assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 5), "Punch Plus"));   /* D-348: the three made bigger */
+    assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 6), "Sub Bass Plus"));
+    assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 7), "Bass Guitar Plus"));
     int upstream = 0, clean_punch = 0, trap = 0;
     for (int i = 0; i < SB_NALL; ++i) {
         const sb_entry_t *entry = &SB_ALL[i];
@@ -39,7 +42,12 @@ int main(void)
             assert(i + 4 <= SB_NALL && !strcmp(SB_ALL[i + 1].preset, "Sub Bass") && !strcmp(SB_ALL[i + 2].preset, "Bass Guitar"));
             assert(!strcmp(SB_ALL[i + 3].preset, "Moog Bass"));   /* D-326 */
             assert(SB_ALL[i + 3].group == entry->group && !strcmp(SB_ALL[i + 4].preset, "Trap 808"));   /* D-328 */
-            assert(SB_ALL[i + 4].group == entry->group && (i + 5 == SB_NALL || SB_ALL[i + 5].group != entry->group));
+            assert(SB_ALL[i + 4].group == entry->group);
+            /* D-348: Punch Plus, Sub Bass Plus and Bass Guitar Plus after Trap 808 end the Bass group */
+            assert(i + 8 <= SB_NALL && !strcmp(SB_ALL[i + 5].preset, "Punch Plus") && !strcmp(SB_ALL[i + 6].preset, "Sub Bass Plus"));
+            assert(!strcmp(SB_ALL[i + 7].preset, "Bass Guitar Plus") && SB_ALL[i + 7].group == entry->group);
+            /* the Plus three end our Bass Something 2 run; another engine's sound may follow (TAURUS PEDAL, FMini, D-344) */
+            assert(i + 8 == SB_NALL || SB_ALL[i + 8].group != entry->group || SB_ALL[i + 8].engine != entry->engine);
             ++clean_punch;
             i += 3;
             continue;
@@ -48,6 +56,7 @@ int main(void)
             /* D-328: Trap 808 follows Moog Bass at the end of the Bass group */
             assert(!strcmp(SB_GROUP[entry->group], "Bass") && !strcmp(SB_ALL[i - 1].preset, "Moog Bass"));
             ++trap;
+            i += 3;                                  /* the Plus three (D-348), checked above */
             continue;
         }
         assert(upstream < UPSTREAM_PRESETS);

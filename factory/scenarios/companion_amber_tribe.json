@@ -1,0 +1,32 @@
+{
+  "scenario": "Tribe plays in tune and releases",
+  "name": "companion, D-344: Tribe, a Sub 37-style FMini sound after AMBER37's, matched to its Sub 37 recording: in tune, below full scale, silent after release",
+  "app": "companion",
+  "ms": 5600,
+  "keys": "1000:e6:+1,1300:e6:-1,1900:m902964,2600:m802940",
+  "checks": [
+    {
+      "type": "silence",
+      "from": 1650,
+      "to": 1850
+    },
+    {
+      "type": "pitch",
+      "from": 2150,
+      "to": 2550,
+      "note": "F2",
+      "cents": 15
+    },
+    {
+      "type": "peak",
+      "from": 1900,
+      "to": 3200,
+      "max_dbfs": -1.0
+    },
+    {
+      "type": "silence",
+      "from": 5200,
+      "to": 5600
+    }
+  ]
+}
