@@ -296,6 +296,27 @@
    "preset": "Trap 808"
   },
   {
+   "group": "Bass",
+   "name": "Punch Plus",
+   "from": "Doinua, Clean Punch made bigger (D-348)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Punch Plus"
+  },
+  {
+   "group": "Bass",
+   "name": "Sub Bass Plus",
+   "from": "Doinua, Sub Bass made bigger (D-348)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Sub Bass Plus"
+  },
+  {
+   "group": "Bass",
+   "name": "Bass Guitar Plus",
+   "from": "Doinua, Bass Guitar made bigger (D-348)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Bass Guitar Plus"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
