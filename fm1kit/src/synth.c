@@ -1194,6 +1194,7 @@ static void kit_track_note_on_(int t, int note, int vel)
     vel &= 127;
     if (!okt(t) || note < 0 || note > 127)
         return;
+    kit__duck_hit(t, note);                     /* DUCK (D-340): the tracks listening to this one dip */
     if (!tr_level[t]) return;                        /* API 26: the fader down, nothing starts */
     vel = vel * tr_level[t] / 10;
     if (vel < 1) vel = 1;
@@ -1627,6 +1628,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         color[i] = (uint8_t)dfx_color_on(i);
     }
     for (b = 0; b < n; b += KIT_BLOCK) {
+        kit__duck_block();                      /* DUCK (D-340): before the tracks, so the faders follow */
         if (!kit__main_busy)                     /* the song player (D-246): its notes start in this block */
             kit__seq_poll(render_ms + (uint32_t)b * 1000u / KIT_FS);
         synth_now += KIT_BLOCK;

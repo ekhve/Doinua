@@ -7,9 +7,9 @@
  * picked track, which plays and records as its own page does. Volumes, sends and CUSTOM go with the song; mutes and
  * solos do not (R-490, R-491). Included by app.c after the pages it closes. */
 
-enum { MXV_VOLUMES = 0, MXV_TRACK, MXV_CUSTOM, MXV_N };   /* VOLUMES first (D-217) */
+enum { MXV_VOLUMES = 0, MXV_TRACK, MXV_CUSTOM, MXV_CHAIN, MXV_N };   /* VOLUMES first (D-217); FX CHAIN last (D-340) */
 enum { MXP_VOL = 0, MXP_REVERB, MXP_DELAY, MXP_CHORUS, MXP_DRIVE, MXP_PAN, MXP_N };   /* PAN: ST-103 */
-static const char *const MXV_NAME[MXV_N] = { "VOLUMES", "TRACK", "CUSTOM" };
+static const char *const MXV_NAME[MXV_N] = { "VOLUMES", "TRACK", "CUSTOM", "FX CHAIN" };
 static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORUS", "DRIVE", "PAN" };
 static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
 static const uint8_t MX_TRACKP[4] = { MXP_VOL, MXP_REVERB, MXP_DELAY, MXP_PAN };   /* TRACK's K1..K4 (R-471, R-494) */
@@ -163,6 +163,8 @@ static void mix_flip(int t, int solo)
     mix_apply();
 }
 
+#include "mixchain.c"                           /* the FX CHAIN view (D-340) */
+
 /* the events while MIX shows; 0 lets one through to the track (the play keys, PLAY, REC, ARP, MIDI) */
 static int mix_event(const kit_event_t *e)
 {
@@ -174,6 +176,7 @@ static int mix_event(const kit_event_t *e)
         mix_key_at[e->id] = kit_ms();
         t = mix_key(e->id, &s);
         if (t >= 0) mix_flip(t, s);             /* R-816, R-817 */
+        else if (mix_view == MXV_CHAIN && ch_key(e->id) >= 0) ch_switch(track, ch_key(e->id));   /* R-947 */
         dirty = 1;
         return 1;
     case KIT_EV_KEY_UP:
@@ -184,7 +187,9 @@ static int mix_event(const kit_event_t *e)
         dirty = 1;
         return 1;
     case KIT_EV_ENC:
-        if (e->id == KIT_ENC_SELECT) {          /* left the mixer keys, right the play keys (R-487) */
+        if (e->id == KIT_ENC_SELECT && mix_view == MXV_CHAIN) {   /* FX CHAIN: the next or previous group (R-944) */
+            clampi(&ch_grp, e->delta > 0 ? 1 : -1, 0, 2);
+        } else if (e->id == KIT_ENC_SELECT) {   /* left the mixer keys, right the play keys (R-487) */
             int p = e->delta > 0;
             if (p != mix_play) { if (!p) mix_release(); mix_play = p; }
         } else if (e->id == KIT_ENC_ALGORITHM) {
@@ -200,7 +205,8 @@ static int mix_event(const kit_event_t *e)
             }
         } else if (e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
             k = e->id - KIT_ENC_KNOB1;
-            if (mix_view == MXV_TRACK) mix_turn(track, MX_TRACKP[k], e->delta);   /* R-471 */
+            if (mix_view == MXV_CHAIN) ch_turn(k, e->delta);                      /* R-945 */
+            else if (mix_view == MXV_TRACK) mix_turn(track, MX_TRACKP[k], e->delta);   /* R-471 */
             else if (mix_view == MXV_VOLUMES) mix_turn(mix_win() + k, MXP_VOL, e->delta);    /* R-472 */
             else if (kit_btn_held(KIT_BTN_EDIT)) {   /* R-474 */
                 int p = mix_cust[k][1];
@@ -215,7 +221,10 @@ static int mix_event(const kit_event_t *e)
     case KIT_EV_BTN_UP:
         switch (e->id) {
         case KIT_BTN_SCL:
-            if (e->type == KIT_EV_BTN_DOWN) wrap(&mix_view, 1, MXV_N);   /* R-469 */
+            if (e->type == KIT_EV_BTN_DOWN) {   /* R-469, R-942 */
+                wrap(&mix_view, 1, MXV_N);
+                if (mix_view == MXV_CHAIN && mix_play) { mix_release(); mix_play = 0; }   /* FX CHAIN: the keys are the mixer's */
+            }
             break;
         case KIT_BTN_EDIT:
             if (e->type == KIT_EV_BTN_DOWN) mix_slot = -1;
@@ -309,9 +318,11 @@ static void mix_header(void)
     kit_rect(0, 0, KIT_W, 2, MODE_COL);
     w = kit_text(8, 5, "MIX", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
     kit_text(14 + w, 7, MXV_NAME[mix_view], KIT_FONT_TINY, KIT_ALIGN_LEFT,
-             mix_view == MXV_TRACK ? mix_col(track) : mix_view == MXV_VOLUMES ? FG : MX_CUSTC);
-    mix_icon_faders(132, 7, mix_play ? MX_OFFC : FG);   /* SELECT: the mixer keys or the play keys (R-487) */
-    mix_icon_keys(150, 7, mix_play ? FG : MX_OFFC);
+             mix_view == MXV_TRACK ? mix_col(track) : mix_view == MXV_VOLUMES ? FG : mix_view == MXV_CHAIN ? ACC : MX_CUSTC);
+    if (mix_view != MXV_CHAIN) {                /* SELECT: the mixer keys or the play keys (R-487); on FX CHAIN, the groups */
+        mix_icon_faders(132, 7, mix_play ? MX_OFFC : FG);
+        mix_icon_keys(150, 7, mix_play ? FG : MX_OFFC);
+    }
     if (armed) kit_round_rect(177, 10, 8, 8, 4, REC);
     cat_int(s, song.bpm);
     w = kit_text(232, 7, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, kit_seq_playing() ? OK : MUTED);
@@ -328,6 +339,7 @@ static void mix_draw(void)
     char s[16];
     kit_clear(BG);
     mix_header();
+    if (mix_view == MXV_CHAIN) { ch_draw(); mix_drawn = kit_ms(); return; }   /* D-340 */
     for (i = 0; i < 4; i++) {                   /* the four boxes: what K1-K4 do now */
         int x = 8 + i * 57, w = 53, tt, p, v, lo, hi, vw;
         kit_color_t c;
@@ -392,7 +404,7 @@ static void mix_draw(void)
 static void mix_frame(uint32_t now)             /* the meters move between full draws (R-478) */
 {
     int t;
-    if (now - mix_drawn < MIX_METER_MS) return;
+    if (now - mix_drawn < MIX_METER_MS || mix_view == MXV_CHAIN) return;
     mix_meters();
     for (t = 0; t < KIT_NTRACKS; t++) mix_fader(t);
     mix_drawn = now;
@@ -406,6 +418,7 @@ static void mix_lights(void)                    /* only the eight mixer keys, wh
         kit_key_light(MX_MUTE_KEY[t], mix_mute[t] ? KIT_LIGHT_DIM : KIT_LIGHT_ON);
         kit_key_light(MX_SOLO_KEY[t], mix_solo[t] ? KIT_LIGHT_ON : KIT_LIGHT_DIM);
     }
+    if (mix_view == MXV_CHAIN) ch_lights();
     kit_btn_light(KIT_BTN_ARP, KIT_LIGHT_OFF);
     kit_btn_light(KIT_BTN_EDIT, KIT_LIGHT_OFF);
 }
