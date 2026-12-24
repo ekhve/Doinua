@@ -297,10 +297,10 @@
   },
   {
    "group": "Bass",
-   "name": "Taurus Pedal",
-   "from": "Doinua, a Sub 37-style pedal bass after AMBER37's (by ear, our own)",
-   "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Taurus Pedal"
+   "name": "TAURUS PEDAL",
+   "from": "Doinua, a Sub 37-style pedal bass after Marcus Padrini's TAURJAM BASS in AMBER37, matched on FMini to the Sub 37 recording",
+   "engine": "FMini",
+   "preset": "TAURUS PEDAL"
   },
   {
    "group": "Lead",
@@ -549,17 +549,17 @@
   },
   {
    "group": "Lead",
-   "name": "Duo Lead",
-   "from": "Doinua, a Sub 37-style lead after AMBER37's (by ear, our own)",
-   "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Duo Lead"
+   "name": "DUO LEAD",
+   "from": "Doinua, a Sub 37-style duo lead after Marcus Padrini's LEAD DUO MP in AMBER37, matched on FMini to the Sub 37 recording",
+   "engine": "FMini",
+   "preset": "DUO LEAD"
   },
   {
    "group": "Lead",
-   "name": "Tribe S&H",
-   "from": "Doinua, a Sub 37-style sample-and-hold mono after AMBER37's (by ear, our own)",
-   "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Tribe S&H"
+   "name": "TRIBE",
+   "from": "Doinua, a Sub 37-style riff synth after Marcus Padrini's MOPHOTRIBE in AMBER37, matched on FMini to the Sub 37 recording",
+   "engine": "FMini",
+   "preset": "TRIBE"
   },
   {
    "group": "Keys",

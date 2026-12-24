@@ -54,39 +54,6 @@ static const patch_t trap_808 = {       /* D-328: the long 808 under a trap beat
     .env_trig = { ENVT_MULTI, ENVT_MULTI },
 };
 
-/* D-344: our own Sub-37-style sounds, after AMBER37's (Marcus Padrini's FM-1 firmware; the owner, 2026-12-24: "make our
- * own"): set by ear on this engine, none of its preset data. Taurus Pedal: two saws a hair apart an octave down, the
- * sub, a ladder that thumps open and settles; Duo Lead: a saw and a pulse a few cents apart gliding between notes, a
- * vibrato that fades in; Tribe S&H: a resonant, driven mono whose cutoff jumps to a new place eight times a second */
-static const patch_t taurus_pedal = {
-    .wave1 = WAVE_SAW, .range1 = RANGE_16, .lvl1 = 110,
-    .wave2 = WAVE_SAW, .range2 = RANGE_16, .fine2 = 9, .lvl2 = 100,
-    .sub_wave = SUB_SQUARE, .sub_oct = 1, .lvl_sub = 60,
-    .filter = FLT_LP24, .cutoff = 34, .reso = 14, .drive = 34, .key_trk = 4,
-    .menv_d = 62, .menv_s = 10, .menv_r = 40, .menv_cut = 30,
-    .amp_a = 2, .amp_d = 90, .amp_s = 112, .amp_r = 44, .vel_amp = 30,
-    .glide = 18, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE },
-};
-static const patch_t duo_lead = {
-    .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 108,
-    .wave2 = WAVE_PULSE, .range2 = RANGE_8, .fine2 = 14, .lvl2 = 92, .pw1 = 50, .pw2 = 38,
-    .filter = FLT_LP24, .cutoff = 66, .reso = 30, .drive = 28, .key_trk = 5,
-    .menv_a = 6, .menv_d = 58, .menv_s = 30, .menv_r = 40, .menv_cut = 22,
-    .amp_a = 4, .amp_d = 60, .amp_s = 118, .amp_r = 46, .vel_amp = 24,
-    .lfo = { { .wave = LFO_TRI, .rate = 122, .depth = { 2, 2 } } }, .lfo_delay = { 70, 0 },
-    .glide = 40, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE },
-};
-static const patch_t tribe_sh = {
-    .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 112,
-    .wave2 = WAVE_PULSE, .range2 = RANGE_8, .coarse2 = 12, .lvl2 = 70, .pw2 = 30,
-    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 50, .noise = 10,
-    .filter = FLT_LP24, .cutoff = 40, .reso = 92, .drive = 62, .key_trk = 4,
-    .menv_d = 44, .menv_r = 24, .menv_cut = 34,
-    .amp_a = 1, .amp_d = 70, .amp_s = 50, .amp_r = 26, .vel_amp = 30,
-    .lfo = { { 0 }, { .wave = LFO_SH, .rate = 136, .depth = { 24, 0 } } }, .lfo_slew = { 0, 20 },
-    .glide = 12, .env_trig = { ENVT_MULTI, ENVT_MULTI },
-};
-
 static const patch_t bass_guitar = {
     .wave1 = WAVE_PULSE, .range1 = RANGE_8, .lvl1 = 121, .pw1 = 17,
     .sub_wave = SUB_SINE, .sub_oct = 1,
@@ -103,14 +70,16 @@ static const patch_t bs2_init = {
     .env_trig = {ENVT_AUTOGLIDE, ENVT_AUTOGLIDE}
 };
 
-int kit__bs2_npresets(void) { return BS2_N + 8; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass,
-                                                     * Trap 808, Taurus Pedal, Duo Lead, Tribe S&H (D-344; appended: saved songs keep their numbers) */
-static const patch_t *const XTRA[] = { &clean_punch, &sub_bass, &bass_guitar, &moog_bass, &trap_808, &taurus_pedal, &duo_lead, &tribe_sh };
-static const char *const XTRA_NAME[] = { "Clean Punch", "Sub Bass", "Bass Guitar", "Moog Bass", "Trap 808", "Taurus Pedal", "Duo Lead", "Tribe S&H" };
+int kit__bs2_npresets(void) { return BS2_N + 5; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass,
+                                                     * Trap 808 (appended: saved songs keep their numbers) */
 const char *kit__bs2_preset_name(int p)
 {
     if (p == KIT__INIT_PRESET) return "Init BS2";
-    if (p >= BS2_N && p < BS2_N + 8) return XTRA_NAME[p - BS2_N];
+    if (p == BS2_N) return "Clean Punch";
+    if (p == BS2_N + 1) return "Sub Bass";
+    if (p == BS2_N + 2) return "Bass Guitar";
+    if (p == BS2_N + 3) return "Moog Bass";
+    if (p == BS2_N + 4) return "Trap 808";
     return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
 }
 
@@ -122,8 +91,16 @@ void kit__bs2_select(int t, int p)
     slide_legato[t] = 0;
     if (p == KIT__INIT_PRESET) {
         patch = bs2_init;
-    } else if (p >= BS2_N && p < BS2_N + 8) {
-        patch = *XTRA[p - BS2_N];
+    } else if (p == BS2_N) {
+        patch = clean_punch;
+    } else if (p == BS2_N + 1) {
+        patch = sub_bass;
+    } else if (p == BS2_N + 2) {
+        patch = bass_guitar;
+    } else if (p == BS2_N + 3) {
+        patch = moog_bass;
+    } else if (p == BS2_N + 4) {
+        patch = trap_808;
     } else {
         if (p < 0 || p >= BS2_N) return;
         if (!bsx_import(BS2_PATCHES[p], sizeof BS2_PATCHES[p], &patch, name)) return;

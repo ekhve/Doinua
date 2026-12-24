@@ -15,8 +15,8 @@ void kit_track_voice(int t, int mode, int ms, int slide)
 int main(void)
 {
     const int engine = KIT_ENGINE_BS2 - 2;
-    enum { UPSTREAM_PRESETS = 11, PRESETS = UPSTREAM_PRESETS + 8 };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
-                                                                      * the trap kit's Trap 808 (D-328), Taurus Pedal, Duo Lead, Tribe S&H (D-344) */
+    enum { UPSTREAM_PRESETS = 11, PRESETS = UPSTREAM_PRESETS + 5 };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
+                                                                      * the trap kit's Trap 808 (D-328) */
     int32_t block[256];
     _Static_assert(KIT_ENGINE_BS2 == 10, "saved Bass Something 2 engine ID");
     assert(engine < kit__eng_count());
@@ -27,10 +27,7 @@ int main(void)
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 2), "Bass Guitar"));
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 3), "Moog Bass"));
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 4), "Trap 808"));   /* D-328 (its kick is the TRAP drum kit's) */
-    assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 5), "Taurus Pedal"));   /* D-344 */
-    assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 6), "Duo Lead"));
-    assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 7), "Tribe S&H"));
-    int upstream = 0, clean_punch = 0, trap = 0, amber = 0;
+    int upstream = 0, clean_punch = 0, trap = 0;
     for (int i = 0; i < SB_NALL; ++i) {
         const sb_entry_t *entry = &SB_ALL[i];
         if (strcmp(SB_ENGINE[entry->engine], kit__eng_name(engine))) continue;
@@ -42,8 +39,7 @@ int main(void)
             assert(i + 4 <= SB_NALL && !strcmp(SB_ALL[i + 1].preset, "Sub Bass") && !strcmp(SB_ALL[i + 2].preset, "Bass Guitar"));
             assert(!strcmp(SB_ALL[i + 3].preset, "Moog Bass"));   /* D-326 */
             assert(SB_ALL[i + 3].group == entry->group && !strcmp(SB_ALL[i + 4].preset, "Trap 808"));   /* D-328 */
-            assert(SB_ALL[i + 4].group == entry->group && !strcmp(SB_ALL[i + 5].preset, "Taurus Pedal"));   /* D-344 */
-            assert(SB_ALL[i + 5].group == entry->group && (i + 6 == SB_NALL || SB_ALL[i + 6].group != entry->group));
+            assert(SB_ALL[i + 4].group == entry->group && (i + 5 == SB_NALL || SB_ALL[i + 5].group != entry->group));
             ++clean_punch;
             i += 3;
             continue;
@@ -54,17 +50,11 @@ int main(void)
             ++trap;
             continue;
         }
-        if (!strcmp(entry->preset, "Taurus Pedal")) { assert(!strcmp(SB_ALL[i - 1].preset, "Trap 808")); ++amber; continue; }
-        if (!strcmp(entry->preset, "Duo Lead") || !strcmp(entry->preset, "Tribe S&H")) {   /* D-344: they end the Lead group */
-            assert(!strcmp(SB_GROUP[entry->group], "Lead"));
-            ++amber;
-            continue;
-        }
         assert(upstream < UPSTREAM_PRESETS);
         assert(!strcmp(entry->preset, kit__eng_preset_name(engine, upstream)));
         ++upstream;
     }
-    assert(upstream == UPSTREAM_PRESETS && clean_punch == 1 && trap == 1 && amber == 3);
+    assert(upstream == UPSTREAM_PRESETS && clean_punch == 1 && trap == 1);
     for (int p = 0; p < PRESETS; ++p) {
         int peak = 0;
         kit__eng_select(0, engine, p);
