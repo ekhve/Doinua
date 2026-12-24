@@ -123,10 +123,11 @@ static int ch_key(int key)                      /* the pedal a black key switche
     return -1;
 }
 
-/* ---- the screen, as the lab draws it (D-084) ---- */
-#define CH_X0 46
-#define CH_CW 19
-static int ch_cx(int b) { return CH_X0 + b * 20 + (b >= CH_GLT ? 3 : 0) + (b >= CH_DCK ? 3 : 0); }
+/* ---- the screen, as the lab v6 draws it (D-084): no numbers in the map, the colour fills as far as the amount ---- */
+#define CH_X0 42
+#define CH_CW 18
+#define CH_RH 25
+static int ch_cx(int b) { return CH_X0 + b * 21 + (b >= CH_GLT ? 4 : 0) + (b >= CH_DCK ? 4 : 0); }
 static int ch_framed(int b) { int k; for (k = 0; k < 4; k++) if (CH_GRP[ch_grp][k] == b) return 1; return 0; }
 
 static void ch_fmt(char *s, int b, int v)
@@ -142,60 +143,65 @@ static kit_color_t ch_mix(kit_color_t a, kit_color_t b, int f)   /* a toward b, 
     return (kit_color_t)(((ar + (br - ar) * f / 100) << 11) | ((ag + (bg - ag) * f / 100) << 5) | (ab + (bb - ab) * f / 100));
 }
 
+static void ch_cell(int x, int y, int b, int v, kit_color_t c, int strong)   /* an on pedal: filled as far as its amount */
+{
+    int a, fh;
+    kit_round_rect(x, y, CH_CW, 20, 4, ch_mix(CARD, c, strong ? 28 : 18));
+    if (!strong) c = ch_mix(CARD, c, 80);
+    if (b == CH_PAN) {                          /* a mark left or right of the middle line */
+        int px = x + CH_CW / 2 + v * (CH_CW / 2 - 3) / 50;
+        kit_rect(x + CH_CW / 2, y + 3, 1, 14, c);
+        kit_round_rect(px - 2, y + 3, 5, 14, 2, c);
+        return;
+    }
+    a = b == CH_FLT ? 100 - v : b == CH_GLT ? 100 : v;   /* the filter: the more closed, the more */
+    if (a < 8) a = 8;
+    fh = 18 * a / 100;
+    if (b == CH_DCK) kit_round_rect(x, y, CH_CW, fh, fh < 8 ? fh / 2 : 4, c);   /* DUCK fills down: the dip */
+    else kit_round_rect(x, y + 20 - fh, CH_CW, fh, fh < 8 ? fh / 2 : 4, c);
+}
+
 static void ch_draw(void)
 {
     int b, t, k, y, f0 = 999, f1 = 0;
-    char s[24];
-    for (b = 0; b < CH_N; b++) {                /* the pedals' names over their columns; the group's in blue */
+    char s[12];
+    for (b = 0; b < CH_N; b++) {                /* the pedals' names over their columns; the group's in blue, underlined */
         int fr = ch_framed(b);
-        kit_text(ch_cx(b) + CH_CW / 2, 30, CH_NAME[b], KIT_FONT_TINY, KIT_ALIGN_CENTER, fr ? ACC : MUTED);
+        kit_text(ch_cx(b) + CH_CW / 2, 26, CH_NAME[b], KIT_FONT_TINY, KIT_ALIGN_CENTER, fr ? ACC : MUTED);
         if (fr) { if (ch_cx(b) < f0) f0 = ch_cx(b); if (ch_cx(b) + CH_CW > f1) f1 = ch_cx(b) + CH_CW; }
     }
-    kit_rect(f0, 40, f1 - f0, 1, ACC);
-    for (t = 0; t < KIT_NTRACKS; t++) {         /* a row a track: each pedal on shows its amount */
-        int pick = t == track, rh = KIT_NTRACKS > 4 ? 22 : 30;
-        kit_color_t tc = mix_heard(t) ? mix_col(t) : MX_OFFC;
-        y = 44 + t * rh;
-        if (pick) { kit_round_rect(3, y - 2, 234, rh, 4, FG); kit_round_rect(4, y - 1, 232, rh - 2, 3, BG); }
-        kit_text(8, y + 5, track_short(t), KIT_FONT_TINY, KIT_ALIGN_LEFT, tc);
-        if (set.role[t] == ROLE_DRUMS) kit_text(8, y + 13, "+keys", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
+    kit_rect(f0, 36, f1 - f0, 1, ACC);
+    for (t = 0; t < KIT_NTRACKS; t++) {         /* a row a track: a dot off, a coloured cell on */
+        int pick = t == track;
+        y = 42 + t * CH_RH;
+        if (pick) { kit_round_rect(3, y - 3, 234, 26, 5, FG); kit_round_rect(4, y - 2, 232, 24, 4, BG); }
+        kit_text(8, y + 6, track_short(t), KIT_FONT_TINY, KIT_ALIGN_LEFT, mix_heard(t) ? mix_col(t) : MX_OFFC);
         for (b = 0; b < CH_N; b++) {
-            int x = ch_cx(b), on = ch_is_on(t, b), v = ch_get(t, b);
-            kit_color_t c = b == CH_GLT ? KIT_RGB(242, 163, 58) : mix_col(t);
-            if (b == CH_DCK && !on) kit_rect_outline(x, y, CH_CW, 18, 1, KIT_RGB(58, 66, 82));
-            else kit_round_rect(x, y, CH_CW, 18, 3, on ? ch_mix(CARD, c, pick && ch_framed(b) ? 55 : 35) : CARD);
-            s[0] = 0;
-            if (on) { ch_fmt(s, b, v); kit_text(x + CH_CW / 2, y + 5, b == CH_GLT ? "" : s, KIT_FONT_TINY, KIT_ALIGN_CENTER, FG); }
-            else kit_rect(x + CH_CW / 2 - 1, y + 8, 2, 2, KIT_RGB(58, 66, 82));
+            if (ch_is_on(t, b)) ch_cell(ch_cx(b), y, b, ch_get(t, b), b == CH_GLT ? KIT_RGB(242, 163, 58) : mix_col(t), pick);
+            else kit_round_rect(ch_cx(b) + CH_CW / 2 - 1, y + 9, 3, 3, 1, KIT_RGB(58, 66, 82));
         }
     }
-    s[0] = 0;
-    cat(cat(cat(s, track_short(track)), " . "), CH_GRPN[ch_grp]);
-    kit_text(8, 178, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, mix_col(track));
-    kit_text(232, 178, "SELECT: next group", KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
-    for (k = 0; k < 4; k++) {                   /* the four knobs, small: K, the name, the number */
+    for (k = 0; k < 4; k++) {                   /* the picked track's knobs: the name and the number */
         int x = 8 + k * 57, on, v, vw;
+        kit_color_t c;
         b = CH_GRP[ch_grp][k];
-        kit_round_rect(x, 190, 53, 44, 5, CARD);
-        s[0] = 0;
-        cat_int(cat(s, "K"), k + 1);
-        kit_text(x + 5, 222, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
         if (b < 0) continue;
+        kit_round_rect(x, 196, 53, 38, 5, CARD);
         if (b == CH_FROM) {
-            kit_text(x + 5, 194, "FROM", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
-            on = ch_is_on(track, CH_DCK) ? FG : MX_OFFC;   /* the track, and under it the key (a drums track's) */
-            kit_text(x + 5, 204, ch_src[track] < 0 ? "-" : track_short(ch_src[track]), KIT_FONT_TINY, KIT_ALIGN_LEFT, (kit_color_t)on);
-            if (ch_src[track] >= 0 && ch_skey[track] >= 0) kit_text(x + 5, 213, dr_name(ch_src[track], ch_skey[track]), KIT_FONT_TINY, KIT_ALIGN_LEFT, (kit_color_t)on);
+            c = ch_is_on(track, CH_DCK) ? FG : MX_OFFC;
+            kit_text(x + 6, 201, "FROM", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
+            kit_text(x + 6, 212, ch_src[track] < 0 ? "-" : track_short(ch_src[track]), KIT_FONT_TINY, KIT_ALIGN_LEFT, c);
+            if (ch_src[track] >= 0 && ch_skey[track] >= 0) kit_text(x + 6, 222, dr_name(ch_src[track], ch_skey[track]), KIT_FONT_TINY, KIT_ALIGN_LEFT, c);
             continue;
         }
         on = ch_is_on(track, b);
         v = on ? ch_get(track, b) : ch_off[track] >> b & 1u ? ch_keep[track][b] : ch_neutral(b);
-        kit_text(x + 5, 194, CH_LONG[b], KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : MX_OFFC);
+        c = on ? FG : KIT_RGB(63, 70, 84);
+        kit_text(x + 6, 201, CH_LONG[b], KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? MUTED : MX_OFFC);
         s[0] = 0;
         ch_fmt(s, b, b == CH_GLT ? on : v);
-        vw = kit_text(x + 5, 205, s, KIT_FONT_SMALL, KIT_ALIGN_LEFT, on ? FG : KIT_RGB(63, 70, 84));
-        if (b != CH_PAN && b != CH_GLT) kit_text(x + 7 + vw, 211, "%", KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? MUTED : KIT_RGB(63, 70, 84));
-        if (!on && b != CH_GLT) kit_text(x + 48, 222, "OFF", KIT_FONT_TINY, KIT_ALIGN_RIGHT, MX_OFFC);
+        vw = kit_text(x + 6, 212, s, KIT_FONT_SMALL, KIT_ALIGN_LEFT, c);
+        if (b != CH_PAN && b != CH_GLT) kit_text(x + 8 + vw, 218, "%", KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? MUTED : c);
     }
 }
 

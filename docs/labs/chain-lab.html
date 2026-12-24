@@ -181,7 +181,7 @@ function draw() {
   if (S.rec) rr(177, 10, 8, 8, 4, REC);
   T("100", 232, 7, 8, S.playing ? OK : MUTED, "right");
   /* the chain: the pedals as columns, in the order the sound goes, a row a track; no numbers, the colour is the amount */
-  const X0 = 38, CW = 18, PITCH = 21, cx = b => X0 + b * PITCH + (b >= 4 ? 4 : 0) + (b >= 5 ? 0 : 0) + (b >= 8 ? 4 : 0), framed = grp().b;
+  const X0 = 42, CW = 18, PITCH = 21, cx = b => X0 + b * PITCH + (b >= 4 ? 4 : 0) + (b >= 5 ? 0 : 0) + (b >= 8 ? 4 : 0), framed = grp().b;
   for (let b = 0; b < NB; b++) {
     const f = framed.includes(b);
     T(BLK[b], cx(b) + CW / 2, 26, 7, f ? ACC : MUTED, "center", 700);
