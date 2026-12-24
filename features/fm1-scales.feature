@@ -3227,3 +3227,43 @@ Feature: SCRATCH (D-321, #314)
     Given MELODY with Hat Lift
     When I hold C E G
     Then the menu shows 23 of 28 and the notes cycle with the same timing and accents as the closed hat
+
+Feature: Sub 37-style sounds after AMBER37 (D-344)
+
+  @D-344 @UC-07 @approved:agent @auto
+  Scenario: Taurus Pedal plays in tune and releases
+    Given Taurus Pedal is selected in the Sound Browser's Bass group
+    When C2 is played and released
+    Then C2 sounds within 15 cents of its pitch, below full scale, and the output is silent 2.6 s after the release
+
+  @D-344 @UC-07 @approved:agent @auto
+  Scenario: Duo Lead plays in tune and releases
+    Given Duo Lead is selected in the Sound Browser's Lead group
+    When C3 is played and released
+    Then C3 sounds within 15 cents of its pitch, below full scale, and the output is silent 2.6 s after the release
+
+  @D-344 @UC-07 @approved:agent @auto
+  Scenario: Tribe plays in tune and releases
+    Given Tribe is selected in the Sound Browser's Lead group
+    When F2 is played and released
+    Then F2 sounds within 15 cents of its pitch, below full scale, and the output is silent 2.6 s after the release
+
+Feature: Bigger basses, next to the originals (D-348)
+
+  @D-348 @UC-07 @approved:agent @auto
+  Scenario: Punch Plus plays low notes in tune and releases them
+    Given Punch Plus is selected in the Sound Browser's Bass group
+    When C3 is played and released, then D3
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+
+  @D-348 @UC-07 @approved:agent @auto
+  Scenario: Sub Bass Plus plays low notes in tune and releases them
+    Given Sub Bass Plus is selected in the Sound Browser's Bass group
+    When C3 is played and released, then D3
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+
+  @D-348 @UC-07 @approved:agent @auto
+  Scenario: Bass Guitar Plus plays low notes in tune and releases them
+    Given Bass Guitar Plus is selected in the Sound Browser's Bass group
+    When C3 is played and released, then D3
+    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms

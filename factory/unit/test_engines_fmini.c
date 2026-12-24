@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* engines.c's FMINI (ST-70, D-086), fmini-1's engine with the owner's 66 picks:
+/* engines.c's FMINI (ST-70, D-086), fmini-1's engine with the owner's 66 picks and Doinua's own three (D-344):
  *   - every pick sounds (a held C4 is heard within its attack), stays below full scale, and is silent after its release
  *   - its pitch follows the key (SINE SOLO: C4 within 15 cents; an octave up, twice the frequency)
  *   - at most four voices a part (Felucca's cap for FMINI beside other engines): a fifth note takes the oldest
@@ -380,7 +380,7 @@ int main(void)
     int p, i, sine = find("SINE SOLO"), pad = find("LUSH STRINGS");
     double r, f;
     int32_t pk;
-    CHECK(!strcmp(kit__eng_name(E), "FMini") && kit__eng_npresets(E) == 66, "FMini with the 66 picks (%s, %d)", kit__eng_name(E), kit__eng_npresets(E));
+    CHECK(!strcmp(kit__eng_name(E), "FMini") && kit__eng_npresets(E) == 69, "FMini with the 66 picks and our 3 (%s, %d)", kit__eng_name(E), kit__eng_npresets(E));
     for (p = 0; p < kit__eng_npresets(E); p++) {
         double held, after;
         kit__eng_select(0, E, p);
@@ -393,6 +393,22 @@ int main(void)
         CHECK(!kit__eng_nactive(0), "%s ends after its release", kit__eng_preset_name(E, p));
     }
     CHECK(sine >= 0 && pad >= 0, "SINE SOLO and LUSH STRINGS are picks");
+    {   /* our own (D-344), appended after the picks so a song's numbers stay: each mono, each on its key */
+        static const char *const OWN[3] = { "TAURUS PEDAL", "DUO LEAD", "TRIBE" };
+        static const int KEY[3] = { 36, 48, 41 };
+        for (i = 0; i < 3; i++) {
+            double want = 440.0 * pow(2.0, (KEY[i] - 69) / 12.0), got;
+            CHECK(find(OWN[i]) == 66 + i, "%s is FMini sound %d (found %d)", OWN[i], 66 + i, find(OWN[i]));
+            CHECK(kit__eng_preset_mono(E, 66 + i), "%s is mono", OWN[i]);
+            kit__eng_select(0, E, 66 + i);
+            kit__eng_note_on(0, KEY[i], 100);
+            render(400, 0, 0);
+            got = hz(300);
+            CHECK(got > 0 && fabs(1200.0 * log2(got / want)) < 50, "%s plays its key (%.1f Hz, want %.1f)", OWN[i], got, want);
+            kit__eng_note_off(0, KEY[i]);
+            for (int j = 0; j < 20 && kit__eng_nactive(0); j++) render(500, 0, 0);
+        }
+    }
     check_other_engine_lfos();
     check_live_filter(sine);
     check_live_osc(sine);

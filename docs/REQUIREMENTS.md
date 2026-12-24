@@ -746,6 +746,15 @@ by the owner. A requirement stays **Draft** until then.
 | R-910 | When Moog Bass plays E1, the firmware shall sound the note. | The owner asked that the bass stays good on its lowest notes, where basses often fail. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 | R-911 | When a Moog Bass note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 
+**Sub 37-style sounds after AMBER37 (D-344)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-951 | When Taurus Pedal plays C2, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Taurus Pedal plays in tune and releases |
+| R-952 | When Duo Lead plays C3, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Duo Lead plays in tune and releases |
+| R-953 | When Tribe plays F2, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Tribe plays in tune and releases |
+| R-954 | When a Taurus Pedal, Duo Lead or Tribe note is released, the firmware shall return its output to silence within 2.6 seconds, its delay and reverb tails included. | A held sound must end, or it muddies what follows. | D-344, UC-07 | A | Draft | Taurus Pedal plays in tune and releases |
+
 **Explore a loop several ways (D-331, #330)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
@@ -768,6 +777,17 @@ by the owner. A requirement stays **Draft** until then.
 | R-918 | When the TRAP kit's C4, D4 or E4 key is struck, the firmware shall play a log drum that is silent within 1.2 seconds. | The log drum on three close notes plays a figure without a melody track. | D-328, UC-07 | A | Draft | The TRAP kit plays its 808 kick and a log drum on the tom keys |
 | R-915 | When Trap 808 plays the C4 key, the firmware shall sound C3 within 15 cents. | The 808 carries the bass line, so it must be in tune with the song. | D-328, UC-07 | A | Draft | Trap 808 plays in tune and sounds on its low notes |
 | R-916 | When Trap 808 plays the E2 key, the firmware shall sound the note. | Trap 808s sit at the bottom of the range, where basses often fail. | D-328, UC-07 | A | Draft | Trap 808 plays in tune and sounds on its low notes |
+
+**Bigger basses: Punch Plus, Sub Bass Plus and Bass Guitar Plus (D-348)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-955 | When Punch Plus plays C3, the firmware shall sound the note within 15 cents of its pitch. | The bigger bass must stay in tune with the song. | D-348, UC-07 | A | Draft | Punch Plus plays low notes in tune and releases them |
+| R-956 | When a Punch Plus note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-348, UC-07 | A | Draft | Punch Plus plays low notes in tune and releases them |
+| R-957 | When Sub Bass Plus plays C3, the firmware shall sound the note within 15 cents of its pitch. | The bigger bass must stay in tune with the song. | D-348, UC-07 | A | Draft | Sub Bass Plus plays low notes in tune and releases them |
+| R-958 | When a Sub Bass Plus note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-348, UC-07 | A | Draft | Sub Bass Plus plays low notes in tune and releases them |
+| R-959 | When Bass Guitar Plus plays C3, the firmware shall sound the note within 15 cents of its pitch. | The bigger bass must stay in tune with the song. | D-348, UC-07 | A | Draft | Bass Guitar Plus plays low notes in tune and releases them |
+| R-960 | When a Bass Guitar Plus note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-348, UC-07 | A | Draft | Bass Guitar Plus plays low notes in tune and releases them |
 
 **The Grain engine (#142, Draft).** (D-300; the owner, 2026-12-19: "the idea is the presets and at least a couple of melodic samples that we can ship to get the people started", each Grain sound with its own sample, a simple animation, no SOURCE knob; the lab: Sound Edit lab, engine Grain.) Why: a sample turned into pads, textures and voices that move; the first sounds work before anything is recorded. Studio only (Learn has no room for the samples). Putting a MY KIT slice to GRAIN and saving it with a USER sound are the next story.
 

@@ -63,6 +63,36 @@ static const patch_t bass_guitar = {
     .env_trig = { ENVT_MULTI, ENVT_MULTI },
 };
 
+/* D-348: the owner's "make our presets bigger": Clean Punch, Sub Bass and Bass Guitar with the fullness FMini's basses have
+ * (about ten harmonics against three to five, a little beating), searched on this engine from each original, which
+ * stays: drive and distortion add the harmonics, a second oscillator 10 cents off the beating */
+static const patch_t punch_plus = {
+    .wave1 = WAVE_TRI, .range1 = RANGE_4, .lvl1 = 18,
+    .wave2 = WAVE_SAW, .range2 = RANGE_8, .fine2 = 10, .lvl2 = 63,
+    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 87,
+    .filter = FLT_LP24, .cutoff = 53, .reso = 9, .drive = 85, .key_trk = 3, .dist = 30,
+    .amp_a = 9, .amp_d = 56, .amp_s = 69, .amp_r = 46, .vel_amp = 24,
+    .glide = 46, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE },
+};
+
+static const patch_t sub_bass_plus = {
+    .wave1 = WAVE_SINE, .range1 = RANGE_4, .lvl1 = 13,
+    .wave2 = WAVE_SINE, .range2 = RANGE_4, .coarse2 = 7, .fine2 = 10, .lvl2 = 6,
+    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 94,
+    .filter = FLT_LP24, .cutoff = 90, .reso = 1, .drive = 67, .dist = 20, .menv_cut = 60,
+    .amp_a = 3, .amp_d = 40, .amp_s = 127, .amp_r = 48,
+    .env_trig = { ENVT_SINGLE, ENVT_SINGLE },
+};
+
+static const patch_t bass_guitar_plus = {
+    .wave1 = WAVE_PULSE, .range1 = RANGE_8, .lvl1 = 121, .pw1 = 17,
+    .sub_wave = SUB_SINE, .sub_oct = 1,
+    .filter = FLT_LP24, .cutoff = 40, .reso = 11, .drive = 23, .key_trk = 3, .noise = 12, .dist = 40,
+    .menv_d = 101, .menv_r = 30, .menv_cut = 3,
+    .amp_a = 2, .amp_d = 120, .amp_s = 0, .amp_r = 48,
+    .env_trig = { ENVT_MULTI, ENVT_MULTI },
+};
+
 static const patch_t bs2_init = {
     .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 90,
     .filter = FLT_LP24, .cutoff = 100,
@@ -70,8 +100,9 @@ static const patch_t bs2_init = {
     .env_trig = {ENVT_AUTOGLIDE, ENVT_AUTOGLIDE}
 };
 
-int kit__bs2_npresets(void) { return BS2_N + 5; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass,
-                                                     * Trap 808 (appended: saved songs keep their numbers) */
+int kit__bs2_npresets(void) { return BS2_N + 8; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass,
+                                                     * Trap 808, Punch Plus, Sub Bass Plus, Bass Guitar Plus (appended:
+                                                     * saved songs keep their numbers) */
 const char *kit__bs2_preset_name(int p)
 {
     if (p == KIT__INIT_PRESET) return "Init BS2";
@@ -80,6 +111,9 @@ const char *kit__bs2_preset_name(int p)
     if (p == BS2_N + 2) return "Bass Guitar";
     if (p == BS2_N + 3) return "Moog Bass";
     if (p == BS2_N + 4) return "Trap 808";
+    if (p == BS2_N + 5) return "Punch Plus";
+    if (p == BS2_N + 6) return "Sub Bass Plus";
+    if (p == BS2_N + 7) return "Bass Guitar Plus";
     return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
 }
 
@@ -101,6 +135,12 @@ void kit__bs2_select(int t, int p)
         patch = moog_bass;
     } else if (p == BS2_N + 4) {
         patch = trap_808;
+    } else if (p == BS2_N + 5) {
+        patch = punch_plus;
+    } else if (p == BS2_N + 6) {
+        patch = sub_bass_plus;
+    } else if (p == BS2_N + 7) {
+        patch = bass_guitar_plus;
     } else {
         if (p < 0 || p >= BS2_N) return;
         if (!bsx_import(BS2_PATCHES[p], sizeof BS2_PATCHES[p], &patch, name)) return;

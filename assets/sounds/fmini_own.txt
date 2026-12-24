@@ -1,0 +1,13 @@
+# Doinua's own FMini sounds (D-344), after Marcus Padrini's sounds in AMBER37 (https://github.com/4t59m4f784-creator/AMBER37),
+# with credit. Each was matched on FMini by measurement (spectrum, brightness, pitch, harmonics and loudness every 10 ms) to the
+# Sub 37 recording AMBER37 publishes for it; no AMBER37 data was copied for these three. tools/gen_fmini.py appends them,
+# in this order, after the fmini-1 picks, so a saved song keeps every number. A sound is three lines: patch, preset, extras.
+patch:  FGP(3, 3, 3, 4, 2, 1, 65, 64, 94, 48, 33, 7, 31, 0, 64, 0, 74, 0, 1, 0, 12, 0, 120, 0)
+preset: {"TAURUS PEDAL", {59, 42, 7, 6, 19, 38, 40, 0}, {62, 32, 97, 73}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {101, 1, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 117, {0, 24, 0}, 0}
+patch:  FGP(5, 3, 5, 5, 2, 2, 65, 64, 22, 70, 71, 0, 23, 1, 64, 0, 122, 44, 1, 8, 0, 0, 120, 0)
+preset: {"DUO LEAD", {46, 51, 54, 6, 4, 50, 30, 0}, {68, 57, 71, 67}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {75, 1, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 122, {0, 11, 0}, 0}
+patch:  FGP(3, 3, 3, 2, 5, 2, 64, 64, 75, 70, 0, 0, 25, 0, 64, 0, 0, 0, 40, 8, 0, 0, 120, 0)
+preset: {"TRIBE", {30, 11, 100, 74, 120, 90, 0, 0}, {30, 27, 38, 44}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {21, 2, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 127, {0, 0, 4}, 0}
