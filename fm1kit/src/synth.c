@@ -593,7 +593,7 @@ static int pcost(int t)
 }
 /* #343: an OberVave UNISON note that does not fit with all its voices starts with those that do (at least one): the cap
  * make_room settles on, which the engine reads as the note starts (kit__obv_cap), 0 none */
-uint8_t kit__obv_cap[KIT_NTRACKS];
+__attribute__((weak)) uint8_t kit__obv_cap[KIT_NTRACKS];   /* (weak: obervave.c has it too, for builds without this file) */
 static int uni_cap;
 static int slots(int t)                         /* the voices one new note takes: an OberVave UNISON note, its count */
 {
