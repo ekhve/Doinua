@@ -182,7 +182,7 @@ int kit__juno_filter(int t, const kit_sound_filter_t *filter)
 
 unsigned kit__juno_cutoff_bin(int cutoff)
 {
-    unsigned g = FM106_VCF_G1[(unsigned)(cutoff < 0 ? 0 : cutoff > 127 ? 127 : cutoff) * 32];
+    unsigned g = fm106_vcf_g1((unsigned)(cutoff < 0 ? 0 : cutoff > 127 ? 127 : cutoff) * 32u);
     unsigned tangent, angle;
     if (g >= 9600) return 129u * 256;             /* at or above the spectrum's Nyquist frequency */
     /* Invert the ladder coefficient g = tan(w)/(1+tan(w)) for w <= pi/8. */
