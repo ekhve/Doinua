@@ -296,6 +296,13 @@
    "preset": "Trap 808"
   },
   {
+   "group": "Bass",
+   "name": "Taurus Pedal",
+   "from": "Doinua, a Sub 37-style pedal bass after AMBER37's (by ear, our own)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Taurus Pedal"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
@@ -539,6 +546,20 @@
    "from": "Melodee",
    "engine": "Melodee: Prophet",
    "preset": "Velocipeed"
+  },
+  {
+   "group": "Lead",
+   "name": "Duo Lead",
+   "from": "Doinua, a Sub 37-style lead after AMBER37's (by ear, our own)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Duo Lead"
+  },
+  {
+   "group": "Lead",
+   "name": "Tribe S&H",
+   "from": "Doinua, a Sub 37-style sample-and-hold mono after AMBER37's (by ear, our own)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "Tribe S&H"
   },
   {
    "group": "Keys",
