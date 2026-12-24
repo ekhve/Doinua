@@ -3274,3 +3274,11 @@ Feature: Unison sounds within the CPU limit (#343)
     Given Unison LD is selected in the Sound Browser's Lead group
     When C4 is played and released
     Then the note sounds, with the unison voices that fit the CPU limit, below the clipping ceiling
+
+Feature: The track effects count in the CPU limit (#347)
+
+  @D-352 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The voice guard counts VOCODER while it is on
+    Given VOCODER is on a track with a MY KIT slice as its voice
+    When the voice guard adds up the CPU in use
+    Then VOCODER counts its measured 28.5 M ISR instructions a second, and nothing once it is off

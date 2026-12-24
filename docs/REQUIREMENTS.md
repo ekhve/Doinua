@@ -884,6 +884,12 @@ by the owner. A requirement stays **Draft** until then.
 | R-524 | When Init VA is selected from the INIT group, the companion app shall load the VA starting patch. | Init VA gives a plain starting patch to build from. | D-150, UC-07 | A | Draft | Init VA sounds from the INIT group |
 | R-813 | When an Init sound is chosen again in PRESETS, the companion app shall load that sound's starting values. | Choosing an Init sound again starts over from its plain values. | D-150, #10, UC-07 | A | Approved (owner) | Choosing an Init sound again brings back its starting values |
 
+**The track effects count in the CPU limit (#347)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-963 | While VOCODER is on a track, the firmware shall count VOCODER's CPU in the voice guard's CPU limit. | The owner's FM-1 broke up with VOCODER on HAZE, drums and a bass: the guard counted the voices and the buses but not VOCODER's quarter of the budget. | #347, D-352, UC-07 | A | Draft | The voice guard counts VOCODER while it is on |
+
 **Unison sounds play within the CPU limit (#343)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
