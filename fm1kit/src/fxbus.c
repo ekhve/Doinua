@@ -73,6 +73,9 @@ static volatile uint16_t vol_tgt[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = VOL_
 static uint16_t vol_now[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = VOL_UNITY };
 static uint16_t vol_from[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = VOL_UNITY }, vol_step[KIT_NTRACKS];
 static int8_t vol_db[KIT_NTRACKS];
+static uint16_t vol_usr[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = VOL_UNITY };   /* the fader as set (DUCK rides on it) */
+static volatile uint8_t dk_depth[KIT_NTRACKS], dk_from[KIT_NTRACKS], dk_key[KIT_NTRACKS];
+static volatile uint16_t dk_env[KIT_NTRACKS];
 static volatile uint8_t meters_on;
 static volatile int32_t meter_pk[KIT_NTRACKS];
 
@@ -82,7 +85,46 @@ void kit_track_volume(int t, int db)
     if (db < KIT_VOL_MIN) db = KIT_VOL_OFF;
     if (db > KIT_VOL_MAX) db = KIT_VOL_MAX;
     vol_db[t] = (int8_t)db;
-    vol_tgt[t] = db == KIT_VOL_OFF ? 0 : VOL_Q14[db - KIT_VOL_MIN];
+    vol_usr[t] = db == KIT_VOL_OFF ? 0 : VOL_Q14[db - KIT_VOL_MIN];
+    if (!dk_depth[t]) vol_tgt[t] = vol_usr[t];  /* ducking: kit__duck_block sets the target from it */
+}
+/* API 96 (D-340): DUCK, a track pushed down when another plays (side-chain). A note on the FROM track (on a drums
+ * track, the KEY's note, or any) starts it: the fader's target dips by DEPTH (100: -20 dB) and comes back with a
+ * ~95 ms time constant. It rides the fader (its 8-block glide is the attack), so the track's sends and per-key drum
+ * sends dip with it, and it costs a few operations a block a ducking track, nothing on the samples. */
+void kit_track_duck(int t, int depth, int from, int key)
+{
+    if (t < 0 || t >= KIT_NTRACKS) return;
+    if (depth < 0) depth = 0;
+    if (depth > 100) depth = 100;
+    dk_from[t] = (uint8_t)(from >= 0 && from < KIT_NTRACKS && from != t ? from : t);
+    dk_key[t] = (uint8_t)(key >= 0 && key < 128 ? key : KIT_DUCK_ANY);
+    dk_depth[t] = (uint8_t)(dk_from[t] == t ? 0 : depth);
+    if (!dk_depth[t]) { dk_env[t] = 0; vol_tgt[t] = vol_usr[t]; }
+}
+int kit_track_duck_of(int t, int *from, int *key)
+{
+    if (t < 0 || t >= KIT_NTRACKS) return 0;
+    if (from) *from = dk_from[t] == t ? -1 : dk_from[t];
+    if (key) *key = dk_key[t] == KIT_DUCK_ANY ? -1 : dk_key[t];
+    return dk_depth[t];
+}
+void kit__duck_hit(int src, int note)           /* a note starts on track src */
+{
+    int t;
+    for (t = 0; t < KIT_NTRACKS; t++)
+        if (dk_depth[t] && dk_from[t] == src && (dk_key[t] == KIT_DUCK_ANY || dk_key[t] == note)) dk_env[t] = 32767;
+}
+void kit__duck_block(void)                      /* once a block, before the tracks: the ducking tracks' targets */
+{
+    int t;
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        int32_t e = dk_env[t], g;
+        if (!dk_depth[t]) continue;
+        g = 32767 - ((e * (dk_depth[t] * 295)) >> 15);   /* 100: 0.1, -20 dB; e * 29500 < 2^31 (rule 8) */
+        vol_tgt[t] = (uint16_t)((vol_usr[t] * g) >> 15);
+        dk_env[t] = (uint16_t)(e - (e >> 7) - (e > 0));   /* ~95 ms back */
+    }
 }
 /* API 58 (D-190): pan as a balance. pan_now glides to pan_tgt PAN_STEP a block (100 steps: 25 blocks, ~18 ms); a
  * panned track adds (gl + gr) / 2 of itself to the mix and (gl - gr) / 2 to side, so L = mix + side, R = mix - side */

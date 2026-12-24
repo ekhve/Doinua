@@ -1,0 +1,32 @@
+{
+  "scenario": "FX CHAIN's switches and DUCK come back with the song",
+  "name": "companion (D-340, R-950; 9 s: the bank write takes its time): MIX FX CHAIN, BASS: G#4 switches DELAY off (8 % kept), SELECT to DUCK, C#5 on at 60 % from DRUM 1's first key; after a power cycle FX CHAIN shows DELAY off with 8 % kept and DUCK on",
+  "app": "companion",
+  "ms": 9000,
+  "keys": "900:GLO,950:GLO^,1000:SCL,1050:SCL^,1100:SCL,1150:SCL^,1200:SCL,1250:SCL^,1300:e1:+1,1400:G#4,1450:G#4^,1500:e0:+1,1550:e0:+1,1600:C#5,1650:C#5^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1800
+    }
+  ],
+  "reboot": {
+    "ms": 2000,
+    "keys": "900:GLO,950:GLO^,1000:SCL,1050:SCL^,1100:SCL,1150:SCL^,1200:SCL,1250:SCL^,1300:e1:+1,1400:e0:+1",
+    "checks": [
+      {
+        "type": "screen",
+        "at": 1600
+      },
+      {
+        "type": "lights",
+        "from": 1500,
+        "to": 1700,
+        "keys": {
+          "G#4": "dim",
+          "C#5": "on"
+        }
+      }
+    ]
+  }
+}

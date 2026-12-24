@@ -280,3 +280,6 @@ void kit__eng_render_part(int part, int32_t *buf, int n);
 int kit__eng_fx(int part, uint8_t sends[4], uint8_t bus12[12]);   /* the preset's sends; 1: bus12 holds an FMini patch's FX */
 
 #endif
+
+void kit__duck_hit(int src, int note);
+void kit__duck_block(void);
