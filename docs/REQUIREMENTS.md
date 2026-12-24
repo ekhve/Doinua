@@ -746,6 +746,15 @@ by the owner. A requirement stays **Draft** until then.
 | R-910 | When Moog Bass plays E1, the firmware shall sound the note. | The owner asked that the bass stays good on its lowest notes, where basses often fail. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 | R-911 | When a Moog Bass note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-326, #170, UC-07 | A | Draft | Moog Bass plays in tune, sounds on its lowest notes and releases them |
 
+**Sub 37-style sounds after AMBER37 (D-344)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-951 | When Taurus Pedal plays C2, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Taurus Pedal plays in tune and releases |
+| R-952 | When Duo Lead plays C3, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Duo Lead plays in tune and releases |
+| R-953 | When Tribe plays F2, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Tribe plays in tune and releases |
+| R-954 | When a Taurus Pedal, Duo Lead or Tribe note is released, the firmware shall return its output to silence within 2.6 seconds, its delay and reverb tails included. | A held sound must end, or it muddies what follows. | D-344, UC-07 | A | Draft | Taurus Pedal plays in tune and releases |
+
 **Explore a loop several ways (D-331, #330)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |

@@ -46,7 +46,8 @@ int main(void)
             /* D-348: Punch Plus, Sub Bass Plus and Bass Guitar Plus after Trap 808 end the Bass group */
             assert(i + 8 <= SB_NALL && !strcmp(SB_ALL[i + 5].preset, "Punch Plus") && !strcmp(SB_ALL[i + 6].preset, "Sub Bass Plus"));
             assert(!strcmp(SB_ALL[i + 7].preset, "Bass Guitar Plus") && SB_ALL[i + 7].group == entry->group);
-            assert(i + 8 == SB_NALL || SB_ALL[i + 8].group != entry->group);
+            /* the Plus three end our Bass Something 2 run; another engine's sound may follow (TAURUS PEDAL, FMini, D-344) */
+            assert(i + 8 == SB_NALL || SB_ALL[i + 8].group != entry->group || SB_ALL[i + 8].engine != entry->engine);
             ++clean_punch;
             i += 3;
             continue;
