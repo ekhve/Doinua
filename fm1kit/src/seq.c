@@ -333,14 +333,14 @@ void kit_seq_count_in(kit_song_t *s, int bars, int level)
     KIT_MAIN_OUT();
 }
 
-static void metro(int from, int to)             /* a click on each beat in ticks (from, to] */
+static void metro(int from, int to)             /* a click on each beat in ticks (from, to]; a take waiting for the bar starts (D-336) */
 {
     int t;
-    if (!met_level)
-        return;
     for (t = from + 1; t <= to; t++)
-        if (t % KIT_TICKS_PER_BEAT == 0)
-            kit_click(t % KIT_TICKS_PER_BAR == 0, met_level);
+        if (t % KIT_TICKS_PER_BEAT == 0) {
+            if (t % KIT_TICKS_PER_BAR == 0) kit__take_bar();
+            if (met_level) kit_click(t % KIT_TICKS_PER_BAR == 0, met_level);
+        }
 }
 static void kit_seq_resume_(kit_song_t *s) { npre = 0; start_at(s, stop_tick); }
 void kit_seq_resume(kit_song_t *s)

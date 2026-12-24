@@ -1,0 +1,43 @@
+{
+ "name": "companion, RESAMPLE (#329, R-935, R-937, R-938): DRUMS, LFO: TAKE; K4 FROM to Doinua; K2 START at once; C4 (a tom) plays and the meter follows Doinua's own sound; REC, C4 again, REC: the take holds Doinua's tom; F3 plays the take as loud as the tom played",
+ "scenario": "A take of Doinua's own sound plays back as loud as it played",
+ "app": "companion",
+ "ms": 6000,
+ "keys": "900:e1:+3,1200:LFO,1250:LFO^,1400:e5:+1,1600:e3:+1,1900:C4@127,2000:C4^,2100:REC,2150:REC^,2600:C4@127,2700:C4^,3700:REC,3750:REC^,4600:F3@127,5900:F3^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 1500
+  },
+  {
+   "type": "screen",
+   "at": 1950
+  },
+  {
+   "type": "screen",
+   "at": 2900
+  },
+  {
+   "type": "screen",
+   "at": 4200
+  },
+  {
+   "type": "sound",
+   "from": 4980,
+   "to": 5500
+  },
+  {
+   "type": "level_ratio",
+   "a": [
+    2550,
+    3050
+   ],
+   "b": [
+    4980,
+    5480
+   ],
+   "ratio": 1.0,
+   "tol": 0.12
+  }
+ ]
+}

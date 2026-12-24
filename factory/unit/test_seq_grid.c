@@ -19,6 +19,7 @@ void kit_track_note_off(int t, int n) { (void)t; (void)n; }
 void kit_click(int a, int l) { (void)a; (void)l; }
 int kit__bg;
 int kit__gl_map(int t, int f, int L, int *o, int *r, int *c) { (void)t; (void)f; (void)L; (void)o; (void)r; (void)c; return -1; }   /* (glitch.c's: none, D-313) */
+void kit__take_bar(void) { }   /* (smp.c's: RESAMPLE on the bar, D-336) */
 void kit__midi_send_rt(uint8_t b) { (void)b; }
 void app_event(const kit_event_t *e) { (void)e; }
 
