@@ -39,7 +39,10 @@ int main(void)
             assert(i + 4 <= SB_NALL && !strcmp(SB_ALL[i + 1].preset, "Sub Bass") && !strcmp(SB_ALL[i + 2].preset, "Bass Guitar"));
             assert(!strcmp(SB_ALL[i + 3].preset, "Moog Bass"));   /* D-326 */
             assert(SB_ALL[i + 3].group == entry->group && !strcmp(SB_ALL[i + 4].preset, "Trap 808"));   /* D-328 */
-            assert(SB_ALL[i + 4].group == entry->group && (i + 5 == SB_NALL || SB_ALL[i + 5].group != entry->group));
+            /* our Bass Something 2 sounds end with Trap 808; another engine's sound may follow it in the group
+             * (TAURUS PEDAL, FMini, D-344) */
+            assert(SB_ALL[i + 4].group == entry->group && (i + 5 == SB_NALL || SB_ALL[i + 5].group != entry->group
+                                                            || SB_ALL[i + 5].engine != entry->engine));
             ++clean_punch;
             i += 3;
             continue;
