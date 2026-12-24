@@ -240,6 +240,8 @@ int kit__obv_steal(int track)
     return 1;
 }
 
+__attribute__((weak)) uint8_t kit__obv_cap[KIT_NTRACKS];   /* #343 (synth.c sets it; weak: one copy whichever file links) */
+
 static void trigger(int track, int note, int velocity)
 {
     static const int8_t pan_card[OBV_VOICES] = {-40, 40, -24, 24, -56, 56, -10, 10};
@@ -248,6 +250,8 @@ static void trigger(int track, int note, int velocity)
     unsigned mode = p[P_MODE];
     int count = mode == OBV_UNISON ? clampi(p[P_UNI_N], 1, OBV_UNISON_MAX) :
                 mode == OBV_DUAL ? 2 : 1;
+    if (kit__obv_cap[track] && count > kit__obv_cap[track]) count = kit__obv_cap[track];   /* #343: those that fit */
+    kit__obv_cap[track] = 0;
     unsigned reused = 0;
     uint32_t first_new_age = next_age + 1;
     int spread = p[P_SPREAD], detune = (p[P_UNI_DET] * p[P_UNI_DET]) >> 6;

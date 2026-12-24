@@ -591,11 +591,16 @@ static int pcost(int t)
     int e = tr_engine[t];
     return PART_COST[e >= 0 && e < (int)(sizeof PART_COST / sizeof PART_COST[0]) ? e : 0];
 }
+/* #343: an OberVave UNISON note that does not fit with all its voices starts with those that do (at least one): the cap
+ * make_room settles on, which the engine reads as the note starts (kit__obv_cap), 0 none */
+__attribute__((weak)) uint8_t kit__obv_cap[KIT_NTRACKS];   /* (weak: obervave.c has it too, for builds without this file) */
+static int uni_cap;
 static int slots(int t)                         /* the voices one new note takes: an OberVave UNISON note, its count */
 {
     kit_obv_voice_t v;
     if (tr_engine[t] != KIT_ENGINE_OBERVAVE || !kit_track_obv_voice_of(t, &v)) return 1;
-    return v.mode == KIT_OBV_UNISON ? (v.unison < 1 ? 1 : v.unison) : v.mode == KIT_OBV_DUAL ? 2 : 1;
+    int n = v.mode == KIT_OBV_UNISON ? (v.unison < 1 ? 1 : v.unison) : v.mode == KIT_OBV_DUAL ? 2 : 1;
+    return uni_cap && n > uni_cap ? uni_cap : n;
 }
 static int basic_rel(int t)
 {
@@ -662,9 +667,14 @@ static int steal_one(int t)                     /* take one voice for a note on 
 /* room for one more voice on track t: 1, or 0 when the note must be dropped (the caller holds the lock) */
 static int make_room(int t, int sample)
 {
-    int guard = KIT_NVOICES;
+    int guard = 2 * KIT_NVOICES;
+    uni_cap = 0;
     while (!fits(t, sample) && guard--)
-        if (!steal_one(t)) { stolen++; return 0; }
+        if (!steal_one(t)) {
+            if (slots(t) > 1) { uni_cap = slots(t) - 1; continue; }   /* #343: fewer unison voices, not none */
+            stolen++;
+            return 0;
+        }
     return fits(t, sample);
 }
 int kit_voices_used(void) { uint32_t k = kit__lock(); int n = total_now(); kit__unlock(k); return n; }
@@ -1213,7 +1223,9 @@ static void kit_track_note_on_(int t, int note, int vel)
     if (is_part(t)) {
         /* A second BS2 key retunes the existing mono voice, including during release. */
         int reuse = tr_engine[t] == KIT_ENGINE_BS2 && voices_on(t);
+        uni_cap = 0;
         if (!reuse && !has_note(t, note) && !make_room(t, 0)) { kit__unlock(k); return; }
+        kit__obv_cap[t] = (uint8_t)uni_cap;
         kit__eng_note_glide(t, note, vel, from >= 0 ? from * 16 : -1, tr_glide[t], mono, legato);
         kit__unlock(k);
         return;

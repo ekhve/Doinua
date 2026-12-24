@@ -3267,3 +3267,10 @@ Feature: Bigger basses, next to the originals (D-348)
     Given Bass Guitar Plus is selected in the Sound Browser's Bass group
     When C3 is played and released, then D3
     Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
+Feature: Unison sounds within the CPU limit (#343)
+
+  @UC-07 @approved:agent @auto
+  Scenario: Unison LD sounds when a key is played
+    Given Unison LD is selected in the Sound Browser's Lead group
+    When C4 is played and released
+    Then the note sounds, with the unison voices that fit the CPU limit, below the clipping ceiling
