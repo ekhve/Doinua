@@ -123,13 +123,6 @@ static int ch_key(int key)                      /* the pedal a black key switche
     return -1;
 }
 
-static void ch_from_name(char *s, int t)        /* "DRUMS kick1", "MELODY" */
-{
-    if (ch_src[t] < 0) { cat(s, "-"); return; }
-    s = cat(s, track_short(ch_src[t]));
-    if (ch_skey[t] >= 0) cat(cat(s, " "), dr_name(ch_src[t], ch_skey[t]));
-}
-
 /* ---- the screen, as the lab draws it (D-084) ---- */
 #define CH_X0 46
 #define CH_CW 19
@@ -190,9 +183,9 @@ static void ch_draw(void)
         if (b < 0) continue;
         if (b == CH_FROM) {
             kit_text(x + 5, 194, "FROM", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
-            s[0] = 0;
-            ch_from_name(s, track);
-            kit_text(x + 5, 211, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, ch_is_on(track, CH_DCK) ? FG : MX_OFFC);
+            on = ch_is_on(track, CH_DCK) ? FG : MX_OFFC;   /* the track, and under it the key (a drums track's) */
+            kit_text(x + 5, 204, ch_src[track] < 0 ? "-" : track_short(ch_src[track]), KIT_FONT_TINY, KIT_ALIGN_LEFT, (kit_color_t)on);
+            if (ch_src[track] >= 0 && ch_skey[track] >= 0) kit_text(x + 5, 213, dr_name(ch_src[track], ch_skey[track]), KIT_FONT_TINY, KIT_ALIGN_LEFT, (kit_color_t)on);
             continue;
         }
         on = ch_is_on(track, b);
