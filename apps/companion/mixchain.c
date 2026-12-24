@@ -163,14 +163,10 @@ static void ch_cell(int x, int y, int b, int v, kit_color_t c, int strong)   /* 
 
 static void ch_draw(void)
 {
-    int b, t, k, y, f0 = 999, f1 = 0;
+    int b, t, k, y;
     char s[12];
-    for (b = 0; b < CH_N; b++) {                /* the pedals' names over their columns; the group's in blue, underlined */
-        int fr = ch_framed(b);
-        kit_text(ch_cx(b) + CH_CW / 2, 26, CH_NAME[b], KIT_FONT_TINY, KIT_ALIGN_CENTER, fr ? ACC : MUTED);
-        if (fr) { if (ch_cx(b) < f0) f0 = ch_cx(b); if (ch_cx(b) + CH_CW > f1) f1 = ch_cx(b) + CH_CW; }
-    }
-    kit_rect(f0, 36, f1 - f0, 1, ACC);
+    for (b = 0; b < CH_N; b++)                  /* the pedals' names over their columns; the group's in blue */
+        kit_text(ch_cx(b) + CH_CW / 2, 27, CH_NAME[b], KIT_FONT_TINY, KIT_ALIGN_CENTER, ch_framed(b) ? ACC : MUTED);
     for (t = 0; t < KIT_NTRACKS; t++) {         /* a row a track: a dot off, a coloured cell on */
         int pick = t == track;
         y = 42 + t * CH_RH;

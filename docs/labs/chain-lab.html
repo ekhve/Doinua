@@ -80,7 +80,7 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
       <h3>Try it</h3>
       <ol>
         <li><b>PLAY</b>. Each row is a track, each column a pedal, in the order the sound goes. A dot: off. A coloured cell: on, filled as far as its amount (PAN: a mark left or right; DUCK fills down, the dip). The picked track's amounts as numbers on the knobs below.</li>
-        <li><b>ALGORITHM</b> picks the track (its row outlined). <b>SELECT</b> jumps to the next group: its column names turn blue, underlined, and the knobs turn them. (SELECT, K1..K4 and +keys are explained on the help screen, not here.)</li>
+        <li><b>ALGORITHM</b> picks the track (its row outlined). <b>SELECT</b> jumps to the next group: its column names turn blue and the knobs turn them. (SELECT, K1..K4 and +keys are explained on the help screen, not here.)</li>
         <li>The <b>black keys</b> switch the track's nine pedals on and off; off keeps the value. Delay: SELECT once, then K3; or G♯4 to switch it.</li>
         <li><b>GLT</b>: on for BASS and DRUM (D♯4 on each): both go through the one GLITCH, chopped in time.</li>
         <li><b>DUCK</b>: SELECT to DUCK, C♯5 on, K1 how deep, K2 FROM: DRUM kick, DRUM snare, DRUM 2 shaker, or a whole track.</li>
@@ -186,8 +186,6 @@ function draw() {
     const f = framed.includes(b);
     T(BLK[b], cx(b) + CW / 2, 26, 7, f ? ACC : MUTED, "center", 700);
   }
-  const nums = framed.filter(x => typeof x === "number"), f0 = cx(nums[0]), f1 = cx(nums[nums.length - 1]) + CW;
-  g.fillStyle = ACC; g.fillRect(f0, 36, f1 - f0, 1.5);
   for (let t = 0; t < 6; t++) {
     const y = 42 + t * 25, tr = TR[t], on = heard(t), pick = t === S.t;
     if (pick) { rr(3, y - 3, 234, 26, 5, FG); rr(4, y - 2, 232, 24, 4, BG); }
