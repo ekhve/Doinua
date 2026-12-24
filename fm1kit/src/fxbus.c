@@ -732,7 +732,8 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
 #define SL_L0 (1559u + SL_MOD + 2u)
 static const uint16_t SL_BASE[4] = { 0, SL_L0, SL_L0 + 1931, SL_L0 + 1931 + 2389 };
 #define SL_AP0 (SL_L0 + 1931 + 2389 + 2791)
-#define SL_N (SL_AP0 + 556 + 441)
+#define SL_PRE (SL_AP0 + 556 + 441)          /* then the pre-delay's last KIT_SLOOP_PRE samples (synth.c, #345) */
+#define SL_N (SL_PRE + KIT_SLOOP_PRE)
 static int16_t sl_mem[SL_N] KIT_LOWRAM;
 static struct { uint16_t li[4], ai[2]; int32_t lp[4]; uint32_t ph; uint8_t ok; } sl;
 
@@ -763,6 +764,7 @@ int kit__sloop_init(void)
 }
 
 int kit__sloop_ok(void) { return sl.ok == 1; }
+int16_t *kit__sloop_pre(void) { return sl_mem + SL_PRE; }
 
 /* a block of the send in (the classic tank's scale), the return out in its place; g the loop gain, lpk the damping
  * (Q15). The state lives in registers for the block (SLOOP's fx.c works a block at a time too). */

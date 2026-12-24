@@ -706,19 +706,24 @@ void kit_tune(int cents)
  * eased back up between the pairs. 3.3 KB of delay lines. Off (level 0) it costs nothing. ---- */
 static uint8_t rv_type = KIT_REVERB_ROOM;       /* API 82 (D-289): the type SPACE shows; the shape sets the sound */
 #define SL_EMPTY_BLOCKS 200u                    /* 145 ms: past the tank's longest path (diffusers and lines, about 100 ms) */
-#define SL_OUT_SH 6                             /* the tank's return at the old CLASSIC's level for the same send (RMS) */
+#define SL_OUT_SH 8                             /* the tank's return at the old CLASSIC's level for the same send (RMS);
+                                                 * 2 more than D-289's 6: the tank works 12 dB higher (#345) */
 static volatile uint8_t rv_level;               /* the wet share 0..100 */
 static uint8_t rv_sent;                         /* the sends fed it last block (D-093) */
 static uint32_t rv_tail;                        /* samples of its tail still to run after the sends stop */
 static uint16_t rv_tail_ms = 500;
 static kit_reverb_shape_t rv_shape = {77, 70, 0};
-#define RV_PRE_LEN 4096u
-static int16_t rv_pre[RV_PRE_LEN] KIT_BIG;
+/* the pre-delay at the full rate (#345): 120 ms is 5,292 samples, the pool's 4,096 then the rest in the tank's SRAM
+ * (kit__sloop_pre, proved with it) */
+#define RV_PRE_POOL 4096u
+#define RV_PRE_LEN (RV_PRE_POOL + KIT_SLOOP_PRE)
+static int16_t rv_pre[RV_PRE_POOL] KIT_BIG;
+static inline __attribute__((always_inline)) int16_t *rv_pre_at(uint32_t i) { return i < RV_PRE_POOL ? &rv_pre[i] : kit__sloop_pre() + (i - RV_PRE_POOL); }
 static uint16_t rv_pre_write, rv_pre_count;
 static uint32_t sl_empty = SL_EMPTY_BLOCKS + 1u;   /* blocks the tank had nothing in and gave nothing out: past its
                                                  * longest path it is empty, and it waits (its sweep too) for the
                                                  * pre-delayed input, so PRE-DELAY moves the whole tail and nothing else */
-static int32_t rv_hold;                         /* the last pair's input, for the halfway sample */
+static int32_t rv_hold;                         /* the last sample's input (an input still coming: not idle) */
 static void rv_clear(void);
 
 static inline __attribute__((always_inline)) int16_t sat16(int32_t x) { return (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x); }
@@ -784,11 +789,12 @@ static void rv_clear(void)
  * kit_reverb's level, as before */
 static void rv_block(int32_t *mix, const int32_t *send)
 {
-    /* D-287, D-289: the tank after SLOOP's, every sample, at 44.1 kHz; the only reverb (CLASSIC retired). Its input
-     * and pre-delay run at half the rate, as CLASSIC's did: RV_PRE_LEN pairs hold 186 ms (the 120 ms PRE-DELAY fits), a
-     * pair's mean in, back to 44.1 kHz halfway then the new value */
+    /* D-287, D-289: the tank after SLOOP's, every sample, at 44.1 kHz; the only reverb (CLASSIC retired). #345: its
+     * input and pre-delay at the full rate too (D-289 had them at half the rate, a pair's mean in and the halfway
+     * sample eased: the synths' highs folded back in as grain), and the tank 12 dB higher in its 16 bits, so a tail
+     * keeps four times the steps as it fades */
     int32_t wet = send ? 768 : (int32_t)rv_level * 3 * 256 / 100;   /* wet: Q8, up to x 3 */
-    uint32_t pre = (uint32_t)rv_shape.pre_ms * 2205u / 100u;        /* in pairs */
+    uint32_t pre = (uint32_t)rv_shape.pre_ms * 441u / 10u;          /* in samples */
     int whole_mix_level = rv_level;
     int j;
     int32_t g = 17000 + rv_shape.size * 104, lpk = 32767 - rv_shape.damp * 254, held = rv_hold;
@@ -802,24 +808,23 @@ static void rv_block(int32_t *mix, const int32_t *send)
     if (lpk < 1638) lpk = 1638;
     for (j = 0; j < KIT_BLOCK && silent; j++)
         silent = (!send || !send[j]) && (send && !whole_mix_level ? 1 : !mix[j]);
-    if (silent && !held && sl_quiet > 1u + 2u * pre / KIT_BLOCK)
+    if (silent && !held && sl_quiet > 1u + pre / KIT_BLOCK)
         return;
-    for (j = 0; j < KIT_BLOCK; j += 2) {
-        int32_t in, y;
-        if (!send) in = mix[j] + mix[j + 1];
-        else if (whole_mix_level) in = (mix[j] + mix[j + 1]) / 100 * whole_mix_level + send[j] + send[j + 1];
-        else in = send[j] + send[j + 1];
-        in >>= 4;                               /* the pair's mean, at the tank's scale */
+    for (j = 0; j < KIT_BLOCK; j++) {
+        int32_t in;
+        if (!send) in = mix[j];
+        else if (whole_mix_level) in = mix[j] / 100 * whole_mix_level + send[j];
+        else in = send[j];
+        in >>= 1;                               /* the tank's scale: 12 dB over D-289's (a pair's sum >> 4) */
         if (pre) {
-            uint32_t w = rv_pre_write;
-            y = pre <= rv_pre_count ? rv_pre[(w - pre) & (RV_PRE_LEN - 1u)] : 0;
-            rv_pre[w] = sat16(in);
-            rv_pre_write = (uint16_t)((w + 1u) & (RV_PRE_LEN - 1u));
+            uint32_t w = rv_pre_write, r = w >= pre ? w - pre : w + RV_PRE_LEN - pre;
+            int32_t y = pre <= rv_pre_count ? *rv_pre_at(r) : 0;
+            *rv_pre_at(w) = sat16(in);
+            rv_pre_write = (uint16_t)(w + 1u >= RV_PRE_LEN ? 0u : w + 1u);
             if (rv_pre_count < RV_PRE_LEN) rv_pre_count++;
             in = y;
         }
-        t[j] = (held + in) / 2 * 13 / 32;
-        t[j + 1] = in * 13 / 32;
+        t[j] = in * 13 / 32;
         held = in;
     }
     rv_hold = held;
