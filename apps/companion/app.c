@@ -347,6 +347,7 @@ static void update_key(void)
     if (kit_song_key(&song, &t, &m) || !song.key_auto)
         for (i = 0; i < KIT_NTRACKS; i++) { pads[i].tonic = t; pads[i].minor = m; }
 }
+static void song_stop(void) { kit_seq_stop(); bar = -1; update_key(); }   /* the song stops: the bar and the key the pads use */
 
 static int held_colour(void)        /* the colour of the black key pressed last of those held, or -1 */
 {
@@ -591,7 +592,7 @@ static void bass_key_up(int key)
         for (k = 0; k < KIT_NKEYS; k++) if (k != key && PAD_DEG[k] >= 0 && kit_key_held(k)) any = 1;
         if (!any && PAD_DEG[key] >= 0) {
             bass_root_pad = -1;
-            if (bass_auto_started && !armed) { kit_seq_stop(); bar = -1; update_key(); }
+            if (bass_auto_started && !armed) song_stop();
             bass_auto_started = 0;
         }
         dirty = 1;
@@ -826,7 +827,7 @@ static void mel_key_up(int key)
         for (k = 0; k < KIT_NKEYS; k++) if (k != key && kit_key_held(k) && PAD_DEG[k] >= 0) any = 1;
         if (!any) {
             mel_root_pad = -1;
-            if (mel_auto_started && !armed) { kit_seq_stop(); bar = -1; update_key(); }
+            if (mel_auto_started && !armed) song_stop();
             mel_auto_started = 0;
         }
         return;
@@ -1486,9 +1487,7 @@ void app_event(const kit_event_t *e)
             if (kit_seq_counting()) {           /* PLAY during the count-in: stop */
                 kit_seq_stop();
             } else if (kit_seq_playing()) {     /* stop an active loop */
-                kit_seq_stop();
-                bar = -1;
-                update_key();
+                song_stop();
             } else {
                 sq_play_song();                 /* on SONG: the song's order from the cursor's block */
                 if (sq_view != SQV_SONG && armed && set.count_in)

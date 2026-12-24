@@ -800,7 +800,23 @@ static void put_nib(int nib)
     tk_buf[r_w] = (uint8_t)(tk_acc | nib << 4);
     r_w = r_w + 1;
 }
+static uint8_t tk_src;                          /* RESAMPLE (D-336): 0 the input, 1 Doinua's own mix */
+void kit_take_source(int src) { tk_src = (uint8_t)(src == KIT_TAKE_FROM_MIX); }
+void kit__take_bar(void) { if (tk_state == KIT_TAKE_ARMED && tk_thr < 0) tk_state = KIT_TAKE_RECORDING; }   /* KIT_TAKE_ON_BAR */
+static void take_feed(const int16_t *in, int n);
 void kit__audio_input(const int16_t *in, int n)   /* the backend's audio interrupt: the input, mono, 44.1 kHz */
+{
+    if (!tk_src) take_feed(in, n);
+}
+void kit__take_mix(const int32_t *mix, int n)   /* the mix after the effects, before the click and the input (#329) */
+{
+    int16_t b[KIT_BLOCK];
+    int i;
+    if (!tk_src) return;
+    for (i = 0; i < n; i++) { int32_t v = mix[i]; b[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }   /* full scale: played back at unity it is as loud as it was (#329) */
+    take_feed(b, n);
+}
+static void take_feed(const int16_t *in, int n)
 {
     int i;
     int32_t lvl = 0;
@@ -810,7 +826,7 @@ void kit__audio_input(const int16_t *in, int n)   /* the backend's audio interru
     }
     tk_level = lvl;
     tk_peak = lvl > tk_peak ? lvl : tk_peak - (tk_peak >> 6) - 1 > 0 ? tk_peak - (tk_peak >> 6) - 1 : 0;
-    if (tk_state == KIT_TAKE_ARMED && lvl >= tk_thr) tk_state = KIT_TAKE_RECORDING;   /* on sound (R-407) */
+    if (tk_state == KIT_TAKE_ARMED && tk_thr >= 0 && lvl >= tk_thr) tk_state = KIT_TAKE_RECORDING;   /* on sound (R-407); on the bar: kit__take_bar */
     if (tk_state != KIT_TAKE_RECORDING) return;
     for (i = 0; i + 1 < n; i += 2) {            /* 44.1 kHz to 22050 Hz: the mean of two */
         if (tk_samples >= tk_max) { tk_state = KIT_TAKE_ENDING; return; }   /* full (R-409) */

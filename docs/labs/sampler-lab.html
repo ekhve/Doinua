@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Sampler Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -209,6 +210,16 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
         <li><b>Tab</b>: CHOP, K4 SLICES 1. <b>Enter</b>: put mode (red). Press <b>a</b>: <i>F3 · KICK: press again to store</i>; press
         <b>a</b> again: <i>Stored on F3</i>. The first press plays what F3 has now, so you can search for what to replace; keys with a dot hold one of your slices; SELECT plays the slice (#114).</li>
       </ol>
+      <h4>7c. RESAMPLE: take Doinua's own sound (#329, v18)</h4><ol>
+        <li>Record a bar of drums (PLAY, REC on the PLAY page) and give them FX: COLOR tape, SPACE a long REVERB.</li>
+        <li><b>Space</b> (PLAY): the song plays. <b>Tab</b> (LFO): TAKE. <b>4</b> (K4 FROM) to <i>Doinua</i>: the meter
+        follows the mix, not the phone. <b>2</b> twice (K2 START) to <i>next bar</i>.</li>
+        <li>The song plays on (you started it on PLAY; PLAY on TAKE plays the take). <b>Enter</b> (REC): <i>NEXT BAR. REC: stop</i>; it records from the bar's first
+        beat. <b>Enter</b> after two bars. With the song stopped, <b>Enter</b> plays it from the top and records from its first beat (<i>RECORDING</i>);
+        <b>Enter</b> again stops the take and the song (v18, the owner: option A). The take holds the drums with their tape and reverb; the click and the USB input are not in it.</li>
+        <li><b>Tab</b>: CHOP, K4 <i>hits</i>, put the slices on keys: the reverb tails are cut with them. Play them backwards with REVERSE,
+        or on GRAIN.</li>
+      </ol>
       <h4>8. Chop a break</h4><ol>
         <li>Phone: <i>Drum break</i>. TAKE, two bars. CHOP: K4 <i>hits</i>. The keys play the slices. <b>=</b> split, <b>−</b> merge.</li>
         <li><b>Enter</b>: put mode. <b>↑ ↓</b> chooses the slice (it plays). Press a key twice. <b>K4 PUT</b>: <i>each</i> puts every
@@ -396,7 +407,7 @@ const GRIDS = [["off", 0], ["1/8", 8], ["1/16", 16], ["1/32", 32], ["1/8T", 12],
 const FEELS = [["Straight", .5, 0], ["Swing 55", .55, 0], ["Swing 62", .62, 0], ["MPC 66", .66, 0], ["Laid back", .5, .012], ["Pushed", .5, -.008]];
 const BPM = 90, BAR = 4 * 60 / BPM;
 const st = { page: "play", tab: 0, allKeys: false, kit: 4, sel: 0, held: new Map(), editHeld: false, editUsed: false, latch: false,
-  usb: { out: 0, mon: 1, lvl: 0, spk: 1 }, onSound: true, rec: null, peak: 0, peakT: 0,
+  usb: { out: 0, mon: 1, lvl: 0, spk: 1 }, onSound: true, start: 0, from: 0, rec: null, peak: 0, peakT: 0,
   fx: { tab: 0, comp: 0, speed: 1, clip: 0, shape: 0, tape: 0, lofi: 0, drive: 0, crush: 0, dtime: 1, dfb: 4, rtype: 0, rsize: 5 },
   chop: { n: 0, sl: [], cur: 0, zoom: 0 }, place: null, save: null, list: null, pick: null, layer: false, ask: null,
   song: { notes: [], order: [], armed: false, playing: false, t0: 0, grid: 0, feel: 0, undo: [], redo: [], passMark: -1, erasing: new Set() },
@@ -412,15 +423,20 @@ const EDITTABS = ["KIT", "SOUND", "TRIM", "PAD FX"];
 const editing = () => st.page === "edit", sampling = () => st.page === "take" || st.page === "chop";
 
 // ------------------------------------------------------------------ audio
-let ac = null, master, phoneGain, phoneNode = null, an, bus, bP, bC, dlyIn, dlyNode, dlyFb, rvbIn, rvbNode;
+let ac = null, master, mixTap, mixAn, mixRing = null, mixW = 0, phoneGain, phoneNode = null, an, bus, bP, bC, dlyIn, dlyNode, dlyFb, rvbIn, rvbNode;
 function startAudio() {
   if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)();
   master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination);
   an = ac.createAnalyser(); an.fftSize = 512; phoneGain = ac.createGain(); an.connect(phoneGain); phoneGain.connect(master);
-  bus = ac.createGain(); bus.connect(master);
+  mixTap = ac.createGain(); mixTap.connect(master);       // RESAMPLE (#329): Doinua's own sound after its effects; the phone joins after it
+  mixAn = ac.createAnalyser(); mixAn.fftSize = 512; mixTap.connect(mixAn);
+  { const sp = ac.createScriptProcessor(2048, 1, 1), z = ac.createGain(); z.gain.value = 0; mixRing = new Float32Array(Math.ceil(ac.sampleRate * (RAM_S + 2)));
+    sp.onaudioprocess = e => { const a = e.inputBuffer.getChannelData(0); for (let i = 0; i < a.length; i++) { mixRing[mixW % mixRing.length] = a[i]; mixW++; } };
+    mixTap.connect(sp); sp.connect(z); z.connect(ac.destination); }
+  bus = ac.createGain(); bus.connect(mixTap);
   bP = ac.createGain(); bC = ac.createGain();     // two sends, one effect each: PUNCH and COLOR (as DELAY and REVERB)
-  dlyIn = ac.createGain(); dlyNode = ac.createDelay(1.5); dlyFb = ac.createGain(); dlyIn.connect(dlyNode); dlyNode.connect(dlyFb); dlyFb.connect(dlyNode); dlyNode.connect(master);
-  rvbIn = ac.createGain(); rvbNode = ac.createConvolver(); rvbIn.connect(rvbNode); rvbNode.connect(master);
+  dlyIn = ac.createGain(); dlyNode = ac.createDelay(1.5); dlyFb = ac.createGain(); dlyIn.connect(dlyNode); dlyNode.connect(dlyFb); dlyFb.connect(dlyNode); dlyNode.connect(mixTap);
+  rvbIn = ac.createGain(); rvbNode = ac.createConvolver(); rvbIn.connect(rvbNode); rvbNode.connect(mixTap);
   $("start").textContent = "Sound on"; routePhone(); setFx();
 }
 function shaper(f) { const w = ac.createWaveShaper(), c = new Float32Array(1024); for (let i = 0; i < 1024; i++) c[i] = f(i / 511.5 - 1); w.curve = c; return w; }
@@ -436,7 +452,7 @@ function setFx() {          // the track's chain: PUNCH (COMP, CLIP) and COLOR (
     if (f.drive) { const k = 1 + f.drive * .6; c.push(shaper(x => Math.tanh(k * x) / Math.tanh(k) * .9)); }
     if (f.crush) { const q = Math.max(2, 16 - f.crush * 1.3); c.push(shaper(x => Math.round(x * q) / q)); } return c; };
   const wire = (from, nodes) => { let p = from; nodes.forEach(n => { p.connect(n); p = n; fxNodes.push(n); }); return p; };
-  if (punchOn()) wire(bP, punch()).connect(master); if (colorOn()) wire(bC, color()).connect(master);     // each effect once (silent at 0); the pads send to it, their dry sound stays
+  if (punchOn()) wire(bP, punch()).connect(mixTap); if (colorOn()) wire(bC, color()).connect(mixTap);     // each effect once (silent at 0); the pads send to it, their dry sound stays
   dlyNode.delayTime.value = DLYB[f.dtime] * 60 / BPM; dlyFb.gain.value = f.dfb * .08;
   const n = Math.round([.5, 1.6, 2.8, 1.2][f.rtype] * (.4 + f.rsize * .12) * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const x = b.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; let v = (Math.random() * 2 - 1) * Math.pow(1 - t, 3);
@@ -471,7 +487,7 @@ function playKey(i, at = 0, v = 100, semi = 0, choke = true, gm = 0, hk = -1) { 
 }
 const heldV = {};
 function stopVoice(vo, T) { if (!vo || !vo.sus) return; T = T || ac.currentTime; vo.g.gain.cancelScheduledValues(T); vo.g.gain.setValueAtTime(vo.g.gain.value, T); vo.g.gain.linearRampToValueAtTime(0, T + vo.de); vo.s.stop(T + vo.de + .02); }
-function playRaw(d, s, e) { if (!ac) return; stopRaw(); const n = ac.createBufferSource(); n.buffer = buf(d.slice(s, e)); n.connect(master); n.start(); st.prev = { t0: ac.currentTime, s, e, n }; n.onended = () => { if (st.prev && st.prev.n === n) st.prev = null; }; }
+function playRaw(d, s, e) { if (!ac) return; stopRaw(); const n = ac.createBufferSource(); n.buffer = buf(d.slice(s, e)); n.connect(mixTap); n.start(); st.prev = { t0: ac.currentTime, s, e, n }; n.onended = () => { if (st.prev && st.prev.n === n) st.prev = null; }; }
 function stopRaw() { if (st.prev) { try { st.prev.n.stop(); } catch (e) {} st.prev = null; } }
 function hearing() { return st.usb.mon === 2 || (st.usb.mon === 1 && (sampling() || st.rec)); }
 function routePhone() { if (!ac) return; phoneGain.gain.setTargetAtTime(hearing() ? Math.pow(10, st.usb.lvl / 20) : 0, ac.currentTime, .01); }
@@ -483,12 +499,19 @@ function phoneToggle() {
   $("phplay").textContent = st.phone.on ? "■ Stop the phone" : "▶ Play on the phone"; $("phplay").classList.toggle("on", st.phone.on);
   $("phstate").textContent = st.phone.on ? "playing into USB" : "stopped";
 }
+function capturedMix(t0, t1) {      // Doinua's own mix, 22050 Hz (the mean of the nearest samples), as the take keeps it
+  const r = ac.sampleRate, n = Math.max(0, Math.floor((t1 - t0) * SR)), a = new Float32Array(n), back = (ac.currentTime - t0) * r, w0 = mixW - back;
+  for (let i = 0; i < n; i++) { const q = Math.floor(w0 + i * r / SR); a[i] = q < 0 || q >= mixW || mixW - q > mixRing.length ? 0 : Math.max(-1, Math.min(1, mixRing[q % mixRing.length])); }
+  return a;
+}
 function captured(t0, t1) {
+  if (st.from) return capturedMix(t0, t1);
   const d = phoneData(), g = Math.pow(10, st.usb.lvl / 20) * st.phone.vol, p0 = Math.floor((t0 - st.phone.t0) * SR), n = Math.max(0, Math.floor((t1 - t0) * SR)), a = new Float32Array(n);
   for (let i = 0; i < n; i++) { const q = p0 + i; a[i] = q < 0 || !st.phone.on ? 0 : Math.max(-1, Math.min(1, d[q % d.length] * g)); }
   return a;
 }
-function inLevel() { if (!an || !st.phone.on) return 0; const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); return Math.min(1.2, b.reduce((m, v) => Math.max(m, Math.abs(v)), 0) * Math.pow(10, st.usb.lvl / 20)); }
+function inLevel() { if (st.from) { if (!mixAn) return 0; const b = new Float32Array(mixAn.fftSize); mixAn.getFloatTimeDomainData(b); return Math.min(1.2, b.reduce((m, v) => Math.max(m, Math.abs(v)), 0)); }
+  if (!an || !st.phone.on) return 0; const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); return Math.min(1.2, b.reduce((m, v) => Math.max(m, Math.abs(v)), 0) * Math.pow(10, st.usb.lvl / 20)); }
 const THR = .02;
 
 // ------------------------------------------------------------------ the song: one bar of drums, recorded, played with GRID and FEEL
@@ -533,10 +556,15 @@ function recordHit(i, v, semis, gm, pk) {
 function recBtn() {
   if (st.rec) { stopRec(); return; }
   if (take && !take.used && st.confirm !== "take") { st.confirm = "take"; flash("REC again: replace the take"); return; }
-  st.confirm = null; st.rec = { armed: st.onSound, t0: ac.currentTime }; routePhone();
+  st.confirm = null; startAudio();
+  if (st.from && !S.playing) { transport(); st.rec = { armed: false, t0: S.t0, song: true }; }   /* Doinua, stopped: REC plays the song from the top, the take from its first beat (R-940) */
+  else if (st.start === 2 && S.playing) { const t = ac.currentTime, b = Math.ceil((t - S.t0) / BAR - 1e-6); st.rec = { armed: false, bar: S.t0 + b * BAR, t0: S.t0 + b * BAR }; }
+  else st.rec = { armed: st.start === 0, t0: ac.currentTime };
+  routePhone();
 }
 function stopRec() {
   const r = st.rec; if (!r) return; st.rec = null; routePhone();
+  if (r.song && S.playing) transport();   /* the take ends: so does the song it started (R-941) */
   if (r.armed) { flash("Nothing came in"); return; }
   const a = captured(r.t0, Math.min(ac.currentTime, r.t0 + RAM_S));
   if (a.length < SR * .05 || peakOf(a, 0, a.length) < .003) { flash("Nothing heard"); return; }
@@ -801,9 +829,10 @@ function knob(k, d) {
     setFx(); return;
   }
   if (P === "take") {
-    if (k === 1) { st.usb.lvl = clampI(st.usb.lvl + d, -12, 24); routePhone(); }
-    if (k === 2 && !st.rec) st.onSound = d > 0;
-    if (k === 3) st.fit = clampI(st.fit + d, 0, 2);
+    if (k === 0) { st.usb.lvl = clampI(st.usb.lvl + d, -12, 24); routePhone(); }      // v17: the knobs start at K1, as the FM-1's (D-143)
+    if (k === 1 && !st.rec) { st.start = clampI(st.start + d, 0, 2); st.onSound = st.start === 0; }
+    if (k === 2) st.fit = clampI(st.fit + d, 0, 2);
+    if (k === 3 && !st.rec) { st.from = clampI(st.from + d, 0, 1); }   // FROM (D-336)
     return;
   }
   if (P === "chop") {
@@ -922,7 +951,7 @@ function envTap() { if (st.save || st.pick || st.layer) return; if (st.page === 
 function home() { stopRaw(); if (st.rec) stopRec(); closeOver(); st.place = null; st.page = "play"; routePhone(); }
 
 // ------------------------------------------------------------------ the panel
-const KNOBS = { levels: ["MODE", "SCALE", "ROOT", "CHORD"], play: ["LEVEL", "REVERB", "GRID", "FEEL"], take: ["", "IN LEVEL", "START", "FIT"], chop: ["START", "END", "ZOOM", "SLICES"], usb: ["OUT", "MONITOR", "IN LEVEL", "SPEAKER"],
+const KNOBS = { levels: ["MODE", "SCALE", "ROOT", "CHORD"], play: ["LEVEL", "REVERB", "GRID", "FEEL"], take: ["IN LEVEL", "START", "FIT", "FROM"], chop: ["START", "END", "ZOOM", "SLICES"], usb: ["OUT", "MONITOR", "IN LEVEL", "SPEAKER"],
   KIT: ["LEVEL", "VELOCITY", "", ""], SOUND: ["TUNE", "GAIN", "REVERSE", "PLAY"], TRIM: ["START", "END", "ATTACK", "DECAY"], "PAD FX": ["PUNCH", "COLOR", "DELAY", "REVERB"],
   PUNCH: ["COMP", "SPEED", "CLIP", "SHAPE"], COLOR: ["TAPE", "LOFI", "DRIVE", "CRUSH"], SPACE: ["DELAY", "FEEDBACK", "REVERB", "SIZE"], ideas: ["", "", "", ""], auto: ["", "", "", ""] };
 for (let k = 0; k < 4; k++) {
@@ -1175,8 +1204,9 @@ function draw() {
     const lv = inLevel(); if (lv > st.peak || performance.now() - st.peakT > 1500) { st.peak = lv; st.peakT = performance.now(); }
     if (st.rec && st.rec.armed && lv > THR) { st.rec.armed = false; st.rec.t0 = ac.currentTime - .015; }
     const R = st.rec;
-    T(R ? (R.armed ? "● WAITING FOR SOUND" : "● REC") : hearing() ? "MONITOR" : "MONITOR OFF (GLO)", 6, 36, 10, R ? C.rec : C.mute, 700);
-    if (R && !R.armed) T((ac.currentTime - R.t0).toFixed(1) + " s", 234, 36, 10, C.rec, 700, "right");
+    const waitBar = R && R.bar && ac.currentTime < R.bar;
+    T(R ? (R.armed ? "● WAITING FOR SOUND" : waitBar ? "NEXT BAR. REC: stop" : "● REC") : st.from ? "REC: RECORD" : hearing() ? "MONITOR" : "MONITOR OFF (GLO)", 6, 36, 10, R ? C.rec : C.mute, 700);
+    if (R && !R.armed && !waitBar) T((ac.currentTime - R.t0).toFixed(1) + " s", 234, 36, 10, C.rec, 700, "right");
     g.fillStyle = C.grid; rr(6, 48, 228, 10, 3); g.fill();
     g.fillStyle = lv > 1 ? C.rec : C.ok; rr(6, 48, Math.max(2, 228 * Math.min(1, lv)), 10, 3); g.fill();
     g.fillStyle = C.fg; g.fillRect(6 + 228 * .5, 46, 1, 14); g.fillRect(6 + 228 * .89, 46, 1, 14);
@@ -1186,9 +1216,9 @@ function draw() {
       else T(take.bpm ? take.bpm + " BPM (found) · K4 FIT to the song's " + BPM : "no clear note or key", 6, 68, 8.5, take.bpm ? C.ok : C.mute, 700); }
     if (st.phone.on && (st.peak > 1 || st.peak < .25)) T(st.peak > 1 ? "too loud" : "too quiet", 234, 68, 8, st.peak > 1 ? C.rec : "#f0a83c", 700, "right");
     g.fillStyle = C.card; rr(6, 78, 228, 96, 5); g.fill();
-    if (R && !R.armed) { const t = ac.currentTime - R.t0; if (t >= RAM_S) stopRec(); else { const a = captured(R.t0, ac.currentTime); wave(a, 0, a.length, 10, 82, Math.min(220, 220 * t / RAM_S), 88, C.rec); } }
+    if (R && !R.armed && !waitBar) { const t = ac.currentTime - R.t0; if (t >= RAM_S) stopRec(); else { const a = captured(R.t0, ac.currentTime); wave(a, 0, a.length, 10, 82, Math.min(220, 220 * t / RAM_S), 88, C.rec); } }
     else if (take) { wave(take.d, 0, take.d.length, 10, 82, 220, 88, C.acc); if (st.prev) { const xx = 10 + 220 * Math.min(1, (ac.currentTime - st.prev.t0) * SR / take.d.length); g.fillStyle = C.ok; g.fillRect(xx, 78, 1.5, 96); } }
-    knobRow(KNOBS.take, ["", db(st.usb.lvl), st.onSound ? "on sound" : "at once", ["off", "speed", "slices"][st.fit]]);
+    knobRow(KNOBS.take, [db(st.usb.lvl), ["on sound", "at once", "next bar"][st.start], ["off", "speed", "slices"][st.fit], st.from ? "Doinua" : "USB in"]);
     if (st.askKey) { g.fillStyle = "#0a0d13"; rr(16, 80, 208, 90, 8); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke(); T("The song is in " + PCN[LV.tonic] + " " + SCALES[LV.scale][0], 120, 98, 8.5, C.mute, 600, "center"); T("Song key → " + keyName(take.key) + "?", 120, 122, 12, C.fg, 700, "center"); T("PLAY: yes · HOME: no", 120, 150, 8.5, C.mute, 600, "center"); }
   } else if (P === "chop") {
     top(["TAKE", "CHOP"], "CHOP");
@@ -1250,7 +1280,7 @@ const HINT = {
   TRIM: "EDIT · TRIM: K1 START, K2 END (a sample's), K3 ATTACK, K4 DECAY (5 ms to 3 s, FULL). SELECT: DECAY FROM END (the fade ends with the sound) or START (after ATTACK).",
   "PAD FX": "EDIT · PAD FX: K1 PUNCH, K2 COLOR, K3 DELAY, K4 REVERB: this key's sends. SELECT: ALL KEYS (every key moves by the same amount).",
   fx: "FX: the track's effects. PUNCH (COMP, CLIP), DIRT (type, amount), SPACE (DELAY, FEEDBACK, REVERB). FX again: next. HOME: back.",
-  take: "LFO · TAKE: the input and its level. K2 IN LEVEL. REC: arm (starts on sound), REC: stop. PLAY: hear it. LFO: CHOP.",
+  take: "LFO · TAKE: K1 IN LEVEL, K2 START (on sound, at once, next bar), K3 FIT, K4 FROM (the USB input or Doinua's own sound with its effects). REC: arm, REC: stop. PLAY: hear it. LFO: CHOP.",
   chop: "LFO · CHOP: keys play the slices. K4 SLICES, K1/K2 edges, K3 ZOOM. OCT+ split, OCT− merge. SELECT: the next slice (it plays). REC: put it on a key (press a key, press again: stored; K4 PUT one or each).",
   usb: "GLO · USB AUDIO: K1 OUT, K2 MONITOR, K3 IN LEVEL. GLO again: back.",
   save: "SAVE: K1 picks MY KIT 1-3. SAVE held keeps it. HOME cancels.",

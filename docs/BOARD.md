@@ -202,9 +202,10 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up.
 
 ### [#329](https://github.com/ekhve/Doinua/issues/329) RESAMPLE: take the FM-1's own sound with its effects
-- **Description:** A take of the mix (reverb included) into SAMPLE, as the input is taken now. Explored on branch `resample` (works on the host; about 8 dB quieter than playback). Next: level match, a TAKE source on the page (lab first), the cost measured on the emulator, start on the next bar.
+- **Description:** Built (branch `resample`, D-336): on TAKE, K4 FROM *Doinua* takes the song with its effects (never the click or the USB input), as loud as it played; K2 START *next bar* starts on the bar line; with the song stopped, REC plays it from the top and takes it from beat 1, and REC again stops both (your option A). Sampler lab v18. Waiting on: the screens, then a play test.
 - **Benefit:** Your own sounds with effects, chopped and played again: very creative.
 - **Acceptance:** Lab and story approved by you; the CPU gate green.
+- **What to do:** 1. Look at the new TAKE screens (FROM Doinua, NEXT BAR, RECORDING) in the PR. 2. Say "approve" or what to change.
 
 ### Heavier trap kit
 - **Description:** You: "We could make it sound heavier, but lets work in the rest so far." More weight in TRAP's 808 and snare.

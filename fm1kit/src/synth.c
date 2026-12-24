@@ -1713,21 +1713,13 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             } else
                 kit__fx_track(i, fxbuf[i], out);
         }
-        if (click_amp) {                            /* the click, on its own: never on a track */
-            for (j = 0; j < KIT_BLOCK; j++) {
-                mix[j] += (sine(click_ph) * click_amp) >> 15;
-                click_ph += click_inc;
-            }
-            click_amp = (int32_t)(((uint32_t)click_amp * CLICK_DECAY) >> 16);
-            if (click_amp < 40) click_amp = 0;
-        }
         for (i = 0; i < KIT_NTRACKS; i++) {
             if (sends[i] || i == vt) continue;      /* the singing track: rendered above (VOCODER) */
             kit__eng_render_part(i, gm >> i & 1u ? gbuf : mix, KIT_BLOCK);
         }
         if (gm) kit__gl_block(gbuf, mix);           /* GLITCH: before the shared reverb and delay */
         kit__fx_buses(mix);
-        if (sfx_id != 0xFF) sfx_block(mix);
+        if (sfx_id != 0xFF) sfx_block(mix);     /* the sound effects: through the reverb, as before */
         {
             const int32_t *rs = rev_in;
             int sent = 0;
@@ -1746,6 +1738,15 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             }
             else if (rv_level) rv_block(mix, 0);
             rv_sent = (uint8_t)(sent || rv_tail);
+        }
+        kit__take_mix(mix, KIT_BLOCK);              /* RESAMPLE (#329): the take hears the mix, not the click */
+        if (click_amp) {                            /* the click, on its own: never on a track, never in a take */
+            for (j = 0; j < KIT_BLOCK; j++) {
+                mix[j] += (sine(click_ph) * click_amp) >> 15;
+                click_ph += click_inc;
+            }
+            click_amp = (int32_t)(((uint32_t)click_amp * CLICK_DECAY) >> 16);
+            if (click_amp < 40) click_amp = 0;
         }
         {
             const int32_t *sd = st ? kit__fx_side() : 0;    /* the panned tracks' (L - R) / 2 (API 58, D-190) */
