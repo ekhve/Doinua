@@ -51,11 +51,11 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
 
 <div class="wrap">
   <h1>Mix FX Chain Lab</h1>
-  <p class="lead">Version 5 (2026-12-23, the owner on v4): <b>MIX FX CHAIN</b>. One map, bigger: the pedals as columns in the order the
-  sound goes (DRV CRU FLT PAN, then GLT CHO DLY REV, then DCK), a row a track, the value in each pedal that is on. <b>SELECT</b> jumps between
-  three groups (INSERTS, GLITCH + SENDS, DUCK); the knobs, small, turn the framed columns of the picked track, and in DUCK, K1 its depth and
-  K2 what it listens to (FROM). The numbers only, no bars. SCRATCH and VOCODER are left out (their own pages). A fourth view on MIX.
-  Press <b>Start sound</b>, then <b>PLAY</b>.</p>
+  <p class="lead">Version 6 (2026-12-24, the owner on the FM-1 screens): <b>MIX FX CHAIN</b>, minimal and visual. The chain bigger and
+  clear: the pedals as columns in the order the sound goes (DRV CRU FLT PAN, GLT, CHO DLY REV, DCK), a row a track. <b>No numbers in the map</b>:
+  a dot is off; on, the track's colour fills the cell as far as the amount, so two tracks compare at a glance (PAN a mark left or right, DUCK
+  fills down, the dip; the picked track's row brighter). The picked track's numbers only on the knobs below. Gone from the screen, to the help
+  screen: +keys, "SELECT: next group", K1..K4. Press <b>Start sound</b>, then <b>PLAY</b>.</p>
   <button class="btn" id="start" style="background:var(--acc);border-color:var(--acc);margin-bottom:12px">Start sound</button>
 
   <div class="dev">
@@ -79,8 +79,8 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
     <div class="card">
       <h3>Try it</h3>
       <ol>
-        <li><b>PLAY</b>. Each row is a track, each column a pedal, in the order the sound goes; a lit pedal shows its value.</li>
-        <li><b>ALGORITHM</b> picks the track (its row outlined). <b>SELECT</b> jumps to the next group: its column names turn blue and the knobs turn them.</li>
+        <li><b>PLAY</b>. Each row is a track, each column a pedal, in the order the sound goes. A dot: off. A coloured cell: on, filled as far as its amount (PAN: a mark left or right; DUCK fills down, the dip). The picked track's amounts as numbers on the knobs below.</li>
+        <li><b>ALGORITHM</b> picks the track (its row outlined). <b>SELECT</b> jumps to the next group: its column names turn blue, underlined, and the knobs turn them. (SELECT, K1..K4 and +keys are explained on the help screen, not here.)</li>
         <li>The <b>black keys</b> switch the track's nine pedals on and off; off keeps the value. Delay: SELECT once, then K3; or G♯4 to switch it.</li>
         <li><b>GLT</b>: on for BASS and DRUM (D♯4 on each): both go through the one GLITCH, chopped in time.</li>
         <li><b>DUCK</b>: SELECT to DUCK, C♯5 on, K1 how deep, K2 FROM: DRUM kick, DRUM snare, DRUM 2 shaker, or a whole track.</li>
@@ -93,9 +93,22 @@ h1 { font: 700 1.6rem/1.2 var(--body); margin: 0; }
         <li>On the track: <b>DRV</b> drive, <b>CRU</b> crush, <b>FLT</b> the mix filter, <b>PAN</b>, <b>GLT</b> through GLITCH.</li>
         <li>Sends to the shared effects: <b>CHO</b>, <b>DLY</b>, <b>REV</b>; then <b>DCK</b> duck, the last before the fader.</li>
         <li>One GLITCH for the song (its patterns on the GLITCH page); GLT here and the GLITCH page's track keys are the same switch.</li>
-        <li>The drums' per-key effects (PUNCH, COLOR, SILENCE, a key's sends) stay on DRUMS EDIT: the map's <b>+keys</b>.</li>
+        <li>The drums' per-key effects (PUNCH, COLOR, SILENCE, a key's sends) stay on DRUMS EDIT; the help screen says so.</li>
         <li>DUCK is set here only: it is the mix's, like a fader.</li>
       </ul>
+    </div>
+    <div class="card">
+      <h3>Use cases (what the screen is for)</h3>
+      <ol>
+        <li><b>Glance while playing:</b> which tracks have which effects, how much. The map, no reading: dots and coloured cells.</li>
+        <li><b>A fill:</b> the bass's delay on for a bar, then off (G♯4 twice); it comes back as much as it was.</li>
+        <li><b>Match two tracks:</b> the melody's reverb as the chords'. Pick MEL, turn K4 until its REV cell fills as far as CHRD's; the knob shows the number.</li>
+        <li><b>Pump:</b> the bass ducks under the kick. SELECT to DUCK, C♯5 on, K1 how deep; DCK fills down as deep as it dips.</li>
+        <li><b>A drop:</b> GLT on for DRUM and BASS (D♯4 on each): both chopped by the one GLITCH.</li>
+        <li><b>Dry check:</b> a track's pedals off one by one, to hear it without them, and on again as they were.</li>
+        <li><b>Live take:</b> REC records the switches and turns as MOTION.</li>
+      </ol>
+      <p>Later, if wanted: copy a track's pedals to another (EDIT + ALGORITHM).</p>
     </div>
     <div class="card q">
       <h3>Stories</h3>
@@ -149,50 +162,49 @@ function fmtv(b, v) { return b === 3 ? (v === 0 ? "C" : (v < 0 ? "L" : "R") + Ma
 /* SELECT's three groups: what K1..K4 turn (DUCK's: its depth and FROM) */
 const GROUPS = [{ n: "INSERTS", b: [0, 1, 2, 3] }, { n: "GLITCH + SENDS", b: [4, 5, 6, 7] }, { n: "DUCK", b: [8, "from"] }];
 const grp = () => GROUPS[S.win];
+function amt(b, v) { return b === 2 ? 100 - v : b === 4 ? 100 : v; }   /* how much of the pedal: FLT the more closed the more, GLT on or off */
+function cell(x, y, w, h, b, lit, v, col, strong) {
+  /* off: a dim dot. On: the track's colour fills the cell as far as the amount; PAN a mark left or right; DUCK fills down (the dip) */
+  if (!lit) { g.fillStyle = "#3a4252"; g.beginPath(); g.arc(x + w / 2, y + h / 2, 1.5, 0, 7); g.fill(); return; }
+  rr(x, y, w, h, 4, mix(CARD, col, strong ? .28 : .18));
+  if (b === 3) { const px = x + w / 2 + (v / 50) * (w / 2 - 3); g.fillStyle = col; g.fillRect(x + w / 2 - .5, y + 3, 1, h - 6); rr(px - 2.5, y + 3, 5, h - 6, 2, col); return; }
+  const a = Math.max(8, amt(b, v)) / 100, fh = Math.round((h - 2) * a);
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, 4); g.clip();
+  g.fillStyle = strong ? col : mix(CARD, col, .8);
+  if (b === 8) g.fillRect(x, y, w, fh); else g.fillRect(x, y + h - fh, w, fh);
+  g.restore();
+}
 function draw() {
   g.fillStyle = BG; g.fillRect(0, 0, 240, 240);
   g.fillStyle = MODE; g.fillRect(0, 0, 240, 2);
   const w = T("MIX", 8, 5, 11, FG); T("FX CHAIN", 14 + w, 7, 8, ACC);
   if (S.rec) rr(177, 10, 8, 8, 4, REC);
   T("100", 232, 7, 8, S.playing ? OK : MUTED, "right");
-  const pos = S.playing ? Math.floor(step % 32) : -1;
-  for (let i = 0; i < 32; i++) { g.fillStyle = i === pos ? (S.rec ? REC : OK) : i % 4 === 0 ? "#3a4252" : "#222936"; g.fillRect(8 + i * 7, 23, 6, 2); }
-  /* the map: the pedals as columns, in the order the sound goes; a row a track */
-  const X0 = 41, CW = 20, PITCH = 21, cx = b => X0 + b * PITCH + (b >= 4 ? 3 : 0) + (b >= 8 ? 3 : 0), framed = grp().b;
+  /* the chain: the pedals as columns, in the order the sound goes, a row a track; no numbers, the colour is the amount */
+  const X0 = 38, CW = 18, PITCH = 21, cx = b => X0 + b * PITCH + (b >= 4 ? 4 : 0) + (b >= 5 ? 0 : 0) + (b >= 8 ? 4 : 0), framed = grp().b;
   for (let b = 0; b < NB; b++) {
     const f = framed.includes(b);
-    T(BLK[b], cx(b) + CW / 2, 30, 7, f ? ACC : MUTED, "center", f ? 700 : 600);
+    T(BLK[b], cx(b) + CW / 2, 26, 7, f ? ACC : MUTED, "center", 700);
   }
-  /* the framed columns: what the knobs turn, a line under their names */
-  const f0 = cx(framed[0]), f1 = cx(framed.filter(x => typeof x === "number").slice(-1)[0]) + CW;
-  g.fillStyle = ACC; g.fillRect(f0, 39, f1 - f0, 1.5);
+  const nums = framed.filter(x => typeof x === "number"), f0 = cx(nums[0]), f1 = cx(nums[nums.length - 1]) + CW;
+  g.fillStyle = ACC; g.fillRect(f0, 36, f1 - f0, 1.5);
   for (let t = 0; t < 6; t++) {
-    const y = 43 + t * 22, tr = TR[t], on = heard(t), pick = t === S.t;
-    if (pick) { rr(3, y - 2, 234, 22, 4, FG); rr(4, y - 1, 232, 20, 3, BG); }
-    T(tr.n, 8, y + 5, 7, on ? tr.c : OFFC, "left", 700);
-    for (let b = 0; b < NB; b++) {
-      const x = cx(b), lit = tr.on[b], col = b === GLT ? WARN : tr.c, v = tr.v[b];
-      if (b === DCK && !lit) { g.setLineDash([2, 2]); g.strokeStyle = "#3a4252"; g.lineWidth = 1; g.beginPath(); g.roundRect(x + .5, y + .5, CW - 1, 17, 3); g.stroke(); g.setLineDash([]); }
-      else rr(x, y, CW, 18, 3, lit ? mix(CARD, col, pick && framed.includes(b) ? .55 : .35) : CARD);
-      if (lit) T(fmtv(b, v), x + CW / 2, y + 5, 7, FG, "center", 700);
-      else T("·", x + CW / 2, y + 4, 8, "#3a4252", "center");
-    }
-    if (tr.drum) T("+keys", 8, y + 13, 5, MUTED);
+    const y = 42 + t * 25, tr = TR[t], on = heard(t), pick = t === S.t;
+    if (pick) { rr(3, y - 3, 234, 26, 5, FG); rr(4, y - 2, 232, 24, 4, BG); }
+    T(tr.n, 8, y + 6, 8, on ? tr.c : OFFC, "left", 700);
+    for (let b = 0; b < NB; b++) cell(cx(b), y, CW, 20, b, tr.on[b], tr.v[b], b === GLT ? WARN : tr.c, pick);
   }
-  /* the four knobs, small: K, the name, the number */
+  /* the picked track's four knobs: the name and how much, as numbers only here */
   const tr = TR[S.t];
-  T(tr.n + " · " + grp().n, 8, 178, 7, tr.c, "left", 700); T("SELECT: next group", 232, 178, 7, MUTED, "right");
   for (let k = 0; k < 4; k++) {
-    const b = grp().b[k], x = 8 + k * 57, y = 190;
-    rr(x, y, 53, 44, 5, CARD);
-    T("K" + (k + 1), x + 5, y + 4, 7, MUTED);
+    const b = grp().b[k], x = 8 + k * 57, y = 196;
     if (b === undefined) continue;
-    if (b === "from") { const f = SRC[tr.from]; T("FROM", x + 15, y + 4, 7, MUTED); T(f ? f.n.replace(" · ", " ") : "-", x + 5, y + 21, 8, tr.on[DCK] ? FG : OFFC, "left", 700); continue; }
+    rr(x, y, 53, 38, 5, CARD);
+    if (b === "from") { const f = SRC[tr.from]; T("FROM", x + 6, y + 5, 7, MUTED); T(f ? f.n.split(" · ")[0] : "-", x + 6, y + 16, 8, tr.on[DCK] ? FG : OFFC, "left", 700); if (f && f.key) T(f.key, x + 6, y + 26, 8, tr.on[DCK] ? FG : OFFC, "left", 700); continue; }
     const lit = tr.on[b];
-    T(BNAME[b], x + 15, y + 4, 7, lit ? FG : OFFC);
-    const vw = T(fmtv(b, tr.v[b]), x + 5, y + 18, 15, lit ? FG : "#3f4654", "left", 700);
-    if (b !== 3) T("%", x + 7 + vw, y + 24, 7, lit ? MUTED : "#3f4654");
-    if (!lit) T("OFF", x + 48, y + 34, 6, OFFC, "right");
+    T(BNAME[b], x + 6, y + 5, 7, lit ? MUTED : OFFC);
+    const vw = T(b === GLT ? (lit ? "ON" : "OFF") : fmtv(b, tr.v[b]), x + 6, y + 16, 15, lit ? FG : "#3f4654", "left", 700);
+    if (b !== 3 && b !== GLT) T("%", x + 8 + vw, y + 22, 7, lit ? MUTED : "#3f4654");
   }
 }
 
