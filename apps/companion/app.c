@@ -1152,6 +1152,10 @@ static int ns_undo;                             /* 1: the song before it is in s
 static uint32_t ns_msg_until;                   /* "The song is back" */
 static int ns_event(const kit_event_t *e);
 static void mix_record(mix_rec_t *r);
+#define CH_REC (KIT_NTRACKS * 14)               /* FX CHAIN in the song (D-340) */
+static void ch_reset(void);
+static void ch_rec(uint8_t *o);
+static void ch_unrec(const uint8_t *in);
 static void mix_restore(void);
 
 static void home_tap(void)

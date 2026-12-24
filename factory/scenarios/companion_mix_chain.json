@@ -1,0 +1,35 @@
+{
+  "scenario": "FX CHAIN shows every track's pedals and switches them on the black keys",
+  "name": "companion (D-340, R-942..R-948): MIX, SCL three times: FX CHAIN; ALGORITHM to BASS; D#4 switches GLT off (the GLITCH page has every track in); SELECT right: GLITCH + SENDS, K3 +4 turns DLY on at 20 %; G#4 switches it off (20 % kept, OFF, the key dim), G#4 again on at 20 %",
+  "app": "companion",
+  "ms": 3000,
+  "keys": "900:GLO,950:GLO^,1000:SCL,1050:SCL^,1100:SCL,1150:SCL^,1200:SCL,1250:SCL^,1300:e1:+1,1400:D#4,1450:D#4^,1500:e0:+1,1600:e4:+4,1900:G#4,1950:G#4^,2400:G#4,2450:G#4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1350
+    },
+    {
+      "type": "screen",
+      "at": 1800
+    },
+    {
+      "type": "screen",
+      "at": 2200
+    },
+    {
+      "type": "lights",
+      "from": 2000,
+      "to": 2300,
+      "keys": {
+        "D#4": "dim",
+        "G#4": "dim",
+        "F3": "on"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 2700
+    }
+  ]
+}
