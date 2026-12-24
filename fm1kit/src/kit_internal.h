@@ -74,6 +74,7 @@ extern volatile uint8_t kit__main_busy;
  * job writes only its own buffers and its own voices; what it reads is set before it is handed over */
 typedef void (*kit_job_fn)(uint32_t);
 int kit__core2_on(void);                          /* it runs: worth splitting a render for it */
+extern uint8_t kit__obv_cap[];                  /* #343 (synth.c): an OberVave unison note's voices that fit, 0 all */
 int kit__core2_run(kit_job_fn fn, uint32_t arg);
 int kit__core2_wait(void);
 void kit__render_at(uint32_t ms);                 /* the backend: the time (kit_ms) of the render that follows */

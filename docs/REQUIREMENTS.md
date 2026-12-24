@@ -864,6 +864,12 @@ by the owner. A requirement stays **Draft** until then.
 | R-524 | When Init VA is selected from the INIT group, the companion app shall load the VA starting patch. | Init VA gives a plain starting patch to build from. | D-150, UC-07 | A | Draft | Init VA sounds from the INIT group |
 | R-813 | When an Init sound is chosen again in PRESETS, the companion app shall load that sound's starting values. | Choosing an Init sound again starts over from its plain values. | D-150, #10, UC-07 | A | Approved (owner) | Choosing an Init sound again brings back its starting values |
 
+**Unison sounds play within the CPU limit (#343)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-961 | When an OberVave unison note exceeds the CPU limit at its full unison count, the firmware shall start the note with the largest unison count that fits the CPU limit, at least one voice. | UNISON LD played nothing: the voice guard dropped its whole six-voice note. | #343, UC-07 | A | Draft | Unison LD sounds when a key is played |
+
 **The Sound Browser (ST-68)** (D-087; drafts for the owner, from the Sound Browser Lab approved on 2026-11-21.)
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |

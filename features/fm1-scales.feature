@@ -3227,3 +3227,11 @@ Feature: SCRATCH (D-321, #314)
     Given MELODY with Hat Lift
     When I hold C E G
     Then the menu shows 23 of 28 and the notes cycle with the same timing and accents as the closed hat
+
+Feature: Unison sounds within the CPU limit (#343)
+
+  @UC-07 @approved:agent @auto
+  Scenario: Unison LD sounds when a key is played
+    Given Unison LD is selected in the Sound Browser's Lead group
+    When C4 is played and released
+    Then the note sounds, with the unison voices that fit the CPU limit, below the clipping ceiling

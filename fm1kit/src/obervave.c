@@ -248,6 +248,8 @@ static void trigger(int track, int note, int velocity)
     unsigned mode = p[P_MODE];
     int count = mode == OBV_UNISON ? clampi(p[P_UNI_N], 1, OBV_UNISON_MAX) :
                 mode == OBV_DUAL ? 2 : 1;
+    if (kit__obv_cap[track] && count > kit__obv_cap[track]) count = kit__obv_cap[track];   /* #343: those that fit */
+    kit__obv_cap[track] = 0;
     unsigned reused = 0;
     uint32_t first_new_age = next_age + 1;
     int spread = p[P_SPREAD], detune = (p[P_UNI_DET] * p[P_UNI_DET]) >> 6;

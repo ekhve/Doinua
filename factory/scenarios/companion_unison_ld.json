@@ -1,0 +1,26 @@
+{
+  "scenario": "Unison LD sounds when a key is played",
+  "name": "companion, #343: Unison LD (OberVave, six unison voices) sounds; the voice guard starts it with the voices that fit",
+  "app": "companion",
+  "ms": 3200,
+  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:+1,1900:m903C64,2900:m803C64",
+  "checks": [
+    {
+      "type": "silence",
+      "from": 1450,
+      "to": 1850
+    },
+    {
+      "type": "sound",
+      "from": 2050,
+      "to": 2850,
+      "rms": 160
+    },
+    {
+      "type": "peak",
+      "from": 1900,
+      "to": 3000,
+      "max_dbfs": -1.0
+    }
+  ]
+}
