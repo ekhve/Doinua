@@ -889,6 +889,17 @@ by the owner. A requirement stays **Draft** until then.
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
 | R-962 | When a held tone is sent to the reverb, the firmware shall keep the reverb's return above 5 kHz at least 50 dB under the return. | The owner heard the reverb grainy on every synth: D-289's half-rate input folded the synths' highs back in. | #345, D-350, UC-07 | A | Draft | A sine through the reverb comes back without grain |
+**The track effects count in the CPU limit (#347)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-963 | While VOCODER is on a track, the firmware shall count VOCODER's CPU in the voice guard's CPU limit. | The owner's FM-1 broke up with VOCODER on HAZE, drums and a bass: the guard counted the voices and the buses but not VOCODER's quarter of the budget. | #347, D-352, UC-07 | A | Draft | The voice guard counts VOCODER while it is on |
+
+**A Juno track without its chorus counts as it costs (#351)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-965 | While a Juno track's chorus is off, the firmware shall leave the chorus's CPU out of that track's cost in the voice guard. | The owner's four-track song lost notes: the guard counted Rolling Wah, chorus off, as if its chorus ran, 10 M ISR instructions a second too much. | #351, D-356, UC-07 | A | Draft | The voice guard counts a Juno's chorus only while it is on |
 
 **A USER sound plays without another sound's ARP (#358)**
 

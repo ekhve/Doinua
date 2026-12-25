@@ -3283,6 +3283,22 @@ Feature: The reverb stays clean on synths (#345)
     When the reverb's return is taken (the render with the send minus the render without)
     Then its highs (a third difference: the tone 68 dB down, 15 kHz 15 dB up) are at least 50 dB under the return
 
+Feature: The track effects count in the CPU limit (#347)
+
+  @D-352 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The voice guard counts VOCODER while it is on
+    Given VOCODER is on a track with a MY KIT slice as its voice
+    When the voice guard adds up the CPU in use
+    Then VOCODER counts its measured 28.5 M ISR instructions a second, and nothing once it is off
+
+Feature: A Juno track without its chorus counts as it costs (#351)
+
+  @D-356 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The voice guard counts a Juno's chorus only while it is on
+    Given Rolling Wah (its chorus off) on one track and Synth Pad (its chorus on) on another
+    When the voice guard asks whether each track's chorus runs
+    Then it counts Synth Pad's chorus and leaves Rolling Wah's out
+
 Feature: A USER sound plays without another sound's ARP (#358)
 
   @UC-07 @approved:agent @auto
