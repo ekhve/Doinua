@@ -3,7 +3,7 @@
   "name": "companion, D-360 (#355): Robot Choir, EDIT, SELECT: TONE, K1 FORMANT +3 st; SAVE in USER; after power-off PRESETS back one (Funky II, no ARP), K1 to USER: the sound sings C4 and EDIT shows VOCODER VOICE, then TONE with FORMANT +3 st",
   "app": "companion",
   "ms": 8400,
-  "keys": "900:e6:+1,1100:e2:+8,1400:e6:+1,1900:EDIT,1950:EDIT^,2300:e0:+1,2500:e2:+3,3250:SAVE,3320:SAVE^,3550:e0:+1,3800:SAVE,3870:SAVE^,4400:SAVE,4470:SAVE^",
+  "keys": "900:e6:+1,1100:e2:+8,1900:EDIT,1950:EDIT^,2300:e0:+1,2500:e2:+3,3250:SAVE,3320:SAVE^,3550:e0:+1,3800:SAVE,3870:SAVE^,4400:SAVE,4470:SAVE^",
   "checks": [
     {
       "type": "screen",
