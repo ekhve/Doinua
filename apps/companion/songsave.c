@@ -445,7 +445,7 @@ static void song_restore(void)
         rl_apply(t);
         if (t == KIT_TRACK_DRUMS || set.role[t] == ROLE_DRUMS) {
             for (p = 0; p < KIT_DRUM_PADS; p++) dr_send(t, p);   /* as kept: nothing new to keep */
-            kit_drum_fx(t, &dr_kfx[t].f);       /* the kit's FX as kept (ST-97) */
+            dr_kfx_send(t);                     /* the kit's FX as kept (ST-97), 0..100 (D-374) */
         }
     }
     ev_restore();                               /* ENV's keys, for the notes recorded with it (ST-100) */

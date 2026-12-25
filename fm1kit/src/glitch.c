@@ -19,7 +19,7 @@
 static kit_glitch_step_t gl_pat[KIT_GLITCH_STEPS];
 static volatile uint8_t gl_on, gl_where, gl_sound;   /* gl_sound: a step works on the sound (the bus is needed) */
 static volatile unsigned gl_mask;
-static volatile uint8_t gl_move, gl_tones, gl_depth = 6, gl_mix = 10;   /* PLAY's punch-in */
+static volatile uint8_t gl_move, gl_tones, gl_depth = 60, gl_mix = 100;   /* PLAY's punch-in */
 static uint8_t *gl_buf;
 static int gl_n;
 static uint32_t gl_new;                         /* the newest sample written, in pairs of the bus's (22.05 kHz) */
@@ -50,8 +50,8 @@ void kit_glitch_punch(int move, unsigned tones, int depth, int mix)
 {
     gl_move = (uint8_t)(move > 0 && move < KIT_GP_N ? move : KIT_GP_NONE);
     gl_tones = (uint8_t)(tones & 31u);
-    gl_depth = (uint8_t)(depth < 0 ? 0 : depth > 10 ? 10 : depth);
-    gl_mix = (uint8_t)(mix < 0 ? 0 : mix > 10 ? 10 : mix);
+    gl_depth = (uint8_t)(depth < 0 ? 0 : depth > 100 ? 100 : depth);   /* API 100 (D-374): 0..100, as 0..10 at x10 */
+    gl_mix = (uint8_t)(mix < 0 ? 0 : mix > 100 ? 100 : mix);
 }
 void kit_glitch_buffer(uint8_t *buf, int n)
 {
@@ -332,8 +332,8 @@ KIT_HOT void kit__gl_block(const int32_t *x, int32_t *mix)
             unsigned tn = gl_tones;
             int32_t since = (int32_t)(gl_at - gl_tone_at), beat = 4 * s16, k = since >= beat ? 15 : since * 16 / beat;
             if (tn & KIT_GT_GATE) y = u * 2 < s16 ? y : 0;
-            if (tn & KIT_GT_CRUSH) y &= ~((1 << (8 + gl_depth / 2)) - 1);
-            if (tn & KIT_GT_DOWN) { if (gl_hold_n-- <= 0) { gl_hold = y; gl_hold_n = 1 + gl_depth * 2; } y = gl_hold; }
+            if (tn & KIT_GT_CRUSH) y &= ~((1 << (8 + gl_depth / 20)) - 1);
+            if (tn & KIT_GT_DOWN) { if (gl_hold_n-- <= 0) { gl_hold = y; gl_hold_n = 1 + gl_depth / 5; } y = gl_hold; }
             if (tn & KIT_GT_LPSWEEP) {
                 int32_t a = GL_LP[k];
                 gl_lp1 += ((y - gl_lp1) >> 1) * a >> 14;
@@ -345,7 +345,7 @@ KIT_HOT void kit__gl_block(const int32_t *x, int32_t *mix)
                 gl_hpo += ((y - gl_hpo) >> 1) * a >> 14;   /* the low part, taken away */
                 y -= gl_hpo;
             }
-            if (gl_mix < 10) y = (in * (10 - gl_mix) + y * gl_mix) * 6554 >> 16;
+            if (gl_mix < 100) { if (gl_mix % 10 == 0) y = (in * (10 - gl_mix / 10) + y * (gl_mix / 10)) * 6554 >> 16; else y = (in * (100 - gl_mix) + y * gl_mix) * 41 >> 12; }
         }
         mix[j] += y;
         gl_at++;

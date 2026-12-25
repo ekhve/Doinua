@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 97
+#define FM1KIT_API 100
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -173,17 +173,17 @@ int kit_drum_group(int kit, int pad);           /* 0 kick, 1 snare, claps and ri
 int kit_drum_note(int kit, int pad, int tune);  /* the note a pitched sound sounds, tuned tune semitones; -1: unpitched */
 int kit_drum_pad_of(int note);                  /* the pad a note plays */
 int kit_drum_key_of(int sound);
-/* API 45 (D-124, ST-96): a pad's shape. level 0..10 (8: as the kit plays it), vel 0..10 (0: fixed, 10: follows the
- * velocity fully), attack, hold and decay in ms (hold KIT_DRUM_HOLD_FULL: the whole sound; KIT_DRUM_HOLD_KEY: while the
+/* API 45 (D-124, ST-96): a pad's shape. level 0..10 (8: as the kit plays it; API 76: 0..100), vel 0..10 (0: fixed, 10: follows the
+ * velocity fully; API 100, D-374: 0..100), attack, hold and decay in ms (hold KIT_DRUM_HOLD_FULL: the whole sound; KIT_DRUM_HOLD_KEY: while the
  * key is held, a sample's end looping, then decay), group 0..4 (0 none; a pad stops the others of its group within
  * 10 ms), reverb 0..127 (the pad's own send to the reverb bus). Defaults: 8, 10, 0, FULL, 80, the hats in group 1, 0. */
 int kit_drum_len_ms(int kit, int pad);        /* API 45: how long a kit's sound lasts at its own decay, ms (to -80 dB;
                                                  * a sample: its length), for drawing it */
 /* API 47 (D-129, ST-97): a drums track's two kit effects, each run once a block, fed by its keys' sends: PUNCH (COMP
- * 0..10, SPEED 0 fast 1 medium 2 slow, CLIP 0..10, SHAPE 0 soft 1 hard) and COLOR (TAPE, LOFI, DRIVE, CRUSH 0..10; they
- * add up). A key keeps its dry sound and sends 0..10 to PUNCH, COLOR and the bus's DELAY (10, 10, 0 at first; its
+ * 0..100, SPEED 0 fast 1 medium 2 slow, CLIP 0..100, SHAPE 0 soft 1 hard) and COLOR (TAPE, LOFI, DRIVE, CRUSH 0..100; they
+ * add up). A key keeps its dry sound and sends 0..100 to PUNCH, COLOR and the bus's DELAY (100, 100, 0 at first; its
  * REVERB send is kit_drum_pad_shape's). An effect whose amounts are all 0 does not run. */
-typedef struct { uint8_t comp, speed, clip, shape, tape, lofi, drive, crush; } kit_drum_fx_t;
+typedef struct { uint8_t comp, speed, clip, shape, tape, lofi, drive, crush; } kit_drum_fx_t;   /* API 100 (D-374): comp, clip, tape, lofi, drive, crush 0..100 (were 0..10; the same sound at x10) */
 void kit_drum_fx(int track, const kit_drum_fx_t *fx);
 void kit_drum_fx_of(int track, kit_drum_fx_t *fx);
 void kit_drum_pad_sends(int track, int pad, int punch, int color, int delay);
@@ -905,7 +905,7 @@ enum { KIT_GP_NONE, KIT_GP_R4, KIT_GP_R8, KIT_GP_R16, KIT_GP_R32, KIT_GP_R8T, KI
 #define KIT_GT_DOWN 4u
 #define KIT_GT_LPSWEEP 8u
 #define KIT_GT_HPSWEEP 16u
-void kit_glitch_punch(int move, unsigned tones, int depth, int mix);
+void kit_glitch_punch(int move, unsigned tones, int depth, int mix);   /* API 100 (D-374): depth and mix 0..100 (were 0..10) */
 void kit_glitch_buffer(uint8_t *buf, int n);    /* the read-back buffer, n bytes (a byte a sample at 22.05 kHz, mu-law: Studio
                                                  * 12288, about 0.56 s); 0: none */
 int kit_glitch_step(void);                      /* the step of the bar the glitch is on (0..15), -1 when the song stops */

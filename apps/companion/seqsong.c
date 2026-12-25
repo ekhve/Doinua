@@ -600,7 +600,7 @@ static int sq_event(const kit_event_t *e)
 static const char *const SQ_QN[8] = { "off", "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/64" };
 static const uint16_t SQ_QF[8] = { 0, 384, 192, 128, 96, 64, 48, 24 };   /* in sixteenths of a tick (API 30) */
 static const uint8_t SQ_SW[7] = { 50, 54, 58, 62, 66, 70, 75 };
-static uint8_t sq_q[KIT_NTRACKS], sq_sw[KIT_NTRACKS], sq_str[KIT_NTRACKS] = PER_TRACK(10, 10, 10, 10, 10, 10);
+static uint8_t sq_q[KIT_NTRACKS], sq_sw[KIT_NTRACKS], sq_str[KIT_NTRACKS] = PER_TRACK(100, 100, 100, 100, 100, 100);   /* STRENGTH 0..100 % (#225, D-374; was 0..10) */
 
 /* FEEL and SEQUENCE both set the player. Remember which set it last
  * so drum note repeat can leave swung sixteenths to playback. */
@@ -610,7 +610,7 @@ static void sq_apply(int t)
     kit_feel_t f[12];
     int i;
     sq_feel_active[t] = 1;
-    kit_seq_quantize(t, SQ_QF[sq_q[t]], sq_str[t] * 10);
+    kit_seq_quantize(t, SQ_QF[sq_q[t]], sq_str[t]);
     for (i = 0; i < 12; i++) { f[i].swing = SQ_SW[sq_sw[t]]; f[i].shift_ms = 0; f[i].loose_ms = 0; }
     kit_seq_feel(t, sq_sw[t] ? f : 0);
 }
@@ -621,7 +621,7 @@ static void sq_seq_knob(int id, int d)
     sq_turned(id);
     if (id == KIT_ENC_KNOB1) { v = sq_q[track]; clampi(&v, d, 0, 7); sq_q[track] = (uint8_t)v; sq_apply(track); }
     if (id == KIT_ENC_KNOB2) { v = sq_sw[track]; clampi(&v, d, 0, 6); sq_sw[track] = (uint8_t)v; sq_apply(track); }
-    if (id == KIT_ENC_KNOB3) { v = sq_str[track]; clampi(&v, d, 0, 10); sq_str[track] = (uint8_t)v; sq_apply(track); }
+    if (id == KIT_ENC_KNOB3) { v = sq_str[track]; knob_turn(&v, d, 0, 100); sq_str[track] = (uint8_t)v; sq_apply(track); }
     if (id == KIT_ENC_KNOB4) {                  /* CURSOR, a beat a click: where PLAY starts and STEPS opens (D-269) */
         v = st_pos / KIT_TICKS_PER_BEAT; clampi(&v, d, 0, song.bars * KIT_BEATS_PER_BAR - 1); st_pos = v * KIT_TICKS_PER_BEAT;
     }
@@ -644,7 +644,7 @@ static void sq_seq_draw(void)
     if (sq_sw[track]) cat(cat_int(v, SQ_SW[sq_sw[track]]), "%");
     else cat(v, "off");                         /* 50 %: straight (R-639, D-241) */
     sq_card(1, "SWING", v);
-    cat(cat_int(v, sq_str[track] * 10), "%");
+    cat(cat_int(v, sq_str[track]), "%");
     sq_card(2, "STRENGTH", v);
     cat_int(cat(cat_int(cat(v, "bar "), st_pos / KIT_TICKS_PER_BAR + 1), "|"), st_pos % KIT_TICKS_PER_BAR / KIT_TICKS_PER_BEAT + 1);
     sq_card(3, "CURSOR", v);
@@ -690,7 +690,7 @@ static void sq_track_knob(int id, int d)
     if (is_drums() && id <= KIT_ENC_KNOB2) { dr_seq_knob(id, d); dirty = 1; return; }
     sq_turned(id);
     if (id == KIT_ENC_KNOB1) { v = sq_sw[track]; clampi(&v, d, 0, 6); sq_sw[track] = (uint8_t)v; sq_apply(track); }
-    if (id == KIT_ENC_KNOB2) { v = sq_str[track]; clampi(&v, d, 0, 10); sq_str[track] = (uint8_t)v; sq_apply(track); }
+    if (id == KIT_ENC_KNOB2) { v = sq_str[track]; knob_turn(&v, d, 0, 100); sq_str[track] = (uint8_t)v; sq_apply(track); }
     if (id == KIT_ENC_KNOB3) { v = sq_q[track]; clampi(&v, d, 0, 7); sq_q[track] = (uint8_t)v; sq_apply(track); }
     if (id == KIT_ENC_KNOB4) { v = song.bars; clampi(&v, d, 1, KIT_SONG_MAX_BARS); sq_len_turned(); kit_song_set_bars(&song, v); }
     dirty = 1;
@@ -728,7 +728,7 @@ static void sq_track_draw(void)
         if (sq_sw[t]) cat(cat_int(v, SQ_SW[sq_sw[t]]), "%");
         else cat(v, "off");                     /* 50 %: straight (R-639) */
         sq_card(0, "SWING", v);
-        cat(cat_int(v, sq_str[t] * 10), "%");
+        cat(cat_int(v, sq_str[t]), "%");
         sq_card(1, "STRENGTH", v);
         sq_card(2, "QUANTIZE", SQ_QN[sq_q[t]]);
         cat(cat_int(v, song.bars), song.bars > 1 ? " bars" : " bar");

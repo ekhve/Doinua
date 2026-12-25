@@ -64,7 +64,7 @@ static const char *const GP_BAND_FULL[3] = { "BAND LOW", "BAND MID", "BAND HIGH"
 static kit_glitch_step_t gp_pat[KIT_GLITCH_STEPS];
 static int gp_view;                             /* 0 PATTERN, 1 PLAY */
 static int gp_preset;                           /* K2: 0 off, 1..GP_NPRESETS a pattern, GP_NPRESETS + 1 the dice */
-static int gp_dice, gp_edited, gp_amount = 6, gp_where, gp_depth = 6, gp_latch, gp_mix = 10, gp_set;
+static int gp_dice, gp_edited, gp_amount = 60, gp_where, gp_depth = 60, gp_latch, gp_mix = 100,   /* 0..100 (#225, D-374) */ gp_set;
 static unsigned gp_tracks = (1u << KIT_NTRACKS) - 1u;
 static uint16_t gp_held, gp_sel;                /* PLAY: the keys held (or latched); PATTERN: the steps held */
 static uint8_t gp_order[16], gp_norder;         /* PLAY: the order they were pressed in (the newest move plays) */
@@ -108,7 +108,7 @@ static void gp_roll(void)                       /* the lab's dice: weighted move
 {
     static const uint8_t W[KIT_GL_NMOVES] = { 0, 3, 4, 2, 3, 2, 2, 6, 2, 2, 3, 1, 2, 2, 2, 2, 2, 2 };
     int i, total = 0, from = gp_where == KIT_GL_WHERE_END ? 12 : gp_where == KIT_GL_WHERE_TURN ? 8 : 1;
-    int chance = gp_where == KIT_GL_WHERE_END || gp_where == KIT_GL_WHERE_TURN ? 40 + gp_amount * 6 : gp_amount * 75 / 10;   /* % */
+    int chance = gp_where == KIT_GL_WHERE_END || gp_where == KIT_GL_WHERE_TURN ? 40 + gp_amount * 6 / 10 : gp_amount * 75 / 100;   /* % */
     for (i = 0; i < KIT_GL_NMOVES; i++) total += W[i];
     gp_dice++;
     gp_seed = (uint32_t)gp_dice * 7919u;
@@ -188,12 +188,12 @@ static void gp_knob(int knob, int d)
         wrap(&gp_set, d, GP_NSETS);
         gp_tracks = gp_set_mask(gp_set);
     } else if (gp_view == 1) {
-        if (knob == 0) clampi(&gp_depth, d, 0, 10);
+        if (knob == 0) knob_turn(&gp_depth, d, 0, 100);
         else if (knob == 1) { gp_latch = !gp_latch; if (!gp_latch) gp_release_all(); }
-        else clampi(&gp_mix, d, 0, 10);
+        else knob_turn(&gp_mix, d, 0, 100);
         gp_apply_punch();
     } else if (knob == 0) {
-        clampi(&gp_amount, d, 0, 10);
+        knob_turn(&gp_amount, d, 0, 100);
     } else if (knob == 1) {
         if (d > 0 && gp_preset >= GP_NPRESETS) { gp_preset = GP_NPRESETS + 1; gp_roll(); }   /* past the last: the dice */
         else {
