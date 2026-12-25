@@ -884,6 +884,12 @@ by the owner. A requirement stays **Draft** until then.
 | R-524 | When Init VA is selected from the INIT group, the companion app shall load the VA starting patch. | Init VA gives a plain starting patch to build from. | D-150, UC-07 | A | Draft | Init VA sounds from the INIT group |
 | R-813 | When an Init sound is chosen again in PRESETS, the companion app shall load that sound's starting values. | Choosing an Init sound again starts over from its plain values. | D-150, #10, UC-07 | A | Approved (owner) | Choosing an Init sound again brings back its starting values |
 
+**The reverb stays clean on synths (#345)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-962 | When a held tone is sent to the reverb, the firmware shall keep the reverb's return above 5 kHz at least 50 dB under the return. | The owner heard the reverb grainy on every synth: D-289's half-rate input folded the synths' highs back in. | #345, D-350, UC-07 | A | Draft | A sine through the reverb comes back without grain |
+
 **Unison sounds play within the CPU limit (#343)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
