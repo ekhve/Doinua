@@ -25,7 +25,8 @@ static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 7, 12, 18 };  /* G3 C4 F4 B4
 #endif
 #define MX_SP (KIT_NTRACKS == 6 ? 38 : 57)     /* a strip's pitch and width: six narrower (#166) */
 #define MX_SW (MX_SP - 4)
-static int mix_win(void) { return track >= 4 ? KIT_NTRACKS - 4 : 0; }   /* VOLUMES: the four tracks K1..K4 turn (the outline) */
+static int mix_win(void) { return track >= 4 ? 4 : 0; }   /* VOLUMES: the tracks K1.. turn (the outline): 1-4, or 5-6 (D-354) */
+static int mix_nwin(void) { return KIT_NTRACKS - mix_win() < 4 ? KIT_NTRACKS - mix_win() : 4; }   /* how many: 4, or 2 */
 #define MIX_HOLD_MS 400                         /* a mute or solo key held this long lasts only while held (R-481) */
 #define MIX_METER_MS 40                         /* the strips' meters, 25 times a second (R-478; #178, D-256) */
 
@@ -207,7 +208,7 @@ static int mix_event(const kit_event_t *e)
             k = e->id - KIT_ENC_KNOB1;
             if (mix_view == MXV_CHAIN) ch_turn(k, e->delta);                      /* R-945 */
             else if (mix_view == MXV_TRACK) mix_turn(track, MX_TRACKP[k], e->delta);   /* R-471 */
-            else if (mix_view == MXV_VOLUMES) mix_turn(mix_win() + k, MXP_VOL, e->delta);    /* R-472 */
+            else if (mix_view == MXV_VOLUMES) { if (k < mix_nwin()) mix_turn(mix_win() + k, MXP_VOL, e->delta); }   /* R-472, R-964 */
             else if (kit_btn_held(KIT_BTN_EDIT)) {   /* R-474 */
                 int p = mix_cust[k][1];
                 wrap(&p, e->delta > 0 ? 1 : -1, MXP_N);
@@ -344,7 +345,10 @@ static void mix_draw(void)
         int x = 8 + i * 57, w = 53, tt, p, v, lo, hi, vw;
         kit_color_t c;
         if (mix_view == MXV_TRACK) { tt = track; p = MX_TRACKP[i]; }
-        else if (mix_view == MXV_VOLUMES) { tt = mix_win() + i; p = MXP_VOL; }
+        else if (mix_view == MXV_VOLUMES) {
+            if (i >= mix_nwin()) { kit_round_rect(x, 29, w, 44, 5, CARD); continue; }   /* tracks 5-6: K3, K4 turn nothing (D-354) */
+            tt = mix_win() + i; p = MXP_VOL;
+        }
         else { tt = mix_cust[i][0]; p = mix_cust[i][1]; }
         c = mix_view == MXV_TRACK ? mix_col(track) : mix_col(tt);
         v = mix_get(tt, p);
@@ -374,7 +378,7 @@ static void mix_draw(void)
         } else kit_rect(x + 5, 66, (w - 10) * (v - lo) / (hi - lo), 3, c);
     }
     if (KIT_NTRACKS > 4 && mix_view == MXV_VOLUMES)   /* the four strips K1..K4 turn (the six-tracks lab) */
-        kit_rect(8 + mix_win() * MX_SP, 75, 4 * MX_SP - 4, 1, ACC);
+        kit_rect(8 + mix_win() * MX_SP, 75, mix_nwin() * MX_SP - 4, 1, ACC);
     for (t = 0; t < KIT_NTRACKS; t++) {         /* the strips: the fader with its meter, dB, M and S */
         int x = 8 + t * MX_SP, w = MX_SW, off = !mix_heard(t), j;
         kit_color_t c = off ? MX_OFFC : mix_col(t);
