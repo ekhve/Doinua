@@ -16,15 +16,11 @@
 #define VP_AIR KIT_RGB(255, 107, 154)
 #define VP_COLS 106
 typedef struct { const char *name, *synth; int8_t formant; uint8_t release, air, dry; } vp_preset_t;
-static const vp_preset_t VP_PRESETS[] = {        /* the VOCODER group: the synth by its Sound Browser name */
-    { "Robot Choir", "HAZE", 0, 15, 10, 0 },
-    { "Talk Box", "Lead II", 0, 30, 30, 0 },
-    { "Vox Pad", "CLOUD PAD 2", -3, 120, 30, 10 },
-    { "Talking Bass", "MINI BASS", -10, 60, 20, 0 },
-    { "Whisper", "SHIMMER", 0, 40, 85, 15 },
-    { "Chant", "FULL ORGAN", -3, 80, 20, 0 },
-    { "Saw Chords", "SAW WALL", 0, 30, 20, 0 },     /* the owner's picks from the audition, 2026-12-25 (D-380) */
+static const vp_preset_t VP_PRESETS[] = {        /* the VOCODER group: the synth by its Sound Browser name; the owner's
+                                                 * picks from the audition with their voice, 2026-12-25 (D-380) */
+    { "Saw Chords", "SAW WALL", 0, 30, 20, 0 },
     { "Pulse Chords", "MELLOW PULSE", 0, 25, 20, 0 },
+    { "Talking Bass", "MINI BASS", -5, 40, 20, 0 },
 };
 #define VP_NPRESETS ((int)(sizeof VP_PRESETS / sizeof VP_PRESETS[0]))
 static const char *const VP_SYNTHS[] = { "HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah", "SAW WALL", "MELLOW PULSE" };   /* K4 */

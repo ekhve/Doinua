@@ -1,6 +1,6 @@
 {
   "scenario": "A vocoder is a sound in the Sound Browser",
-  "name": "companion, D-360 (#355): on CHORDS turn PRESETS, K1 to VOCODER: Robot Choir first: Synth: HAZE, Sample: AHHH; C4 held sings; EDIT opens on VOCODER VOICE (Synth: HAZE, Sample: AHHH); SELECT with C4 held: VOCODER TONE, its 16 bands live",
+  "name": "companion, D-360 (#355): on CHORDS turn PRESETS, K1 to VOCODER: Saw Chords first: Synth: SAW WALL, Sample: AHHH; C4 held sings; EDIT opens on VOCODER VOICE (Synth: SAW WALL, Sample: AHHH); SELECT with C4 held: VOCODER TONE, its 16 bands live",
   "app": "companion",
   "ms": 4300,
   "keys": "900:e6:+1,1100:e2:+8,1700:C4@100,2600:C4^,3300:EDIT,3350:EDIT^,3500:C4@100,3900:e0:+2,4250:C4^",
