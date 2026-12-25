@@ -50,7 +50,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 
 <div class="wrap">
   <h1>Sequencer Lab</h1>
-  <p class="lead">Version 10.1 (2026-12-17, D-281): a track's knobs hold what its sound provides (the drums no VIBRATO; a sound with no filter gets one on its mix); CUTOFF reads in Hz from 30 Hz to 16 kHz on any engine; the top line says MOTION while it shows. Version 10 (2026-12-17, #222, the owner's idea): <b>MOTION</b> is four knobs a track, K1..K4, drawn as lines over the notes in their own colours; EDIT + turn picks what a knob holds from a list, as presets and scales; EDIT tapped clears the knob turned last and gives its moves back. Version 9: <b>MOTION</b> holds the knobs every engine has: CUTOFF, RESONANCE, DRIVE, REVERB, DELAY, VIBRATO, PAN and LEVEL, in the firmware's own units; a drums track has no filter or vibrato lanes. A lane with motion has a dot in the track's colour. The song holds about 500 moves (D-280), and the lanes say how many are left. SCL on TRACK or STEPS opens the lanes under the notes, at the same place and time scale. Version 8 (2026-12-17, #217): <b>STEPS</b> opened while playing shows the bar playing and follows it until you edit; stopped, it opens where you left it. The position reads bar.beat.part (1/8T: three parts to the beat). ALGORITHM changes track and stays at the same place, each track keeping its grid, octave and key. The rows go down to the bottom of the screen; REC off, a small <b>REC to write</b> overlay sits in the corner. The <b>selected note</b> is the key played last in the cell, outlined: K3 LENGTH and K4 VELOCITY show and change it alone, and EDIT + key removes only that key's note; EDIT tapped clears the whole step. The drums' rows are in keyboard order, as on TRACK. Version 7 (2026-12-17, #218): the drums' TRACK shows the sounds the sequence uses in keyboard order, each row 8 px or more; more than fit scroll, only to a key you play by hand (never as the beat plays), with ▲ and ▼ counting the rows out of sight; an empty track says how to record live and how to open STEPS. Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as long as they are, K4 CURSOR where STEPS opens (LENGTH is on TRACK), MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
+  <p class="lead">Version 11 (2026-12-25, #375, the owner: "REC: SEQ / SONG with sequence by default"): <b>REC held</b> opens the REC layer; <b>SELECT</b> there chooses what a take records. <b>SEQ</b> (the default) is as before: the sequence loops and you overdub. <b>SONG</b>: PLAY plays the song in its order from the SONG cursor's block, on any page, and the take follows it from block to block, past one sequence's length. The first note you play in a block gives that block its own copy of its sequence on a free key, so the sequences you made stay as they were, a block that repeats or a sequence used elsewhere in the song included: the solo lives only where you played it. The copies show on SONG with a red dot. No free key left: it says so and records into the sequence itself. SAVE held undoes the whole take, copies and all. Version 10.1 (2026-12-17, D-281): a track's knobs hold what its sound provides (the drums no VIBRATO; a sound with no filter gets one on its mix); CUTOFF reads in Hz from 30 Hz to 16 kHz on any engine; the top line says MOTION while it shows. Version 10 (2026-12-17, #222, the owner's idea): <b>MOTION</b> is four knobs a track, K1..K4, drawn as lines over the notes in their own colours; EDIT + turn picks what a knob holds from a list, as presets and scales; EDIT tapped clears the knob turned last and gives its moves back. Version 9: <b>MOTION</b> holds the knobs every engine has: CUTOFF, RESONANCE, DRIVE, REVERB, DELAY, VIBRATO, PAN and LEVEL, in the firmware's own units; a drums track has no filter or vibrato lanes. A lane with motion has a dot in the track's colour. The song holds about 500 moves (D-280), and the lanes say how many are left. SCL on TRACK or STEPS opens the lanes under the notes, at the same place and time scale. Version 8 (2026-12-17, #217): <b>STEPS</b> opened while playing shows the bar playing and follows it until you edit; stopped, it opens where you left it. The position reads bar.beat.part (1/8T: three parts to the beat). ALGORITHM changes track and stays at the same place, each track keeping its grid, octave and key. The rows go down to the bottom of the screen; REC off, a small <b>REC to write</b> overlay sits in the corner. The <b>selected note</b> is the key played last in the cell, outlined: K3 LENGTH and K4 VELOCITY show and change it alone, and EDIT + key removes only that key's note; EDIT tapped clears the whole step. The drums' rows are in keyboard order, as on TRACK. Version 7 (2026-12-17, #218): the drums' TRACK shows the sounds the sequence uses in keyboard order, each row 8 px or more; more than fit scroll, only to a key you play by hand (never as the beat plays), with ▲ and ▼ counting the rows out of sight; an empty track says how to record live and how to open STEPS. Version 6 (2026-12-14, #221): SEQUENCE shows the four tracks at a glance (name, notes as long as they are, K4 CURSOR where STEPS opens (LENGTH is on TRACK), MUTED, a dot lit as a track plays, the track picked framed), and TRACK and SEQUENCE say the bar playing (2/4). Version 5 (2026-12-14, as agreed): the work goes from one track out to the song. <b>SEQ tapped</b> on a track opens its sequence (<b>TRACK</b>), tapped again <b>STEPS</b>, again back to TRACK. <b>SEQ held</b> opens <b>SEQUENCE</b>; tapped there, <b>SONG</b>; held again, back to the track picked. HOME goes back to playing. <b>TRACK</b> is the track you are on in this sequence, to record: one piano down the left for CHORDS, BASS and MELODY (C3, C4 on its keys), following the notes you play and OCT; for drums the DRUMS PLAY page, with the sequence's name on top and a pink dot on your samples. <b>STEPS</b> is the same picture zoomed in, to fix by hand. <b>SEQUENCE</b> and <b>SONG</b> are as before. On TRACK and STEPS, <b>SCL</b> opens the <b>MOTION</b> lane under the notes (later: automation, bend, glide). Press <b>Start sound</b>, then <b>PLAY</b>. A demo song with three sequences is loaded.</p>
   <button class="start" id="start">Start sound</button> <button class="start" id="newsong" style="background:#5d6573">New song (empty)</button>
   <div class="dev">
     <div class="top">
@@ -172,7 +172,7 @@ const st = {
   q: [0, 4, 0, 4], str: [1, 1, 1, 1], swing: [0, 0, 0, 0], vibK: 0, stepPos: 0, gi: 3, giT: [3, 3, 3, 3], octT: [0, 0, 0, 0], stFollow: false, target: 0, fxOn: new Set(), mlane: 0,
   live: [0, 1, 2, 3].map(() => Object.fromEntries(PARAMS.map(p => [p.k, p.d]))), slots: [["cut", "res", "rev", "dly"], ["cut", "res", "rev", "dly"], ["cut", "res", "rev", "dly"], ["cut", "rev", "dly", "drv"]], pick: -1, lastSlot: 0,   // each track's knob values now
   delAsk: -1, delT: 0, editUsed: false, lvl: KIT.map(() => 8), tune: KIT.map(() => 0), lastDrum: 0,
-  held: new Map(), lastTake: null, cleared: null, queued: -1, recSong: false, flash: "", flashT: 0, knobT: 0, knobI: -1
+  held: new Map(), recLayer: false, takeMode: 0, songTake: null, lastSongTake: null, lastTake: null, cleared: null, queued: -1, flash: "", flashT: 0, knobT: 0, knobI: -1
 };
 // ---------------------------------------------------------------- sound: a chain per track (filter, crush, sends)
 let ac = null, master, rev, dly;
@@ -229,10 +229,11 @@ function playToggle() {
   st.playing = !st.playing;
   if (st.playing) {
     pos16 = st.view === V_SEQ && !st.home ? st.stepPos : 0; next16 = ac.currentTime + .06; startT = next16; seqStart = 0;   // SEQUENCE: from its CURSOR (the owner, 2026-12-14)
-    if (st.view === V_SONG && song.length) { songIdx = Math.min(st.songCur, song.length - 1); songRep = 0; st.cur = song[songIdx].s; }
-    if (st.view === V_SONG && st.rec) { song.length = 0; st.recSong = true; song.push({ s: st.cur, r: 1 }); songIdx = 0; }
+    if ((st.view === V_SONG || songMode()) && song.length) { songIdx = Math.min(st.songCur, song.length - 1); songRep = 0; st.cur = song[songIdx].s; }
+    st.passCopied = false;
+    if (songMode()) startSongTake();
     timer = setInterval(sched, 20);
-  } else { clearInterval(timer); stopRec(); st.recSong = false; st.queued = -1; }
+  } else { clearInterval(timer); stopRec(); endSongTake(); st.queued = -1; }
 }
 const playheadInSeq = () => st.playing && ac ? pos16 - seqStart + Math.min(0, (ac.currentTime - next16) / s16()) : -1;
 function sched() {
@@ -240,9 +241,9 @@ function sched() {
     const s = curSeq(), L = seqLen(s), local = pos16 - seqStart;
     if (local >= L) {                          // the end of the sequence: the next one (song, queue) or round again
       seqStart = pos16;
-      if (st.queued >= 0) { st.cur = st.queued; st.queued = -1; if (st.recSong) { const l = song[song.length - 1]; if (l && l.s === st.cur) l.r++; else song.push({ s: st.cur, r: 1 }); songIdx = song.length - 1; } }
-      else if (st.recSong) song[song.length - 1].r++;
-      else if (st.view === V_SONG && song.length && !st.recSong) { songRep++; if (songRep >= song[songIdx].r) { songIdx = (songIdx + 1) % song.length; songRep = 0; } st.cur = song[songIdx].s; }
+      if (st.queued >= 0) { st.cur = st.queued; st.queued = -1; }
+      else if ((st.view === V_SONG || songMode()) && song.length) { songRep++; if (songRep >= song[songIdx].r) { songIdx = (songIdx + 1) % song.length; songRep = 0; } st.cur = song[songIdx].s; }
+      st.passCopied = false;                    // v11: a new pass, a block's own copy again on its first note
       if (st.take) st.take.pass++;
       continue;
     }
@@ -314,7 +315,34 @@ function setFx(fx, on, target, fromSeq) {
 function noteOfKey(i) { return TRK[st.trk].kind === "drums" ? drumOfKey(i) : LOW + i - (TRK[st.trk].kind === "bass" ? 12 : 0) + 12 * (st.oct || 0); }
 function startTake() { st.lenUndo = null; st.blockUndo = null; st.take = { trk: st.trk, seq: st.cur, notes: [], motion: JSON.stringify(curSeq().motion[st.trk]), pass: 0 }; }
 function stopRec() { if (st.take) st.lastTake = st.take; st.take = null; }
+// v11 (#375): REC: SEQ / SONG. SONG plays the song's order on any page and the take follows it; the first note of a pass
+// gives its block its own copy of the sequence (a free key), so the sequences you made stay as they were
+const songMode = () => st.takeMode === 1 && st.rec;
+function startSongTake() { st.songTake = { before: JSON.stringify({ seqs, song, songCur: st.songCur }), copies: [] }; }
+function endSongTake() { if (st.songTake && st.songTake.used) st.lastSongTake = st.songTake; st.songTake = null; }
+function ownPass() {                                       // before the first note of a pass in SONG: the block's own sequence
+  if (st.passCopied || !song.length) return;
+  st.passCopied = true;
+  if (!st.songTake) startSongTake();
+  st.songTake.used = true;
+  const bk = song[songIdx]; if (!bk) return;
+  const free = seqs.findIndex((q, i) => i < 16 && !q);
+  if (free < 0) { flash("no free sequence: recording into " + (bk.s + 1)); return; }
+  seqs[free] = JSON.parse(JSON.stringify(seqs[bk.s])); seqs[free].tracks[st.trk] = seqs[free].tracks[st.trk];
+  const parts = [{ s: bk.s, r: songRep }, { s: free, r: 1, own: true }, { s: bk.s, r: bk.r - songRep - 1 }].filter(x => x.r > 0);
+  song.splice(songIdx, 1, ...parts); songIdx = parts.findIndex(x => x.own) + songIdx; delete song[songIdx].own; songRep = 0;
+  if (st.songCur > songIdx - 1) st.songCur = songIdx;
+  st.songTake.copies.push(free); st.cur = free; flash((bk.s + 1) + " copied to " + (free + 1) + " for the take");
+}
+function undoSongTake() {
+  const tk = st.songTake && st.songTake.used ? st.songTake : st.lastSongTake; if (!tk) return false;
+  const b = JSON.parse(tk.before); for (let i = 0; i < 16; i++) seqs[i] = b.seqs[i]; song.length = 0; b.song.forEach(x => song.push(x)); st.songCur = b.songCur;
+  if (st.playing && song.length) { songIdx = Math.min(songIdx, song.length - 1); st.cur = song[songIdx].s; }
+  st.lastSongTake = null; if (st.songTake) { st.songTake = null; startSongTake(); } st.passCopied = false; st.take = null; st.lastTake = null;
+  flash("take undone"); return true;
+}
 function undoTake() {
+  if (undoSongTake()) return;
   if (st.blockUndo) { const u = st.blockUndo; seqs[u.seq].tracks[u.trk] = u.notes; st.blockUndo = null; selDrop(); flash("take undone"); return; }   // #253 (the firmware's word for SAVE held)
   if (st.lenUndo) { const u = st.lenUndo, b = JSON.parse(u.before); u.s.tracks = b.tracks; u.s.motion = b.motion; u.s.bars = u.bars; st.lenUndo = null; flash("bars back"); return; }   // #219: the repeat undone
   if (st.cleared) { const c = st.cleared; seqs[c.seq].tracks[c.trk] = c.notes; seqs[c.seq].motion[c.trk] = c.motion; st.cleared = null; flash("track back"); return; }
@@ -381,6 +409,7 @@ function press(i, vel) {
     if (onSteps()) { st.stFollow = false; const s = curSeq(), before = s.tracks[st.trk].length; s.tracks[st.trk] = s.tracks[st.trk].filter(x => !(x.n === n && inCell(x))); flash(s.tracks[st.trk].length < before ? "removed" : "nothing there"); }
     st.held.set(i, { erase: true }); return;
   }
+  if (songMode() && st.playing && !onSteps()) ownPass();   // v11: the pass's own copy before its first note
   const h = tone(st.trk, n, vel, 0, 0, st.vibK, 0);
   let t0 = playheadInSeq(); const L0 = seqLen(curSeq()); if (t0 > L0 - .5) t0 -= L0; if (t0 < 0 && t0 > -.5) t0 = 0;
   const rec = { h, n, vel, t0, vib: st.vibK };
@@ -478,6 +507,7 @@ function selCopy() {                                      // EDIT + SEQ: right a
 }
 function moveStep(d) { st.stFollow = false; const L = seqLen(curSeq()), r = gridRes(); st.stepPos = ((Math.round(st.stepPos / r) * r + d * r) % L + L) % L; }
 function select(d) {
+  if (st.recLayer) { st.takeMode = d > 0 ? 1 : 0; return; }   // v11: SELECT on the REC layer: what a take records
   if (st.view === V_SONG) { st.songCur = Math.max(0, Math.min(song.length - 1, st.songCur + d)); return; }
   const list = [...Array(16).keys()].filter(used); const empty = [...Array(16).keys()].find(i => !used(i)); if (empty !== undefined) list.push(empty); list.sort((a, b) => a - b);
   const k = list.indexOf(st.cur); st.cur = list[((k < 0 ? 0 : k) + d + list.length) % list.length]; curSeq(); flash("sequence " + (st.cur + 1) + (used(st.cur) ? "" : ": new"));
@@ -485,12 +515,16 @@ function select(d) {
 $("play").onclick = playToggle;
 $("octD").onclick = () => { if ((st.oct || 0) > -2) { st.oct = (st.oct || 0) - 1; st.focus[st.trk] -= 12; } };   // the piano moves with OCT
 $("octU").onclick = () => { if ((st.oct || 0) < 2) { st.oct = (st.oct || 0) + 1; st.focus[st.trk] += 12; } };
-$("rec").onclick = () => {
+function recTap() {
+  if (st.recLayer) { st.recLayer = false; return; }        // REC again closes the layer
   if (st.edit) { clearTrack(); return; }                  // EDIT + REC: clear this track, no question (SAVE held brings it back)
-  st.rec = !st.rec; if (st.rec) { startAudio(); if (st.view !== V_SONG) startTake(); } else { stopRec(); st.recSong = false; }
-};
+  st.rec = !st.rec;
+  if (st.rec) { startAudio(); if (st.view !== V_SONG) startTake(); if (st.takeMode === 1 && st.playing) { st.passCopied = false; startSongTake(); if (song[songIdx] && song[songIdx].s !== st.cur) { const k = song.findIndex(b => b.s === st.cur); if (k >= 0) { songIdx = k; songRep = 0; } } } }
+  else { stopRec(); endSongTake(); }
+}
 const hold = (el, down, up) => { el.addEventListener("pointerdown", e => { e.preventDefault(); down(); }); el.addEventListener("pointerup", up); el.addEventListener("pointerleave", up); };
-let editT = 0, seqT = null;
+let editT = 0, seqT = null, recT = null;
+hold($("rec"), () => { recT = setTimeout(() => { recT = null; st.recLayer = true; }, 500); }, () => { if (recT) { clearTimeout(recT); recT = null; recTap(); } });   // v11: REC held opens the REC layer
 hold($("seq"), () => { seqT = setTimeout(() => { seqT = null; seqHold(); }, 500); }, () => { if (seqT) { clearTimeout(seqT); seqT = null; seqTap(); } });
 hold($("glo"), () => { st.help = true; }, () => { st.help = false; });
 hold($("edit"), () => { st.edit = true; st.editUsed = false; editT = performance.now(); if (onSteps() && st.sel) st.sel.anchor = undefined; }, () => {
@@ -589,7 +623,7 @@ function T(s, x, y, size, col, w = 600, al = "left") { g.font = w + " " + size +
 function drawHome() {
   const tr = TRK[st.trk];
   T(tr.name, 6, 12, 11, tr.col, 700); T("PLAY", 72, 12, 10, C.mute, 500);
-  T((st.rec ? "● " : "") + "SEQ " + (st.cur + 1) + (st.playing ? " ▶" : ""), 234, 12, 10, st.rec ? C.rec : C.acc, 700, "right");
+  T((st.rec ? (st.takeMode ? "● SONG " : "● ") : "") + "SEQ " + (st.cur + 1) + (st.playing ? " ▶" : ""), 234, 12, 10, st.rec ? C.rec : C.acc, 700, "right");
   g.fillStyle = "#222936"; g.fillRect(6, 21, 228, 1);
   ["HELP", "SCALE", "OUTSIDE", "PLUS"].forEach((n, i) => { const x = 4 + i * 58; g.fillStyle = C.card; rr(x, 26, 54, 28, 5); g.fill(); T(n, x + 27, 34, 7, C.mute, 500, "center"); T(["Key", "M penta", "play", "off"][i], x + 27, 46, 9.5, C.acc, 600, "center"); });
   T("(the " + tr.name + " page, as it is today)", 120, 120, 9, C.mute, 500, "center");
@@ -611,6 +645,16 @@ function drawHelp() {
   h.slice(1).forEach((l, i) => T(l, 12, 54 + i * 21, 9.5, C.fg, 500));
 }
 function barTxt(s, ph) { const B = Math.max(1, Math.round(seqLen(s) / 16)); return (ph >= 0 ? Math.floor(ph / 16) + 1 : 1) + "/" + B; }   // #221: the bar and the bars
+function drawRecLayer() {                                  // v11: the firmware's REC layer (reclayer.c), with TAKE on SELECT
+  g.fillStyle = C.bg; g.fillRect(0, 0, 240, 240); g.fillStyle = TRK[st.trk].col; g.fillRect(0, 0, 240, 2);
+  T("REC", 6, 12, 11, C.fg, 700); T(bpm() + (st.playing ? " ▶" : ""), 234, 12, 9, C.mute, 600, "right");
+  [["GRID", "1/16"], ["FEEL", "Straight"], ["CLICK", "rec"], ["COUNT-IN", "off"]].forEach(([n, v], i) => { const x = 4 + i * 58; g.fillStyle = C.card; rr(x, 22, 54, 28, 5); g.fill(); T(n, x + 27, 30, 7, C.mute, 500, "center"); T(v, x + 27, 42, 9.5, C.acc, 600, "center"); });
+  [["OCT+", "hold: clear track"], ["EDIT + key", "erase as it plays"], ["SAVE", "undo"], ["REC", "close"]].forEach(([k, d], i) => { T(k, 10, 68 + i * 16, 9, C.acc, 600); T(d, 92, 68 + i * 16, 9, C.mute, 500); });
+  T("TAKE", 10, 146, 9, C.fg, 700); T("SELECT", 234, 146, 8, C.mute, 600, "right");
+  ["SEQ", "SONG"].forEach((m, i) => { const x = 10 + i * 112, on = st.takeMode === i; g.fillStyle = on ? (i ? C.rec : C.acc) : C.card; rr(x, 156, 108, 26, 6); g.fill(); T(m, x + 54, 169, 11, on ? "#fff" : C.mute, 700, "center"); });
+  T(st.takeMode ? "plays the song in its order and records through it;" : "the sequence loops and REC records over it", 120, 196, 8.5, C.mute, 500, "center");
+  if (st.takeMode) T("each block you play in gets its own copy", 120, 209, 8.5, C.mute, 500, "center");
+}
 function draw() {
   const s = curSeq(), L = seqLen(s), ph = playheadInSeq(), fxOpen = st.fxHeld || st.fxLatch;
   g.fillStyle = C.bg; g.fillRect(0, 0, 240, 240); g.fillStyle = TRK[st.trk].col; g.fillRect(0, 0, 240, 2);
@@ -620,7 +664,7 @@ function draw() {
     if (st.mute[st.trk]) T("MUTED", 234, 61, 8, C.rec, 700, "right");
   } else { T(VIEWS[st.view], 6, 12, 11, C.fg); T(st.view === V_SONG ? "" : "SEQ " + (st.cur + 1) + " · " + barTxt(s, ph), 82, 12, 10, C.mute, 500); }
   const octS = (st.view === V_TRACK || st.view === V_STEPS || st.view === V_SEQ) && !isDrums() ? " Oct" + ((st.oct || 0) > 0 ? "+" : "") + (st.oct || 0) : "";   // where the keys play notes (the owner, 2026-11-21)
-  T((st.rec ? "● " : "") + (st.view === V_STEPS ? "S" + (st.cur + 1) + " " : "") + (st.view === V_TRACK && isDrums() ? "Dusty " : "") + bpm() + octS + (st.playing ? " ▶" : ""), 234, 12, 9, st.rec ? C.rec : C.mute, 600, "right");
+  T((st.rec ? (st.takeMode ? "● SONG " : "● ") : "") + (st.view === V_STEPS ? "S" + (st.cur + 1) + " " : "") + (st.view === V_TRACK && isDrums() ? "Dusty " : "") + bpm() + octS + (st.playing ? " ▶" : ""), 234, 12, 9, st.rec ? C.rec : C.mute, 600, "right");
   const kd = knobDefs(), recent = performance.now() - st.knobT < 900;
   kd.forEach((k, i) => { const x = 4 + i * 58; g.fillStyle = recent && st.knobI === i ? C.accd : C.card; rr(x, 22, 54, 28, 5); g.fill(); T(k.n, x + 27, 30, 7, k.col || C.mute, k.col ? 700 : 500, "center"); if (k.col) { g.fillStyle = k.col; g.fillRect(x + 8, 47, 38, 2); } T(String(k.v()), x + 27, 42, 9.5, k.n === "—" ? C.mute : C.acc, 600, "center"); });
   const Y = 56;
@@ -635,13 +679,14 @@ function draw() {
     const cb = pos[st.songCur] || { x: 0, w: 0 }, scroll = Math.max(0, Math.min(Math.max(0, x - W), cb.x + cb.w - W + 20));
     g.save(); g.beginPath(); g.rect(LX, Y, W + 2, 82); g.clip();
     song.forEach((bk, i) => {
-      const { x: bx, w } = pos[i], X = LX + bx - scroll, on = i === st.songCur, pl = st.playing && i === songIdx && !st.recSong, one = w / bk.r;
+      const { x: bx, w } = pos[i], X = LX + bx - scroll, on = i === st.songCur, pl = st.playing && i === songIdx, own = (st.songTake && st.songTake.copies.includes(bk.s)) || (st.lastSongTake && st.lastSongTake.copies.includes(bk.s)), one = w / bk.r;
       if (X + w < LX || X > LX + W) return;
       g.fillStyle = pl ? C.acc : on ? C.accd : C.card; rr(X + 1, Y + 2, w - 2, 22, 4); g.fill(); if (on) { g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke(); }
       for (let r = 0; r < bk.r; r++) {
         T(String(bk.s + 1), X + r * one + one / 2, Y + 13, r ? 8 : 10, r ? "rgba(255,255,255,.45)" : "#fff", 700, "center");
         if (r) { g.setLineDash([2, 2]); g.strokeStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.moveTo(X + r * one, Y + 4); g.lineTo(X + r * one, Y + 82); g.stroke(); g.setLineDash([]); }
       }
+      if (own) { g.fillStyle = C.rec; g.beginPath(); g.arc(X + w - 6, Y + 6, 2.5, 0, 7); g.fill(); }   // v11: a take's own copy
       for (let t = 0; t < 4; t++) { const has = seqs[bk.s] && seqs[bk.s].tracks[t].length; g.fillStyle = has ? TRK[t].col : C.grid; g.globalAlpha = has ? .8 : 1; g.fillRect(X + 1, Y + 30 + t * 13, w - 2, 9); g.globalAlpha = 1; }
     });
     g.restore();
@@ -650,7 +695,7 @@ function draw() {
     if (x - scroll > W) T("▶", 236, Y + 13, 8, C.mute, 700, "right");
     const ask = st.delAsk >= 0 && performance.now() - st.delT < 3000;
     if (ask) { }                                           // the delete question: a pop-up over the song (drawn last, below)
-    else if (st.playing && (st.queued >= 0 || st.recSong)) T(st.queued >= 0 ? "next: " + (st.queued + 1) : "● recording the song", 8, Y + 95, 9, st.recSong ? C.rec : C.acc, 600);
+    else if (st.playing && (st.queued >= 0 || songMode())) T(st.queued >= 0 ? "next: " + (st.queued + 1) : "● REC SONG: the take follows the song", 8, Y + 95, 9, songMode() ? C.rec : C.acc, 600);
     for (let i = 0; i < 16; i++) {                          // the sequence keys, two rows of eight: lit when they hold something
       const x0 = 6 + (i % 8) * 28.6, y0 = Y + 108 + Math.floor(i / 8) * 22, u = used(i), cur = i === st.cur;
       g.fillStyle = cur && u ? C.acc : u ? "#2a4f8f" : "#11151d"; rr(x0, y0, 26, 18, 3); g.fill();
@@ -681,6 +726,7 @@ function draw() {
     T("Delete sequence " + (st.delAsk + 1) + "?", 120, 101, 13, "#fff", 700, "center");
     T("EDIT + " + (st.delAsk + 1) + " again: delete", 120, 121, 9.5, "#fff", 600, "center");
   }
+  if (st.recLayer) drawRecLayer();
   if (st.help) drawHelp();
   if (performance.now() - st.flashT < 1100 && st.flash) { g.font = "600 10px Inter"; const w = g.measureText(st.flash).width + 16; g.fillStyle = C.accd; rr(120 - w / 2, 214, w, 20, 6); g.fill(); T(st.flash, 120, 224, 10, "#fff", 600, "center"); }
   // the panel's lights and labels
