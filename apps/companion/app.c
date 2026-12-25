@@ -1982,7 +1982,7 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             kit_text(32, y, track_name(i), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? FG : MUTED);
             sound_of(snd[i], &e2, &p2);
             if (snd_lacks(i)) cat(cat(s, kit_preset_name(snd_gone[i] >> 8, snd_gone[i] & 255)), " gone");   /* R-656 */
-            else cat(s, kit_preset_name(e2, p2));
+            else cat(s, e2 == KIT_ENGINE_DRUMS ? dr_kit_title(i) : kit_preset_name(e2, p2));   /* a drum track: its kit as it plays (MY KIT 1, SAMPLE: #353) */
             kit_text(110, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? FG : MUTED);
             if (song.count[i]) cat(cat_int(s, song.count[i]), song.count[i] == 1 ? " note" : " notes"); else cat(s, "empty");
             kit_text(228, y, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
@@ -2017,7 +2017,7 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             kit_text(12, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
             sound_of(snd[i], &e2, &p2);         /* the sound, and its notes (the template is on the card, GLO tidy) */
             if (snd_lacks(i)) cat(cat(s, kit_preset_name(snd_gone[i] >> 8, snd_gone[i] & 255)), " not in this build");   /* R-656 */
-            else cat(s, kit_preset_name(e2, p2));
+            else cat(s, e2 == KIT_ENGINE_DRUMS ? dr_kit_title(i) : kit_preset_name(e2, p2));   /* a drum track: its kit as it plays (MY KIT 1, SAMPLE: #353) */
             kit_text(28, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, i == track ? FG : MUTED);
             if (song.count[i]) cat(cat_int(s, song.count[i]), song.count[i] == 1 ? " note" : " notes"); else cat(s, "empty");
             kit_text(228, y, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);

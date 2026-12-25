@@ -889,12 +889,35 @@ by the owner. A requirement stays **Draft** until then.
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
 | R-962 | When a held tone is sent to the reverb, the firmware shall keep the reverb's return above 5 kHz at least 50 dB under the return. | The owner heard the reverb grainy on every synth: D-289's half-rate input folded the synths' highs back in. | #345, D-350, UC-07 | A | Draft | A sine through the reverb comes back without grain |
+**The track effects count in the CPU limit (#347)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-963 | While VOCODER is on a track, the firmware shall count VOCODER's CPU in the voice guard's CPU limit. | The owner's FM-1 broke up with VOCODER on HAZE, drums and a bass: the guard counted the voices and the buses but not VOCODER's quarter of the budget. | #347, D-352, UC-07 | A | Draft | The voice guard counts VOCODER while it is on |
+
+**A Juno track without its chorus counts as it costs (#351)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-965 | While a Juno track's chorus is off, the firmware shall leave the chorus's CPU out of that track's cost in the voice guard. | The owner's four-track song lost notes: the guard counted Rolling Wah, chorus off, as if its chorus ran, 10 M ISR instructions a second too much. | #351, D-356, UC-07 | A | Draft | The voice guard counts a Juno's chorus only while it is on |
+
+**A USER sound plays without another sound's ARP (#358)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-979 | When a USER sound is chosen, the companion app shall give the track the factory ARP of the sound the USER sound was made from, or none. | A held key plays the saved sound, not an arpeggio left by the sound browsed before it. | #358, UC-07 | A | Draft | A USER sound plays without the ARP of the sound browsed before it |
 
 **The vocoder sings the factory AHHH (#355)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
 | R-967 | When the factory AHHH is chosen as the vocoder's voice, the firmware shall make the track's synth sing AHHH without a MY KIT slice. | Factory vocoder sounds must sing out of the box: a preset can't ship with a sample in USER (the owner, 2026-12-24). | #355, D-358, UC-07 | A | Draft | The vocoder sings the factory AHHH without a sample |
+
+**TRACKS names a drum track's kit as it plays (#353)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-966 | While TRACKS is shown, the companion app shall name each drum track by the kit it plays, MY KIT 1, MY KIT 2 or SAMPLE included. | The owner's drums played MY KIT and TRACKS said Dusty. | #353, UC-09 | A | Draft | TRACKS names a drum track's kit as it plays |
 
 **VOCODER is a sound (#355)** (D-360; the owner, 2026-12-24: "So we provide presets for vocoder. Then we also give the option to save it as a preset", "I still want to be able to edit all the other options of the synth and fx for that track", from the Vocoder and Scratch Lab. Studio only.)
 
@@ -1635,7 +1658,7 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 |---|---|---|---|---|---|---|
 | R-832 | While the firmware is Studio, the companion app shall play, record and show six tracks. | Studio plays six tracks: room for two more parts (#166). | D-302, #166 | A | Approved (owner) | Studio has six tracks and ALGORITHM picks each in turn |
 | R-833 | While the firmware is Studio, the companion app shall start tracks 5 and 6 with the MELODY and DRUMS templates. | Tracks 5 and 6 start as a second melody and drums, the most asked-for extra parts. | D-302, #166 | A | Approved (owner) | Studio has six tracks and ALGORITHM picks each in turn |
-| R-834 | While MIX VOLUMES shows six tracks, when K1, K2, K3 or K4 turns, the companion app shall set the volume of the first, second, third or fourth track under the outline: tracks 1 to 4, or 3 to 6 while track 5 or 6 is picked. | The four volume knobs stay on tracks 1 to 4; tracks 5 and 6 are on the next view. | D-302, #166 | A | Approved (owner) | MIX VOLUMES turns the four tracks under the outline |
+| R-964 | While MIX VOLUMES shows six tracks, when K1, K2, K3 or K4 turns, the companion app shall set the volume of the first, second, third or fourth track of the picked track's page: tracks 1 to 4, or tracks 5 and 6. | The picked track 5 is always K1 (the owner: "simply use algorithm to select the first 4 or the last 2"). | D-354, #349, #166 | A | Approved (owner) | ALGORITHM shows MIX VOLUMES' tracks 1 to 4 or 5 and 6 |
 | R-835 | While TRACKS shows six tracks, when K1 turns, the companion app shall pick the track whose template K2 sets. | TRACKS picks one track at a time, so six fit on four knobs. | D-302, #166 | A | Approved (owner) | TRACKS picks a track with K1 and sets its template with K2 |
 | R-836 | While TRACKS shows six tracks, when K2 turns, the companion app shall change the picked track's template. | K2 sets the picked track's template. | D-302, #166 | A | Approved (owner) | TRACKS picks a track with K1 and sets its template with K2 |
 | R-837 | While the mixer keys are set with six tracks, when C5 or E5 is tapped, the companion app shall switch the mute of track 5 or track 6. | Mutes for tracks 5 and 6 on the next free keys. | D-302, #166 | A | Approved (owner) | The mute and solo keys of tracks 5 and 6 follow the other four |

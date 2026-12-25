@@ -194,6 +194,9 @@ int kit_vocoder_meter(uint8_t *bands, int n)
 
 void kit__voc_note(int t) { if (t == vc_track) vc_note = 1; }
 int kit__voc_track(void) { return vc_track; }
+/* #347: +28.5 M ISR instructions a second (D-319's measure on fm1-emu strict), in the guard's tenths of % (10.6 M: 77) */
+#define VC_COST 207
+int kit__voc_cost(void) { return vc_track >= 0 ? VC_COST : 0; }
 
 static uint8_t vc_rev8(uint8_t i)
 {
@@ -357,5 +360,6 @@ void kit_vocoder_set(const kit_vocoder_t *v) { (void)v; }
 int kit_vocoder_meter(uint8_t *bands, int n) { (void)bands; (void)n; return -1; }
 void kit__voc_note(int t) { (void)t; }
 int kit__voc_track(void) { return -1; }
+int kit__voc_cost(void) { return 0; }
 void kit__voc_block(int t, int32_t *x) { (void)t; (void)x; }
 #endif

@@ -146,3 +146,11 @@ Retired by the owner (#247, 2026-12-17: "your recommendation is good. With space
 |---|---|---|---|---|---|
 | R-479 | While the mixer keys are set, when F3, G3, A3 or B3 is tapped, the companion app shall switch the mute of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Retired (#247) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
 | R-480 | While the mixer keys are set, when C4, D4, E4 or F4 is tapped, the companion app shall switch the solo of CHORDS, BASS, MELODY or DRUMS. | UC-23, ST-102, D-185 | A | Retired (#247) | The mute and solo keys switch on a tap, last only while held, and solo beats mute |
+
+## MIX VOLUMES' outline over tracks 3 to 6 (D-302), retired by #349
+
+Retired on 2026-12-24 by the owner (#349, D-354): track 5 sat on K3. VOLUMES now pages: tracks 1 to 4, or 5 and 6 on K1 and K2 (R-964).
+
+| ID | Requirement | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|
+| R-834 | While MIX VOLUMES shows six tracks, when K1, K2, K3 or K4 turns, the companion app shall set the volume of the first, second, third or fourth track under the outline: tracks 1 to 4, or 3 to 6 while track 5 or 6 is picked. | D-302, #166 | A | Retired (#349) | MIX VOLUMES turns the four tracks under the outline |

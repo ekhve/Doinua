@@ -120,6 +120,7 @@ int kit__juno_npresets(void);
 const char *kit__juno_preset_name(int p);
 int kit__juno_select(int t, int p);   /* 0: no Juno slot was free (D-296) */
 int kit__juno_on(int t);
+int kit__juno_chorus_on(int t);                  /* #351: its BBD chorus is on (the voice guard, D-356) */
 int kit__juno_envelope_of(int t, uint8_t values[4]);
 int kit__juno_envelope(int t, int control, int value);
 int kit__juno_envelope_ms(int control, int dial);
@@ -146,14 +147,17 @@ void kit__unlock(uint32_t k);
 int kit__gl_map(int t, int f, int L, int *off, int *tr, int *cap);
 void kit__gl_block(const int32_t *x, int32_t *mix);
 int kit__gl_active(void);
+int kit__gl_cost(void);                          /* #347 */
 void kit__voc_block(int t, int32_t *x);    /* VOCODER (D-319): the singing track's sound, in place */
 void kit__voc_note(int t);
 int kit__voc_track(void);
+int kit__voc_cost(void);                         /* #347: its CPU in the guard's tenths of %, 0 when off */
 void kit__voc_yield(void);                  /* SCRATCH (D-321) took the shared memory: the vocoder lets go */
 void kit__scr_block(int t, int32_t *x);    /* SCRATCH (D-321): the turntable track's sound, added */
 int kit__scr_note(int t, int note, int vel);   /* 1: the turntable's note, taken */
 int kit__scr_off(int t, int note);
 int kit__scr_track(void);
+int kit__scr_cost(void);                         /* #347 */
 void kit__scr_yield(void);                  /* VOCODER took the shared memory: the turntable lets go */
 int kit__seq_fine(int *bpm, int *L);
 int kit__pot(void);

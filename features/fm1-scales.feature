@@ -2960,11 +2960,11 @@ Feature: Six tracks (#166, D-302; approved by the owner on 2026-12-20, from the 
     Then MELODY 2's page shows, then DRUMS 2's, then CHORDS' again
     And a key held on MELODY 2 plays
 
-  @D-302 @UC-23 @approved:owner @auto
-  Scenario: MIX VOLUMES turns the four tracks under the outline
+  @D-354 @UC-23 @approved:owner @auto
+  Scenario: ALGORITHM shows MIX VOLUMES' tracks 1 to 4 or 5 and 6
     Given MIX VOLUMES with six strips and the outline over tracks 1 to 4
-    When ALGORITHM picks track 5 and K4 turns down
-    Then the outline is over tracks 3 to 6 and track 6's volume is lower
+    When ALGORITHM picks track 5, K1 turns down, then K4 turns
+    Then the outline is over tracks 5 and 6, track 5's volume is lower and K4 changes nothing
 
   @D-302 @UC-09 @approved:owner @auto
   Scenario: TRACKS picks a track with K1 and sets its template with K2
@@ -3283,6 +3283,30 @@ Feature: The reverb stays clean on synths (#345)
     When the reverb's return is taken (the render with the send minus the render without)
     Then its highs (a third difference: the tone 68 dB down, 15 kHz 15 dB up) are at least 50 dB under the return
 
+Feature: The track effects count in the CPU limit (#347)
+
+  @D-352 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The voice guard counts VOCODER while it is on
+    Given VOCODER is on a track with a MY KIT slice as its voice
+    When the voice guard adds up the CPU in use
+    Then VOCODER counts its measured 28.5 M ISR instructions a second, and nothing once it is off
+
+Feature: A Juno track without its chorus counts as it costs (#351)
+
+  @D-356 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The voice guard counts a Juno's chorus only while it is on
+    Given Rolling Wah (its chorus off) on one track and Synth Pad (its chorus on) on another
+    When the voice guard asks whether each track's chorus runs
+    Then it counts Synth Pad's chorus and leaves Rolling Wah's out
+
+Feature: A USER sound plays without another sound's ARP (#358)
+
+  @UC-07 @approved:agent @auto
+  Scenario: A USER sound plays without the ARP of the sound browsed before it
+    Given Clav Soft saved in USER
+    When PRESETS goes to PAD's Nightdrive, which has a factory ARP, and K1 to USER
+    Then C4 held plays C4 alone and the pluck dies away, no arpeggio
+
 Feature: VOCODER is a sound (#355)
 
   @D-360 @UC-07 @approved:agent @auto
@@ -3318,3 +3342,11 @@ Feature: The vocoder sings the factory AHHH (#355)
     Given a track with the vocoder on and no MY KIT slice
     When AHHH is chosen as its voice and a note plays
     Then the track's synth sings AHHH, about as loud as the synth
+
+Feature: TRACKS names a drum track's kit as it plays (#353)
+
+  @UC-09 @approved:agent @auto
+  Scenario: TRACKS names a drum track's kit as it plays
+    Given the drums play a kit saved as MY KIT 1
+    When the player opens TRACKS
+    Then the drum track's row says MY KIT 1

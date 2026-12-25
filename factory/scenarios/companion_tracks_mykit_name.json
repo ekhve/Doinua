@@ -1,0 +1,13 @@
+{
+  "scenario": "TRACKS names a drum track's kit as it plays",
+  "name": "companion (#353): DRUMS, EDIT, SAVE held twice: MY KIT 1; HOME; GLO twice and SCL: TRACKS shows the drums as MY KIT 1, not Dusty",
+  "app": "companion",
+  "ms": 4200,
+  "keys": "900:e1:+3,1300:EDIT,1350:EDIT^,1900:SAVE,2500:SAVE^,2700:SAVE,3300:SAVE^,3500:HOME,3550:HOME^,3700:GLO,3716:GLO^,3732:GLO,3750:GLO^,3900:SCL,3950:SCL^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 4100
+    }
+  ]
+}

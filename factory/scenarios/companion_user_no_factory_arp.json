@@ -1,0 +1,28 @@
+{
+  "scenario": "A USER sound plays without the ARP of the sound browsed before it",
+  "name": "companion, #358: Clav Soft saved in USER; PRESETS to PAD's Nightdrive (a factory ARP), then K1 to USER: C4 held plays C4 alone, no arpeggio (the pluck dies away: no new notes retrigger it)",
+  "app": "companion",
+  "ms": 9000,
+  "keys": "900:e6:+1,1500:EDIT,1550:EDIT^,2000:SAVE,2070:SAVE^,2300:e0:+1,2550:SAVE,2620:SAVE^,3150:SAVE,3220:SAVE^,5500:e6:+1,5800:e2:+4,6100:e6:+26,6500:e2:+7,7500:C4@100,8500:C4^",
+  "checks": [
+    {
+      "type": "pitch",
+      "from": 7600,
+      "to": 7800,
+      "note": "C4"
+    },
+    {
+      "type": "level_ratio",
+      "a": [
+        7500,
+        7600
+      ],
+      "b": [
+        8100,
+        8400
+      ],
+      "ratio": 0.14,
+      "tol": 0.5
+    }
+  ]
+}
