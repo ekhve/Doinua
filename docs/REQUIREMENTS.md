@@ -890,6 +890,12 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-962 | When a held tone is sent to the reverb, the firmware shall keep the reverb's return above 5 kHz at least 50 dB under the return. | The owner heard the reverb grainy on every synth: D-289's half-rate input folded the synths' highs back in. | #345, D-350, UC-07 | A | Draft | A sine through the reverb comes back without grain |
 
+**A Juno track without its chorus counts as it costs (#351)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-965 | While a Juno track's chorus is off, the firmware shall leave the chorus's CPU out of that track's cost in the voice guard. | The owner's four-track song lost notes: the guard counted Rolling Wah, chorus off, as if its chorus ran, 10 M ISR instructions a second too much. | #351, D-356, UC-07 | A | Draft | The voice guard counts a Juno's chorus only while it is on |
+
 **Unison sounds play within the CPU limit (#343)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |

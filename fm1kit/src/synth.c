@@ -586,9 +586,14 @@ int kit__bg;
 static uint8_t tr_live[KIT_NTRACKS];            /* the track's last note was played live (not by the song) */
 static uint32_t stolen;
 static int vcost(int t) { int e = tr_engine[t]; return VOICE_COST[e >= 0 && e < (int)(sizeof VOICE_COST / sizeof VOICE_COST[0]) ? e : 0]; }
+/* #351 (D-356): a Juno track whose BBD chorus is off, the heaviest such preset (Frontier Organ: 15.1 M a track, against
+ * Synth Pad's 25 M with the chorus, which PART_COST holds); the chorus is the difference */
+#define JUNO_PART_DRY 110
+__attribute__((weak)) int kit__juno_chorus_on(int t) { (void)t; return 1; }   /* (juno.c's; without it: the cautious side) */
 static int pcost(int t)
 {
     int e = tr_engine[t];
+    if (e == KIT_ENGINE_JUNO && !kit__juno_chorus_on(t)) return JUNO_PART_DRY;
     return PART_COST[e >= 0 && e < (int)(sizeof PART_COST / sizeof PART_COST[0]) ? e : 0];
 }
 /* #343: an OberVave UNISON note that does not fit with all its voices starts with those that do (at least one): the cap
