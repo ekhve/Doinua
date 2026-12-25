@@ -9,13 +9,10 @@
 #ifndef FM1_FEAT_SCRATCH
 #define FM1_FEAT_SCRATCH 0
 #endif
-/* GLITCH (D-313) and SCRATCH (D-321): Studio's; a page a feature, after DIRT (VOCODER is a kind of sound since #355, D-360) */
+/* GLITCH (D-313): Studio's, a page after DIRT (VOCODER is a kind of sound since #355, D-360; SCRATCH a template, D-370) */
 enum { FXP_NONE, FXP_PERFORM, FXP_DELAY, FXP_REVERB, FXP_DIRT,
 #if FM1_FEAT_GLITCH
        FXP_GLITCH,
-#endif
-#if FM1_FEAT_SCRATCH
-       FXP_SCRATCH,
 #endif
        FXP_COUNT };
 static int fx_page, fx_pressed, fx_long, fx_bend_track = -1;
@@ -80,15 +77,6 @@ static int sound_fx_available(void)
     return mode == MODE_PRODUCER && !picker && !help && !song_page && !rl_open && !rl_ask && sq_view < 0 && !is_drums();
 }
 
-#if FM1_FEAT_SCRATCH
-static int sp_platter(const kit_event_t *e)     /* PRESETS turns the record (before the Sound Browser takes it) */
-{
-    if (e->type != KIT_EV_ENC || e->id != KIT_ENC_PRESETS || fx_page != FXP_SCRATCH || help || !sound_fx_available()) return 0;
-    if (sp_track == track) { kit_scratch_platter(e->delta); sp_knob_until = 0; }
-    dirty = 1;
-    return 1;
-}
-#endif
 
 static int fx_time_limit(const kit_fx_t *bus) { return bus->dly_type == 3 ? 127 : 93; }
 
@@ -203,9 +191,6 @@ static int sound_fx_event(const kit_event_t *e)
     }
 #if FM1_FEAT_GLITCH
     if (fx_page == FXP_GLITCH && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && gp_event(e)) return 1;
-#endif
-#if FM1_FEAT_SCRATCH
-    if (fx_page == FXP_SCRATCH && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && sp_event(e)) return 1;
 #endif
     if (!sound_fx_open() || e->type != KIT_EV_ENC || help) return 0;   /* kept under GLO's help (#95) */
     if (!sound_fx_available()) {
@@ -452,9 +437,6 @@ static void sound_fx_draw(void)
     const char *name = kit_preset_name(kit_track_engine(track), kit_track_preset(track));
 #if FM1_FEAT_GLITCH
     if (fx_page == FXP_GLITCH) { gp_draw(); return; }
-#endif
-#if FM1_FEAT_SCRATCH
-    if (fx_page == FXP_SCRATCH) { sp_draw(); return; }
 #endif
     kit_fx_bus_of(&bus);
     kit_reverb_shape_of(&room);

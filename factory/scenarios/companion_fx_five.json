@@ -1,0 +1,22 @@
+{
+  "scenario": "FX has five pages in Studio",
+  "name": "companion (#355, D-370): FX six times goes PERFORM, DELAY, REVERB, DIRT, GLITCH and back to PERFORM (SCRATCH is a template now)",
+  "app": "companion",
+  "ms": 2400,
+  "keys": "900:FX,950:FX^,1100:FX,1150:FX^,1300:FX,1350:FX^,1500:FX,1550:FX^,1700:FX,1750:FX^,1900:FX,1950:FX^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1650
+    },
+    {
+      "type": "screen",
+      "at": 1850
+    },
+    {
+      "type": "same_screen",
+      "a": 1050,
+      "b": 2200
+    }
+  ]
+}

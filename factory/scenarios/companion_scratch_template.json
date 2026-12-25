@@ -1,0 +1,15 @@
+{
+  "scenario": "SCRATCH is a template: TRACKS makes a track a turntable, its SET UP screen plays patterns",
+  "name": "companion (#355, D-370): TRACKS: K1 to track 5, K2 +2: SCRATCH (it was MELODY 2); HOME; ALGORITHM to track 5: SET UP with Sample: AHHH; C4 held (BABY 1/4): the hand over the pattern and the record scratch in time; let go: silence",
+  "app": "companion",
+  "ms": 6000,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1100:SCL,1150:SCL^,1300:e2:+4,1600:e3:+2,2000:HOME,2050:HOME^,2300:e1:+4,3000:C4@100,4600:C4^",
+  "checks": [
+    {"type": "screen", "at": 1900},
+    {"type": "screen", "at": 2800},
+    {"type": "silence", "from": 2500, "to": 2950},
+    {"type": "sound", "from": 3100, "to": 4500},
+    {"type": "screen", "at": 3800, "live_rect": [8, 30, 224, 130], "live_min": 3},
+    {"type": "silence", "from": 5200, "to": 5900}
+  ]
+}

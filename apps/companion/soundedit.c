@@ -75,6 +75,9 @@ static int sed_mod_supported(int engine)
 static unsigned sed_pages(void)
 {
     unsigned pages = sed_base_pages();
+#if FM1_FEAT_SCRATCH
+    if (is_scratch()) return 1u << SED_VOICE;  /* SCRATCH: EDIT is its one page, FEEL (D-370) */
+#endif
 #if FM1_FEAT_VOCODER
     if (vp_track == track) pages |= (1u << SED_VOC_VOICE) | (1u << SED_VOC_TONE);   /* a vocoder sound: VOCODER first (#355) */
 #endif
@@ -586,6 +589,9 @@ static int sound_edit_event(const kit_event_t *e)
     if (e->id == KIT_ENC_SELECT) sed_page = sed_step(sed_pages(), sed_page, e->delta);
     else if (e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
         knob = e->id - KIT_ENC_KNOB1;
+#if FM1_FEAT_SCRATCH
+        if (is_scratch()) sp_feel_knob(knob, e->delta); else
+#endif
 #if FM1_FEAT_VOCODER
         if (sed_page == SED_VOC_VOICE || sed_page == SED_VOC_TONE) vp_knob(sed_page == SED_VOC_TONE, knob, e->delta); else
 #endif
@@ -1177,6 +1183,9 @@ static void sound_edit_draw(void)
         KIT_RGB(199, 155, 255), KIT_RGB(199, 155, 255) };
     kit_sound_osc_t osc;
     kit_sound_filter_t filter;
+#if FM1_FEAT_SCRATCH
+    if (is_scratch()) { sp_draw_feel(); return; }   /* SCRATCH: FEEL (D-370) */
+#endif
     kit_sound_lfo_t lfo;
     uint8_t env[4];
     int i, values[4] = {0}, times[4] = {0}, supported;

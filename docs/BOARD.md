@@ -37,7 +37,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ### [#314](https://github.com/ekhve/Doinua/issues/314) SCRATCH: a track is a turntable (Studio)
 - **Who:** Owner (screens, requirements, FM-1 play test), Claude (build)
 - **Description:** The seventh FX page (D-321): K1 puts a record on the track (the factory AHHH, made by us, or any MY KIT key), white keys hold the lab's patterns in time (1/4, 1/8, 1/16, PHRASE, GROOVE, CALL, CHIRP), black keys push the record by hand (further up, longer; harder, faster), PRESETS is the platter. VINYL, STROKE, START; SELECT: SWING, HUMAN, HAND. The keys are drawn with what each does. Flash gate now 98.5 % (D-322, your OK).
-- **What to do:** 1) Look at the SCRATCH screens on the PR and say "Approve screens" (or what to change). 2) After the merge, install the newest Studio from Actions, Factory. 3) On CHORDS tap FX seven times, turn K1 to AHHH, hold C4, then C#4..A#4, then turn PRESETS; record a bar with REC. 4) Tell Claude what felt wrong (speed, length, the platter's feel, timing).
+- **What to do:** 1) Look at the SCRATCH screens on the PR (SET UP, PERFORM, FEEL, TRACKS) and say "Approve screens" (or what to change). 2) Install the test firmware Claude sends. 3) GLO, TRACKS: track 5, K2 to SCRATCH; HOME and go to track 5. Hold C4, then C#4..A#4 (SET UP). SELECT: PERFORM; hold a key and turn K1 right and left. EDIT: FEEL. Record a bar with REC. 4) Tell Claude what felt wrong (speed, length, the knob's feel, timing).
 - **Benefit:** Scratch along with your songs on the FM-1, and record it.
 - **Acceptance:** Factory passes; your OK on the screens and R-893..R-902; your play test on the FM-1.
 

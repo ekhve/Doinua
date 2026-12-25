@@ -1,24 +1,25 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SCRATCH (D-321, #314, the scratch lab v5's FM-1 screen): the seventh FX page, Studio only (FM1_FEAT_SCRATCH). The track
- * is a turntable: K1 RECORD (OFF, the factory AHHH or a MY KIT key holding a slice) puts a record on it. Its keys move the
- * hand: a white key holds a pattern (C BABY 1/4, D BABY 1/8, E BABY 1/16, F PHRASE, G GROOVE, A CALL, B CHIRP), a black
- * key pushes the record by hand (C# a flick .. A# a long push; harder, faster), PRESETS is the PLATTER (a detent a click;
- * a held white key gives its fader). SELECT turns between RECORD (K1 RECORD, K2 START, K3 STROKE, K4 VINYL) and FEEL
- * (K1 SWING, K2 HUMAN, K3 HAND speed, K4 the pattern shown). One turntable at a time, and VOCODER or SCRATCH: the one
- * chosen last takes over. Notes played are recorded as any track's, so the scratch plays back in the song. fm1kit
- * scratch.c does the sound. */
-#define SP_ORANGE KIT_RGB(255, 159, 67)
+/* SCRATCH (D-321, #314; a template since #355 step 3, D-370, the scratch lab v5): Studio only (FM1_FEAT_SCRATCH). A track
+ * whose template is SCRATCH is a turntable, chosen in TRACKS like DRUMS. Its sample is the factory AHHH or a MY KIT key
+ * holding a slice. SELECT turns between its two play screens, and they stay where you put them:
+ *   SET UP: K1 SAMPLE (PRESETS too), K2 START, K3 STROKE, K4 VINYL. A white key holds a pattern (C BABY 1/4, D BABY 1/8,
+ *           E BABY 1/16, F PHRASE, G GROOVE, A CALL, B CHIRP), a black key pushes the record by hand (C# a flick .. A# long).
+ *   PERFORM: only the record. K1 (or PRESETS) spins it: right forward, left back, as fast as you turn; any key held is the
+ *           crossfader (the sound comes through only while one is held, kit_scratch_cut, API 99).
+ * EDIT is FEEL: K1 SWING, K2 HUMAN, K3 HAND, K4 the pattern shown, with the pattern as written and as it plays.
+ * One turntable at a time, and VOCODER or SCRATCH: the one chosen last takes over. Notes played are recorded as any
+ * track's. fm1kit scratch.c does the sound. */
+#define SP_SCR KIT_RGB(245, 213, 71)             /* its own yellow (the lab v2: BASS is orange) */
 #define SP_GROOVE KIT_RGB(38, 42, 56)
 #define SP_VINYL KIT_RGB(21, 23, 31)
-#define SP_LINE KIT_RGB(58, 64, 84)
+#define SP_LINE KIT_RGB(61, 68, 86)
+#define SP_BOX KIT_RGB(21, 26, 38)
 #define SP_COLS 104
-static int sp_view, sp_track = -1, sp_m, sp_key = -1, sp_ahhh, sp_show = 0, sp_shape_of = -1, sp_shape_sw = -1;
-static kit_scratch_t sp_set = { 0, 3, 58, 100, 28, 40, 90 };
+static int sp_view, sp_track = -1, sp_m, sp_key = -1, sp_ahhh = 1, sp_show = 1, sp_shape_of = -1, sp_cut = -1;
+static kit_scratch_t sp_set = { 10, 3, 58, 40, 28, 40, 90 };
 static uint8_t sp_pos[SP_COLS] KIT_BIG, sp_fd[SP_COLS] KIT_BIG;   /* (the pool: RAM is full) */
-static int16_t sp_trail[SP_COLS] KIT_BIG;
-static uint8_t sp_trail_n;
-static uint8_t sp_ang[7] KIT_BIG;              /* the mark's last angles (64 a turn): the scratch drawn on the big vinyl */
-static uint32_t sp_big_until, sp_knob_until;    /* A (the owner, 2026-12-22): the vinyl fills the screen while you play */
+static int sp_plat, sp_held = -1;                             /* PERFORM: the last turn, + forward, - back (fades) */
+static uint32_t sp_plat_at;
 static struct { int8_t slot, track, ahhh; uint8_t idx; int16_t pred; int32_t start, len; } sp_was = { -1, -1, 0, 0, 0, 0, -1 };
 static const int8_t SP_SIN[17] = { 0, 12, 25, 37, 49, 60, 71, 81, 90, 98, 106, 112, 117, 122, 125, 126, 127 };
 
@@ -29,6 +30,8 @@ static int sp_sin(int a)                        /* a: 64 a turn; 127 full */
 }
 
 static int sp_has(int m, int k) { return vp_has(m, k); }   /* MY KIT m's key k holds a slice (vocoderpage.c) */
+
+static int sp_here(void) { return is_scratch() && sp_track == track && (sp_ahhh || sp_has(sp_m, sp_key)); }
 
 static int sp_index(void)                       /* 0 OFF, 1 AHHH, 1 + n: the n-th key holding a slice */
 {
@@ -56,7 +59,16 @@ static void sp_choose(int i)
 
 static void sp_sync(void)                       /* the kit told of a new record or track, once */
 {
-    int on = sp_track >= 0 && (sp_ahhh || sp_has(sp_m, sp_key)), t = on ? sp_track : -1;
+    int on, t;
+    if (sp_track >= 0 && set.role[sp_track] != ROLE_SCRATCH) sp_track = -1;   /* no longer a SCRATCH track */
+    if (is_scratch() && sp_track != track) {    /* a SCRATCH track shown takes the turntable (one at a time) */
+        sp_track = track;
+        vp_track = -1;
+        if (!sp_has(sp_m, sp_key)) sp_ahhh = 1;
+    }
+    if (sp_cut != sp_view) { sp_cut = sp_view; kit_scratch_cut(sp_view == 1); }   /* PERFORM: the keys are the crossfader */
+    on = sp_track >= 0 && (sp_ahhh || sp_has(sp_m, sp_key));
+    t = on ? sp_track : -1;
     if (vp_track >= 0 && sp_track >= 0) sp_track = -1, on = 0, t = -1;   /* VOCODER chosen since: it took over */
     if (sp_was.track != t) {
         kit_scratch_track(t);
@@ -81,36 +93,62 @@ static void sp_sync(void)                       /* the kit told of a new record 
     if (sp_set.bpm != song.bpm) { sp_set.bpm = (uint16_t)song.bpm; kit_scratch_set(&sp_set); }
 }
 
-static void sp_knob(int knob, int d)
+static int sp_count(void)                        /* the samples: AHHH, then every MY KIT key holding a slice */
+{
+    int n = 1, m, k;
+    for (m = 1; m <= DR_NMY; m++) for (k = 0; k < KIT_DRUM_PADS; k++) n += sp_has(m, k);
+    return n;
+}
+
+static void sp_knob(int knob, int d)            /* SET UP */
 {
     int v;
-    if (sp_view == 0) {
-        if (knob == 0) {
-            int n = 1, m, k;
-            for (m = 1; m <= DR_NMY; m++) for (k = 0; k < KIT_DRUM_PADS; k++) n += sp_has(m, k);
-            v = sp_index();
-            clampi(&v, d, 0, n);
-            sp_choose(v);
-            sp_sync();
-            return;
-        }
-        if (knob == 1) { v = sp_set.start; clampi(&v, d * 2, 0, 100); sp_set.start = (uint8_t)v; }
-        else if (knob == 2) { v = sp_set.stroke; clampi(&v, d, 1, 10); sp_set.stroke = (uint8_t)v; }
-        else { v = sp_set.vinyl; clampi(&v, d * 5, 0, 100); sp_set.vinyl = (uint8_t)v; }
-    } else {
-        if (knob == 0) { v = sp_set.swing; clampi(&v, d, 50, 75); sp_set.swing = (uint8_t)v; }
-        else if (knob == 1) { v = sp_set.human; clampi(&v, d * 5, 0, 100); sp_set.human = (uint8_t)v; }
-        else if (knob == 2) { v = sp_set.hand; clampi(&v, d * 2, 5, 60); sp_set.hand = (uint8_t)v; }
-        else { clampi(&sp_show, d, 0, KIT_SCRATCH_PATTERNS - 1); return; }
-    }
+    if (knob == 0) { v = sp_index(); clampi(&v, d, 1, sp_count()); sp_choose(v); sp_sync(); return; }
+    if (knob == 1) { v = sp_set.start; clampi(&v, d * 2, 0, 100); sp_set.start = (uint8_t)v; }
+    else if (knob == 2) { v = sp_set.stroke; clampi(&v, d, 1, 10); sp_set.stroke = (uint8_t)v; }
+    else { v = sp_set.vinyl; clampi(&v, d * 5, 0, 100); sp_set.vinyl = (uint8_t)v; }
     kit_scratch_set(&sp_set);
 }
 
+static void sp_feel_knob(int knob, int d)       /* EDIT: FEEL */
+{
+    int v;
+    if (knob == 0) { v = sp_set.swing; clampi(&v, d, 50, 75); sp_set.swing = (uint8_t)v; }
+    else if (knob == 1) { v = sp_set.human; clampi(&v, d * 5, 0, 100); sp_set.human = (uint8_t)v; }
+    else if (knob == 2) { v = sp_set.hand; clampi(&v, d * 2, 5, 60); sp_set.hand = (uint8_t)v; }
+    else { clampi(&sp_show, d, 0, KIT_SCRATCH_PATTERNS - 1); dirty = 1; return; }
+    kit_scratch_set(&sp_set);
+    dirty = 1;
+}
+
+static void sp_spin(int d)                      /* PERFORM: the knob turns the record */
+{
+    if (sp_track == track) kit_scratch_platter(d);
+    sp_plat = d;
+    sp_plat_at = kit_ms();
+}
+
+/* the play screens' knobs, SELECT and PRESETS (the keys play through the track) */
 static int sp_event(const kit_event_t *e)
 {
-    if (e->type != KIT_EV_ENC) return 0;        /* the keys play the turntable */
-    if (e->id == KIT_ENC_SELECT) { sp_view = !sp_view; sp_knob_until = kit_ms() + 1500; dirty = 1; return 1; }
-    if (e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) { sp_knob_until = kit_ms() + 1500; sp_knob(e->id - KIT_ENC_KNOB1, e->delta); dirty = 1; return 1; }
+    if (is_scratch() && (e->type == KIT_EV_KEY_DOWN || e->type == KIT_EV_KEY_UP)) {   /* which black key pushes (drawn lit) */
+        static const int8_t BLACK[12] = { -1, 0, -1, 1, -1, -1, 3, -1, 4, -1, 5, -1 };   /* by the white key before it */
+        int b = BLACK[(key_note(e->id) % 12 + 12) % 12];
+        if (e->type == KIT_EV_KEY_DOWN) { if (b >= 0) sp_held = b; } else if (b == sp_held) sp_held = -1;
+        return 0;
+    }
+    if (!is_scratch() || e->type != KIT_EV_ENC) return 0;
+    if (e->id == KIT_ENC_SELECT) { sp_view = !sp_view; sp_plat = 0; sp_sync(); dirty = 1; return 1; }
+    if (e->id == KIT_ENC_PRESETS || e->id == KIT_ENC_KNOB1) {
+        if (sp_view) sp_spin(e->delta); else sp_knob(0, e->delta);
+        dirty = 1;
+        return 1;
+    }
+    if (e->id >= KIT_ENC_KNOB2 && e->id <= KIT_ENC_KNOB4) {
+        if (!sp_view) sp_knob(e->id - KIT_ENC_KNOB1, e->delta);
+        dirty = 1;
+        return 1;
+    }
     return 0;
 }
 
@@ -120,146 +158,182 @@ static void sp_frame(void)
     static int was;
     int on;
     sp_sync();
-    if (fx_page != FXP_SCRATCH) return;
+    if (!is_scratch()) return;
     on = kit_scratch_meter(&m);
-    if (on) {
-        if (m.pattern >= 0) sp_show = m.pattern;
-        {   /* playing (a key held, a push, the platter) shows the big vinyl; a new press brings it back over the knobs */
-            static int8_t was_p = -1; static uint8_t was_m;
-            if (sp_track == track && (m.pattern >= 0 || m.mode >= 2)) {
-                if (m.pattern != was_p || (m.mode != was_m && m.mode >= 2)) sp_knob_until = 0;
-                sp_big_until = kit_ms() + 1000;
-            }
-            was_p = m.pattern; was_m = m.mode;
-        }
-        { int i; for (i = 6; i > 0; i--) sp_ang[i] = sp_ang[i - 1]; sp_ang[0] = (uint8_t)((m.hand * 64 * 111 / 10000 - 16) & 63); }
-        if (sp_trail_n < SP_COLS) sp_trail[sp_trail_n++] = m.hand;
-        else { int i; for (i = 1; i < SP_COLS; i++) sp_trail[i - 1] = sp_trail[i]; sp_trail[SP_COLS - 1] = m.hand; }
-    }
-    if (on || on != was || (sp_big_until && (int32_t)(kit_ms() - sp_big_until) < 100)) dirty = 1;             /* the record, the hand and the fader move while it plays */
+    if (on && m.pattern >= 0) sp_show = m.pattern;
+    if (sp_plat && kit_ms() - sp_plat_at > 250u) { sp_plat = 0; dirty = 1; }   /* it stops when you stop */
+    if (on || on != was) dirty = 1;             /* the record and the fader move while it plays */
     was = on;
 }
 
+/* ---- the screens (the lab v5) ---- */
 static int fx_dial_up;
 static void fx_dial(int cx, const char *label, const char *value, int percent, kit_color_t col);   /* soundfx.c */
-static const kit_color_t SP_KNOB[4] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), KIT_RGB(83, 214, 232), KIT_RGB(199, 155, 255) };
+static const kit_color_t SP_KNOB[4] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), KIT_RGB(111, 214, 255), KIT_RGB(199, 155, 255) };
 static const char *const SP_KEYS[KIT_SCRATCH_PATTERNS] = { "1/4", "1/8", "1/16", "PHR", "GRV", "CALL", "CHRP" };
 
-static void sp_draw_big(const kit_scratch_meter_t *m, int live, int held)
+static void sp_head(const char *page, int n, int sel)   /* the one top: the name, the page, a bar each page */
 {
-    int i, k;
+    int i, w = (228 - (n - 1) * 4) / n;
     kit_clear(FX_BG);
-    kit_text(8, 2, "FX  RECORD", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FX_DIM);
-    kit_text(232, 2, "SCRATCH", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FX_INK);
-    if (live) { kit_rect(112, 0, 40, 14, FX_ORANGE); kit_text(132, 2, "LIVE", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, FX_BG); }
-    kit_circle(120, 110, 88, SP_VINYL);
-    for (i = 85; i > 34; i -= 5) { kit_circle(120, 110, i, SP_GROOVE); kit_circle(120, 110, i - 1, SP_VINYL); }
-    kit_circle(120, 110, 30, FX_PINK);
-    kit_circle(120, 110, 3, FX_BG);
-    for (k = 6; k >= 0; k--) {                  /* the scratch: the mark, and where it was, fading */
-        int cs = sp_sin(sp_ang[k] + 16), sn = sp_sin(sp_ang[k]), w = k ? 1 : 2, j;
-        kit_color_t c = k ? KIT_RGB(70 + (6 - k) * 20, 74 + (6 - k) * 20, 86 + (6 - k) * 20) : FX_INK;
-        for (j = -w + 1; j < w; j++) {
-            kit_line(120 + cs * 33 / 127 + j, 110 + sn * 33 / 127, 120 + cs * 85 / 127 + j, 110 + sn * 85 / 127, c);
-            kit_line(120 + cs * 33 / 127, 110 + sn * 33 / 127 + j, 120 + cs * 85 / 127, 110 + sn * 85 / 127 + j, c);
-        }
-    }
-    kit_text(8, 206, live && !held ? "BY HAND" : m->mode == 2 && !held ? "PUSH" : kit_scratch_name(sp_show), KIT_FONT_SMALL, KIT_ALIGN_LEFT, FX_ORANGE);
-    kit_rect(140, 208, 92, 1, FX_GRID); kit_rect(140, 221, 92, 1, FX_GRID);
-    kit_rect(140, 208, 1, 14, FX_GRID); kit_rect(231, 208, 1, 14, FX_GRID);
-    if (m->fader) kit_rect(142, 210, 89 * m->fader / 255, 10, FX_ORANGE);
+    kit_text(6, 4, "SCRATCH", KIT_FONT_SMALL, KIT_ALIGN_LEFT, FX_INK);
+    kit_text(234, 7, page, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, SP_SCR);
+    for (i = 0; i < n; i++) kit_rect(6 + i * (w + 4), 25, w, 3, i == sel ? SP_SCR : FX_GRID);
 }
 
-static void sp_draw(void)
+static void sp_sample_name(char *v, int full)   /* "AHHH", "MY KIT 1 . A4" (full) or "1 A4" (a dial) */
 {
-    char v[4][12];
-    const char *lab[4];
-    int pc[4], i, n = 1, m2, k2;
+    v[0] = 0;
+    if (!sp_here() && sp_track != track && !full) cat(v, "OFF");
+    else if (sp_ahhh || !sp_has(sp_m, sp_key)) cat(v, "AHHH");
+    else if (!full) vp_key_name(v, sp_m, sp_key, 0);
+    else {
+        char *e = cat_int(cat(v, "MY KIT "), sp_m);
+        cat_int(cat(cat(e, " . "), kit_note_name(KIT_DRUM_LO + sp_key, KIT_NAMES_LETTERS)), kit_octave(KIT_DRUM_LO + sp_key));
+    }
+}
+
+static void sp_row_name(char *s)                /* a SCRATCH track's row in TRACKS */
+{
+    char v[20];
+    sp_sample_name(v, 1);
+    cat(cat(s, "Sample: "), v);
+}
+
+static void sp_vinyl(int cx, int cy, int r, int ang)   /* the record, its grooves, the label and the hand's line */
+{
+    int q, k, step = r / 11 < 3 ? 3 : r / 11, cs = sp_sin(ang + 16), sn = sp_sin(ang), w = r > 40 ? 1 : 0;
+    kit_circle(cx, cy, r, SP_VINYL);
+    for (q = r - 1; q > r * 38 / 100; q -= step) { kit_circle(cx, cy, q, SP_GROOVE); kit_circle(cx, cy, q - 1, SP_VINYL); }
+    kit_circle(cx, cy, r * 3 / 10, SP_SCR);
+    kit_rect(cx - 1, cy - 1, 3, 3, FX_BG);
+    for (k = -w; k <= w + 1; k++) {
+        kit_line(cx + cs * r * 32 / 12700 + k, cy + sn * r * 32 / 12700, cx + cs * r * 98 / 12700 + k, cy + sn * r * 98 / 12700, FX_INK);
+        kit_line(cx + cs * r * 32 / 12700, cy + sn * r * 32 / 12700 + k, cx + cs * r * 98 / 12700, cy + sn * r * 98 / 12700 + k, FX_INK);
+    }
+}
+
+static int sp_angle(const kit_scratch_meter_t *m) { return m->hand * 64 * 111 / 10000 - 16; }
+
+static void sp_draw(void)                       /* the play screens: SET UP and PERFORM */
+{
+    char v[4][16];
+    int i, on, x0 = 70, y0 = 46, y1 = 90;
     kit_scratch_meter_t m;
-    int here = sp_track == track && (sp_ahhh || sp_has(sp_m, sp_key)), on = here && kit_scratch_meter(&m);
-    int live = on && m.mode == 3, held = on && m.pattern >= 0, p = sp_show, x0 = 76, x1 = 232, y0 = 92, y1 = 146;
-    if (!on) { m.hand = 0; m.fader = 0; m.phase = 0; m.mode = 0; }
-    if (here && sp_big_until && (int32_t)(kit_ms() - sp_big_until) < 0 && (int32_t)(kit_ms() - sp_knob_until) >= 0) { sp_draw_big(&m, live, held); return; }
-    kit_clear(FX_BG);
-    kit_text(8, 2, sp_view ? "FX  FEEL" : "FX  RECORD", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FX_DIM);
-    kit_text(232, 2, "SCRATCH", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FX_INK);
-    if (live) { kit_rect(112, 0, 40, 14, FX_ORANGE); kit_text(132, 2, "LIVE", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, FX_BG); }
-    /* the record: grooves, the label, the mark turning with the hand */
-    kit_circle(36, 119, 30, SP_VINYL);
-    for (i = 27; i > 12; i -= 4) { kit_circle(36, 119, i, SP_GROOVE); kit_circle(36, 119, i - 1, SP_VINYL); }
-    kit_circle(36, 119, 9, here ? FX_PINK : FX_DIM);
-    kit_circle(36, 119, 2, FX_BG);
-    {
-        int ang = m.hand * 64 * 111 / 10000 - 16, cs = sp_sin(ang + 16), sn = sp_sin(ang), k;
-        for (k = -1; k <= 1; k++)
-            kit_line(36 + cs * 10 / 127 + k, 119 + sn * 10 / 127, 36 + cs * 28 / 127 + k, 119 + sn * 28 / 127, FX_INK);
-    }
-    /* the pattern: the hand over one turn of it, bright where the fader is open; or the hand's trail on the platter */
-    kit_rect(x0, y0, x1 - x0 + 1, 1, FX_GRID); kit_rect(x0, y1, x1 - x0 + 1, 1, FX_GRID);
-    kit_rect(x0, y0, 1, y1 - y0, FX_GRID); kit_rect(x1, y0, 1, y1 - y0, FX_GRID);
-    if (sp_shape_of != p || sp_shape_sw != sp_set.swing) {
-        kit_scratch_shape(p, sp_pos, sp_fd, SP_COLS);
-        sp_shape_of = p; sp_shape_sw = sp_set.swing;
-    }
-    {
-        int beats = p == 1 || p == 2 || p == 6 ? 1 : 4;
-        for (i = 1; i < beats * 4; i++) kit_rect(x0 + (x1 - x0) * i / (beats * 4), y0 + 1, 1, y1 - y0 - 1, i % 4 ? SP_VINYL : FX_GRID);
-    }
-    if (live) {
-        int mx = 5, mn = 0, h = y1 - y0 - 8;
-        for (i = 0; i < sp_trail_n; i++) { if (sp_trail[i] > mx) mx = sp_trail[i]; if (sp_trail[i] < mn) mn = sp_trail[i]; }
-        for (i = 1; i < sp_trail_n; i++)
-            kit_line(x0 + (i - 1) * (x1 - x0) / SP_COLS, y1 - 4 - (sp_trail[i - 1] - mn) * h / (mx - mn), x0 + i * (x1 - x0) / SP_COLS,
-                     y1 - 4 - (sp_trail[i] - mn) * h / (mx - mn), m.fader > 127 ? FX_ORANGE : SP_LINE);
-    } else
-        for (i = 0; i + 1 < SP_COLS; i++) {
-            kit_color_t col = sp_fd[i] ? (held ? FX_ORANGE : FX_CYAN) : SP_LINE;
-            int xa = x0 + i * (x1 - x0) / SP_COLS, xb = x0 + (i + 1) * (x1 - x0) / SP_COLS;
-            int ya = y1 - 4 - sp_pos[i] * (y1 - y0 - 8) / 255, yb = y1 - 4 - sp_pos[i + 1] * (y1 - y0 - 8) / 255;
-            kit_line(xa, ya, xb, yb, col);
-            kit_line(xa, ya - 1, xb, yb - 1, col);
-        }
-    if (held && !live) kit_rect(x0 + m.phase * (x1 - x0) / 1000, y0 + 1, 1, y1 - y0 - 1, FX_INK);
-    /* what the hand does, and the fader */
-    kit_text(8, 152, !here ? "K1: a record" : live && !held ? "BY HAND" : m.mode == 2 ? "PUSH" : kit_scratch_name(p),
-             KIT_FONT_SMALL, KIT_ALIGN_LEFT, on ? FX_ORANGE : FX_INK);
-    kit_rect(176, 155, 56, 1, FX_GRID); kit_rect(176, 163, 56, 1, FX_GRID);
-    kit_rect(176, 155, 1, 9, FX_GRID); kit_rect(231, 155, 1, 9, FX_GRID);
-    if (m.fader) kit_rect(178, 157, 52 * m.fader / 255, 5, held || live ? FX_ORANGE : FX_DIM);
-    /* the keys: what each does (an octave: white keys the patterns, black keys a push, longer up the octave) */
-    for (i = 0; i < 7; i++) {
-        int x = 8 + i * 32, lit = held && m.pattern == i;
-        kit_rect(x, 172, 31, 35, lit ? FX_ORANGE : i == p ? KIT_RGB(205, 210, 222) : KIT_RGB(150, 156, 172));
-        kit_text(x + 15, 194, SP_KEYS[i], KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_BG);
-    }
-    for (i = 0; i < 6; i++) {
-        static const uint8_t LEN[6] = { 1, 2, 0, 3, 4, 6 };
-        int x = 8 + i * 32 + 22;
-        if (!LEN[i]) continue;
-        kit_rect(x, 172, 19, 19, FX_BG);
-        kit_rect(x + 4, 188 - LEN[i] * 2, 11, LEN[i] * 2, m.mode == 2 ? FX_ORANGE : FX_PINK);   /* the push's length */
-    }
-    kit_text(120, 214, "white: pattern   black: push   PRESETS: platter", KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
-    for (m2 = 1; m2 <= DR_NMY; m2++) for (k2 = 0; k2 < KIT_DRUM_PADS; k2++) n += sp_has(m2, k2);
+    on = sp_here() && kit_scratch_meter(&m);
+    if (!on) { m.hand = 0; m.fader = 0; m.mode = 0; m.pattern = -1; m.phase = 0; }
+    sp_head(sp_view ? "PERFORM" : "SET UP", 2, sp_view);
+    char full[20];
     for (i = 0; i < 4; i++) v[i][0] = 0;
-    if (sp_view == 0) {
-        if (!here) cat(v[0], "OFF");
-        else if (sp_ahhh) cat(v[0], "AHHH");
-        else vp_key_name(v[0], sp_m, sp_key, 0);
+    sp_sample_name(v[0], 0);
+    sp_sample_name(full, 1);
+    if (!sp_view) {
+        sp_vinyl(34, 68, 26, sp_angle(&m));
+        kit_round_rect(68, 42, 166, 52, 4, SP_BOX);
+        if (sp_shape_of != sp_show) { kit_scratch_shape(sp_show, sp_pos, sp_fd, SP_COLS); sp_shape_of = sp_show; }
+        for (i = 0; i + 1 < SP_COLS; i++) {     /* the hand over the pattern */
+            int xa = x0 + i * 160 / SP_COLS, xb = x0 + (i + 1) * 160 / SP_COLS;
+            int ya = y1 - sp_pos[i] * (y1 - y0) / 255, yb = y1 - sp_pos[i + 1] * (y1 - y0) / 255;
+            kit_line(xa, ya, xb, yb, FX_CYAN);
+            kit_line(xa, ya - 1, xb, yb - 1, FX_CYAN);
+        }
+        if (m.pattern >= 0) kit_rect(x0 + m.phase * 160 / 1000, 44, 1, 48, FX_INK);
+        {
+            char s[32];
+            cat(cat(s, "Sample: "), full);
+            kit_text(8, 102, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SP_SCR);
+            cat(m.pattern < 0 ? cat(s, "PATTERN ") : s, kit_scratch_name(sp_show));
+            kit_text(234, 102, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, m.pattern < 0 ? FX_DIM : SP_SCR);
+        }
+        for (i = 0; i < 7; i++) {               /* the keys: white the patterns, black the pushes (lit: the one held) */
+            int x = 6 + i * 326 / 10;
+            kit_rect(x, 120, 31, 30, m.pattern == i ? SP_SCR : KIT_RGB(201, 206, 216));
+            kit_text(x + 15, 136, SP_KEYS[i], KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_BG);
+        }
+        for (i = 0; i < 7; i++) {
+            int x = 6 + (i + 1) * 326 / 10 - 8, push = m.mode == 2 && sp_held == i;
+            if (i == 2 || i >= 6) continue;
+            kit_rect(x, 120, 16, 14, push ? SP_SCR : KIT_RGB(34, 38, 52));
+            kit_rect(x + 4, 125, 8, 4, push ? FX_BG : FX_PINK);
+        }
+        kit_text(120, 152, "white: a pattern  black: a push  SELECT: PERFORM", KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
         cat(cat_int(v[1], sp_set.start), "%");
         cat_int(v[2], sp_set.stroke);
         cat(cat_int(v[3], sp_set.vinyl), "%");
-        lab[0] = "RECORD"; lab[1] = "START"; lab[2] = "STROKE"; lab[3] = "VINYL";
-        pc[0] = sp_index() * 100 / n; pc[1] = sp_set.start; pc[2] = (sp_set.stroke - 1) * 100 / 9; pc[3] = sp_set.vinyl;
-    } else {
-        cat(cat_int(v[0], sp_set.swing), "%");
-        cat(cat_int(v[1], sp_set.human), "%");
-        cat_int(v[2], sp_set.hand);
-        cat(v[3], SP_KEYS[sp_show]);
-        lab[0] = "SWING"; lab[1] = "HUMAN"; lab[2] = "HAND"; lab[3] = "PATTERN";
-        pc[0] = (sp_set.swing - 50) * 4; pc[1] = sp_set.human; pc[2] = (sp_set.hand - 5) * 100 / 55; pc[3] = sp_show * 100 / 6;
+        {
+            static const char *const LAB[4] = { "SAMPLE", "START", "STROKE", "VINYL" };
+            int pc[4];
+            pc[0] = sp_count() > 1 ? (sp_index() - 1) * 100 / (sp_count() - 1) : 0;
+            pc[1] = sp_set.start; pc[2] = (sp_set.stroke - 1) * 100 / 9; pc[3] = sp_set.vinyl;
+            for (i = 0; i < 4; i++) fx_dial(30 + i * 60, LAB[i], v[i], pc[i], SP_KNOB[i]);
+        }
+        return;
     }
-    fx_dial_up = 146;                           /* the knobs on top (the owner, 2026-12-21) */
-    for (i = 0; i < 4; i++) fx_dial(30 + i * 60, lab[i], v[i], pc[i], SP_KNOB[i]);
-    fx_dial_up = 0;
+    /* PERFORM (the lab v5, the owner's idea): only the record; the knob spins it, a held key is the crossfader */
+    sp_vinyl(120, 112, 62, sp_angle(&m));
+    {
+        int len = sp_plat < 0 ? -sp_plat : sp_plat, a, r;
+        len = len * 64 * 25 / 628;               /* .25 rad a detent .. */
+        if (len > 26) len = 26;                  /* .. at most 2.6 rad (64ths of a turn) */
+        if (!sp_plat) len = 0;
+        for (a = 0; a < len; a++)
+            for (r = 68; r <= 71; r++) {
+                int a0 = sp_plat > 0 ? -16 + a : -16 - a, a1 = sp_plat > 0 ? a0 + 1 : a0 - 1;
+                kit_line(120 + sp_sin(a0 + 16) * r / 127, 112 + sp_sin(a0) * r / 127, 120 + sp_sin(a1 + 16) * r / 127, 112 + sp_sin(a1) * r / 127, SP_SCR);
+            }
+        if (len) {                               /* the arrow's head */
+            int ae = sp_plat > 0 ? -16 + len : -16 - len, d = sp_plat > 0 ? 16 : -16, j;
+            int x = 120 + sp_sin(ae + 16) * 70 / 127, y = 112 + sp_sin(ae) * 70 / 127;
+            int tx = x + sp_sin(ae + d + 16) * 8 / 127, ty = y + sp_sin(ae + d) * 8 / 127;
+            for (j = -6; j <= 6; j++)
+                kit_line(x + sp_sin(ae + 16) * j / 127, y + sp_sin(ae) * j / 127, tx, ty, SP_SCR);
+        }
+    }
+    kit_text(8, 184, sp_plat > 0 ? "FORWARD" : sp_plat < 0 ? "BACK" : "", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SP_SCR);
+    kit_text(232, 184, full, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FX_DIM);
+    {
+        int open = m.fader > 127;
+        kit_round_rect(20, 202, 200, 14, 7, SP_BOX);
+        kit_round_rect(open ? 20 : 120, 202, 100, 14, 7, open ? SP_SCR : KIT_RGB(44, 50, 71));
+        kit_text(120, 222, open ? "SOUND ON" : "hold a key: sound on", KIT_FONT_TINY, KIT_ALIGN_CENTER, open ? SP_SCR : FX_DIM);
+    }
+}
+
+static void sp_draw_feel(void)                  /* EDIT: FEEL, the pattern as written (dim) and as it plays (yellow) */
+{
+    char v[4][12];
+    int i, b, pass, p = sp_show, sw = (sp_set.swing - 50) * 4, hu = sp_set.human, h = (sp_set.hand - 5) * 100 / 55;
+    sp_head("FEEL", 1, 0);
+    kit_round_rect(8, 40, 224, 110, 6, SP_BOX);
+    for (b = 0; b <= 4; b++) kit_rect(12 + b * 54, 44, 1, 102, b % 2 ? KIT_RGB(31, 36, 51) : KIT_RGB(44, 50, 71));
+    if (sp_shape_of != p) { kit_scratch_shape(p, sp_pos, sp_fd, SP_COLS); sp_shape_of = p; }
+    for (pass = 0; pass < 2; pass++) {
+        int px = 0, py = 0;
+        for (i = 0; i <= 216; i++) {            /* two turns of the pattern across the box */
+            int t = i * 1000 / 108, beat = t * 4 / 1000, ph = t * 4 % 1000, tt, c, y;   /* t: thousandths of a turn, 0..2000 */
+            if (pass && beat % 2) { ph += sw * (1000 - ph) / 200; if (ph > 1000) ph = 1000; }   /* SWING: every second move late */
+            tt = pass ? (beat * 1000 + ph) / 4 : t;
+            c = tt % 1000 * SP_COLS / 1000;
+            y = sp_pos[c];
+            if (pass) y = y * (40 + h * 60 / 100) / 100 + sp_sin(i * 377 / 108) * hu * 15 / 12700;   /* HAND: how high; HUMAN: a wobble */
+            y = 140 - y * 90 / 255;
+            if (i) {
+                kit_line(12 + px, py, 12 + i, y, pass ? SP_SCR : SP_LINE);
+                if (pass) { kit_line(12 + px, py - 1, 12 + i, y - 1, SP_SCR); kit_line(12 + px, py + 1, 12 + i, y + 1, SP_SCR); }
+            }
+            px = i; py = y;
+        }
+    }
+    kit_text(120, 152, "SWING: late moves  HUMAN: a wobble  HAND: how high", KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
+    for (i = 0; i < 4; i++) v[i][0] = 0;
+    cat(cat_int(v[0], sp_set.swing), "%");
+    cat(cat_int(v[1], sp_set.human), "%");
+    cat_int(v[2], sp_set.hand);
+    cat(v[3], SP_KEYS[p]);
+    {
+        static const char *const LAB[4] = { "SWING", "HUMAN", "HAND", "PATTERN" };
+        int pc[4];
+        pc[0] = (sp_set.swing - 50) * 4; pc[1] = sp_set.human; pc[2] = h; pc[3] = p * 100 / 6;
+        for (i = 0; i < 4; i++) fx_dial(30 + i * 60, LAB[i], v[i], pc[i], SP_KNOB[i]);
+    }
 }

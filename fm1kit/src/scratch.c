@@ -50,6 +50,7 @@ static volatile int8_t sc_pat = -1, sc_pat_note = -1, sc_hand_note = -1;
 static volatile uint8_t sc_restart;             /* a pattern pressed: from its top (stopped) */
 static volatile int32_t sc_hand_t, sc_hand_w;   /* the hand's target (Q4 samples) and speed (rad/s) */
 static volatile int32_t sc_base_t;              /* the platter's place (Q4 samples) */
+static volatile uint8_t sc_cut, sc_cut_n;      /* API 99: the keys a crossfader (D-370); how many held */
 static volatile int16_t sc_live;                /* blocks the platter still counts as turned */
 static int32_t sc_base, sc_x, sc_v, sc_n;       /* the platter where the hand has it; the hand and its speed; the needle */
 static uint32_t sc_ph;                          /* the beat, 1/4800 beat Q8 */
@@ -190,6 +191,14 @@ void kit_scratch_platter(int detents)
     kit__unlock(k);
 }
 
+void kit_scratch_cut(int on)
+{
+    uint32_t k = kit__lock();
+    sc_cut = (uint8_t)(on != 0); sc_cut_n = 0;
+    sc_pat = -1; sc_pat_note = -1; sc_hand_note = -1; sc_hand_t = 0;
+    kit__unlock(k);
+}
+
 int kit_scratch_meter(kit_scratch_meter_t *m)
 {
     if (m) {
@@ -222,6 +231,7 @@ int kit__scr_note(int t, int note, int vel)
 {
     int pc;
     if (t != sc_track || note < 0) return 0;
+    if (sc_cut) { if (sc_cut_n < 255) sc_cut_n++; sc_idle = 0; return 1; }   /* PERFORM: the fader opens */
     pc = note % 12;
     if (SC_WHITE[pc] >= 0) {
         sc_pat = SC_WHITE[pc]; sc_pat_note = (int8_t)note; sc_restart = 1;
@@ -239,6 +249,7 @@ int kit__scr_off(int t, int note)               /* note -1: every key let go */
     uint32_t k;
     if (t != sc_track) return 0;
     k = kit__lock();
+    if (sc_cut) sc_cut_n = note < 0 || !sc_cut_n ? 0 : sc_cut_n - 1;
     if (note < 0 || note == sc_pat_note) { sc_pat = -1; sc_pat_note = -1; }
     if (note < 0 || note == sc_hand_note) { sc_hand_note = -1; sc_hand_t = 0; }
     kit__unlock(k);
@@ -294,6 +305,7 @@ KIT_HOT void kit__scr_block(int t, int32_t *x)
         }
         if (sc_mode == 3 && p < 0) open = 1;
     }
+    if (sc_cut) open = sc_cut_n > 0;             /* PERFORM (D-370): a held key is the crossfader */
     x1 = sc_base + sc_x;
     sc_n = x1;
     dx = x1 - x0;
@@ -328,6 +340,7 @@ int kit_scratch_track_of(void) { return -1; }
 int kit_scratch_sound(int slot, int start, int len, const kit_ima_t *st) { (void)slot; (void)start; (void)len; (void)st; return 0; }
 void kit_scratch_set(const kit_scratch_t *s) { (void)s; }
 void kit_scratch_platter(int detents) { (void)detents; }
+void kit_scratch_cut(int on) { (void)on; }
 int kit_scratch_meter(kit_scratch_meter_t *m) { (void)m; return 0; }
 void kit_scratch_shape(int pattern, uint8_t *pos, uint8_t *fader, int n) { (void)pattern; (void)pos; (void)fader; (void)n; }
 const char *kit_scratch_name(int pattern) { (void)pattern; return ""; }
