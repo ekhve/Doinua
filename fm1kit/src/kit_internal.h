@@ -73,6 +73,8 @@ extern volatile uint8_t kit__main_busy;
  * it (0) or says it was given up and the job dropped (-1: do it yourself). The host has no second core: run is 0. A
  * job writes only its own buffers and its own voices; what it reads is set before it is handed over */
 typedef void (*kit_job_fn)(uint32_t);
+extern volatile uint8_t kit__c2_tracks;          /* D-362: the second core has whole tracks this block (synth.c) */
+int kit__tracks_test(void);                      /* D-362: the host's FM1_TRACKS_SPLIT (1, 2); the FM-1: 0 */
 int kit__core2_on(void);                          /* it runs: worth splitting a render for it */
 extern uint8_t kit__obv_cap[];                  /* #343 (synth.c): an OberVave unison note's voices that fit, 0 all */
 int kit__core2_run(kit_job_fn fn, uint32_t arg);
@@ -266,7 +268,8 @@ uint32_t kit__usb_in_level(void);               /* IN LEVEL (Q12, 4096 = 0 dB): 
 /* the effects bus (fxbus.c, D-093) */
 int kit__fx_sends(int track);                   /* the track sends to the bus (or drives) */
 void kit__fx_begin(void);
-void kit__fx_track(int track, int32_t *x, int32_t *mix);
+void kit__fx_track(int track, int32_t *x, int32_t *mix, int core);   /* core: whose sends set (D-362) */
+void kit__fx_merge(void);                       /* D-362: the second core's sends and side into the first's */
 void kit__fx_buses(int32_t *mix);
 int32_t *kit__fx_rev_in(void);
 int32_t *kit__fx_dly_in(void);

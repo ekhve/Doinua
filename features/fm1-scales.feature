@@ -3322,3 +3322,11 @@ Feature: TRACKS names a drum track's kit as it plays (#353)
     Given the drums play a kit saved as MY KIT 1
     When the player opens TRACKS
     Then the drum track's row says MY KIT 1
+
+Feature: Whole tracks on the second core (D-362)
+
+  @D-362 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The tracks on two cores sound the same as on one
+    Given each companion scenario that plays without a recording or a restart
+    When it renders with no split, with the split the FM-1 plans, and with every track the second core may take
+    Then the three renders are the same audio, byte for byte

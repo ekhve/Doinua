@@ -919,6 +919,12 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-966 | While TRACKS is shown, the companion app shall name each drum track by the kit it plays, MY KIT 1, MY KIT 2 or SAMPLE included. | The owner's drums played MY KIT and TRACKS said Dusty. | #353, UC-09 | A | Draft | TRACKS names a drum track's kit as it plays |
 
+**Whole tracks on the second core (D-362)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-980 | While the second core runs, the firmware shall render whole tracks on it, each with its effects, to the same samples as on the first core. | More tracks play and record before the FM-1 runs out of time, and the sound does not change. | D-362, the owner 2026-12-25 | A | Draft | The tracks on two cores sound the same as on one |
+
 **Unison sounds play within the CPU limit (#343)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
