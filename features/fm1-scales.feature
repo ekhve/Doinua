@@ -3282,3 +3282,11 @@ Feature: The reverb stays clean on synths (#345)
     Given a held C5 sine on a track with its REVERB send at full
     When the reverb's return is taken (the render with the send minus the render without)
     Then its highs (a third difference: the tone 68 dB down, 15 kHz 15 dB up) are at least 50 dB under the return
+
+Feature: The vocoder sings the factory AHHH (#355)
+
+  @D-358 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The vocoder sings the factory AHHH without a sample
+    Given a track with the vocoder on and no MY KIT slice
+    When AHHH is chosen as its voice and a note plays
+    Then the track's synth sings AHHH, about as loud as the synth

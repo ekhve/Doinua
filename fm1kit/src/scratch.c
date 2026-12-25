@@ -8,7 +8,7 @@
  * engine source: it gets FM1_FEAT_SCRATCH, variants.py); Studio only. It shares the vocoder's work memory (sfx_mem), so
  * one of the two runs at a time. 32-bit integer arithmetic only (felucca-bsp docs/CPU.md). */
 #if FM1_FEAT_SCRATCH
-#include "scratch_voice.h"
+#include "ahhh.h"                               /* the factory AHHH (shared with VOCODER, D-358) */
 #define SC_BEAT 4800                            /* pattern times: 1/4800 beat (48ths of a beat x 100 for SWING) */
 #define SC_IDLE 300                             /* blocks of stillness before it rests (0.22 s) */
 enum { SC_C, SC_O, SC_H };                      /* a stroke's curve: eased both ends; eased out; held still */
@@ -59,13 +59,6 @@ static int16_t sc_idle = SC_IDLE;
 static uint8_t sc_mode;                         /* what moves the hand: 0 rest, 1 pattern, 2 hand, 3 platter */
 
 static void sc_drop(void) { sc_tag[0] = sc_tag[1] = -1; }
-
-static int32_t sc_hash(int32_t a, int32_t b)    /* -1024..1024 */
-{
-    uint32_t h = (uint32_t)a * 2654435761u ^ (uint32_t)(b + 1) * 2246822519u;
-    h ^= h >> 13; h *= 3266489917u; h ^= h >> 16;
-    return (int32_t)(h & 2047u) - 1024;
-}
 
 /* the pattern p at u (1/4800 beat Q8 into it) in bar `bar`: the hand (hundredths of a second Q12), *open the fader */
 static int32_t sc_pattern(int p, uint32_t u, int32_t bar, int human, int bpm, int *open)
@@ -118,15 +111,7 @@ static int32_t sc_read1(int32_t i)              /* the record's sample i (0 off 
 {
     if (i < 0 || i >= sc_len) return 0;
     if (sc_data) return sc_chunk((int)(i >> 8), (int)(i & 255));
-    {   /* the factory AHHH: the period at the shout's phase there, at its level, a little breath */
-        int k = (int)(i / SC_VOICE_KNOT);
-        int32_t off = i - k * SC_VOICE_KNOT, dp = (int32_t)(SC_VOICE_PHASE[k + 1] - SC_VOICE_PHASE[k]);
-        uint32_t ph = SC_VOICE_PHASE[k] + (uint32_t)(dp * off / SC_VOICE_KNOT);
-        int wi = (int)(ph >> 8) & 255, wf = (int)(ph & 255);
-        int32_t w = SC_VOICE_WAVE[wi] + (((SC_VOICE_WAVE[(wi + 1) & 255] - SC_VOICE_WAVE[wi]) * wf) >> 8);
-        int32_t lv = SC_VOICE_LEVEL[k] + (((int32_t)(SC_VOICE_LEVEL[k + 1] - SC_VOICE_LEVEL[k]) * off) >> 9);
-        return w * lv + ((sc_hash(i, 7) * lv) >> 6);
-    }
+    return kit__ahhh(i);                        /* the factory AHHH */
 }
 
 void kit_scratch_track(int track)
@@ -145,7 +130,7 @@ int kit_scratch_sound(int slot, int start, int len, const kit_ima_t *st)
     uint32_t k;
     if (slot == KIT_SCRATCH_AHHH) {
         k = kit__lock();
-        sc_on = 0; sc_data = 0; sc_len = SC_VOICE_KNOTS * SC_VOICE_KNOT; sc_place(); sc_on = 1;
+        sc_on = 0; sc_data = 0; sc_len = KIT_AHHH_LEN; sc_place(); sc_on = 1;
         kit__unlock(k);
         sc_slice.len = 0;
         rv_rebuild();
