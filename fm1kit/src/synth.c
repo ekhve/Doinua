@@ -581,7 +581,7 @@ static int has_note(int t, int note)
  * 9 M the track) */
 static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 50, 31, 108 };
 static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0, 20, 71, 65 };
-#define BASE_COST 146                           /* the FM-1 idle: 20.1 M */
+#define BASE_COST 125                           /* the FM-1 idle: 17.3 M (D-382: quiet tracks skip their FX and adds; 20.1 M before) */
 int kit__bg;
 static uint8_t tr_live[KIT_NTRACKS];            /* the track's last note was played live (not by the song) */
 static uint32_t stolen;
