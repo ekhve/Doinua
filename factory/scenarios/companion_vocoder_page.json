@@ -1,6 +1,6 @@
 {
   "scenario": "The track's synth sings a MY KIT slice",
-  "name": "companion, D-319 (#310): a take chopped in 4 in the Sampler, slice 2 put on MY KIT 1's A4 (as companion_grain_mykit); HOME, CHORDS (Piano); PRESETS, K1 to VOCODER: Your sound sings; EDIT: VOCODER VOICE, AHHH; K1: MY KIT 1 . A4, its outline and START; C4 held: the piano sings the slice (bands and the read line live); C4 still held, SELECT: VOCODER TONE, the 16 bands live; K1 FORMANT -10 st",
+  "name": "companion, D-319 (#310): a take chopped in 4 in the Sampler, slice 2 put on MY KIT 1's A4 (as companion_grain_mykit); HOME, CHORDS (Piano); PRESETS, K1 to VOCODER: Robot Choir (HAZE); EDIT: VOCODER VOICE, AHHH; K1: MY KIT 1 . A4, its outline and START; C4 held: HAZE sings the slice (bands and the read line live); C4 still held, SELECT: VOCODER TONE, the 16 bands live; K1 FORMANT -10 st",
   "app": "companion",
   "ms": 18000,
   "input": {

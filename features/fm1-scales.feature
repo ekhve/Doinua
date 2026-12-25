@@ -3058,9 +3058,9 @@ Feature: VOCODER (D-319, #310)
 
   @D-319 @UC-07 @approved:agent @auto
   Scenario: The track's synth sings a MY KIT slice
-    Given a slice of a take on MY KIT 1's A4 and CHORDS' sound Your sound sings in Studio, EDIT on VOCODER VOICE
+    Given a slice of a take on MY KIT 1's A4 and CHORDS' sound Robot Choir in Studio, EDIT on VOCODER VOICE
     When K1 chooses MY KIT 1's A4 and C4 is held
-    Then the piano sings the slice, its read line moving
+    Then HAZE sings the slice, its read line moving
     And SELECT shows VOCODER TONE with the bands moving, and K1 sets FORMANT
 
   @D-319 @UC-07 @approved:agent @auto
@@ -3313,8 +3313,8 @@ Feature: VOCODER is a sound (#355)
   Scenario: A vocoder is a sound in the Sound Browser
     Given CHORDS in Studio
     When PRESETS opens the Sound Browser and K1 goes to VOCODER
-    Then Your sound sings is first, and PRESETS chooses Robot Choir
-    And C4 held sings, EDIT shows VOCODER VOICE (AHHH, sung by HAZE) and SELECT VOCODER TONE with its bands moving
+    Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
+    And C4 held sings, EDIT shows VOCODER VOICE (Synth: HAZE, Sample: AHHH) and SELECT VOCODER TONE with its bands moving
 
   @D-360 @UC-07 @approved:agent @auto
   Scenario: Another sound lets the vocoder go

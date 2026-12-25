@@ -22,7 +22,7 @@ static uint32_t sb_at;                          /* the last turn or key */
 #define SB_USER SB_NGROUPS
 #define SB_VOC (SB_NGROUPS + 1)                 /* VOCODER (#355, D-360), last: its sounds come after USER's (SB_V0..) */
 #if FM1_FEAT_VOCODER
-#define SB_NVOC 7                               /* (vocoderpage.c's VP_PRESETS) */
+#define SB_NVOC 6                               /* (vocoderpage.c's VP_PRESETS) */
 static int vp_usable(int k);
 static void vp_start(int t, int k);
 static void vp_stop(int t);
@@ -150,13 +150,12 @@ static void sb_choose(int i)
     sb_pos[sb_group_of(i)] = i;
 }
 
-static int sb_home_snd = -1;                    /* the track's sound as the browser opened (VOCODER's "Your sound sings", #355) */
 static void sb_show(void) { sb_open = 1; sb_at = kit_ms(); dirty = 1; }
 
 static void sb_turn(int d)                      /* PRESETS: a sound at a time, on into the next group */
 {
     int i, n, total;
-    if (!sb_open) { sb_collect_users(); sb_home_snd = preset_track_slot[track] ? -1 : snd[track]; }
+    if (!sb_open) sb_collect_users();
     i = sb_find();
     total = sb_total();
     if (i < 0) {                                /* not a list sound (a template's own): the template's group */
@@ -334,19 +333,15 @@ static void sb_draw(void)                       /* the lab's list, over the page
         else if (g == SB_VOC) sb_fit(s, vp_preset_name(rows[first + r] - SB_V0), 136, KIT_FONT_TINY);
 #endif
         else sb_fit_factory(s, SB_ALL[rows[first + r]].name, 136, KIT_FONT_TINY);
-        ch_text(89, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? KIT_WHITE : g == SB_VOC && rows[first + r] == SB_V0 ? SB_VOC_COL : FG);
+        ch_text(89, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? KIT_WHITE : FG);
     }
 #if FM1_FEAT_VOCODER
-    if (g == SB_VOC && sb_cur >= SB_V0) {       /* who sings and where to shape it, as the lab (#355) */
-        int k2 = sb_cur - SB_V0;
-        const char *syn = vp_preset_synth(k2);
-        char l1[40], l2[40];
-        if (syn) { cat(cat(cat(cat(l1, vp_preset_name(k2)), ": "), syn), " sings"); cat(cat(l2, "EDIT: VOCODER, then "), syn); }
-        else { cat(l1, "Your sound sings"); cat(l2, "K1 GROUP  .  EDIT: VOCODER"); }
+    if (g == SB_VOC && sb_cur >= SB_V0) {       /* the sound's synth and sample, as the lab (the owner, 2026-12-25) */
+        char l1[40];
         kit_rect(77, 168, 156, 1, KIT_RGB(34, 41, 54));
+        cat(cat(l1, "Synth: "), vp_preset_synth(sb_cur - SB_V0));
         ch_text(82, 176, l1, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
-        ch_text(82, 189, syn ? "voice: AHHH (factory)" : "voice: AHHH  .  your own synth", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
-        ch_text(82, 202, l2, KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
+        ch_text(82, 189, "Sample: AHHH", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
     }
 #endif
     for (k = 0; k < 3; k++) {                   /* more above, more below */

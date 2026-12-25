@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* VOCODER (D-319; #355, D-360: a kind of sound, docs/labs/vocoder-scratch-lab.html). Studio only (FM1_FEAT_VOCODER). On a CHORDS,
- * BASS or MELODY track, PRESETS' VOCODER group: "Your sound sings" (the track's synth sings) or a factory sound (a synth and a
- * TONE, singing the factory AHHH: no sample needed, D-358). EDIT then opens on two VOCODER pages before the synth's own:
+ * BASS or MELODY track, PRESETS' VOCODER group: a factory sound (a synth and a TONE, singing the factory AHHH: no sample needed,
+ * D-358; the owner, 2026-12-25: no "Your sound sings", K4 SYNTH changes the synth). EDIT then opens on two VOCODER pages before the synth's own:
  * VOICE (K1 VOICE: AHHH or a MY KIT key holding a slice, K2 START, K3 PLAY: ONCE, LOOP or NEXT (#313, D-324: a slice's
  * take only), K4 SYNTH: the synth that sings) and TONE (K1 FORMANT, K2 RELEASE, K3 AIR, K4 DRY VOICE). Any other sound on
  * the track turns it off; one track sings at a time. SAVE keeps it in a USER sound (6 bytes, presetpatch.c). fm1kit does the
@@ -11,8 +11,7 @@
 #define VP_AIR KIT_RGB(255, 107, 154)
 #define VP_COLS 106
 typedef struct { const char *name, *synth; int8_t formant; uint8_t release, air, dry; } vp_preset_t;
-static const vp_preset_t VP_PRESETS[] = {        /* the VOCODER group: the synth by its Sound Browser name (0: the track's) */
-    { "Your sound sings", 0, 0, 40, 40, 0 },
+static const vp_preset_t VP_PRESETS[] = {        /* the VOCODER group: the synth by its Sound Browser name */
     { "Robot Choir", "HAZE", 0, 15, 10, 0 },
     { "Talk Box", "Lead II", 0, 30, 30, 0 },
     { "Vox Pad", "CLOUD PAD 2", -3, 120, 30, 10 },
@@ -24,7 +23,9 @@ static const vp_preset_t VP_PRESETS[] = {        /* the VOCODER group: the synth
 static const char *const VP_SYNTHS[] = { "HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah" };   /* K4 */
 #define VP_NSYNTHS 7
 static int vp_track = -1, vp_m, vp_key = -1, vp_play = 1, vp_sang, vp_sound = -1;   /* vp_m 0: AHHH; PLAY: 0 ONCE, 1 LOOP, 2 NEXT;
-                                                 * vp_sound: the VOCODER group's sound on vp_track (-1: a USER sound) */
+                                                 * vp_sound: the VOCODER group's sound on vp_track (-1: a USER sound,
+                                                 * VP_OWN: K4 chose another synth) */
+#define VP_OWN (-2)
 static kit_vocoder_t vp_set = { 1, 0, 40, 40, 0, 0 };
 static uint8_t vp_peaks[VP_COLS];
 static struct { int8_t slot, track; uint8_t idx; int16_t pred; int32_t start, len; } vp_was = { -2, -1, 0, 0, 0, -1 };
@@ -128,13 +129,12 @@ static int vp_synth_sound(const char *name)     /* a Sound Browser sound's app s
     for (i = 0; i < SB_NALL; i++) if (sb_eq(SB_ALL[i].name, name)) return sb_snd[i];
     return -1;
 }
-static int vp_usable(int k) { return k >= 0 && k < VP_NPRESETS && (!VP_PRESETS[k].synth || vp_synth_sound(VP_PRESETS[k].synth) >= 0); }
+static int vp_usable(int k) { return k >= 0 && k < VP_NPRESETS && vp_synth_sound(VP_PRESETS[k].synth) >= 0; }
 
 static void vp_start(int t, int k)              /* the VOCODER group's sound k on track t (sbrowse.c) */
 {
     const vp_preset_t *p = &VP_PRESETS[k];
-    if (p->synth) { snd[t] = vp_synth_sound(p->synth); pick_sound(t); }
-    else if (sb_home_snd >= 0 && snd[t] != sb_home_snd) { snd[t] = sb_home_snd; pick_sound(t); }   /* your sound: as it was */
+    snd[t] = vp_synth_sound(p->synth); pick_sound(t);
     vp_track = t; vp_sound = k; vp_m = 0; vp_key = -1; vp_play = 1;
     vp_set.loop = 1; vp_set.start = 0;
     vp_set.formant = p->formant; vp_set.release = p->release; vp_set.air = p->air; vp_set.dry = p->dry;
@@ -147,7 +147,7 @@ static int vp_sound_of(void) { return vp_sound; }
 static const char *vp_preset_name(int k) { return VP_PRESETS[k].name; }
 static const char *vp_preset_synth(int k) { return VP_PRESETS[k].synth; }
 typedef char vp_count_check[VP_NPRESETS == SB_NVOC ? 1 : -1];   /* (sbrowse.c counts them) */
-static const char *vp_sound_name(int t) { return vp_track == t && vp_sound > 0 ? VP_PRESETS[vp_sound].name : 0; }
+static const char *vp_sound_name(int t) { return vp_track == t && vp_sound >= 0 ? VP_PRESETS[vp_sound].name : 0; }
 
 enum { VP_BYTES = 6 };                          /* a USER sound's vocoder (presetpatch.c) */
 static void vp_write(int t, uint8_t *p)         /* the voice and PLAY, START, the TONE */
@@ -203,7 +203,7 @@ static void vp_knob(int tone, int knob, int d)  /* the EDIT pages VOCODER VOICE 
                 if ((s = vp_synth_sound(VP_SYNTHS[i])) >= 0) break;
             }
             if (n < VP_NSYNTHS && s != snd[track]) { snd[track] = s; pick_sound(track); }
-            if (vp_sound > 0) vp_sound = 0;     /* (no longer the factory sound: the synth's name shows) */
+            if (vp_sound >= 0) vp_sound = VP_OWN;   /* (no longer the factory sound: the synth's name shows) */
             return;
         }
     } else {
@@ -244,30 +244,32 @@ static void vp_draw_edit(int tone, kit_color_t color)   /* under EDIT's top (sou
     const char *synth = kit_preset_name(kit_track_engine(track), kit_track_preset(track));
     for (i = 0; i < 4; i++) v[i][0] = 0;
     if (at < 0) for (i = 0; i < 16; i++) lv[i] = 0;
-    if (!tone) {
+    if (!tone) {                                /* Synth: and Sample: by name, as the lab (the owner, 2026-12-25) */
+        char name[40];
         line[0] = 0;
-        if (vp_m) vp_key_name(line, vp_m, vp_key, 1); else cat(line, "AHHH");
-        kit_text(120, 30, line, KIT_FONT_MEDIUM, KIT_ALIGN_CENTER, FX_INK);
+        cat(cat(line, "Synth: "), synth);
+        sb_fit(name, line, 212, KIT_FONT_XSMALL);
+        kit_text(14, 48, name, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FX_INK);
+        line[0] = 0;
+        if (vp_m) vp_key_name(cat(line, "Sample: "), vp_m, vp_key, 1); else cat(line, "Sample: AHHH");
+        kit_text(14, 63, line, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, color);
+        kit_round_rect(10, 79, 220, 42, 6, KIT_RGB(21, 26, 38));
+        for (i = 0; i < VP_COLS; i++) {
+            int h = vp_peaks[i] * 17 / 255, x = 14 + i * 2;
+            if (h < 1) h = 1;
+            kit_rect(x, 100 - h, 2, h * 2, i * 100 / VP_COLS >= vp_set.start * 9 / 10 ? color : VP_WAVE);
+        }
+        kit_rect(14 + vp_set.start * 9 * 212 / 1000, 81, 2, 38, FX_INK);
+        if (at >= 0) kit_rect(14 + at * 212 / 1000, 81, 1, 38, FX_INK);
         if (vp_m && vp_play == 2) {             /* NEXT: which slice the next note after a pause sings (R-908) */
             int m2, k2, n = 0, want = vp_next();
             char *e;
-            line[0] = 0; e = cat(line, "your slice  .  NEXT ");
+            line[0] = 0; e = cat(line, "NEXT ");
             for (m2 = 1; m2 <= DR_NMY; m2++)
                 for (k2 = 0; k2 < KIT_DRUM_PADS; k2++)
                     if (vp_has(m2, k2) && ++n == want) { e = cat(e, kit_note_name(KIT_DRUM_LO + k2, KIT_NAMES_LETTERS)); cat_int(e, kit_octave(KIT_DRUM_LO + k2)); }
-            kit_text(120, 57, line, KIT_FONT_TINY, KIT_ALIGN_CENTER, color);
-        } else kit_text(120, 57, vp_m ? "your slice" : "the factory voice: a shouted ah", KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
-        kit_round_rect(10, 72, 220, 46, 6, KIT_RGB(21, 26, 38));
-        for (i = 0; i < VP_COLS; i++) {
-            int h = vp_peaks[i] * 20 / 255, x = 14 + i * 2;
-            if (h < 1) h = 1;
-            kit_rect(x, 95 - h, 2, h * 2, i * 100 / VP_COLS >= vp_set.start * 9 / 10 ? color : VP_WAVE);
+            kit_text(120, 126, line, KIT_FONT_TINY, KIT_ALIGN_CENTER, color);
         }
-        kit_rect(14 + vp_set.start * 9 * 212 / 1000, 74, 2, 42, FX_INK);
-        if (at >= 0) kit_rect(14 + at * 212 / 1000, 74, 1, 42, FX_INK);
-        line[0] = 0;
-        cat(cat(line, "sung by "), synth);
-        kit_text(120, 126, line, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, color);
         kit_text(120, 142, "SELECT: TONE", KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
         cat(v[0], vp_m ? "KIT" : "AHHH");
         cat(cat_int(v[1], vp_set.start), "%");
