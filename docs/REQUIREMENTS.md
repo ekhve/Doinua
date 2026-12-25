@@ -923,6 +923,7 @@ by the owner. A requirement stays **Draft** until then.
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
+| R-981 | While the second core runs, the firmware shall count, in the voices' budget, the tracks as the render shares them out between the cores. | A note that both cores have time for plays instead of being dropped. | D-364, the owner 2026-12-25 | A | Draft | The voices' budget counts both cores |
 | R-980 | While the second core runs, the firmware shall render whole tracks on it, each with its effects, to the same samples as on the first core. | More tracks play and record before the FM-1 runs out of time, and the sound does not change. | D-362, the owner 2026-12-25 | A | Draft | The tracks on two cores sound the same as on one |
 
 **ARP and Pads, from the owner's FM-1 (#363, #364)** (the owner, 2026-12-25)

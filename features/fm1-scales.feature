@@ -3344,3 +3344,9 @@ Feature: Whole tracks on the second core (D-362)
     Given each companion scenario that plays without a recording or a restart
     When it renders with no split, with the split the FM-1 plans, and with every track the second core may take
     Then the three renders are the same audio, byte for byte
+
+  @D-364 @UC-07 @approved:agent @auto @gate:cpu
+  Scenario: The voices' budget counts both cores
+    Given six tracks playing the dense stress song, every track sending to the effects
+    When the voices' budget counts the tracks as the render shares them out between the cores
+    Then the interrupts stay within the CPU budget, with and without a computer recording over USB

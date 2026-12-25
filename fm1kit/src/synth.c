@@ -622,14 +622,22 @@ static int sample_extra(const kit_sample_edit_t *a)
     int tone = (a->type ? 30 : 0) + ((a->low || a->mid || a->high) ? 40 : 0);
     return a->width && a->mix ? 40 + 2*tone : tone;
 }
-static int load_now(void)                       /* tenths of %, as the voices sound now */
+static int tracks_cost(int te, int ne, int test, unsigned *maskp);
+/* tenths of %, as the voices sound now and with ne more on track te (-1: none): with the second core on, the tracks as
+ * the render shares them out between the cores (D-362, tracks_cost) */
+static int load_with(int te, int ne)
 {
     int u, l = BASE_COST;
-    for (u = 0; u < KIT_NTRACKS; u++) { int n = voices_on(u); if (n) l += pcost(u) + n * vcost(u); }
+    if (kit__core2_on()) {
+        unsigned mask;
+        l += tracks_cost(te, ne, 0, &mask);
+    } else
+        for (u = 0; u < KIT_NTRACKS; u++) { int n = voices_on(u) + (u == te ? ne : 0); if (n) l += pcost(u) + n * vcost(u); }
     for (u = 0; u < KIT_NVOICES; u++)
         if (vs[u].active && vs[u].drum) l += sample_extra(&se_voice[u].edit);
     return l;
 }
+static int load_now(void) { return load_with(-1, 0); }   /* tenths of %, as the voices sound now */
 static int total_now(void) { int u, n = 0; for (u = 0; u < KIT_NTRACKS; u++) n += voices_on(u); return n; }
 /* D-297: the effects the sounding tracks send to, in the same tenths, measured as the voices were (one Basic Piano
  * note): DRIVE 1.8 M a track, the CHORUS bus 5.8 M, the DELAY 6.5 M, the REVERB 10.6 M; all four together cost less
@@ -654,8 +662,7 @@ static int fx_cost(int t)                       /* with track t sounding too */
 }
 static int fits(int t, int sample)
 {
-    int extra = sample + slots(t) * vcost(t) + (voices_on(t) ? 0 : pcost(t));
-    return total_now() < KIT_NVOICES && load_now() + fx_cost(t) + extra <= KIT_CPU_LIMIT * 10;
+    return total_now() < KIT_NVOICES && load_with(t, slots(t)) + fx_cost(t) + sample <= KIT_CPU_LIMIT * 10;
 }
 static int steal_one(int t)                     /* take one voice for a note on track t; 0: none may be taken */
 {
@@ -1686,25 +1693,27 @@ static int tk_splits(int e)
 /* which tracks go to the second core, from the voices' budget (pcost, vcost): the groups that must stay together are
  * placed whole, heaviest first, on the lighter core; none when one core alone does better with the voice splits
  * (a single heavy track: its voices share out as before) */
-static unsigned tracks_plan(void)
+/* the tracks' time on the FM-1 (the voices' budget's tenths), and in *mask the tracks the second core takes: te, ne a
+ * note to come (ne more voices on track te; -1 none). One core with the voices split inside each track ("legacy"),
+ * or whole tracks on two (a splitting engine's voice then at twice its split cost, as D-297 measured one note alone),
+ * whichever is less; test (the host's FM1_TRACKS_SPLIT) 2: every track the second core may take */
+static int tracks_cost(int te, int ne, int test, unsigned *maskp)
 {
     int load[2], g, t, legacy = 0, cost[KIT_NTRACKS], grp[KIT_NTRACKS], gcost[KIT_NTRACKS];
     unsigned gmask[KIT_NTRACKS], mask = 0;
-    int test = kit__tracks_test();              /* (the host: plan as if the second core ran; 2: all it may take) */
-    if (!test && !kit__core2_on()) return 0;
     load[0] = load[1] = 0;
     for (t = 0; t < KIT_NTRACKS; t++) {
-        int e = tr_engine[t], n = voices_on(t), c = n ? pcost(t) + n * vcost(t) * (tk_splits(e) ? 2 : 1) : 0;
-        if (tk_sends[t] && n) c += FX_DRIVE_COST;
+        int e = tr_engine[t], n = voices_on(t) + (t == te ? ne : 0);
+        int c = n ? pcost(t) + n * vcost(t) * (tk_splits(e) && n >= 2 ? 2 : 1) : 0;
         cost[t] = c;
-        legacy += n ? pcost(t) + n * vcost(t) * (tk_splits(e) && n < 2 ? 2 : 1) : 0;   /* one core, the voices split */
+        legacy += n ? pcost(t) + n * vcost(t) : 0;
         if (e == KIT_ENGINE_BASIC || e == KIT_ENGINE_DRUMS || t == tk_vt || t == tk_sct) { load[0] += c; grp[t] = -1; }
         else grp[t] = e == KIT_ENGINE_JUNO || e == TK_PHASE || e == KIT_ENGINE_GRAIN ? 100 + e : t;
     }
     for (g = 0; g < KIT_NTRACKS; g++) { gcost[g] = 0; gmask[g] = 0; }
     for (t = 0; t < KIT_NTRACKS; t++) {         /* the groups: a track alone, or all of an engine's that share */
         int k;
-        if (grp[t] < 0 || !cost[t]) { if (grp[t] >= 0) gmask[t] = 0; continue; }
+        if (grp[t] < 0 || !cost[t]) continue;
         for (k = 0; k < t; k++) if (grp[k] == grp[t] && cost[k]) break;
         gcost[k] += cost[t];
         gmask[k] |= 1u << t;
@@ -1718,8 +1727,18 @@ static unsigned tracks_plan(void)
         else load[0] += gcost[best];
         gmask[best] = 0;
     }
-    if (!mask) return 0;
-    return test == 2 || (load[0] > load[1] ? load[0] : load[1]) < legacy ? mask : 0;
+    g = load[0] > load[1] ? load[0] : load[1];
+    if (mask && (test == 2 || g < legacy)) { *maskp = mask; return g; }
+    *maskp = 0;
+    return legacy;
+}
+static unsigned tracks_plan(void)
+{
+    unsigned mask;
+    int test = kit__tracks_test();              /* (the host: plan as if the second core ran; 2: all it may take) */
+    if (!test && !kit__core2_on()) return 0;
+    tracks_cost(-1, 0, test, &mask);
+    return mask;
 }
 static uint32_t render_ms;                       /* the time of the render that follows (kit__render_at) */
 void kit__render_at(uint32_t ms) { render_ms = ms; }
