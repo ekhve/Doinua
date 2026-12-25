@@ -912,6 +912,8 @@ by the owner. A requirement stays **Draft** until then.
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
 | R-967 | When the factory AHHH is chosen as the vocoder's voice, the firmware shall make the track's synth sing AHHH without a MY KIT slice. | Factory vocoder sounds must sing out of the box: a preset can't ship with a sample in USER (the owner, 2026-12-24). | #355, D-358, UC-07 | A | Draft | The vocoder sings the factory AHHH without a sample |
+| R-1000 | The firmware shall make the factory voice the syllables RO, BO and TI, made without a recording. | One held vowel did not show what a vocoder does; words do. Made by code, it costs 256 bytes and no one's voice (the owner picked it by ear, 2026-12-25). | D-380, #355 | A | Draft | The factory voice says RO-BO-TI |
+| R-1001 | The companion app shall offer in the VOCODER group exactly Saw Chords (SAW WALL), Pulse Chords (MELLOW PULSE) and Talking Bass (MINI BASS), in that order. | The owner's picks from the vocoder audition with their voice (2026-12-25): "I just like the ones from the last audition... The rest we can remove and iterate for the future". | D-380, #355 | A | Draft | The owner's picked vocoder sounds sing |
 
 **TRACKS names a drum track's kit as it plays (#353)**
 

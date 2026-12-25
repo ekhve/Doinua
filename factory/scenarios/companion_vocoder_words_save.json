@@ -1,6 +1,6 @@
 {
   "scenario": "A vocoder sound saved in USER keeps its words",
-  "name": "companion, D-376: as companion_vocoder_save: Robot Choir, EDIT, SELECT to WORDS, K2 puts slot 2 on AHHH, back to VOICE, K1 WORD to 2; SAVE in USER; after power-off PRESETS back one (Funky II, no ARP), K1 to USER: EDIT shows VOCODER VOICE with Word 2 lit and slot 2 on AHHH, then WORDS",
+  "name": "companion, D-376: as companion_vocoder_save: Saw Chords, EDIT, SELECT to WORDS, K2 puts slot 2 on AHHH, back to VOICE, K1 WORD to 2; SAVE in USER; after power-off PRESETS back one (Funky II, no ARP), K1 to USER: EDIT shows VOCODER VOICE with Word 2 lit and slot 2 on AHHH, then WORDS",
   "app": "companion",
   "ms": 8100,
   "keys": "900:e6:+1,1100:e2:+8,1900:EDIT,1950:EDIT^,2300:e0:+1,2500:e3:+1,2700:e0:-1,2900:e2:+1,3850:SAVE,3920:SAVE^,4150:e0:+1,4400:SAVE,4470:SAVE^,5000:SAVE,5070:SAVE^",

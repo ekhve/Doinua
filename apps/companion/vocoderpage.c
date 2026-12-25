@@ -16,17 +16,15 @@
 #define VP_AIR KIT_RGB(255, 107, 154)
 #define VP_COLS 106
 typedef struct { const char *name, *synth; int8_t formant; uint8_t release, air, dry; } vp_preset_t;
-static const vp_preset_t VP_PRESETS[] = {        /* the VOCODER group: the synth by its Sound Browser name */
-    { "Robot Choir", "HAZE", 0, 15, 10, 0 },
-    { "Talk Box", "Lead II", 0, 30, 30, 0 },
-    { "Vox Pad", "CLOUD PAD 2", -3, 120, 30, 10 },
-    { "Talking Bass", "MINI BASS", -10, 60, 20, 0 },
-    { "Whisper", "SHIMMER", 0, 40, 85, 15 },
-    { "Chant", "FULL ORGAN", -3, 80, 20, 0 },
+static const vp_preset_t VP_PRESETS[] = {        /* the VOCODER group: the synth by its Sound Browser name; the owner's
+                                                 * picks from the audition with their voice, 2026-12-25 (D-380) */
+    { "Saw Chords", "SAW WALL", 0, 30, 20, 0 },
+    { "Pulse Chords", "MELLOW PULSE", 0, 25, 20, 0 },
+    { "Talking Bass", "MINI BASS", -5, 40, 20, 0 },
 };
 #define VP_NPRESETS ((int)(sizeof VP_PRESETS / sizeof VP_PRESETS[0]))
-static const char *const VP_SYNTHS[] = { "HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah" };   /* K4 */
-#define VP_NSYNTHS 7
+static const char *const VP_SYNTHS[] = { "HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah", "SAW WALL", "MELLOW PULSE" };   /* K4 */
+#define VP_NSYNTHS 9
 static int vp_track = -1, vp_m, vp_key = -1, vp_play = 1, vp_sang, vp_sound = -1;   /* vp_m 0: AHHH; PLAY: 0 ONCE, 1 LOOP, 2 NEXT;
                                                  * vp_sound: the VOCODER group's sound on vp_track (-1: a USER sound,
                                                  * VP_OWN: K4 chose another synth) */
@@ -394,7 +392,12 @@ static void vp_draw_edit(int view, kit_color_t color)   /* under EDIT's top (sou
         cat_int(v[0], vp_word + 1);
         cat(cat_int(v[1], vp_set.start), "%");
         cat(v[2], vp_play == 2 ? "NEXT" : vp_play ? "LOOP" : "ONCE");
-        sb_fit(v[3], synth, 56, KIT_FONT_TINY);
+        {   /* the synth's first word, as the lab (SAW, MELLOW, CLOUD), in the dial's own font */
+            int c = 0;
+            while (synth[c] && synth[c] != ' ' && c < 15) { v[3][c] = synth[c]; c++; }
+            v[3][c] = 0;
+            sb_fit(v[3], v[3], 56, KIT_FONT_XSMALL);
+        }
         fx_dial(30, "WORD", v[0], vp_word * 100 / 3, knob_col[0]);
         fx_dial(90, "START", v[1], vp_set.start, knob_col[1]);
         fx_dial(150, "PLAY", v[2], vp_play * 50, knob_col[2]);

@@ -1,6 +1,6 @@
 {
   "scenario": "Four word slots: a knob changes the word while the keys play the melody",
-  "name": "companion, D-376 (the owner, 2026-12-25): as companion_vocoder_next, a take chopped and put on MY KIT 1's A4 to C#5; CHORDS (Piano); PRESETS, K1 to VOCODER: Robot Choir (HAZE); EDIT: VOCODER VOICE; SELECT to WORDS: K1 puts slot 1 on A4, K2 slot 2 on B4 (slots 3 and 4 empty); SELECT back to VOICE: C4 sings word 1 (A4's slice); K1 WORD to 2: the page says Word 2, B4, and C4 sings B4's slice; K3 PLAY to NEXT: chip 1 is ringed; after C4 and a pause word 1 sings next",
+  "name": "companion, D-376 (the owner, 2026-12-25): as companion_vocoder_next, a take chopped and put on MY KIT 1's A4 to C#5; CHORDS (Piano); PRESETS, K1 to VOCODER: Saw Chords (SAW WALL); EDIT: VOCODER VOICE; SELECT to WORDS: K1 puts slot 1 on A4, K2 slot 2 on B4 (slots 3 and 4 empty); SELECT back to VOICE: C4 sings word 1 (A4's slice); K1 WORD to 2: the page says Word 2, B4, and C4 sings B4's slice; K3 PLAY to NEXT: chip 1 is ringed; after C4 and a pause word 1 sings next",
   "app": "companion",
   "ms": 23400,
   "input": {

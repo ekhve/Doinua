@@ -3058,9 +3058,9 @@ Feature: VOCODER (D-319, #310)
 
   @D-319 @UC-07 @approved:agent @auto
   Scenario: The track's synth sings a MY KIT slice
-    Given a slice of a take on MY KIT 1's A4 and CHORDS' sound Robot Choir in Studio, EDIT on VOCODER VOICE
+    Given a slice of a take on MY KIT 1's A4 and CHORDS' sound Saw Chords in Studio, EDIT on VOCODER VOICE
     When K1 chooses MY KIT 1's A4 and C4 is held
-    Then HAZE sings the slice, its read line moving
+    Then SAW WALL sings the slice, its read line moving
     And SELECT shows VOCODER TONE with the bands moving, and K1 sets FORMANT
 
   @D-319 @UC-07 @approved:agent @auto
@@ -3325,18 +3325,18 @@ Feature: VOCODER is a sound (#355)
   Scenario: A vocoder is a sound in the Sound Browser
     Given CHORDS in Studio
     When PRESETS opens the Sound Browser and K1 goes to VOCODER
-    Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
-    And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH HAZE) and SELECT VOCODER TONE with its bands moving
+    Then Saw Chords is first, with Synth: SAW WALL and Sample: AHHH
+    And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH SAW WALL) and SELECT VOCODER TONE with its bands moving
 
   @D-360 @UC-07 @approved:agent @auto
   Scenario: Another sound lets the vocoder go
-    Given Robot Choir on CHORDS
+    Given Saw Chords on CHORDS
     When K1 goes on to INIT
     Then EDIT shows Init Mini's own pages and no VOCODER page
 
   @D-360 @UC-07 @approved:agent @auto
   Scenario: A vocoder sound saved in USER sings again
-    Given Robot Choir on CHORDS with VOCODER TONE's FORMANT at +3 st
+    Given Saw Chords on CHORDS with VOCODER TONE's FORMANT at +3 st
     When the sound is saved in USER and the FM-1 starts again
     And PRESETS chooses the USER sound
     Then C4 sings, and EDIT shows VOCODER VOICE and VOCODER TONE with FORMANT +3 st
@@ -3351,7 +3351,7 @@ Feature: VOCODER words (D-376)
 
   @D-376 @UC-07 @auto
   Scenario: Four word slots: a knob changes the word while the keys play the melody
-    Given a take chopped onto MY KIT 1's A4 to C#5 and Robot Choir on CHORDS
+    Given a take chopped onto MY KIT 1's A4 to C#5 and Saw Chords on CHORDS
     When EDIT, SELECT to VOCODER WORDS, K1 puts slot 1 on A4 and K2 slot 2 on B4
     Then slots 3 and 4 show empty, and SELECT back to VOCODER VOICE shows the four slots with slot 1 lit
     And C4 sings A4's slice; K1 WORD to 2 lights slot 2 and C4 sings B4's slice
@@ -3359,13 +3359,13 @@ Feature: VOCODER words (D-376)
 
   @D-376 @ST-88 @UC-07 @auto
   Scenario: WORD is recorded in MOTION
-    Given Robot Choir on CHORDS with VOCODER WORDS' slot 2 on AHHH
+    Given Saw Chords on CHORDS with VOCODER WORDS' slot 2 on AHHH
     When REC records while the song plays and K1 WORD turns to 2 on VOCODER VOICE
     Then the song played again sets the word back to 2 where it was turned
 
   @D-376 @UC-07 @auto
   Scenario: A vocoder sound saved in USER keeps its words
-    Given Robot Choir on CHORDS with slot 2 on AHHH and word 2 singing
+    Given Saw Chords on CHORDS with slot 2 on AHHH and word 2 singing
     When the sound is saved in USER and the FM-1 starts again
     And PRESETS chooses the USER sound
     Then EDIT shows VOCODER VOICE with Word 2 lit and slot 2 on AHHH
@@ -3377,6 +3377,18 @@ Feature: The vocoder sings the factory AHHH (#355)
     Given a track with the vocoder on and no MY KIT slice
     When AHHH is chosen as its voice and a note plays
     Then the track's synth sings AHHH, about as loud as the synth
+
+  @D-380 @UC-07 @approved:owner @auto @gate:unit
+  Scenario: The factory voice says RO-BO-TI
+    Given the factory voice, made without a recording
+    When it is read from start to end
+    Then it has four loud voiced parts, ro, bo, a and ti, with a quiet gap between each
+
+  @D-380 @UC-07 @approved:owner @auto
+  Scenario: The owner's picked vocoder sounds sing
+    Given a CHORDS track with the Sound Browser on the VOCODER group
+    When PRESETS turns down one to Pulse Chords and C4 is held, then down one to Talking Bass and C4 is held
+    Then the group holds three sounds, and each shows its synth, MELLOW PULSE and MINI BASS, and sings
 
 Feature: TRACKS names a drum track's kit as it plays (#353)
 
