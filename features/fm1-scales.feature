@@ -3298,3 +3298,11 @@ Feature: A Juno track without its chorus counts as it costs (#351)
     Given Rolling Wah (its chorus off) on one track and Synth Pad (its chorus on) on another
     When the voice guard asks whether each track's chorus runs
     Then it counts Synth Pad's chorus and leaves Rolling Wah's out
+
+Feature: A USER sound plays without another sound's ARP (#358)
+
+  @UC-07 @approved:agent @auto
+  Scenario: A USER sound plays without the ARP of the sound browsed before it
+    Given Clav Soft saved in USER
+    When PRESETS goes to PAD's Nightdrive, which has a factory ARP, and K1 to USER
+    Then C4 held plays C4 alone and the pluck dies away, no arpeggio

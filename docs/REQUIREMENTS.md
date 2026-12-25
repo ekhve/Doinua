@@ -901,6 +901,12 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-965 | While a Juno track's chorus is off, the firmware shall leave the chorus's CPU out of that track's cost in the voice guard. | The owner's four-track song lost notes: the guard counted Rolling Wah, chorus off, as if its chorus ran, 10 M ISR instructions a second too much. | #351, D-356, UC-07 | A | Draft | The voice guard counts a Juno's chorus only while it is on |
 
+**A USER sound plays without another sound's ARP (#358)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-979 | When a USER sound is chosen, the companion app shall give the track the factory ARP of the sound the USER sound was made from, or none. | A held key plays the saved sound, not an arpeggio left by the sound browsed before it. | #358, UC-07 | A | Draft | A USER sound plays without the ARP of the sound browsed before it |
+
 **Unison sounds play within the CPU limit (#343)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
