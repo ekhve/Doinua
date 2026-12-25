@@ -113,7 +113,7 @@ static const recipe_t RECIPES[5][SL_N] = {
         { W_NONE, 0, 0, 0, 0, 0, 0, 2500, 6500, 8, 70, 5, 0, 0, 0 },
     },
 };
-static const char *const KIT_NAMES[KIT_DRUM_TRAP + 1] = { "Dusty", "808", "Live", "Latin", "USER", "TRAP" };
+static const char *const KIT_NAMES[KIT_DRUM_TRAP + 1] = { "Dusty", "808", "Live", "Latin", "Doinua", "TRAP" };
 static int recipe_row(int kit) { return kit == KIT_DRUM_TRAP ? 4 : kit; }   /* TRAP is kit 5, its recipes row 4 */
 static const kit_sample_t *user_pad[KIT_DRUM_PADS];   /* the user kit's sounds, by pad (D-056) */
 static int user_n;
