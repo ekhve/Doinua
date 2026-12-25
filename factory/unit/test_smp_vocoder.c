@@ -86,6 +86,7 @@ int main(void)
     kit_vocoder_track(2);
     check(kit_vocoder_voice(0, 0, len, &st0) == 1, "it takes a MY KIT slice as its voice");
     check(kit_vocoder_track_of() == 2, "one track sings: the one chosen");
+    check(kit__voc_cost() == 207, "#347: on, the voice guard counts its 28.5 M a second (207 tenths of %)");
     sung = run(2, 0.3, 0.05, &car);
     check(sung < car * 0.02, "before a note, the track is silent (the voice has not started)");
     kit__voc_note(2);
@@ -157,6 +158,7 @@ int main(void)
     kit_vocoder_track(-1);
     sung = run(2, 0.1, 0, &car);
     check(kit_vocoder_track_of() == -1 && fabs(sung - car) < 1, "off: the track is the synth as it is");
+    check(kit__voc_cost() == 0, "#347: off, it costs the guard nothing");
     printf("%s: vocoder, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
 }

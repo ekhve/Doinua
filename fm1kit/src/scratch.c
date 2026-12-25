@@ -245,6 +245,8 @@ int kit__scr_off(int t, int note)               /* note -1: every key let go */
     return 1;
 }
 int kit__scr_track(void) { return sc_on ? sc_track : -1; }
+/* #347: +6.0 M (fm1-emu strict, the AHHH record with C4 held: 25.3 to 31.3 M), in the guard's tenths (10.6 M: 77) */
+int kit__scr_cost(void) { return sc_track >= 0 ? 44 : 0; }
 void kit__scr_yield(void) { sc_track = -1; sc_pat = -1; sc_hand_note = -1; sc_hand_t = 0; sc_drop(); }   /* VOCODER takes the memory */
 
 KIT_HOT void kit__scr_block(int t, int32_t *x)
@@ -332,6 +334,7 @@ const char *kit_scratch_name(int pattern) { (void)pattern; return ""; }
 int kit__scr_note(int t, int note, int vel) { (void)t; (void)note; (void)vel; return 0; }
 int kit__scr_off(int t, int note) { (void)t; (void)note; return 0; }
 int kit__scr_track(void) { return -1; }
+int kit__scr_cost(void) { return 0; }
 void kit__scr_yield(void) {}
 void kit__scr_block(int t, int32_t *x) { (void)t; (void)x; }
 #endif

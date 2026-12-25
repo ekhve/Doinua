@@ -91,6 +91,8 @@ int kit__juno_select(int t, int p)              /* p < 0: the track plays no Jun
 }
 
 int kit__juno_on(int t) { return JN_IN && okj(t) && jn_on[t]; }
+/* #351: the BBD chorus on (I, II or both): the voice guard counts the track's chorus only then (D-356) */
+int kit__juno_chorus_on(int t) { return JN_IN && okj(t) && jn_on[t] && jn_eng[JS(t) - 1].chorus.mode != FM106_CHORUS_OFF; }
 #define kit__juno_on(t) (JN_IN && kit__juno_on(t))
 
 enum { JN_ENV_ATTACK = 16 };                   /* D, S and R follow in the native table */

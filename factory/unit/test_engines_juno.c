@@ -253,6 +253,14 @@ int main(void)
     render(300, &r, 0);
     CHECK(r > 100 && !kit__eng_has(1, 60), "another engine on the track takes the Juno off it (rms %.0f)", r);
     check_live_filter(find("Combo Organ"));
+    {   /* #351 (D-356): the voice guard counts a Juno track's chorus only while it is on */
+        int dry = find("Rolling Wah"), wet = find("Synth Pad");
+        CHECK(dry >= 0 && wet >= 0, "Rolling Wah and Synth Pad are in the factory bank");
+        kit__eng_select(0, E, dry);
+        kit__eng_select(1, E, wet);
+        CHECK(!kit__juno_chorus_on(0), "Rolling Wah: its chorus is off, so the guard leaves the chorus out");
+        CHECK(kit__juno_chorus_on(1), "Synth Pad: its chorus is on, so the guard counts it");
+    }
     check_shared_envelope(flute);
     check_init_juno();
     check_basic_bass();
