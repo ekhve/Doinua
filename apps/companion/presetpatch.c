@@ -377,6 +377,7 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
     preset_patch_view_t view;
     const uint8_t *p;
     if (t < 0 || t >= KIT_NTRACKS || !preset_patch_open(item, &view)) return 0;
+    ar_load_preset(t, item->engine, item->base);   /* the base sound's factory ARP or none, as pick_sound (#358) */
     kit_track_sound_local(t, item->engine, item->base);
     sound_mod_reset(t);
     p = view.fx;
