@@ -3350,3 +3350,9 @@ Feature: Whole tracks on the second core (D-362)
     Given six tracks playing the dense stress song, every track sending to the effects
     When the voices' budget counts the tracks as the render shares them out between the cores
     Then the interrupts stay within the CPU budget, with and without a computer recording over USB
+
+  @D-390 @UC-23 @auto
+  Scenario: The chords' pages show where the song is in the loop
+    Given the CHORDS page with REC on and the song playing
+    When two chords are played
+    Then the line under the top line shows them as marks, and the playhead moves right along it
