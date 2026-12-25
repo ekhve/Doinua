@@ -936,6 +936,20 @@ Why: a vocoder is chosen like any sound, sings out of the box with the factory A
 | R-976 | When a USER sound saved with its vocoder is chosen, the companion app shall make the track sing with the stored voice, PLAY, START and TONE. | The saved sound sings again after power-off. | #355, D-360, UC-07 | A | Draft | A vocoder sound saved in USER sings again |
 | R-978 | While the firmware is Learn, the companion app shall leave the VOCODER group out of the Sound Browser. | Learn has no vocoder. | #355, D-360, UC-07 | A | Draft | Learn has no VOCODER sounds |
 
+**VOCODER words (D-376)** (the owner, 2026-12-25: "I use the keys for the melody or chords in pad. I was thinking in having some slots in the vocoder selected from samples, and a knob or some keys select those while i play the melody", then "Yes do it" to four slots, a WORD knob, MOTION and NEXT, as the Vocoder and Scratch Lab v6 draws it. Studio only.)
+
+Why: one vocoder track sings several words ("yeah", "get down to it") while the keys stay free for the melody. A slot only names a MY KIT key, so it costs no sample memory. This supersedes R-971 and R-972 with R-998 and R-999; R-906 and R-907 still hold while one slot holds a voice.
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-998 | While a track sings with the vocoder, when EDIT is pressed, the companion app shall show VOCODER VOICE, then VOCODER WORDS, then VOCODER TONE, before the synth's own pages. | The word slots get a page of their own between the voice and its tone. | D-376, UC-07 | A | Draft | Four word slots: a knob changes the word while the keys play the melody |
+| R-999 | While VOCODER WORDS shows, when K1, K2, K3 or K4 turns, the companion app shall set that knob's word slot to the next of the factory AHHH and the MY KIT keys that hold a slice. | Each slot names a word the player chopped onto a MY KIT key. | D-376, UC-07 | A | Draft | Four word slots: a knob changes the word while the keys play the melody |
+| R-546 | While VOCODER WORDS shows, when K2, K3 or K4 turns below the factory AHHH, the companion app shall leave that knob's word slot empty. | Slot 1 always sings; the others are used only when the player fills them. | D-376, UC-07 | A | Draft | Four word slots: a knob changes the word while the keys play the melody |
+| R-547 | While VOCODER VOICE shows, when K1 turns, the companion app shall make the next word slot that holds a voice the one that sings. | One knob changes the word while the keys play the melody (the owner). | D-376, UC-07 | A | Draft | Four word slots: a knob changes the word while the keys play the melody |
+| R-548 | While PLAY is NEXT and two or more word slots hold a voice, when the track's voice stops after a pause, the companion app shall make the next word slot that holds a voice the one that sings. | Each new phrase sings the next word, hands free. | D-376, UC-07 | A | Draft | Four word slots: a knob changes the word while the keys play the melody |
+| R-549 | While a track sings with the vocoder, the companion app shall offer WORD among the targets MOTION records. | A song changes words by itself, recorded like any knob (the owner). | D-376, ST-88, UC-07 | A | Draft | WORD is recorded in MOTION |
+| R-550 | When a singing track's sound is saved in USER, the companion app shall store its word slots and the word that sings with the sound. | SAVE keeps the words as the child set them. | D-376, UC-07 | A | Draft | A vocoder sound saved in USER keeps its words |
+
 **SCRATCH is a template (#355)** (D-370; the owner, 2026-12-25: "one where you set it up and the other one where you can perform it", "the knob spins it ... and then have the key ... because we don't have a crossfader", from the Vocoder and Scratch Lab v5. Studio only.)
 
 Why: a turntable is a kind of track, chosen where the tracks are, with a screen to set it up and one to play it by hand. This supersedes R-894, R-897, R-899, R-901, R-903, R-904 (SCRATCH as an FX page) and R-977 with R-982 to R-992.

@@ -1,0 +1,47 @@
+{
+  "scenario": "Four word slots: a knob changes the word while the keys play the melody",
+  "name": "companion, D-376 (the owner, 2026-12-25): as companion_vocoder_next, a take chopped and put on MY KIT 1's A4 to C#5; CHORDS (Piano); PRESETS, K1 to VOCODER: Robot Choir (HAZE); EDIT: VOCODER VOICE; SELECT to WORDS: K1 puts slot 1 on A4, K2 slot 2 on B4 (slots 3 and 4 empty); SELECT back to VOICE: C4 sings word 1 (A4's slice); K1 WORD to 2: the page says Word 2, B4, and C4 sings B4's slice; K3 PLAY to NEXT: chip 1 is ringed; after C4 and a pause word 1 sings next",
+  "app": "companion",
+  "ms": 23400,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 4000
+  },
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+2,10400:G5@100,10500:G5^,11000:G5@100,11100:G5^,11300:e5:-2,11500:e0:+1,11800:A4@100,11900:A4^,12300:A4@100,12400:A4^,12500:e5:+1,12600:B4@100,12700:B4^,13000:B4@100,13100:B4^,13400:HOME,13450:HOME^,13600:e1:-3,13800:e6:+1,14100:e2:+8,14500:EDIT,14550:EDIT^,15000:e0:+1,15200:e2:+1,15400:e3:+3,16000:e0:-1,16200:C4@100,17200:C4^,17400:e2:+1,17900:C4@100,18800:C4^,19000:e4:+1,19200:C4@100,19700:C4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 15800
+    },
+    {
+      "type": "sound",
+      "from": 16300,
+      "to": 17000,
+      "rms": 200
+    },
+    {
+      "type": "screen",
+      "at": 16800
+    },
+    {
+      "type": "screen",
+      "at": 17700
+    },
+    {
+      "type": "sound",
+      "from": 18000,
+      "to": 18700,
+      "rms": 200
+    },
+    {
+      "type": "screen",
+      "at": 19100
+    },
+    {
+      "type": "screen",
+      "at": 23200
+    }
+  ]
+}

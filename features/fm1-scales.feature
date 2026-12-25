@@ -3347,6 +3347,29 @@ Feature: VOCODER is a sound (#355)
     When PRESETS opens the Sound Browser
     Then its groups have no VOCODER
 
+Feature: VOCODER words (D-376)
+
+  @D-376 @UC-07 @auto
+  Scenario: Four word slots: a knob changes the word while the keys play the melody
+    Given a take chopped onto MY KIT 1's A4 to C#5 and Robot Choir on CHORDS
+    When EDIT, SELECT to VOCODER WORDS, K1 puts slot 1 on A4 and K2 slot 2 on B4
+    Then slots 3 and 4 show empty, and SELECT back to VOCODER VOICE shows the four slots with slot 1 lit
+    And C4 sings A4's slice; K1 WORD to 2 lights slot 2 and C4 sings B4's slice
+    And with K3 PLAY on NEXT slot 1 is ringed, and after C4 and a pause slot 1 sings
+
+  @D-376 @ST-88 @UC-07 @auto
+  Scenario: WORD is recorded in MOTION
+    Given Robot Choir on CHORDS with VOCODER WORDS' slot 2 on AHHH
+    When REC records while the song plays and K1 WORD turns to 2 on VOCODER VOICE
+    Then the song played again sets the word back to 2 where it was turned
+
+  @D-376 @UC-07 @auto
+  Scenario: A vocoder sound saved in USER keeps its words
+    Given Robot Choir on CHORDS with slot 2 on AHHH and word 2 singing
+    When the sound is saved in USER and the FM-1 starts again
+    And PRESETS chooses the USER sound
+    Then EDIT shows VOCODER VOICE with Word 2 lit and slot 2 on AHHH
+
 Feature: The vocoder sings the factory AHHH (#355)
 
   @D-358 @UC-07 @approved:agent @auto @gate:unit

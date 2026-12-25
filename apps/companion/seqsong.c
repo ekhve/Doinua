@@ -28,7 +28,7 @@ static char sq_msgbuf[40];
 static int sq_edit_used;
 static int sq_add_key = -1;                    /* a lit key pressed: its block is added when it is let go, unless it copied */
 /* MOTION (motion.c, #222): SCL on TRACK or STEPS; the knobs it can hold, which the sound pages record too (R-294) */
-enum { MO_CUT, MO_RES, MO_DRV, MO_REV, MO_DLY, MO_VIB, MO_PAN, MO_LVL, MO_NP };
+enum { MO_CUT, MO_RES, MO_DRV, MO_REV, MO_DLY, MO_VIB, MO_PAN, MO_LVL, MO_WORD, MO_NP };   /* (MO_WORD: the vocoder's, D-376) */
 static int mo_open;
 static int mo_shown(void);
 static int mo_event(const kit_event_t *e);
