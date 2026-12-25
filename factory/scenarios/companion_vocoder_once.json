@@ -1,6 +1,6 @@
 {
   "scenario": "ONCE: the voice ends with its slice; LOOP plays it again",
-  "name": "companion, D-319 (#310): a take chopped in 4 in the Sampler, slice 2 put on MY KIT 1's A4 (as companion_grain_mykit); HOME, CHORDS (Piano); PRESETS, K1 to VOCODER, PRESETS: Talk Box (Lead II: a short tail, so ONCE's silence is the voice's); EDIT: VOCODER VOICE; K1: MY KIT 1 . A4; K3 PLAY to ONCE; C4 held 2.8 s: SAW WALL sings while the 1.3 s slice plays, then silence though the key is held; K3 back to LOOP; C4 held: it still sings 0.6 to 1.4 s on",
+  "name": "companion, D-319 (#310): a take chopped in 4 in the Sampler, slice 2 put on MY KIT 1's A4 (as companion_grain_mykit); HOME, CHORDS (Piano); PRESETS, K1 to VOCODER, PRESETS twice: Talking Bass (MINI BASS: a short tail, so ONCE's silence is the voice's); EDIT: VOCODER VOICE; K1: MY KIT 1 . A4; K3 PLAY to ONCE; C4 held 2.8 s: MINI BASS sings while the 1.3 s slice plays, then silence though the key is held; K3 back to LOOP; C4 held: it still sings 0.6 to 1.4 s on",
   "app": "companion",
   "ms": 21500,
   "input": {
@@ -9,7 +9,7 @@
     "bars": 2,
     "at": 4000
   },
-  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+2,10400:G5@100,10500:G5^,11000:G5@100,11100:G5^,11300:e5:-2,11500:e0:+1,11800:A4@100,11900:A4^,12300:A4@100,12400:A4^,12800:HOME,12850:HOME^,13000:e1:-3,13200:e6:+1,13500:e2:+8,13700:e6:+1,13900:EDIT,13950:EDIT^,14540:e0:+1,14600:e2:+1,14660:e0:-1,14800:e4:-1,15200:C4@100,18000:C4^,18200:e4:+1,18400:C4@100,21000:C4^",
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+2,10400:G5@100,10500:G5^,11000:G5@100,11100:G5^,11300:e5:-2,11500:e0:+1,11800:A4@100,11900:A4^,12300:A4@100,12400:A4^,12800:HOME,12850:HOME^,13000:e1:-3,13200:e6:+1,13500:e2:+8,13700:e6:+2,13900:EDIT,13950:EDIT^,14540:e0:+1,14600:e2:+1,14660:e0:-1,14800:e4:-1,15200:C4@100,18000:C4^,18200:e4:+1,18400:C4@100,21000:C4^",
   "checks": [
     {
       "type": "screen",
