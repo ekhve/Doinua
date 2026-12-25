@@ -43,6 +43,32 @@ static int sb_group_of(int i) { return i >= SB_NALL ? SB_USER : SB_ALL[i].group;
 
 static int sb_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
+static int32_t snd_low_of[KIT_NTRACKS];         /* the sound and catalogue row snd_low last looked up, + 1 (0: none yet) */
+static int8_t snd_low_v[KIT_NTRACKS];
+static int snd_low(int t)                       /* D-394: a sound of the Bass group plays an octave down, on any track */
+{
+    int i, row;
+    int32_t key = (int32_t)snd[t] * 1024 + sb_factory_row[t] + 1;
+    if (snd_low_of[t] == key) return snd_low_v[t];
+    row = (int)sb_factory_row[t] - 1;
+    snd_low_v[t] = 0;
+    if (row >= 0 && row < SB_NALL && sb_snd[row] == snd[t]) snd_low_v[t] = SB_ALL[row].group == 0;
+    else {
+        for (i = 0; i < SB_NALL && sb_snd[i] != snd[t]; i++) ;
+        if (i < SB_NALL) snd_low_v[t] = SB_ALL[i].group == 0;
+        else {                                  /* not in the list (the BASS template's SQR BASS): a bass by its name */
+            int e, p, k;
+            const char *nm;
+            sound_of(snd[t], &e, &p);
+            nm = kit_preset_name(e, p);
+            for (k = 0; nm && nm[k] && nm[k + 1] && nm[k + 2] && nm[k + 3]; k++)
+                if ((nm[k] | 32) == 'b' && (nm[k + 1] | 32) == 'a' && (nm[k + 2] | 32) == 's' && (nm[k + 3] | 32) == 's') { snd_low_v[t] = 1; break; }
+        }
+    }
+    snd_low_of[t] = key;
+    return snd_low_v[t];
+}
+
 static void sb_init(void)                       /* each picked sound's engine and preset, by name */
 {
     int i, e, p;
@@ -62,6 +88,7 @@ static void sb_init(void)                       /* each picked sound's engine an
         }
     }
     for (i = 0; i <= SB_NGROUPS; i++) sb_pos[i] = -1;
+    for (i = 0; i < KIT_NTRACKS; i++) snd_low_of[i] = 0;   /* looked up again with the list known */
 }
 
 static int sb_usable(int i)
