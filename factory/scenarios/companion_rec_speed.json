@@ -3,7 +3,7 @@
   "name": "companion, MELODY IDEAS (HEAR off) in a 1-bar 90 BPM song: SPEED 70 % plays at 63 BPM, the top line shows 63 of 90; C5 recorded half way through the bar at 63 BPM plays half way through it at 90 BPM once SPEED is back at 100 %",
   "app": "companion",
   "ms": 8450,
-  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1140:GLO,1155:GLO^,1170:GLO,1185:GLO^,1200:e4:-1,1215:e4:-1,1230:e4:-1,1250:HOME,1300:HOME^,1350:e1:+2,1450:SCL,1500:SCL^,1550:e4:-1,1570:e4:-1,1590:e4:-1,1610:e4:-1,1650:e5:+1,1670:e5:+1,1850:REC,1900:REC^,1950:PLAY,2000:PLAY^,3855:C5@100,4050:C5^,4450:REC,4500:REC^,6150:PLAY,6200:PLAY^,6250:e4:+1,6270:e4:+1,6290:e4:+1,6310:e4:+1,6550:PLAY,6600:PLAY^",
+  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1140:GLO,1155:GLO^,1170:GLO,1185:GLO^,1190:SCL,1195:SCL^,1200:e4:-1,1215:e4:-1,1230:e4:-1,1250:HOME,1300:HOME^,1350:e1:+2,1450:SCL,1500:SCL^,1550:e4:-1,1570:e4:-1,1590:e4:-1,1610:e4:-1,1650:e5:+1,1670:e5:+1,1850:REC,1900:REC^,1950:PLAY,2000:PLAY^,3855:C5@100,4050:C5^,4450:REC,4500:REC^,6150:PLAY,6200:PLAY^,6250:e4:+1,6270:e4:+1,6290:e4:+1,6310:e4:+1,6550:PLAY,6600:PLAY^",
   "checks": [
     {"type": "screen", "at": 4250},
     {"type": "silence", "from": 6600, "to": 7800},

@@ -3,7 +3,7 @@
   "name": "In D major select Turn, play its first step and turnaround directly, then switch to E major and move back to Lift and play its first step",
   "app": "companion",
   "ms": 9100,
-  "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1050:e2:+1,1070:e2:+1,1090:e2:+1,1110:e2:+1,1130:e2:+1,1250:HOME,1350:HOME^,1450:e2:+2,1600:e3:+125,3900:F4@100,4500:F4^,4700:E5@100,5300:E5^,5500:GLO,5533:GLO^,5566:GLO,5600:GLO^,5650:e2:+4,5850:HOME,5950:HOME^,6100:e3:-1,8300:F4@100,8900:F4^",
+  "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1016:SCL,1033:SCL^,1050:e2:+1,1070:e2:+1,1090:e2:+1,1110:e2:+1,1130:e2:+1,1250:HOME,1350:HOME^,1450:e2:+2,1600:e3:+125,3900:F4@100,4500:F4^,4700:E5@100,5300:E5^,5500:GLO,5533:GLO^,5566:GLO,5600:GLO^,5616:SCL,5633:SCL^,5650:e2:+4,5850:HOME,5950:HOME^,6100:e3:-1,8300:F4@100,8900:F4^",
   "checks": [
     {"type":"screen","at":3200},
     {"type":"screen","at":4200},
