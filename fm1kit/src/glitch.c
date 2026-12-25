@@ -357,6 +357,8 @@ KIT_HOT void kit__gl_block(const int32_t *x, int32_t *mix)
 }
 /* does the glitch need its bus (synth.c routes the tracks through it)? Not for the moves on notes alone */
 int kit__gl_active(void) { return gl_mask && (gl_sound || gl_move || gl_tones || gl_buf); }
+/* #347: up to +5.8 M (D-313: 23.5 to 29.3 M with four keys held), in the guard's tenths (10.6 M: 77) */
+int kit__gl_cost(void) { return kit__gl_active() ? 42 : 0; }
 #else   /* a variant without GLITCH (Learn): the API does nothing, the song plays as written */
 void kit_glitch_pattern(const kit_glitch_step_t *steps, int where) { (void)steps; (void)where; }
 void kit_glitch_tracks(unsigned mask) { (void)mask; }
@@ -367,4 +369,5 @@ int kit_glitch_step(void) { return -1; }
 int kit__gl_map(int t, int f, int L, int *off, int *tr, int *cap) { (void)t; (void)f; (void)L; (void)off; (void)tr; (void)cap; return -1; }
 void kit__gl_block(const int32_t *x, int32_t *mix) { (void)x; (void)mix; }
 int kit__gl_active(void) { return 0; }
+int kit__gl_cost(void) { return 0; }
 #endif

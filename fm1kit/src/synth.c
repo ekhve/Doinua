@@ -635,6 +635,10 @@ static int total_now(void) { int u, n = 0; for (u = 0; u < KIT_NTRACKS; u++) n +
  * note): DRIVE 1.8 M a track, the CHORUS bus 5.8 M, the DELAY 6.5 M, the REVERB 10.6 M; all four together cost less
  * than their sum (22.9 M), so the sum is the estimate */
 #define FX_DRIVE_COST 13
+/* #347: the Studio effects that work on a whole track (VOCODER, SCRATCH, GLITCH) in the same tenths, each its own file's
+ * measure while it is on: the guard leaves them room as it does the buses (they were not counted, so a VOCODER on HAZE
+ * with drums and a bass ran the FM-1 over its time and the sound broke up) */
+static int sfx_cost(void) { return kit__voc_cost() + kit__scr_cost() + kit__gl_cost(); }
 static const uint8_t FX_BUS_COST[3] = { 42, 47, 77 };   /* CHORUS, DELAY, REVERB */
 static int fx_cost(int t)                       /* with track t sounding too */
 {
@@ -646,7 +650,7 @@ static int fx_cost(int t)                       /* with track t sounding too */
     }
     if (!kit_reverb_of()) bus &= 3;             /* off, the reverb costs nothing */
     for (w = 0; w < 3; w++) if (bus >> w & 1) l += FX_BUS_COST[w];
-    return l;
+    return l + sfx_cost();
 }
 static int fits(int t, int sample)
 {
