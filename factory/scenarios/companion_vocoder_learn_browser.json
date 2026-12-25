@@ -1,0 +1,13 @@
+{
+  "scenario": "Learn has no VOCODER sounds",
+  "name": "companion-learn, D-360 (#355): PRESETS opens the Sound Browser on CHORDS; its groups go from FX to INIT, no VOCODER",
+  "app": "companion-learn",
+  "ms": 1500,
+  "keys": "900:e6:+1",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1300
+    }
+  ]
+}

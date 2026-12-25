@@ -9,13 +9,10 @@
 #ifndef FM1_FEAT_SCRATCH
 #define FM1_FEAT_SCRATCH 0
 #endif
-/* GLITCH (D-313), VOCODER (D-319) and SCRATCH (D-321): Studio's; a page a feature, after DIRT */
+/* GLITCH (D-313) and SCRATCH (D-321): Studio's; a page a feature, after DIRT (VOCODER is a kind of sound since #355, D-360) */
 enum { FXP_NONE, FXP_PERFORM, FXP_DELAY, FXP_REVERB, FXP_DIRT,
 #if FM1_FEAT_GLITCH
        FXP_GLITCH,
-#endif
-#if FM1_FEAT_VOCODER
-       FXP_VOCODER,
 #endif
 #if FM1_FEAT_SCRATCH
        FXP_SCRATCH,
@@ -206,9 +203,6 @@ static int sound_fx_event(const kit_event_t *e)
     }
 #if FM1_FEAT_GLITCH
     if (fx_page == FXP_GLITCH && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && gp_event(e)) return 1;
-#endif
-#if FM1_FEAT_VOCODER
-    if (fx_page == FXP_VOCODER && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && vp_event(e)) return 1;
 #endif
 #if FM1_FEAT_SCRATCH
     if (fx_page == FXP_SCRATCH && !help && sound_fx_available() && e->id != KIT_ENC_ALGORITHM && sp_event(e)) return 1;
@@ -450,7 +444,7 @@ static void sound_fx_draw(void)
     int i, shared, v[4], ms = kit_delay_ms_of(), tail = kit_reverb_tail_ms_of();
     int perform = fx_page == FXP_PERFORM, reverb = fx_page == FXP_REVERB, dirt_page = fx_page == FXP_DIRT;
     int tone = kit_delay_tone_of();
-    int pi = fx_page >= FXP_PERFORM && fx_page <= FXP_DIRT ? fx_page - 1 : 0;   /* GLITCH and VOCODER draw their own */
+    int pi = fx_page >= FXP_PERFORM && fx_page <= FXP_DIRT ? fx_page - 1 : 0;   /* GLITCH and SCRATCH draw their own */
     const char *const *labels = page_labels[pi];
     const char *page = pages[pi];
     kit_color_t color = page_colors[pi];
@@ -458,9 +452,6 @@ static void sound_fx_draw(void)
     const char *name = kit_preset_name(kit_track_engine(track), kit_track_preset(track));
 #if FM1_FEAT_GLITCH
     if (fx_page == FXP_GLITCH) { gp_draw(); return; }
-#endif
-#if FM1_FEAT_VOCODER
-    if (fx_page == FXP_VOCODER) { vp_draw(); return; }
 #endif
 #if FM1_FEAT_SCRATCH
     if (fx_page == FXP_SCRATCH) { sp_draw(); return; }

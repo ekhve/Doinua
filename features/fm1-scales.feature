@@ -3058,10 +3058,10 @@ Feature: VOCODER (D-319, #310)
 
   @D-319 @UC-07 @approved:agent @auto
   Scenario: The track's synth sings a MY KIT slice
-    Given a slice of a take on MY KIT 1's A4 and CHORDS' FX on VOCODER in Studio
+    Given a slice of a take on MY KIT 1's A4 and CHORDS' sound Robot Choir in Studio, EDIT on VOCODER VOICE
     When K1 chooses MY KIT 1's A4 and C4 is held
-    Then the piano sings the slice, its bands and read line moving
-    And K4 STYLE to GIANT and SELECT show TONE with GIANT's values
+    Then HAZE sings the slice, its read line moving
+    And SELECT shows VOCODER TONE with the bands moving, and K1 sets FORMANT
 
   @D-319 @UC-07 @approved:agent @auto
   Scenario: ONCE: the voice ends with its slice; LOOP plays it again
@@ -3158,7 +3158,7 @@ Feature: SCRATCH (D-321, #314)
     Given a slice of a take on MY KIT 1's A4 and CHORDS' FX on SCRATCH in Studio
     When K1 chooses MY KIT 1's A4 and D4 is held
     Then the slice scratches in BABY 1/8
-    And when VOCODER sings the slice, SCRATCH shows its record OFF
+    And when a VOCODER sound sings the slice, SCRATCH shows its record OFF
 
   @D-321 @UC-07 @approved:agent @auto
   Scenario: SCRATCH's FEEL view: swing, human, hand speed and the pattern shown
@@ -3289,7 +3289,7 @@ Feature: The track effects count in the CPU limit (#347)
   Scenario: The voice guard counts VOCODER while it is on
     Given VOCODER is on a track with a MY KIT slice as its voice
     When the voice guard adds up the CPU in use
-    Then VOCODER counts its measured 28.5 M ISR instructions a second, and nothing once it is off
+    Then VOCODER counts its measured cost (300 tenths of %, D-360), and nothing once it is off
 
 Feature: A Juno track without its chorus counts as it costs (#351)
 
@@ -3306,6 +3306,34 @@ Feature: A USER sound plays without another sound's ARP (#358)
     Given Clav Soft saved in USER
     When PRESETS goes to PAD's Nightdrive, which has a factory ARP, and K1 to USER
     Then C4 held plays C4 alone and the pluck dies away, no arpeggio
+
+Feature: VOCODER is a sound (#355)
+
+  @D-360 @UC-07 @approved:agent @auto
+  Scenario: A vocoder is a sound in the Sound Browser
+    Given CHORDS in Studio
+    When PRESETS opens the Sound Browser and K1 goes to VOCODER
+    Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
+    And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH HAZE) and SELECT VOCODER TONE with its bands moving
+
+  @D-360 @UC-07 @approved:agent @auto
+  Scenario: Another sound lets the vocoder go
+    Given Robot Choir on CHORDS
+    When K1 goes on to INIT
+    Then EDIT shows Init Mini's own pages and no VOCODER page
+
+  @D-360 @UC-07 @approved:agent @auto
+  Scenario: A vocoder sound saved in USER sings again
+    Given Robot Choir on CHORDS with VOCODER TONE's FORMANT at +3 st
+    When the sound is saved in USER and the FM-1 starts again
+    And PRESETS chooses the USER sound
+    Then C4 sings, and EDIT shows VOCODER VOICE and VOCODER TONE with FORMANT +3 st
+
+  @D-360 @UC-07 @approved:agent @auto
+  Scenario: Learn has no VOCODER sounds
+    Given the Learn firmware
+    When PRESETS opens the Sound Browser
+    Then its groups have no VOCODER
 
 Feature: The vocoder sings the factory AHHH (#355)
 

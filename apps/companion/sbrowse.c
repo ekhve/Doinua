@@ -14,12 +14,27 @@
 
 #define SB_OPEN_MS 2000u
 static int16_t sb_snd[SB_NALL];                 /* each list sound as the app's sound index (sound_index), -1: missing */
-static int sb_pos[SB_NGROUPS + 1];              /* where each group was left, including USER */
+static int sb_pos[SB_NGROUPS + 2];              /* where each group was left, including VOCODER and USER */
 static uint16_t sb_factory_row[KIT_NTRACKS];    /* last selected catalog row + 1, including aliases */
 static int sb_cur;                              /* the sound chosen in the list (an SB_ALL index); sb_open: it shows */
 static uint32_t sb_at;                          /* the last turn or key */
 #define SB_DRUMS (SB_NGROUPS - 1)
 #define SB_USER SB_NGROUPS
+#define SB_VOC (SB_NGROUPS + 1)                 /* VOCODER (#355, D-360), last: its sounds come after USER's (SB_V0..) */
+#if FM1_FEAT_VOCODER
+#define SB_NVOC 6                               /* (vocoderpage.c's VP_PRESETS) */
+static int vp_usable(int k);
+static void vp_start(int t, int k);
+static void vp_stop(int t);
+static int vp_on(int t);
+static int vp_sound_of(void);
+static const char *vp_preset_name(int k);
+static const char *vp_preset_synth(int k);
+#else
+#define SB_NVOC 0
+#endif
+#define SB_U0 SB_NALL
+#define SB_V0 (SB_NALL + sb_user_count)
 static uint8_t sb_user_slots[255];
 static int sb_user_count;
 
@@ -37,9 +52,12 @@ static void sb_collect_users(void)
         if (preset_workflow_available(&item) && engine_on(item.engine)) sb_user_slots[sb_user_count++] = item.slot;   /* D-251 */
 }
 
-static int sb_groups(void) { return SB_NGROUPS + (sb_user_count != 0); }
-static int sb_total(void) { return SB_NALL + sb_user_count; }
-static int sb_group_of(int i) { return i >= SB_NALL ? SB_USER : SB_ALL[i].group; }
+/* the groups in their list order: VOCODER between FX and INIT (the lab; #355, D-360), USER last */
+static int sb_at_pos(int p) { return p < SB_NGROUPS - 2 ? p : p == SB_NGROUPS - 2 ? SB_VOC : p - 1; }
+static int sb_pos_of(int g) { return g == SB_VOC ? SB_NGROUPS - 2 : g < SB_NGROUPS - 2 ? g : g + 1; }
+static int sb_groups(void) { return SB_NGROUPS + 2; }   /* (VOCODER and USER: skipped while empty) */
+static int sb_total(void) { return SB_V0 + SB_NVOC; }
+static int sb_group_of(int i) { return i >= SB_V0 ? SB_VOC : i >= SB_U0 ? SB_USER : SB_ALL[i].group; }
 
 static int sb_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
@@ -61,18 +79,22 @@ static void sb_init(void)                       /* each picked sound's engine an
             break;
         }
     }
-    for (i = 0; i <= SB_NGROUPS; i++) sb_pos[i] = -1;
+    for (i = 0; i < SB_NGROUPS + 2; i++) sb_pos[i] = -1;
 }
 
 static int sb_usable(int i)
 {
     if (i < 0 || i >= sb_total()) return 0;
-    return i >= SB_NALL || (sb_snd[i] >= 0 && SB_ALL[i].group != SB_DRUMS);
+#if FM1_FEAT_VOCODER
+    if (i >= SB_V0) return set.role[track] != ROLE_DRUMS && vp_usable(i - SB_V0);   /* CHORDS, BASS, MELODY */
+#endif
+    return i >= SB_U0 || (sb_snd[i] >= 0 && SB_ALL[i].group != SB_DRUMS);
 }
 static int sb_count(int g)
 {
     int i, n = 0;
     if (g == SB_USER) return sb_user_count;
+    if (g == SB_VOC) { for (i = SB_V0; i < sb_total(); i++) n += sb_usable(i); return n; }
     for (i = 0; i < SB_NALL; i++) n += sb_usable(i) && SB_ALL[i].group == g;
     return n;
 }
@@ -80,7 +102,8 @@ static int sb_first(int g)                      /* the group's sound where it wa
 {
     int i;
     if (sb_usable(sb_pos[g]) && sb_group_of(sb_pos[g]) == g) return sb_pos[g];
-    if (g == SB_USER) return sb_user_count ? SB_NALL : -1;
+    if (g == SB_USER) return sb_user_count ? SB_U0 : -1;
+    if (g == SB_VOC) { for (i = SB_V0; i < sb_total(); i++) if (sb_usable(i)) return i; return -1; }
     for (i = 0; i < SB_NALL; i++) if (sb_usable(i) && SB_ALL[i].group == g) return i;
     return -1;
 }
@@ -94,7 +117,10 @@ static int sb_find(void)                        /* the track's sound in the list
     int i, row = (int)sb_factory_row[track] - 1;
     if (preset_track_slot[track])
         for (i = 0; i < sb_user_count; ++i)
-            if (sb_user_slots[i] == preset_track_slot[track]) return SB_NALL + i;
+            if (sb_user_slots[i] == preset_track_slot[track]) return SB_U0 + i;
+#if FM1_FEAT_VOCODER
+    if (vp_on(track) && vp_sound_of() >= 0 && sb_usable(SB_V0 + vp_sound_of())) return SB_V0 + vp_sound_of();
+#endif
     if (row >= 0 && sb_usable(row) && sb_snd[row] == snd[track]) return row;
     for (i = 0; i < SB_NALL; i++) if (sb_usable(i) && sb_snd[i] == snd[track]) return i;
     return -1;
@@ -102,13 +128,22 @@ static int sb_find(void)                        /* the track's sound in the list
 
 static void sb_choose(int i)
 {
-    if (i >= SB_NALL) {
-        unsigned slot = sb_user_slots[i - SB_NALL];
+    if (i >= SB_U0 && i < SB_V0) {
+        unsigned slot = sb_user_slots[i - SB_U0];
         if (slot != preset_track_slot[track] && preset_workflow_recall(track, slot) != PRESET_VALID)
             return;
-    } else if (snd[track] != sb_snd[i] || preset_track_slot[track]) {
-        snd[track] = sb_snd[i];
-        pick_sound(track);
+    }
+#if FM1_FEAT_VOCODER
+    else if (i >= SB_V0) vp_start(track, i - SB_V0);   /* a VOCODER sound (#355) */
+#endif
+    else {
+#if FM1_FEAT_VOCODER
+        vp_stop(track);                         /* any other sound: the vocoder lets go */
+#endif
+        if (snd[track] != sb_snd[i] || preset_track_slot[track]) {
+            snd[track] = sb_snd[i];
+            pick_sound(track);
+        }
     }
     sb_cur = i;
     if (i < SB_NALL) sb_factory_row[track] = (uint16_t)(i + 1);
@@ -145,12 +180,12 @@ static void sb_turn(int d)                      /* PRESETS: a sound at a time, o
 
 static void sb_jump(int d)                      /* K1 while the list shows: a whole group */
 {
-    int g = sb_group_of(sb_cur), k, i = -1, groups = sb_groups();
-    while (d) {                                 /* each click a group */
+    int p = sb_pos_of(sb_group_of(sb_cur)), k, i = -1, groups = sb_groups();
+    while (d) {                                 /* each click a group, in the list's order */
         int s = d > 0 ? 1 : -1;
         for (k = 0, i = -1; k < groups && i < 0; k++) {
-            g = (g + s + groups) % groups;
-            i = sb_first(g);
+            p = (p + s + groups) % groups;
+            i = sb_first(sb_at_pos(p));
         }
         d -= s;
     }
@@ -242,33 +277,40 @@ static void sb_fit_factory(char *d, const char *s, int w, int font)
 
 #define SB_BG KIT_RGB(14, 18, 26)
 #define SB_SEL_D KIT_RGB(29, 58, 110)
+#define SB_VOC_COL KIT_RGB(199, 155, 255)       /* VOCODER's colour (the lab's) */
 static void sb_draw(void)                       /* the lab's list, over the page under the top line */
 {
     int g = sb_group_of(sb_cur), k, r, i, n = 0, at = 0, first, y, rows[SB_NALL], nr = 0;
-    int group_step = sb_user_count ? 15 : 16;
+    int nrows = SB_NGROUPS + (sb_count(SB_VOC) != 0) + (sb_user_count != 0), row = 0;
+    int group_step = nrows > 13 ? 14 : nrows > 12 ? 15 : 16;
     char s[40], *d;
     kit_rect(0, 22, 240, 218, KIT_RGB(10, 13, 19));
     kit_round_rect(3, 25, 234, 212, 8, ACC);
     kit_round_rect(4, 26, 232, 210, 7, SB_BG);
-    for (k = 0; k < sb_groups(); k++) {         /* the groups down the left, how many each has (DRUMS: the kits, for the
+    for (int p = 0; p < sb_groups(); p++) {     /* the groups down the left, how many each has (DRUMS: the kits, for the
                                                  * drums track; dim here, as a synth track does not play them) */
-        int on = k == g, c = 0;
+        int on, c = 0;
+        k = sb_at_pos(p);
+        on = k == g;
+        if ((k == SB_VOC && !sb_count(SB_VOC)) || (k == SB_USER && !sb_user_count)) continue;   /* (not here: no row) */
         if (k == SB_DRUMS) { for (i = 0; i < SB_NALL; i++) c += sb_snd[i] >= 0 && SB_ALL[i].group == SB_DRUMS; }
         else c = sb_count(k);
-        if (k == SB_DRUMS) { y = 35 + k * group_step; ch_text(10, y, SB_SHORT[k], KIT_FONT_TINY, KIT_ALIGN_LEFT, LINE); cat_int(s, c);
+        if (k == SB_DRUMS) { y = 35 + row++ * group_step; ch_text(10, y, SB_SHORT[k], KIT_FONT_TINY, KIT_ALIGN_LEFT, LINE); cat_int(s, c);
                              ch_text(66, y, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, LINE); continue; }
-        y = 35 + k * group_step;
+        y = 35 + row++ * group_step;
         if (on) kit_round_rect(6, y - 8, 64, 16, 4, SB_SEL_D);
-        ch_text(10, y, k == SB_USER ? "USER" : SB_SHORT[k], KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : c ? MUTED : LINE);
+        ch_text(10, y, k == SB_USER ? "USER" : k == SB_VOC ? "VOCODER" : SB_SHORT[k], KIT_FONT_TINY, KIT_ALIGN_LEFT,
+                on ? FG : k == SB_VOC ? SB_VOC_COL : c ? MUTED : LINE);
         cat_int(s, c);
         ch_text(66, y, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, on ? KIT_RGB(207, 224, 255) : KIT_RGB(74, 82, 99));
     }
     kit_rect(73, 30, 1, 202, KIT_RGB(34, 41, 54));
     kit_round_rect(6, 223, 64, 11, 3, CARD);
     ch_small(38, 228, "K1 GROUP", ACC);
-    if (g == SB_USER) { n = nr = sb_user_count; at = sb_cur - SB_NALL; }
+    if (g == SB_USER) { n = nr = sb_user_count; at = sb_cur - SB_U0; }
+    else if (g == SB_VOC) { for (i = SB_V0; i < sb_total(); i++) if (sb_usable(i)) { if (i == sb_cur) at = n; rows[nr++] = i; n++; } }
     else for (i = 0; i < SB_NALL; i++) if (sb_usable(i) && SB_ALL[i].group == g) { if (i == sb_cur) at = n; rows[nr++] = i; n++; }
-    d = s; { const char *t = g == SB_USER ? "USER" : SB_GROUP[g]; while (*t) { *d++ = (char)(*t >= 'a' && *t <= 'z' ? *t - 32 : *t); t++; } *d = 0; }
+    d = s; { const char *t = g == SB_USER ? "USER" : g == SB_VOC ? "VOCODER" : SB_GROUP[g]; while (*t) { *d++ = (char)(*t >= 'a' && *t <= 'z' ? *t - 32 : *t); t++; } *d = 0; }
     ch_text(80, 36, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, ACC);
     d = cat_int(s, at + 1); d = cat(d, " / "); cat_int(d, n);
     ch_text(230, 36, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
@@ -286,9 +328,22 @@ static void sb_draw(void)                       /* the lab's list, over the page
             for (i = 0; i < item.name_len; ++i) name[i] = (char)item.name[i];
             name[i] = 0;
             sb_fit(s, name, 136, KIT_FONT_TINY);
-        } else sb_fit_factory(s, SB_ALL[rows[first + r]].name, 136, KIT_FONT_TINY);
+        }
+#if FM1_FEAT_VOCODER
+        else if (g == SB_VOC) sb_fit(s, vp_preset_name(rows[first + r] - SB_V0), 136, KIT_FONT_TINY);
+#endif
+        else sb_fit_factory(s, SB_ALL[rows[first + r]].name, 136, KIT_FONT_TINY);
         ch_text(89, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? KIT_WHITE : FG);
     }
+#if FM1_FEAT_VOCODER
+    if (g == SB_VOC && sb_cur >= SB_V0) {       /* the sound's synth and sample, as the lab (the owner, 2026-12-25) */
+        char l1[40];
+        kit_rect(77, 168, 156, 1, KIT_RGB(34, 41, 54));
+        cat(cat(l1, "Synth: "), vp_preset_synth(sb_cur - SB_V0));
+        ch_text(82, 176, l1, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
+        ch_text(82, 189, "Sample: AHHH", KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);   /* one colour (the owner) */
+    }
+#endif
     for (k = 0; k < 3; k++) {                   /* more above, more below */
         if (first > 0) kit_rect(155 - k, 42 + k, 2 * k + 1, 1, MUTED);
         if (first + 12 < nr) kit_rect(155 - k, 235 - k, 2 * k + 1, 1, MUTED);

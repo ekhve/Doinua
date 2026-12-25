@@ -2,7 +2,10 @@
 /* Payload v1: track effects, native controls for the base engine, then only
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_PATCH_MODULATION = 2, PRESET_TRACK_FX_BYTES = 7 };
+enum { PRESET_PATCH_VOCODER = 0x40, PRESET_VOC_BYTES = 6 };   /* #355, D-360: a vocoder sound: the version byte's flag, its 6 bytes last
+                                                 * (a firmware before it knows no such version and leaves the sound out) */
 typedef struct {
+    const uint8_t *voc;                         /* #355: the vocoder's 6 bytes, or 0 */
     const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc, *bs2_voice, *cf_panel;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
@@ -188,10 +191,21 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         engine >= kit_engine_count() || engine == KIT_ENGINE_DRUMS ||
         (item->base >= kit_preset_count(engine) && item->base != kit_init_preset(engine))) return 0;
     version = *p++;
-    if (version != PRESET_PATCH_VERSION && (version != PRESET_PATCH_MODULATION ||
-        engine == KIT_ENGINE_FMINI || !sed_mod_supported(engine))) return 0;
     end = item->data + item->data_len;
     *view = (preset_patch_view_t){0};
+    if (version & PRESET_PATCH_VOCODER) {       /* #355: the vocoder's bytes come off the end first */
+#if FM1_FEAT_VOCODER
+        if (item->data_len < 1 + PRESET_TRACK_FX_BYTES + PRESET_VOC_BYTES) return 0;
+        end -= PRESET_VOC_BYTES;
+        if (!vp_valid(end)) return 0;
+        view->voc = end;
+        version &= ~PRESET_PATCH_VOCODER;
+#else
+        return 0;                               /* (a build without the vocoder leaves it out) */
+#endif
+    }
+    if (version != PRESET_PATCH_VERSION && (version != PRESET_PATCH_MODULATION ||
+        engine == KIT_ENGINE_FMINI || !sed_mod_supported(engine))) return 0;
     view->fx = preset_patch_take(&p, end, PRESET_TRACK_FX_BYTES);
     if (!preset_patch_range(view->fx, PRESET_TRACK_FX_BYTES, 127)) return 0;
     if (version == PRESET_PATCH_MODULATION) {
@@ -368,6 +382,14 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         *p++ = kit_track_juno_mode_of(t);
         p = preset_juno_write(t, p);
     }
+#if FM1_FEAT_VOCODER
+    if (vp_track == t) {                        /* #355: a vocoder sound keeps its vocoder */
+        if (p - item->data + PRESET_VOC_BYTES > PRESET_DATA_MAX) return 0;
+        vp_write(t, p);
+        p += PRESET_VOC_BYTES;
+        item->data[0] |= PRESET_PATCH_VOCODER;
+    }
+#endif
     item->data_len = p - item->data;
     return preset_patch_open(item, &check);
 }
@@ -421,5 +443,8 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
         preset_env_restore(t, view.env, view.env_len);
         sed_env_edits[t] = view.env[0];
     }
+#if FM1_FEAT_VOCODER
+    if (view.voc) vp_restore(t, view.voc); else vp_stop(t);   /* #355: a vocoder sound sings again; another lets it go */
+#endif
     return 1;
 }
