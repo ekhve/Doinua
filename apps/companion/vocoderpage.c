@@ -23,10 +23,12 @@ static const vp_preset_t VP_PRESETS[] = {        /* the VOCODER group: the synth
     { "Talking Bass", "MINI BASS", -10, 60, 20, 0 },
     { "Whisper", "SHIMMER", 0, 40, 85, 15 },
     { "Chant", "FULL ORGAN", -3, 80, 20, 0 },
+    { "Saw Chords", "SAW WALL", 0, 30, 20, 0 },     /* the owner's picks from the audition, 2026-12-25 (D-380) */
+    { "Pulse Chords", "MELLOW PULSE", 0, 25, 20, 0 },
 };
 #define VP_NPRESETS ((int)(sizeof VP_PRESETS / sizeof VP_PRESETS[0]))
-static const char *const VP_SYNTHS[] = { "HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah" };   /* K4 */
-#define VP_NSYNTHS 7
+static const char *const VP_SYNTHS[] = { "HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah", "SAW WALL", "MELLOW PULSE" };   /* K4 */
+#define VP_NSYNTHS 9
 static int vp_track = -1, vp_m, vp_key = -1, vp_play = 1, vp_sang, vp_sound = -1;   /* vp_m 0: AHHH; PLAY: 0 ONCE, 1 LOOP, 2 NEXT;
                                                  * vp_sound: the VOCODER group's sound on vp_track (-1: a USER sound,
                                                  * VP_OWN: K4 chose another synth) */

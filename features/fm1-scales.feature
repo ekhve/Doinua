@@ -3378,6 +3378,18 @@ Feature: The vocoder sings the factory AHHH (#355)
     When AHHH is chosen as its voice and a note plays
     Then the track's synth sings AHHH, about as loud as the synth
 
+  @D-380 @UC-07 @approved:owner @auto @gate:unit
+  Scenario: The factory voice says RO-BO-TI
+    Given the factory voice, made without a recording
+    When it is read from start to end
+    Then it has four loud voiced parts, ro, bo, a and ti, with a quiet gap between each
+
+  @D-380 @UC-07 @approved:owner @auto
+  Scenario: The owner's picked vocoder sounds sing
+    Given a CHORDS track with the Sound Browser on the VOCODER group
+    When PRESETS turns to Saw Chords and C4 is held, then to Pulse Chords and C4 is held
+    Then each shows its synth, SAW WALL and MELLOW PULSE, and sings
+
 Feature: TRACKS names a drum track's kit as it plays (#353)
 
   @UC-09 @approved:agent @auto
