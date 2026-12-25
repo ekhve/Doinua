@@ -7,6 +7,7 @@
  *   - the drum kit sounds, rings out after note-off and falls silent by itself */
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 #include "kit_internal.h"
 void kit__seq_poll(uint32_t now) { (void)now; }   /* (seq.c's: the song player in the render, D-246) */
 
@@ -206,6 +207,35 @@ int main(void)
         kit_reverb_shape(&shape);
         kit_reverb_shape_of(&shape);
         CHECK(shape.pre_ms == 120 && shape.damp == 100 && kit_reverb_tail_ms_of() == 4400, "room controls' upper bounds");
+    }
+
+    {   /* #345: a held sine (C5) sent to the reverb comes back as that sine, not grain: the wet part (with the send
+         * minus without) through a third difference, which leaves the tone 68 dB down and lifts 15 kHz by 15 dB, keeps
+         * under 1/100,000 of its power: 50 dB (62 measured; D-289's half-rate input, 40) */
+        enum { N = KIT_BLOCK * 6144 };
+        static int16_t a[N], b[N];
+        kit_reverb_shape_t sh = {77, 70, 0};
+        double res = 0, all = 0;
+        int k;
+        kit_all_notes_off();
+        for (i = 0; i < 400 && kit__synth_active(); i++) energy(8);
+        kit_reverb_shape(&sh);
+        kit_track_sound(KIT_TRACK_MELODY, KIT_ENGINE_BASIC, KIT_INST_SINE);
+        for (k = 0; k < 2; k++) {
+            kit_track_sends(KIT_TRACK_MELODY, 0, 0, 0, k ? 127 : 0);
+            kit_track_note_on(KIT_TRACK_MELODY, 72, 100);
+            kit__synth_render(k ? b : a, N);
+            kit_track_note_off(KIT_TRACK_MELODY, 72);
+            for (i = 0; i < 400 && kit__synth_active(); i++) energy(8);
+        }
+        kit_track_sends(KIT_TRACK_MELODY, 0, 0, 0, 0);
+        for (i = N / 3; i < N; i++) {                        /* past the first two seconds */
+            double y0 = (double)b[i] - a[i], y1 = (double)b[i - 1] - a[i - 1], y2 = (double)b[i - 2] - a[i - 2],
+                   y3 = (double)b[i - 3] - a[i - 3], h = y0 - 3 * y1 + 3 * y2 - y3;   /* (1 - z^-1)^3: -68 dB at the tone, +15 dB at 15 kHz */
+            res += h * h; all += y0 * y0;
+        }
+        CHECK(all > 0 && res < all / 100000, "a sine through the reverb stays a sine: its highs %.1f dB under it",
+              all > 0 && res > 0 ? 10 * log10(all / res) : 0.0);
     }
 
     {

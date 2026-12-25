@@ -279,6 +279,8 @@ int kit__sloop_init(void);                      /* proves its SRAM once; 0: unus
 int kit__sloop_ok(void);
 void kit__sloop_clear(void);
 void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk);
+#define KIT_SLOOP_PRE 1200                     /* the reverb pre-delay's samples past the pool's 4,096 (#345): 120 ms in all */
+int16_t *kit__sloop_pre(void);
 void kit__rv_room(int size);                    /* synth.c: the reverb's DECAY 0..127 */
 void kit__eng_render_part(int part, int32_t *buf, int n);
 int kit__eng_fx(int part, uint8_t sends[4], uint8_t bus12[12]);   /* the preset's sends; 1: bus12 holds an FMini patch's FX */

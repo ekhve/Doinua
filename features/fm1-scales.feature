@@ -3275,6 +3275,13 @@ Feature: Unison sounds within the CPU limit (#343)
     When C4 is played and released
     Then the note sounds, with the unison voices that fit the CPU limit, below the clipping ceiling
 
+Feature: The reverb stays clean on synths (#345)
+
+  @D-350 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: A sine through the reverb comes back without grain
+    Given a held C5 sine on a track with its REVERB send at full
+    When the reverb's return is taken (the render with the send minus the render without)
+    Then its highs (a third difference: the tone 68 dB down, 15 kHz 15 dB up) are at least 50 dB under the return
 Feature: The track effects count in the CPU limit (#347)
 
   @D-352 @UC-07 @approved:agent @auto @gate:unit
