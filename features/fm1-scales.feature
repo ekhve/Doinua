@@ -2960,11 +2960,11 @@ Feature: Six tracks (#166, D-302; approved by the owner on 2026-12-20, from the 
     Then MELODY 2's page shows, then DRUMS 2's, then CHORDS' again
     And a key held on MELODY 2 plays
 
-  @D-302 @UC-23 @approved:owner @auto
-  Scenario: MIX VOLUMES turns the four tracks under the outline
+  @D-354 @UC-23 @approved:owner @auto
+  Scenario: ALGORITHM shows MIX VOLUMES' tracks 1 to 4 or 5 and 6
     Given MIX VOLUMES with six strips and the outline over tracks 1 to 4
-    When ALGORITHM picks track 5 and K4 turns down
-    Then the outline is over tracks 3 to 6 and track 6's volume is lower
+    When ALGORITHM picks track 5, K1 turns down, then K4 turns
+    Then the outline is over tracks 5 and 6, track 5's volume is lower and K4 changes nothing
 
   @D-302 @UC-09 @approved:owner @auto
   Scenario: TRACKS picks a track with K1 and sets its template with K2

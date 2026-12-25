@@ -152,3 +152,12 @@ Feature: DRUMS PLAY's GRID, FEEL and rows (retired by #216)
     Then the tom is about half as loud and sounds an octave higher, and K2 names its note
     When K3 sets GRID 1/16 and K4 sets FEEL MPC 66
     Then the top of the page shows GRID 1/16 and FEEL MPC 66
+
+Feature: MIX VOLUMES' outline over tracks 3 to 6 (retired by #349)
+
+  @D-302 @UC-23 @retired
+  Scenario: MIX VOLUMES turns the four tracks under the outline
+    Given MIX VOLUMES with six strips and the outline over tracks 1 to 4
+    When ALGORITHM picks track 5 and K4 turns down
+    Then the outline is over tracks 3 to 6 and track 6's volume is lower
+
