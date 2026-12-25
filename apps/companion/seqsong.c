@@ -303,6 +303,7 @@ static int sq_tk_on, sq_tk_undo, sq_tk_nb, sq_tk_cur;
 static uint16_t sq_tk_copies;                   /* the sequences the take made, a bit each */
 static struct { uint8_t seq, reps; } sq_tk_blocks[SQ_MAXB];
 static void rec_snap_end(void);
+static void toast(const char *m);
 static int sq_take_song(void) { return rl_take && armed; }
 static void sq_tk_begin(void)
 {
@@ -343,7 +344,11 @@ static void sq_tk_note(int t)                   /* before a note recorded into t
     if (after < 0) after = 0;
     add = (before > 0) + (after > 0);
     s = sq_free_seq();
-    if (s < 0 || sq_nb + add > SQ_MAXB) { sq_sayn("no free sequence: into ", from + 1, ""); return; }
+    if (s < 0 || sq_nb + add > SQ_MAXB) {        /* said on any page: the take is often played on the track's own */
+        sq_sayn("no free sequence: into ", from + 1, "");
+        if (sq_view < 0) toast(sq_msgbuf);
+        return;
+    }
     kit_seq_hold(1); seqs[s] = seqs[from]; kit_seq_hold(0);
     mo_copy_seq(from, s);
     for (k = sq_nb - 1; k > b; k--) sq_blocks[k + add] = sq_blocks[k];   /* the block: its passes before, this one, after */
@@ -358,7 +363,7 @@ static void sq_tk_note(int t)                   /* before a note recorded into t
     cur_seq = s;
     sq_last_p = &seqs[s];                       /* (not a new start) */
     cat(cat_int(cat(cat_int(sq_msgbuf, from + 1), " copied to "), s + 1), " for the take");
-    sq_say(sq_msgbuf);
+    if (sq_view >= 0) sq_say(sq_msgbuf); else toast(sq_msgbuf);
     dirty = 1;
 }
 static int sq_tk_undo_pop(void)                 /* SAVE held after a SONG take: the song as it was before it */
