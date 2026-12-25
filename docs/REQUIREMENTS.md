@@ -773,7 +773,7 @@ by the owner. A requirement stays **Draft** until then.
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
 | R-914 | When the TRAP kit's F3 key is struck, the firmware shall return its output to silence within 2 seconds. | A kick that rings on muddies the next beat. | D-328, UC-07 | A | Draft | The TRAP kit plays its 808 kick and a log drum on the tom keys |
-| R-917 | While the USER kit is there, the firmware shall offer TRAP after USER in the drum track's PRESETS. | Songs keep the kit number they saved; the new kit comes last. | D-328, UC-07 | A | Draft | The TRAP kit plays its 808 kick and a log drum on the tom keys |
+| R-917 | While the Doinua kit is there, the firmware shall offer TRAP after Doinua in the drum track's PRESETS. | Songs keep the kit number they saved; the new kit comes last. | D-328, UC-07 | A | Draft | The TRAP kit plays its 808 kick and a log drum on the tom keys |
 | R-918 | When the TRAP kit's C4, D4 or E4 key is struck, the firmware shall play a log drum that is silent within 1.2 seconds. | The log drum on three close notes plays a figure without a melody track. | D-328, UC-07 | A | Draft | The TRAP kit plays its 808 kick and a log drum on the tom keys |
 | R-915 | When Trap 808 plays the C4 key, the firmware shall sound C3 within 15 cents. | The 808 carries the bass line, so it must be in tune with the song. | D-328, UC-07 | A | Draft | Trap 808 plays in tune and sounds on its low notes |
 | R-916 | When Trap 808 plays the E2 key, the firmware shall sound the note. | Trap 808s sit at the bottom of the range, where basses often fail. | D-328, UC-07 | A | Draft | Trap 808 plays in tune and sounds on its low notes |
