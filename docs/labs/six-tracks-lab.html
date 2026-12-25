@@ -45,7 +45,7 @@ function T(g, s, x, y, sz, c, w = 600, al = "left") { g.font = `${w} ${sz}px sys
 function rr(g, x, y, w, h, r, c) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); }
 function topb(g, title, sub, col = "#4d8dff") { g.fillStyle = col; g.fillRect(0, 0, 240, 2); T(g, title, 8, 7, 11, "#e8ecf2", 700); if (sub) { g.font = "700 11px system-ui"; T(g, sub, 14 + g.measureText(title).width, 8, 9.5, "#9aa3b1", 700); } T(g, "C maj  90  Oct 0", 232, 9, 8, "#9aa3b1", 600, "right"); }
 function cards(g, list) { list.forEach(([a, b, hot, c], i) => { if (!a) return; const x = 8 + i * 57; rr(g, x, 24, 53, 30, 4, "#1a1e26"); T(g, a, x + 26, 27, 7, c || "#9aa3b1", 600, "center"); T(g, b, x + 26, 38, 9.5, hot ? "#6ea0ff" : "#e8ecf2", 700, "center"); }); }
-function tabs(g, cur) { ["SONG", "TRACKS", "SETUP"].forEach((s, i) => { const x = 4 + i * 78; rr(g, x, 214, 76, 20, 5, i === cur ? "#25406e" : "#1a1e26"); T(g, s, x + 38, 220, 8, i === cur ? "#e8ecf2" : "#9aa3b1", 600, "center"); }); }
+function tabs(g, cur) { ["TRACKS", "SONG", "SETUP"].forEach((s, i) => { const x = 4 + i * 78; rr(g, x, 214, 76, 20, 5, i === cur ? "#25406e" : "#1a1e26"); T(g, s, x + 38, 220, 8, i === cur ? "#e8ecf2" : "#9aa3b1", 600, "center"); }); }
 function mix(g, sel) {
   topb(g, "MIX", "VOLUMES", "#4d8dff");
   const w0 = sel >= 4 ? 4 : 0, nw = sel >= 4 ? 2 : 4;   /* the strips K1.. turn: 1-4, or 5-6 on K1, K2 (D-354) */
@@ -64,7 +64,7 @@ function mix(g, sel) {
 function tracks(g, sel) {
   topb(g, "TRACKS"); cards(g, [["TRACK", String(sel + 1), 0, COL[ROLE[sel]]], ["TEMPLATE", ROLE[sel], 0]]);
   for (let t = 0; t < 6; t++) { const y = 64 + t * 22; if (t === sel) rr(g, 4, y - 3, 232, 20, 5, "#25406e"); T(g, String(t + 1), 12, y + 2, 9, "#9aa3b1"); g.fillStyle = COL[ROLE[t]]; g.fillRect(24, y + 2, 3, 11); T(g, NAME[t], 32, y + 2, 9, t === sel ? "#e8ecf2" : "#c5ccd8"); T(g, SOUND[t], 110, y + 2, 9, t === sel ? "#e8ecf2" : "#9aa3b1"); T(g, NOTES[t] ? NOTES[t] + " notes" : "empty", 228, y + 2, 9, "#9aa3b1", 600, "right"); }
-  T(g, "Voices 0 of 12   CPU 15 %", 8, 198, 8, "#9aa3b1"); tabs(g, 1);
+  T(g, "Voices 0 of 12   CPU 15 %", 8, 198, 8, "#9aa3b1"); tabs(g, 0);
 }
 function midi(g, sel) {
   topb(g, "SETUP", "MIDI"); cards(g, [["TRACK", SHORT[sel], 0, COL[ROLE[sel]]], ["CHANNEL", String(CH[sel])], ["IN", "Channels"], ["WAKE", "+MIDI"]]);

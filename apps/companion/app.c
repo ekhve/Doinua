@@ -198,7 +198,7 @@ static settings_t set = { SETTINGS_VERSION, 2, 6, 0, { 1, 2, 3, 10, 4, 11 }, 0, 
 #define SETTINGS_V4 (SETTINGS_V5 - 1)              /* a version 4 record: no stars */
 #define SETTINGS_V3 (SETTINGS_V4 - MY_SONGS - MY_SONGS * MY_SONG_MAX)   /* a version 3 record: no songs */
 static const uint8_t SCR_MIN[6] = { 0, 1, 5, 15, 30, 60 };
-enum { SUB_SONG = 0, SUB_TRACKS, SUB_MIDI, SUB_SYSTEM, SUB_USB, NSUBS };   /* MIDI, SYSTEM, USB: SETUP's groups (GLO tidy) */
+enum { SUB_TRACKS = 0, SUB_SONG, SUB_MIDI, SUB_SYSTEM, SUB_USB, NSUBS };   /* MIDI, SYSTEM, USB: SETUP's groups (GLO tidy) */
 /* GLO USB AUDIO (ST-98, R-400..R-404, D-130): OUT, MONITOR, IN LEVEL; kept with the song (songsave.c) */
 static struct { uint8_t mon; int8_t lvl; } usb_set = { KIT_USB_MON_SAMPLING, 0 };
 static const char *const USB_MON[3] = { "off", "sampling", "on" };
@@ -1275,7 +1275,7 @@ static int mode_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_GLO) { glo_at = kit_ms(); glo_long = 0; return 1; }
     if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_GLO) {
         if (help) help = 0;
-        else if (mode == MODE_PRODUCER && mix_open) { mix_hide(); song_page = 1; song_sub = SUB_SONG; }   /* MIX: SONG (R-465) */
+        else if (mode == MODE_PRODUCER && mix_open) { mix_hide(); song_page = 1; song_sub = SUB_TRACKS; }   /* MIX: TRACKS first (R-465, D-372) */
         else if (mode == MODE_PRODUCER) mix_show(!song_page);   /* a track: MIX (R-464); SONG: MIX again (R-466) */
         dirty = 1;
         return 1;
@@ -1942,9 +1942,9 @@ static void row(int y, const char *label, const char *value, int hi)
     kit_text(232, y, value, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, hi ? ACC : FG);
 }
 
-static void sub_tabs(void)                      /* SONG TRACKS SETUP, the one on screen lit (SCL steps them, GLO tidy) */
+static void sub_tabs(void)                      /* TRACKS SONG SETUP, the one on screen lit (SCL steps them, GLO tidy) */
 {
-    static const char *const N[3] = { "SONG", "TRACKS", "SETUP" };
+    static const char *const N[3] = { "TRACKS", "SONG", "SETUP" };   /* TRACKS first (the owner, D-372) */
     int i, cur = song_sub < SUB_MIDI ? song_sub : 2;
     for (i = 0; i < 3; i++) {
         kit_round_rect(4 + i * 78, 214, 76, 20, 5, i == cur ? ACC_D : CARD);

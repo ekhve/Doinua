@@ -3,7 +3,7 @@
   "name": "companion: SONG K4 TUNE +50 cents, SYSTEM: C4 sounds 50 cents sharp; SCREEN OFF 1 min: a minute after the last key the screen is dark; a key wakes it without playing, the next key plays",
   "app": "companion",
   "ms": 65500,
-  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,960:e5:+50,1400:SCL,1430:SCL^,1450:SCL,1480:SCL^,1500:SCL,1530:SCL^,1600:e2:+1,2500:HOME,2550:HOME^,2700:C4@100,3000:C4^,64000:D4@100,64400:D4^,65000:E4@100,65400:E4^",
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:SCL,1030:SCL^,1100:e5:+50,1450:SCL,1480:SCL^,1500:SCL,1530:SCL^,1600:e2:+1,2500:HOME,2550:HOME^,2700:C4@100,3000:C4^,64000:D4@100,64400:D4^,65000:E4@100,65400:E4^",
   "checks": [
     {
       "type": "pitch",
