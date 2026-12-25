@@ -913,6 +913,12 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-967 | When the factory AHHH is chosen as the vocoder's voice, the firmware shall make the track's synth sing AHHH without a MY KIT slice. | Factory vocoder sounds must sing out of the box: a preset can't ship with a sample in USER (the owner, 2026-12-24). | #355, D-358, UC-07 | A | Draft | The vocoder sings the factory AHHH without a sample |
 
+**TRACKS names a drum track's kit as it plays (#353)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-966 | While TRACKS is shown, the companion app shall name each drum track by the kit it plays, MY KIT 1, MY KIT 2 or SAMPLE included. | The owner's drums played MY KIT and TRACKS said Dusty. | #353, UC-09 | A | Draft | TRACKS names a drum track's kit as it plays |
+
 **Unison sounds play within the CPU limit (#343)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |

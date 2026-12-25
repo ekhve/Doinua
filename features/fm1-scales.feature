@@ -3314,3 +3314,11 @@ Feature: The vocoder sings the factory AHHH (#355)
     Given a track with the vocoder on and no MY KIT slice
     When AHHH is chosen as its voice and a note plays
     Then the track's synth sings AHHH, about as loud as the synth
+
+Feature: TRACKS names a drum track's kit as it plays (#353)
+
+  @UC-09 @approved:agent @auto
+  Scenario: TRACKS names a drum track's kit as it plays
+    Given the drums play a kit saved as MY KIT 1
+    When the player opens TRACKS
+    Then the drum track's row says MY KIT 1
