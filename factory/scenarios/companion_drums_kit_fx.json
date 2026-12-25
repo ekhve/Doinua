@@ -1,26 +1,26 @@
 {
   "scenario": "The kit's effects run once, and each pad sends to them",
-  "name": "companion, DRUMS FX (ST-97, R-392..R-398): the kick dry; FX PUNCH COMP 60, COLOR TAPE 50 LOFI 30 (in 100 steps, D-374), SPACE REVERB plate; the kick again (compressed and coloured: louder, under the ceiling); the hat, then its COLOR send 0 on EDIT PAD FX (it loses the colour); the snare's REVERB send 70: the snare rings on after it ends, the kick (send 0) does not; COMP back to 0: PAD FX shows PUNCH off",
+  "name": "companion, DRUMS FX (ST-97, R-392..R-398): the kick dry; FX PUNCH COMP 60, COLOR TAPE 50 LOFI 30 (100 steps, D-374; the emulator turns 8 ms a click, so the script waits a second after each long turn), SPACE REVERB plate; the kick again (compressed and coloured: louder, under the ceiling); the hat, then its COLOR send 0 on EDIT PAD FX (it loses the colour); the snare's REVERB send 70: the snare rings on after it ends, the kick (send 0) does not; COMP back to 0: PAD FX shows PUNCH off",
   "app": "companion",
-  "ms": 9000,
-  "keys": "900:e1:+3,1000:F3@100,1100:F3^,1300:FX,1350:FX^,1400:e2:+60,1500:FX,1550:FX^,1600:e2:+50,1620:e3:+30,1700:FX,1750:FX^,1800:e4:+1,1900:HOME,1950:HOME^,2100:F3@100,2200:F3^,2500:F#3@100,2600:F#3^,2800:EDIT,2850:EDIT^,2900:EDIT,2950:EDIT^,3000:EDIT,3050:EDIT^,3100:EDIT,3150:EDIT^,3300:e3:-100,3500:F#3@100,3600:F#3^,3900:G3@100,4000:G3^,4200:e5:+70,4500:F3@100,4600:F3^,5500:G3@100,5600:G3^,6700:HOME,6750:HOME^,6900:FX,6950:FX^,7000:e2:-60,7200:HOME,7250:HOME^,7400:G3@100,7500:G3^,7600:EDIT,7650:EDIT^,7700:EDIT,7750:EDIT^,7800:EDIT,7850:EDIT^,7900:EDIT,7950:EDIT^",
+  "ms": 15000,
+  "keys": "900:e1:+3,1000:F3@100,1100:F3^,1300:FX,1350:FX^,1400:e2:+60,2500:FX,2550:FX^,2600:e2:+50,3620:e3:+30,4700:FX,4750:FX^,4800:e4:+1,4900:HOME,4950:HOME^,5100:F3@100,5200:F3^,5500:F#3@100,5600:F#3^,5800:EDIT,5850:EDIT^,5900:EDIT,5950:EDIT^,6000:EDIT,6050:EDIT^,6100:EDIT,6150:EDIT^,6300:e3:-100,7500:F#3@100,7600:F#3^,7900:G3@100,8000:G3^,8200:e5:+70,9500:F3@100,9600:F3^,10500:G3@100,10600:G3^,11700:HOME,11750:HOME^,11900:FX,11950:FX^,12000:e2:-60,13200:HOME,13250:HOME^,13400:G3@100,13500:G3^,13600:EDIT,13650:EDIT^,13700:EDIT,13750:EDIT^,13800:EDIT,13850:EDIT^,13900:EDIT,13950:EDIT^",
   "checks": [
     {
       "type": "screen",
-      "at": 1450
+      "at": 2450
     },
     {
       "type": "screen",
-      "at": 1680
+      "at": 4680
     },
     {
       "type": "screen",
-      "at": 1850
+      "at": 4850
     },
     {
       "type": "peak",
-      "from": 2100,
-      "to": 2400,
+      "from": 5100,
+      "to": 5400,
       "max_dbfs": -1.0
     },
     {
@@ -30,8 +30,8 @@
         1100
       ],
       "b": [
-        2102,
-        2200
+        5102,
+        5200
       ],
       "ratio": 3.62,
       "tol": 0.15
@@ -39,34 +39,34 @@
     {
       "type": "level_ratio",
       "a": [
-        2502,
-        2560
+        5502,
+        5560
       ],
       "b": [
-        3502,
-        3560
+        7502,
+        7560
       ],
       "ratio": 0.855,
       "tol": 0.05
     },
     {
       "type": "silence",
-      "from": 4700,
-      "to": 4900
+      "from": 9700,
+      "to": 9900
     },
     {
       "type": "sound",
-      "from": 5700,
-      "to": 5800,
+      "from": 10700,
+      "to": 10800,
       "rms": 100
     },
     {
       "type": "screen",
-      "at": 3400
+      "at": 7400
     },
     {
       "type": "screen",
-      "at": 8300
+      "at": 14300
     }
   ]
 }
