@@ -579,7 +579,7 @@ static int has_note(int t, int note)
  * 11.3 M a voice, set at 90 so the sweep's eight held notes stay under 90 %; a slot: a unison note takes its UNISON
  * count of them, a DUAL note two), VA (HAZE), Grain (D-300: FELT CLOUDS, its sample read as IMA ADPCM: 15 M a voice,
  * 9 M the track) */
-static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 90, 31, 108 };
+static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 50, 31, 108 };
 static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0, 20, 71, 65 };
 #define BASE_COST 146                           /* the FM-1 idle: 20.1 M */
 int kit__bg;
@@ -1688,7 +1688,7 @@ static void tracks_c1(uint32_t mask)            /* the second core's job: its tr
 static int tk_splits(int e)
 {
     return (e >= 1 && e <= 6 && e != TK_PHASE)  /* the natives: Analog, Lo-fi, Trio, Organ, Noise (not Phase) */
-        || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA;
+        || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA || e == KIT_ENGINE_OBERVAVE;
 }
 /* which tracks go to the second core, from the voices' budget (pcost, vcost): the groups that must stay together are
  * placed whole, heaviest first, on the lighter core; none when one core alone does better with the voice splits
