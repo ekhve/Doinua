@@ -926,6 +926,13 @@ by the owner. A requirement stays **Draft** until then.
 | R-981 | While the second core runs, the firmware shall count, in the voices' budget, the tracks as the render shares them out between the cores. | A note that both cores have time for plays instead of being dropped. | D-364, the owner 2026-12-25 | A | Draft | The voices' budget counts both cores |
 | R-980 | While the second core runs, the firmware shall render whole tracks on it, each with its effects, to the same samples as on the first core. | More tracks play and record before the FM-1 runs out of time, and the sound does not change. | D-362, the owner 2026-12-25 | A | Draft | The tracks on two cores sound the same as on one |
 
+**ARP and Pads, from the owner's FM-1 (#363, #364)** (the owner, 2026-12-25)
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-993 | While ARP is on and its page is closed, when a knob turns, the companion app shall set the control the page shown gives that knob. | The ARP's settings are on its page; on Pads the knobs stay the progression and the voicing (the owner). | #363, UC-07 | A | Draft | With ARP on, the Pads page's knobs stay the page's |
+| R-994 | While HELP is Pads and a black key is held, the companion app shall draw each white key with the chord it plays without the colour. | A held colour renamed every key and the keyboard got messy; the chord played shows big (the owner). | #364, UC-07 | A | Draft | Holding a colour on Pads keeps the keys' names |
+
 **Unison sounds play within the CPU limit (#343)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |

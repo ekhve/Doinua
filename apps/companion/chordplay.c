@@ -664,6 +664,7 @@ static int ph_step_key(int step)
 
 /* F3..E5. Negative results distinguish a free degree (-1) from a
  * suggestion (-2). The same slot drives sound, key lights and labels. */
+static int ph_slot_plain;                       /* #364: the keys' labels leave out the colour held (the owner, 2026-12-25) */
 static int ph_slot(int key, ph_chord_t *out, int *oct)
 {
     int degree = ph_pad_deg(key), pi = play_prog[track], step = -1;
@@ -709,7 +710,7 @@ static int ph_slot(int key, ph_chord_t *out, int *oct)
         if (oct) *oct = note < 60 ? -12 : note >= 72 ? 12 : 0;
         if (out) *out = (ph_chord_t){degree,CC_NONE,0,0};
     }
-    if (out && out->deg >= 0) {
+    if (out && out->deg >= 0 && !ph_slot_plain) {
         int col = ph_held_colour();
         if (col != CC_NONE) out->col = (uint8_t)col;
     }
