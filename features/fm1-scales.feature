@@ -540,15 +540,15 @@ Feature: Playing with other gear over MIDI
 Feature: The settings behind the song page
   GLO opens SONG; SCL steps to CLICK, MIDI and SYSTEM (the owner, Decision #63, D-045: "a sub menu with midi. Not all
   in home visible. Leave home for the main song properties"). ST-17, ST-19, ST-20. Kept over power-off.
-  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); the click and the count-in
+  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); since D-372 TRACKS comes first; the click and the count-in
   are the REC layer's (CLICK off or 1-10), and SONG's K4 tunes the FM-1.
 
   @D-301 @UC-09 @approved:owner @auto
-  Scenario: SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO
-    Given the song page, opened with GLO twice
+  Scenario: SCL steps the song pages: TRACKS, SONG, then SETUP's MIDI, SYSTEM and USB AUDIO
+    Given the song page, opened with GLO twice, on TRACKS
     When SCL is pressed five times
-    Then the screen shows TRACKS, SETUP MIDI, SETUP SYSTEM, SETUP USB AUDIO, and SONG again
-    And three tabs at the bottom say SONG, TRACKS and SETUP, with SETUP's group marked by a dot
+    Then the screen shows SONG, SETUP MIDI, SETUP SYSTEM, SETUP USB AUDIO, and TRACKS again
+    And three tabs at the bottom say TRACKS, SONG and SETUP, with SETUP's group marked by a dot
 
   @D-301 @UC-09 @approved:owner @auto
   Scenario: K3 in the REC layer sets the click and its level
@@ -2528,7 +2528,7 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
     When GLO is tapped
     Then MIX shows its VOLUMES view with MELODY picked
     When GLO is tapped again
-    Then the song page shows
+    Then the song page shows on TRACKS
     When GLO is tapped again
     Then MIX shows
     When HOME is tapped
@@ -2960,11 +2960,11 @@ Feature: Six tracks (#166, D-302; approved by the owner on 2026-12-20, from the 
     Then MELODY 2's page shows, then DRUMS 2's, then CHORDS' again
     And a key held on MELODY 2 plays
 
-  @D-302 @UC-23 @approved:owner @auto
-  Scenario: MIX VOLUMES turns the four tracks under the outline
+  @D-354 @UC-23 @approved:owner @auto
+  Scenario: ALGORITHM shows MIX VOLUMES' tracks 1 to 4 or 5 and 6
     Given MIX VOLUMES with six strips and the outline over tracks 1 to 4
-    When ALGORITHM picks track 5 and K4 turns down
-    Then the outline is over tracks 3 to 6 and track 6's volume is lower
+    When ALGORITHM picks track 5, K1 turns down, then K4 turns
+    Then the outline is over tracks 5 and 6, track 5's volume is lower and K4 changes nothing
 
   @D-302 @UC-09 @approved:owner @auto
   Scenario: TRACKS picks a track with K1 and sets its template with K2
