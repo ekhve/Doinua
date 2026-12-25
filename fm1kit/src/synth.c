@@ -586,9 +586,14 @@ int kit__bg;
 static uint8_t tr_live[KIT_NTRACKS];            /* the track's last note was played live (not by the song) */
 static uint32_t stolen;
 static int vcost(int t) { int e = tr_engine[t]; return VOICE_COST[e >= 0 && e < (int)(sizeof VOICE_COST / sizeof VOICE_COST[0]) ? e : 0]; }
+/* #351 (D-356): a Juno track whose BBD chorus is off, the heaviest such preset (Frontier Organ: 15.1 M a track, against
+ * Synth Pad's 25 M with the chorus, which PART_COST holds); the chorus is the difference */
+#define JUNO_PART_DRY 110
+__attribute__((weak)) int kit__juno_chorus_on(int t) { (void)t; return 1; }   /* (juno.c's; without it: the cautious side) */
 static int pcost(int t)
 {
     int e = tr_engine[t];
+    if (e == KIT_ENGINE_JUNO && !kit__juno_chorus_on(t)) return JUNO_PART_DRY;
     return PART_COST[e >= 0 && e < (int)(sizeof PART_COST / sizeof PART_COST[0]) ? e : 0];
 }
 /* #343: an OberVave UNISON note that does not fit with all its voices starts with those that do (at least one): the cap
@@ -630,6 +635,10 @@ static int total_now(void) { int u, n = 0; for (u = 0; u < KIT_NTRACKS; u++) n +
  * note): DRIVE 1.8 M a track, the CHORUS bus 5.8 M, the DELAY 6.5 M, the REVERB 10.6 M; all four together cost less
  * than their sum (22.9 M), so the sum is the estimate */
 #define FX_DRIVE_COST 13
+/* #347: the Studio effects that work on a whole track (VOCODER, SCRATCH, GLITCH) in the same tenths, each its own file's
+ * measure while it is on: the guard leaves them room as it does the buses (they were not counted, so a VOCODER on HAZE
+ * with drums and a bass ran the FM-1 over its time and the sound broke up) */
+static int sfx_cost(void) { return kit__voc_cost() + kit__scr_cost() + kit__gl_cost(); }
 static const uint8_t FX_BUS_COST[3] = { 42, 47, 77 };   /* CHORUS, DELAY, REVERB */
 static int fx_cost(int t)                       /* with track t sounding too */
 {
@@ -641,7 +650,7 @@ static int fx_cost(int t)                       /* with track t sounding too */
     }
     if (!kit_reverb_of()) bus &= 3;             /* off, the reverb costs nothing */
     for (w = 0; w < 3; w++) if (bus >> w & 1) l += FX_BUS_COST[w];
-    return l;
+    return l + sfx_cost();
 }
 static int fits(int t, int sample)
 {

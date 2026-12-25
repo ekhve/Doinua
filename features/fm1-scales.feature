@@ -3282,3 +3282,43 @@ Feature: The reverb stays clean on synths (#345)
     Given a held C5 sine on a track with its REVERB send at full
     When the reverb's return is taken (the render with the send minus the render without)
     Then its highs (a third difference: the tone 68 dB down, 15 kHz 15 dB up) are at least 50 dB under the return
+
+Feature: The track effects count in the CPU limit (#347)
+
+  @D-352 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The voice guard counts VOCODER while it is on
+    Given VOCODER is on a track with a MY KIT slice as its voice
+    When the voice guard adds up the CPU in use
+    Then VOCODER counts its measured 28.5 M ISR instructions a second, and nothing once it is off
+
+Feature: A Juno track without its chorus counts as it costs (#351)
+
+  @D-356 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The voice guard counts a Juno's chorus only while it is on
+    Given Rolling Wah (its chorus off) on one track and Synth Pad (its chorus on) on another
+    When the voice guard asks whether each track's chorus runs
+    Then it counts Synth Pad's chorus and leaves Rolling Wah's out
+
+Feature: A USER sound plays without another sound's ARP (#358)
+
+  @UC-07 @approved:agent @auto
+  Scenario: A USER sound plays without the ARP of the sound browsed before it
+    Given Clav Soft saved in USER
+    When PRESETS goes to PAD's Nightdrive, which has a factory ARP, and K1 to USER
+    Then C4 held plays C4 alone and the pluck dies away, no arpeggio
+
+Feature: The vocoder sings the factory AHHH (#355)
+
+  @D-358 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The vocoder sings the factory AHHH without a sample
+    Given a track with the vocoder on and no MY KIT slice
+    When AHHH is chosen as its voice and a note plays
+    Then the track's synth sings AHHH, about as loud as the synth
+
+Feature: TRACKS names a drum track's kit as it plays (#353)
+
+  @UC-09 @approved:agent @auto
+  Scenario: TRACKS names a drum track's kit as it plays
+    Given the drums play a kit saved as MY KIT 1
+    When the player opens TRACKS
+    Then the drum track's row says MY KIT 1

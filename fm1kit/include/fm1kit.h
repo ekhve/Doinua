@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 96
+#define FM1KIT_API 97
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -913,7 +913,8 @@ int kit_glitch_step(void);                      /* the step of the bar the glitc
 /* ----------------------------------------------------------------- VOCODER (API 90, D-319) --- */
 /* One track's sound sings a voice (#310; Studio, FM1_FEAT_VOCODER: elsewhere these do nothing). The track's own synth is the
  * carrier; the voice is a part of a slot (a MY KIT slice: start, length and the decoder's state at its start, as
- * kit_track_grain_slice). The voice plays while the track sounds: a note starts it at START, every note (loop 0, ONCE)
+ * kit_track_grain_slice), or the factory AHHH (API 97: slot KIT_SCRATCH_AHHH, the rest ignored; SCRATCH's record too).
+ * The voice plays while the track sounds: a note starts it at START, every note (loop 0, ONCE)
  * or a note after the track was silent (loop 1, LOOP, from START again at its end). 16 bands; FORMANT moves the
  * carrier's bands -12..12 semitones; RELEASE 5..200 ms; AIR 0..100 % of the voice's own top (above about 4 kHz) as it is;
  * DRY 0..100 % of the voice itself. kit_vocoder_meter: the bands' levels now (0..255) and where the voice reads, per
