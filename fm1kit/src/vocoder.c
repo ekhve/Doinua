@@ -10,6 +10,7 @@
 #define FM1_FEAT_VOCODER 0
 #endif
 #if FM1_FEAT_VOCODER
+#include "ahhh.h"                               /* the factory voice AHHH (API 97, D-358) */
 #define KIT_VOC_BANDS 16
 #define VC_GAIN 4000                            /* the track gain to start from, Q8 (then it follows the synth, below) */
 #define VC_AIR_K 11141                          /* AIR's high pass, about 4 kHz at 22.05 kHz, Q14 */
@@ -35,7 +36,7 @@ static volatile int8_t vc_track = -1;           /* the track that sings, -1: non
 static volatile uint8_t vc_note;                /* a note started on it (the main loop sets it, the render takes it) */
 static kit_vocoder_t vc_set = { 1, 0, 40, 40, 0, 0 };
 static int vc_slot;
-static const uint8_t *vc_data;
+static const uint8_t *vc_data;                  /* the slice's slot bytes; 0: the factory AHHH (D-358) */
 static int32_t vc_from, vc_len, vc_s0, vc_pos;  /* samples: the slice's start and length, START's place, where it reads */
 static kit_ima_t vc_slice_st, vc_st0, vc_st;    /* the decoder at the slice's start, at START, now */
 static uint8_t vc_run;                          /* the voice plays */
@@ -103,7 +104,7 @@ static void vc_place(void)                      /* the main loop: START's place 
     uint32_t k;
     if (vc_len > 0) {
         s0 = (int32_t)((uint32_t)vc_len * 9u / 10u * vc_set.start / 100u);
-        if (s0) kit_smp_advance(vc_slot, (int)vc_from, (int)(vc_from + s0), &st);
+        if (s0 && vc_data) kit_smp_advance(vc_slot, (int)vc_from, (int)(vc_from + s0), &st);   /* (AHHH: no decoder) */
     }
     k = kit__lock();
     vc_s0 = s0;
@@ -129,6 +130,17 @@ void kit__voc_yield(void) { vc_track = -1; vc_run = 0; vc_gate = 0; }   /* SCRAT
 int kit_vocoder_voice(int slot, int start, int len, const kit_ima_t *st)
 {
     uint32_t k;
+    if (slot == KIT_SCRATCH_AHHH) {             /* the factory voice (D-358): made as it plays, no slot */
+        k = kit__lock();
+        vc_run = 0;
+        vc_slot = slot;
+        vc_data = 0;
+        vc_from = 0;
+        vc_len = KIT_AHHH_LEN;
+        kit__unlock(k);
+        vc_place();
+        return 1;
+    }
     if (slot < 0 || slot >= KIT_SMP_SLOTS || len <= 0 || start < 0 || !st || !kit_smp_data(slot)) {
         k = kit__lock();
         vc_len = 0;
@@ -255,7 +267,7 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
         int32_t m = 0, c = (x[j] + x[j + 1]) >> 3, y = 0, hp, o;
         if (vc_run) {
             int32_t a = vc_from + vc_pos;
-            m = kit__ima_decode(&vc_st, (vc_data[a >> 1] >> ((a & 1) * 4)) & 15);
+            m = vc_data ? kit__ima_decode(&vc_st, (vc_data[a >> 1] >> ((a & 1) * 4)) & 15) : kit__ahhh(a);
             if (++vc_pos >= vc_len) {
                 if (vc_loop) { vc_pos = vc_s0; vc_st = vc_st0; }
                 else vc_run = 0;

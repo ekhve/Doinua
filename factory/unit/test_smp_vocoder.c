@@ -141,6 +141,20 @@ int main(void)
         check(loud < quiet * 1.6 && loud > quiet * 0.6, "a loud take sings about as loud as a quiet one");
         check(loud < 32768, "the singing track stays within the output");
     }
+    {   /* the factory AHHH (API 97, D-358, R-967): no slot, it sings at once, and its vowel sits low and mid */
+        int lit2 = 0;
+        v.loop = 1; v.dry = 0; v.start = 0;
+        kit_vocoder_set(&v);
+        check(kit_vocoder_voice(KIT_SCRATCH_AHHH, 0, 0, 0) == 1, "it takes the factory AHHH as its voice, with no slot");
+        memset(flash, 0, sizeof flash);           /* (no slice behind it: what sings is the generated shout) */
+        kit__voc_note(2);
+        sung = run(2, 0.5, 0.1, &car);
+        printf("       AHHH sung %.0f, the synth alone %.0f (%.2f)\n", sung, car, sung / car);
+        check(sung > car * 0.3 && sung < car * 3.0, "AHHH: the synth sings it, about as loud as the synth");
+        pos = kit_vocoder_meter(m, 16);
+        for (i = 0; i < 16; i++) lit2 += m[i] > 8;
+        check(pos >= 0 && lit2 >= 3, "AHHH: the meter shows it playing and the bands lit");
+    }
     kit_vocoder_track(-1);
     sung = run(2, 0.1, 0, &car);
     check(kit_vocoder_track_of() == -1 && fabs(sung - car) < 1, "off: the track is the synth as it is");

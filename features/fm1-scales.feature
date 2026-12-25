@@ -3306,3 +3306,11 @@ Feature: A USER sound plays without another sound's ARP (#358)
     Given Clav Soft saved in USER
     When PRESETS goes to PAD's Nightdrive, which has a factory ARP, and K1 to USER
     Then C4 held plays C4 alone and the pluck dies away, no arpeggio
+
+Feature: The vocoder sings the factory AHHH (#355)
+
+  @D-358 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The vocoder sings the factory AHHH without a sample
+    Given a track with the vocoder on and no MY KIT slice
+    When AHHH is chosen as its voice and a note plays
+    Then the track's synth sings AHHH, about as loud as the synth

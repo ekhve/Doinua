@@ -907,6 +907,12 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-979 | When a USER sound is chosen, the companion app shall give the track the factory ARP of the sound the USER sound was made from, or none. | A held key plays the saved sound, not an arpeggio left by the sound browsed before it. | #358, UC-07 | A | Draft | A USER sound plays without the ARP of the sound browsed before it |
 
+**The vocoder sings the factory AHHH (#355)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-967 | When the factory AHHH is chosen as the vocoder's voice, the firmware shall make the track's synth sing AHHH without a MY KIT slice. | Factory vocoder sounds must sing out of the box: a preset can't ship with a sample in USER (the owner, 2026-12-24). | #355, D-358, UC-07 | A | Draft | The vocoder sings the factory AHHH without a sample |
+
 **Unison sounds play within the CPU limit (#343)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
