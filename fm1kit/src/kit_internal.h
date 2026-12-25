@@ -120,6 +120,7 @@ int kit__juno_npresets(void);
 const char *kit__juno_preset_name(int p);
 int kit__juno_select(int t, int p);   /* 0: no Juno slot was free (D-296) */
 int kit__juno_on(int t);
+int kit__juno_chorus_on(int t);                  /* #351: its BBD chorus is on (the voice guard, D-356) */
 int kit__juno_envelope_of(int t, uint8_t values[4]);
 int kit__juno_envelope(int t, int control, int value);
 int kit__juno_envelope_ms(int control, int dial);
