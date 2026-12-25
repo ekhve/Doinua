@@ -392,7 +392,12 @@ static void vp_draw_edit(int view, kit_color_t color)   /* under EDIT's top (sou
         cat_int(v[0], vp_word + 1);
         cat(cat_int(v[1], vp_set.start), "%");
         cat(v[2], vp_play == 2 ? "NEXT" : vp_play ? "LOOP" : "ONCE");
-        sb_fit(v[3], synth, 56, KIT_FONT_TINY);
+        {   /* the synth's first word, as the lab (SAW, MELLOW, CLOUD), in the dial's own font */
+            int c = 0;
+            while (synth[c] && synth[c] != ' ' && c < 15) { v[3][c] = synth[c]; c++; }
+            v[3][c] = 0;
+            sb_fit(v[3], v[3], 56, KIT_FONT_XSMALL);
+        }
         fx_dial(30, "WORD", v[0], vp_word * 100 / 3, knob_col[0]);
         fx_dial(90, "START", v[1], vp_set.start, knob_col[1]);
         fx_dial(150, "PLAY", v[2], vp_play * 50, knob_col[2]);

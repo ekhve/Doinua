@@ -110,7 +110,7 @@ const TCOL = { CHORDS: C.chords, BASS: C.bass, MELODY: C.melody, DRUMS: C.drums,
 const VOC = ["Robot Choir", "Talk Box", "Vox Pad", "Talking Bass", "Whisper", "Chant"];
 const VOC_SYN = ["HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN"];
 const VOICES = ["AHHH", "MY KIT 1 . A4", "MY KIT 1 . B4", "MY KIT 2 . C5"];
-const SYNTHS = ["HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah"];
+const SYNTHS = ["HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah", "SAW WALL", "MELLOW PULSE"];
 const RECS = ["AHHH", "KICK", "ZAP", "BLIP", "MY KIT 1 . A4", "MY KIT 1 . B4", "MY KIT 2 . C5"];
 const PATS = ["BABY 1/4", "BABY 1/8", "BABY 1/16", "PHRASE", "GROOVE", "CALL", "CHIRP"];
 const WK = ["C", "D", "E", "F", "G", "A", "B"], BK = ["C#", "D#", "F#", "G#", "A#"], PUSH = ["flick", "short", "push", "long", "longest"];
@@ -191,7 +191,7 @@ function vocEdit() {
     R(14 + 212 * st.start / 100, 81, 2, 38, C.ink);
     wordChips(124);
     T("SELECT: WORDS", 120, 150, 7, C.dim, 600, "center");
-    dials(["WORD", "START", "PLAY", "SYNTH"], [String(st.word + 1), st.start + "%", ["ONCE", "LOOP", "NEXT"][st.loop], syn.split(" ")[0]], [st.word / 3, st.start / 100, st.loop / 2, st.synth / 6]);
+    dials(["WORD", "START", "PLAY", "SYNTH"], [String(st.word + 1), st.start + "%", ["ONCE", "LOOP", "NEXT"][st.loop], syn.split(" ")[0]], [st.word / 3, st.start / 100, st.loop / 2, st.synth / 8]);
   } else if (st.vView === 1) {
     for (let i = 0; i < 4; i++) {
       const y = 38 + i * 26, w = st.words[i], on = i === st.word;
@@ -288,7 +288,7 @@ const TABS = [
                                        ["K1 (VOICE: WORD)", [["◀", () => wordTurn(-1)], ["▶", () => wordTurn(1)]], "which word sings: turn it while you play; MOTION records it"],
                                        ["K3 PLAY", [["ONCE / LOOP / NEXT", () => st.loop = (st.loop + 1) % 3]], "NEXT: the next word after a pause"],
                                        ["WORDS: K1..K4", [["K1 ◀", () => slotTurn(0, -1)], ["K1 ▶", () => slotTurn(0, 1)], ["K2 ▶", () => slotTurn(1, 1)], ["K3 ▶", () => slotTurn(2, 1)], ["K4 ◀", () => slotTurn(3, -1)], ["K4 ▶", () => slotTurn(3, 1)]], "each slot's MY KIT key (AHHH, a slice, or empty)"],
-                                       ["K4 SYNTH", [["◀", () => st.synth = (st.synth + 6) % 7], ["▶", () => st.synth = (st.synth + 1) % 7]], "the synth that sings (its pages follow in EDIT)"]]],
+                                       ["K4 SYNTH", [["◀", () => st.synth = (st.synth + 8) % 9], ["▶", () => st.synth = (st.synth + 1) % 9]], "the synth that sings (its pages follow in EDIT)"]]],
   ["SCRATCH: samples", scrBrowser, [["PRESETS", [["◀ turn", () => st.rec = (st.rec + RECS.length - 1) % RECS.length], ["turn ▶", () => st.rec = (st.rec + 1) % RECS.length]], "the sample: factory ones, then your MY KIT slices"]]],
   ["SCRATCH: play", scrPlay, [["SELECT", [["SET UP / PERFORM", () => st.sView ^= 1]], "the screen stays where you put it (no switching by itself)"],
                               ["White keys", WK.map((k, i) => [k, () => st.held = st.held === i ? -1 : i]), "hold a pattern (tap again to let go)"],
