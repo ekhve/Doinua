@@ -3737,7 +3737,7 @@ Manual: [manual/ref-sound-browser.md](manual/ref-sound-browser.md) · 143 requir
   - *Verified by* “The voice guard counts VOCODER while it is on” (gate `unit`):
     - Given VOCODER is on a track with a MY KIT slice as its voice
     - When the voice guard adds up the CPU in use
-    - Then VOCODER counts its measured 28.5 M ISR instructions a second, and nothing once it is off
+    - Then VOCODER counts its measured cost (300 tenths of %, D-360), and nothing once it is off
 - **R-965** While a Juno track's chorus is off, the firmware shall leave the chorus's CPU out of that track's cost in the voice guard. *Why:* The owner's four-track song lost notes: the guard counted Rolling Wah, chorus off, as if its chorus ran, 10 M ISR instructions a second too much.
   - *Verified by* “The voice guard counts a Juno's chorus only while it is on” (gate `unit`):
     - Given Rolling Wah (its chorus off) on one track and Synth Pad (its chorus on) on another
