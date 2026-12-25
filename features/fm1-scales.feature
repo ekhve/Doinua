@@ -3282,3 +3282,11 @@ Feature: The reverb stays clean on synths (#345)
     Given a held C5 sine on a track with its REVERB send at full
     When the reverb's return is taken (the render with the send minus the render without)
     Then its highs (a third difference: the tone 68 dB down, 15 kHz 15 dB up) are at least 50 dB under the return
+
+Feature: TRACKS names a drum track's kit as it plays (#353)
+
+  @UC-09 @approved:agent @auto
+  Scenario: TRACKS names a drum track's kit as it plays
+    Given the drums play a kit saved as MY KIT 1
+    When the player opens TRACKS
+    Then the drum track's row says MY KIT 1

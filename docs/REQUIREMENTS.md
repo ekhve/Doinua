@@ -890,6 +890,12 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-962 | When a held tone is sent to the reverb, the firmware shall keep the reverb's return above 5 kHz at least 50 dB under the return. | The owner heard the reverb grainy on every synth: D-289's half-rate input folded the synths' highs back in. | #345, D-350, UC-07 | A | Draft | A sine through the reverb comes back without grain |
 
+**TRACKS names a drum track's kit as it plays (#353)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-966 | While TRACKS is shown, the companion app shall name each drum track by the kit it plays, MY KIT 1, MY KIT 2 or SAMPLE included. | The owner's drums played MY KIT and TRACKS said Dusty. | #353, UC-09 | A | Draft | TRACKS names a drum track's kit as it plays |
+
 **Unison sounds play within the CPU limit (#343)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
