@@ -1,0 +1,16 @@
+{
+  "scenario": "PERFORM: the knob spins the record and a held key is the crossfader",
+  "name": "companion (#355, D-370, the lab v5): track 5 SCRATCH (as companion_scratch_template); SELECT: PERFORM, only the record; K1 turned with no key held: silence; C4 held and K1 turned right: FORWARD, SOUND ON; then left: BACK; C4 let go and K1 turned: silence again; SELECT: SET UP stays",
+  "app": "companion",
+  "ms": 7200,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1100:SCL,1150:SCL^,1300:e2:+4,1600:e3:+2,2000:HOME,2050:HOME^,2300:e1:+4,2600:e0:+1,3000:e2:+3,3100:e2:+3,3200:e2:+3,3300:e2:+3,3800:C4@100,3900:e2:+3,4000:e2:+3,4100:e2:+3,4200:e2:+3,4300:e2:+3,4400:e2:-3,4500:e2:-3,4600:e2:-3,4700:e2:-3,4800:e2:-3,5000:C4^,5400:e2:+3,5500:e2:+3,5600:e2:-3,5700:e2:-3,6400:e0:+1",
+  "checks": [
+    {"type": "screen", "at": 2900},
+    {"type": "silence", "from": 2700, "to": 3700},
+    {"type": "sound", "from": 3950, "to": 4900},
+    {"type": "screen", "at": 4150},
+    {"type": "screen", "at": 4650},
+    {"type": "silence", "from": 5600, "to": 6300},
+    {"type": "screen", "at": 7000}
+  ]
+}

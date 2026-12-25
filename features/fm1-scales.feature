@@ -3144,35 +3144,47 @@ Feature: RESAMPLE (D-336, #329)
     And the second REC stops the take and the song
     And F3 plays the tom 1.6 s into the take
 
-Feature: SCRATCH (D-321, #314)
+Feature: SCRATCH (D-321, #314; a template since #355, D-370)
 
-  @D-321 @UC-07 @approved:agent @auto
-  Scenario: A track is a turntable: patterns, a push and the platter scratch the factory AHHH
-    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
-    When C4 is held, then C#4, then PRESETS turns
-    Then the record scratches in BABY 1/4's time, is pushed and pulled back, and turns by hand with LIVE shown
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: SCRATCH is a template: TRACKS makes a track a turntable, its SET UP screen plays patterns
+    Given Studio's TRACKS on track 5 (MELODY 2)
+    When K2 turns two clicks, and track 5 shows
+    Then track 5 is SCRATCH with "Sample: AHHH" in its row, and it shows SET UP
+    And C4 held scratches the AHHH in BABY 1/4 with the hand drawn over the pattern, and it is silent once let go
+
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: A SCRATCH track scratches the factory AHHH with patterns and a push
+    Given a SCRATCH track on SET UP with the factory AHHH as its sample
+    When C4 is held, then C#4
+    Then the record scratches in BABY 1/4's time, then is pushed and pulled back
     And it is silent while nothing moves it
 
-  @D-321 @UC-07 @approved:agent @auto
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: PERFORM: the knob spins the record and a held key is the crossfader
+    Given a SCRATCH track on SET UP with the factory AHHH as its sample
+    When SELECT shows PERFORM and K1 turns with no key held, then with C4 held right and left, then with C4 let go
+    Then it is silent without a key, shows FORWARD and BACK with SOUND ON while C4 is held, and is silent again once let go
+    And SELECT shows SET UP again
+
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: SCRATCH's EDIT is FEEL: swing, human, hand and the pattern shown, as written and as it plays
+    Given a SCRATCH track on SET UP with the factory AHHH as its sample
+    When EDIT shows FEEL, K1 turns SWING, K4 shows CALL and K3 lowers HAND
+    Then FEEL draws the pattern as written and as it plays with SWING, HUMAN and HAND, and HOME shows SET UP again
+
+  @D-370 @UC-07 @approved:agent @auto
   Scenario: A MY KIT slice is the record, and the vocoder takes the turntable over
-    Given a slice of a take on MY KIT 1's A4 and CHORDS' FX on SCRATCH in Studio
+    Given a slice of a take on MY KIT 1's A4 and a SCRATCH track on SET UP
     When K1 chooses MY KIT 1's A4 and D4 is held
     Then the slice scratches in BABY 1/8
-    And when a VOCODER sound sings the slice, SCRATCH shows its record OFF
+    And when a VOCODER sound sings the slice on CHORDS, the SCRATCH track is silent
 
-  @D-321 @UC-07 @approved:agent @auto
-  Scenario: SCRATCH's FEEL view: swing, human, hand speed and the pattern shown
-    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
-    When SELECT shows FEEL, K1 turns SWING and K4 shows CALL
-    Then SWING, HUMAN, HAND and CALL's strokes show, and SELECT shows RECORD again
-
-  @D-323 @UC-07 @approved:agent @auto
-  Scenario: While you scratch the vinyl fills the screen, and a knob brings the knobs back
-    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
-    When G4 is held
-    Then the record fills the screen with GROOVE and the fader
-    And K3 turned while G4 is held shows the knobs, still shown a second after G4 is let go
-    And A4 pressed shows the record again with CALL
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: FX has five pages in Studio
+    Given Studio on CHORDS
+    When FX is tapped six times
+    Then it goes PERFORM, DELAY, REVERB, DIRT, GLITCH and back to PERFORM
 
   @D-321 @UC-07 @approved:agent @auto
   Scenario: Learn has no SCRATCH page

@@ -1,0 +1,13 @@
+{
+  "scenario": "SCRATCH's EDIT is FEEL: swing, human, hand and the pattern shown, as written and as it plays",
+  "name": "companion (#355, D-370, the lab v5): track 5 SCRATCH (as companion_scratch_template); EDIT: FEEL (SWING 58%, HUMAN 40%, HAND 28, PATTERN 1/8), the pattern as written (dim) and as it plays (yellow); K1 +7: SWING 65%; K4 +4: CALL; K3 -10: HAND 8, the moves lower; EDIT out: SET UP again",
+  "app": "companion",
+  "ms": 4600,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1100:SCL,1150:SCL^,1300:e2:+4,1600:e3:+2,2000:HOME,2050:HOME^,2300:e1:+4,2600:EDIT,2650:EDIT^,3000:e2:+7,3300:e5:+4,3600:e4:-10,4100:HOME,4150:HOME^",
+  "checks": [
+    {"type": "screen", "at": 2900},
+    {"type": "screen", "at": 3500},
+    {"type": "screen", "at": 3900},
+    {"type": "screen", "at": 4450}
+  ]
+}

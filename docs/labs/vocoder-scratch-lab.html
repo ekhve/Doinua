@@ -49,14 +49,15 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
     <div class="card"><h3>The way you get there</h3><ul>
       <li><b>A vocoder:</b> on a CHORDS, BASS or MELODY track turn PRESETS, K1 to the VOCODER group, pick a sound. It sings at once (the factory AHHH is its voice). The track keeps its template: on CHORDS the chord pad plays the choir.</li>
       <li><b>EDIT</b> on a vocoder sound: VOCODER first (SELECT: VOICE or TONE), then the synth's own pages as today. FX as on any track.</li>
-      <li><b>A turntable:</b> TRACKS, the track's template to SCRATCH (once). PRESETS then changes the record: AHHH, KICK, ZAP, BLIP, then your MY KIT slices. EDIT: RECORD and FEEL.</li>
-      <li><b>Playing scratch:</b> white keys hold patterns, black keys push the record, PRESETS is the platter while a key is held. SELECT shows PATTERNS or HAND and stays there.</li>
+      <li><b>A turntable:</b> TRACKS, the track's template to SCRATCH (once). PRESETS then changes the sample: AHHH, KICK, ZAP, BLIP, then your MY KIT slices. Playing: two screens, SELECT switches and they stay: SET UP (K1 SAMPLE, START, STROKE, VINYL, the small record and the hand's curve) and PERFORM (the big record turning). EDIT: FEEL. (v3, the owner, 2026-12-25: "one where you set it up and the other where you perform".)</li>
+      <li><b>Playing scratch:</b> SELECT shows SET UP or PERFORM and stays there. SET UP plays the patterns (white keys) and pushes (black keys). PERFORM (v5, the owner) is only the record: K1 or PRESETS spins it, right forward, left back, as fast as you turn, and it stops when you stop; every key is the crossfader: the sound comes through only while a key is held (tap for "pa pa pa").</li>
       <li><b>SAVE</b> keeps a vocoder or scratch sound as your own, as any sound.</li>
     </ul></div>
     <div class="card q"><h3>Questions for you</h3><ol>
       <li>The VOCODER group's names: Robot Choir, Talk Box, Vox Pad, Talking Bass, Whisper, Chant. Rename any.</li>
       <li>The records: AHHH, KICK, ZAP (a synth sweep), BLIP (a short synth stab), then MY KIT. More, or fewer?</li>
-      <li>On PRESETS, a SCRATCH track lists only records (no other sounds). OK?</li>
+      <li>On PRESETS, a SCRATCH track lists only its samples (SAMPLES, then MINE: your saved scratch sounds). OK?</li>
+      <li>"Sample" for what scratches, as in VOCODER (it was "record"). OK?</li>
     </ol></div>
     <div class="card"><h3>What stays the same</h3><ul>
       <li>The vocoder's engine and its settings, the scratch patterns and hand: as approved (D-319, D-321); only where they live changes.</li>
@@ -72,7 +73,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 const $ = id => document.getElementById(id);
 const g = $("scr").getContext("2d");
 const C = { bg: "#0e1017", ink: "#e9ecf2", dim: "#6c7386", grid: "#262b3a", acc: "#4d8dff", accd: "#1d3a6e",
-  pink: "#ff6b9a", cyan: "#6fd6ff", room: "#9ad0ff", orange: "#ff7a59", glitch: "#8be38b", voc: "#c79bff", scr: "#ff9f43",
+  pink: "#ff6b9a", cyan: "#6fd6ff", room: "#9ad0ff", orange: "#ff7a59", glitch: "#8be38b", voc: "#c79bff", scr: "#f5d547",   /* v2: its own yellow (BASS is orange) */
   chords: "#a07cff", bass: "#f2a33c", melody: "#3fc4d6", drums: "#d77cc2" };
 const KN = ["#ff6b6b", "#ffd166", "#6fd6ff", "#c79bff"];
 function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -102,7 +103,7 @@ function wave(x, y, w, h, col, seed, from = 0, to = 1) {
 
 /* ---- the state ---- */
 const st = { tab: 0, fxPage: 4, trk: 0, tmpl: ["CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH", "MELODY"], bSel: 0, vView: 0, voice: 0,
-  start: 0, loop: 1, synth: 0, rec: 0, sView: 0, held: -1, push: -1, ang: 0, eView: 0, t0: performance.now() };
+  start: 0, loop: 1, spd: 2, plat: 0, swing: 28, human: 40, handv: 90, synth: 0, rec: 0, sView: 0, held: -1, push: -1, ang: 0, eView: 0, t0: performance.now() };
 const TEMPL = ["CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH"];
 const TCOL = { CHORDS: C.chords, BASS: C.bass, MELODY: C.melody, DRUMS: C.drums, SCRATCH: C.scr };
 const VOC = ["Robot Choir", "Talk Box", "Vox Pad", "Talking Bass", "Whisper", "Chant"];
@@ -142,7 +143,7 @@ function tracksScreen() {
     g.fillStyle = on ? "#1a2030" : "#12151e"; rr(6, y, 228, 26, 5); g.fill(); if (on) { g.strokeStyle = c; g.lineWidth = 1.5; g.stroke(); }
     R(6, y + 4, 4, 18, c); T(String(t + 1), 20, y + 13, 10, C.dim, 700);
     T(tm, 34, y + 13, 11, c, 700);
-    const snd = tm === "SCRATCH" ? "record: " + RECS[st.rec] : tm === "DRUMS" ? "MY KIT" : ["HAZE", "MINI BASS", "Robot Choir"][t % 3];
+    const snd = tm === "SCRATCH" ? "Sample: " + RECS[st.rec] : tm === "DRUMS" ? "MY KIT" : ["HAZE", "MINI BASS", "Robot Choir"][t % 3];
     T(snd, 226, y + 13, 8.5, C.ink, 500, "right"); }
   T(st.tmpl[st.trk] === "SCRATCH" ? "SCRATCH: white keys patterns, black keys the hand" : "K1: CHORDS  BASS  MELODY  DRUMS  SCRATCH", 120, 222, 7.5, st.tmpl[st.trk] === "SCRATCH" ? C.scr : C.dim, 600, "center");
 }
@@ -152,7 +153,7 @@ function browser(types, list, sel, groupName, groupCol, trk, trkCol, sub) {
   g.fillStyle = "rgba(10,13,19,.7)"; g.fillRect(0, 22, 240, 218);
   g.fillStyle = "#0e121a"; rr(3, 25, 234, 212, 8); g.fill(); g.strokeStyle = C.acc; g.lineWidth = 1; g.stroke();
   types.forEach((d, k) => { const y = 35 + k * 17, on = d === groupName; if (on) { g.fillStyle = C.accd; rr(6, y - 8, 64, 16, 4); g.fill(); }
-    T(d, 10, y, 7.5, on ? "#fff" : d === "VOCODER" || d === "RECORDS" ? groupCol : C.dim, 700); });
+    T(d, 10, y, 7.5, on ? "#fff" : d === "VOCODER" || d === "SAMPLES" ? groupCol : C.dim, 700); });
   R(73, 30, 1, 202, "#222936");
   T(groupName, 80, 36, 8.5, groupCol, 700); T((sel + 1) + " / " + list.length, 230, 36, 8.5, C.dim, 600, "right");
   list.forEach((s, k) => { const y = 52 + k * 15, on = k === sel;
@@ -182,53 +183,66 @@ function vocEdit() {
   }
 }
 function scrBrowser() {
-  const sub = st.rec < 4 ? ["record: " + RECS[st.rec] + " (factory)", "EDIT: RECORD, FEEL"] : ["record: your slice " + RECS[st.rec], "EDIT: RECORD, FEEL"];
-  browser(["RECORDS", "MINE"], RECS, st.rec, "RECORDS", C.scr, "SCRATCH", C.scr, sub);
+  const sub = ["Sample: " + RECS[st.rec]];                 // as VOCODER's (v2: "Sample" everywhere, the owner's word)
+  browser(["SAMPLES", "MINE"], RECS, st.rec, "SAMPLES", C.scr, "SCRATCH", C.scr, sub);
 }
 function hand(t, k) {                                       // the hand's place on the record, 0..1, for a pattern
   const f = [2, 4, 8, 3, 5, 6, 12][k], a = (t * f) % 1;
   return k === 3 ? (a < .5 ? a * 2 : 1 - (a - .5) * 2) * (.6 + .4 * Math.sin(t * 3)) : k === 6 ? (a < .25 ? a * 4 : Math.max(0, 1 - (a - .25) * 6)) : a < .5 ? a * 2 : 2 - a * 2;
 }
-function scrPlay() {
-  R(0, 0, 240, 240, C.bg); R(0, 0, 240, 2, C.scr);
-  T("SCRATCH", 6, 12, 11, C.ink, 700); T(st.sView ? "HAND" : "PATTERNS", 234, 12, 8, C.scr, 700, "right");
-  for (let i = 0; i < 2; i++) R(6 + i * 116, 25, 112, 3, i === st.sView ? C.scr : C.grid);
-  T("record: " + RECS[st.rec], 120, 40, 8, C.dim, 600, "center");
-  const now = performance.now() / 1000;
-  if (!st.sView) {                                          // PATTERNS: what each white key holds; the held one drawn
-    for (let i = 0; i < 7; i++) { const x = 8 + i * 32.5, on = i === st.held;
-      g.fillStyle = on ? C.scr : "#171c28"; rr(x, 52, 30, 40, 4); g.fill();
-      T(WK[i], x + 15, 63, 9, on ? C.bg : C.ink, 700, "center"); T(PATS[i].replace("BABY ", "B "), x + 15, 80, 6.5, on ? C.bg : C.dim, 700, "center"); }
-    const k = st.held < 0 ? 0 : st.held;
-    g.fillStyle = "#151a26"; rr(10, 100, 220, 70, 6); g.fill();
-    g.strokeStyle = st.held < 0 ? "#3d4456" : C.scr; g.lineWidth = 2; g.beginPath();
-    for (let i = 0; i <= 210; i++) { const tt = i / 210 * 2 + (st.held < 0 ? 0 : now * .5); const y = 162 - hand(tt, k) * 54; i ? g.lineTo(15 + i, y) : g.moveTo(15, y); } g.stroke();
-    T(st.held < 0 ? "hold a white key: " + PATS[k] + " shown" : PATS[k] + ": the hand on the record", 120, 182, 7.5, st.held < 0 ? C.dim : C.ink, 600, "center");
-  } else {                                                  // HAND: the record and the hand; the black keys' pushes
-    const cx = 120, cy = 112, a = st.ang + (st.push >= 0 ? now * (2 + st.push) : 0);
-    g.fillStyle = "#15171f"; g.beginPath(); g.arc(cx, cy, 62, 0, 7); g.fill();
-    g.strokeStyle = "#262a38"; g.lineWidth = 1; for (let r = 24; r < 62; r += 6) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
-    g.fillStyle = C.scr; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill();
-    g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + Math.cos(a) * 18, cy + Math.sin(a) * 18); g.lineTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60); g.stroke();
-    for (let i = 0; i < 5; i++) { const x = 18 + i * 42, on = i === st.push; g.fillStyle = on ? C.scr : "#171c28"; rr(x, 184 - 4, 36, 0, 0);
-      rr(x, 178, 36, 0, 0); }
-    BK.forEach((b, i) => { const x = 14 + i * 43, on = i === st.push; g.fillStyle = on ? C.scr : "#171c28"; rr(x, 180, 40, 30, 4); g.fill();
-      T(b, x + 20, 190, 8, on ? C.bg : C.ink, 700, "center"); T(PUSH[i], x + 20, 202, 6.5, on ? C.bg : C.dim, 600, "center"); });
-    T("PRESETS: the platter", 120, 224, 7, C.dim, 600, "center");
+function scrPlay() {                                      // v3 (the owner, 2026-12-25): SET UP and PERFORM, SELECT switches, it stays
+  head("SCRATCH", st.sView ? "PERFORM" : "SET UP", C.scr, 2, st.sView);
+  const now = performance.now() / 1000, k = st.held < 0 ? 0 : st.held, a = st.ang + (st.held >= 0 ? hand(now * .5, k) * 4 : 0) + (st.push >= 0 ? now * (2 + st.push) : 0);
+  const vinyl = (cx, cy, r) => {                            // the record, its grooves, the label and the hand's line
+    g.fillStyle = "#15171f"; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.strokeStyle = "#262a38"; g.lineWidth = 1; for (let q = r * .38; q < r; q += Math.max(3, r / 11)) { g.beginPath(); g.arc(cx, cy, q, 0, 7); g.stroke(); }
+    g.fillStyle = C.scr; g.beginPath(); g.arc(cx, cy, r * .3, 0, 7); g.fill(); R(cx - 1, cy - 1, 3, 3, C.bg);
+    g.strokeStyle = C.ink; g.lineWidth = r > 40 ? 3 : 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * r * .32, cy + Math.sin(a) * r * .32); g.lineTo(cx + Math.cos(a) * r * .98, cy + Math.sin(a) * r * .98); g.stroke(); };
+  const strip = (y) => {                                    // the keys: white the patterns, black the pushes
+    const P = ["1/4", "1/8", "1/16", "PHR", "GRV", "CALL", "CHRP"];
+    for (let i = 0; i < 7; i++) { const x = 6 + i * 32.6, on = i === st.held; R(x, y, 31, 30, on ? C.scr : "#c9ced8"); T(P[i], x + 15.5, y + 22, 6.5, C.bg, 700, "center"); }
+    [0, 1, 3, 4, 5].forEach((w, b) => { const x = 6 + (w + 1) * 32.6 - 8, on = b === st.push; R(x, y, 16, 14, on ? C.scr : "#222634"); R(x + 4, y + 5, 8, 4, on ? C.bg : C.pink); }); };
+  if (!st.sView) {                                          // SET UP: as the firmware's RECORD page, the sample by name
+    dials(["SAMPLE", "START", "STROKE", "VINYL"], [RECS[st.rec].split(" ")[0], "10%", "3", "40%"], [st.rec / 6, .1, .5, .4]);
+    vinyl(34, 68, 26);
+    g.fillStyle = "#151a26"; rr(68, 42, 166, 52, 4); g.fill();
+    g.strokeStyle = C.cyan; g.lineWidth = 2; g.beginPath();
+    for (let i = 0; i <= 160; i++) { const y = 90 - hand(i / 160 * 2 + (st.held < 0 ? 0 : now * .5), k) * 44; i ? g.lineTo(70 + i, y) : g.moveTo(70, y); } g.stroke();
+    T("Sample: " + RECS[st.rec], 8, 108, 9, C.scr, 700);
+    T(st.held < 0 ? "PATTERN " + ["BABY 1/4", "BABY 1/8", "BABY 1/16", "PHRASE", "GROOVE", "CALL", "CHIRP"][k] : ["BABY 1/4", "BABY 1/8", "BABY 1/16", "PHRASE", "GROOVE", "CALL", "CHIRP"][k], 234, 108, 8, st.held < 0 ? C.dim : C.scr, 700, "right");
+    strip(120);
+    T("white: a pattern  black: a push  SELECT: PERFORM", 120, 160, 6.5, C.dim, 600, "center");
+  } else {                                                  // PERFORM v5 (the owner): only the record. K1 (or PRESETS) spins it:
+    const dir = st.plat;                                    // right forward ("boom"), left backward; as fast as you turn. A held
+    vinyl(120, 112, 62);                                    // key is the crossfader: the sound comes through only while held
+    g.strokeStyle = dir ? C.scr : "#3d4456"; g.lineWidth = 4; g.beginPath();   // the turn: an arrow round the record, its length the speed
+    const len = Math.min(2.6, Math.abs(dir) * .25), a0 = -Math.PI / 2;
+    if (dir > 0) g.arc(120, 112, 70, a0, a0 + len); else if (dir < 0) g.arc(120, 112, 70, a0 - len, a0, false);
+    g.stroke();
+    if (dir) { const ae = dir > 0 ? a0 + len : a0 - len, x = 120 + Math.cos(ae) * 70, y = 112 + Math.sin(ae) * 70, d = dir > 0 ? 1 : -1;
+      g.fillStyle = C.scr; g.beginPath(); g.moveTo(x + Math.cos(ae + d * Math.PI / 2) * 8, y + Math.sin(ae + d * Math.PI / 2) * 8);
+      g.lineTo(x + Math.cos(ae) * 6, y + Math.sin(ae) * 6); g.lineTo(x - Math.cos(ae) * 6, y - Math.sin(ae) * 6); g.fill(); }
+    T(dir > 0 ? "FORWARD" : dir < 0 ? "BACK" : "", 8, 190, 9, C.scr, 700);
+    T(RECS[st.rec], 232, 190, 8, C.dim, 700, "right");
+    const open = st.push >= 0 || st.held >= 0;              // the fader: open while a key is held
+    g.fillStyle = "#151a26"; rr(20, 202, 200, 14, 7); g.fill();
+    g.fillStyle = open ? C.scr : "#2c3247"; rr(open ? 20 : 120, 202, 100, 14, 7); g.fill();
+    T(open ? "SOUND ON" : "hold a key: sound on", 120, 228, 7.5, open ? C.scr : C.dim, 700, "center");
   }
 }
-function scrEdit() {
-  head("SCRATCH  " + RECS[st.rec], st.eView ? "FEEL" : "RECORD", C.scr, 2, st.eView, ["RECORD", "FEEL"]);
-  if (!st.eView) {
-    T(RECS[st.rec], 120, 62, 15, C.ink, 700, "center");
-    g.fillStyle = "#151a26"; rr(10, 82, 220, 60, 6); g.fill(); wave(14, 112, 212, 48, C.scr, st.rec + 3, .1, 1); R(14 + 21, 84, 2, 56, C.ink);
-    T("SELECT: FEEL", 120, 160, 7, C.dim, 600, "center");
-    dials(["RECORD", "START", "STROKE", "VINYL"], [RECS[st.rec].split(" ")[0], "10%", "3", "58%"], [st.rec / 6, .1, .5, .58]);
-  } else {
-    T("how the hand moves", 120, 70, 10, C.ink, 700, "center");
-    T("the white keys' patterns, in time", 120, 88, 8, C.dim, 600, "center");
-    dials(["SWING", "HUMAN", "HAND", "PATTERN"], ["28%", "40%", "90%", "B 1/8"], [.28, .4, .9, .2]);
-  }
+function scrEdit() {                                        // EDIT: FEEL, v4: the pattern as written (dim) and as it plays (bright)
+  head("SCRATCH", "FEEL", C.scr, 1, 0);
+  const k = st.held < 0 ? 1 : st.held, H = st.handv / 100, SW = st.swing / 100, HU = st.human / 100;
+  g.fillStyle = "#151a26"; rr(8, 40, 224, 110, 6); g.fill();
+  for (let b = 0; b <= 4; b++) R(12 + b * 54, 44, 1, 102, b % 2 ? "#1f2433" : "#2c3247");
+  const curve = (col, w, f) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath();
+    for (let i = 0; i <= 216; i++) { const y = f(i / 216 * 2); i ? g.lineTo(12 + i, y) : g.moveTo(12, y); } g.stroke(); };
+  curve("#3d4456", 1.5, t => 140 - hand(t, k) * 90);                       // as written
+  curve(C.scr, 2.5, t => { const beat = Math.floor(t * 4), ph = t * 4 - beat;   // swing: every second move late; human: a wobble
+    const tt = (beat + (beat % 2 ? Math.min(1, ph + SW * .5 * (1 - ph)) : ph)) / 4;
+    return 140 - (hand(tt, k) * H + Math.sin(t * 37) * HU * .06) * 90; });
+  T("SWING: every second move late   HUMAN: a wobble   HAND: how high", 120, 162, 6.5, C.dim, 600, "center");
+  dials(["SWING", "HUMAN", "HAND", "PATTERN"], [st.swing + "%", st.human + "%", st.handv + "%", ["B 1/4", "B 1/8", "B 1/16", "PHR", "GRV", "CALL", "CHRP"][k]], [SW, HU, H, k / 6]);
 }
 
 /* ---- the tabs and their controls ---- */
@@ -243,12 +257,15 @@ const TABS = [
                                        ["K2 START", [["◀", () => st.start = Math.max(0, st.start - 10)], ["▶", () => st.start = Math.min(90, st.start + 10)]], "where the voice starts"],
                                        ["K3 PLAY", [["LOOP / ONCE", () => st.loop ^= 1]], ""],
                                        ["K4 SYNTH", [["◀", () => st.synth = (st.synth + 6) % 7], ["▶", () => st.synth = (st.synth + 1) % 7]], "the synth that sings (its pages follow in EDIT)"]]],
-  ["SCRATCH: records", scrBrowser, [["PRESETS", [["◀ turn", () => st.rec = (st.rec + RECS.length - 1) % RECS.length], ["turn ▶", () => st.rec = (st.rec + 1) % RECS.length]], "the record: factory ones, then your MY KIT slices"]]],
-  ["SCRATCH: play", scrPlay, [["SELECT", [["PATTERNS / HAND", () => st.sView ^= 1]], "the screen stays where you put it"],
+  ["SCRATCH: samples", scrBrowser, [["PRESETS", [["◀ turn", () => st.rec = (st.rec + RECS.length - 1) % RECS.length], ["turn ▶", () => st.rec = (st.rec + 1) % RECS.length]], "the sample: factory ones, then your MY KIT slices"]]],
+  ["SCRATCH: play", scrPlay, [["SELECT", [["SET UP / PERFORM", () => st.sView ^= 1]], "the screen stays where you put it (no switching by itself)"],
                               ["White keys", WK.map((k, i) => [k, () => st.held = st.held === i ? -1 : i]), "hold a pattern (tap again to let go)"],
                               ["Black keys", BK.map((k, i) => [k, () => st.push = st.push === i ? -1 : i]), "push the record (tap again to let go)"],
-                              ["PRESETS", [["◀ platter", () => st.ang -= .4], ["platter ▶", () => st.ang += .4]], ""]]],
-  ["SCRATCH: EDIT", scrEdit, [["SELECT", [["RECORD / FEEL", () => st.eView ^= 1]], ""]]],
+                              ["K1 / PRESETS", [["◀ back", () => { st.ang -= .5; st.plat = Math.max(-10, st.plat - 2); }], ["stop", () => st.plat = 0], ["forward ▶", () => { st.ang += .5; st.plat = Math.min(10, st.plat + 2); }]], "PERFORM: spin the record (as fast as you turn; stop turning: it stops)"]]],
+  ["SCRATCH: EDIT", scrEdit, [["K1 SWING", [["◀", () => st.swing = Math.max(0, st.swing - 10)], ["▶", () => st.swing = Math.min(100, st.swing + 10)]], ""],
+                             ["K2 HUMAN", [["◀", () => st.human = Math.max(0, st.human - 10)], ["▶", () => st.human = Math.min(100, st.human + 10)]], ""],
+                             ["K3 HAND", [["◀", () => st.handv = Math.max(10, st.handv - 10)], ["▶", () => st.handv = Math.min(100, st.handv + 10)]], ""],
+                             ["K4 PATTERN", WK.map((w, i) => [w, () => st.held = i]), "(the white keys' patterns)"]]],
 ];
 function tm(d) { const i = TEMPL.indexOf(st.tmpl[st.trk]); st.tmpl[st.trk] = TEMPL[(i + d + TEMPL.length) % TEMPL.length]; }
 function show(i) {
