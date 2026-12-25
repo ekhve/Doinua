@@ -3,7 +3,7 @@
   "name": "companion, #190: MELODY on the Juno's Xylophone; SEQ held: SEQUENCE; ARP: on; C4 held 1.6 s repeats in 16ths (167 ms at 90 BPM); GLO twice: the SONG page; C4 held again: still the arpeggio; ARP: off; C4 plays (C5 on the Xylophone's 4')",
   "app": "companion",
   "ms": 9850,
-  "keys": "900:e1:+2,1000:e6:+1,1200:e2:+3,1400:e6:+32,1800:HOME,1850:HOME^,2000:SEQ,2600:SEQ^,2850:ARP,2900:ARP^,3150:C4@100,4750:C4^,5050:HOME,5100:HOME^,5250:GLO,5300:GLO^,5350:GLO,5400:GLO^,5650:C4@100,7250:C4^,7450:ARP,7500:ARP^,7950:C4@100,9550:C4^",
+  "keys": "900:e1:+2,1000:e6:+1,1200:e2:+3,1400:e6:+32,1800:HOME,1850:HOME^,2000:SEQ,2600:SEQ^,2850:ARP,2900:ARP^,3150:C4@100,4750:C4^,5050:HOME,5100:HOME^,5250:GLO,5300:GLO^,5350:GLO,5400:GLO^,5483:SCL,5566:SCL^,5650:C4@100,7250:C4^,7450:ARP,7500:ARP^,7950:C4@100,9550:C4^",
   "checks": [
     {
       "type": "grid",

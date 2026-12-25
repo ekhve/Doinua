@@ -540,15 +540,15 @@ Feature: Playing with other gear over MIDI
 Feature: The settings behind the song page
   GLO opens SONG; SCL steps to CLICK, MIDI and SYSTEM (the owner, Decision #63, D-045: "a sub menu with midi. Not all
   in home visible. Leave home for the main song properties"). ST-17, ST-19, ST-20. Kept over power-off.
-  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); the click and the count-in
+  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); since D-372 TRACKS comes first; the click and the count-in
   are the REC layer's (CLICK off or 1-10), and SONG's K4 tunes the FM-1.
 
   @D-301 @UC-09 @approved:owner @auto
-  Scenario: SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO
-    Given the song page, opened with GLO twice
+  Scenario: SCL steps the song pages: TRACKS, SONG, then SETUP's MIDI, SYSTEM and USB AUDIO
+    Given the song page, opened with GLO twice, on TRACKS
     When SCL is pressed five times
-    Then the screen shows TRACKS, SETUP MIDI, SETUP SYSTEM, SETUP USB AUDIO, and SONG again
-    And three tabs at the bottom say SONG, TRACKS and SETUP, with SETUP's group marked by a dot
+    Then the screen shows SONG, SETUP MIDI, SETUP SYSTEM, SETUP USB AUDIO, and TRACKS again
+    And three tabs at the bottom say TRACKS, SONG and SETUP, with SETUP's group marked by a dot
 
   @D-301 @UC-09 @approved:owner @auto
   Scenario: K3 in the REC layer sets the click and its level
@@ -2542,7 +2542,7 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
     When GLO is tapped
     Then MIX shows its VOLUMES view with MELODY picked
     When GLO is tapped again
-    Then the song page shows
+    Then the song page shows on TRACKS
     When GLO is tapped again
     Then MIX shows
     When HOME is tapped
