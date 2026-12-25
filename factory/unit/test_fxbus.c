@@ -26,7 +26,7 @@ static void run(int track, const int32_t *in, int n)   /* n samples of track's i
     for (b = 0; b + KIT_BLOCK <= n; b += KIT_BLOCK) {
         kit__fx_begin();
         for (i = 0; i < KIT_BLOCK; i++) { x[i] = in ? in[b + i] : 0; mix[i] = 0; }
-        kit__fx_track(track, x, mix);
+        kit__fx_track(track, x, mix, 0);
         kit__fx_buses(mix);
         memcpy(&out[b], mix, sizeof mix);
     }
@@ -46,7 +46,7 @@ static int dub_sweep_peak(int moving)
         kit__fx_begin();
         for (int i = 0; i < KIT_BLOCK; i++)
             x[i] = (int32_t)(10000 * sin(6.283185307179586 * 440 * (b * KIT_BLOCK + i) / FS));
-        kit__fx_track(0, x, mix);
+        kit__fx_track(0, x, mix, 0);
         kit__fx_buses(mix);
         for (int i = 0; i < KIT_BLOCK; i++) {
             int jump = abs(mix[i] - prev);
@@ -71,7 +71,7 @@ static int perform_bypass_edge_peak(int pair, int from_x, int to_x, int y, int *
             for (int i = 0; i < KIT_BLOCK; i++)
                 x[i] = (int32_t)(10000 * sin(6.283185307179586 * 440 *
                                              (b * KIT_BLOCK + i + phase) / FS));
-            kit__fx_track(0, x, mix);
+            kit__fx_track(0, x, mix, 0);
             for (int i = 0; i < KIT_BLOCK; i++) {
                 int jump = abs(mix[i] - previous);
                 if (b >= 22 && jump > before_peak) before_peak = jump;
@@ -85,7 +85,7 @@ static int perform_bypass_edge_peak(int pair, int from_x, int to_x, int y, int *
             for (int i = 0; i < KIT_BLOCK; i++)
                 x[i] = (int32_t)(10000 * sin(6.283185307179586 * 440 *
                                              (32 * KIT_BLOCK + i + phase) / FS));
-            kit__fx_track(0, x, mix);
+            kit__fx_track(0, x, mix, 0);
             int jump = abs(mix[0] - previous);
             if (jump > edge_peak) edge_peak = jump;
         }
@@ -206,12 +206,12 @@ int main(void)
         kit_perform_fx(0, KIT_PERFORM_SPACE, 127, 0);
         kit__fx_begin();
         in[0] = 8000;
-        kit__fx_track(0, in, out);
+        kit__fx_track(0, in, out, 0);
         CHECK(kit__fx_rev_in()[0] > 7000 && !kit_track_send_of(0, KIT_SEND_REVERB), "SPACE overlays reverb send");
         kit_perform_fx(0, KIT_PERFORM_DIRT, 0, 127);
         kit__fx_begin();
         in[0] = 12000;
-        kit__fx_track(0, in, out);
+        kit__fx_track(0, in, out, 0);
         kit_track_dirt_of(0, &base_dirt);
         CHECK(in[0] == 8192 && !base_dirt.crush, "DIRT overlays crush without changing the track setting");
         kit_perform_fx(-1, KIT_PERFORM_DIRT, 0, 0);
@@ -310,7 +310,7 @@ int main(void)
         kit_track_sends(0, 0, 0, 40, 20);
         kit__fx_mod(0, 0, -40, 90);
         kit__fx_begin();
-        kit__fx_track(0, dry, mix);
+        kit__fx_track(0, dry, mix, 0);
         CHECK(kit__fx_rev_in()[0] > 6800, "positive wheel offset adds reverb");
         CHECK(kit_track_send_of(0, KIT_SEND_DELAY) == 40 && kit_track_send_of(0, KIT_SEND_REVERB) == 20,
               "wheel FX routes retain the base sends");
