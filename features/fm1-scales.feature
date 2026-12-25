@@ -3282,3 +3282,11 @@ Feature: The reverb stays clean on synths (#345)
     Given a held C5 sine on a track with its REVERB send at full
     When the reverb's return is taken (the render with the send minus the render without)
     Then its highs (a third difference: the tone 68 dB down, 15 kHz 15 dB up) are at least 50 dB under the return
+
+Feature: A USER sound plays without another sound's ARP (#358)
+
+  @UC-07 @approved:agent @auto
+  Scenario: A USER sound plays without the ARP of the sound browsed before it
+    Given Clav Soft saved in USER
+    When PRESETS goes to PAD's Nightdrive, which has a factory ARP, and K1 to USER
+    Then C4 held plays C4 alone and the pluck dies away, no arpeggio
