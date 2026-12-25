@@ -108,9 +108,9 @@ const st = { tab: 0, fxPage: 4, trk: 0, tmpl: ["CHORDS", "BASS", "MELODY", "DRUM
 const TEMPL = ["CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH"];
 const TCOL = { CHORDS: C.chords, BASS: C.bass, MELODY: C.melody, DRUMS: C.drums, SCRATCH: C.scr };
 const VOC = ["Your sound sings", "Robot Choir", "Talk Box", "Vox Pad", "Talking Bass", "Whisper", "Chant"];
-const VOC_SYN = ["(the track's)", "HAZE", "JUNO LEAD", "CLOUD PAD", "MINI BASS", "SHIMMER", "ORGAN"];
+const VOC_SYN = ["(the track's)", "HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN"];
 const VOICES = ["AHHH", "MY KIT 1 . A4", "MY KIT 1 . B4", "MY KIT 2 . C5"];
-const SYNTHS = ["HAZE", "JUNO LEAD", "CLOUD PAD", "MINI BASS", "SHIMMER", "ORGAN", "Rolling Wah"];
+const SYNTHS = ["HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah"];
 const RECS = ["AHHH", "KICK", "ZAP", "BLIP", "MY KIT 1 . A4", "MY KIT 1 . B4", "MY KIT 2 . C5"];
 const PATS = ["BABY 1/4", "BABY 1/8", "BABY 1/16", "PHRASE", "GROOVE", "CALL", "CHIRP"];
 const WK = ["C", "D", "E", "F", "G", "A", "B"], BK = ["C#", "D#", "F#", "G#", "A#"], PUSH = ["flick", "short", "push", "long", "longest"];
@@ -163,7 +163,7 @@ function browser(types, list, sel, groupName, groupCol, trk, trkCol, sub) {
   if (sub) { R(77, 168, 156, 1, "#222936"); sub.forEach((s, i) => T(s, 82, 180 + i * 13, 8, i ? C.dim : C.ink, 600)); }
 }
 function vocBrowser() {
-  const sub = st.bSel === 0 ? ["Your HAZE chords sing", "voice: AHHH  .  the track's own synth", "K1 GROUP  .  EDIT: VOCODER, then HAZE"]
+  const sub = st.bSel === 0 ? ["Your HAZE chords sing", "voice: AHHH  .  your own synth", "K1 GROUP  .  EDIT: VOCODER, then HAZE"]
                             : [VOC[st.bSel] + ": " + VOC_SYN[st.bSel] + " sings", "voice: AHHH (factory)", "EDIT: VOCODER, then " + VOC_SYN[st.bSel]];
   browser(["BASS", "LEAD", "KEYS", "ORGAN", "PAD", "STRINGS", "BRASS", "PLUCK", "CHIP", "FX", "VOCODER", "MINE"], VOC, st.bSel, "VOCODER", C.voc, "CHORDS", C.chords, sub);
 }
@@ -171,18 +171,18 @@ function vocEdit() {
   const syn = SYNTHS[st.synth];
   head("Robot Choir", st.vView ? "VOCODER  TONE" : "VOCODER  VOICE", C.voc, 5, 0, ["VOCODER", "OSC", "FILTER", "ENV", "VOICE"]);
   if (!st.vView) {
-    T(VOICES[st.voice], 120, 60, 15, C.ink, 700, "center");
-    T(st.voice ? "your slice, 1.3 s" : "factory voice, a shouted \"ah\"", 120, 78, 8, C.dim, 600, "center");
-    g.fillStyle = "#151a26"; rr(10, 90, 220, 50, 6); g.fill();
-    wave(14, 115, 212, 40, C.voc, st.voice + 1, st.start / 100, 1);
-    R(14 + 212 * st.start / 100, 92, 2, 46, C.ink);
-    T("sung by " + syn, 120, 152, 8.5, C.voc, 700, "center");
-    T("SELECT: TONE", 120, 166, 7, C.dim, 600, "center");
+    T(VOICES[st.voice], 120, 44, 15, C.ink, 700, "center");   /* (as the firmware: above the FX dials' labels, D-360) */
+    T(st.voice ? "your slice" : "the factory voice: a shouted ah", 120, 62, 8, C.dim, 600, "center");
+    g.fillStyle = "#151a26"; rr(10, 72, 220, 46, 6); g.fill();
+    wave(14, 95, 212, 38, C.voc, st.voice + 1, st.start / 100, 1);
+    R(14 + 212 * st.start / 100, 74, 2, 42, C.ink);
+    T("sung by " + syn, 120, 128, 8.5, C.voc, 700, "center");
+    T("SELECT: TONE", 120, 143, 7, C.dim, 600, "center");
     dials(["VOICE", "START", "PLAY", "SYNTH"], [st.voice ? "KIT" : "AHHH", st.start + "%", st.loop ? "LOOP" : "ONCE", syn.split(" ")[0]], [st.voice / 3, st.start / 100, st.loop, st.synth / 6]);
   } else {
     const tt = performance.now() / 300;
-    for (let b = 0; b < 16; b++) { const h = 20 + 40 * Math.abs(Math.sin(tt + b * .6) * Math.cos(b * .3)); R(12 + b * 13.5, 150 - h, 10, h, b > 12 ? "#ffd166" : C.voc); }
-    T("16 bands: the voice's shape on " + syn, 120, 162, 7.5, C.dim, 600, "center");
+    for (let b = 0; b < 16; b++) { const h = 6 + 70 * Math.abs(Math.sin(tt + b * .6) * Math.cos(b * .3)); R(12 + b * 13.5, 40, 10, 90, "#1c2233"); R(12 + b * 13.5, 130 - h, 10, h, b > 12 ? "#ffd166" : C.voc); }
+    T("the voice's shape on " + syn, 120, 143, 7.5, C.dim, 600, "center");
     dials(["FORMANT", "RELEASE", "AIR", "DRY VOICE"], ["0 st", "40%", "40%", "0%"], [.5, .4, .4, 0]);
   }
 }

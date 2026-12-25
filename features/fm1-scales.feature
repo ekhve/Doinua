@@ -3058,10 +3058,10 @@ Feature: VOCODER (D-319, #310)
 
   @D-319 @UC-07 @approved:agent @auto
   Scenario: The track's synth sings a MY KIT slice
-    Given a slice of a take on MY KIT 1's A4 and CHORDS' FX on VOCODER in Studio
+    Given a slice of a take on MY KIT 1's A4 and CHORDS' sound Your sound sings in Studio, EDIT on VOCODER VOICE
     When K1 chooses MY KIT 1's A4 and C4 is held
-    Then the piano sings the slice, its bands and read line moving
-    And K4 STYLE to GIANT and SELECT show TONE with GIANT's values
+    Then the piano sings the slice, its read line moving
+    And SELECT shows VOCODER TONE with the bands moving, and K1 sets FORMANT
 
   @D-319 @UC-07 @approved:agent @auto
   Scenario: ONCE: the voice ends with its slice; LOOP plays it again
@@ -3158,7 +3158,7 @@ Feature: SCRATCH (D-321, #314)
     Given a slice of a take on MY KIT 1's A4 and CHORDS' FX on SCRATCH in Studio
     When K1 chooses MY KIT 1's A4 and D4 is held
     Then the slice scratches in BABY 1/8
-    And when VOCODER sings the slice, SCRATCH shows its record OFF
+    And when a VOCODER sound sings the slice, SCRATCH shows its record OFF
 
   @D-321 @UC-07 @approved:agent @auto
   Scenario: SCRATCH's FEEL view: swing, human, hand speed and the pattern shown
@@ -3282,6 +3282,34 @@ Feature: The reverb stays clean on synths (#345)
     Given a held C5 sine on a track with its REVERB send at full
     When the reverb's return is taken (the render with the send minus the render without)
     Then its highs (a third difference: the tone 68 dB down, 15 kHz 15 dB up) are at least 50 dB under the return
+
+Feature: VOCODER is a sound (#355)
+
+  @D-360 @UC-07 @approved:agent @auto
+  Scenario: A vocoder is a sound in the Sound Browser
+    Given CHORDS in Studio
+    When PRESETS opens the Sound Browser and K1 goes to VOCODER
+    Then Your sound sings is first, and PRESETS chooses Robot Choir
+    And C4 held sings, EDIT shows VOCODER VOICE (AHHH, sung by HAZE) and SELECT VOCODER TONE with its bands moving
+
+  @D-360 @UC-07 @approved:agent @auto
+  Scenario: Another sound lets the vocoder go
+    Given Robot Choir on CHORDS
+    When K1 goes on to INIT
+    Then EDIT shows Init Mini's own pages and no VOCODER page
+
+  @D-360 @UC-07 @approved:agent @auto
+  Scenario: A vocoder sound saved in USER sings again
+    Given Robot Choir on CHORDS with VOCODER TONE's FORMANT at +3 st
+    When the sound is saved in USER and the FM-1 starts again
+    And PRESETS chooses the USER sound
+    Then C4 sings, and EDIT shows VOCODER VOICE and VOCODER TONE with FORMANT +3 st
+
+  @D-360 @UC-07 @approved:agent @auto
+  Scenario: Learn has no VOCODER sounds
+    Given the Learn firmware
+    When PRESETS opens the Sound Browser
+    Then its groups have no VOCODER
 
 Feature: The vocoder sings the factory AHHH (#355)
 

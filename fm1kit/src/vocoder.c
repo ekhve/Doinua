@@ -170,6 +170,17 @@ void kit_vocoder_set(const kit_vocoder_t *v)
     if (moved) vc_place();
 }
 
+void kit_ahhh_peaks(uint8_t *peaks, int cols)    /* (the main loop: 18432 samples read once, for the picture) */
+{
+    int c;
+    int32_t i;
+    if (!peaks || cols <= 0) return;
+    for (c = 0; c < cols; c++) {
+        int32_t a = KIT_AHHH_LEN * c / cols, b = KIT_AHHH_LEN * (c + 1) / cols, top = 0;
+        for (i = a; i < b; i++) { int32_t v = kit__ahhh(i); if (v < 0) v = -v; if (v > top) top = v; }
+        peaks[c] = (uint8_t)(top >= 32640 ? 255 : top / 128);
+    }
+}
 int kit_vocoder_meter(uint8_t *bands, int n)
 {
     int b;
@@ -341,6 +352,7 @@ void kit_vocoder_track(int track) { (void)track; }
 int kit_vocoder_track_of(void) { return -1; }
 void kit__voc_yield(void) {}
 int kit_vocoder_voice(int slot, int start, int len, const kit_ima_t *st) { (void)slot; (void)start; (void)len; (void)st; return 0; }
+void kit_ahhh_peaks(uint8_t *peaks, int cols) { int c; for (c = 0; peaks && c < cols; c++) peaks[c] = 0; }
 void kit_vocoder_set(const kit_vocoder_t *v) { (void)v; }
 int kit_vocoder_meter(uint8_t *bands, int n) { (void)bands; (void)n; return -1; }
 void kit__voc_note(int t) { (void)t; }
