@@ -2,10 +2,11 @@
 /* Payload v1: track effects, native controls for the base engine, then only
  * the edited oscillator/envelope fields. Shared song effects are never read. */
 enum { PRESET_PATCH_VERSION = 1, PRESET_PATCH_MODULATION = 2, PRESET_TRACK_FX_BYTES = 7 };
-enum { PRESET_PATCH_VOCODER = 0x40, PRESET_VOC_BYTES = 6 };   /* #355, D-360: a vocoder sound: the version byte's flag, its 6 bytes last
+enum { PRESET_PATCH_VOCODER = 0x40, PRESET_VOC_BYTES = 6, PRESET_PATCH_WORDS = 0x20, PRESET_WORD_BYTES = 3 };   /* (D-376: words 2..4 after the vocoder's bytes, with 0x20) */   /* #355, D-360: a vocoder sound: the version byte's flag, its 6 bytes last
                                                  * (a firmware before it knows no such version and leaves the sound out) */
 typedef struct {
     const uint8_t *voc;                         /* #355: the vocoder's 6 bytes, or 0 */
+    const uint8_t *words;                       /* D-376: its words 2..4, or 0 */
     const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc, *bs2_voice, *cf_panel;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
@@ -195,6 +196,13 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
     *view = (preset_patch_view_t){0};
     if (version & PRESET_PATCH_VOCODER) {       /* #355: the vocoder's bytes come off the end first */
 #if FM1_FEAT_VOCODER
+        if (version & PRESET_PATCH_WORDS) {     /* D-376: the words come off the very end */
+            if (item->data_len < 1 + PRESET_TRACK_FX_BYTES + PRESET_VOC_BYTES + PRESET_WORD_BYTES) return 0;
+            end -= PRESET_WORD_BYTES;
+            if (!vp_words_valid(end)) return 0;
+            view->words = end;
+            version &= ~PRESET_PATCH_WORDS;
+        }
         if (item->data_len < 1 + PRESET_TRACK_FX_BYTES + PRESET_VOC_BYTES) return 0;
         end -= PRESET_VOC_BYTES;
         if (!vp_valid(end)) return 0;
@@ -388,6 +396,12 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         vp_write(t, p);
         p += PRESET_VOC_BYTES;
         item->data[0] |= PRESET_PATCH_VOCODER;
+        if (vp_has_words()) {                   /* D-376 */
+            if (p - item->data + PRESET_WORD_BYTES > PRESET_DATA_MAX) return 0;
+            vp_write_words(p);
+            p += PRESET_WORD_BYTES;
+            item->data[0] |= PRESET_PATCH_WORDS;
+        }
     }
 #endif
     item->data_len = p - item->data;
@@ -444,7 +458,7 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
         sed_env_edits[t] = view.env[0];
     }
 #if FM1_FEAT_VOCODER
-    if (view.voc) vp_restore(t, view.voc); else vp_stop(t);   /* #355: a vocoder sound sings again; another lets it go */
+    if (view.voc) vp_restore(t, view.voc, view.words); else vp_stop(t);   /* #355: a vocoder sound sings again; another lets it go */
 #endif
     return 1;
 }

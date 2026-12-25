@@ -21,7 +21,7 @@
  * first engine-only knob); today only VIBRATO can be lacking, on a track made drums (its motion goes, said). */
 
 #define MO_MAX 500
-static const char *const MO_NAME[MO_NP] = { "CUTOFF", "RESONANCE", "DRIVE", "REVERB", "DELAY", "VIBRATO", "PAN", "LEVEL" };
+static const char *const MO_NAME[MO_NP] = { "CUTOFF", "RESONANCE", "DRIVE", "REVERB", "DELAY", "VIBRATO", "PAN", "LEVEL", "WORD" };
 static const kit_color_t MO_COL[4] = { KIT_RGB(245, 215, 110), KIT_RGB(126, 224, 161), KIT_RGB(240, 240, 240), KIT_RGB(255, 138, 101) };
 
 /* a move, packed: its value (7 bits), target (6, D-281: room for 64), track (2), sequence (4), 16th (7); then the take's
@@ -40,7 +40,7 @@ static const kit_color_t MO_COL[4] = { KIT_RGB(245, 215, 110), KIT_RGB(126, 224,
 #define MO_PAR(m) ((int)((m) >> 7 & 63u))
 #define MO_VAL(m) ((int)((m) & 127u))
 enum { MO_FROM_MIX, MO_FROM_ENGINE, MO_FROM_FX };   /* who provides a target (D-281) */
-static const uint8_t MO_FROM[MO_NP] = { MO_FROM_ENGINE, MO_FROM_ENGINE, MO_FROM_MIX, MO_FROM_MIX, MO_FROM_MIX, MO_FROM_ENGINE, MO_FROM_MIX, MO_FROM_MIX };
+static const uint8_t MO_FROM[MO_NP] = { MO_FROM_ENGINE, MO_FROM_ENGINE, MO_FROM_MIX, MO_FROM_MIX, MO_FROM_MIX, MO_FROM_ENGINE, MO_FROM_MIX, MO_FROM_MIX, MO_FROM_ENGINE };
 static uint32_t mo_mv[MO_MAX] KIT_BIG;          /* 2 KB in the RAM pool (D-280) */
 static int mo_n;
 #define MO_SYN { MO_CUT, MO_RES, MO_REV, MO_DLY }
@@ -61,11 +61,23 @@ static int mo_shown(void)
     return mo_open && mode == MODE_PRODUCER && (sq_view == SQV_TRACK || sq_view == SQV_STEPS) && !rl_open && !rl_ask && !song_page && !picker;
 }
 static int mo_drums(int t) { return (song.unpitched >> t) & 1; }
+#if FM1_FEAT_VOCODER                            /* WORD (D-376): the slot singing, 0..3 as 0..127 */
+static int mo_voc(int t) { return vp_track == t; }
+static int mo_word(void) { return vp_word * 127 / 3; }
+static void mo_word_set(int v) { vp_word_set((v * 3 + 63) / 127); }
+static int mo_word_turn(int d) { return vp_word_step(vp_word, d) * 127 / 3; }
+#else
+static int mo_voc(int t) { (void)t; return 0; }
+static int mo_word(void) { return 0; }
+static void mo_word_set(int v) { (void)v; }
+static int mo_word_turn(int d) { (void)d; return 0; }
+#endif
 static int mo_has(int t, int p)                 /* track t's sound provides target p (D-281) */
 {
     if (p < 0 || p >= MO_NP) return 0;
     if (MO_FROM[p] == MO_FROM_MIX) return 1;    /* the track's mix: every sound */
     if (p == MO_VIB) return !mo_drums(t);       /* the drums neither bend nor wobble */
+    if (p == MO_WORD) return mo_voc(t);         /* the vocoder's word slots (D-376) */
     return 1;                                   /* CUTOFF, RESONANCE: its own filter, else the mix filter */
 }
 static int mo_seq_of(const kit_song_t *s) { return s >= seqs && s < seqs + KIT_NSEQS ? (int)(s - seqs) : -1; }
@@ -160,6 +172,7 @@ static int mo_get(int t, int p)
     if (p == MO_REV) return kit_track_send_of(t, KIT_SEND_REVERB);
     if (p == MO_DLY) return kit_track_send_of(t, KIT_SEND_DELAY);
     if (p == MO_VIB) return mo_vib[t];
+    if (p == MO_WORD) return mo_word();
     if (p == MO_PAN) return ((mix_pan[t] + 50) * 127 + 50) / 100;
     return mix_vol[t] <= KIT_VOL_OFF ? 0 : 1 + ((mix_vol[t] + 40) * 126 + 23) / 46;   /* LEVEL: 0 off, 1..127 -40..+6 dB */
 }
@@ -177,6 +190,8 @@ static void mo_set(int t, int p, int v)
         for (i = 0; i < 4; i++) s[i] = kit_track_send_of(t, i);
         s[p == MO_DRV ? KIT_SEND_DRIVE : p == MO_REV ? KIT_SEND_REVERB : KIT_SEND_DELAY] = v;
         kit_track_sends(t, s[0], s[1], s[2], s[3]);
+    } else if (p == MO_WORD) {
+        mo_word_set(v);
     } else if (p == MO_VIB) {
         mo_vib[t] = (uint8_t)v;
         kit_track_mod(t, v);
@@ -201,6 +216,8 @@ static void mo_fmt(char *d, int t, int p, int v)   /* in the knob's own units (R
     } else if (p == MO_PAN) {
         int pn = mo_pan(v);
         if (!pn) cat(d, "C"); else cat_int(cat(d, pn < 0 ? "L" : "R"), pn < 0 ? -pn : pn);
+    } else if (p == MO_WORD) {
+        cat_int(d, (v * 3 + 63) / 127 + 1);
     } else if (p == MO_LVL) {
         int db = mo_db(v);
         if (db <= KIT_VOL_OFF) cat(d, "off");
@@ -375,6 +392,8 @@ static void mo_turn(int t, int p, int d)        /* a knob of MOTION turned: the 
         int pn = mo_pan(v);
         clampi(&pn, d * 2, KIT_PAN_MIN, KIT_PAN_MAX);
         v = ((pn + 50) * 127 + 50) / 100;
+    } else if (p == MO_WORD) {                  /* a word a click */
+        v = mo_word_turn(d);
     } else {
         clampi(&v, d * 4, 0, 127);
     }
