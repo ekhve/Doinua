@@ -1197,6 +1197,19 @@ static void home_tap(void)
 #define TRACK_KNOB(t) (KIT_ENC_KNOB1 + (t))
 #endif
 static void clampi(int *v, int d, int lo, int hi) { *v += d; if (*v < lo) *v = lo; if (*v > hi) *v = hi; }
+/* a knob of 100 steps (#225, D-374): one a click, and three a click while it turns quickly (clicks under 40 ms apart),
+ * so that 0..100 is fine to set and quick to cross */
+static int knob_id = -1;                        /* the encoder of the event being handled (app_event) */
+static void knob_turn(int *v, int d, int lo, int hi)
+{
+    static uint32_t at;
+    static int id = -2, dir;
+    uint32_t now = kit_ms();
+    int s = d > 0 ? 1 : -1;
+    if (knob_id == id && s == dir && now - at < 40u) d *= 3;   /* the same knob, the same way, quickly */
+    at = now; id = knob_id; dir = s;
+    clampi(v, d, lo, hi);
+}
 
 static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM (D-045), USB AUDIO */
 {
@@ -1333,6 +1346,7 @@ static int panel_held(void)
 
 void app_event(const kit_event_t *e)
 {
+    knob_id = e->type == KIT_EV_ENC ? (int)e->id : -1;
     int panel = panel_event(e);
     if (startup_visible && (panel || e->type == KIT_EV_MIDI_NOTE_ON)) {
         startup_visible = 0;

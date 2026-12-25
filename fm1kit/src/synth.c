@@ -100,9 +100,9 @@ static void pads_init(void)
     for (t = 0; t < KIT_NTRACKS; t++)
         for (p = 0; p < KIT_DRUM_PADS; p++) {
             tr_pad[t][p].kit = -1; tr_pad[t][p].src = (int8_t)p; tr_pad[t][p].tune = 0; tr_pad[t][p].fine = 0; tr_pad[t][p].decay = 64;
-            tr_shape[t][p].gain = 16384; tr_shape[t][p].vel = 10; tr_shape[t][p].att = 0; tr_shape[t][p].hold = KIT_DRUM_HOLD_FULL;
+            tr_shape[t][p].gain = 16384; tr_shape[t][p].vel = 100; tr_shape[t][p].att = 0; tr_shape[t][p].hold = KIT_DRUM_HOLD_FULL;
             tr_shape[t][p].dec = 80; tr_shape[t][p].group = (uint8_t)(drum_is_hat(p) ? 1 : 0); tr_shape[t][p].reverb = 0;
-            tr_shape[t][p].ps = 10; tr_shape[t][p].cs = 10; tr_shape[t][p].ds = 0;
+            tr_shape[t][p].ps = 100; tr_shape[t][p].cs = 100; tr_shape[t][p].ds = 0;
         }
     tr_pads_init = 1;
 }
@@ -111,7 +111,7 @@ void kit_drum_pad_shape(int t, int pad, int level, int vel, int attack_ms, int h
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
     if (!tr_pads_init) pads_init();
     tr_shape[t][pad].gain = (uint16_t)((level < 0 ? 0 : level > 100 ? 100 : level) * 1024 / 5);   /* API 76, D-267: 0..100, 80 is 16384 (unity) as level 8 was */
-    tr_shape[t][pad].vel = (uint8_t)(vel < 0 ? 0 : vel > 10 ? 10 : vel);
+    tr_shape[t][pad].vel = (uint8_t)(vel < 0 ? 0 : vel > 100 ? 100 : vel);   /* API 100 (D-374): 0..100 */
     tr_shape[t][pad].att = (uint16_t)(attack_ms < 0 ? 0 : attack_ms > 2000 ? 2000 : attack_ms);
     tr_shape[t][pad].hold = (uint16_t)(hold_ms == KIT_DRUM_HOLD_FULL || hold_ms == KIT_DRUM_HOLD_KEY || hold_ms == KIT_DRUM_HOLD_END ? hold_ms : hold_ms < 0 ? 0 : hold_ms > 5000 ? 5000 : hold_ms);
     tr_shape[t][pad].dec = (uint16_t)(decay_ms < 1 ? 1 : decay_ms > 5000 ? 5000 : decay_ms);
@@ -122,11 +122,11 @@ void kit_drum_pad_sends(int t, int pad, int punch, int color, int delay)
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
     if (!tr_pads_init) pads_init();
-    tr_shape[t][pad].ps = (uint8_t)(punch < 0 ? 0 : punch > 10 ? 10 : punch);
-    tr_shape[t][pad].cs = (uint8_t)(color < 0 ? 0 : color > 10 ? 10 : color);
-    tr_shape[t][pad].ds = (uint8_t)(delay < 0 ? 0 : delay > 10 ? 10 : delay);
+    tr_shape[t][pad].ps = (uint8_t)(punch < 0 ? 0 : punch > 100 ? 100 : punch);   /* API 100 (D-374): 0..100 */
+    tr_shape[t][pad].cs = (uint8_t)(color < 0 ? 0 : color > 100 ? 100 : color);
+    tr_shape[t][pad].ds = (uint8_t)(delay < 0 ? 0 : delay > 100 ? 100 : delay);
 }
-static uint8_t c10(int v) { return (uint8_t)(v < 0 ? 0 : v > 10 ? 10 : v); }
+static uint8_t c10(int v) { return (uint8_t)(v < 0 ? 0 : v > 100 ? 100 : v); }   /* API 100 (D-374): amounts 0..100 */
 void kit_drum_fx(int t, const kit_drum_fx_t *f)
 {
     if (!okt(t) || !f) return;
@@ -1310,7 +1310,7 @@ static void kit_track_note_on_(int t, int note, int vel)
         dr_pitch = 65536u;
         {   /* the pad's shape (API 45): its level and velocity, its envelope, its group, its reverb send */
             int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */
-            drum_shape(vi, tr_shape[t][pad].gain, env ? 10 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
+            drum_shape(vi, tr_shape[t][pad].gain, env ? 100 : tr_shape[t][pad].vel, vel, tr_shape[t][pad].att, tr_shape[t][pad].hold, tr_shape[t][pad].dec, g, tr_shape[t][pad].reverb,
                        tr_shape[t][pad].ps, tr_shape[t][pad].cs, tr_shape[t][pad].ds);
             lp_start(vi, t, pad);
             se_start(vi, t, pad, tr_smp[t][pad].len != 0);
@@ -1559,6 +1559,11 @@ static const uint16_t DFX_THR[11] = { 32767, 23198, 16423, 11627, 8231, 5827, 41
 static const uint16_t DFX_MAKE[11] = { 256, 301, 354, 416, 489, 575, 676, 794, 933, 1097, 1289 };   /* +1.4 dB a step, Q8 */
 static const uint8_t DFX_ATT[3] = { 131, 22, 6 }, DFX_REL[3] = { 3, 2, 1 };   /* a block (0.73 ms): 1, 8, 30 ms up; 60, 120, 250 ms down (Q8) */
 static const uint16_t DFX_NORM[11] = { 32768, 36203, 33992, 33212, 32930, 32827, 32790, 32776, 32771, 32769, 32768 };   /* 1/tanh(1+c/2) */
+static int32_t dfx_lerp(const uint16_t *tb, int a)   /* a table of the eleven steps 0..10 at an amount 0..100 (D-374): exact at x10 */
+{
+    int i = a / 10, f = a % 10;
+    return i >= 10 ? tb[10] : tb[i] + ((int32_t)tb[i + 1] - tb[i]) * f / 10;
+}
 static int32_t dfx_lp(int f)                    /* a one-pole low-pass at f Hz, Q15: w / (1 + w) */
 {
     int32_t w = f * 4669 / 1000;
@@ -1580,12 +1585,13 @@ static void dfx_punch(int t, int32_t *x, int32_t *dst)
         a = x[j] < 0 ? -x[j] : x[j];
         if (a > peak) peak = a;
     }
-    if (f->comp) {                              /* the compressor: -3 dB, 2 + 0.6 ratio and +1.4 dB makeup a step */
-        int r10 = 20 + f->comp * 6;
+    if (f->comp) {                              /* the compressor: -3 dB, 2 + 0.6 ratio and +1.4 dB makeup in 10 (D-374: 0..100) */
+        int r100 = 200 + f->comp * 6;
+        int32_t thr = dfx_lerp(DFX_THR, f->comp);
         dfs[t].env += (peak - dfs[t].env) * (peak > dfs[t].env ? DFX_ATT[f->speed] : DFX_REL[f->speed]) >> 8;
-        if (dfs[t].env > DFX_THR[f->comp]) {
-            int32_t over = log2q8((uint32_t)dfs[t].env) - log2q8(DFX_THR[f->comp]);
-            g1 = exp2neg_q15(over * (r10 - 10) / r10);
+        if (dfs[t].env > thr) {
+            int32_t over = log2q8((uint32_t)dfs[t].env) - log2q8((uint32_t)thr);
+            g1 = exp2neg_q15(over * (r100 - 100) / r100);
         }
     }
     dfs[t].gain = g1;
@@ -1595,11 +1601,11 @@ static void dfx_punch(int t, int32_t *x, int32_t *dst)
         int32_t u = x[j];
         if (u > 131071) u = 131071;
         if (u < -131071) u = -131071;
-        if (f->comp) { u = (u >> 2) * (g >> 2) >> 11; u = u * DFX_MAKE[f->comp] >> 8; }
+        if (f->comp) { u = (u >> 2) * (g >> 2) >> 11; u = u * dfx_lerp(DFX_MAKE, f->comp) >> 8; }
         if (f->clip) {                          /* the clipper: soft tanh(k x) / tanh(k), or hard clamp(k x) x 0.9; k = 1 + c / 2 */
-            int k8 = 256 + f->clip * 128;
+            int k8 = 256 + f->clip * 64 / 5;
             if (f->shape) { u = u * k8 >> 8; if (u > 32767) u = 32767; if (u < -32767) u = -32767; u = u * 29491 >> 15; }
-            else u = soft(u, k8, DFX_NORM[f->clip]);
+            else u = soft(u, k8, dfx_lerp(DFX_NORM, f->clip));
         }
         if (u > 59600) u = 59600;
         if (u < -59600) u = -59600;
@@ -1610,9 +1616,9 @@ static void dfx_punch(int t, int32_t *x, int32_t *dst)
 static void dfx_color(int t, int32_t *x, int32_t *dst)
 {
     const kit_drum_fx_t *f = &dfx[t];
-    int32_t tl = f->tape ? dfx_lp(12000 - f->tape * 600) : 0, ll = f->lofi ? dfx_lp(9000 - f->lofi * 600) : 0;
-    int32_t td = 256 + f->tape * 51, dd = 256 + f->drive * 154;   /* tape: tanh((1 + 2a) x); drive: tanh(k x), k = 1 + 0.6 d */
-    int lq = 40 - f->lofi * 3, cq = 16 - f->crush * 13 / 10;
+    int32_t tl = f->tape ? dfx_lp(12000 - f->tape * 60) : 0, ll = f->lofi ? dfx_lp(9000 - f->lofi * 60) : 0;   /* amounts 0..100 (D-374) */
+    int32_t td = 256 + f->tape * 51 / 10, dd = 256 + f->drive * 154 / 10;   /* tape: tanh((1 + 2a) x); drive: tanh(k x), k = 1 + 0.6 d */
+    int lq = 40 - f->lofi * 3 / 10, cq = 16 - f->crush * 13 / 100;
     int j;
     if (cq < 2) cq = 2;
     for (j = 0; j < KIT_BLOCK; j++) {
