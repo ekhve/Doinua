@@ -2314,6 +2314,20 @@ Feature: ARP over the page (D-141, the owner's first test on an FM-1, 2026-11-29
     When C4 is held, with Sound Edit open or not
     Then the ARP plays C major's notes one at a time, and not the chord as well
 
+  @363 @ST-77 @approved:agent @auto
+  Scenario: With ARP on, the Pads page's knobs stay the page's
+    Given the CHORDS track on its Pads page with ARP tapped on and its page closed
+    When K2 and K3 turn
+    Then the Pads page shows the next progression and the next voicing
+    And C4 held still plays the ARP's notes in 16ths
+
+  @364 @ST-80 @approved:agent @auto
+  Scenario: Holding a colour on Pads keeps the keys' names
+    Given the CHORDS track on its Pads page
+    When F#3 is held
+    Then the drawn keys keep their own chords' names
+    And C4 played with it shows the chord big with its colour
+
   @D-141 @ST-77 @auto
   Scenario: ARP notes stay in the loop when ARP is turned off
     Given a one-bar loop and ARP settings open on CHORDS

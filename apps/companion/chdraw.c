@@ -320,7 +320,9 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
             t[0] = 0;
             if (d >= 0) {
                 ph_chord_t cpad;
-                ph_slot(k, &cpad, 0);
+                ph_slot_plain = 1;
+                ph_slot(k, &cpad, 0);              /* (its own chord: a black key held does not rename the keys, #364) */
+                ph_slot_plain = 0;
                 if (cpad.deg >= 0 && cpad.col == CC_NONE) ch_deg_label(cpad.deg, t);
                 else ch_chord_name(&cpad, t, sizeof t);
             }
