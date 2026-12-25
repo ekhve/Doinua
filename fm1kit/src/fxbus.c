@@ -588,10 +588,21 @@ static void fx_wobble_block(int32_t *x)
 
 /* track t's block x (Q15, KIT_BLOCK samples): its DRIVE (fmini-1's DIST: a soft clip, its tone darker as it drives
  * harder), into the mix, and its sends into the buses */
+static int any(const int32_t *b);
+/* a silent block on a track at rest: no filter, tone, fader or pan still moving, no PERFORM on it. Its FX would add
+ * zeros and change nothing, so it is skipped (#76: a song's quiet tracks cost their FX every block) */
+static int fx_at_rest(int t, const int32_t *x)
+{
+    return perform.track != t && vol_now[t] == vol_tgt[t] && vol_from[t] == vol_tgt[t] && pan_now[t] == pan_tgt[t] &&
+           !dirt[t].lp && (mf_cut[t] == KIT_MIX_FILTER_OPEN ||
+                           (!mf_low[t] && !mf_band[t] && !((mf_table(MF_COEF, mf_cut[t]) - mf_now[t]) / 4))) && !any(x);
+}
+
 KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
 {
     int i;
     fx_in_t *in = &fx_in[core & 1];
+    if (fx_at_rest(t, x)) return;
     int32_t d = snd[t][0], c = snd[t][1] * 258, l = snd[t][2], r = snd[t][3];
     int32_t crush = dirt[t].crush, darkness = dirt[t].darkness;
     if (wheel_fx[t][0] | wheel_fx[t][1] | wheel_fx[t][2]) {
