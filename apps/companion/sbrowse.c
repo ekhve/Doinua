@@ -341,7 +341,7 @@ static void sb_draw(void)                       /* the lab's list, over the page
         kit_rect(77, 168, 156, 1, KIT_RGB(34, 41, 54));
         cat(cat(l1, "Synth: "), vp_preset_synth(sb_cur - SB_V0));
         ch_text(82, 176, l1, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
-        ch_text(82, 189, "Sample: AHHH", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
+        ch_text(82, 189, "Sample: AHHH", KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);   /* one colour (the owner) */
     }
 #endif
     for (k = 0; k < 3; k++) {                   /* more above, more below */

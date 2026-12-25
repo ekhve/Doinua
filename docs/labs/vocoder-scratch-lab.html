@@ -158,7 +158,7 @@ function browser(types, list, sel, groupName, groupCol, trk, trkCol, sub) {
   list.forEach((s, k) => { const y = 52 + k * 15, on = k === sel;
     if (on) { g.fillStyle = C.acc; rr(77, y - 7, 156, 14, 3); g.fill(); }
     T(s, 84, y, 9.5, on ? "#fff" : C.ink, on ? 700 : 500); });
-  if (sub) { R(77, 168, 156, 1, "#222936"); sub.forEach((s, i) => T(s, 82, 180 + i * 13, 8, i ? C.dim : C.ink, 600)); }
+  if (sub) { R(77, 168, 156, 1, "#222936"); sub.forEach((s, i) => T(s, 82, 180 + i * 13, 8, C.ink, 600));   /* one colour (the owner, 2026-12-25) */ }
 }
 function vocBrowser() {
   const sub = ["Synth: " + VOC_SYN[st.bSel], "Sample: AHHH"];   // (the owner, 2026-12-25: "Synth: name, Sample: name")
@@ -168,8 +168,7 @@ function vocEdit() {
   const syn = SYNTHS[st.synth];
   head("Robot Choir", st.vView ? "VOCODER  TONE" : "VOCODER  VOICE", C.voc, 5, 0, ["VOCODER", "OSC", "FILTER", "ENV", "VOICE"]);
   if (!st.vView) {
-    T("Synth: " + syn, 14, 54, 10, C.ink, 700);        /* (the owner, 2026-12-25: "Synth" and "Sample", as the browser) */
-    T("Sample: " + VOICES[st.voice], 14, 69, 10, C.voc, 700);
+    T("Sample: " + VOICES[st.voice], 14, 62, 10, C.voc, 700);   /* the synth once, on K4 (the owner, 2026-12-25) */
     g.fillStyle = "#151a26"; rr(10, 79, 220, 42, 6); g.fill();
     wave(14, 100, 212, 34, C.voc, st.voice + 1, st.start / 100, 1);
     R(14 + 212 * st.start / 100, 81, 2, 38, C.ink);

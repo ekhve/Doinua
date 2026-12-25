@@ -3314,7 +3314,7 @@ Feature: VOCODER is a sound (#355)
     Given CHORDS in Studio
     When PRESETS opens the Sound Browser and K1 goes to VOCODER
     Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
-    And C4 held sings, EDIT shows VOCODER VOICE (Synth: HAZE, Sample: AHHH) and SELECT VOCODER TONE with its bands moving
+    And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH HAZE) and SELECT VOCODER TONE with its bands moving
 
   @D-360 @UC-07 @approved:agent @auto
   Scenario: Another sound lets the vocoder go

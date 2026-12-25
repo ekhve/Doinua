@@ -244,15 +244,10 @@ static void vp_draw_edit(int tone, kit_color_t color)   /* under EDIT's top (sou
     const char *synth = kit_preset_name(kit_track_engine(track), kit_track_preset(track));
     for (i = 0; i < 4; i++) v[i][0] = 0;
     if (at < 0) for (i = 0; i < 16; i++) lv[i] = 0;
-    if (!tone) {                                /* Synth: and Sample: by name, as the lab (the owner, 2026-12-25) */
-        char name[40];
-        line[0] = 0;
-        cat(cat(line, "Synth: "), synth);
-        sb_fit(name, line, 212, KIT_FONT_XSMALL);
-        kit_text(14, 48, name, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FX_INK);
+    if (!tone) {                                /* Sample: by name; the synth once, on K4 (the owner, 2026-12-25) */
         line[0] = 0;
         if (vp_m) vp_key_name(cat(line, "Sample: "), vp_m, vp_key, 1); else cat(line, "Sample: AHHH");
-        kit_text(14, 63, line, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, color);
+        kit_text(14, 56, line, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, color);
         kit_round_rect(10, 79, 220, 42, 6, KIT_RGB(21, 26, 38));
         for (i = 0; i < VP_COLS; i++) {
             int h = vp_peaks[i] * 17 / 255, x = 14 + i * 2;

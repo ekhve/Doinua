@@ -3763,25 +3763,25 @@ Manual: [manual/ref-sound-browser.md](manual/ref-sound-browser.md) · 143 requir
     - Given CHORDS in Studio
     - When PRESETS opens the Sound Browser and K1 goes to VOCODER
     - Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
-    - And C4 held sings, EDIT shows VOCODER VOICE (Synth: HAZE, Sample: AHHH) and SELECT VOCODER TONE with its bands moving
+    - And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH HAZE) and SELECT VOCODER TONE with its bands moving
 - **R-969** When a VOCODER sound is chosen on a track, the companion app shall make the track's synth sing the factory AHHH with that sound's synth and TONE. *Why:* It sings at once: no sample is needed.
   - *Verified by* “A vocoder is a sound in the Sound Browser” (`companion_vocoder_sound.json`):
     - Given CHORDS in Studio
     - When PRESETS opens the Sound Browser and K1 goes to VOCODER
     - Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
-    - And C4 held sings, EDIT shows VOCODER VOICE (Synth: HAZE, Sample: AHHH) and SELECT VOCODER TONE with its bands moving
+    - And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH HAZE) and SELECT VOCODER TONE with its bands moving
 - **R-970** While a VOCODER sound is selected in the Sound Browser, the companion app shall show the name of its synth and the name of its sample. *Why:* Synth: and Sample: say what sings and with what voice (the owner, 2026-12-25).
   - *Verified by* “A vocoder is a sound in the Sound Browser” (`companion_vocoder_sound.json`):
     - Given CHORDS in Studio
     - When PRESETS opens the Sound Browser and K1 goes to VOCODER
     - Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
-    - And C4 held sings, EDIT shows VOCODER VOICE (Synth: HAZE, Sample: AHHH) and SELECT VOCODER TONE with its bands moving
+    - And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH HAZE) and SELECT VOCODER TONE with its bands moving
 - **R-971** While a track sings with the vocoder, when EDIT is pressed, the companion app shall show VOCODER VOICE, then VOCODER TONE, before the synth's own pages. *Why:* One extra page in front; the synth's pages and FX stay as they are (the owner).
   - *Verified by* “A vocoder is a sound in the Sound Browser” (`companion_vocoder_sound.json`):
     - Given CHORDS in Studio
     - When PRESETS opens the Sound Browser and K1 goes to VOCODER
     - Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
-    - And C4 held sings, EDIT shows VOCODER VOICE (Synth: HAZE, Sample: AHHH) and SELECT VOCODER TONE with its bands moving
+    - And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH HAZE) and SELECT VOCODER TONE with its bands moving
 - **R-972** While VOCODER VOICE shows, when K1 turns, the companion app shall set the track's voice to the next of AHHH and the MY KIT keys that hold a slice. *Why:* The factory voice first, then the player's own takes.
   - *Verified by* “The track's synth sings a MY KIT slice” (`companion_vocoder_page.json`):
     - Given a slice of a take on MY KIT 1's A4 and CHORDS' sound Robot Choir in Studio, EDIT on VOCODER VOICE
@@ -3793,7 +3793,7 @@ Manual: [manual/ref-sound-browser.md](manual/ref-sound-browser.md) · 143 requir
     - Given CHORDS in Studio
     - When PRESETS opens the Sound Browser and K1 goes to VOCODER
     - Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
-    - And C4 held sings, EDIT shows VOCODER VOICE (Synth: HAZE, Sample: AHHH) and SELECT VOCODER TONE with its bands moving
+    - And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH HAZE) and SELECT VOCODER TONE with its bands moving
 - **R-974** When a sound outside the VOCODER group is chosen on the singing track, the companion app shall let the vocoder go. *Why:* Any other sound plays as itself.
   - *Verified by* “Another sound lets the vocoder go” (`companion_vocoder_letgo.json`):
     - Given Robot Choir on CHORDS
