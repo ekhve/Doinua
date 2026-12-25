@@ -194,8 +194,10 @@ int kit_vocoder_meter(uint8_t *bands, int n)
 
 void kit__voc_note(int t) { if (t == vc_track) vc_note = 1; }
 int kit__voc_track(void) { return vc_track; }
-/* #347: +28.5 M ISR instructions a second (D-319's measure on fm1-emu strict), in the guard's tenths of % (10.6 M: 77) */
-#define VC_COST 207
+/* #347: +28.5 M ISR instructions a second (D-319's measure on fm1-emu strict), in the guard's tenths of % (10.6 M: 77);
+ * D-360: 300, as the VOCODER sounds sing the factory AHHH on VA's eight held keys (207 let Robot Choir reach 116 M
+ * against the 110.8 M budget; 300: 94 to 98 M) */
+#define VC_COST 300
 int kit__voc_cost(void) { return vc_track >= 0 ? VC_COST : 0; }
 
 static uint8_t vc_rev8(uint8_t i)
