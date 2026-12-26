@@ -1,0 +1,20 @@
+{
+  "scenario": "WIDTH spreads a track's notes across left and right, and the song keeps it",
+  "name": "companion, D-416: MELODY 1's chord (C3, E4, G5) in the middle; MIX CUSTOM K2 to MELODY 1 WIDTH 100 %; the chord again spreads, low left and high right; after a power cycle it still does",
+  "app": "companion",
+  "ms": 14000,
+  "keys": "900:e1:+2,1500:C3@100,1500:E4@100,1500:G5@100,2900:C3^,2900:E4^,2900:G5^,3200:GLO,3250:GLO^,3300:SCL,3350:SCL^,3400:SCL,3450:SCL^,3600:EDIT,3700:e3:+1,3850:e3:+1,4000:e3:+1,4150:e3:+1,4500:EDIT^,4700:e3:+10,4900:e3:+10,5100:HOME,5150:HOME^,5500:C3@100,5500:E4@100,5500:G5@100,7100:C3^,7100:E4^,7100:G5^",
+  "note": "MELODY 1 (track 3) plays a wide chord: with WIDTH 0 it is mono, as every song before; CUSTOM's second slot (MELODY 1 DELAY) held with EDIT goes four parameters on to WIDTH, then 100 %. The side is the notes' share by pitch, middle C in the middle; both sides together play as before.",
+  "checks": [
+    {"type": "width", "from": 1800, "to": 2800, "max": 0.03},
+    {"type": "screen", "at": 5050},
+    {"type": "width", "from": 5800, "to": 7000, "min": 0.2}
+  ],
+  "reboot": {
+    "ms": 3600,
+    "keys": "900:e1:+2,1500:C3@100,1500:E4@100,1500:G5@100,3100:C3^,3100:E4^,3100:G5^",
+    "checks": [
+      {"type": "width", "from": 1800, "to": 3000, "min": 0.2}
+    ]
+  }
+}
