@@ -435,16 +435,17 @@ static void draw_rec_layer(void)                /* full-screen layer: its own he
         kit_text(10, 74 + i * 16, keys[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, ACC);
         kit_text(92, 74 + i * 16, does[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
     }
-    kit_text(10, 139, "TAKE", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);   /* TAKE on SELECT: SEQ (the default) or SONG (#375) */
-    kit_text(234, 140, "SELECT", KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
-    for (i = 0; i < 2; i++) {
-        int x = 10 + i * 112, on = rl_take == i;
-        kit_round_rect(x, 158, 108, 26, 6, on ? (i ? REC : ACC) : CARD);
-        ctext(x + 54, 171, i ? "SONG" : "SEQ", KIT_FONT_SMALL, on ? FG : MUTED);
-    }
-    ctext(120, 198, rl_take ? "plays the song and records through it:" : "the sequence loops, REC records over it", KIT_FONT_TINY, MUTED);
-    if (rl_take) ctext(120, 211, "each block you play in gets its own copy", KIT_FONT_TINY, MUTED);
-    if (undo_until) {                           /* on the full layer, confirmation sits below its controls */
+    if (!undo_until) {                          /* TAKE on SELECT: SEQ (the default) or SONG (#375); the undo box takes its place */
+        kit_text(10, 139, "TAKE", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
+        kit_text(234, 140, "SELECT", KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
+        for (i = 0; i < 2; i++) {
+            int x = 10 + i * 112, on = rl_take == i;
+            kit_round_rect(x, 158, 108, 26, 6, on ? (i ? REC : ACC) : CARD);
+            ctext(x + 54, 171, i ? "SONG" : "SEQ", KIT_FONT_SMALL, on ? FG : MUTED);
+        }
+        ctext(120, 198, rl_take ? "plays the song and records through it:" : "the sequence loops, REC records over it", KIT_FONT_TINY, MUTED);
+        if (rl_take) ctext(120, 211, "each block you play in gets its own copy", KIT_FONT_TINY, MUTED);
+    } else {                           /* on the full layer, confirmation sits below its controls */
         kit_round_rect(6, 144, 228, 40, 8, CARD2);
         kit_text(120, 150, undo_msg[0] == 'R' ? "REDO" : "UNDO", KIT_FONT_SMALL, KIT_ALIGN_CENTER, FG);
         kit_text(120, 168, undo_msg, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, MUTED);
