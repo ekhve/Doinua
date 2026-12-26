@@ -3360,10 +3360,16 @@ Feature: Whole tracks on the second core (D-362)
     Then the interrupts stay within the CPU budget, with and without a computer recording over USB
 
   @D-398 @UC-04 @auto
-  Scenario: LIMIT turns a loud mix down and MIX shows OUT going over
+  Scenario: LIMIT turns a loud mix down and MIX shows the red dot
     Given MIX with the four tracks at +6 dB and LIMIT on, as at first
     When three drum pads are hit at once, and two pads twice after
-    Then the output stays at or under -1 dB of full scale, OUT's end is red, and two seconds after the last hit it is dark again
+    Then the output stays at or under -1 dB of full scale, the red dot shows in the top line, and two seconds after the last hit it is gone
+
+  @D-400 @UC-23 @auto
+  Scenario: MIX shows a track's pan only when it is panned
+    Given MIX on TRACK with every track centred
+    When K4 is turned right two clicks on CHORDS
+    Then CHORDS's strip shows R4 under its dB, and the other strips show nothing there
 
   @D-398 @UC-04 @auto
   Scenario: LIMIT is on at first, SETUP SYSTEM K4 turns it off, and it is kept

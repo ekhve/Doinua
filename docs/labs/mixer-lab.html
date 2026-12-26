@@ -89,7 +89,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
       <li><b>CUSTOM</b>: each knob is any track and any parameter. Hold <b>EDIT</b> and turn a knob: it steps the parameters (its box is outlined); turn <b>ALGORITHM</b>: the track it acts on. Let go of EDIT and play. Kept with the song. Try: K1 BASS CUTOFF, K2 MELODY DELAY, K3 DRUMS VOLUME, K4 CHORDS REVERB (the start here).</li>
     </ul></div>
     <div class="card"><h3>The strips and the keys</h3><ul>
-      <li>Each strip: the fader is the volume (white cap, dB) and what plays now (the colour); under it the dB, the pan, M and S.</li>
+      <li>Each strip: the fader is the volume (white cap, dB) and what plays now (the colour); under it the dB, the pan (only when panned: centred shows nothing, D-400), M and S.</li>
       <li><b>SELECT</b> (two icons on top): faders = the keys mute and solo, a pair per track (F3 G3, B3 C4, E4 F4, A4 B4) with a dark key between; keyboard = the keys play the picked track.</li>
       <li>Tap a mute or solo key: on or off. Hold it: only while held. Solo beats mute.</li>
     </ul></div>
@@ -352,7 +352,7 @@ function draw() {
     g.fillStyle = c; g.globalAlpha = .85; g.fillRect(fx, my, 12, fy + fh - my); g.globalAlpha = 1;
     const cy = dbY(v.vol[k], fy, fh); g.fillStyle = off ? "#7a8190" : "#ffffff"; g.fillRect(fx - 4, cy - 1.5, 20, 3);
     T(fmt("vol", v.vol[k]), x + w / 2, 186, 11, off ? "#5b6270" : "#e8ecf2", 700, "center");
-    T(fmt("pan", v.pan[k]), x + w / 2, 200, 8.5, "#9aa3b1", 600, "center");
+    if (v.pan[k]) T(fmt("pan", v.pan[k]), x + w / 2, 200, 8.5, "#9aa3b1", 600, "center");   /* centred: nothing (D-400) */
     [["M", S.mute[k], "#ef6a6a", "#5a1e22"], ["S", S.solo[k], "#f2b84b", "#5a4512"]].forEach(([l, on, fg, bg], j) => {
       const bx = x + w / 2 - 17 + j * 19; g.fillStyle = on ? bg : "#11151c"; rr(bx, 216, 15, 13, 3); g.fill();
       g.strokeStyle = on ? fg : "#343b48"; g.lineWidth = 1; rr(bx + .5, 216.5, 14, 12, 3); g.stroke(); T(l, bx + 7.5, 218, 8, on ? fg : "#4a5160", 700, "center"); });
