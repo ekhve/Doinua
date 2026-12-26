@@ -4,6 +4,9 @@
 #include <string.h>
 #include "kit_internal.h"
 #include "../../apps/companion/sb_data.h"
+#include "../../tools/presets/bs2_own.h"   /* our sounds as written (D-402) */
+#include "bs2/bs2_bank.h"                   /* the bank as imported from upstream */
+#include "bs2/bs2_sounds.h"                 /* and every sound as the firmware keeps it */
 uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t key) { (void)key; }
 int kit__track_pitch(int t) { (void)t; return 0; }
@@ -12,8 +15,35 @@ int kit__track_bend_raw(int track) { (void)track; return 0; }
 void kit_track_voice(int t, int mode, int ms, int slide)
 { (void)t; (void)mode; (void)ms; (void)slide; }
 
+static const uint8_t *decode(const uint8_t *b, patch_t *d)   /* one compact sound into a zeroed patch: past its end */
+{
+    memset(d, 0, sizeof *d);
+    for (; *b != 0xFF; b += 2) { assert(b[0] < sizeof *d); ((uint8_t *)d)[b[0]] = b[1]; }
+    return b + 1;
+}
+
+static void sounds_decode(void)                 /* D-402: each compact sound is the patch it was, in order and named */
+{
+    const uint8_t *b = BS2_SOUNDS;
+    int k = 0;
+    patch_t d, v;
+    char name[17];
+    assert(BS2_PATCH_SIZE == sizeof(patch_t));
+    for (; k < BS2_N; k++) {                    /* the bank's, as bs2.c imported them before */
+        memset(&v, 0, sizeof v);
+        assert(bsx_import(BS2_PATCHES[k], sizeof BS2_PATCHES[k], &v, name));
+        b = decode(b, &d);
+        assert(!memcmp(&d, &v, sizeof d) && !strcmp(BS2_SOUND_NAMES[k], BS2_NAMES[k]));
+    }
+#define CHECK(p, n) { b = decode(b, &d); assert(!memcmp(&d, &p, sizeof d)); assert(!strcmp(BS2_SOUND_NAMES[k], n)); k++; }
+    BS2_OWN_LIST(CHECK)
+#undef CHECK
+    assert(k == BS2_SOUNDS_N && b == BS2_SOUNDS + sizeof BS2_SOUNDS);
+}
+
 int main(void)
 {
+    sounds_decode();
     const int engine = KIT_ENGINE_BS2 - 2;
     enum { UPSTREAM_PRESETS = 11, PRESETS = UPSTREAM_PRESETS + 8 };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
                                                                       * the trap kit's Trap 808 (D-328) */
