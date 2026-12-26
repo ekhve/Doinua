@@ -7,6 +7,7 @@ typedef struct {
     cf_va_part_t control;
     cf_va_voice_t voices[NVOICE];
     unsigned latest;
+    int32_t *side[NVOICE];      /* fm1-scales, D-414: where voice i adds its L-R this block (render_part), 0: mono */
 } kit_va_part_t;
 
 static kit_va_part_t kit_va[NPART] __attribute__((section(".pool")));
@@ -57,7 +58,8 @@ static void kit_va_render(track_t *track, voice_t *voice, int32_t *out, uint32_t
         .wheel = (uint8_t)track->mw, .gate = voice->gate, .latest = index == state->latest,
         .random = (int16_t)(voice->age * 0x9e3779b9u >> 16)
     };
-    cf_va_render(&state->control, &state->voices[index], state->patch, &note, m, out, 0, n);
+    if (cf_va_render(&state->control, &state->voices[index], state->patch, &note, m, out, state->side[index], n))
+        kit__side_got[track - trk] = 1;      /* D-414: SPREAD or USPREAD made a side */
 }
 
 static const engine_t ENG_CF_VA = {
