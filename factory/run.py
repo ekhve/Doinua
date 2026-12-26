@@ -51,9 +51,11 @@ A scenario (JSON):
                                            out of both comparisons, and on every target its mean brightness (as
                                            "region") is at least M, so it is drawn. The rest of the frame matches
     ],
+    "keys_on": {"companion-learn": "..."}   optional (D-410): the keys on that variant (--app), where its Sound Browser
+                                           lists other sounds by design and a turn lands elsewhere; the checks stay the same
     "reboot": { "ms": ..., "keys": "...", "checks": [...] }   optional: a second run that starts with the store
                                            (host --store, emulator --flash) the first one left
-                                        a "reboot" may name another "app" (a variant, D-250): the same store, another build;
+      a "reboot" may name another "app" (a variant, D-250): the same store, another build;
                                         a list of them runs one after another, each on the store the one before left
     "lcd_timed": true                       optional (D-140): the emulator sends the screen at the panel's real SPI speed
                                            (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
@@ -574,6 +576,8 @@ def main():
                 if rb.get("app") == sc["app"]:
                     rb["app"] = a.app
             sc["app"], sc["on"] = a.app, a.app
+            if a.app in sc.get("keys_on", {}):     # D-410: a variant's own keys, where its Sound Browser differs by design
+                sc["keys"] = sc["keys_on"][a.app]
         scenarios.append(sc)
     if not a.no_build:
         apps = {sc["app"] for sc in scenarios}
