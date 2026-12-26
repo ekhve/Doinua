@@ -2582,19 +2582,19 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
   @D-184 @D-185 @UC-23 @auto
   Scenario: The mute and solo keys switch on a tap, last only while held, and solo beats mute
     Given the song plays with the mixer keys on MIX
-    When B3 is tapped
+    When A3 is tapped
     Then BASS is muted
-    When C4 is tapped
+    When B3 is tapped
     Then BASS plays alone, solo though muted
-    When C4 is tapped again
+    When B3 is tapped again
     Then BASS is muted again and the others play
-    When B4 is held for a bar and released
+    When F4 is held for a bar and released
     Then the DRUMS play alone while it is held, and the mix is back as it was after
 
   @D-185 @UC-23 @auto
   Scenario: On the mixer keys only the eight mixer keys are lit, ON or DIM
     Given MIX with the mixer keys and BASS muted
-    Then F3, E4 and A4 are ON, B3 is DIM, G3, C4, F4 and B4 are DIM
+    Then F3, C4 and E4 are ON, A3 is DIM, G3, B3, D4 and F4 are DIM
     And the other 15 keys are dark
 
   @D-182 @UC-23 @auto
@@ -2994,12 +2994,18 @@ Feature: Six tracks (#166, D-302; approved by the owner on 2026-12-20, from the 
     When K1 turns to track 5 and K2 turns one step
     Then track 5's row is marked and its template is DRUMS
 
-  @D-302 @UC-23 @approved:owner @auto
+  @D-388 @UC-23 @auto
+  Scenario: ALGORITHM jumps MIX VOLUMES between tracks 1 to 4 and tracks 5 and 6
+    Given MIX VOLUMES with six strips and the outline over tracks 1 to 4
+    When ALGORITHM turns one click right, then one more, then one click left
+    Then the outline is over tracks 5 and 6 after the first click, stays there after the second, and is back over tracks 1 to 4 after the third
+
+  @D-302 @D-388 @UC-23 @approved:owner @auto
   Scenario: The mute and solo keys of tracks 5 and 6 follow the other four
     Given MIX with the mixer keys, track 5 picked and its sends at 0
-    When C5 is tapped and a key is held on track 5
-    Then it is silent, and after C5 again it plays
-    And after D5 is tapped, a key held on CHORDS is silent
+    When G4 is tapped and a key is held on track 5
+    Then it is silent, and after G4 again it plays
+    And after A4 is tapped, a key held on CHORDS is silent
 
   @D-302 @UC-20 @approved:owner @auto
   Scenario: SETUP MIDI, SEQUENCE and SONG show six tracks
