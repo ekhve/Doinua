@@ -60,6 +60,12 @@
     },
     {
      "file": "07-engines.md"
+    },
+    {
+     "file": "10-one-slice.md",
+     "editions": [
+      "studio"
+     ]
     }
    ]
   },

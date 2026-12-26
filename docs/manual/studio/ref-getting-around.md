@@ -1,5 +1,5 @@
 <!-- Generated from ../ref-getting-around.md -->
-[Doinua Studio · Chapters](README.md)   ·   [← Previous](07-engines.md)   ·   [Next →](ref-midi.md)
+[Doinua Studio · Chapters](README.md)   ·   [← Previous](10-one-slice.md)   ·   [Next →](ref-midi.md)
 
 ## Getting around
 
@@ -79,4 +79,4 @@ at 100 %.
 
 ---
 
-[Doinua Studio · Chapters](README.md)   ·   [← Previous](07-engines.md)   ·   [Next →](ref-midi.md)
+[Doinua Studio · Chapters](README.md)   ·   [← Previous](10-one-slice.md)   ·   [Next →](ref-midi.md)

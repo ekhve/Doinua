@@ -1,5 +1,5 @@
 <!-- Generated from ../07-engines.md -->
-[Doinua Studio · Chapters](README.md)   ·   [← Previous](06-edit.md)   ·   [Next →](ref-getting-around.md)
+[Doinua Studio · Chapters](README.md)   ·   [← Previous](06-edit.md)   ·   [Next →](10-one-slice.md)
 
 ## Which engine should I try?
 
@@ -240,4 +240,4 @@ On **MOTION**, try **K1 SCAN** to move through the sample or **K2 SCATTER** to p
 
 ---
 
-[Doinua Studio · Chapters](README.md)   ·   [← Previous](06-edit.md)   ·   [Next →](ref-getting-around.md)
+[Doinua Studio · Chapters](README.md)   ·   [← Previous](06-edit.md)   ·   [Next →](10-one-slice.md)

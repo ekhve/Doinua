@@ -103,6 +103,8 @@ For a beatmaker, the trade-off is easy to test. Do you want several independent 
 | [April OS][april-os] | Build around recordings, with a sample and loop editor, multiple sample slots and an eight-track sequencer. |
 | **Doinua** | Keep the notes and change the instrument. Use the same melody to compare a lead, an organ and, in Studio, a pad made from a slice of your own recording. |
 
+**Try one sample in four roles.** [Listen to a 12-second comparison](https://github.com/ekhve/Doinua/blob/4df35235986a0148a02647f6dc986aab3c5409df/docs/labs/manual-listening/one-slice.wav) recorded in the Studio simulator. First hear the drum slice on its own. Grain sustains a moment from the hit, the vocoder uses its rhythm to shape a piano chord, then Scratch moves it back and forth. [See how the same MY KIT key supplies each sound](manual/studio/10-one-slice.md). Both editions can sample over USB and resample their own output. The last three examples require Studio.
+
 Doinua shares code or sounds with several projects here. Its [credits](../README.md#licence) explain which parts came across. Sharing an engine doesn't imply the same controls, voice count, file formats or preset library. If a particular patch editor is essential to you, check its own firmware first.
 
 ## When the player is a child

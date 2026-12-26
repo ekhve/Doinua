@@ -1,24 +1,43 @@
 # Doinua
 
-**Start with the part you can play. Build the rest of the song around it.**
-
-Doinua is an open-source firmware for the **M-VAVE FM-1**. Record a tune, a bassline, a beat or a few chords. The other tracks can use what you recorded to help you find the next part. You decide when to play by hand, when to follow the lights and when to let a pattern play.
+**Doinua is an open-source firmware for making music on the M-VAVE FM-1.** Build a beat, try different synths on the same phrase, or record a sound over USB and play it across the keys. If you have a melody and need chords, the FM-1 can suggest them from the notes you recorded.
 
 *Doinua* is Basque for “melody”.
 
-[Make your first song](docs/manual/studio/04-first-song.md) · [Explore the map](https://ekhve.github.io/Doinua/map/) · [Choose a manual](docs/manual/README.md) · [Compare FM-1 firmwares](docs/CHOOSING-FIRMWARE.md)
+[Hear one sample four ways](#one-drum-sample-four-ways-to-play-it) · [Make your first song](docs/manual/studio/04-first-song.md) · [Explore the map](https://ekhve.github.io/Doinua/map/) · [Choose a manual](docs/manual/README.md)
 
-## What does that sound like?
+## Start with a sound
+
+Play a short phrase and leave it looping. Try a [Mini bass, a tonewheel organ or a three-oscillator chip lead](docs/manual/studio/07-engines.md) on the same notes. On Mini, lower the filter cutoff and bring it back. [Hear the difference](https://github.com/ekhve/Doinua/blob/f59128f7b3a0afdd9a8a9ef78c3e1099bfa53652/docs/labs/manual-listening/cutoff.wav). If you like the movement, record the knob turn with **MOTION**.
+
+**Make an instrument from a recording.** In both editions, the [USB sampler](docs/manual/studio/09-sample.md) can record audio from a phone or computer. You can also resample Doinua’s own output, effects included. Chop the take into slices and put them on keys in **MY KIT**. Play the pieces in a different order, tune a drum hit or loop part of a held note.
+
+### One drum sample, four ways to play it
+
+[**Listen to the 12-second demo**](https://github.com/ekhve/Doinua/blob/4df35235986a0148a02647f6dc986aab3c5409df/docs/labs/manual-listening/one-slice.wav) · [Follow the four screens](docs/manual/studio/10-one-slice.md)
+
+| Time | What to listen for | What you play |
+|---|---|---|
+| 0:00 | The original drum slice | Tap its key and let it ring out. |
+| 0:03 | **Grain** turns the attack into a sustained texture | Hold a note and move through tiny overlapping pieces of the sample. |
+| 0:06 | A **vocoder** gives a piano chord the rhythm of the drums | Play the pitches on the keys. Try a spoken sample to make the synth articulate words. |
+| 0:09 | **Scratch** moves the same hit back and forth | Hold a scratch pattern or turn PRESETS like a platter. |
+
+These four takes were recorded in the Studio simulator from the same **MY KIT** key. Grain, Vocoder and Scratch are Studio features. You can use Vocoder or Scratch one at a time.
+
+**Try it in a song.** Put a short sound on the [arpeggiator](docs/manual/studio/ref-arp.md), record a rhythm, then leave a gap for the bass. In Studio, try a [Glitch](docs/manual/studio/ref-sound-browser.md#effects) repeat or tape stop at the end of the phrase.
+
+## Start with a musical idea
 
 Imagine you have a melody but no chords yet. Record a long **E** in C major. On **CHORDS → PLAY**, choose **Pads → Follow melody**. Press **NEXT** while E sounds. Try it again with **Mel 7**.
 
 ![The recorded E stays in place. The FM-1 shows Am7, with SELECT and the NEXT key highlighted.](docs/manual/img/play-guide3.png)
 
-You just heard **C major** and **A minor seventh** under the same E. Sing the E through both. Which one would you put under the last word of a verse?
+In this example you hear **C major** and **A minor seventh** under the same E. Sing the E through both. Which one would you put under the last word of a verse?
 
 [Hear both chords under E](https://github.com/ekhve/Doinua/blob/f99b3048a68abb74fbf3e2979b4d825208a0d401/docs/labs/manual-listening/melody-note.wav) · [Try it step by step](docs/manual/studio/ref-chord-play.md#follow--put-two-chords-under-one-tune)
 
-### Start somewhere else next time
+### Other starting points
 
 | What you already have | What to try next |
 |---|---|
@@ -26,12 +45,6 @@ You just heard **C major** and **A minor seventh** under the same E. Sing the E 
 | A bass riff | Choose **Follow bass** on Chord Pads. Compare a plain chord with a seventh over the same low note. [Try it](docs/manual/studio/ref-chord-play.md#follow--build-upwards-from-the-bass) |
 | A chord progression | Play its chords in your own order and rhythm. Try a spare pad, repeat it with **AGAIN**, then use **NEXT** to come back. [Hear the detour](https://github.com/ekhve/Doinua/blob/f99b3048a68abb74fbf3e2979b4d825208a0d401/docs/labs/manual-listening/detour.wav) |
 | A blank song | Open **IDEAS**. Slow a pattern down, listen once, then take the next turn yourself. [Learn a beat](docs/manual/studio/08-beat.md) |
-
-## Why choose Doinua?
-
-If you already use CoralFlower for chords, SLOOP for live sets or JAZZY for sounds, the familiar features are easy to spot. The reason to try Doinua is **how you can change your role from one track to the next**. Play the bass yourself. Let the chord track suggest harmony from that recording. Learn one of those shapes from the lights. Play the chord yourself when you’re ready.
-
-If you prefer to generate a complete backing first, look at Pocket Band or COMPOSER. For detailed beat programming, compare r10.groove. [The firmware guide](docs/CHOOSING-FIRMWARE.md) walks through these choices, including what each project does well and Doinua’s limits.
 
 ## How the tracks work
 
@@ -63,17 +76,17 @@ Both editions include Producer mode with PLAY, IDEAS, AUTO, recording, sequencin
 
 ![Unicorn Jump in Easy mode](docs/hub/card-learn.png)
 
-**The games are for kids and live in Learn.** Hold **HOME**, choose **Game** with **SELECT** and confirm with **HOME**. In [Unicorn Jump](docs/manual/learn/ref-game-unicorn.md), the unicorn waits at each fence. In Easy, any key makes it jump and plays the next note. In Key, the child looks for the lit key. A grown-up can even teach the unicorn a short tune for the child to play back.
+**Learn includes four games for children.** Hold **HOME**, choose **Game** with **SELECT** and confirm with **HOME**. In [Unicorn Jump](docs/manual/learn/ref-game-unicorn.md), the unicorn waits at each fence. In Easy, any key makes it jump and plays the next note. In Key, the child looks for the lit key. A grown-up can even teach the unicorn a short tune for the child to play back.
 
 Try [Hiru Damatxo](docs/manual/learn/ref-game-damatxo.md), [Aldapeko Sagarra](docs/manual/learn/ref-game-aldapa.md) or [the Night Train](docs/manual/learn/ref-game-train.md) next. **PLAY** gives a demonstration.
 
 Adult beginners can go straight to [Guided](docs/manual/learn/ref-guided.md) for a first lesson, or open Producer and learn inside their own song. **Studio has no games.**
 
-## Explore the instrument
+## Where to go next
 
-- [Choose a sound by ear](docs/manual/studio/07-engines.md) and [shape it with the four knobs](docs/manual/studio/06-edit.md). Try a dry bass, a bright organ or a pad made from a recording.
-- [Record, chop and play your own samples](docs/manual/studio/09-sample.md) over USB or resample Doinua’s output. Keep slices on keys in **MY KIT 1** or **MY KIT 2**.
-- [Arrange a song](docs/manual/studio/ref-seq-song.md), [balance the mix](docs/manual/studio/ref-mixer.md) and [connect other instruments](docs/manual/studio/ref-midi.md).
+- [Shape a sound](docs/manual/studio/06-edit.md), [arrange a song](docs/manual/studio/ref-seq-song.md) or [balance the mix](docs/manual/studio/ref-mixer.md).
+- [Connect other instruments](docs/manual/studio/ref-midi.md) and record the FM-1’s stereo output over USB.
+- [Compare 18 community firmwares](docs/CHOOSING-FIRMWARE.md) by what you want to play, record or practise.
 
 ## Try a build
 

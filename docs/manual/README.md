@@ -86,6 +86,12 @@ Treat each scene as a separate take. Start in C major at 90 BPM, Oct 0, with REC
 | play-version | Keep the number after the dot visible as SELECT turns | Clap through the change without speaking |
 | play-answer | Hold F3 as call changes to answer | Leave the whole eight beats of answer.wav clear |
 
+## Filming one sample four ways
+
+[Studio walkthrough](studio/10-one-slice.md) · [12-second WAV](https://github.com/ekhve/Doinua/blob/4df35235986a0148a02647f6dc986aab3c5409df/docs/labs/manual-listening/one-slice.wav)
+
+After building the Studio host, run `python3 docs/manual/sample_examples.py`. The output is `work/manual-audio/one-slice.wav`. Cut from take-hit to take-grain, take-voice and take-scratch every three seconds. Keep the kit and G5 label visible. For Scratch, show the selected record before pressing G4. Wait until the comparison ends to explain the four sounds.
+
 ## Filming the sound workshop
 
 Start with the map. Trace the arrow from the player's hand to the track sound, then follow the recorded route with hands off. Cut back to the same keyboard after each close-up. Keep the monitor level fixed within a comparison.

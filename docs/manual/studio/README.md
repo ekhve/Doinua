@@ -27,6 +27,7 @@
 
 - [Sound Edit by ear](06-edit.md)
 - [Which engine should I try?](07-engines.md)
+- [One sample, four ways to play it](10-one-slice.md)
 
 ## Reference
 

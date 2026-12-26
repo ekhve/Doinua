@@ -2376,6 +2376,109 @@
     "Ghost notes"
    ],
    "variant": "companion-learn"
+  },
+  {
+   "id": "take-hit",
+   "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+2,10400:G5@100,10500:G5^,11000:G5@100,11100:G5^,12800:HOME,12850:HOME^,13300:G5@100",
+   "at": 13700,
+   "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 4000
+   },
+   "title": "Play the slice once",
+   "show": [
+    "MY KIT 1",
+    "G5"
+   ],
+   "knobs": [
+    "Level",
+    "Tune",
+    "Decay",
+    "Reverb"
+   ],
+   "focus": [
+    "G5"
+   ]
+  },
+  {
+   "id": "take-grain",
+   "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+2,10400:G5@100,10500:G5^,11000:G5@100,11100:G5^,12800:HOME,12850:HOME^,13100:e1:-1,13300:EDIT,13370:EDIT^,14100:e2:-25,14300:C4@100",
+   "at": 14800,
+   "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 4000
+   },
+   "title": "Hold a texture from the same hit",
+   "show": [
+    "Init Grain",
+    "EDIT",
+    "K1",
+    "C4"
+   ],
+   "knobs": [
+    "Position",
+    "Size",
+    "Density",
+    "Shape"
+   ],
+   "focus": [
+    "K1"
+   ]
+  },
+  {
+   "id": "take-voice",
+   "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+2,10400:G5@100,10500:G5^,11000:G5@100,11100:G5^,12800:HOME,12850:HOME^,13100:e1:-3,13400:FX,13450:FX^,13600:FX,13650:FX^,13800:FX,13850:FX^,14000:FX,14050:FX^,14200:FX,14250:FX^,14400:FX,14450:FX^,15000:e2:+1,15500:C4@100,15500:E4@100,15500:G4@100",
+   "at": 15900,
+   "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 4000
+   },
+   "title": "Give the rhythm to a chord",
+   "show": [
+    "FX ×6",
+    "K1 → 1 G5",
+    "C4 + E4 + G4"
+   ],
+   "knobs": [
+    "Voice",
+    "Start",
+    "Playback",
+    "Style"
+   ],
+   "focus": [
+    "K1"
+   ]
+  },
+  {
+   "id": "take-scratch",
+   "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+2,10400:G5@100,10500:G5^,11000:G5@100,11100:G5^,12800:HOME,12850:HOME^,13100:e1:-3,13400:FX,13450:FX^,13600:FX,13650:FX^,13800:FX,13850:FX^,14000:FX,14050:FX^,14200:FX,14250:FX^,14400:FX,14450:FX^,14600:FX,14650:FX^,15000:e2:+2,15500:G4@100",
+   "at": 15350,
+   "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 4000
+   },
+   "title": "Put the slice on the turntable",
+   "show": [
+    "FX ×7",
+    "K1 → 1 G5"
+   ],
+   "knobs": [
+    "Record",
+    "Start",
+    "Stroke",
+    "Vinyl"
+   ],
+   "focus": [
+    "K1"
+   ]
   }
  ]
 }
