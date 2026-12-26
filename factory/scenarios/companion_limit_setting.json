@@ -7,11 +7,23 @@
   "checks": [
     {
       "type": "screen",
-      "at": 1600
+      "at": 1600,
+      "volatile_rect": [
+        164,
+        75,
+        76,
+        16
+      ]
     },
     {
       "type": "screen",
-      "at": 2200
+      "at": 2200,
+      "volatile_rect": [
+        164,
+        75,
+        76,
+        16
+      ]
     }
   ],
   "reboot": {
@@ -20,7 +32,13 @@
     "checks": [
       {
         "type": "screen",
-        "at": 1600
+        "at": 1600,
+        "volatile_rect": [
+          164,
+          75,
+          76,
+          16
+        ]
       }
     ]
   }
