@@ -110,7 +110,7 @@ int main(void)
         }
         assert(peak > 100 && peak < 60000);
         kit__eng_note_off(0, 57);
-        for (int i = 0; i < 10000 && kit__eng_nactive(0); ++i) {
+        for (int i = 0; i < 44100 * 10 / 256 && kit__eng_nactive(0); ++i) {   /* within 10 s (R-1025) */
             memset(block, 0, sizeof block);
             kit__eng_render_part(0, block, 256);
         }

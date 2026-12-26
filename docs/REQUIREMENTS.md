@@ -755,6 +755,13 @@ by the owner. A requirement stays **Draft** until then.
 | R-953 | When Tribe plays F2, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Tribe plays in tune and releases |
 | R-954 | When a Taurus Pedal, Duo Lead or Tribe note is released, the firmware shall return its output to silence within 2.6 seconds, its delay and reverb tails included. | A held sound must end, or it muddies what follows. | D-344, UC-07 | A | Draft | Taurus Pedal plays in tune and releases |
 
+**Sounds kept from the owner's audition (#383, D-402, D-404)**
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-1024 | When a sound kept from the owner's audition (#383) plays a held note at velocity 100, the firmware shall keep the sound's peak below 60000 of the mix's full scale. | A factory sound must leave room in the mix and never clip on its own. | #383, D-402, D-404, UC-07 | A | Draft | Every sound kept from the owner's audition sounds, stays below the clip and ends |
+| R-1025 | When a note of a sound kept from the owner's audition (#383) is released, the firmware shall end the note within 10 seconds. | A note let go must end, or the voices run out. | #383, D-402, D-404, UC-07 | A | Draft | Every sound kept from the owner's audition sounds, stays below the clip and ends |
+
 **Explore a loop several ways (D-331, #330)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
