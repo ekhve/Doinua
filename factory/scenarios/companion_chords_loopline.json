@@ -1,0 +1,11 @@
+{
+  "name": "companion (D-390, the owner 2026-12-25): CHORDS PLAY; REC on, PLAY; F3 then B3 held as chords: the divider under the top line shows the two chords as blue marks and the playhead, which moves right",
+  "scenario": "The chords' pages show where the song is in the loop",
+  "app": "companion",
+  "ms": 4600,
+  "keys": "900:REC,950:REC^,1000:PLAY,1050:PLAY^,1500:F3@100,2300:F3^,2600:B3@100,3200:B3^",
+  "checks": [
+    {"type": "screen", "at": 3600},
+    {"type": "screen", "at": 4400}
+  ]
+}

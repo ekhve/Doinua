@@ -134,7 +134,8 @@ static void ch_top(const char *mode_name)
     ch_text(234, 12, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, SQ_MUTE);
     if (armed) kit_circle(234 - w - 7, 12, 3, REC);
     if (steal_until) kit_circle(234 - w - (armed ? 17 : 7), 12, 3, WARN);   /* a voice was taken: the FM-1 is full (ST-37, kept from the track pages) */
-    kit_rect(6, 21, 228, 1, KIT_RGB(34, 41, 54));
+    timeline_at(1);                             /* the divider is the loop's line: the chords played, the playhead (D-390) */
+    draw_timeline();
     battery_draw(left, 234 - w - (steal_until && armed ? 22 : steal_until || armed ? 12 : 2));
 }
 
