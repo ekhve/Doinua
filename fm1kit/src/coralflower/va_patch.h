@@ -106,6 +106,7 @@ static inline int8_t cf_va_clamp_value(uint32_t i, int32_t v)
 #define LFO(k, r, w, d, f) L_(k, RATE), r, L_(k, WAVE), w, L_(k, DEPTH), d, L_(k, FADE), f
 #define MODE(k, m) VA_OMODE0 + (k), VOM_##m
 #include "va_bank.h"
+#include "va_own.h"                      /* then Doinua's own (#383) */
 #undef O_
 #undef E_
 #undef L_
@@ -122,13 +123,14 @@ static inline int8_t cf_va_clamp_value(uint32_t i, int32_t v)
 #define CF_VA_PRESET_COUNT (sizeof VA_PRESETS / sizeof VA_PRESETS[0])
 _Static_assert(CF_VA_PRESET_COUNT == sizeof VA_PRESET_EDITS / sizeof VA_PRESET_EDITS[0],
                "Each selected CoralFlower preset has a patch");
+_Static_assert(sizeof VA_OWN / sizeof VA_OWN[0] == sizeof VA_OWN_EDITS / sizeof VA_OWN_EDITS[0], "Each of ours has a patch");
 
 static inline void cf_va_preset_patch(uint32_t k, int8_t *p)
 {
     const uint8_t *e;
     cf_va_init_patch(p);
-    if (k >= CF_VA_PRESET_COUNT)
+    if (k >= CF_VA_PRESET_COUNT + sizeof VA_OWN / sizeof VA_OWN[0])
         return;
-    for (e = VA_PRESET_EDITS[k]; *e != 0xFFu; e += 2)
+    for (e = k < CF_VA_PRESET_COUNT ? VA_PRESET_EDITS[k] : VA_OWN_EDITS[k - CF_VA_PRESET_COUNT]; *e != 0xFFu; e += 2)
         p[e[0]] = cf_va_clamp_value(e[0], (int8_t)e[1]);
 }

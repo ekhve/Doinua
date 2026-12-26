@@ -4,7 +4,7 @@
   "app": "hello",
   "ms": 6500,
   "note": "Juno-106 Basic Bass and Bass Something 2 Clean Punch, Sub Bass, Bass Guitar (D-288), Moog Bass (D-326) and the trap kit (D-328) all precede the VA bank.",
-  "keys": "900:e6:+100,1900:e6:+74,3000:C4@100,3900:C4^",
+  "keys": "900:e6:+100,1400:e6:+100,1900:e6:+43,3000:C4@100,3900:C4^",
   "checks": [
     {"type": "silence", "from": 800, "to": 2900},
     {"type": "sound", "from": 3150, "to": 3800}

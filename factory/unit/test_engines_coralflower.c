@@ -21,6 +21,7 @@ int main(void)
         {0, 0, 10, 10}, {0, 50, 20, 65}, {0, 60, 20, 70},
         {0, 55, 15, 70}, {0, 70, 30, 80}, {0, 65, 20, 75},
         {0, 55, 25, 75}, {0, 70, 15, 65}, {0, 25, 20, 40},
+        {30, 50, 20, 30},                       /* VA BRASS STAB, ours (va_own.h, #383) */
     };
     _Static_assert(KIT_ENGINE_CF_VA == 12, "saved CoralFlower VA engine ID");
     assert(!strcmp(kit__eng_name(engine), "VA"));
