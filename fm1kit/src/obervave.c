@@ -37,7 +37,7 @@ typedef struct {
     uint32_t random;
     uint8_t held[128], velocity[128], count;
     int32_t last_pitch;
-    int32_t samples[OBV_CONTROL_FRAMES];
+    int32_t samples[OBV_CONTROL_FRAMES], sides[OBV_CONTROL_FRAMES];
     unsigned cursor;
 } obv_track_t;
 
@@ -376,6 +376,7 @@ void kit__obv_render(int track, int32_t *mix, int count)
 {
     if (!kit__obv_on(track)) return;
     obv_track_t *state = &tracks[track];
+    int32_t *side = kit__side_dst[track];
     while (count-- > 0) {
         if (state->cursor == OBV_CONTROL_FRAMES) {
             int32_t stereo[2 * OBV_CONTROL_FRAMES] = {0};
@@ -407,11 +408,14 @@ void kit__obv_render(int track, int32_t *mix, int count)
                 if (!handed || kit__core2_wait() != 0) obv_voices(0);   /* not handed over, or dropped: here */
                 for (unsigned i = 0; i < 2 * OBV_CONTROL_FRAMES; ++i) stereo[i] += obv_st1[i];
             }
-            for (unsigned i = 0; i < OBV_CONTROL_FRAMES; ++i)
-                /* Sum the stereo pair to match the kit's mono playback level. */
+            for (unsigned i = 0; i < OBV_CONTROL_FRAMES; ++i) {
+                /* Sum the stereo pair to match the kit's mono playback level; the difference is its stereo (D-408) */
                 state->samples[i] = stereo[2 * i] + stereo[2 * i + 1];
+                state->sides[i] = stereo[2 * i] - stereo[2 * i + 1];
+            }
             state->cursor = 0;
         }
+        if (side) { *side++ += state->sides[state->cursor]; kit__side_got[track] = 1; }
         *mix++ += state->samples[state->cursor++];
     }
 }

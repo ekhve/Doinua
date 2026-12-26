@@ -1186,6 +1186,7 @@ static void render_edited_part(int pt, int32_t *buf, int n)
             render_engine(pt, buf + b, CTL);
             continue;
         }
+        kit__side_dst[pt] = 0;                      /* D-408: filtered or scaled here, the side would pass that by: mono */
         render_engine(pt, wet, CTL);
         if (filter) {
             int pole = clamp(64 + cutoff, 5, 125);

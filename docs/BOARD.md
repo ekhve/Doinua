@@ -142,10 +142,10 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#376](https://github.com/ekhve/Doinua/issues/376) A bird's-eye map of Doinua
-- **Description:** One page with the whole instrument: you play, tracks and templates, helpers, record, sound, effects, MIX, out, the song, the sampler and the modes. Each station zooms in and names its FM-1 page; a guided tour steps through them. Kursaal night style.
-- **Benefit:** A child, a parent or a teacher sees how the parts fit before reading the manual; a video can follow from the tour.
-- **Acceptance:** The map opens at the bird's-eye view, each station zooms in and back out, and the tour plays the stops in order, at ekhve.github.io/Doinua/map/.
+### [#386](https://github.com/ekhve/Doinua/pull/386) Stereo per sound
+- **Description:** A sound that spreads its voices plays them left and right, not summed to mono. First OberVave: its SPREAD (ANALOG page) is now stereo (D-408). Next: CoralFlower's SPREAD, then a WIDTH for the other engines (lab first), once flash room is found.
+- **Benefit:** Pads and unison leads sound wide in headphones, and the mono speaker plays as before.
+- **Acceptance:** An OberVave chord with SPREAD up measures wide on both sides, with SPREAD 0 in the middle; no song gets louder or quieter.
 - **Who:** Claude
 
 ### [#324](https://github.com/ekhve/Doinua/issues/324) Sounds out of the box, and a kits page for MY KIT
@@ -314,6 +314,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#376](https://github.com/ekhve/Doinua/issues/376) A bird's-eye map of Doinua
+- **Description:** One page with the whole instrument: you play, tracks and templates, helpers, record, sound, effects, MIX, out, the song, the sampler and the modes. Each station zooms in and names its FM-1 page; a guided tour steps through them. Kursaal night style.
+- **Benefit:** A child, a parent or a teacher sees how the parts fit before reading the manual; a video can follow from the tour.
+- **Acceptance:** The map opens at the bird's-eye view, each station zooms in and back out, and the tour plays the stops in order, at ekhve.github.io/Doinua/map/.
+- **Who:** Claude
+- **Done:** live at [ekhve.github.io/Doinua/map/](https://ekhve.github.io/Doinua/map/) (#385).
 
 ### [#330](https://github.com/ekhve/Doinua/issues/330) Play a loop several ways (0.5 beta)
 - **Who:** Codex

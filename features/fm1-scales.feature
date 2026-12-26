@@ -3432,3 +3432,8 @@ Feature: Sounds kept from the owner's audition (#383)
     Given each sound the owner kept from the audition (#383): 25 on Bass Something 2, 23 on FMini, 4 on Analog, 1 on Lo-fi, 7 on OberVave, 1 on VA
     When it plays a held note at velocity 100 and the note is released
     Then it sounds while held, its peak stays below 60000, and the note ends within 10 s of the release
+  @D-408 @UC-23 @auto
+  Scenario: An OberVave sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono
+    Given Neon Pad, an OberVave sound, on a track
+    When a chord is played, and again after SPREAD on its ANALOG page is turned to 0
+    Then the first chord sounds from both sides apart, and the second from the middle

@@ -25,6 +25,8 @@ A scenario (JSON):
       {"type": "level_ratio", "a": [1400, 1700], "b": [2400, 2700], "ratio": 3.97, "tol": 0.1}   rms(b) / rms(a)
       {"type": "balance", "from": 1100, "to": 1700, "ratio": 2.0, "tol": 0.1}   rms(left) / rms(right) (API 58); with
                                            "max_right": 30 instead, the right side is silent and the left is not
+      {"type": "width", "from": 1100, "to": 1700, "min": 0.2}   rms((L - R) / 2) / rms((L + R) / 2), the stereo width
+                                           (D-408); "max": 0.01 instead, the sound plays in mono
       {"type": "peak", "from": 1100, "to": 2500, "max_dbfs": -6.0}   the output's peak, dBFS of full 16-bit scale
       {"type": "pitch", "from": 1100, "to": 1700, "note": "C4", "cents": 20},   "offset": +50 wants it 50 cents above
                                            the note (a tuning), within the same tolerance
@@ -428,6 +430,13 @@ def check(c, res, target, sc, out):
             return rr <= c["max_right"] and lr >= 300, f"left rms {lr:.0f}, right rms {rr:.0f}"
         q = lr / rr if rr else float("inf")
         return abs(q - c["ratio"]) <= c.get("tol", 0.1) * c["ratio"], f"left / right rms {lr:.0f} / {rr:.0f} = {q:.2f}, want {c['ratio']}"
+    if t == "width":       # D-408: a sound's own stereo, side over mid in the window
+        lx, rx = window(res["audio"], c["from"], c["to"]), window(res["right"], c["from"], c["to"])
+        mid, side = float(np.sqrt((((lx + rx) / 2) ** 2).mean())), float(np.sqrt((((lx - rx) / 2) ** 2).mean()))
+        w = side / mid if mid else 0.0
+        if "max" in c:
+            return mid >= 300 and w <= c["max"], f"side / mid rms {side:.0f} / {mid:.0f} = {w:.3f}, at most {c['max']}"
+        return mid >= 300 and w >= c["min"], f"side / mid rms {side:.0f} / {mid:.0f} = {w:.3f}, at least {c['min']}"
     if t == "silence":
         x = window(res["audio"], c["from"], c["to"])
         rms = float(np.sqrt((x ** 2).mean())) if len(x) else 0.0
