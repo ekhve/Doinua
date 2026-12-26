@@ -3399,6 +3399,6 @@ Feature: Sounds kept from the owner's audition (#383)
 
   @D-404 @UC-07 @approved:agent @auto @gate:unit
   Scenario: Every sound kept from the owner's audition sounds, stays below the clip and ends
-    Given each sound the owner kept from the audition (#383): 22 on Bass Something 2, 21 on FMini, 3 on Analog, 1 on Lo-fi, 7 on OberVave
+    Given each sound the owner kept from the audition (#383): 25 on Bass Something 2, 23 on FMini, 4 on Analog, 1 on Lo-fi, 7 on OberVave, 1 on VA
     When it plays a held note at velocity 100 and the note is released
     Then it sounds while held, its peak stays below 60000, and the note ends within 10 s of the release

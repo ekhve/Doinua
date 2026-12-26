@@ -380,7 +380,7 @@ int main(void)
     int p, i, sine = find("SINE SOLO"), pad = find("LUSH STRINGS");
     double r, f;
     int32_t pk;
-    CHECK(!strcmp(kit__eng_name(E), "FMini") && kit__eng_npresets(E) == 90, "FMini with the 66 picks, our 3 and the 21 from the owner's audition (#383) (%s, %d)", kit__eng_name(E), kit__eng_npresets(E));
+    CHECK(!strcmp(kit__eng_name(E), "FMini") && kit__eng_npresets(E) == 92, "FMini with the 66 picks, our 3 and the 23 from the owner's audition (#383) (%s, %d)", kit__eng_name(E), kit__eng_npresets(E));
     for (p = 0; p < kit__eng_npresets(E); p++) {
         double held, after;
         kit__eng_select(0, E, p);

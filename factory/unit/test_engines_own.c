@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Doinua's own sounds on Felucca's Analog and Lo-fi (eng_own.h) and on OberVave (obervave/bank_own.h), #383: each
+/* Doinua's own sounds on Felucca's Analog and Lo-fi (eng_own.h), on OberVave (obervave/bank_own.h) and on CoralFlower's VA (coralflower/va_own.h), #383: each
  * comes after its engine's own list (a song's sound numbers stay), has its name, sounds while held, stays below the
  * mix's clip and ends after its release. */
 #include <stdio.h>
@@ -20,6 +20,7 @@ void kit_track_voice(int t, int mode, int ms, int slide)
 #define LAST_ANALOG "STRINGS"                    /* the last of each engine's own list */
 #define LAST_LOFI "STEP LEAD"
 #define LAST_OBV "HIHAT"
+#define LAST_VA "SYNTH BRASS"
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while (0)
 #define FS 44100
@@ -61,15 +62,17 @@ static void own(int e, const char *before, const char *const *names, int n)     
 
 int main(void)
 {
-    static const char *const ANALOG[] = { "LEISURE PLUCK", "TRAP ARP PLUCK", "COOL DUCKY LEAD" };
+    static const char *const ANALOG[] = { "LEISURE PLUCK", "TRAP ARP PLUCK", "LEISURE PAD", "COOL DUCKY LEAD" };
     static const char *const LOFI[] = { "SHATTA LEAD" };
     static const char *const OBV[] = { "JUMP BRASS", "CHROMEO POLY", "DUAL BRASS", "OB STRINGS", "FUNK SYNC", "WIDE UNISON", "BRIGHT SYNC" };
-    int e, obv = -1;
-    for (e = 0; e < kit__eng_count(); e++) if (!strcmp(kit__eng_name(e), "OberVave")) obv = e;
-    CHECK(!strcmp(kit__eng_name(0), "Analog") && !strcmp(kit__eng_name(2), "Lo-fi") && obv >= 0, "the engines are where we look");
-    own(0, LAST_ANALOG, ANALOG, 3);
+    static const char *const VA[] = { "VA BRASS STAB" };
+    int e, obv = -1, va = -1;
+    for (e = 0; e < kit__eng_count(); e++) { if (!strcmp(kit__eng_name(e), "OberVave")) obv = e; if (!strcmp(kit__eng_name(e), "VA")) va = e; }
+    CHECK(!strcmp(kit__eng_name(0), "Analog") && !strcmp(kit__eng_name(2), "Lo-fi") && obv >= 0 && va >= 0, "the engines are where we look");
+    own(0, LAST_ANALOG, ANALOG, 4);
     own(2, LAST_LOFI, LOFI, 1);
     if (obv >= 0) own(obv, LAST_OBV, OBV, 7);
+    if (va >= 0) own(va, LAST_VA, VA, 1);
     printf("%s: engines own, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
 }

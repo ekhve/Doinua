@@ -189,9 +189,23 @@ static const patch_t boogie_bass = { .wave1 = WAVE_SQUARE, .range1 = RANGE_8, .l
 
 /* The order the firmware numbers them in, after the bank's BS2_N (appended: saved songs keep their numbers); then
  * "Init BS2", the init sound (KIT__INIT_PRESET), last. */
+/* #383, the owner's second audition (2026-12-26): a copy of their sample "Bassline 2", fitted on this engine (try 1) */
+static const patch_t bassline_2 = { .lvl1 = 83, .range1 = 1, .cutoff = 98, .amp_s = 20, .pw1 = 50, .pw2 = 50, .sub_oct = 1, .filter = 0, .wave1 = 2, .wave2 = 2, .lvl2 = 43, .range2 = 1, .fine2 = -6, .lvl_sub = 125, .reso = 30, .drive = 62, .dist = 60, .menv_d = 80, .menv_cut = 54, .amp_a = 20, .amp_d = 87, .amp_r = 43, .glide = 39, .key_trk = 0 };
+
+/* #383, second audition: NEURO's second version (darker, a slower filter wobble, less distortion) */
+static const patch_t neuro_2 = { .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 110, .wave2 = WAVE_SQUARE, .range2 = RANGE_8, .coarse2 = 7, .lvl2 = 90, .sync = 1, .ring = 50,
+   .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 80, .filter = FLT_ACID, .cutoff = 62, .reso = 45, .drive = 80, .dist = 40,
+   .menv_d = 50, .menv_r = 30, .menv_o2 = 30, .lfo = {{0}, { .wave = LFO_TRI, .rate = 80, .depth = {35, 0} }},
+   .amp_a = 2, .amp_s = 127, .amp_r = 25, .glide = 10, .env_trig = AG };
+
+/* #383, second audition: CHROMEO BASS's second version (shorter, rounder, its filter opens with velocity) */
+static const patch_t chromeo_bass = { .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 120, .wave2 = WAVE_SAW, .range2 = RANGE_16, .fine2 = 5, .lvl2 = 90,
+   .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 90, .filter = FLT_LP24, .cutoff = 40, .reso = 28, .drive = 60, .dist = 15, .key_trk = 4,
+   .menv_d = 55, .menv_r = 25, .menv_cut = 42, .amp_a = 1, .amp_d = 55, .amp_s = 70, .amp_r = 22, .glide = 20, .env_trig = AG, .vel_menv = 25 };
+
 #define BS2_OWN_LIST(X) \
     X(clean_punch, "Clean Punch") X(sub_bass, "Sub Bass") X(bass_guitar, "Bass Guitar") X(moog_bass, "Moog Bass") \
     X(trap_808, "Trap 808") X(punch_plus, "Punch Plus") X(sub_bass_plus, "Sub Bass Plus") \
     X(bass_guitar_plus, "Bass Guitar Plus") \
-    X(txistu, "TXISTU") X(bassline, "BASSLINE") X(round_bass, "ROUND BASS") X(hiphop_bass, "HIPHOP BASS") X(hiphop_sub, "HIPHOP SUB") X(c808_1, "808 A") X(c808_2, "808 B") X(c808_3, "808 C") X(c808_4, "808 D") X(c808_5, "808 E") X(gfunk_bass, "G-FUNK BASS") X(gfunk_rubber, "RUBBER FUNK") X(gfunk_whine, "G-FUNK WHINE") X(funk_slap, "FUNK SLAP") X(boom_sub, "BOOM SUB") X(earthquake, "EARTHQUAKE") X(glide_808, "808 GLIDE") X(reese, "REESE") X(dnb_wobble, "DNB WOBBLE") X(jungle_sub, "JUNGLE SUB") X(nasty_growl, "NASTY GROWL") X(boogie_bass, "BOOGIE BASS") \
+    X(txistu, "TXISTU") X(bassline, "BASSLINE") X(round_bass, "ROUND BASS") X(hiphop_bass, "HIPHOP BASS") X(hiphop_sub, "HIPHOP SUB") X(c808_1, "808 A") X(c808_2, "808 B") X(c808_3, "808 C") X(c808_4, "808 D") X(c808_5, "808 E") X(gfunk_bass, "G-FUNK BASS") X(gfunk_rubber, "RUBBER FUNK") X(gfunk_whine, "G-FUNK WHINE") X(funk_slap, "FUNK SLAP") X(boom_sub, "BOOM SUB") X(earthquake, "EARTHQUAKE") X(glide_808, "808 GLIDE") X(reese, "REESE") X(dnb_wobble, "DNB WOBBLE") X(jungle_sub, "JUNGLE SUB") X(nasty_growl, "NASTY GROWL") X(boogie_bass, "BOOGIE BASS") X(bassline_2, "BASSLINE 2") X(neuro_2, "NEURO") X(chromeo_bass, "CHROMEO BASS") \
     X(bs2_init, "Init BS2")

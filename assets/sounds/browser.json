@@ -492,6 +492,27 @@
    "preset": "FUNK BASS 37"
   },
   {
+   "group": "Bass",
+   "name": "BASSLINE 2",
+   "from": "Doinua, a copy of the owner's sample, kept from the second audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "BASSLINE 2"
+  },
+  {
+   "group": "Bass",
+   "name": "NEURO",
+   "from": "Doinua, kept from the owner's second audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "NEURO"
+  },
+  {
+   "group": "Bass",
+   "name": "CHROMEO BASS",
+   "from": "Doinua, kept from the owner's second audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "CHROMEO BASS"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
@@ -954,6 +975,13 @@
    "preset": "CHROMEO POLY"
   },
   {
+   "group": "Keys",
+   "name": "FUNK CLAV",
+   "from": "Doinua, after fmini-1's CLAV SOFT; kept from the owner's second audition (#383)",
+   "engine": "FMini",
+   "preset": "FUNK CLAV"
+  },
+  {
    "group": "Organ",
    "name": "Combo Organ",
    "from": "FM-106",
@@ -1360,6 +1388,13 @@
    "preset": "FELT CLOUDS"
   },
   {
+   "group": "Pad",
+   "name": "LEISURE PAD",
+   "from": "Doinua, kept from the owner's second audition (#383)",
+   "engine": "Analog",
+   "preset": "LEISURE PAD"
+  },
+  {
    "group": "Strings & voices",
    "name": "LUSH STRINGS",
    "from": "fmini-1",
@@ -1421,6 +1456,13 @@
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "OberVave: OberVave",
    "preset": "OB STRINGS"
+  },
+  {
+   "group": "Strings & voices",
+   "name": "TRAP CHOIR",
+   "from": "Doinua, after fmini-1's ALIEN CHOIR; kept from the owner's second audition (#383)",
+   "engine": "FMini",
+   "preset": "TRAP CHOIR"
   },
   {
    "group": "Brass & winds",
@@ -1575,6 +1617,13 @@
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "OberVave: OberVave",
    "preset": "DUAL BRASS"
+  },
+  {
+   "group": "Brass & winds",
+   "name": "VA BRASS STAB",
+   "from": "Doinua, after CoralFlower's SYNTH BRASS; kept from the owner's second audition (#383)",
+   "engine": "CoralFlower: VA",
+   "preset": "VA BRASS STAB"
   },
   {
    "group": "Pluck, bell & arp",

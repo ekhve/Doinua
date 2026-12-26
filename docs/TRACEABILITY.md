@@ -3090,12 +3090,12 @@ Manual: [manual/ref-sound-browser.md](manual/ref-sound-browser.md) · 138 requir
     - Then C2 sounds within 15 cents of its pitch, below full scale, and the output is silent 2.6 s after the release
 - **R-1024** When a sound kept from the owner's audition (#383) plays a held note at velocity 100, the firmware shall keep the sound's peak below 60000 of the mix's full scale. *Why:* A factory sound must leave room in the mix and never clip on its own.
   - *Verified by* “Every sound kept from the owner's audition sounds, stays below the clip and ends” (gate `unit`):
-    - Given each sound the owner kept from the audition (#383): 22 on Bass Something 2, 21 on FMini, 3 on Analog, 1 on Lo-fi, 7 on OberVave
+    - Given each sound the owner kept from the audition (#383): 25 on Bass Something 2, 23 on FMini, 4 on Analog, 1 on Lo-fi, 7 on OberVave, 1 on VA
     - When it plays a held note at velocity 100 and the note is released
     - Then it sounds while held, its peak stays below 60000, and the note ends within 10 s of the release
 - **R-1025** When a note of a sound kept from the owner's audition (#383) is released, the firmware shall end the note within 10 seconds. *Why:* A note let go must end, or the voices run out.
   - *Verified by* “Every sound kept from the owner's audition sounds, stays below the clip and ends” (gate `unit`):
-    - Given each sound the owner kept from the audition (#383): 22 on Bass Something 2, 21 on FMini, 3 on Analog, 1 on Lo-fi, 7 on OberVave
+    - Given each sound the owner kept from the audition (#383): 25 on Bass Something 2, 23 on FMini, 4 on Analog, 1 on Lo-fi, 7 on OberVave, 1 on VA
     - When it plays a held note at velocity 100 and the note is released
     - Then it sounds while held, its peak stays below 60000, and the note ends within 10 s of the release
 - **R-927** While CHORDS PLAY is in Pads, the companion app shall offer Smooth after Wide on K3. *Why:* Shared notes stay in one octave across the pad row and AGAIN repeats the voicing.

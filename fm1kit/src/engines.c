@@ -624,6 +624,7 @@ static const preset_t *own_presets(int i, int *n)     /* Doinua's own after the 
 {
     if (i == ENG_I_ANALOG) { *n = (int)NELEM(ANALOG_OWN); return ANALOG_OWN; }
     if (i == ENG_I_LOFI) { *n = (int)NELEM(LOFI_OWN); return LOFI_OWN; }
+    if (i == ENG_I_CF_VA) { *n = (int)NELEM(VA_OWN); return VA_OWN; }
     *n = 0;
     return 0;
 }
