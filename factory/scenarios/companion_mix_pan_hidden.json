@@ -1,0 +1,13 @@
+{
+  "scenario": "MIX shows a track's pan only when it is panned",
+  "name": "companion (D-400): MIX on TRACK, CHORDS picked, K4 two clicks right: CHORDS shows R4 under its dB; the centred tracks show nothing there",
+  "app": "companion",
+  "ms": 1800,
+  "keys": "900:GLO,950:GLO^,960:SCL,980:SCL^,1200:e5:+2",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600
+    }
+  ]
+}
