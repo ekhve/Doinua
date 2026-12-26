@@ -8,6 +8,9 @@
      "file": "01-what-is-doinua.md"
     },
     {
+     "file": "05-map.md"
+    },
+    {
      "file": "02-concepts.md"
     },
     {
@@ -40,6 +43,17 @@
     },
     {
      "file": "ref-melody.md"
+    }
+   ]
+  },
+  {
+   "title": "Sound workshop",
+   "chapters": [
+    {
+     "file": "06-edit.md"
+    },
+    {
+     "file": "07-engines.md"
     }
    ]
   },

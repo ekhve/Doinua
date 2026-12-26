@@ -62,3 +62,18 @@ Treat each scene as a separate take. Start in C major at 90 BPM, Oct 0, with REC
 | play-third, play-echo | One finger on C4, then lift it | voices.wav plays echo first, then the third at 2 seconds |
 | play-version | Keep the number after the dot visible as SELECT turns | Clap through the change without speaking |
 | play-answer | Hold F3 as call changes to answer | Leave the whole eight beats of answer.wav clear |
+
+## Filming the sound workshop
+
+Start with the map. Trace the arrow from the player's hand to the track sound, then follow the recorded route with hands off. Cut back to the same keyboard after each close-up. Keep the monitor level fixed within a comparison.
+
+| Scene | Hands and screen | Pause for the listener |
+|---|---|---|
+| Shape or pad | Hold C and E in Shapes. Let the viewer find G. Switch to Pads and play C alone | Ask which way makes it easier to change the rhythm |
+| The orange line | Frame C4 and K1 together on Mini FILTER | Play cutoff.wav. Ask which note sounds darker before replaying with the dial visible |
+| The end of a note | Hold C4 while turning sustain down. Repeat with sustain up and a long release | Leave the tail audible after the finger lifts |
+| A fifth from one key | Show the middle line on Trio as OSC 2 moves to +7 | Play fifth.wav. Let the viewer sing the extra pitch |
+| A falling note | Zoom in on the start of Lo-Fi MOTION | Play sweep.wav. Ask whether the bend lasts for the whole note |
+| A vowel that lasts (Studio) | Show G5 in gold on PUT, then the same key on SAMPLE | First play the slice as a hit. Then hold two notes longer than the recording |
+
+Run `python3 docs/manual/tone_examples.py` after building both hosts. Each six-second WAV in `work/manual-audio` has the plain note at 0 s, one change at 2 s and the original again at 4 s. The script compares the audio and MIDI of both editions. Learn skips Juno and OberVave on the way to Lo-Fi and Trio. Use the preset names when filming.

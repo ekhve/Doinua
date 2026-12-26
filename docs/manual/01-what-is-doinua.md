@@ -43,12 +43,13 @@ and the granular synth.
 
 ### How to read this manual
 
-- **Part 1, Meet Doinua** (you are here): what it is and the ideas behind it. Ten minutes, no FM-1 needed.
-- **Part 2, Get your hands dirty**: make a beat, add chords, a bass and a tune, and turn it into a song.
-- **Part 3, The templates in depth**: each track's pages, and the sounds.
-- **Part 4, The sequencer**: steps, sequences and the song.
+- [Meet Doinua](#from-a-key-to-the-speaker) shows how a key turns into sound. Follow the arrows to find the control you need.
+- [Make a song](#your-first-song-in-ten-minutes) starts with a beat, adds chords, bass and a tune, then brings the parts in one at a time.
+- [The templates in depth](#part-3-the-templates-in-depth) lets you try different ways to play chords, bass and melody.
+- [Sound workshop](#sound-edit-by-ear) starts with one note. [Pick an engine](#which-engine-should-i-try) by the sound you want to make.
+- [Reference](#reference) covers drums, the sequencer, effects, mixing and other controls.
 <!-- learn -->
-- **Part 5, Learn**: the lessons and the games.
+- [Guided lessons](#the-guided-mode-lessons-home-held--guided) and games let you practise on the FM-1.
 <!-- /learn -->
 
 Each section starts with a **scene**: a picture of the screen, what you pressed to get there (in yellow), and the

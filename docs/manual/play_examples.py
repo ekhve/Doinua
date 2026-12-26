@@ -19,10 +19,12 @@ SHOTS = {s['id']: s['keys'] for s in json.loads((HERE / 'shots.json').read_text(
 RATE = 44100
 
 
-def take(keys, start, end):
+def take(keys, start, end, *, learn_keys=None):
     """Replay both editions. Compare audio even for AUTO parts without MIDI out."""
     performances = []
     for app in ('companion', 'companion-learn'):
+        if app == 'companion-learn' and learn_keys is not None:
+            keys = learn_keys
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run([ROOT / 'build' / app / 'app-host', '--ms', str(end),
                             '--out', tmp, '--keys', keys], check=True)

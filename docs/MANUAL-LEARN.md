@@ -4,6 +4,7 @@
 
 - **Part 1. Meet Doinua**
   - [What Doinua is](#what-doinua-is)
+  - [From a key to the speaker](#from-a-key-to-the-speaker)
   - [The ideas in five pictures](#the-ideas-in-five-pictures)
   - [Templates: a job for each track](#templates-a-job-for-each-track)
 - **Part 2. Make a song**
@@ -14,6 +15,9 @@
   - [Chord auto (CHORDS · AUTO) · Bring the chorus in on time](#chord-auto-chords--auto--bring-the-chorus-in-on-time)
   - [The bass (BASS) · Give the beat a shape](#the-bass-bass--give-the-beat-a-shape)
   - [The melody (MELODY) · Give a tune an answer](#the-melody-melody--give-a-tune-an-answer)
+- **Sound workshop**
+  - [Sound Edit by ear](#sound-edit-by-ear)
+  - [Which engine should I try?](#which-engine-should-i-try)
 - **Reference**
   - [Getting around](#getting-around)
   - [The game: Unicorn Jump (HOME held → Game)](#the-game-unicorn-jump-home-held--game)
@@ -75,11 +79,12 @@ and the granular synth.
 
 ### How to read this manual
 
-- **Part 1, Meet Doinua** (you are here): what it is and the ideas behind it. Ten minutes, no FM-1 needed.
-- **Part 2, Get your hands dirty**: make a beat, add chords, a bass and a tune, and turn it into a song.
-- **Part 3, The templates in depth**: each track's pages, and the sounds.
-- **Part 4, The sequencer**: steps, sequences and the song.
-- **Part 5, Learn**: the lessons and the games.
+- [Meet Doinua](#from-a-key-to-the-speaker) shows how a key turns into sound. Follow the arrows to find the control you need.
+- [Make a song](#your-first-song-in-ten-minutes) starts with a beat, adds chords, bass and a tune, then brings the parts in one at a time.
+- [The templates in depth](#part-3-the-templates-in-depth) lets you try different ways to play chords, bass and melody.
+- [Sound workshop](#sound-edit-by-ear) starts with one note. [Pick an engine](#which-engine-should-i-try) by the sound you want to make.
+- [Reference](#reference) covers drums, the sequencer, effects, mixing and other controls.
+- [Guided lessons](#the-guided-mode-lessons-home-held--guided) and games let you practise on the FM-1.
 
 Each section starts with a **scene**: a picture of the screen, what you pressed to get there (in yellow), and the
 keyboard with its lights. Then the steps, one control each. **Try this** boxes are short things to play.
@@ -90,6 +95,74 @@ screen. The keys are named by their note: **C4** is the C in the middle of the k
 second; "tap" means press and let go.
 
 If the manual and the FM-1 disagree, the FM-1 is wrong: tell us.
+
+## From a key to the speaker
+
+> **Scene.** You like the notes but want a different sound. Where would you go? Now you like the sound but want a different rhythm. Would you go to the same place?
+
+```mermaid
+flowchart TD
+    hands["You play"] --> template["Template · CHORDS, BASS, MELODY or DRUMS"]
+    help["Lights · Pads · IDEAS · AUTO"] --> template
+    template --> notes["Notes"]
+    notes -->|Play live| sound["Track sound"]
+    notes -->|REC| seq["Sequence"]
+    song["Song order"] --> seq
+    seq -->|PLAY| sound
+    edit["Preset + EDIT"] --> synth["Synth engine"]
+    synth --> sound
+    sampler["Sampler"] --> kit["MY KIT · drum keys"]
+    kit --> sound
+    sound --> fx["FX · shape the sound and add space"]
+    fx --> mix["MIX · balance the tracks"]
+    mix --> out["Speaker or USB audio"]
+```
+
+A **template** decides what your hands play. A **sequence** keeps the notes you record. An **engine** makes those notes audible. A **preset** is a sound someone has already set up on that engine.
+
+### Four ways to use the same keyboard
+
+Turn **ALGORITHM** to choose a track. Tap **SCL** until you see PLAY. Start in C major with **REC** off. Try one small job on each track.
+
+| CHORDS · Learn a shape | BASS · Find the bottom note |
+|---|---|
+| ![Bright notes show C and dim notes point to G](manual/img/play-shapes.png) | ![The first white key plays the first note of the scale](manual/img/bass-whites.png) |
+| **K1 Shapes**, **K2 Pop I–V–vi–IV**. Play C4 and E4. Look for the bright G4 to complete the chord. [Move to G](#shapes--find-the-finger-that-can-stay) | **K1 Whites**. Start on F3 and walk up the white keys. The first two give you C and D. [Fit them to a beat](#play--find-the-first-note) |
+
+| MELODY · Sing a harmony | DRUMS · Play a backbeat |
+|---|---|
+| ![A third adds E above C](manual/img/play-third-learn.png) | ![The drum map](manual/img/meet-drums.png) |
+| **K1 Key**, **K4 PLUS 3rd**. Play C4 and sing the higher note, E. [Try the second voice](#play--add-a-second-voice) | Alternate **F3** and **G3** for kick and snare. Play **C4** at the end. On this track C4 is a tom. [Explore the kit](#the-drums-drums) |
+
+### Two routes to the same chord
+
+> **Scene.** First teach your fingers the chord. Then let one finger play it while you concentrate on the beat.
+
+| Hold C4 and E4 | Keep both down and add G4 |
+|---|---|
+| ![The screen names C plus E while the shape is incomplete](manual/img/map-two.png) | ![The screen names C and shows a green tick](manual/img/map-three.png) |
+
+1. On **CHORDS → PLAY**, use **Shapes** as above. Set **K3** to none and **K4** to Root. Play C4 and E4. Read **C + E**. Which bright key is still waiting?
+2. Add **G4**. Look for the tick and the single name **C**. The smaller **next G** is the next chord to try.
+
+![One finger on C4 plays C in Pads](manual/img/map-one.png)
+
+3. Release all three. Change **K1** to **Pads**, **K2** to None and **K3** to Root. Play C4 alone. Tap it twice quickly, wait two beats, then hold it.
+4. Want a suggested order? [Try a progression in Pads](#pads--change-the-order-then-change-the-distance). Want to practise a part before recording? Tap **SCL** for IDEAS. Tap it again for AUTO to hear a part under one finger.
+
+### Keep the rhythm, change the instrument
+
+On a spare melody track, play **C4, C4, G4** on PLAY with **K4 PLUS** off. When you like the rhythm, tap **REC**, then **PLAY**. Wait for any count-in. Play the three notes once. Tap **REC** to leave the loop playing.
+
+| What would you like to change? | Where to go |
+|---|---|
+| Keep those notes but try an organ | **PRESETS** chooses a sound. [Try Organ Wheel](#organ-wheel) |
+| Keep the instrument but soften its attack | **EDIT → A.ENV** on Organ Wheel. [Shape a note](#one-note-four-stages) |
+| Move a note that came in late | Tap **SEQ** on that track to see the notes |
+| Bring the melody in after the first pass | [Arrange the loop](#7--bring-the-tune-in-on-the-second-pass) |
+| Let the melody sit behind the drums | [Turn it down in MIX](#mixer--hear-each-part-of-your-loop) |
+
+Tap **PLAY** to stop. If you like the rhythm, you can audition a whole bank of sounds without playing it again.
 
 ## The ideas in five pictures
 
@@ -187,6 +260,8 @@ music).
 > player needs the root notes. A **template** gives a track the keys, pages and help for one job in the band.
 
 ![The TRACKS page: each track's template on K1 to K4](manual/img/meet-tracks-learn.png)
+
+A **template** is a way to enter notes on a track. Play live to try an idea. Record it to keep those notes in a sequence. You can change the sound afterwards.
 
 Every track has a **template**: **CHORDS**, **BASS**, **MELODY** or **DRUMS**. The template decides:
 
@@ -780,6 +855,219 @@ The row under the cards shows one bar. A bright square marks a note and a dim sq
 | **K3 FEEL** | Straight or swing |
 | **K4 FOLLOW** | With the song playing, the phrase follows the recorded chords |
 
+# Sound workshop
+
+## Sound Edit by ear
+
+> **Scene.** Hold one key. We’ll take the buzz out of it, then bring it back. Watch the orange line as you listen.
+
+On a spare **MELODY** track, leave **REC** off and **PLUS** off. Save any sound edits you want to keep first. Turn **PRESETS**, use **K1** to reach **INIT**, then turn **PRESETS** to **Init Mini**. Press **HOME** to close the list and tap **EDIT**.
+
+![Init Mini opens on OSC with the two waves and the mix](manual/img/tone-mini.png)
+
+**Read the page from top to bottom.** The preset is at the left, the page at the right. The coloured strip tells you where you are. The drawing shows what the controls do. The four dials along the bottom match **K1, K2, K3, K4** from left to right. Turn **SELECT** to browse pages or tap **EDIT** to advance. Press **HOME** to play again.
+
+### First experiment · Take the edge off
+
+| Hold C4 | Keep holding and turn K1 left |
+|---|---|
+| ![FILTER with cutoff at 13.2 kHz](manual/img/tone-mini1.png) | ![FILTER with cutoff at 1.3 kHz](manual/img/tone-minidark.png) |
+
+1. From **OSC**, turn **SELECT** one step to **FILTER**. Hold C4. The bars show the sound, low notes and their overtones on the left through to the highest frequencies on the right.
+2. Lower **K1 CUTOFF** to about **1.3 kHz**. The orange line bends down earlier. The high buzz fades, while the note underneath stays in tune.
+3. Open it again. Close your eyes and have a friend turn the knob. Can you tell which way it moved?
+
+[Listen to C4 three times · open, darker, open (6 s WAV)](https://github.com/ekhve/Doinua/blob/f59128f7b3a0afdd9a8a9ef78c3e1099bfa53652/docs/labs/manual-listening/cutoff.wav)
+
+**Try a funk accent.** Return to the darker setting. Raise **K2 RESO** a little to emphasise the edge. Turn **K3 ENV AMT** up so the filter moves each time you strike a key. Play short, separated notes. **K4 KEY TRK** lets higher keys open the filter further.
+
+### One note, four stages
+
+> **Scene.** A bass can start with a bright snap and carry on quietly. There are two drawings because brightness and loudness can move independently.
+
+| F.ENV · How bright? | A.ENV · How loud? |
+|---|---|
+| ![Filter envelope with a short attack](manual/img/tone-mini2.png) | ![Amplitude envelope with sustain at 76 percent](manual/img/tone-mini3.png) |
+
+On Mini, press **ENV** for **F.ENV** and again for **A.ENV**. Each drawing reads left to right through the life of one note. Play a fresh note after each change.
+
+| Try this on A.ENV | Listen for |
+|---|---|
+| **K1 Attack** up to about half a second | A note that swells in. Turn it back down for a sharp start |
+| **K3 Sustain** almost down, then shorten **K2 Decay** | A quick pluck, even with your finger still down |
+| Raise **K3 Sustain** halfway and hold C4 | The level it settles at. Sustain is a level, the other three are times |
+| Lengthen **K4 Release** and lift your finger | A tail after the key comes up. Shorten it if the next chord gets muddy |
+
+**Make a pluck that keeps its weight.** Leave A.ENV sustain high. On **F.ENV** set a fast attack, short decay and low sustain. Keep the cutoff partway down and **ENV AMT** positive. You should hear a bright start and a round note underneath. If the drawing changes but the sound barely does, check that **ENV AMT** is above zero and the filter has room to open.
+
+### Make a held note move
+
+> **Scene.** Can you make the pitch wobble on its own? Can you choose the moment the wobble starts?
+
+| LFO · Repeat a movement | MOD · Bring it in by hand |
+|---|---|
+| ![Pitch selected with depth at zero](manual/img/tone-lfo.png) | ![The first route controls vibrato and the second controls cutoff](manual/img/tone-mod.png) |
+
+1. Start again on **Init Mini**. Open **EDIT** and turn **SELECT** to **LFO**. A low-frequency oscillator repeats a movement. Leave **K3 TARGET** on PITCH and **K4 WAVE** on SIN for a smooth wobble.
+2. Hold C4. Raise **K1 RATE** to about 4 Hz, four cycles a second. Still steady? **K2 DEPTH** is zero. Raise it just enough to hear the pitch move, then return it to zero.
+3. Turn **SELECT** to **MOD**. Each pair of knobs gives one job to the same control. **K1** chooses the first job and **K2** its amount. **K3** and **K4** do the same for the second.
+4. With the settings pictured, press **HOME**, then **FX** to reach **PERFORM**. Hold a note and raise **K2 MOD** or your MIDI keyboard’s mod wheel halfway through it. The vibrato waits for you. Lower MOD again before the next note.
+
+### Keep your version
+
+> **Scene.** Give the sound a name you will remember tomorrow.
+
+![Save a new preset with Cancel selected and Save As underneath](manual/img/tone-save.png)
+
+
+When you like a sound, tap **SAVE** in Sound Edit. Choose **Save As** with **SELECT** and press **SAVE**. Move along the name with **SELECT** and change letters with **K1**. Try **Soft Snap**. Press **SAVE** and wait for **Preset saved**. Find it again under **PRESETS → K1 USER**. To start over instead, choose another sound and return to **Init Mini**.
+
+## Which engine should I try?
+
+> **Scene.** Take one note around the instrument. A whistle, a stack of saws and an organ can all play C4. What makes them sound different?
+
+Start on **MELODY → PLAY** with **PLUS** off. Turn **PRESETS**, choose **INIT** with **K1**, then find the name with **PRESETS**. Press **HOME**, then **EDIT**. The pictures start from that plain sound. **SELECT** takes you from the left picture to the page named on the right. Try each change on C4 before playing a tune.
+
+| I want to make… | Start here | What makes the sound |
+|---|---|---|
+| A clear whistle or a pitch to sing back | [Basic](#basic) | A sine wave on Init Basic |
+| A springy funk bass | [Mini](#mini) | Three oscillators and a steep filter |
+| A sliding rap bass | [BS2](#bs2) | Two oscillators, sub and noise, one note at a time |
+| A warm layer under a singer | [Analog](#analog) | A pair of oscillators through a filter |
+| A big synth chord or a dance lead | [VA](#va) | Four oscillator slots |
+| A lead in fifths | [Trio](#trio) | Three computer-chip style oscillators |
+| A bright electric key or bell | [Phase](#phase) | A wave bent out of shape |
+| A soul organ | [Organ Wheel](#organ-wheel) | Nine tones added together |
+| A falling arcade sound | [Lo-Fi](#lo-fi) | A chip voice with pitch and digital effects |
+| A hi-hat or wind | [Noise](#noise) | A noise source through a filter |
+
+**Count layers and keys separately.** An oscillator makes a repeating wave. Three oscillators can sound together when you press **one** key. Polyphony counts how many **notes** can sound together. A sub adds a lower tone. **st** means semitones, the distance between neighbouring keys including the black ones. **ct** means cents, a hundredth of a semitone.
+
+### Basic
+
+> **Scene.** Can you sing the note after it stops?
+
+![Init Basic opens straight on VOICE](manual/img/tone-basic.png)
+
+Play C4, let go and hum it. **Init Basic** gives you a clean sine to check your pitch against. On **VOICE**, play C4 and G4 together in **K1 POLY**, then release both and try **MONO**. Now one takes over. Add **K2 GLIDE** to hear a slide. **K3** decides when to slide and **K4** sets how far the pitch wheel bends. Start here to learn what the keys do without a filter changing the sound.
+
+### Mini
+
+> **Scene.** Give a short bass note enough bite to answer the kick.
+
+| OSC | FILTER |
+|---|---|
+| ![Two saws with only the first audible](manual/img/tone-mini.png) | ![The filter trims the bright end](manual/img/tone-minidark.png) |
+
+**FMini** is based on the Minimoog design. Its three oscillators feed a mixer and a ladder filter that removes high frequencies. **OSC** lets you change the first two waves with **K1** and **K2**. The preset supplies the third oscillator’s settings.
+
+1. Leave both on **SAW**. Bring **K4 MIX** from 0% towards halfway. Now you can hear the second oscillator.
+2. Raise **K3 DETUNE** a few cents. Hold C4 and listen for a slow pulse. Return MIX to zero to hear it disappear.
+3. [Shape the attack](#one-note-four-stages) and play two short notes in the gap after a kick.
+
+### BS2
+
+> **Scene.** Let the last bass note slide up to meet the next bar.
+
+| OSC MIX | OSC 1 |
+|---|---|
+| ![Oscillator 1 alone in the BS2 mixer](manual/img/tone-bs2.png) | ![Saw at eight feet, zero semitones and zero cents](manual/img/tone-bs21.png) |
+
+**Bass Something 2** is a monophonic synth. On **OSC MIX**, **K1** and **K2** set the two oscillators’ levels. Bring **K3 SUB** up until the note has weight. **K4 NOISE** adds hiss. If the kick disappears, back the sub off first.
+
+On **OSC 1** or **OSC 2**, choose a wave, octave range, semitones and fine tuning with **K1–K4**. To hear oscillator 2, raise its level on OSC MIX first. For a slide, find **VOICE**, add a little **K2 GLIDE** and hold C4 as you play G4. Compare with lifting C4 first. The preset determines when glide applies.
+
+### Analog
+
+> **Scene.** Let a chord move gently while your fingers stay still.
+
+| OSC | FILTER |
+|---|---|
+| ![Two waves at the same pitch with MIX at zero](manual/img/tone-analog.png) | ![Cutoff, resonance, drive and key tracking](manual/img/tone-analog1.png) |
+
+This two-oscillator synth shapes waves with a filter. Choose **SAW** with **K1**, centre **K3 MIX** and raise **K2 DETUNE** from zero to about 8 ct. Listen to the sound swell and dip. **K4 NOISE** adds air. On **FILTER**, lower **K1 CUTOFF** until the chord sits behind your voice. **K2 RESO** brings out the edge, **K3 DRIVE** roughens it and **K4 KEY TRK** lets the brightness follow your hand up the keyboard.
+
+### VA
+
+> **Scene.** Play a high answer to your lead with the same finger.
+
+| OSC 1 … OSC 4 | MIX |
+|---|---|
+| ![CoralFlower oscillator with wave, shape, level and pitch](manual/img/tone-va.png) | ![Sync, ring modulation, detune and spread](manual/img/tone-va4.png) |
+
+**CoralFlower VA** is a virtual analog synth. Each of four oscillator pages has its own **K1 WAVE**, **K2** wave detail, **K3 LEVEL** and **K4 PITCH**. The second control changes with the wave.
+
+1. Keep OSC 1. On **OSC 2** choose SAW, set pitch to **+12 st** and bring the level up from zero. Hear the same note an octave higher. Turn that level back down to check.
+2. On **MIX**, try **K3 DETUNE** for movement. **K4 SPREAD** separates the left and right filter cutoffs. Try headphones with the filter partly closed. **K1 SYNC** restarts oscillator 2 with oscillator 1. **K2 RING** combines 4 and 3 for metallic tones. Try that last one with both 3 and 4 sounding.
+
+### Trio
+
+> **Scene.** Can one finger play C and G? Watch the middle line.
+
+| OSC · Unison | OSC · A fifth above |
+|---|---|
+| ![Three parallel saw waves](manual/img/tone-trio.png) | ![The middle wave repeats faster at plus seven semitones](manual/img/tone-triochange.png) |
+
+This engine takes its three oscillators from the style of early home computer sound chips. Leave **K1 WAVE** at **SAW3**. Turn **K2 OSC 2** from 0 to **+7 st**. Play C4, then D4. The extra pitch moves from G to A. **K3** tunes oscillator 3. **K4** detunes the pair in opposite directions.
+
+[Hear the middle oscillator move up a fifth and back (6 s WAV)](https://github.com/ekhve/Doinua/blob/f59128f7b3a0afdd9a8a9ef78c3e1099bfa53652/docs/labs/manual-listening/fifth.wav)
+
+![Trio TONE with low-pass mode selected](manual/img/tone-trio1.png)
+
+On **TONE**, **K1** chooses the filter mode. Sweep **K2 CUTOFF** slowly and add a touch of **K3 RESO**. **K4 PW** changes pulse width when the wave set uses pulses.
+
+### Phase
+
+> **Scene.** Turn a round note into a bright strike that settles down.
+
+| PHASE | LINE |
+|---|---|
+| ![A smooth wave with shape at zero](manual/img/tone-phase.png) | ![Second line, sub and fold controls](manual/img/tone-phase1.png) |
+
+**Phase distortion** bends the way a wave plays through each cycle. On **PHASE**, leave **K1 WAVE** on SAW and turn **K3 SHAPE** slowly. Hear the extra brightness appear. Bring shape back down, then increase **K4 ENV AMT**. On **A.ENV** try a quick attack, short decay and low sustain. Play separated notes like a little mallet part.
+
+**K2 WAVE 2** alternates a second shape with the first. On **LINE**, **K1** detunes another layer and **K2** mixes it or combines it by ring modulation. Try **K3 SUB** for a lower octave or **K4 FOLD** for a sharper, more complex tone.
+
+### Organ Wheel
+
+> **Scene.** Leave a hole for the singer. Put a short chord on beats two and four.
+
+| BARS | TONE |
+|---|---|
+| ![The blue bars show the organ registration](manual/img/tone-organ.png) | ![Percussion, key click, drive and rotor](manual/img/tone-organ1.png) |
+
+A tonewheel organ builds a note by adding nine sine tones. **K1 BARS** chooses a combination, called a registration. Hold C4 and E4. Compare two registrations, then use **K2 SUB**, **K3 BODY** and **K4 TOP** to balance the low, middle and high parts. If the bass already fills the low end, try less SUB.
+
+On **TONE**, raise **K2 CLICK** and tap the chord instead of holding it. **K1 PERC** adds a pitched attack. **K3 DRIVE** gives it grit. Turn **K4 ROTOR** on, hold the chord and listen for the rotating speaker effect.
+
+### Lo-Fi
+
+> **Scene.** Make the last note of a phrase fall like an arcade sound.
+
+| CHIP | MOTION |
+|---|---|
+| ![Four-bit chip with a pulse wave](manual/img/tone-lofi.png) | ![Four ways to move a chip sound](manual/img/tone-lofi1.png) |
+
+**K1 CHIP** selects the chip behaviour. With **K2 WAVE** on PLS, **K3 DUTY** changes the width of the pulse. Try a narrow, nasal sound. **K4 CRUSH** makes it grainier. The labels can change with the chip and wave.
+
+![A falling line at the left of the MOTION page with sweep at 28 percent](manual/img/tone-lofi1change.png)
+
+On **MOTION**, tap C4 three times. Raise **K1 SWEEP** to about **28%** and repeat. Each note now bends down as it starts. Compare **K2 VIBRATO**, which keeps moving while you hold. **K3 ARP** cycles pitches and **K4 TONE** changes brightness.
+
+[Hear the downward sweep appear and disappear (6 s WAV)](https://github.com/ekhve/Doinua/blob/f59128f7b3a0afdd9a8a9ef78c3e1099bfa53652/docs/labs/manual-listening/sweep.wav)
+
+### Noise
+
+> **Scene.** Make a hat pattern with one key on a spare melody track.
+
+| SOURCE | MOVE |
+|---|---|
+| ![Filtered noise with a frequency peak](manual/img/tone-noise.png) | ![Key tracking, density, drift and crush](manual/img/tone-noise1.png) |
+
+Start quietly. **K1 MODE** picks the noise source. On ANLG, adjust **K2 COLOR**, raise **K3 FREQ** for a brighter hiss and try a little **K4 RESO** to pick out a narrow band. On **A.ENV**, use a fast attack, short decay, zero sustain and short release. Tap C4 between kick and snare.
+
+On **MOVE**, **K1** makes the filter follow the keys. Try DUST on SOURCE, then turn **K2 DENSITY** up on MOVE to go from occasional ticks to a shower of them. **K3 DRIFT** adds movement and **K4 CRUSH** adds digital grit.
+
 # Reference
 
 ## Getting around
@@ -1016,7 +1304,7 @@ is off.
 
 | Page | Does |
 |---|---|
-| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: with **K2 START on sound** it starts on the first sound (else at once); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K1** the input's level. After a take the **SAMPLE kit** has the whole take on **F3**. Under the meter TAKE says what it found: a single sound's **note** and its cents (NOTE A3 +1c), or, for a loop of 1.5 s or more, its **key** and its **tempo** (KEY A minor, 95 BPM), or "no clear note or key". With a key shown, **SELECT** asks to make it the song's key (**PLAY**: yes, **HOME**: no). A new take over one you have played or chopped asks first (REC: yes) |
+| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: **K2 START** *on sound* starts on the first sound, *at once* at once, *next bar* on the song's next bar line (at once when the song is stopped: start the song before you open TAKE, because PLAY on TAKE plays the take); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K1** the input's level. **K4 FROM**: *USB in* (your phone or computer) or *Doinua* (**RESAMPLE**: Doinua's own sound with its effects, reverb and delay included, never the click or the USB input; it plays back as loud as it played). After a take the **SAMPLE kit** has the whole take on **F3**. Under the meter TAKE says what it found: a single sound's **note** and its cents (NOTE A3 +1c), or, for a loop of 1.5 s or more, its **key** and its **tempo** (KEY A minor, 95 BPM), or "no clear note or key". With a key shown, **SELECT** asks to make it the song's key (**PLAY**: yes, **HOME**: no). A new take over one you have played or chopped asks first (REC: yes) |
 | **CHOP** (LFO again) | **K4 SLICES**: 1 (the whole take), 2, 4, 8 or 16 equal slices, or **hits** (a slice at each hit). The keys from F3 up play the slices. **SELECT** the next slice; **K1** and **K2** its start and end; **K3** zoom. **OCT+** splits the slice you played where it is playing; **OCT-** joins it to the one before |
 | **Put** (REC on CHOP) | **K1** MY KIT 1 or 2, **K4 PUT** one or each. Press a key: it shows which (nothing plays); press it again: the slice is copied onto that key of that MY KIT (with PUT each: every slice, from that key up). A MY KIT holds 7 s of sound; past that it says it is full |
 
@@ -1215,8 +1503,7 @@ Turn **PRESETS** on a track's page: the list of sounds opens over the page, on t
 Bass, MELODY on Lead). PRESETS goes through the sounds one at a time, and on into the next group at the end of one.
 While the list shows, **K1** jumps a whole group (K1 GROUP), back to the sound you were on in it. Play the keys to hear a
 sound: the list stays open while a key is held, and closes by itself 2 seconds after you stop turning or playing (or
-press HOME). The list holds the sounds you picked in the audition, as their engines arrive: now FMini's 66, the Juno-106's 28
-(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine VA sounds, two Grain sounds (Studio) and five of ours. The DRUMS track's PRESETS still chooses its kit.
+press HOME). For a blank starting point, choose **INIT**. [Compare the engines](#which-engine-should-i-try) to find one that suits your part. The DRUMS track's PRESETS still chooses its kit.
 
 The browser shows group names in uppercase and factory preset names in title case. Acronyms such as VA, FM and ARP
 stay uppercase. USER names appear as saved.
@@ -1236,9 +1523,9 @@ clap, hats, and a log drum on the three tom keys C4, D4 and E4, three close note
 
 ### Starting a sound from scratch
 
-Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Every pitched engine has an Init sound (Init Grain on Studio only).
+Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Each available pitched engine has an Init sound.
 Turn **PRESETS** to choose an engine, press **HOME** to close the browser, then press **EDIT** to shape the sound.
-Basic starts with a sine. Mini, Juno and VA start with a single saw and an open filter. Reselect the Init sound
+Basic starts with a sine. Mini and VA start with a single saw and an open filter. Reselect the Init sound
 to get its initial settings back.
 
 ### Saving an edited preset
@@ -1291,27 +1578,29 @@ sings at a time; for now the song does not keep it after a power cycle.
 On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
 That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
 
-On FMini, Juno-106, Bass Something 2, OberVave and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
-its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
+### Finding a control in Sound Edit
 
-Tap **EDIT** to open the first page available for the selected sound. Tap **EDIT** again or turn **SELECT** to
-move through its available pages. Hold **EDIT** and release to return to the first one. Basic Piano opens VOICE,
-Juno-106, Bass Something 2, OberVave and VA open FILTER, and FMini opens OSC.
-Analog, Phase, Lo-fi, Trio, Organ Wheel and Noise start on their own first parameter page.
-They use two pages with the names and units from their engines, followed by VOICE. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
+Tap **EDIT** to open the first page. Tap it again or turn **SELECT** to change pages. Hold **EDIT** and release to return to the first page. **HOME** returns to playing.
+
+| Init sound | First page |
+|---|---|
+| Basic | VOICE |
+| Mini, Analog, Trio | OSC |
+| VA | OSC 1 |
+| BS2 | OSC MIX |
+| Phase, Lo-Fi, Organ Wheel, Noise | PHASE, CHIP, BARS, SOURCE respectively |
+
+On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
 balance. On FILTER they change cutoff, resonance, envelope amount and key tracking. The cutoff and resonance
 also appear on PERFORM FILTER. **HOME** returns to playing.
-FILTER draws the selected FMini, Juno-106 or VA track's live spectrum before the shared delay and reverb. VA, OberVave and Bass Something 2 use a bipolar envelope amount. Zero leaves the cutoff unaffected by the filter envelope,
-and negative values invert its direction. Bass Something 2 shows the native cutoff dial and tracks pitch in eight key-tracking steps.
+On Mini and VA the FILTER bars show the track before shared delay and reverb. On Mini, BS2 and VA you can also use **K3** for cutoff and **K4** for resonance in PERFORM FILTER. On VA and BS2 a negative envelope amount reverses the filter movement. BS2 has eight key tracking steps.
 
 Press **ENV** for F.ENV and again for A.ENV. The four knobs change attack, decay, sustain and release. An FMini
 preset's release follows its decay until you turn RELEASE. On that envelope, release then has its own time.
-On a Juno-106 sound, **ENV** opens one **SHARED ADSR** page for the filter and amplifier. The preset's VCA
-mode determines whether the amp follows this envelope or the key gate.
 VA has separate **F.ENV** and **A.ENV** pages for its filter and amplifier contours. The four knobs edit ADSR
 without changing the original preset's hold stage. Bass Something 2 also has separate **F.ENV** and **A.ENV** pages.
 F.ENV changes its native modulation envelope, which can affect other destinations assigned by the preset.
-OberVave also has independent filter and amplifier envelopes.
+
 
 On VOICE, choose POLY, MONO or LEGATO, then set the glide time, when it slides, and the pitch-bend range. Bend defaults
 to two semitones. Changing the mode releases the track's currently sounding notes. VOICE is available for Basic, the
@@ -1319,11 +1608,7 @@ shared Felucca engines, FMini and VA. Bass Something 2 has one voice. Set its or
 with **K2**. The editor displays milliseconds or seconds, and the preset determines when that glide applies.
 On **OSC MIX**, K1–K4 set the native levels of oscillator 1, oscillator 2, sub and noise.
 **OSC 1** and **OSC 2** each expose wave, octave range, semitone tuning and fine tuning in cents.
-OberVave's VOICE modes are POLY, DUAL, UNISON and MONO. K2 sets its native glide. K3 sets up to six voices
-in UNISON, and K4 sets detune for DUAL and UNISON. Play a new note to hear changed stacking or detune.
-On Juno-106, open **VOICE** and use **K1** to choose MONO, POLY I or POLY II. Use **K2** to set glide.
-New polyphonic notes glide from the previous chord. In Mono, releasing the latest note glides back to a key
-still held. Use **SAVE → Save As** to keep edited mode, glide and envelopes in a USER preset.
+Use **SAVE → Save As** to keep edited mode, glide and envelopes in a USER preset.
 
 On FMini, press **LFO** to edit rate, depth, target and wave. Pitch, cutoff and volume are available as targets on
 the mono FM-1. At zero depth only the preset's original modulation routes apply.
@@ -1336,8 +1621,8 @@ original vibrato route.
 ### How many notes at once
 
 The FM-1 plays up to 12 notes at once across all tracks, as long as they fit its processor. Some sounds take more
-of it than others. Bass Something 2 plays one note per track: a second key takes over the same voice. A Juno
-sound plays up to five notes on its track (a Cm7 and its bass), an FMini sound up to four. When everything plays at
+of it than others. Bass Something 2 plays one note per track: a second key takes over the same voice. An FMini sound plays up to four notes.
+ When everything plays at
 once and there is no room left, the newest note takes the place of the oldest one (a note that is fading out first,
 then a track with two or more notes, the song's before yours); a track never loses its last note. GLO, TRACKS shows the
 notes in use and how busy the processor is.

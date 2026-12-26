@@ -4,8 +4,7 @@ Turn **PRESETS** on a track's page: the list of sounds opens over the page, on t
 Bass, MELODY on Lead). PRESETS goes through the sounds one at a time, and on into the next group at the end of one.
 While the list shows, **K1** jumps a whole group (K1 GROUP), back to the sound you were on in it. Play the keys to hear a
 sound: the list stays open while a key is held, and closes by itself 2 seconds after you stop turning or playing (or
-press HOME). The list holds the sounds you picked in the audition, as their engines arrive: now FMini's 66, the Juno-106's 28
-(FM-106's engine), the 11 Bass Something 2 patches, 19 OberVave programs, nine VA sounds, two Grain sounds (Studio) and five of ours. The DRUMS track's PRESETS still chooses its kit.
+press HOME). For a blank starting point, choose **INIT**. [Compare the engines](#which-engine-should-i-try) to find one that suits your part. The DRUMS track's PRESETS still chooses its kit.
 
 The browser shows group names in uppercase and factory preset names in title case. Acronyms such as VA, FM and ARP
 stay uppercase. USER names appear as saved.
@@ -25,9 +24,9 @@ clap, hats, and a log drum on the three tom keys C4, D4 and E4, three close note
 
 ### Starting a sound from scratch
 
-Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Every pitched engine has an Init sound (Init Grain on Studio only).
+Open **PRESETS** on a synth track and use **K1** to go to **INIT**. Each available pitched engine has an Init sound.
 Turn **PRESETS** to choose an engine, press **HOME** to close the browser, then press **EDIT** to shape the sound.
-Basic starts with a sine. Mini, Juno and VA start with a single saw and an open filter. Reselect the Init sound
+Basic starts with a sine. Mini and VA start with a single saw and an open filter. Reselect the Init sound
 to get its initial settings back.
 
 ### Saving an edited preset
@@ -80,27 +79,42 @@ sings at a time; for now the song does not keep it after a power cycle.
 On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
 That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
 
-On FMini, Juno-106, Bass Something 2, OberVave and VA sounds, PERFORM FILTER uses **K3** for cutoff and **K4** for resonance. Reselect the preset to reload
-its original settings. The X and Y values show dashes on sounds that do not have these controls mapped yet.
+### Finding a control in Sound Edit
 
-Tap **EDIT** to open the first page available for the selected sound. Tap **EDIT** again or turn **SELECT** to
-move through its available pages. Hold **EDIT** and release to return to the first one. Basic Piano opens VOICE,
-Juno-106, Bass Something 2, OberVave and VA open FILTER, and FMini opens OSC.
-Analog, Phase, Lo-fi, Trio, Organ Wheel and Noise start on their own first parameter page.
-They use two pages with the names and units from their engines, followed by VOICE. On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
+Tap **EDIT** to open the first page. Tap it again or turn **SELECT** to change pages. Hold **EDIT** and release to return to the first page. **HOME** returns to playing.
+
+| Init sound | First page |
+|---|---|
+| Basic | VOICE |
+| Mini, Analog, Trio | OSC |
+| VA | OSC 1 |
+| BS2 | OSC MIX |
+| Phase, Lo-Fi, Organ Wheel, Noise | PHASE, CHIP, BARS, SOURCE respectively |
+<!-- studio -->
+| Juno, OberVave, Grain | DCO, OSC 1, GRAIN respectively |
+<!-- /studio -->
+
+On an FMini sound, the four knobs on OSC change the first two waves, oscillator 2 detune and their
 balance. On FILTER they change cutoff, resonance, envelope amount and key tracking. The cutoff and resonance
 also appear on PERFORM FILTER. **HOME** returns to playing.
-FILTER draws the selected FMini, Juno-106 or VA track's live spectrum before the shared delay and reverb. VA, OberVave and Bass Something 2 use a bipolar envelope amount. Zero leaves the cutoff unaffected by the filter envelope,
-and negative values invert its direction. Bass Something 2 shows the native cutoff dial and tracks pitch in eight key-tracking steps.
+On Mini and VA the FILTER bars show the track before shared delay and reverb. On Mini, BS2 and VA you can also use **K3** for cutoff and **K4** for resonance in PERFORM FILTER. On VA and BS2 a negative envelope amount reverses the filter movement. BS2 has eight key tracking steps.
+<!-- studio -->
+Juno also shows a live spectrum. Juno and OberVave have the same PERFORM FILTER controls. OberVave allows negative filter envelope amounts too.
+<!-- /studio -->
 
 Press **ENV** for F.ENV and again for A.ENV. The four knobs change attack, decay, sustain and release. An FMini
 preset's release follows its decay until you turn RELEASE. On that envelope, release then has its own time.
+<!-- studio -->
 On a Juno-106 sound, **ENV** opens one **SHARED ADSR** page for the filter and amplifier. The preset's VCA
 mode determines whether the amp follows this envelope or the key gate.
+<!-- /studio -->
 VA has separate **F.ENV** and **A.ENV** pages for its filter and amplifier contours. The four knobs edit ADSR
 without changing the original preset's hold stage. Bass Something 2 also has separate **F.ENV** and **A.ENV** pages.
 F.ENV changes its native modulation envelope, which can affect other destinations assigned by the preset.
+<!-- studio -->
 OberVave also has independent filter and amplifier envelopes.
+<!-- /studio -->
+
 
 On VOICE, choose POLY, MONO or LEGATO, then set the glide time, when it slides, and the pitch-bend range. Bend defaults
 to two semitones. Changing the mode releases the track's currently sounding notes. VOICE is available for Basic, the
@@ -108,11 +122,14 @@ shared Felucca engines, FMini and VA. Bass Something 2 has one voice. Set its or
 with **K2**. The editor displays milliseconds or seconds, and the preset determines when that glide applies.
 On **OSC MIX**, K1–K4 set the native levels of oscillator 1, oscillator 2, sub and noise.
 **OSC 1** and **OSC 2** each expose wave, octave range, semitone tuning and fine tuning in cents.
+<!-- studio -->
 OberVave's VOICE modes are POLY, DUAL, UNISON and MONO. K2 sets its native glide. K3 sets up to six voices
 in UNISON, and K4 sets detune for DUAL and UNISON. Play a new note to hear changed stacking or detune.
 On Juno-106, open **VOICE** and use **K1** to choose MONO, POLY I or POLY II. Use **K2** to set glide.
 New polyphonic notes glide from the previous chord. In Mono, releasing the latest note glides back to a key
-still held. Use **SAVE → Save As** to keep edited mode, glide and envelopes in a USER preset.
+still held.
+<!-- /studio -->
+Use **SAVE → Save As** to keep edited mode, glide and envelopes in a USER preset.
 
 On FMini, press **LFO** to edit rate, depth, target and wave. Pitch, cutoff and volume are available as targets on
 the mono FM-1. At zero depth only the preset's original modulation routes apply.
@@ -141,8 +158,7 @@ Grain is on Doinua Studio only. Learn has no Grain and no Grain sounds.
 
 Init Grain keeps the sample the track already has: after Hymn it shapes the choir, on a fresh track the felt piano.
 
-**The pages.** Press **EDIT** on a Grain sound. EDIT again (or SELECT) goes through its pages: GRAIN, MOTION, A.ENV,
-VOICE.
+**The pages.** Press **EDIT** on a Grain sound. EDIT again (or SELECT) goes through its pages: GRAIN, MOTION, SAMPLE, A.ENV, VOICE, LFO and MOD.
 
 | Page | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
@@ -180,14 +196,19 @@ For hip hop:
 - **Stutter:** SIZE 16–30 ms with DENSITY 40–50 /s gives a stuttering texture.
 - **Dark bed:** Hymn played low gives a dark choir bed.
 
-#### Your own samples (coming next)
+#### Play a slice from MY KIT
 
-In this version, Grain plays the samples that ship with Doinua. Playing your own recordings is the next step, decided
-by the owner (#286): a Grain track will play the slice on the **rightmost key of MY KIT**.
-- **The idea:** record a sound with the sampler (LFO on DRUMS), cut the slice you like, and put it on that key.
-- **The sample is shared, not copied:** the slice still plays normally from its key, and it takes no extra room.
-- **If you record over the slice,** Grain plays the new sound.
-- **If that key is empty,** Grain plays its preset's own sample.
+> **Scene.** Record a voice once. Play it as a drum hit, then stretch the same vowel into a chord.
+
+| DRUMS · CHOP | MELODY · EDIT |
+|---|---|
+| ![PUT GRAIN points at G5](img/tone-grain-put.png) | ![SAMPLE highlights MY KIT 1 and G5](img/tone-grain-source.png) |
+
+1. Select **Init Grain** on MELODY. On **DRUMS**, press **LFO** for TAKE. Record a sustained vowel from USB with **REC** and stop with **REC**. Keep any earlier take you need in MY KIT first.
+2. Press **LFO** for CHOP. Trim the slice with **K1** and **K2**. Tap **REC** for PUT. Pick a kit with **K1**. Check that you can spare **G5** before writing there.
+3. Turn **K4 PUT** to **GRAIN**. Press **G5** once to see the destination and again to put the slice there. Press **HOME**.
+4. Return to MELODY, press **EDIT** and turn **SELECT** to **SAMPLE**. Look for your kit and G5. **K1** chooses a factory recording or a kit containing slices. **K2** selects a filled key in that kit.
+5. Hold C4 and E4 together. Go back to GRAIN and move POSITION away from the first consonant until only the vowel sings. The slice still plays from its drum key. Replacing it changes the sound Grain uses.
 
 What makes a good sample for Grain: 1–2 seconds of a steady sound (a sung "aah", a held chord, a hum), dry, with no
 silence at the start. Root C helps: then C4 plays the sample's own note.
@@ -197,8 +218,11 @@ silence at the start. Root C helps: then C4 plays the sample's own note.
 ### How many notes at once
 
 The FM-1 plays up to 12 notes at once across all tracks, as long as they fit its processor. Some sounds take more
-of it than others. Bass Something 2 plays one note per track: a second key takes over the same voice. A Juno
-sound plays up to five notes on its track (a Cm7 and its bass), an FMini sound up to four. When everything plays at
+of it than others. Bass Something 2 plays one note per track: a second key takes over the same voice. An FMini sound plays up to four notes.
+<!-- studio -->
+A Juno sound plays up to five notes on its track (a Cm7 and its bass).
+<!-- /studio -->
+ When everything plays at
 once and there is no room left, the newest note takes the place of the oldest one (a note that is fading out first,
 then a track with two or more notes, the song's before yours); a track never loses its last note. GLO, TRACKS shows the
 notes in use and how busy the processor is.

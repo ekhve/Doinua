@@ -10,6 +10,8 @@
 ![The TRACKS page: each track's template on K1 to K4](img/meet-tracks-learn.png)
 <!-- /learn -->
 
+A **template** is a way to enter notes on a track. Play live to try an idea. Record it to keep those notes in a sequence. You can change the sound afterwards.
+
 Every track has a **template**: **CHORDS**, **BASS**, **MELODY** or **DRUMS**. The template decides:
 
 - **what the keys do**: on CHORDS one key can play a whole chord; on DRUMS each key is a drum;
