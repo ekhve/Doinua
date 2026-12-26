@@ -1,0 +1,27 @@
+{
+  "scenario": "LIMIT is on at first, SETUP SYSTEM K4 turns it off, and it is kept",
+  "name": "companion (D-398): GLO twice, SCL three times: SETUP SYSTEM, LIMIT On; K4 left: Off; after a power cycle SYSTEM shows LIMIT Off",
+  "app": "companion",
+  "ms": 6000,
+  "keys": "900:GLO,950:GLO^,1000:GLO,1050:GLO^,1100:SCL,1150:SCL^,1200:SCL,1250:SCL^,1300:SCL,1350:SCL^,1700:e5:-1",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600
+    },
+    {
+      "type": "screen",
+      "at": 2200
+    }
+  ],
+  "reboot": {
+    "ms": 1800,
+    "keys": "900:GLO,950:GLO^,1000:GLO,1050:GLO^,1100:SCL,1150:SCL^,1200:SCL,1250:SCL^,1300:SCL,1350:SCL^",
+    "checks": [
+      {
+        "type": "screen",
+        "at": 1600
+      }
+    ]
+  }
+}

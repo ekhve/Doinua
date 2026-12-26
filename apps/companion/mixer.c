@@ -40,6 +40,10 @@ static uint32_t mix_keys;                       /* the keys the mixer took (thei
 static uint32_t mix_key_at[KIT_NKEYS];
 static uint32_t mix_drawn;
 static int8_t mix_lvl[KIT_NTRACKS];             /* the meter shown, dB (falls back slowly) */
+static int8_t mix_out = KIT_VOL_OFF;            /* OUT: the whole mix after MASTER, dB, as the tracks' meters (D-398) */
+static uint32_t mix_over_at[KIT_NTRACKS + 1];   /* when a track (or OUT, the last) last went over: red for MIX_OVER_MS */
+#define MIX_OVER_MS 2000
+static int mix_over(int i) { return mix_over_at[i] && kit_ms() - mix_over_at[i] < MIX_OVER_MS; }
 
 
 static kit_color_t mix_col(int t)               /* the track's colour, as on every screen (D-270) */
@@ -131,10 +135,11 @@ static void mix_show(int from_track)            /* GLO: MIX, over the track's pa
     rl_close();
     song_page = 0;
     if (from_track) mix_view = MXV_VOLUMES;     /* R-468, D-217 */
-    if (!mix_open) { int t; for (t = 0; t < KIT_NTRACKS; t++) mix_lvl[t] = KIT_VOL_OFF; }
+    if (!mix_open) { int t; for (t = 0; t < KIT_NTRACKS; t++) mix_lvl[t] = KIT_VOL_OFF; mix_out = KIT_VOL_OFF; }
     mix_open = 1;
     mix_slot = -1;
     kit_track_meters(1);                        /* the meters cost only while they show (D-187) */
+    kit_out_meter(0);                           /* OUT starts again: what went over before MIX showed is not shown (D-398) */
     dirty = 1;
 }
 
@@ -284,17 +289,36 @@ static void mix_fader(int t)                    /* the strip's fader: what plays
     if (y < MX_FY + MX_FH) kit_rect(fx, y, 12, MX_FY + MX_FH - y, c);
     y = mix_db_y(mix_vol[t]);
     kit_rect(fx - 4, y - 1, 20, 3, off ? KIT_RGB(122, 129, 144) : FG);
+    if (mix_over(t)) kit_rect(fx, MX_FY - 2, 12, 2, REC);   /* the track reached full scale (D-398) */
+}
+
+static int mix_fall(int pk, int was)            /* a peak as the meter shows it: up at once, down 1 dB a look */
+{
+    int db = mix_peak_db(pk);
+    if (db < was - 1) db = was - 1;
+    return db < KIT_VOL_OFF ? KIT_VOL_OFF : db;
 }
 
 static void mix_meters(void)                    /* the peaks since the last look; a meter falls 1 dB a look (25 dB a second) */
 {
-    int t, db;
+    int t, pk, over;
     for (t = 0; t < KIT_NTRACKS; t++) {
-        db = mix_peak_db(kit_track_meter(t));
-        if (db < mix_lvl[t] - 1) db = mix_lvl[t] - 1;
-        if (db < KIT_VOL_OFF) db = KIT_VOL_OFF;
-        mix_lvl[t] = (int8_t)db;
+        pk = kit_track_meter(t);
+        if (pk >= 32767) mix_over_at[t] = kit_ms() | 1u;   /* the track reached full scale: its strip's top goes red */
+        mix_lvl[t] = (int8_t)mix_fall(pk, mix_lvl[t]);
     }
+    pk = kit_out_meter(&over);                  /* OUT (D-398): the limiter turned it down, or (LIMIT off) it clipped */
+    if (over) mix_over_at[KIT_NTRACKS] = kit_ms() | 1u;
+    mix_out = (int8_t)mix_fall(pk, mix_out);
+}
+
+static void mix_out_meter(void)                 /* OUT in the top line: the mix after MASTER; its end red when over (D-398) */
+{
+    int n = mix_out - KIT_VOL_OFF, w = n <= 0 ? 0 : 26 * n / (0 - KIT_VOL_OFF);
+    kit_rect(94, 7, 34, 11, BG);
+    kit_rect(94, 10, 26, 5, MX_WELL);
+    if (w) kit_rect(94, 10, w, 5, mix_out > -6 ? WARN : OK);
+    kit_rect(122, 10, 5, 5, mix_over(KIT_NTRACKS) ? REC : MX_WELL);
 }
 
 static void mix_icon_faders(int x, int y, kit_color_t c)
@@ -321,6 +345,7 @@ static void mix_header(void)
     kit_text(14 + w, 7, MXV_NAME[mix_view], KIT_FONT_TINY, KIT_ALIGN_LEFT,
              mix_view == MXV_TRACK ? mix_col(track) : mix_view == MXV_VOLUMES ? FG : mix_view == MXV_CHAIN ? ACC : MX_CUSTC);
     if (mix_view != MXV_CHAIN) {                /* SELECT: the mixer keys or the play keys (R-487); on FX CHAIN, the groups */
+        mix_out_meter();
         mix_icon_faders(132, 7, mix_play ? MX_OFFC : FG);
         mix_icon_keys(150, 7, mix_play ? FG : MX_OFFC);
     }
@@ -411,6 +436,7 @@ static void mix_frame(uint32_t now)             /* the meters move between full 
     if (now - mix_drawn < MIX_METER_MS || mix_view == MXV_CHAIN) return;
     mix_meters();
     for (t = 0; t < KIT_NTRACKS; t++) mix_fader(t);
+    mix_out_meter();
     mix_drawn = now;
 }
 

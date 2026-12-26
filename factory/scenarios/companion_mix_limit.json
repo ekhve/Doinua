@@ -1,0 +1,23 @@
+{
+  "scenario": "LIMIT turns a loud mix down and MIX shows OUT going over",
+  "name": "companion (D-398): MIX, the four tracks at +6 dB, the play keys, DRUMS: three pads at once, then two, twice; LIMIT (on at first) keeps the output under -1 dB of full scale (the host writes it at half: -7 dB), and OUT's end is red; two seconds after the last hit it is dark again",
+  "app": "companion",
+  "ms": 4200,
+  "keys": "900:GLO,950:GLO^,1000:e2:+12,1010:e3:+12,1020:e4:+12,1030:e5:+12,1050:e0:+1,1100:e1:+3,1200:F3@127,1200:A3@127,1200:G3@127,1300:F3^,1300:A3^,1300:G3^,1400:F3@127,1400:A3@127,1500:F3^,1500:A3^,1600:F3@127,1600:A3@127,1700:F3^,1700:A3^",
+  "checks": [
+    {
+      "type": "peak",
+      "from": 1150,
+      "to": 2000,
+      "max_dbfs": -6.5
+    },
+    {
+      "type": "screen",
+      "at": 1650
+    },
+    {
+      "type": "screen",
+      "at": 4000
+    }
+  ]
+}

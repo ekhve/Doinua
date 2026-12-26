@@ -3358,3 +3358,15 @@ Feature: Whole tracks on the second core (D-362)
     Given six tracks playing the dense stress song, every track sending to the effects
     When the voices' budget counts the tracks as the render shares them out between the cores
     Then the interrupts stay within the CPU budget, with and without a computer recording over USB
+
+  @D-398 @UC-04 @auto
+  Scenario: LIMIT turns a loud mix down and MIX shows OUT going over
+    Given MIX with the four tracks at +6 dB and LIMIT on, as at first
+    When three drum pads are hit at once, and two pads twice after
+    Then the output stays at or under -1 dB of full scale, OUT's end is red, and two seconds after the last hit it is dark again
+
+  @D-398 @UC-04 @auto
+  Scenario: LIMIT is on at first, SETUP SYSTEM K4 turns it off, and it is kept
+    Given SETUP SYSTEM shows LIMIT On
+    When K4 is turned left
+    Then LIMIT shows Off, and after a power cycle it still shows Off

@@ -1749,6 +1749,20 @@ static unsigned tracks_plan(void)
     tracks_cost(-1, 0, test, &mask);
     return mask;
 }
+static uint8_t lim_on = 1;                       /* LIMIT (API 99, D-398): on at every start */
+static int32_t lim_g = 16384;                    /* the limiter's gain now, Q14 (16384: none) */
+static volatile int32_t out_pk;                  /* the loudest output after MASTER since kit_out_meter, before the limiter */
+static volatile uint8_t out_over;                /* turned down (LIMIT on) or clipped (off) since kit_out_meter */
+#define LIM_CEIL 29204                           /* -1 dB of full scale */
+void kit_out_limit(int on) { lim_on = (uint8_t)(on != 0); }
+int kit_out_meter(int *over)
+{
+    int32_t p = out_pk;
+    out_pk = 0;
+    if (over) *over = out_over;
+    out_over = 0;
+    return p > 32767 ? 32767 : (int)p;
+}
 static uint32_t render_ms;                       /* the time of the render that follows (kit__render_at) */
 void kit__render_at(uint32_t ms) { render_ms = ms; }
 KIT_HOT static void synth_render(int16_t *out, int n, int st)
@@ -1899,22 +1913,39 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         {
             const int32_t *sd = st ? kit__fx_side() : 0;    /* the panned tracks' (L - R) / 2 (API 58, D-190) */
             int16_t *dst = out + (st ? 2 * b : b);
-            /* The output format and presence of a side channel are fixed for the block. */
+            int32_t pk = 0, g0 = lim_g, g1, gs, y;
+            /* LIMIT (API 99, D-398): the block's loudest sample after MASTER sets the gain before a sample goes out,
+             * so a peak is turned down at once (no overshoot); the gain comes back up over about 90 ms. Off, the
+             * output clips flat as before. Q14 gains; a sample is held to 3x full scale first (rule 8: 32 bits). */
+            for (j = 0; j < KIT_BLOCK; j++) {
+                int32_t m = (mix[j] >> 1) * gain >> 10, a;
+                if (sd) { int32_t d = (sd[j] >> 1) * gain >> 10; a = m + d; if (a < 0) a = -a; if (a > pk) pk = a; a = m - d; if (a < 0) a = -a; if (a > pk) pk = a; }
+                else { a = m < 0 ? -m : m; if (a > pk) pk = a; }
+            }
+            if (pk > out_pk) out_pk = pk > 98303 ? 98303 : pk;
+            g1 = g0 + ((16384 - g0) >> 7);        /* the release, towards unity */
+            if (lim_on && pk > LIM_CEIL) { int32_t t = (int32_t)((uint32_t)LIM_CEIL * 16384u / (uint32_t)(pk > 98303 ? 98303 : pk)); if (t < g1) g1 = t; }
+            if (!lim_on) g1 = 16384;
+            if ((lim_on && g1 < 16000) || (!lim_on && pk > 32767)) out_over = 1;
+            lim_g = g1;
+            gs = g1 < g0 ? g1 : g0;                /* down at once, up as a ramp across the block */
+#define LIM_Y(v) (y = (v), y = y > 98303 ? 98303 : y < -98303 ? -98303 : y, sat16(y * (gs + (((g1 - gs) * j) >> 5)) >> 14))
             if (!st) {
                 for (j = 0; j < KIT_BLOCK; j++)
-                    *dst++ = sat16((mix[j] >> 1) * gain >> 10);  /* headroom for two full voices */
+                    *dst++ = LIM_Y((mix[j] >> 1) * gain >> 10);  /* headroom for two full voices */
             } else if (sd) {
                 for (j = 0; j < KIT_BLOCK; j++) {
-                    *dst++ = sat16(((mix[j] + sd[j]) >> 1) * gain >> 10);
-                    *dst++ = sat16(((mix[j] - sd[j]) >> 1) * gain >> 10);
+                    *dst++ = LIM_Y(((mix[j] + sd[j]) >> 1) * gain >> 10);
+                    *dst++ = LIM_Y(((mix[j] - sd[j]) >> 1) * gain >> 10);
                 }
             } else {
                 for (j = 0; j < KIT_BLOCK; j++) {
-                    int16_t sample = sat16((mix[j] >> 1) * gain >> 10);
+                    int16_t sample = LIM_Y((mix[j] >> 1) * gain >> 10);
                     *dst++ = sample;
                     *dst++ = sample;
                 }
             }
+#undef LIM_Y
         }
     }
 }

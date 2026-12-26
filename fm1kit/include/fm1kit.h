@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 97
+#define FM1KIT_API 99
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -412,6 +412,13 @@ int kit_track_meter(int track);
 #define KIT_PAN_MAX 50
 void kit_track_pan(int track, int pan);
 int kit_track_pan_of(int track);
+/* API 99 (D-398): LIMIT, on at start. The output, after MASTER, is turned down at once where it would go over -1 dB
+ * of full scale and comes back up over about 90 ms, in place of clipping flat; off, it clips as before. It only ever
+ * turns down, never up. kit_out_meter: the output's loudest sample since the last call, after MASTER and before the
+ * limiter (0..32767, 32767 for anything at full scale or over); *over (if not 0) is 1 when, since the last call, the
+ * limiter turned the output down (on) or the output clipped (off). Both backends: the portable render does it. */
+void kit_out_limit(int on);
+int kit_out_meter(int *over);
 /* API 96 (D-340): DUCK (side-chain). A track's level dips when FROM plays: any note of track FROM, or, with KEY
  * 0..127, only that note (a drums track's key, e.g. its kick). DEPTH 0 (off) .. 100 (-20 dB); it comes back with a
  * ~95 ms time constant. It rides the track's fader, so the track's sends dip with it. FROM -1 or the track itself: off. */
