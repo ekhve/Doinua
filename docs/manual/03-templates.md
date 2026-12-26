@@ -10,6 +10,8 @@
 ![The TRACKS page: each track's template on K1 to K4](img/meet-tracks-learn.png)
 <!-- /learn -->
 
+A **template** is a way to enter notes on a track. Play live to try an idea. Record it to keep those notes in a sequence. You can change the sound afterwards.
+
 Every track has a **template**: **CHORDS**, **BASS**, **MELODY** or **DRUMS**. The template decides:
 
 - **what the keys do**: on CHORDS one key can play a whole chord; on DRUMS each key is a drum;
@@ -39,7 +41,7 @@ Every track has a **template**: **CHORDS**, **BASS**, **MELODY** or **DRUMS**. T
 
 A new song starts with CHORDS, BASS, MELODY and DRUMS on the first four tracks.
 
-1. Tap **GLO** twice for the song page, then **SCL** for **TRACKS**.
+1. Tap **GLO** twice for **TRACKS**.
 <!-- studio -->
 2. Choose the track with **K1** and its template with **K2**. Two tracks can share a template, like **MELODY 1** and **MELODY 2**.
 <!-- /studio -->

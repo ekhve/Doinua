@@ -2,8 +2,9 @@
 """The manual's pictures, made by the firmware itself (#287).
 
 Each shot in docs/manual/shots.json runs the host simulator with a key script, takes the screen and the
-lights at one moment, and draws a 16:9 "scene" (1280x720, ready for a video): the screen at twice its size,
-what was pressed to get there, and the keyboard with its lights and the keys held.
+lights at one moment, and draws a 16:9 "scene" (1920x1080, ready for a video): the screen at three times its size,
+the full fm1-live panel, a row of actions and colour-matched labels for K1 through K4.
+The panel helper builds with rustc and the pinned fm1-emu submodule.
 
     python3 tools/manual_shots.py            every shot (builds the host simulators if missing)
     python3 tools/manual_shots.py ID ...     only those shots
@@ -28,10 +29,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, "docs", "manual", "shots.json")
 OUT = os.path.join(ROOT, "docs", "manual", "img")
 
-W, H = 1280, 720
+W, H = 1920, 1080
 BG, PANEL, INK, MUTED, LINE = (20, 22, 28), (32, 35, 44), (236, 238, 243), (150, 156, 172), (58, 62, 76)
 HL = (255, 214, 0)          # what you press (the yellow of the review sheets, the owner 2026-12-19)
-LIT = (120, 200, 255)       # a key's light
+
 
 ENCODERS = ["SELECT", "ALGORITHM", "K1", "K2", "K3", "K4", "PRESETS"]
 NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
@@ -109,7 +110,8 @@ def run(variant, keys, at, ms, inp=None):
     if not os.path.exists(exe):
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build.py"), "--host-only", variant],
                        check=True, stdout=subprocess.DEVNULL)
-    d = tempfile.mkdtemp(prefix="shot-")
+    tmp = tempfile.TemporaryDirectory(prefix="shot-")
+    d = tmp.name
     extra = []
     if inp:                                     # the scenarios' input, made by factory/run.py
         sys.path.insert(0, os.path.join(ROOT, "factory"))
@@ -122,6 +124,7 @@ def run(variant, keys, at, ms, inp=None):
     lcd = Image.open(os.path.join(d, f"lcd_{at}.ppm")).convert("RGB")
     with open(os.path.join(d, f"leds_{at}.json")) as f:
         leds = json.load(f)
+    tmp.cleanup()
     return lcd, leds
 
 
@@ -137,63 +140,100 @@ def chip(d, x, y, text, f, latest):
     return w
 
 
-def keyboard(d, x0, y0, width, height, leds, held):
-    whites = [k for k in KEYS if "#" not in k]
-    ww = width / len(whites)
-    pos = {}
-    i = 0
-    for k in KEYS:
-        if "#" not in k:
-            pos[k] = (x0 + i * ww, ww)
-            i += 1
-    lit = leds.get("keys", [0] * 27)
-    for idx, k in enumerate(KEYS):           # white keys first
-        if "#" in k:
-            continue
-        x, w = pos[k]
-        fill = HL if k in held else (LIT if lit[idx] else (225, 228, 235))
-        d.rounded_rectangle([x + 2, y0, x + w - 2, y0 + height], 6, fill=fill)
-        if k.startswith("C"):
-            d.text((x + w / 2, y0 + height - 14), k, font=font(15), fill=(60, 64, 76), anchor="mm")
-    for idx, k in enumerate(KEYS):
-        if "#" not in k:
-            continue
-        prev = KEYS[idx - 1]
-        x = pos[prev][0] + ww * 0.68
-        w = ww * 0.64
-        fill = HL if k in held else ((70, 130, 190) if lit[idx] else (28, 30, 36))
-        d.rounded_rectangle([x, y0, x + w, y0 + height * 0.48], 5, fill=fill, outline=(10, 10, 12))
+BUTTONS = "OCT- OCT+ FX SCL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC".split()
+ACCENTS = ["#65d9ff", "#a9e289", "#f7ad70", "#d0adff"]
 
 
-def scene(shot, lcd, leds):
+def panel(exe, lcd, leds, events, at, held, buttons, focus, knobs):
+    """Match the model's own geometry, including the staggered semitone row."""
+    turns = [sum(int(v) for ms, kind, name, v in events
+                 if ms <= at and kind == "enc" and name == enc) for enc in ENCODERS]
+    down = [int(name in held or name in buttons) for name in BUTTONS + KEYS]
+    args = leds["buttons"] + leds["keys"] + down + turns
+    meta, data = subprocess.check_output([exe, *map(str, args)]).split(b"\n\n", 1)
+    size, *controls = meta.decode().splitlines()
+    w, h, x, y = map(int, size.split())
+    model = Image.frombytes("RGB", (w, h), data)
+    model.paste(lcd.resize((480, 480), Image.NEAREST), (x, y))
+    d = ImageDraw.Draw(model)
+    for line in controls:
+        name, *coords = line.split()
+        if name.startswith("enc"):
+            name = ENCODERS[int(name[3:])]
+            x, y, r = map(int, coords)
+            active = name in focus
+            if name.startswith("K") and knobs and knobs[int(name[1])-1]:
+                color = ACCENTS[int(name[1])-1]
+                d.ellipse((x-r-4, y-r-4, x+r+4, y+r+4), outline=color, width=5)
+                d.text((x, y+62), name, font=font(24, True), fill=color, anchor="mm")
+            if active:
+                d.ellipse((x-r-8, y-r-8, x+r+8, y+r+8), outline=HL, width=5)
+        else:
+            x, y, w, h = map(int, coords)
+            if name.startswith("key"):
+                name = KEYS[int(name[3:])]
+                if name in held or name in ("C4", "C5"):
+                    color = HL if name in held else INK
+                    d.rounded_rectangle((x+3, y+h//2-16, x+w-3, y+h//2+16), 7, fill=color)
+                    d.text((x+w/2, y+h/2), name, font=font(22, True), fill=BG, anchor="mm")
+                if name not in held and name not in focus:
+                    continue
+                radius = w//2
+            elif name in focus or name in buttons:
+                radius = 10
+            else:
+                continue
+            d.rounded_rectangle((x-3, y-3, x+w+3, y+h+3), radius, outline=HL, width=6)
+    return model
+
+
+def scene(shot, lcd, leds, exe):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    # The screen, twice its size, in a bezel.
-    sx, sy = 64, 40
-    d.rounded_rectangle([sx - 16, sy - 16, sx + 480 + 16, sy + 480 + 16], 22, fill=(8, 9, 12), outline=LINE, width=2)
-    img.paste(lcd.resize((480, 480), Image.NEAREST), (sx, sy))
-    # The title and what you press.
-    rx = sx + 480 + 72
-    d.text((rx, sy + 4), shot.get("title", ""), font=font(34, True), fill=INK)
     ev = parse(shot["keys"])
-    recent, held_keys, _ = pressed(ev, shot["at"])
+    recent, held, buttons = pressed(ev, shot["at"])
     show = shot.get("show", recent)
-    if show:
-        d.text((rx, sy + 78), "PRESS", font=font(16, True), fill=MUTED)
-        x, y = rx, sy + 104
-        fb = font(22, True)
-        for n, label in enumerate(show):
-            w = d.textlength(label, font=fb) + 28
-            if x + w > W - 48:
-                x, y = rx, y + 58
-            chip(d, x, y, label, fb, n == len(show) - 1 or label in held_keys)
-            x += w + 12
+    knobs = shot.get("knobs", [])
+    assert not knobs or len(knobs) == 4, shot["id"]
+    focus = shot.get("focus", [s.split()[0] for s in recent])
+    model = panel(exe, lcd, leds, ev, shot["at"], held, buttons, focus, knobs)
+    img.paste(model.resize((1024, 656), Image.Resampling.LANCZOS), (844, 113))
+    d.text((55, 55), shot["title"], font=font(48, True), fill=INK, anchor="lm")
+    d.text((1866, 55), "DOINUA    /    FM-1", font=font(26, True), fill=MUTED, anchor="rm")
+    d.rounded_rectangle((41, 106, 791, 856), 25, fill="#07090c", outline=LINE, width=2)
+    img.paste(lcd.resize((720, 720), Image.NEAREST), (56, 121))
+    # Keep captions large enough for a paused video.
+    for size in range(27, 16, -1):
+        f = font(size, True)
+        if sum(d.textlength(s, font=f) + 40 for s in show) < 1030:
+            break
+    x = 850
+    for label in show:
+        x += chip(d, x, 794, label, f, label in held or label.split()[0] in focus) + 12
+    if x > W:
+        raise ValueError(f"{shot['id']} needs a shorter show list")
+    if knobs:
+        for i, label in enumerate(knobs):
+            if not label:
+                continue
+            x = 52 + i * 458
+            color = ACCENTS[i]
+            name = f"K{i+1}"
+            d.rounded_rectangle((x, 885, x+441, 970), 16, fill=PANEL,
+                                outline=HL if name in focus else LINE, width=3)
+            d.text((x+23, 928), name, font=font(32, True), fill=color, anchor="lm")
+            f = font(28, True)
+            if d.textlength(label, font=f) > 330:
+                raise ValueError(label)
+            d.text((x+90, 928), label, font=f, fill=INK, anchor="lm")
     if shot.get("say"):
-        y = sy + 300
-        for line in wrap(d, shot["say"], font(22), W - 48 - rx):
-            d.text((rx, y), line, font=font(22), fill=MUTED)
-            y += 32
-    keyboard(d, 64, 590, W - 128, 110, leds, held_keys)
+        y = 1018 if knobs else 923
+        lines = wrap(d, shot["say"], font(29), W-112)
+        if knobs and len(lines) > 1:
+            raise ValueError(shot['id'])
+        for line in lines:
+            d.text((56, y), line, font=font(29), fill=INK, anchor="lm")
+            y += 46
     return img
 
 
@@ -216,11 +256,18 @@ def main():
         shots = json.load(f)["shots"]
     want = set(sys.argv[1:])
     os.makedirs(OUT, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        exe = os.path.join(tmp, "manual-panel")
+        subprocess.run(["rustc", "--edition=2021", "-O", os.path.join(ROOT, "tools", "manual_panel.rs"), "-o", exe], check=True)
+        render(shots, want, exe)
+
+
+def render(shots, want, exe):
     for shot in shots:
         if want and shot["id"] not in want:
             continue
         lcd, leds = run(shot.get("variant", "companion"), shot["keys"], shot["at"], shot.get("ms", shot["at"] + 200), shot.get("input"))
-        scene(shot, lcd, leds).save(os.path.join(OUT, shot["id"] + ".png"), optimize=True)
+        scene(shot, lcd, leds, exe).save(os.path.join(OUT, shot["id"] + ".png"), compress_level=4)
         print("shot", shot["id"])
 
 

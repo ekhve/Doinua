@@ -24,7 +24,7 @@ Let go and watch the lamps as the drums come back.
 ![The VIBE knob set to SCENE in Learn](img/vibe-info-learn.png)
 <!-- /learn -->
 
-1. From a track, tap **GLO** twice to reach **SONG**.
+1. From a track, tap **GLO** twice to reach **TRACKS**.
 2. Tap **SCL** three times to reach **SETUP SYSTEM**.
 3. Turn **K2 VIBE** to **SCENE**. The moon, chord names and knob values disappear from Vibe.
 4. Press **HOME**, then hold **SCL** to see the result.
