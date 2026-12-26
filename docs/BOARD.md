@@ -7,8 +7,8 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ## Needs you
 
 ### [#325](https://github.com/ekhve/Doinua/issues/325) Web page 2: Presets
-- **Who:** Codex (offline lab), owner (review)
-- **What to do:** 1. Download the [workshop lab](labs/preset-workshop/README.md) and open Doinua.html. 2. Compare the Juno brass chord with a darker edit. Save, download and import a copy. 3. Review the workflow before USB integration. The lab has no device access.
+- **Who:** Claude (taken over from Codex, the owner 2026-12-26), owner (review)
+- **What to do:** 1. Open the [Preset workshop](https://ekhve.github.io/Doinua/presets/) on the Doinua site (once this PR is merged; until then, download the [workshop lab](labs/preset-workshop/README.md) and open Doinua.html). 2. Compare the Juno brass chord with a darker edit. Save, download and import a copy. 3. Review the workflow before USB integration. The lab has no device access.
 - **Description:** After Samples (#324), in your order (Samples, Presets, RemoteFM1, Songs, Presets from a recording, More connections): edit a preset with big knobs on the page, hear it on the FM-1 as you turn, save and send it. On a computer or on your iPhone (the page in a Web MIDI browser app; our own iOS app later).
 - **Benefit:** Sound design on a big screen, from the computer or the phone.
 - **Acceptance:** A preset edited on the page plays the same on the FM-1; saved and sent back.
