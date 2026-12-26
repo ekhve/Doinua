@@ -74,7 +74,7 @@ static int rl_same(const kit_song_note_t *a, const kit_song_note_t *b, int n)
 static void undo_push_keep(int t);
 static void rl_edit_taken(void) { edit_used = 1; }
 static int undo_top_tag(void) { return nundo ? undo_tag[nundo - 1] : 0; }   /* the step just pushed: its tag for MOTION (#253) */   /* EDIT went with another button (EDIT + SEQ, #219): no tap */
-static void undo_push(int t) { nredo = 0; undo_push_keep(t); }   /* a new change: nothing to redo */
+static void undo_push(int t) { nredo = 0; sq_tk_undo = 0; undo_push_keep(t); }   /* a new change: nothing to redo, nor a SONG take to undo (#375) */
 static void undo_push_keep(int t)
 {
     if (nundo == RL_NUNDO) {                    /* full: the oldest goes */
@@ -104,7 +104,7 @@ static void rec_snap_end(void)                  /* a recording pass ends: nothin
     if (rec_snap >= 0 && undo_same(rec_snap) && !mo_tagged(undo_tag[nundo - 1])) nundo--;   /* (motion recorded: a change) */
     rec_snap = -1;
 }
-static void rec_snap_begin(void) { rec_snap_end(); undo_push_keep(track); rec_snap = track; }
+static void rec_snap_begin(void) { rec_snap_end(); if (!rl_take) sq_tk_undo = 0; undo_push_keep(track); rec_snap = track; }
 
 /* #219 (D-282): LENGTH doubled repeated the bars: the step keeps the sequence, its length and each track's count before
  * (the repeated notes went after them, so SAVE held cuts them off); track KIT_NTRACKS marks it */
@@ -245,8 +245,10 @@ static void rec_tap(void)                       /* REC: arm or disarm without st
     kit_seq_record(armed ? track : -1);
     if (armed) {
         rec_snap_begin();
+        sq_tk_rec_on();                         /* TAKE: SONG while the song plays: the take follows it (#375) */
     } else {
         rec_snap_end();
+        sq_tk_end();
         if (!kit_seq_playing()) update_key();
     }
 }
@@ -325,6 +327,7 @@ static int rl_event(const kit_event_t *e)
         return 1;
     }
     if (rl_open && e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) { rl_knob(e->id, e->delta); dirty = 1; return 1; }
+    if (rl_open && e->type == KIT_EV_ENC && e->id == KIT_ENC_SELECT) { rl_take = e->delta > 0; dirty = 1; return 1; }   /* TAKE: SEQ or SONG (#375) */
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_EDIT) {
         edit_used = 0;
         erase_snap = 0;
@@ -381,7 +384,7 @@ static void rl_frame(uint32_t now)
     }
     if (kit_btn_held(KIT_BTN_SAVE) && !sv_long && !song_page && now - sv_at >= HOLD_MS) {
         sv_long = 1;                            /* SAVE held: undo (R-147); on the drums' EDIT, keep the kit (R-388) */
-        if (is_drums() && dr_ed >= 0) dr_save_held(); else undo_pop();
+        if (is_drums() && dr_ed >= 0) dr_save_held(); else if (!sq_tk_undo_pop()) undo_pop();   /* a SONG take: all of it (#375) */
         dirty = 1;
     }
     if (undo_until && (int32_t)(now - undo_until) >= 0) { undo_until = 0; dirty = 1; }
@@ -432,7 +435,17 @@ static void draw_rec_layer(void)                /* full-screen layer: its own he
         kit_text(10, 74 + i * 16, keys[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, ACC);
         kit_text(92, 74 + i * 16, does[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
     }
-    if (undo_until) {                           /* on the full layer, confirmation sits below its controls */
+    if (!undo_until) {                          /* TAKE on SELECT: SEQ (the default) or SONG (#375); the undo box takes its place */
+        kit_text(10, 139, "TAKE", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
+        kit_text(234, 140, "SELECT", KIT_FONT_TINY, KIT_ALIGN_RIGHT, MUTED);
+        for (i = 0; i < 2; i++) {
+            int x = 10 + i * 112, on = rl_take == i;
+            kit_round_rect(x, 158, 108, 26, 6, on ? (i ? REC : ACC) : CARD);
+            ctext(x + 54, 171, i ? "SONG" : "SEQ", KIT_FONT_SMALL, on ? FG : MUTED);
+        }
+        ctext(120, 198, rl_take ? "plays the song and records through it:" : "the sequence loops, REC records over it", KIT_FONT_TINY, MUTED);
+        if (rl_take) ctext(120, 211, "each block you play in gets its own copy", KIT_FONT_TINY, MUTED);
+    } else {                           /* on the full layer, confirmation sits below its controls */
         kit_round_rect(6, 144, 228, 40, 8, CARD2);
         kit_text(120, 150, undo_msg[0] == 'R' ? "REDO" : "UNDO", KIT_FONT_SMALL, KIT_ALIGN_CENTER, FG);
         kit_text(120, 168, undo_msg, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, MUTED);

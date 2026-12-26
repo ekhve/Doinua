@@ -42,6 +42,7 @@ static uint32_t mix_drawn;
 static int8_t mix_lvl[KIT_NTRACKS];             /* the meter shown, dB (falls back slowly) */
 static uint32_t mix_over_at[KIT_NTRACKS + 1];   /* when a track (or OUT, the last) last went over: red for MIX_OVER_MS */
 #define MIX_OVER_MS 2000
+static uint8_t mix_clip;                        /* the last OVER was a clip (LIMIT off), not the limiter (D-400) */
 static int mix_over(int i) { return mix_over_at[i] && kit_ms() - mix_over_at[i] < MIX_OVER_MS; }
 
 
@@ -307,13 +308,13 @@ static void mix_meters(void)                    /* the peaks since the last look
         mix_lvl[t] = (int8_t)mix_fall(pk, mix_lvl[t]);
     }
     kit_out_meter(&over);                       /* the output (D-398): the limiter turned it down, or (LIMIT off) it clipped */
-    if (over) mix_over_at[KIT_NTRACKS] = kit_ms() | 1u;
+    if (over) { mix_over_at[KIT_NTRACKS] = kit_ms() | 1u; mix_clip = (set.explain & 4) != 0; }   /* LIMIT off: it clipped */
 }
 
-static void mix_out_meter(void)                 /* the red dot in the top line: the output went over in the last 2 s (D-398, D-400) */
+static void mix_out_meter(void)                 /* OVER in the top line for 2 s: amber, the limiter turned it down; red, it clipped (D-398, D-400) */
 {
-    kit_rect(120, 8, 9, 9, BG);
-    if (mix_over(KIT_NTRACKS)) kit_round_rect(121, 9, 7, 7, 3, REC);
+    kit_rect(100, 6, 29, 12, BG);
+    if (mix_over(KIT_NTRACKS)) kit_text(126, 7, "OVER", KIT_FONT_TINY, KIT_ALIGN_RIGHT, mix_clip ? REC : WARN);
 }
 
 static void mix_icon_faders(int x, int y, kit_color_t c)

@@ -1,0 +1,13 @@
+{
+  "scenario": "On the BASS template's sequence the key held lights the row its note is recorded on",
+  "name": "companion (D-394, the owner's FM-1 test 2026-12-25): BASS, SEQ, REC and PLAY; C4 played and held again: the piano lights C3, the row the note was recorded on",
+  "app": "companion",
+  "ms": 2900,
+  "keys": "900:e1:+1,1000:SEQ,1050:SEQ^,1300:REC,1350:REC^,1400:PLAY,1450:PLAY^,1700:C4@100,2000:C4^,2600:C4@100",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2850
+    }
+  ]
+}
