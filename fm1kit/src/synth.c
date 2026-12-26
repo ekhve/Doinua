@@ -1658,6 +1658,9 @@ static unsigned tk_gm, tk_mask1;
 static int tk_vt, tk_sct;
 static int32_t *tk_mix0, *tk_gbuf0, *tk_tb0;
 static int32_t tk_mix1[KIT_BLOCK], tk_gbuf1[KIT_BLOCK], tk_tb1[KIT_BLOCK];
+int32_t *volatile kit__side_dst[KIT_NTRACKS];
+volatile uint8_t kit__side_got[KIT_NTRACKS];
+static int32_t tk_sd[2][KIT_BLOCK];             /* D-408: a stereo sound's L - R, a block, on each core */
 static void track_work(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core)   /* track i's block, in order */
 {
     int j;
@@ -1672,7 +1675,10 @@ static void track_work(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core
             if (tr_fx[i]) fx_block(i, out);
             else for (j = 0; j < KIT_BLOCK; j++) out[j] += fxbuf[i][j];   /* routed for GLITCH alone */
         } else {
+            int32_t *sd = tk_sd[core & 1];
+            if (!tr_fx[i] && i != tk_vt) { for (j = 0; j < KIT_BLOCK; j++) sd[j] = 0; kit__side_got[i] = 0; kit__side_dst[i] = sd; }
             kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
+            if (kit__side_dst[i]) { kit__side_dst[i] = 0; if (kit__side_got[i]) kit__track_side(i, sd, core); }   /* D-408 */
             if (i == tk_vt) kit__voc_block(i, fxbuf[i]);   /* VOCODER (D-319): the synth sings the voice */
             if (tr_fx[i]) {
                 for (j = 0; j < KIT_BLOCK; j++) tb[j] = 0;

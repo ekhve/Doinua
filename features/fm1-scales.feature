@@ -3424,3 +3424,9 @@ Feature: Whole tracks on the second core (D-362)
     Given the CHORDS page with REC on and the song playing
     When two chords are played
     Then the line under the top line shows them as marks, and the playhead moves right along it
+
+  @D-408 @UC-23 @auto
+  Scenario: An OberVave sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono
+    Given Neon Pad, an OberVave sound, on a track
+    When a chord is played, and again after SPREAD on its ANALOG page is turned to 0
+    Then the first chord sounds from both sides apart, and the second from the middle

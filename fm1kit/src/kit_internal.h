@@ -276,6 +276,9 @@ int32_t *kit__fx_dly_in(void);
 /* The upcoming fader ramp, gain in Q19 and step per sample. */
 void kit__fx_pad_send_ramp(int track, int *gain, int *step);
 void kit__sample_side(int track, const int32_t *diff);
+void kit__track_side(int track, const int32_t *diff, int core);   /* D-408: a sound's L - R into the side */
+extern int32_t *volatile kit__side_dst[];         /* D-408: where track t's engine adds its L - R this block, or NULL */
+extern volatile uint8_t kit__side_got[];          /* D-408: set by the engine when it added some */
 int32_t *kit__fx_side(void);                    /* API 58: (L - R) / 2 of the panned tracks; NULL when none */
 /* fxbus.c (D-287): the reverb's tank after SLOOP's, in the SRAM below the RAM region (app.ld .lowram) */
 #define KIT_LOWRAM __attribute__((section(".lowram")))
