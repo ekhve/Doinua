@@ -18,6 +18,7 @@
 #define SQ_MAXB 64
 static struct { uint8_t seq, reps; } sq_blocks[SQ_MAXB];
 static int sq_nb, sq_cur;                       /* the blocks; the cursor */
+static int rl_take;                             /* the REC layer's TAKE: 0 SEQ, 1 SONG (reclayer.c turns it) */
 static int sq_view = -1;                        /* -1: the track pages; 0: SONG (ST-86..ST-88 add the others) */
 static int sq_songplay, sq_pblock, sq_prep;     /* playing the song's order: the block playing, its repeat */
 static int sq_queued = -1;                      /* a sequence pressed while playing (R-276) */
@@ -137,7 +138,7 @@ static void sq_top(const char *page)
                              : kit_text(6, 5, page, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
     x = kit_seq_playing() ? 224 : 234;
     if (kit_seq_playing()) sq_tri(228, 12, 4, 1, armed ? REC : SQ_MUTE);
-    d = cat_int(r, song.bpm);
+    d = cat_int(cat(r, armed && rl_take ? "SONG " : ""), song.bpm);   /* REC: SONG says so (#375) */
     if ((sq_view == SQV_SEQ || sq_view == SQV_STEPS || sq_view == SQV_TRACK) && !is_drums()) {   /* the keys play notes here: their octave (the owner, 2026-11-21) */
         d = cat(d, octave > 0 ? "   Oct +" : "   Oct ");
         cat_int(d, octave);
@@ -221,11 +222,14 @@ static void sq_go(int s)                        /* the track pages show (and REC
 }
 
 /* PLAY on SONG: the song's order from the cursor's block */
+static int sq_take_song(void);
+static void sq_tk_begin(void);
 static int sq_play_song(void)
 {
-    if (sq_view != SQV_SONG || !sq_nb) return 0;
+    if ((sq_view != SQV_SONG && !sq_take_song()) || !sq_nb) return 0;   /* REC: SONG plays the song's order on any page (#375) */
     sq_songplay = 1; sq_pblock = sq_cur; sq_prep = 0; sq_queued = -1;
     sq_go(sq_blocks[sq_pblock].seq);
+    if (sq_take_song()) sq_tk_begin();
     return 1;
 }
 
@@ -233,6 +237,8 @@ static int sq_play_song(void)
  * loop came round), and queue the next block during the last bar of the block's last repeat */
 static kit_song_t *sq_last_p;
 static int sq_last_tick = -1, sq_pending;       /* sq_pending: the next block is queued */
+static int sq_tk_own;                           /* REC: SONG: this pass of the block has its own copy (#375) */
+static void sq_tk_end(void);
 /* #219 (D-282): LENGTH turned up to a multiple of what it was: when it settles, the new bars repeat the bars before, in
  * the tracks with nothing past the old end (notes kept past it come back instead); SAVE held undoes it */
 static int8_t sq_len_seq = -1;
@@ -288,6 +294,96 @@ static void sq_copy(int from, int to)
     else sq_go(to);
 }
 
+/* #375 (D-396): REC: SEQ / SONG (the owner, 2026-12-25: "REC: SEQ / SONG with sequence by default"). SONG: PLAY plays the
+ * song's order on any page and the take follows it from block to block; the first note recorded in a pass of a block
+ * gives that block its own copy of its sequence on a free key, and the player goes on in the copy at once
+ * (kit_seq_swap), so the sequences made before stay as they were. SAVE held undoes the whole take: the song's blocks
+ * back, the copies gone (playing, the song stops first). No free key: it says so and records into the sequence. */
+static int sq_tk_on, sq_tk_undo, sq_tk_nb, sq_tk_cur;
+static uint16_t sq_tk_copies;                   /* the sequences the take made, a bit each */
+static struct { uint8_t seq, reps; } sq_tk_blocks[SQ_MAXB];
+static void rec_snap_end(void);
+static void toast(const char *m);
+static int sq_take_song(void) { return rl_take && armed; }
+static void sq_tk_begin(void)
+{
+    int i;
+    sq_tk_on = 1; sq_tk_own = 0; sq_tk_copies = 0; sq_tk_undo = 0;
+    sq_tk_nb = sq_nb; sq_tk_cur = sq_cur;
+    for (i = 0; i < sq_nb; i++) { sq_tk_blocks[i].seq = sq_blocks[i].seq; sq_tk_blocks[i].reps = sq_blocks[i].reps; }
+    rec_snap_end();                             /* the take's undo is the song's (sq_tk_undo_pop), not one track's */
+}
+static void sq_tk_end(void) { if (sq_tk_on && sq_tk_copies) sq_tk_undo = 1; sq_tk_on = 0; }
+static void sq_tk_rec_on(void)                  /* REC turned on while the song plays, TAKE: SONG: from the block playing */
+{
+    int b;
+    if (!sq_take_song() || !kit_seq_playing() || !sq_nb) return;
+    if (!sq_songplay) {
+        for (b = 0; b < sq_nb && sq_blocks[b].seq != cur_seq; b++) ;
+        if (b == sq_nb) return;                 /* the sequence playing is not in the song */
+        sq_songplay = 1; sq_pblock = b; sq_prep = 0; sq_queued = -1; sq_pending = 0;
+    }
+    sq_tk_begin();
+}
+static int sq_free_seq(void)                    /* an empty sequence no block plays, or -1 */
+{
+    int s, b;
+    for (s = 0; s < KIT_NSEQS; s++) {
+        if (sq_used(s)) continue;
+        for (b = 0; b < sq_nb && sq_blocks[b].seq != s; b++) ;
+        if (b == sq_nb) return s;
+    }
+    return -1;
+}
+static void sq_tk_note(int t)                   /* before a note recorded into track t: the pass's own copy */
+{
+    int s, from = cur_seq, b = sq_pblock, before, after, add, k;
+    if (!sq_tk_on || sq_tk_own || t != track || !sq_songplay || !kit_seq_playing() || b < 0 || b >= sq_nb) return;
+    sq_tk_own = 1;
+    before = sq_prep; after = sq_blocks[b].reps - sq_prep - 1;
+    if (after < 0) after = 0;
+    add = (before > 0) + (after > 0);
+    s = sq_free_seq();
+    if (s < 0 || sq_nb + add > SQ_MAXB) {        /* said on any page: the take is often played on the track's own */
+        sq_sayn("no free sequence: into ", from + 1, "");
+        if (sq_view < 0) toast(sq_msgbuf);
+        return;
+    }
+    kit_seq_hold(1); seqs[s] = seqs[from]; kit_seq_hold(0);
+    mo_copy_seq(from, s);
+    for (k = sq_nb - 1; k > b; k--) sq_blocks[k + add] = sq_blocks[k];   /* the block: its passes before, this one, after */
+    sq_nb += add;
+    if (before > 0) { sq_blocks[b].seq = (uint8_t)from; sq_blocks[b].reps = (uint8_t)before; b++; }
+    sq_blocks[b].seq = (uint8_t)s; sq_blocks[b].reps = 1;
+    if (after > 0) { sq_blocks[b + 1].seq = (uint8_t)from; sq_blocks[b + 1].reps = (uint8_t)after; }
+    if (sq_cur > sq_pblock) sq_cur += add; else if (sq_cur == sq_pblock) sq_cur = b;
+    sq_pblock = b; sq_prep = 0;
+    sq_tk_copies |= (uint16_t)(1u << s);
+    kit_seq_swap(&seqs[s]);                     /* on in the copy, at the same place */
+    cur_seq = s;
+    sq_last_p = &seqs[s];                       /* (not a new start) */
+    cat(cat_int(cat(cat_int(sq_msgbuf, from + 1), " copied to "), s + 1), " for the take");
+    if (sq_view >= 0) sq_say(sq_msgbuf); else toast(sq_msgbuf);
+    dirty = 1;
+}
+static int sq_tk_undo_pop(void)                 /* SAVE held after a SONG take: the song as it was before it */
+{
+    int i, s;
+    if (!(sq_tk_on ? sq_tk_copies : sq_tk_undo)) return 0;
+    if (kit_seq_playing()) song_stop();         /* (the copies go: nothing plays them) */
+    kit_seq_hold(1);
+    for (s = 0; s < KIT_NSEQS; s++)
+        if (sq_tk_copies >> s & 1u) { kit_song_init(&seqs[s], seqs[sq_tk_blocks[0].seq].bpm, SONG_BARS); mo_clear_seq(s); }
+    sq_nb = sq_tk_nb; sq_cur = sq_tk_cur;
+    for (i = 0; i < sq_nb; i++) { sq_blocks[i].seq = sq_tk_blocks[i].seq; sq_blocks[i].reps = sq_tk_blocks[i].reps; }
+    kit_seq_hold(0);
+    cur_seq = sq_blocks[sq_cur].seq;
+    sq_tk_copies = 0; sq_tk_undo = 0; sq_tk_on = 0;
+    sq_say("take undone");
+    dirty = 1;
+    return 1;
+}
+
 static void sq_poll(uint32_t now)
 {
     kit_song_t *p = kit_seq_song();
@@ -296,12 +392,13 @@ static void sq_poll(uint32_t now)
     if (st_selon && st_anchor < 0 && !kit_btn_held(KIT_BTN_EDIT) && now - st_sel_at > 5000) st_drop();   /* #253: 5 s of nothing */
     if (sq_msg_until && (int32_t)(now - sq_msg_until) >= 0) { sq_msg_until = 0; dirty = 1; }
     if (sq_del >= 0 && now - sq_del_at > 3000) { sq_del = -1; dirty = 1; }
-    if (!p) { sq_songplay = 0; sq_queued = -1; sq_pending = 0; sq_last_p = 0; sq_last_tick = -1; return; }
+    if (!p) { sq_songplay = 0; sq_queued = -1; sq_pending = 0; sq_last_p = 0; sq_last_tick = -1; sq_tk_end(); return; }
     if (sq_last_p && (p != sq_last_p || tick < sq_last_tick)) {   /* a new start: a block, a repeat or a sequence */
         if (sq_queued >= 0) { sq_queued = -1; sq_songplay = 0; }
         else if (sq_songplay && sq_pending) { sq_pblock = (sq_pblock + 1) % sq_nb; sq_prep = 0; }
         else if (sq_songplay) sq_prep++;
         sq_pending = 0;
+        sq_tk_own = 0;                          /* a new pass: a SONG take's next note makes its own copy (#375) */
         if (p >= seqs && p < seqs + KIT_NSEQS) sq_go((int)(p - seqs));
         dirty = 1;
     }
@@ -462,6 +559,7 @@ static void sq_draw(void)                       /* the lab's SONG: blocks a bar 
             ctext(X + r * one + one / 2, Y + 13, v, r ? KIT_FONT_TINY : KIT_FONT_XSMALL, r ? SQ_MUTE : FG);
             if (r) { int yy; for (yy = Y + 4; yy < Y + 30 + KIT_NTRACKS * SQ_LP; yy += 4) kit_rect(X + r * one, yy, 1, 2, SQ_MUTE); }
         }
+        if ((sq_tk_on || sq_tk_undo) && (sq_tk_copies >> sq & 1u)) kit_circle(X + w - 6, Y + 6, 2, REC);   /* a SONG take's copy (#375) */
         for (t = 0; t < KIT_NTRACKS; t++)
             kit_rect(X + 1, Y + 30 + t * SQ_LP, w - 2, SQ_LP - 4, seqs[sq].count[t] ? sq_mix(trk_col(t), BG, 80) : SQ_GRID);
     }
@@ -478,6 +576,9 @@ static void sq_draw(void)                       /* the lab's SONG: blocks a bar 
     if (sq_del < 0 && kit_seq_playing() && sq_queued >= 0) {
         cat_int(cat(v, "next: "), sq_queued + 1);
         kit_text(8, Y + SQ_NEXT_Y - kit_font_height(KIT_FONT_XSMALL) / 2, v, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, SQ_ACC);
+    } else if (sq_del < 0 && kit_seq_playing() && sq_tk_on) {   /* #375: the take follows the song */
+        kit_circle(11, Y + SQ_NEXT_Y, 3, REC);
+        kit_text(19, Y + SQ_NEXT_Y - kit_font_height(KIT_FONT_XSMALL) / 2, "REC SONG: the take follows the song", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, REC);
     }
     for (i = 0; i < KIT_NSEQS; i++) {            /* the sequence keys, two rows of eight: lit when they hold notes (R-280) */
         int bx = 6 + (i % 8) * 286 / 10, by = Y + SQ_KEYS_Y + (i / 8) * 22, u = sq_used(i), c = i == cur_seq;

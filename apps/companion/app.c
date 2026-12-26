@@ -46,6 +46,11 @@
 #include "build_version.h"
 #include "app_assets.h"   /* generated: the user kit from kits/user/ (D-056), when there is one */
 #include "aldapa_background.h"   /* the compact full-screen pictures: Aldapa's and the startup (D-327, D-330) */
+/* REC: SONG (#375, D-396): a note recorded in a pass of a block first gives the block its own copy (seqsong.c), whichever
+ * page records it; every recorded note goes through here */
+static void sq_tk_note(int t);
+static void app_seq_note_on(int t, int n, int v) { sq_tk_note(t); (kit_seq_note_on)(t, n, v); }
+#define kit_seq_note_on app_seq_note_on
 /* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN; only Studio has the second core */
 #ifndef FM1_FEAT_GUIDED
 #define FM1_FEAT_GUIDED 1
