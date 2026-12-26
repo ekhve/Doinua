@@ -3437,3 +3437,8 @@ Feature: Sounds kept from the owner's audition (#383)
     Given Neon Pad, an OberVave sound, on a track
     When a chord is played, and again after SPREAD on its ANALOG page is turned to 0
     Then the first chord sounds from both sides apart, and the second from the middle
+  @D-414 @UC-23 @auto
+  Scenario: A CoralFlower sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono
+    Given Haze, a CoralFlower sound, on a track
+    When a chord is played, and again after SPREAD on its MIX page is turned to 0
+    Then the first chord sounds from both sides apart, and the second from the middle

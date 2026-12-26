@@ -50,6 +50,28 @@ int main(void)
         if (c < 2) assert(sd * 50 > mid);          /* wide: the side over 2 % of the mid's energy */
         else assert(sd == 0);                      /* mono */
     }
-    printf("PASS: engines side (D-408)\n");
+    {                                              /* D-414: CoralFlower's HAZE (its SPREAD) wide too */
+        const int cf = KIT_ENGINE_CF_VA - 2;
+        int64_t mid = 0, sd = 0;
+        int haze = -1;
+        for (int p = 0; p < kit__eng_npresets(cf); p++)
+            if (!strcmp(kit__eng_preset_name(cf, p), "HAZE")) haze = p;
+        assert(haze >= 0);
+        kit__eng_select(0, cf, haze);
+        kit__eng_note_on(0, 60, 100);
+        kit__eng_note_on(0, 64, 100);
+        kit__eng_note_on(0, 67, 100);
+        for (int b = 0; b < 300; b++) {
+            int32_t mix[KIT_BLOCK] = {0}, side[KIT_BLOCK] = {0};
+            kit__side_dst[0] = side;
+            kit__side_got[0] = 0;
+            kit__eng_render_part(0, mix, KIT_BLOCK);
+            kit__side_dst[0] = 0;
+            if (b >= 100) { mid += energy(mix, 0, KIT_BLOCK); if (kit__side_got[0]) sd += energy(side, 0, KIT_BLOCK); }
+        }
+        printf("side, HAZE: mid %lld, side %lld\n", (long long)mid, (long long)sd);
+        assert(mid > 0 && sd * 50 > mid);
+    }
+    printf("PASS: engines side (D-408, D-414)\n");
     return 0;
 }
