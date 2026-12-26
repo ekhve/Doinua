@@ -45,8 +45,9 @@ int main(void)
 {
     sounds_decode();
     const int engine = KIT_ENGINE_BS2 - 2;
-    enum { UPSTREAM_PRESETS = 11, PRESETS = UPSTREAM_PRESETS + 8 };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
-                                                                      * the trap kit's Trap 808 (D-328) */
+    enum { UPSTREAM_PRESETS = 11, KEEPS = 22, PRESETS = UPSTREAM_PRESETS + 8 + KEEPS };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
+                                                                      * the trap kit's Trap 808 (D-328), the three made bigger (D-348),
+                                                                      * then the owner's audition keeps (#383, D-402) */
     int32_t block[256];
     _Static_assert(KIT_ENGINE_BS2 == 10, "saved Bass Something 2 engine ID");
     assert(engine < kit__eng_count());
@@ -60,7 +61,7 @@ int main(void)
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 5), "Punch Plus"));   /* D-348: the three made bigger */
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 6), "Sub Bass Plus"));
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 7), "Bass Guitar Plus"));
-    int upstream = 0, clean_punch = 0, trap = 0;
+    int upstream = 0, clean_punch = 0, trap = 0, keeps = 0;
     for (int i = 0; i < SB_NALL; ++i) {
         const sb_entry_t *entry = &SB_ALL[i];
         if (strcmp(SB_ENGINE[entry->engine], kit__eng_name(engine))) continue;
@@ -76,8 +77,6 @@ int main(void)
             /* D-348: Punch Plus, Sub Bass Plus and Bass Guitar Plus after Trap 808 end the Bass group */
             assert(i + 8 <= SB_NALL && !strcmp(SB_ALL[i + 5].preset, "Punch Plus") && !strcmp(SB_ALL[i + 6].preset, "Sub Bass Plus"));
             assert(!strcmp(SB_ALL[i + 7].preset, "Bass Guitar Plus") && SB_ALL[i + 7].group == entry->group);
-            /* the Plus three end our Bass Something 2 run; another engine's sound may follow (TAURUS PEDAL, FMini, D-344) */
-            assert(i + 8 == SB_NALL || SB_ALL[i + 8].group != entry->group || SB_ALL[i + 8].engine != entry->engine);
             ++clean_punch;
             i += 3;
             continue;
@@ -89,11 +88,14 @@ int main(void)
             i += 3;                                  /* the Plus three (D-348), checked above */
             continue;
         }
+        int own = -1;                             /* the audition's keeps (#383): any group, named as their presets */
+        for (int k = UPSTREAM_PRESETS + 8; k < PRESETS; ++k) if (!strcmp(entry->preset, kit__eng_preset_name(engine, k))) own = k;
+        if (own >= 0) { ++keeps; continue; }
         assert(upstream < UPSTREAM_PRESETS);
         assert(!strcmp(entry->preset, kit__eng_preset_name(engine, upstream)));
         ++upstream;
     }
-    assert(upstream == UPSTREAM_PRESETS && clean_punch == 1 && trap == 1);
+    assert(upstream == UPSTREAM_PRESETS && clean_punch == 1 && trap == 1 && keeps == KEEPS);
     for (int p = 0; p < PRESETS; ++p) {
         int peak = 0;
         kit__eng_select(0, engine, p);

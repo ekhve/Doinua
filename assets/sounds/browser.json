@@ -318,6 +318,146 @@
   },
   {
    "group": "Bass",
+   "name": "BASSLINE",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "BASSLINE"
+  },
+  {
+   "group": "Bass",
+   "name": "ROUND BASS",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "ROUND BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "HIPHOP BASS",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "HIPHOP BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "HIPHOP SUB",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "HIPHOP SUB"
+  },
+  {
+   "group": "Bass",
+   "name": "808 A",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 A"
+  },
+  {
+   "group": "Bass",
+   "name": "808 B",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 B"
+  },
+  {
+   "group": "Bass",
+   "name": "808 C",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 C"
+  },
+  {
+   "group": "Bass",
+   "name": "808 D",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 D"
+  },
+  {
+   "group": "Bass",
+   "name": "808 E",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 E"
+  },
+  {
+   "group": "Bass",
+   "name": "G-FUNK BASS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "G-FUNK BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "RUBBER FUNK",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "RUBBER FUNK"
+  },
+  {
+   "group": "Bass",
+   "name": "FUNK SLAP",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "FUNK SLAP"
+  },
+  {
+   "group": "Bass",
+   "name": "BOOM SUB",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "BOOM SUB"
+  },
+  {
+   "group": "Bass",
+   "name": "EARTHQUAKE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "EARTHQUAKE"
+  },
+  {
+   "group": "Bass",
+   "name": "808 GLIDE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 GLIDE"
+  },
+  {
+   "group": "Bass",
+   "name": "REESE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "REESE"
+  },
+  {
+   "group": "Bass",
+   "name": "DNB WOBBLE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "DNB WOBBLE"
+  },
+  {
+   "group": "Bass",
+   "name": "JUNGLE SUB",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "JUNGLE SUB"
+  },
+  {
+   "group": "Bass",
+   "name": "NASTY GROWL",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "NASTY GROWL"
+  },
+  {
+   "group": "Bass",
+   "name": "BOOGIE BASS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "BOOGIE BASS"
+  },
+  {
+   "group": "Bass",
    "name": "TAURUS PEDAL",
    "from": "Doinua, a Sub 37-style pedal bass after Marcus Padrini's TAURJAM BASS in AMBER37, matched on FMini to the Sub 37 recording",
    "engine": "FMini",
@@ -581,6 +721,13 @@
    "from": "Doinua, a Sub 37-style riff synth after Marcus Padrini's MOPHOTRIBE in AMBER37, matched on FMini to the Sub 37 recording",
    "engine": "FMini",
    "preset": "TRIBE"
+  },
+  {
+   "group": "Lead",
+   "name": "G-FUNK WHINE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "G-FUNK WHINE"
   },
   {
    "group": "Keys",
@@ -1218,6 +1365,13 @@
    "from": "fmini-1",
    "engine": "FMini",
    "preset": "WHISTLE"
+  },
+  {
+   "group": "Brass & winds",
+   "name": "TXISTU",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "TXISTU"
   },
   {
    "group": "Pluck, bell & arp",
