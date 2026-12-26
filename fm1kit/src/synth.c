@@ -579,9 +579,9 @@ static int has_note(int t, int note)
  * 11.3 M a voice, set at 90 so the sweep's eight held notes stay under 90 %; a slot: a unison note takes its UNISON
  * count of them, a DUAL note two), VA (HAZE), Grain (D-300: FELT CLOUDS, its sample read as IMA ADPCM: 15 M a voice,
  * 9 M the track) */
-static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 90, 31, 108 };
+static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 50, 31, 108 };
 static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0, 20, 71, 65 };
-#define BASE_COST 146                           /* the FM-1 idle: 20.1 M */
+#define BASE_COST 125                           /* the FM-1 idle: 17.3 M (D-382: quiet tracks skip their FX and adds; 20.1 M before) */
 int kit__bg;
 static uint8_t tr_live[KIT_NTRACKS];            /* the track's last note was played live (not by the song) */
 static uint32_t stolen;
@@ -860,6 +860,15 @@ static void rv_block(int32_t *mix, const int32_t *send)
         sl_empty = !fed && !heard ? sl_empty + 1u : 0u;
     }
     sl_quiet = silent && !heard ? sl_quiet + 1u : 0u;
+}
+
+static int32_t rv_out[KIT_BLOCK];               /* D-384: the second core's reverb, the tracks' sends alone */
+static void rv_c1(uint32_t arg)
+{
+    int j;
+    (void)arg;
+    for (j = 0; j < KIT_BLOCK; j++) rv_out[j] = 0;
+    rv_block(rv_out, kit__fx_rev_in());
 }
 
 /* ---- sound effects (API 24, D-060, D-062): one voice of its own, never on a track, as the click. PFFT: a low buzz
@@ -1688,7 +1697,7 @@ static void tracks_c1(uint32_t mask)            /* the second core's job: its tr
 static int tk_splits(int e)
 {
     return (e >= 1 && e <= 6 && e != TK_PHASE)  /* the natives: Analog, Lo-fi, Trio, Organ, Noise (not Phase) */
-        || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA;
+        || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA || e == KIT_ENGINE_OBERVAVE;
 }
 /* which tracks go to the second core, from the voices' budget (pcost, vcost): the groups that must stay together are
  * placed whole, heaviest first, on the lighter core; none when one core alone does better with the voice splits
@@ -1847,12 +1856,9 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] += tk_gbuf1[j];
             kit__fx_merge();
         }
-        if (gm) kit__gl_block(gbuf, mix);           /* GLITCH: before the shared reverb and delay */
-        kit__fx_buses(mix);
-        if (sfx_id != 0xFF) sfx_block(mix);     /* the sound effects: through the reverb, as before */
         {
             const int32_t *rs = rev_in;
-            int sent = 0;
+            int sent = 0, par, rv_handed = 0;
             /* Check groups of four in the 32-sample block to keep the empty-send scan cheap. */
             for (j = 0; j < KIT_BLOCK; j += 4) {
                 if (rs[j] | rs[j + 1] | rs[j + 2] | rs[j + 3]) {
@@ -1861,12 +1867,24 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
                 }
             }
             if (sent && !rv_sent && !rv_level) rv_clear();     /* from silence, not an old tail */
-            if (sent || (rv_sent && rv_tail)) {
+            /* D-384: the tracks' reverb reads only their sends, never the mix (no whole-mix level): the second core runs
+             * it into rv_out while this one does GLITCH, the chorus, the delay and the sound effects; added after them,
+             * where it was added before: integers, the same samples */
+            par = (sent || (rv_sent && rv_tail)) && !rv_level;
+            if (par) rv_handed = kit__core2_run(rv_c1, 0);
+            if (gm) kit__gl_block(gbuf, mix);       /* GLITCH: before the shared reverb and delay */
+            kit__fx_buses(mix);
+            if (sfx_id != 0xFF) sfx_block(mix); /* the sound effects: through the reverb, as before */
+            if (par) {
+                if (!rv_handed || kit__core2_wait() != 0)
+                    rv_c1(0);                       /* not handed over, or dropped (one core from now on): here */
+                for (j = 0; j < KIT_BLOCK; j++) mix[j] += rv_out[j];
+            } else if (sent || (rv_sent && rv_tail))
                 rv_block(mix, rs);
+            else if (rv_level) rv_block(mix, 0);
+            if (sent || (rv_sent && rv_tail))
                 rv_tail = sent ? (uint32_t)(rv_tail_ms + rv_shape.pre_ms) * 441u / 10u
                                : rv_tail > KIT_BLOCK ? rv_tail - KIT_BLOCK : 0;
-            }
-            else if (rv_level) rv_block(mix, 0);
             rv_sent = (uint8_t)(sent || rv_tail);
         }
         kit__take_mix(mix, KIT_BLOCK);              /* RESAMPLE (#329): the take hears the mix, not the click */

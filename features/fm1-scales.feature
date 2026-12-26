@@ -2762,6 +2762,14 @@ Feature: Moog Bass, a preset from the owner's recording (#170)
     When the app stops recording
     Then the FM-1 plays again, with no pop
 
+  @D-392 @UC-21 @manual
+  Scenario: Pull the USB cable while recording with SPEAKER off
+    (The owner, 2026-12-25: recorded to a phone with SPEAKER off, pulled the cable, and the FM-1 stayed silent until SETUP turned SPEAKER on again.)
+    Given SPEAKER is off and a phone records the FM-1 over USB, so the FM-1 is silent
+    When the USB cable is pulled out
+    Then the FM-1 plays again at once, with no pop
+    And GLO USB AUDIO still shows SPEAKER off, so the next recording is silent again
+
   @ST-107 @UC-24 @D-191 @approved:owner @auto
   Scenario: SCL held on a track page shows the Vibe scene and the keys still play
     (Kursaal Lab v13: Track door, WITH INFO, Happy)
