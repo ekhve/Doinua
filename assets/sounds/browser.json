@@ -464,6 +464,34 @@
    "preset": "TAURUS PEDAL"
   },
   {
+   "group": "Bass",
+   "name": "GTT BASS",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "GTT BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "RIPSAW BASS",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "RIPSAW BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "MOOG ATTACK",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "MOOG ATTACK"
+  },
+  {
+   "group": "Bass",
+   "name": "FUNK BASS 37",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "FUNK BASS 37"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
@@ -728,6 +756,104 @@
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
    "preset": "G-FUNK WHINE"
+  },
+  {
+   "group": "Lead",
+   "name": "HOEDOWN",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "HOEDOWN"
+  },
+  {
+   "group": "Lead",
+   "name": "AQUATARKUS",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "AQUATARKUS"
+  },
+  {
+   "group": "Lead",
+   "name": "AQUATARKUS 2",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "AQUATARKUS 2"
+  },
+  {
+   "group": "Lead",
+   "name": "INDIGO LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "INDIGO LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "FAT ATTACK",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "FAT ATTACK"
+  },
+  {
+   "group": "Lead",
+   "name": "SKY LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "SKY LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "RESO DISTORT",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "RESO DISTORT"
+  },
+  {
+   "group": "Lead",
+   "name": "UNO LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "UNO LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "LADY FANTASY",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "LADY FANTASY"
+  },
+  {
+   "group": "Lead",
+   "name": "GOES TO TOWN",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "GOES TO TOWN"
+  },
+  {
+   "group": "Lead",
+   "name": "H LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "H LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "SYNTH RUNNER",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "SYNTH RUNNER"
+  },
+  {
+   "group": "Lead",
+   "name": "ONE SAW",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "ONE SAW"
+  },
+  {
+   "group": "Lead",
+   "name": "LA PRINCESS",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "LA PRINCESS"
   },
   {
    "group": "Keys",
@@ -1374,6 +1500,13 @@
    "preset": "TXISTU"
   },
   {
+   "group": "Brass & winds",
+   "name": "FANFARE",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "FANFARE"
+  },
+  {
    "group": "Pluck, bell & arp",
    "name": "MARIMBA",
    "from": "fmini-1",
@@ -1701,6 +1834,13 @@
    "from": "OberVave",
    "engine": "OberVave: OberVave",
    "preset": "WIND RISE"
+  },
+  {
+   "group": "Effects & drones",
+   "name": "3D SPACE",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "3D SPACE"
   },
   {
    "group": "Init",
