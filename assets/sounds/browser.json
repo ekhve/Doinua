@@ -324,6 +324,195 @@
    "preset": "TAURUS PEDAL"
   },
   {
+   "group": "Bass",
+   "name": "BASSLINE",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "BASSLINE"
+  },
+  {
+   "group": "Bass",
+   "name": "ROUND BASS",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "ROUND BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "HIPHOP BASS",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "HIPHOP BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "HIPHOP SUB",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "HIPHOP SUB"
+  },
+  {
+   "group": "Bass",
+   "name": "808 A",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 A"
+  },
+  {
+   "group": "Bass",
+   "name": "808 B",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 B"
+  },
+  {
+   "group": "Bass",
+   "name": "808 C",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 C"
+  },
+  {
+   "group": "Bass",
+   "name": "808 D",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 D"
+  },
+  {
+   "group": "Bass",
+   "name": "808 E",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 E"
+  },
+  {
+   "group": "Bass",
+   "name": "G-FUNK BASS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "G-FUNK BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "RUBBER FUNK",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "RUBBER FUNK"
+  },
+  {
+   "group": "Bass",
+   "name": "FUNK SLAP",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "FUNK SLAP"
+  },
+  {
+   "group": "Bass",
+   "name": "BOOM SUB",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "BOOM SUB"
+  },
+  {
+   "group": "Bass",
+   "name": "EARTHQUAKE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "EARTHQUAKE"
+  },
+  {
+   "group": "Bass",
+   "name": "808 GLIDE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "808 GLIDE"
+  },
+  {
+   "group": "Bass",
+   "name": "REESE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "REESE"
+  },
+  {
+   "group": "Bass",
+   "name": "DNB WOBBLE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "DNB WOBBLE"
+  },
+  {
+   "group": "Bass",
+   "name": "JUNGLE SUB",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "JUNGLE SUB"
+  },
+  {
+   "group": "Bass",
+   "name": "NASTY GROWL",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "NASTY GROWL"
+  },
+  {
+   "group": "Bass",
+   "name": "BOOGIE BASS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "BOOGIE BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "GTT BASS",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "GTT BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "RIPSAW BASS",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "RIPSAW BASS"
+  },
+  {
+   "group": "Bass",
+   "name": "MOOG ATTACK",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "MOOG ATTACK"
+  },
+  {
+   "group": "Bass",
+   "name": "FUNK BASS 37",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "FUNK BASS 37"
+  },
+  {
+   "group": "Bass",
+   "name": "BASSLINE 2",
+   "from": "Doinua, a copy of the owner's sample, kept from the second audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "BASSLINE 2"
+  },
+  {
+   "group": "Bass",
+   "name": "NEURO",
+   "from": "Doinua, kept from the owner's second audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "NEURO"
+  },
+  {
+   "group": "Bass",
+   "name": "DISCO BASS",
+   "from": "Doinua, kept from the owner's second audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "DISCO BASS"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
@@ -583,6 +772,146 @@
    "preset": "TRIBE"
   },
   {
+   "group": "Lead",
+   "name": "G-FUNK WHINE",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "G-FUNK WHINE"
+  },
+  {
+   "group": "Lead",
+   "name": "HOEDOWN",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "HOEDOWN"
+  },
+  {
+   "group": "Lead",
+   "name": "PROG LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "PROG LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "PROG LEAD 2",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "PROG LEAD 2"
+  },
+  {
+   "group": "Lead",
+   "name": "INDIGO LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "INDIGO LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "FAT ATTACK",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "FAT ATTACK"
+  },
+  {
+   "group": "Lead",
+   "name": "SKY LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "SKY LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "RESO DISTORT",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "RESO DISTORT"
+  },
+  {
+   "group": "Lead",
+   "name": "UNO LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "UNO LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "FANTASY LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "FANTASY LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "UPTOWN LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "UPTOWN LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "H LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "H LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "SYNTH RUNNER",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "SYNTH RUNNER"
+  },
+  {
+   "group": "Lead",
+   "name": "ONE SAW",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "ONE SAW"
+  },
+  {
+   "group": "Lead",
+   "name": "PRINCESS LEAD",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "PRINCESS LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "COOL DUCKY LEAD",
+   "from": "Doinua, after Felucca's Rainbow mode (its Cool Ducky sound); kept from the owner's audition (#383)",
+   "engine": "Analog",
+   "preset": "COOL DUCKY LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "SHATTA LEAD",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Lo-fi",
+   "preset": "SHATTA LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "FUNK SYNC",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "FUNK SYNC"
+  },
+  {
+   "group": "Lead",
+   "name": "WIDE UNISON",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "WIDE UNISON"
+  },
+  {
+   "group": "Lead",
+   "name": "BRIGHT SYNC",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "BRIGHT SYNC"
+  },
+  {
    "group": "Keys",
    "name": "CLAV SOFT",
    "from": "fmini-1",
@@ -637,6 +966,20 @@
    "from": "fmini-1",
    "engine": "FMini",
    "preset": "MALLET KEY"
+  },
+  {
+   "group": "Keys",
+   "name": "DISCO POLY",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "DISCO POLY"
+  },
+  {
+   "group": "Keys",
+   "name": "FUNK CLAV",
+   "from": "Doinua, after fmini-1's CLAV SOFT; kept from the owner's second audition (#383)",
+   "engine": "FMini",
+   "preset": "FUNK CLAV"
   },
   {
    "group": "Organ",
@@ -1045,6 +1388,13 @@
    "preset": "FELT CLOUDS"
   },
   {
+   "group": "Pad",
+   "name": "SUNSET PAD",
+   "from": "Doinua, kept from the owner's second audition (#383)",
+   "engine": "Analog",
+   "preset": "SUNSET PAD"
+  },
+  {
    "group": "Strings & voices",
    "name": "LUSH STRINGS",
    "from": "fmini-1",
@@ -1099,6 +1449,20 @@
    "from": "Doinua",
    "engine": "Grain",
    "preset": "HYMN"
+  },
+  {
+   "group": "Strings & voices",
+   "name": "OB STRINGS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "OB STRINGS"
+  },
+  {
+   "group": "Strings & voices",
+   "name": "TRAP CHOIR",
+   "from": "Doinua, after fmini-1's ALIEN CHOIR; kept from the owner's second audition (#383)",
+   "engine": "FMini",
+   "preset": "TRAP CHOIR"
   },
   {
    "group": "Brass & winds",
@@ -1220,6 +1584,48 @@
    "preset": "WHISTLE"
   },
   {
+   "group": "Brass & winds",
+   "name": "TXISTU",
+   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "TXISTU"
+  },
+  {
+   "group": "Brass & winds",
+   "name": "FANFARE",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "FANFARE"
+  },
+  {
+   "group": "Brass & winds",
+   "name": "TRAP FLUTE",
+   "from": "Doinua, after fmini-1's DREAM FLUTE; kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "TRAP FLUTE"
+  },
+  {
+   "group": "Brass & winds",
+   "name": "JUMP BRASS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "JUMP BRASS"
+  },
+  {
+   "group": "Brass & winds",
+   "name": "DUAL BRASS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "DUAL BRASS"
+  },
+  {
+   "group": "Brass & winds",
+   "name": "VA BRASS STAB",
+   "from": "Doinua, after CoralFlower's SYNTH BRASS; kept from the owner's second audition (#383)",
+   "engine": "CoralFlower: VA",
+   "preset": "VA BRASS STAB"
+  },
+  {
    "group": "Pluck, bell & arp",
    "name": "MARIMBA",
    "from": "fmini-1",
@@ -1337,6 +1743,20 @@
    "from": "Synthesthetic",
    "engine": "Synthesthetic: Its own list",
    "preset": "TRAP PLUCK"
+  },
+  {
+   "group": "Pluck, bell & arp",
+   "name": "SUNSET PLUCK",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Analog",
+   "preset": "SUNSET PLUCK"
+  },
+  {
+   "group": "Pluck, bell & arp",
+   "name": "TRAP ARP PLUCK",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Analog",
+   "preset": "TRAP ARP PLUCK"
   },
   {
    "group": "Chip",
@@ -1547,6 +1967,13 @@
    "from": "OberVave",
    "engine": "OberVave: OberVave",
    "preset": "WIND RISE"
+  },
+  {
+   "group": "Effects & drones",
+   "name": "3D SPACE",
+   "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "3D SPACE"
   },
   {
    "group": "Init",

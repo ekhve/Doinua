@@ -73,7 +73,7 @@ static inline int32_t fm_charge(int32_t a, int32_t step)
 #define FGP(r1, r2, r3, w1, w2, w3, f2, f3, l1, l2, l3, ln, s1, s2, tn, mm, kb, gl, d2l, d2h, d3l, d3h, bl, bh) \
     {r1, r2, r3, w1, w2, w3, f2, f3, l1, l2, l3, ln, s1, s2, tn, mm, kb, gl, d2l, d2h, d3l, d3h, bl, bh}
 typedef struct {                 /* a patch's extras: arpeggiator, LFO {RATE WAVE FADE SYNC}, FX, LEVEL, mod {LFO>PITCH LFO>AMP CONTOUR>PITCH}, octave */
-    uint8_t arp[7], lfo[4], fx[12], level;
+    uint8_t arp_i, lfo[4], fx[12], level;   /* arp_i: its row of FMB_ARP (D-406) */
     int8_t mod[3], oct;
 } fmini_x_t;
 #include "fmini/fmini_bank.h"           /* the owner's picks: FMB_PATCH, FMB_PRE, FMB_X (tools/gen_fmini.py) */

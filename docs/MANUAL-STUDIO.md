@@ -89,6 +89,8 @@ If the manual and the FM-1 disagree, the FM-1 is wrong: tell us.
 > **Scene.** In a loop the tracks play together. You pick a track, play it, record it, and play the next
 > one over it. Five ideas are all you need: the song, the tracks, the pages, the sounds and the recording.
 
+To see how all the parts fit at once, open [the map](https://ekhve.github.io/Doinua/map/): tap a part to look inside, or play its tour.
+
 ### 1. The song
 
 One **song** lives on the FM-1. It is a loop, 4 bars long at first, at 90 beats a minute, and it has a **key**: the
@@ -754,7 +756,7 @@ is off.
 
 | Page | Does |
 |---|---|
-| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: with **K2 START on sound** it starts on the first sound (else at once); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K1** the input's level. After a take the **SAMPLE kit** has the whole take on **F3**. Under the meter TAKE says what it found: a single sound's **note** and its cents (NOTE A3 +1c), or, for a loop of 1.5 s or more, its **key** and its **tempo** (KEY A minor, 95 BPM), or "no clear note or key". With a key shown, **SELECT** asks to make it the song's key (**PLAY**: yes, **HOME**: no). A new take over one you have played or chopped asks first (REC: yes) |
+| **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: **K2 START** *on sound* starts on the first sound, *at once* at once, *next bar* on the song's next bar line (at once when the song is stopped: start the song before you open TAKE, because PLAY on TAKE plays the take); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K1** the input's level. **K4 FROM**: *USB in* (your phone or computer) or *Doinua* (**RESAMPLE**: Doinua's own sound with its effects, reverb and delay included, never the click or the USB input; it plays back as loud as it played). After a take the **SAMPLE kit** has the whole take on **F3**. Under the meter TAKE says what it found: a single sound's **note** and its cents (NOTE A3 +1c), or, for a loop of 1.5 s or more, its **key** and its **tempo** (KEY A minor, 95 BPM), or "no clear note or key". With a key shown, **SELECT** asks to make it the song's key (**PLAY**: yes, **HOME**: no). A new take over one you have played or chopped asks first (REC: yes) |
 | **CHOP** (LFO again) | **K4 SLICES**: 1 (the whole take), 2, 4, 8 or 16 equal slices, or **hits** (a slice at each hit). The keys from F3 up play the slices. **SELECT** the next slice; **K1** and **K2** its start and end; **K3** zoom. **OCT+** splits the slice you played where it is playing; **OCT-** joins it to the one before |
 | **Put** (REC on CHOP) | **K1** MY KIT 1 or 2, **K4 PUT** one or each. Press a key: it shows which (nothing plays); press it again: the slice is copied onto that key of that MY KIT (with PUT each: every slice, from that key up). A MY KIT holds 7 s of sound; past that it says it is full |
 

@@ -4,6 +4,7 @@
 #include "obervave_hooks.h"
 #include "obervave/voice.h"
 #include "obervave/bank.h"
+#include "obervave/bank_own.h"
 #ifdef __PI32V2__
 void *memset(void *dst, int value, unsigned bytes);
 #else
@@ -14,7 +15,13 @@ void *memset(void *dst, int value, unsigned bytes);
 #define OBV_VOICES 8
 /* Drone Uni at eight unison voices reaches 81% in Hello's mixed-track sweep. */
 #define OBV_UNISON_MAX 6
-#define OBV_PRESETS (sizeof obervave_bank / sizeof obervave_bank[0])
+#define OBV_BANK (sizeof obervave_bank / sizeof obervave_bank[0])
+#define OBV_PRESETS (OBV_BANK + sizeof obervave_own / sizeof obervave_own[0])   /* then Doinua's own (#383) */
+static const uint8_t *obv_row(int preset)
+{
+    if ((unsigned)preset < OBV_BANK) return obervave_bank[preset].param;
+    return (unsigned)preset < OBV_PRESETS ? obervave_own[preset - OBV_BANK].param : 0;
+}
 enum { OBV_POLY, OBV_DUAL, OBV_UNISON, OBV_MONO };
 
 typedef struct {
@@ -55,7 +62,8 @@ int kit__obv_npresets(void) { return (int)OBV_PRESETS; }
 const char *kit__obv_preset_name(int preset)
 {
     if (preset == KIT__INIT_PRESET) return "Init OberVave";
-    return (unsigned)preset < OBV_PRESETS ? obervave_bank[preset].name : "?";
+    if ((unsigned)preset < OBV_BANK) return obervave_bank[preset].name;
+    return (unsigned)preset < OBV_PRESETS ? obervave_own[preset - OBV_BANK].name : "?";
 }
 
 static int alive(const slot_t *slot) { return slot->voice.ae.stage != E_IDLE; }
@@ -78,7 +86,7 @@ void kit__obv_select(int track, int preset)
     state->part.lfo_rnd_a = xorshift(&state->random);
     state->part.lfo_rnd_b = xorshift(&state->random);
     const uint8_t *params = preset == KIT__INIT_PRESET ? obv_init :
-                            (unsigned)preset < OBV_PRESETS ? obervave_bank[preset].param : 0;
+                            obv_row(preset);
     if (params) {
         for (int i = 0; i < NPARAM; ++i) state->params[i] = params[i];
         state->enabled = 1;
@@ -430,7 +438,7 @@ int kit__obv_preset_arp(int preset, kit_preset_arp_t *arp)
     static const uint8_t modes[] = {0, 0, 1, 2, 4, 3};
     static const uint8_t ticks[] = {24, 12, 8, 6, 4, 3, 2};
     if ((unsigned)preset >= OBV_PRESETS || !arp) return 0;
-    const uint8_t *p = obervave_bank[preset].param;
+    const uint8_t *p = obv_row(preset);
     if (!p[P_ARP_MODE] || p[P_ARP_MODE] >= sizeof modes || p[P_ARP_DIV] >= sizeof ticks) return 0;
     *arp = (kit_preset_arp_t){modes[p[P_ARP_MODE]], ticks[p[P_ARP_DIV]], p[P_ARP_OCT],
                              (uint8_t)(p[P_ARP_GATE] + 1u), 0, 127};

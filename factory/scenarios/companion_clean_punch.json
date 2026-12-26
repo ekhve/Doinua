@@ -1,9 +1,9 @@
 {
   "scenario": "Clean Punch plays low notes in tune and releases them",
-  "name": "companion, ST-94: Clean Punch, third from the end of Bass in PRESETS (D-288)",
+  "name": "companion, ST-94: Clean Punch, third from the end of the first Bass sounds in PRESETS (D-288), before the kept ones (#383)",
   "app": "companion",
   "ms": 4800,
-  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-9,1900:m903064,2500:m903264,2550:m803040,3300:m803240,3950:m902464,4300:m802440",
+  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-36,1900:m903064,2500:m903264,2550:m803040,3300:m803240,3950:m902464,4300:m802440",
   "checks": [
     {"type": "screen", "at": 1700},
     {"type": "silence", "from": 1450, "to": 1850},

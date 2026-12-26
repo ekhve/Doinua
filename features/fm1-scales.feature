@@ -3425,6 +3425,13 @@ Feature: Whole tracks on the second core (D-362)
     When two chords are played
     Then the line under the top line shows them as marks, and the playhead moves right along it
 
+Feature: Sounds kept from the owner's audition (#383)
+
+  @D-404 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: Every sound kept from the owner's audition sounds, stays below the clip and ends
+    Given each sound the owner kept from the audition (#383): 25 on Bass Something 2, 23 on FMini, 4 on Analog, 1 on Lo-fi, 7 on OberVave, 1 on VA
+    When it plays a held note at velocity 100 and the note is released
+    Then it sounds while held, its peak stays below 60000, and the note ends within 10 s of the release
   @D-408 @UC-23 @auto
   Scenario: An OberVave sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono
     Given Neon Pad, an OberVave sound, on a track

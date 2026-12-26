@@ -1,6 +1,8 @@
 # Doinua's own FMini sounds (D-344), after Marcus Padrini's sounds in AMBER37 (https://github.com/4t59m4f784-creator/AMBER37),
 # with credit. Each was matched on FMini by measurement (spectrum, brightness, pitch, harmonics and loudness every 10 ms) to the
-# Sub 37 recording AMBER37 publishes for it; no AMBER37 data was copied for these three. tools/gen_fmini.py appends them,
+# Sub 37 recording AMBER37 publishes for it; no AMBER37 data was copied for these three. The twenty after them (#383, the
+# owner's audition, 2026-12-26) are converted from AMBER37's program data (GPL-3.0-only, Marcus Padrini), each as auditioned (UNO LEAD and LA PRINCESS with their decay at 108, about 2 s, from 117 and 111: their
+# release follows it, and a note let go must end). tools/gen_fmini.py appends them,
 # in this order, after the fmini-1 picks, so a saved song keeps every number. A sound is three lines: patch, preset, extras.
 patch:  FGP(3, 3, 3, 4, 2, 1, 65, 64, 94, 48, 33, 7, 31, 0, 64, 0, 74, 0, 1, 0, 12, 0, 120, 0)
 preset: {"TAURUS PEDAL", {59, 42, 7, 6, 19, 38, 40, 0}, {62, 32, 97, 73}, 0, 1, {0, 0, 0, 0}, 0}
@@ -11,3 +13,96 @@ extras: {{0, 0, 0, 0, 0, 0, 0}, {75, 1, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47,
 patch:  FGP(3, 3, 3, 2, 5, 2, 64, 64, 75, 70, 0, 0, 25, 0, 64, 0, 0, 0, 40, 8, 0, 0, 120, 0)
 preset: {"TRIBE", {30, 11, 100, 74, 120, 90, 0, 0}, {30, 27, 38, 44}, 0, 1, {0, 0, 0, 0}, 0}
 extras: {{0, 0, 0, 0, 0, 0, 0}, {21, 2, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 127, {0, 0, 4}, 0}
+# HOEDOWN MP (AMBER37 program 5), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(4, 3, 3, 2, 2, 3, 64, 64, 127, 77, 127, 0, 7, 0, 64, 0, 64, 0, 7, 8, 0, 0, 120, 0)
+preset: {"HOEDOWN", {112, 0, 0, 77, 4, 127, 0, 0}, {0, 99, 91, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# AQUATARKUS1 MP (AMBER37 program 6), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(4, 4, 3, 2, 2, 3, 57, 64, 127, 87, 0, 0, 3, 1, 64, 0, 64, 62, 35, 0, 0, 0, 120, 0)
+preset: {"PROG LEAD", {108, 16, 0, 0, 28, 127, 0, 0}, {0, 0, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# AQUATARKUS2 MP (AMBER37 program 7), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(4, 4, 3, 2, 2, 3, 57, 64, 127, 85, 0, 0, 3, 0, 64, 0, 112, 0, 0, 0, 0, 0, 120, 0)
+preset: {"PROG LEAD 2", {0, 62, 127, 54, 72, 60, 0, 0}, {0, 20, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# INDIGOLEAD (AMBER37 program 8), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 2, 2, 2, 2, 3, 64, 64, 127, 0, 47, 0, 5, 0, 64, 0, 0, 0, 0, 0, 0, 0, 120, 0)
+preset: {"INDIGO LEAD", {42, 12, 127, 45, 72, 50, 0, 0}, {0, 84, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# 3D SPACE (AMBER37 program 9), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 4, 2, 0, 0, 3, 66, 64, 121, 90, 78, 0, 7, 0, 64, 0, 121, 0, 0, 0, 0, 0, 120, 0)
+preset: {"3D SPACE", {0, 36, 127, 23, 112, 65, 0, 0}, {90, 104, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# GTT BASS (AMBER37 program 10), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 2, 2, 2, 2, 3, 64, 64, 127, 127, 0, 0, 3, 0, 64, 0, 76, 0, 0, 0, 0, 0, 120, 0)
+preset: {"GTT BASS", {32, 51, 67, 92, 121, 68, 0, 0}, {0, 81, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# FAT ATTACK (AMBER37 program 25), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 5, 2, 2, 3, 3, 64, 64, 54, 35, 20, 0, 7, 0, 64, 0, 127, 0, 3, 0, 0, 0, 120, 0)
+preset: {"FAT ATTACK", {93, 49, 0, 97, 32, 95, 0, 0}, {0, 0, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# SKY LEAD (AMBER37 program 27), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 3, 2, 1, 2, 3, 64, 64, 57, 95, 0, 0, 3, 0, 64, 0, 127, 0, 29, 0, 0, 0, 120, 0)
+preset: {"SKY LEAD", {0, 0, 127, 59, 65, 111, 0, 0}, {51, 46, 99, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# RIPSAWBASS (AMBER37 program 29), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 4, 2, 2, 2, 3, 64, 64, 127, 127, 0, 0, 3, 0, 64, 0, 127, 0, 0, 0, 0, 0, 120, 0)
+preset: {"RIPSAW BASS", {70, 0, 100, 0, 62, 0, 0, 0}, {0, 0, 103, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# RESODISTORT MP (AMBER37 program 32), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 3, 2, 2, 2, 3, 64, 64, 127, 95, 0, 0, 3, 0, 64, 0, 59, 0, 0, 0, 0, 0, 120, 0)
+preset: {"RESO DISTORT", {3, 77, 93, 8, 0, 127, 0, 0}, {0, 0, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# UNOLEAD (AMBER37 program 34), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 4, 2, 2, 2, 3, 64, 64, 103, 127, 27, 0, 7, 0, 64, 0, 42, 0, 0, 0, 0, 0, 120, 0)
+preset: {"UNO LEAD", {36, 15, 127, 48, 121, 59, 0, 0}, {27, 108, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# LADY FANTASY MP (AMBER37 program 39), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 5, 2, 2, 2, 3, 64, 64, 110, 103, 82, 0, 7, 0, 64, 0, 64, 0, 0, 0, 0, 0, 120, 0)
+preset: {"FANTASY LEAD", {112, 0, 0, 0, 28, 0, 0, 0}, {0, 93, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# GOESTOTOWN (AMBER37 program 41), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 3, 2, 2, 2, 3, 64, 64, 89, 0, 0, 0, 1, 0, 64, 0, 127, 0, 0, 0, 0, 0, 120, 0)
+preset: {"UPTOWN LEAD", {0, 20, 127, 62, 70, 51, 0, 0}, {18, 98, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# THAT MOOG ATTACK (AMBER37 program 43), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(2, 3, 1, 3, 4, 3, 64, 64, 53, 118, 71, 0, 7, 0, 64, 0, 64, 0, 0, 0, 0, 0, 120, 0)
+preset: {"MOOG ATTACK", {17, 62, 95, 61, 88, 44, 0, 0}, {37, 54, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# HLEAD (AMBER37 program 44), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(4, 3, 3, 2, 2, 3, 64, 64, 117, 0, 76, 0, 5, 0, 64, 0, 64, 0, 0, 0, 0, 0, 120, 0)
+preset: {"H LEAD", {49, 2, 45, 54, 101, 20, 0, 0}, {43, 0, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# FANFARE (AMBER37 program 49), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 3, 2, 2, 2, 3, 64, 64, 127, 82, 0, 0, 3, 0, 64, 0, 106, 0, 32, 0, 0, 0, 120, 0)
+preset: {"FANFARE", {47, 0, 127, 93, 102, 19, 0, 0}, {31, 97, 102, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# SYNT RUNNER (AMBER37 program 52), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 4, 2, 2, 2, 3, 64, 64, 95, 13, 48, 0, 7, 0, 64, 0, 64, 0, 0, 0, 0, 0, 120, 0)
+preset: {"SYNTH RUNNER", {0, 6, 124, 0, 68, 68, 0, 0}, {0, 108, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# ONESAW (AMBER37 program 53), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(3, 3, 2, 2, 2, 3, 64, 64, 127, 0, 0, 0, 65, 0, 64, 0, 121, 0, 11, 0, 0, 0, 120, 0)
+preset: {"ONE SAW", {68, 53, 0, 0, 28, 0, 127, 0}, {0, 22, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {45, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# LAPRINCESS (AMBER37 program 56), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(4, 4, 3, 3, 4, 3, 64, 64, 89, 0, 16, 0, 5, 0, 64, 0, 64, 0, 0, 0, 0, 0, 120, 0)
+preset: {"PRINCESS LEAD", {33, 10, 127, 62, 77, 64, 0, 0}, {0, 108, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# FUNK BASS 16/15 (AMBER37 program 68), converted from its program data; kept from the owner's audition (#383)
+patch:  FGP(2, 3, 1, 2, 2, 3, 64, 64, 94, 109, 64, 0, 7, 0, 64, 0, 127, 0, 16, 0, 0, 0, 120, 0)
+preset: {"FUNK BASS 37", {0, 49, 127, 39, 93, 26, 0, 0}, {0, 0, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# TRAP FLUTE (#383, kept from the owner's audition): fmini-1's DREAM FLUTE (GPL-3.0-only) with a sine vibrato at rate 72
+# under its own fade-in, its sends at 0/20/60/55, and no arpeggio (DREAM FLUTE suggests one; the audition played a melody)
+patch:  FGP(3, 3, 4, 1, 2, 0, 64, 64, 40, 60, 50, 0, 7, 0, 64, 0, 100, 0, 0, 0, 0, 0, 120, 0)
+preset: {"TRAP FLUTE", {61, 28, 29, 75, 90, 90, 60, 129}, {77, 86, 118, 84}, 0, 1, {1, 21, 61, 56}, 4}
+extras: {{0, 1, 2, 1, 64, 0, 127}, {72, 0, 92, 0}, {4, 65, 85, 0, 65, 50, 0, 60, 47, 0, 64, 64}, 104, {1, 0, 0}, 0}
+# FUNK CLAV (#383, kept from the owner's second audition): fmini-1's CLAV SOFT (GPL-3.0-only) with cutoff 80, resonance 45, filter amount 60, a shorter envelope (0/55/0/30), its sends at 25/20/0/15, no arpeggio
+patch:  FGP(3, 3, 3, 3, 4, 2, 65, 64, 85, 40, 0, 0, 3, 0, 64, 0, 90, 0, 11, 0, 0, 0, 120, 0)
+preset: {"FUNK CLAV", {80, 45, 60, 0, 72, 10, 0, 170}, {0, 55, 0, 30}, 0, 0, {26, 21, 1, 16}, 6}
+extras: {{0, 1, 2, 1, 64, 0, 127}, {87, 0, 0, 0}, {0, 30, 85, 0, 65, 50, 0, 60, 47, 0, 64, 64}, 104, {0, 0, 0}, 0}
+# TRAP CHOIR (#383, kept from the owner's second audition): fmini-1's ALIEN CHOIR (GPL-3.0-only) with cutoff 50 (darker), its sends at 0/70/30/80, no arpeggio
+patch:  FGP(3, 3, 4, 4, 5, 0, 66, 64, 90, 90, 50, 0, 71, 0, 64, 0, 50, 0, 22, 0, 0, 0, 120, 0)
+preset: {"TRAP CHOIR", {50, 74, 24, 99, 103, 60, 60, 82}, {99, 99, 118, 106}, 0, 0, {1, 71, 31, 81}, 5}
+extras: {{0, 1, 2, 1, 64, 0, 127}, {53, 4, 0, 0}, {4, 120, 60, 6, 80, 50, 0, 60, 47, 0, 64, 64}, 100, {0, 0, 0}, 0}

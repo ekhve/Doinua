@@ -62,6 +62,8 @@ static const struct { const engine_t *e; const char *name; } ENGS[] = {
     { &ENG_FMINI, "FMini" },                    /* the kit's engine 8 (synth.c eng_of): API 32, D-086 */
 };
 #define ENG_I_FMINI 6
+#define ENG_I_ANALOG 0                          /* ENGS order: Doinua's own sounds follow theirs (#383) */
+#define ENG_I_LOFI 2
 /* the Juno-106 (juno.c, D-090): host engine NENGS (the kit's 9), one FM-106 a track: these route to it */
 #include "bs2_hooks.h"
 #include "obervave_hooks.h"
@@ -617,6 +619,16 @@ static const preset_t legacy_init[] = {
 };
 _Static_assert(NELEM(legacy_init) == ENG_I_FMINI, "an INIT patch for each legacy engine");
 
+#include "eng_own.h"
+static const preset_t *own_presets(int i, int *n)     /* Doinua's own after the engine's list (#383) */
+{
+    if (i == ENG_I_ANALOG) { *n = (int)NELEM(ANALOG_OWN); return ANALOG_OWN; }
+    if (i == ENG_I_LOFI) { *n = (int)NELEM(LOFI_OWN); return LOFI_OWN; }
+    if (i == ENG_I_CF_VA) { *n = (int)NELEM(VA_OWN); return VA_OWN; }
+    *n = 0;
+    return 0;
+}
+
 static const preset_t *engine_preset(int i, int p)
 {
     if (p == KIT__INIT_PRESET && (unsigned)i < NELEM(legacy_init)) return &legacy_init[i];
@@ -624,7 +636,11 @@ static const preset_t *engine_preset(int i, int p)
     if (i == ENG_I_CF_VA && p == KIT__INIT_PRESET) return &va_init_preset;
     if (i == ENG_I_GRAIN && p == KIT__INIT_PRESET) return &grain_init_preset;
     const engine_t *engine = engine_of(i);
-    return engine && p >= 0 && p < engine->npresets ? &engine->presets[p] : 0;
+    int nown;
+    const preset_t *own = own_presets(i, &nown);
+    if (!engine || p < 0) return 0;
+    if (p < engine->npresets) return &engine->presets[p];
+    return p - engine->npresets < nown ? &own[p - engine->npresets] : 0;
 }
 
 int kit__eng_preset_mono(int i, int p)
@@ -650,7 +666,9 @@ int kit__eng_npresets(int i)
     if (i == ENG_I_JUNO) return kit__juno_npresets();
     if (i == ENG_I_GRAIN && GRAIN_OFF) return (int)NELEM(GRAIN_PRESETS);
     const engine_t *engine = engine_of(i);
-    return engine ? engine->npresets : 0;
+    int nown;
+    own_presets(i, &nown);
+    return engine ? engine->npresets + nown : 0;
 }
 
 const char *kit__eng_preset_name(int i, int p)
@@ -672,7 +690,7 @@ int kit_preset_arp(int engine, int preset, kit_preset_arp_t *arp)
     static const uint8_t ticks[] = {24, 12, 6, 3, 8, 4, 48, 96, 192, 0, 32, 16};
     if (engine == KIT_ENGINE_OBERVAVE) return kit__obv_preset_arp(preset, arp);
     if (engine != KIT_ENGINE_FMINI || (unsigned)preset >= FMB_N || !arp) return 0;
-    const uint8_t *p = FMB_X[preset].arp;
+    const uint8_t *p = FMB_ARP[FMB_X[preset].arp_i];
     if (!p[0] || p[1] >= sizeof modes || modes[p[1]] == 255 ||
         p[2] >= sizeof ticks || !ticks[p[2]] || !p[3] || p[3] > 4)
         return 0;

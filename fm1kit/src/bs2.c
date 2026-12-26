@@ -2,7 +2,7 @@
 /* ST-92: the kit holds its lock while changing a track's mono synth. */
 #include "kit_internal.h"
 #include "bs2/control.h"
-#include "bs2/bs2_bank.h"
+#include "bs2/bs2_sounds.h"
 #include "bs2_hooks.h"
 
 /* C4 at velocity 100: match the kit Piano/Analog range while preserving patch dynamics. */
@@ -12,139 +12,31 @@ static bs2_track_t tracks[KIT_NTRACKS] KIT_BIG;
 static uint8_t enabled[KIT_NTRACKS];
 static uint8_t slide_legato[KIT_NTRACKS];   /* D-258: MONO with SLIDE LEGATO, which the engine's triggering has not */
 
-/* The owner-approved Clean Punch audition (issue #7). */
-static const patch_t clean_punch = {
-    .wave1 = WAVE_TRI, .range1 = RANGE_4, .lvl1 = 18,
-    .wave2 = WAVE_SINE, .range2 = RANGE_8, .lvl2 = 14,
-    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 114,
-    .filter = FLT_LP24, .cutoff = 55, .drive = 5, .key_trk = 3,
-    .amp_a = 9, .amp_d = 56, .amp_s = 69, .amp_r = 46, .vel_amp = 24,
-    .glide = 46, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE },
-};
+/* Every sound (D-402): the bank's (BS2_N), ours, then Init BS2, each only its bytes that are not 0 (tools/gen_bs2_sounds.py) */
+static void bs2_sound(int k, patch_t *patch)    /* into a zeroed patch */
+{
+    const uint8_t *b = BS2_SOUNDS;
+    uint8_t *d = (uint8_t *)patch;
+    while (k > 0) { if (*b++ == 0xFF) k--; }    /* the k-th sound starts after k ends */
+    for (; *b != 0xFF; b += 2) d[b[0]] = b[1];
+}
 
-/* #209 (D-288): r10.groove's SUB and BASS (FINGER) at their defaults, matched by measurement (harmonics 1..10 at the
- * attack, the body and late; the -10 and -30 dB times) on Bass Something 2. Sub Bass: the sub is the note, oscillator 1
- * a sine an octave up (-19 dB), oscillator 2 a sine a twelfth up (-24 dB), legato as r10's SUB. Bass Guitar: a narrow
- * pulse (17 %: the notch near the 6th harmonic a plucked string has) through a closing low-pass, a new pluck each note */
-static const patch_t sub_bass = {
-    .wave1 = WAVE_SINE, .range1 = RANGE_4, .lvl1 = 13,
-    .wave2 = WAVE_SINE, .range2 = RANGE_4, .coarse2 = 7, .lvl2 = 6,
-    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 119,
-    .filter = FLT_LP24, .cutoff = 98,
-    .amp_a = 3, .amp_d = 40, .amp_s = 127, .amp_r = 48,   /* (attack 3: no click as the sine starts, the owner heard one at 0) */
-    .env_trig = { ENVT_SINGLE, ENVT_SINGLE },
-};
+int kit__bs2_npresets(void) { return BS2_SOUNDS_N - 1; }   /* the bank's, then ours (appended: saved songs keep their numbers) */
 
-static const patch_t moog_bass = {      /* D-326: searched on this engine to the owner's Moog bass (E1, held), from Sync Punch */
-    .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 112,
-    .wave2 = WAVE_SAW, .range2 = RANGE_8, .fine2 = 15, .lvl2 = 127, .sync = 1, .ring = 48, .pw1 = 50, .pw2 = 50,
-    .sub_wave = SUB_SQUARE, .sub_oct = 1,
-    .filter = FLT_LP24, .cutoff = 60, .reso = 16, .drive = 40, .key_trk = 7, .dist = 8,
-    .menv_a = 8, .menv_d = 80, .menv_r = 30, .menv_cut = 21, .menv_o2 = 38,
-    .amp_a = 32, .amp_s = 120, .amp_r = 30, .vel_amp = 63,
-    .lfo = {{.rate = 75}},
-    .env_trig = { ENVT_MULTI, ENVT_MULTI },
-};
-
-static const patch_t trap_808 = {       /* D-328: the long 808 under a trap beat, its notes sliding into each other */
-    .wave1 = WAVE_SINE, .range1 = RANGE_16, .lvl1 = 127, .sub_oct = 1,
-    .filter = FLT_LP24, .cutoff = 127, .drive = 40, .dist = 30,
-    .menv_d = 25, .menv_o1 = 40, .glide = 30,
-    .amp_d = 100, .amp_s = 60, .amp_r = 40,
-    .env_trig = { ENVT_MULTI, ENVT_MULTI },
-};
-
-static const patch_t bass_guitar = {
-    .wave1 = WAVE_PULSE, .range1 = RANGE_8, .lvl1 = 121, .pw1 = 17,
-    .sub_wave = SUB_SINE, .sub_oct = 1,
-    .filter = FLT_LP24, .cutoff = 38, .reso = 11, .drive = 36, .key_trk = 3, .noise = 12,
-    .menv_d = 101, .menv_r = 30, .menv_cut = 3,
-    .amp_a = 2, .amp_d = 120, .amp_s = 0, .amp_r = 48,    /* (attack 2: the pluck without a click) */
-    .env_trig = { ENVT_MULTI, ENVT_MULTI },
-};
-
-/* D-348: the owner's "make our presets bigger": Clean Punch, Sub Bass and Bass Guitar with the fullness FMini's basses have
- * (about ten harmonics against three to five, a little beating), searched on this engine from each original, which
- * stays: drive and distortion add the harmonics, a second oscillator 10 cents off the beating */
-static const patch_t punch_plus = {
-    .wave1 = WAVE_TRI, .range1 = RANGE_4, .lvl1 = 18,
-    .wave2 = WAVE_SAW, .range2 = RANGE_8, .fine2 = 10, .lvl2 = 63,
-    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 87,
-    .filter = FLT_LP24, .cutoff = 53, .reso = 9, .drive = 85, .key_trk = 3, .dist = 30,
-    .amp_a = 9, .amp_d = 56, .amp_s = 69, .amp_r = 46, .vel_amp = 24,
-    .glide = 46, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE },
-};
-
-static const patch_t sub_bass_plus = {
-    .wave1 = WAVE_SINE, .range1 = RANGE_4, .lvl1 = 13,
-    .wave2 = WAVE_SINE, .range2 = RANGE_4, .coarse2 = 7, .fine2 = 10, .lvl2 = 6,
-    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 94,
-    .filter = FLT_LP24, .cutoff = 90, .reso = 1, .drive = 67, .dist = 20, .menv_cut = 60,
-    .amp_a = 3, .amp_d = 40, .amp_s = 127, .amp_r = 48,
-    .env_trig = { ENVT_SINGLE, ENVT_SINGLE },
-};
-
-static const patch_t bass_guitar_plus = {
-    .wave1 = WAVE_PULSE, .range1 = RANGE_8, .lvl1 = 121, .pw1 = 17,
-    .sub_wave = SUB_SINE, .sub_oct = 1,
-    .filter = FLT_LP24, .cutoff = 40, .reso = 11, .drive = 23, .key_trk = 3, .noise = 12, .dist = 40,
-    .menv_d = 101, .menv_r = 30, .menv_cut = 3,
-    .amp_a = 2, .amp_d = 120, .amp_s = 0, .amp_r = 48,
-    .env_trig = { ENVT_MULTI, ENVT_MULTI },
-};
-
-static const patch_t bs2_init = {
-    .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 90,
-    .filter = FLT_LP24, .cutoff = 100,
-    .amp_d = 35, .amp_s = 100, .amp_r = 35,
-    .env_trig = {ENVT_AUTOGLIDE, ENVT_AUTOGLIDE}
-};
-
-int kit__bs2_npresets(void) { return BS2_N + 8; }   /* the bank's, Clean Punch, Sub Bass, Bass Guitar, Moog Bass,
-                                                     * Trap 808, Punch Plus, Sub Bass Plus, Bass Guitar Plus (appended:
-                                                     * saved songs keep their numbers) */
 const char *kit__bs2_preset_name(int p)
 {
-    if (p == KIT__INIT_PRESET) return "Init BS2";
-    if (p == BS2_N) return "Clean Punch";
-    if (p == BS2_N + 1) return "Sub Bass";
-    if (p == BS2_N + 2) return "Bass Guitar";
-    if (p == BS2_N + 3) return "Moog Bass";
-    if (p == BS2_N + 4) return "Trap 808";
-    if (p == BS2_N + 5) return "Punch Plus";
-    if (p == BS2_N + 6) return "Sub Bass Plus";
-    if (p == BS2_N + 7) return "Bass Guitar Plus";
-    return p >= 0 && p < BS2_N ? BS2_NAMES[p] : "?";
+    if (p == KIT__INIT_PRESET) return BS2_SOUND_NAMES[BS2_SOUNDS_N - 1];
+    return p >= 0 && p < BS2_SOUNDS_N - 1 ? BS2_SOUND_NAMES[p] : "?";
 }
 
 void kit__bs2_select(int t, int p)
 {
     patch_t patch = {0};
-    char name[17];
     enabled[t] = 0;
     slide_legato[t] = 0;
-    if (p == KIT__INIT_PRESET) {
-        patch = bs2_init;
-    } else if (p == BS2_N) {
-        patch = clean_punch;
-    } else if (p == BS2_N + 1) {
-        patch = sub_bass;
-    } else if (p == BS2_N + 2) {
-        patch = bass_guitar;
-    } else if (p == BS2_N + 3) {
-        patch = moog_bass;
-    } else if (p == BS2_N + 4) {
-        patch = trap_808;
-    } else if (p == BS2_N + 5) {
-        patch = punch_plus;
-    } else if (p == BS2_N + 6) {
-        patch = sub_bass_plus;
-    } else if (p == BS2_N + 7) {
-        patch = bass_guitar_plus;
-    } else {
-        if (p < 0 || p >= BS2_N) return;
-        if (!bsx_import(BS2_PATCHES[p], sizeof BS2_PATCHES[p], &patch, name)) return;
-    }
+    if (p == KIT__INIT_PRESET) p = BS2_SOUNDS_N - 1;
+    else if (p < 0 || p >= BS2_SOUNDS_N - 1) return;
+    bs2_sound(p, &patch);
     bs2_prepare(&tracks[t], &patch);
     enabled[t] = 1;
 }
