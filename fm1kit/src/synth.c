@@ -1674,9 +1674,9 @@ static void track_work(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core
             else for (j = 0; j < KIT_BLOCK; j++) out[j] += fxbuf[i][j];   /* routed for GLITCH alone */
         } else {
             int32_t *sd = tk_sd[core & 1];
-            if (!tr_fx[i] && i != tk_vt) { for (j = 0; j < KIT_BLOCK; j++) sd[j] = 0; kit__side_got[i] = 0; kit__side_dst[i] = sd; }
+            if (!tr_fx[i] && i != tk_vt) { for (j = 0; j < KIT_BLOCK; j++) sd[j] = 0; kit__side_dst[i] = sd; }
             kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
-            if (kit__side_dst[i]) { kit__side_dst[i] = 0; if (kit__side_got[i]) kit__track_side(i, sd, core); }   /* D-408 */
+            kit__side_dst[i] = 0; if (kit__side_got[i]) { kit__side_got[i] = 0; kit__track_side(i, sd, core); }   /* D-408: set only while armed */
             if (i == tk_vt) kit__voc_block(i, fxbuf[i]);   /* VOCODER (D-319): the synth sings the voice */
             if (tr_fx[i]) {
                 for (j = 0; j < KIT_BLOCK; j++) tb[j] = 0;
