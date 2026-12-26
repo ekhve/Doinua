@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doinua • Preset workshop</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1070px;background:#f6f3eb;color:#232723;font:16px system-ui;padding:20px}
+header,.row,.listen,footer,.pages{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #ccc9c1;padding-bottom:14px}
+strong{font:bold italic 29px Georgia;letter-spacing:-1px}
+strong:before{content:'◒';color:#df5728;margin-right:8px}
+small,label,legend{font:bold 12px monospace;letter-spacing:1px;text-transform:uppercase}
+h1{font-size:clamp(28px,5vw,47px);letter-spacing:-.05em;margin:19px 0}
+input,select,button{font:600 15px system-ui;border:1px solid #c7c6bb;background:#fffef9;color:#232723;border-radius:8px;padding:11px;max-width:100%}
+button,select{cursor:pointer}
+button:hover{filter:brightness(.91)}
+button:disabled{opacity:.55;cursor:default}
+label{flex:1;min-width:190px}
+select,input{display:block;width:100%;margin-top:5px}
+section{background:#242829;color:#fffdf6;padding:20px;border-radius:18px;margin:18px 0;box-shadow:0 5px #111516}
+.pages{gap:6px;margin-bottom:18px}
+section button{background:#393f40;color:#fff;border-color:#494f50}
+.pages button{font:600 13px monospace;letter-spacing:.5px}
+.pages [aria-pressed=true],.primary{background:#ff8950;color:#242321;border-color:transparent}
+.panel{display:grid;grid-template-columns:245px 1fr;align-items:center;gap:20px}
+canvas{width:100%;border-radius:8px;box-shadow:0 0 0 5px #17191b;image-rendering:pixelated}
+#dials{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.dial{--accent:#ff9856;min-width:0}
+.dial:nth-child(2){--accent:#78d0ff}
+.dial:nth-child(3){--accent:#9ce3b9}
+.dial:nth-child(4){--accent:#eb9fe0}
+.dial b{display:block;color:var(--accent);font:600 18px monospace;margin:10px 0}
+.knob{touch-action:none;cursor:ns-resize;margin:14px auto 0;border-radius:50%;width:min(112px,86%);aspect-ratio:1;position:relative;background:conic-gradient(from 220deg,var(--accent) var(--pos),#505757 0 280deg,transparent 0)}
+.knob:before{content:'';position:absolute;inset:6%;border-radius:50%;background:linear-gradient(#505657,#303334);box-shadow:0 5px 8px #111,inset 0 1px #999}
+.knob:after{content:'';position:absolute;background:#fff;width:4%;height:21%;top:10%;left:48%;transform-origin:50% 190%;transform:rotate(calc(var(--pos) - 140deg));border-radius:5px}
+.dial button{width:44px;font:18px monospace;padding:6px;margin:1px}
+.listen{border-top:1px solid #484e4d;margin-top:18px;padding-top:14px}
+.listen select{width:auto;margin:0;background:#191c1e;color:white;border:1px solid #545958}
+#hint{font-size:13px;color:#c9cecc;margin-left:auto}
+footer{margin-top:18px;border-top:1px solid #cbc9c3;padding-top:14px}
+footer select{flex:1;min-width:165px;margin:0}
+#status{font-size:14px;color:#515952}
+@media(max-width:800px){.panel{grid-template-columns:1fr}canvas{width:190px;margin:auto}.knob{max-width:82px}.dial button{width:40%}section{padding:14px}body{padding:12px}#hint{margin:0}}
+@media(max-width:460px){#dials{grid-template-columns:1fr 1fr}.dial b{margin:4px}.knob{margin-top:5px;width:66px}.pages button{padding:8px}.panel{gap:12px}canvas{width:155px}}
+[hidden]{display:none!important}
+#matches{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#matchbox{padding:14px 0;border-bottom:1px solid #ccc9c1;margin-bottom:16px}
+#matchbox summary{font-weight:650;cursor:pointer}
+#matchbox p{font-size:14px}
+#matches button{text-align:left;font-size:13px}
+</style>
+<header><strong>Doinua</strong><small>Studio &nbsp; / &nbsp; Offline lab</small></header>
+<h1>Preset workshop</h1>
+<div class="row"><label>Engine<select id="engine"></select></label><label>Starting sound<select id="preset"></select></label>
+<label>My preset<input id="name" maxlength="48"></label></div>
+<section>
+<div class="pages" id="pages"></div>
+<div class="panel"><canvas width="240" height="240" aria-label="Studio Sound Edit display"></canvas><div id="dials"></div></div>
+<div class="listen"><select id="note" aria-label="Audition note"><option value="36">C2</option><option value="48">C3</option><option value="60" selected>C4</option><option value="67">G4</option><option value="72">C5</option><option value="188">Cm chord</option><optgroup label="Loop while editing"><option value="bass">Bassline</option><option value="chords">Chord progression</option><option value="lead">Lead melody</option></optgroup></select>
+<select id="tempo" hidden aria-label="Loop speed"><option value="76">76 BPM</option><option value="100" selected>100 BPM</option><option value="124">124 BPM</option><option value="140">140 BPM</option></select>
+<button class="primary" id="play">▶ Play edit</button><button id="compare">▶ Original</button><button id="stop" disabled>■ Stop</button><button id="undo">↶ Undo</button>
+<span id="hint">Drag up or down · Shift for fine steps</span></div>
+</section>
+<details id="matchbox"><summary>Find a sound from a WAV</summary>
+<p>Choose one dry, held note. We compare the first 1.5 seconds of sound locally across Studio engines. Select the pitch you played, then try the closest starting points.</p>
+<div class="row"><label>WAV file<input type="file" id="wav" accept=".wav,audio/wav"></label><label>Recorded note<select id="pitch"></select></label>
+<button id="reference" disabled>▶ WAV</button><button id="search" disabled>Find matches</button></div>
+<p role="status" id="progress"></p><div id="matches"></div></details>
+<div class="row"><button id="save" class="primary">Save a copy</button><button id="export">Download preset</button><button id="import">Import preset</button><input id="file" type="file" accept=".json" hidden style="display:none"></div>
+<footer><small>My library</small><select id="library" aria-label="Saved copies"></select><button id="open">Open</button><button id="delete">Delete</button></footer>
+<p role="status" id="status"></p>
+<p>Offline preview · Saves stay in this browser. Download a file to keep a backup. This lab cannot read or write your FM-1. Grain uses built-in sources only.</p>
+<script>/*WORKSHOP*/</script></html>
