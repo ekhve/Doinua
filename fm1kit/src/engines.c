@@ -690,7 +690,7 @@ int kit_preset_arp(int engine, int preset, kit_preset_arp_t *arp)
     static const uint8_t ticks[] = {24, 12, 6, 3, 8, 4, 48, 96, 192, 0, 32, 16};
     if (engine == KIT_ENGINE_OBERVAVE) return kit__obv_preset_arp(preset, arp);
     if (engine != KIT_ENGINE_FMINI || (unsigned)preset >= FMB_N || !arp) return 0;
-    const uint8_t *p = FMB_X[preset].arp;
+    const uint8_t *p = FMB_ARP[FMB_X[preset].arp_i];
     if (!p[0] || p[1] >= sizeof modes || modes[p[1]] == 255 ||
         p[2] >= sizeof ticks || !ticks[p[2]] || !p[3] || p[3] > 4)
         return 0;
