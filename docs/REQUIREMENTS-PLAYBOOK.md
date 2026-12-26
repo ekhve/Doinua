@@ -108,7 +108,7 @@ reviewed in the PR like any change.
 
 | Field | Where |
 |---|---|
-| ID | `R-nnn`, never reused |
+| ID | `R-nnn`, never reused; after R-999 four digits, `R-1000` on (D-378) |
 | Feature | The `## F-nn` chapter of `REQUIREMENTS.md` the row sits in (D-309); a new requirement goes in the feature the player meets it in |
 | Statement | The EARS sentence |
 | Why | Its rationale in one plain line: what the child or player gains, or the risk it removes. `trace.py` fails a row without one |
