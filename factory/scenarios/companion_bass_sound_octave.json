@@ -1,0 +1,30 @@
+{
+  "scenario": "A bass sound plays an octave down on any track",
+  "name": "companion (D-394): the BASS template's SQR BASS plays C3 for the key C4; on the MELODY track Phase BELL plays C4 for C4, and Moog Bass (a Bass-group sound) chosen there plays C3",
+  "app": "companion",
+  "ms": 4100,
+  "keys": "900:e1:+1,1000:C4@100,1600:C4^,1800:e1:+1,2000:C4@100,2500:C4^,2700:e6:-1,2730:e6:-1,2760:e6:-1,2790:e6:-1,2820:e6:-1,2850:e6:-1,2880:e6:-1,3200:C4@100,3800:C4^",
+  "checks": [
+    {
+      "type": "pitch",
+      "from": 1100,
+      "to": 1500,
+      "note": "C3",
+      "cents": 20
+    },
+    {
+      "type": "pitch",
+      "from": 2050,
+      "to": 2450,
+      "note": "C4",
+      "cents": 20
+    },
+    {
+      "type": "pitch",
+      "from": 3300,
+      "to": 3700,
+      "note": "C3",
+      "cents": 20
+    }
+  ]
+}
