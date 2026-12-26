@@ -3437,3 +3437,10 @@ Feature: Sounds kept from the owner's audition (#383)
     Given Neon Pad, an OberVave sound, on a track
     When a chord is played, and again after SPREAD on its ANALOG page is turned to 0
     Then the first chord sounds from both sides apart, and the second from the middle
+
+
+  @D-420 @UC-23 @auto
+  Scenario: A Juno sound with its chorus on plays its chorus across left and right, and with the chorus off in mono
+    Given Brass, a Juno sound with its chorus on, on a track
+    When a chord is played, and again after CHORUS on its SUB page is turned off
+    Then the first chord sounds from both sides apart, and the second from the middle
