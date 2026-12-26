@@ -1,16 +1,45 @@
 # Doinua
 
-**Doinua is an open-source firmware for making music on the M-VAVE FM-1.** Build a beat, try different synths on the same phrase, or record a sound over USB and play it across the keys. If you have a melody and need chords, the FM-1 can suggest them from the notes you recorded.
+![Doinua · A musical sketchpad for the FM-1. An illustrated synth shows Em7 beside a beat grid, a waveform and a filter curve.](docs/img/doinua-sketchpad.jpg)
 
-*Doinua* is Basque for “melody”.
+**Doinua turns the M-VAVE FM-1 into a pocket musical sketchpad.** Tap out a beat, borrow its rhythm for a synth riff, then hear which chords fit. Keep the loop playing while you change instruments, record a filter sweep or turn your own voice into a pad.
 
-[Hear one sample four ways](#one-drum-sample-four-ways-to-play-it) · [Make your first song](docs/manual/studio/04-first-song.md) · [Explore the map](https://ekhve.github.io/Doinua/map/) · [Choose a manual](docs/manual/README.md)
+Doinua is open-source firmware. Its name means “melody” in Basque.
+
+[Make your first song](docs/manual/studio/04-first-song.md) · [Hear one sample four ways](#one-drum-sample-four-ways-to-play-it) · [Load samples](https://ekhve.github.io/Doinua/samples/) · [Explore the map](https://ekhve.github.io/Doinua/map/) · [Choose a manual](docs/manual/README.md)
 
 ## Start with a sound
 
-Play a short phrase and leave it looping. Try a [Mini bass, a tonewheel organ or a three-oscillator chip lead](docs/manual/studio/07-engines.md) on the same notes. On Mini, lower the filter cutoff and bring it back. [Hear the difference](https://github.com/ekhve/Doinua/blob/f59128f7b3a0afdd9a8a9ef78c3e1099bfa53652/docs/labs/manual-listening/cutoff.wav). If you like the movement, record the knob turn with **MOTION**.
+Record a few notes and loop them. Change the preset while the notes stay the same. Which sound makes you want to play the next bar?
 
-**Make an instrument from a recording.** In both editions, the [USB sampler](docs/manual/studio/09-sample.md) can record audio from a phone or computer. You can also resample Doinua’s own output, effects included. Chop the take into slices and put them on keys in **MY KIT**. Play the pieces in a different order, tune a drum hit or loop part of a held note.
+| If you hear… | Try this engine | First move |
+|---|---|---|
+| A round funk bass that opens up on the last note | [Mini (FMini)](docs/manual/studio/07-engines.md#mini) · three oscillators and a Minimoog-style ladder filter | Lower the cutoff, then open it on the last note. [Hear the sweep](https://github.com/ekhve/Doinua/blob/f59128f7b3a0afdd9a8a9ef78c3e1099bfa53652/docs/labs/manual-listening/cutoff.wav) and record your own with **MOTION**. |
+| A low bass line that slides into the next bar | [BS2 (Bass Something 2)](docs/manual/studio/07-engines.md#bs2) · a mono synth with two oscillators and a sub | Bring up **SUB** for weight. Add **GLIDE** and overlap two notes. |
+| Wide chords behind a vocal | [Juno-106](docs/manual/studio/07-engines.md#juno) · one oscillator per note, a sub and chorus (Studio) | Hold a chord and switch **CHORUS** on. Trim the lows with **HPF** to leave room for the bass. |
+| A soul organ answering the melody | [Organ Wheel](docs/manual/studio/07-engines.md#organ-wheel) · tonewheel synthesis | Play short chords in the gaps, then hold the last one. |
+
+[Explore the other engines](docs/manual/studio/07-engines.md), from glassy phase distortion and chip leads to OberVave brass and granular textures.
+
+## Give a synth the drummer’s timing
+
+**ARP works on drums, bass, melody and chords.** All four share 28 rhythms. Drums get six more, including **Trap Burst** and **Broken Beat**.
+
+1. On **DRUMS**, tap **ARP** to turn it on. Hold **ARP**, set **K2 RATE** to 1/16 and turn **SELECT** to **23 Hat Lift**. Hold the closed hi-hat on **F♯3**. Listen for the quiet pickup before the stronger hit.
+2. On **MELODY**, turn on **ARP** and choose the same rate and pattern. Hold **C, E and G** together. Now the accents move between notes. Turn **K1 MODE** to change their order.
+3. Press **REC** to capture the individual notes or hits. Switch ARP off and play a new part over the loop.
+
+[Try more ARP patterns](docs/manual/studio/ref-arp.md#give-a-synth-the-drummers-timing) · [Edit the notes](docs/manual/studio/ref-seq-steps.md)
+
+## Make an instrument from a recording
+
+**Load a kit from the web.** Connect an FM-1 running Doinua over USB. Open [Doinua Samples](https://ekhve.github.io/Doinua/samples/) in desktop Chrome or Edge, click **Connect the FM-1** and allow MIDI access.
+
+1. Choose **Try test sounds** for a kick, snare, hat, blip and pad, or drop in your own WAVs. For a simple drum kit, download our [kick](kits/user/01-kick1.wav), [hat](kits/user/02-hat1.wav) and [snare](kits/user/03-snare1.wav). Add them in that order to play them on F3, F♯3 and G3.
+2. Preview the sounds and choose **MY KIT 1** or **MY KIT 2**. **Sending replaces the selected kit.** Save any samples you want to keep first.
+3. Click **Send to the FM-1** and press **HOME** on the instrument to confirm.
+
+**Record directly over USB.** In both editions, the [USB sampler](docs/manual/studio/09-sample.md) can record audio from a phone or computer. You can also resample Doinua’s own output, effects included. Chop the take into slices and put them on keys in **MY KIT**. Play the pieces in a different order, tune a drum hit or loop part of a held note.
 
 ### One drum sample, four ways to play it
 
@@ -64,9 +93,9 @@ You can play the melody yourself while the bass follows your chords. Record the 
 
 | | **Studio** | **Learn** |
 |---|---|---|
-| Choose it for | Making and performing tracks with the full sound library | Learning an instrument, teaching or sharing it with a child |
+| Choose it for | Performing tracks and transforming samples | Learning an instrument, teaching or sharing it with a child |
 | Tracks | 6 | 4 |
-| Pitched engines | 13, including Juno, OberVave and Grain | 10 |
+| Synths | Everything in Learn plus Juno, OberVave and Grain | Includes Mini, BS2, VA, Organ Wheel, Phase and Trio |
 | Extras | Glitch, vocoder, scratch and sample silencing | Guided play, knob explanations and four games for children |
 | Manual | [Studio chapters](docs/manual/studio/README.md) | [Learn chapters](docs/manual/learn/README.md) |
 
@@ -91,6 +120,8 @@ Adult beginners can go straight to [Guided](docs/manual/learn/ref-guided.md) for
 ## Try a build
 
 This README describes the development branch. Check [Releases](https://github.com/ekhve/Doinua/releases) for published packages. If you have a Doinua `.fwsc` file, you can [try it in the browser](#play-it-in-the-browser) before changing your FM-1. To build a package yourself, follow the Linux instructions below.
+
+The [Samples page](https://ekhve.github.io/Doinua/samples/) transfers sounds. A [web installer for firmware](https://github.com/ekhve/Doinua/issues/387) is still a proposal.
 
 **Before changing firmware**, back up your work and check the [installation notes](#installing-on-a-real-fm-1). For a song you plan to open in both editions, use the first four tracks and sounds available in both.
 
