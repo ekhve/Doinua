@@ -748,7 +748,7 @@ static void sq_track_draw(void)
         kit_rect(X0 + i * (XW - 1) / (song.bars * 4), top, 1, H, i % 4 ? KIT_RGB(35, 43, 60) : KIT_RGB(52, 64, 90));
     sq_dimmed = 0;
     for (r = 0; r < SQ_ROWS; r++) {             /* the piano down the left, its C keys named; the keys held lit */
-        int n = hi - 1 - r, y = top + r * SQ_RH, k = n - KIT_KEY0_NOTE - 12 * octave, held = k >= 0 && k < KIT_NKEYS && kit_key_held(k);
+        int n = hi - 1 - r, y = top + r * SQ_RH, k = n - KIT_KEY0_NOTE - oct12(), held = k >= 0 && k < KIT_NKEYS && kit_key_held(k);
         if (kit_is_white(n)) kit_rect(2, y, PW - 2, SQ_RH - 1, held ? SQ_ACC : KIT_RGB(215, 219, 227));
         else kit_rect(2, y, PW * 62 / 100, SQ_RH - 1, held ? SQ_ACC : KIT_RGB(27, 30, 36));
         if (n % 12 == 0) {
@@ -1065,7 +1065,7 @@ static void st_draw(void)                       /* the lab v8's STEPS */
         sq_dimmed = 0;
         if (drums) dr_step_label(track, n - KIT_DRUM_LO, y, RH, n == f);
         else {
-            int k = n - KIT_KEY0_NOTE - 12 * octave, held = k >= 0 && k < KIT_NKEYS && kit_key_held(k);
+            int k = n - KIT_KEY0_NOTE - oct12(), held = k >= 0 && k < KIT_NKEYS && kit_key_held(k);
             if (kit_is_white(n)) kit_rect(2, y, PW - 2, RH - 1, held ? SQ_ACC : n == f ? KIT_RGB(185, 200, 230) : KIT_RGB(215, 219, 227));
             else kit_rect(2, y, PW * 62 / 100, RH - 1, held ? SQ_ACC : KIT_RGB(27, 30, 36));
             if (n % 12 == 0) {

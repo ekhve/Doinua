@@ -76,7 +76,7 @@ const int app_cores = 2;                        /* the sound on both cores (D-24
 #include "feel.c"
 
 enum { PAGE_PLAY = 0, PAGE_IDEAS, PAGE_AUTO, NPAGES };   /* the chords track's pages, on SCL */
-#define OCT_RANGE 2
+#define OCT_RANGE 3                         /* OCT -3 to +3 on every track (D-394, the owner's option B) */
 #define STRUM_MS 30             /* between the notes of a strum, lowest first */
 #define SONG_BPM 90
 #define SONG_BARS 4
@@ -446,8 +446,10 @@ static void chord_poll(uint32_t now)    /* the strum's next notes and the arpegg
     }
 }
 
-static int key_note(int key) { return KIT_KEY0_NOTE + key + 12 * octave; }
-static int kb_low(void) { return KIT_KEY0_NOTE + 12 * octave; }
+static int snd_low(int t);                      /* 1: the track's sound is a bass (the browser's Bass group): it plays an octave down (D-394) */
+static int oct12(void) { return 12 * (octave - snd_low(track)); }   /* the keys' shift: OCT, and a bass sound's octave down, on every template (D-394) */
+static int key_note(int key) { return KIT_KEY0_NOTE + key + oct12(); }
+static int kb_low(void) { return KIT_KEY0_NOTE + oct12(); }
 static int is_chords(void) { return set.role[track] == ROLE_CHORDS; }
 static int is_manual(void) { return 0; }           /* the manual chord builder: retired by ST-82 (#108) */
 static int is_ideas(void) { return is_chords() && pages[track] == PAGE_IDEAS; }   /* ST-82: the chord ideas */
@@ -534,7 +536,7 @@ static void wrap(int *v, int d, int n);
 static int is_bass(void) { return set.role[track] == ROLE_BASS; }
 static int is_melody(void) { return set.role[track] == ROLE_MELODY; }
 static void mel_step(int step, int at);
-static int bass_low(void) { return KIT_KEY0_NOTE - 12 + 12 * octave; }   /* the note key 0 sounds on the bass */
+static int bass_low(void) { return KIT_KEY0_NOTE + oct12(); }   /* the note key 0 sounds on the bass: as on every template; a bass sound plays an octave down (D-394) */
 static int bass_chord_now(int *third)
 {
     return kit_seq_playing() ? bass_chord_at(&song, kit_seq_tick(), pads[track].tonic, pads[track].minor, third) : -1;
@@ -556,7 +558,7 @@ static void bass_release_all(void)
 
 static void bass_key_down(int key, int vel)
 {
-    int note = KIT_KEY0_NOTE + key - 12 + 12 * octave, third;
+    int note = KIT_KEY0_NOTE + key + oct12(), third;
     if (basses[track].page == BASS_AUTO) {               /* a degree pad: its root; the song starts if it was stopped */
         kit_chord_t tri[7];
         if (PAD_DEG[key] < 0 || !kit_triads(pads[track].tonic, pads[track].minor ? 1 : 0, tri)) return;
@@ -744,7 +746,7 @@ static void bass_knob(int id, int d)
 }
 
 /* ---- the melody (D-050) ---- */
-static int mel_low(void) { return KIT_KEY0_NOTE + 12 * octave; }
+static int mel_low(void) { return KIT_KEY0_NOTE + oct12(); }
 static int mel_white_note(int key)               /* HELP Whites: the white keys play the scale from its tonic */
 {
     const kit_scale_t *sc = mel_scale(&mels[track], pads[track].minor);
@@ -870,7 +872,7 @@ static int mel_bar_figure(int bar, kit_fig_note_t *out)
     if (!niv) return 0;
     nn = mel_chord_at(&song, ((bar + 1) * KIT_TICKS_PER_BAR) % len, pads[track].tonic, pads[track].minor, &nroot, niv2);
     return kit_render_figure(f->st, f->n, root, iv, niv, nn ? nroot : root, scale_mask(mel_scale(&mels[track], pads[track].minor), pads[track].tonic),
-                             mels[track].version * 1000 + (bar % song.bars) * 7919, 67 + 12 * octave, out);
+                             mels[track].version * 1000 + (bar % song.bars) * 7919, 67 + oct12(), out);
 }
 static void mel_step(int step, int at)          /* step: the sixteenth of the loop; at: its tick */
 {
@@ -889,7 +891,7 @@ static void mel_step(int step, int at)          /* step: the sixteenth of the lo
         if (root < 0) return;
         for (i = 0; i < nn; i++)
             if (pn[i].step == s16) {
-                int note = mel_phrase_note(m, pads[track].tonic, pads[track].minor, pn[i].deg, root) + 12 * octave;
+                int note = mel_phrase_note(m, pads[track].tonic, pads[track].minor, pn[i].deg, root) + oct12();
                 bass_start(note, pn[i].len * 6 * 9 / 10, at, armed);
                 last_note = note;
             }
@@ -2194,7 +2196,7 @@ static uint8_t bass_lv[KIT_NKEYS];               /* each key's light on the bass
 
 static int bass_key_of(int note)                 /* the key a bass note sits on (the nearest of its name) */
 {
-    int k = note + 12 - 12 * octave - KIT_KEY0_NOTE;
+    int k = note - oct12() - KIT_KEY0_NOTE;
     while (k < 0) k += 12;
     while (k >= KIT_NKEYS) k -= 12;
     return k;

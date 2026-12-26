@@ -3358,3 +3358,21 @@ Feature: Whole tracks on the second core (D-362)
     Given six tracks playing the dense stress song, every track sending to the effects
     When the voices' budget counts the tracks as the render shares them out between the cores
     Then the interrupts stay within the CPU budget, with and without a computer recording over USB
+
+  @D-394 @UC-07 @auto
+  Scenario: A bass sound plays an octave down on any track
+    Given the BASS template with SQR BASS, and the MELODY track with Phase BELL
+    When C4 is played on the BASS track, then on the MELODY track, then on the MELODY track with Moog Bass chosen
+    Then the BASS track plays C3, Phase BELL plays C4 and Moog Bass plays C3
+
+  @D-394 @UC-07 @auto
+  Scenario: OCT goes from -3 to +3 on every track
+    Given a bass track and a melody track
+    When OCT+ is pressed four times on the bass track and OCT- seven times on the melody track
+    Then the keys stop three octaves up and three octaves down
+
+  @D-394 @auto
+  Scenario: On the BASS template's sequence the key held lights the row its note is recorded on
+    Given the BASS track's sequence page with REC on and the song playing
+    When C4 is played and held again
+    Then the piano lights the row of the note recorded, C3 with the bass sound an octave down
