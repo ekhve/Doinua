@@ -1686,8 +1686,12 @@ static void track_work(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core
                 kit__fx_track(i, fxbuf[i], out, core);
         }
     }
-    if (!tk_sends[i] && i != tk_vt)             /* (the singing track: rendered above) */
+    if (!tk_sends[i] && i != tk_vt) {           /* (the singing track: rendered above) */
+        int32_t *sd = tk_sd[core & 1];
+        if (!tk_routed[i]) { for (j = 0; j < KIT_BLOCK; j++) sd[j] = 0; kit__side_dst[i] = sd; }   /* D-420: stereo here too */
         kit__eng_render_part(i, out, KIT_BLOCK);
+        kit__side_dst[i] = 0; if (kit__side_got[i]) { kit__side_got[i] = 0; kit__track_side(i, sd, core); }
+    }
 }
 static void tracks_c1(uint32_t mask)            /* the second core's job: its tracks into its own sums */
 {

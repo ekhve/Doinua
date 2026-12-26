@@ -1,0 +1,12 @@
+{
+  "scenario": "A Juno sound with its chorus on plays its chorus across left and right, and with the chorus off in mono",
+  "name": "companion, D-420: Brass's chord is stereo (the Juno's BBD chorus), the same chord with CHORUS off is mono",
+  "app": "companion",
+  "ms": 8200,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:-3,1450:e2:-3,1850:e6:+1,2000:e6:+1,2150:e6:+1,2300:e6:+1,2700:HOME,2770:HOME^,3000:C4@100,3000:E4@100,3000:G4@100,4600:C4^,4600:E4^,4600:G4^,4900:EDIT,4970:EDIT^,5200:e0:+1,5400:e5:-10,6200:C4@100,6200:E4@100,6200:G4@100,7800:C4^,7800:E4^,7800:G4^",
+  "note": "MELODY 1, Brass (Juno) from PRESETS (BRASS & WINDS, 5/20), a C major chord with no sends on the track: the BBD chorus's two sides, as FM-106 has them. Then EDIT, SUB (the second page), CHORUS (K4) to OFF, and the chord again: in the middle.",
+  "checks": [
+    {"type": "width", "from": 3300, "to": 4500, "min": 0.1},
+    {"type": "width", "from": 6500, "to": 7700, "max": 0.03}
+  ]
+}
