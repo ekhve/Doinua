@@ -10,7 +10,7 @@
  * to the bank, which writes it to flash once it has stayed the same for 3 s while the song is stopped and nothing is
  * held (bank.c). So a song is kept a few seconds after STOP; while it plays, it waits. */
 #define SG_VERSION 1
-enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_LOOP, SG_GRAIN, SG_CHAIN };
+enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_LOOP, SG_GRAIN, SG_CHAIN, SG_WIDTH };
 /* Six tracks (#166, D-302): every chunk keeps tracks 1-4 exactly as before, so an older firmware and Learn read the
  * song as they always did; tracks 5 and 6 go in the same chunk's tag | SG_X, which they leave out (an unknown tag). */
 #define SG_X 0x80
@@ -197,6 +197,7 @@ static int sg_build(int dry)                    /* the song into sg_buf (dry: on
             for (t = SG_T4; t < KIT_NTRACKS; t++) { sg_u8(m.vol[t]); for (k = 0; k < 4; k++) sg_u8(m.sends[t][k]); sg_u8(m.pan[t]); }
             sg_close(c);
         }
+        sg_raw(SG_WIDTH, m.width, KIT_NTRACKS);  /* each track's WIDTH (D-416): a tag older firmwares leave out */
     }
     sg_edits();
     c = 0;
@@ -373,11 +374,13 @@ static int sg_parse_(const uint8_t *b, int n)
         else if (tag == SG_SPK) sg_copy(&usb_spk, (int)sizeof usb_spk, d, len);
         else if (tag == SG_GRAIN) sg_copy(gr_sel, (int)sizeof gr_sel, d, len);
         else if (tag == SG_CHAIN && len == CH_REC && !sg_notes_only) ch_unrec(d);
+        else if (tag == SG_WIDTH && len == KIT_NTRACKS && mix_have_loaded) sg_copy(mix_loaded.width, KIT_NTRACKS, d, len);
         else if (tag == SG_SMP) sg_copy(&sm, (int)sizeof sm, d, len);
         else if ((tag & ~SG_X) == SG_ENV) sg_copy_t(ev_t, (int)sizeof ev_t, tag, d, len);
         else if (tag == SG_MIX && (len == MIX_REC_V2 || len == MIX_REC_V1)) {   /* ST-102's, or with the pans; tracks 1-4 */
             int k;
             if (!mix_have_loaded) mix_record(&mix_loaded);   /* tracks 5 and 6 as they are, unless their chunk follows */
+            for (t = 0; t < KIT_NTRACKS; t++) mix_loaded.width[t] = 0;   /* a song from before WIDTH: none */
             for (t = 0; t < SG_T4; t++) { mix_loaded.vol[t] = (int8_t)sg_rd8(&q); mix_loaded.pan[t] = 0; }
             for (t = 0; t < SG_T4; t++) for (k = 0; k < 4; k++) mix_loaded.sends[t][k] = (uint8_t)sg_rd8(&q);
             for (k = 0; k < 4; k++) { mix_loaded.cust[k][0] = (uint8_t)sg_rd8(&q); mix_loaded.cust[k][1] = (uint8_t)sg_rd8(&q); }

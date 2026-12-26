@@ -110,11 +110,12 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
 <script>
 const TR = ["CHORDS", "BASS", "MELODY", "DRUMS"], COL = ["#a07cff", "#f2a33c", "#3fc4d6", "#d77cc2"]   /* the track colours (D-270) */;
 const VIEWS = ["VOLUMES", "TRACK", "CUSTOM"];   // VOLUMES first (the owner, 2026-12-09, D-217)
-/* the parameters, and the story each comes in: 1 the basic mixer, 2 PAN (measured first), 3 the sound's own (CUTOFF...) */
+/* the parameters, and the story each comes in: 1 the basic mixer, 2 PAN (measured first) and WIDTH (D-416: a synth track's
+ * notes spread, low left and high right; the lab draws it, the FM-1 plays it), 3 the sound's own (CUTOFF...) */
 const PARAMS = [["VOLUME", "vol", 1], ["REVERB", "reverb", 1], ["DELAY", "delay", 1], ["CHORUS", "chorus", 1], ["DRIVE", "drive", 1],
-  ["PAN", "pan", 2], ["CUTOFF", "cutoff", 3], ["RESO", "res", 3]];
+  ["PAN", "pan", 2], ["WIDTH", "width", 2], ["CUTOFF", "cutoff", 3], ["RESO", "res", 3]];
 const PNAME = Object.fromEntries(PARAMS.map(([n, k]) => [k, n])), PSTORY = Object.fromEntries(PARAMS.map(([n, k, st]) => [k, st]));
-const RANGE = { vol: [-41, 6, 1], pan: [-50, 50, 2], drive: [0, 100, 5], chorus: [0, 100, 5], delay: [0, 100, 5], reverb: [0, 100, 5], cutoff: [0, 100, 2], res: [0, 100, 5] };
+const RANGE = { vol: [-41, 6, 1], pan: [-50, 50, 2], width: [0, 100, 5], drive: [0, 100, 5], chorus: [0, 100, 5], delay: [0, 100, 5], reverb: [0, 100, 5], cutoff: [0, 100, 2], res: [0, 100, 5] };
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
 const DK = ["KICK", "SNARE", "HAT", "OPEN", "CLAP", "TOM"];
@@ -125,7 +126,7 @@ const unit = k => k === "vol" ? "dB" : k === "pan" || k === "cutoff" || k === "r
 const SONGS = [
   { name: "NIGHT", root: 9, minor: true, bpm: 90,
     tim: [["triangle", 2400, .16], ["sawtooth", 500, .33], ["square", 3000, .08]],
-    mix: { vol: [-4, -4, -4, -4], pan: [-20, 0, 24, 0], drive: [0, 30, 0, 0], chorus: [40, 0, 20, 0], delay: [0, 0, 40, 10], reverb: [40, 10, 30, 20], cutoff: [100, 100, 100, 100], res: [0, 0, 0, 0] },
+    mix: { vol: [-4, -4, -4, -4], pan: [-20, 0, 24, 0], width: [0, 0, 0, 0], drive: [0, 30, 0, 0], chorus: [40, 0, 20, 0], delay: [0, 0, 40, 10], reverb: [40, 10, 30, 20], cutoff: [100, 100, 100, 100], res: [0, 0, 0, 0] },
     step(s, at) { const c = s >> 3, CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], BS = [33, 29, 36, 31];
       const MEL = [76, -1, 72, -1, 74, 76, -1, 72, 69, -1, -1, 72, 71, -1, 67, -1];
       if (s % 8 === 0) CH[c].forEach(n => V(0, n, at, 7));
@@ -134,7 +135,7 @@ const SONGS = [
       if (s % 8 === 0 || s === 10 || s === 26) D(0, at); if (s % 8 === 4) D(1, at); if (s % 2 === 0) D(2, at); } },
   { name: "SUNNY", root: 0, minor: false, bpm: 108,
     tim: [["square", 1600, .07], ["sawtooth", 700, .3], ["triangle", 4000, .2]],
-    mix: { vol: [-6, -4, -6, -2], pan: [-30, 0, 30, 0], drive: [0, 20, 0, 10], chorus: [60, 0, 30, 0], delay: [0, 0, 20, 0], reverb: [30, 0, 30, 10], cutoff: [100, 100, 100, 100], res: [0, 0, 0, 0] },
+    mix: { vol: [-6, -4, -6, -2], pan: [-30, 0, 30, 0], width: [0, 0, 0, 0], drive: [0, 20, 0, 10], chorus: [60, 0, 30, 0], delay: [0, 0, 20, 0], reverb: [30, 0, 30, 10], cutoff: [100, 100, 100, 100], res: [0, 0, 0, 0] },
     step(s, at) { const c = s >> 3, CH = [[60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65]], BS = [36, 31, 33, 29];
       const MEL = [72, -1, 74, 76, -1, 79, 76, -1, 74, -1, 72, -1, 71, 72, -1, -1];
       if (s % 4 === 2) CH[c].forEach(n => V(0, n, at, .8));
@@ -143,7 +144,7 @@ const SONGS = [
       if (s % 4 === 0) D(0, at); if (s % 8 === 4) { D(1, at); D(4, at); } if (s % 2 === 1) D(2, at); if (s === 30) D(3, at); } },
   { name: "DUB", root: 2, minor: true, bpm: 76,
     tim: [["square", 1300, .09], ["sine", 400, .55], ["sawtooth", 1800, .07]],
-    mix: { vol: [-6, -2, -8, -4], pan: [-40, 0, 40, 0], drive: [0, 10, 0, 0], chorus: [0, 0, 0, 0], delay: [70, 0, 60, 20], reverb: [40, 0, 40, 20], cutoff: [100, 100, 100, 100], res: [0, 0, 0, 0] },
+    mix: { vol: [-6, -2, -8, -4], pan: [-40, 0, 40, 0], width: [0, 0, 0, 0], drive: [0, 10, 0, 0], chorus: [0, 0, 0, 0], delay: [70, 0, 60, 20], reverb: [40, 0, 40, 20], cutoff: [100, 100, 100, 100], res: [0, 0, 0, 0] },
     step(s, at) { const c = s >> 3, CH = [[62, 65, 69], [62, 65, 69], [62, 67, 70], [61, 64, 69]], RT = [38, 38, 43, 45];
       const MEL = [81, -1, -1, -1, 77, -1, -1, -1, 74, -1, -1, 76, 77, -1, -1, -1];
       if (s % 8 === 4) CH[c].forEach(n => V(0, n, at, .5));
