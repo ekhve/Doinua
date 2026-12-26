@@ -41,3 +41,24 @@ where it exists. Each **Scene** is a line to say aloud. Give the sound a turn be
 
 For a shorter clip, start with the question over the order picture, play the four bars, then show how the second
 block got its own tune. Leave the first pass in so the listener can hear what changed.
+
+## Filming Part 3
+
+[Eight listening examples](https://github.com/ekhve/Doinua/tree/codex-pads-sustain-review/docs/labs/manual-listening) cover the sounds below. Run `python3 docs/manual/play_examples.py` from the repository root after building both hosts to make fresh stereo WAVs in `work/manual-audio`. It compares the audio from Studio and Learn and checks the Follow and borrowed chords by MIDI pitch. The three bass passes and the Whistle phrase play inside the instrument without sending MIDI notes. Use their audio.
+
+Treat each scene as a separate take. Start in C major at 90 BPM, Oct 0, with REC off. Use an empty practice song for recorded guides. For bass, start with the drums and chords from Part 2, before recording the bass. Film the displayed track name for the edition being shown. The MELODY pictures have separate Learn versions.
+
+| Picture in shots.json | What to keep in frame | Where to leave the sound alone |
+|---|---|---|
+| play-name | Three fingers stay down as two join and leave | Let the small chord come back at the end of grow.wav |
+| play-shapes | G4 and the two softer lights beside it | Ask which note can stay before the hand moves |
+| play-lift | The finger on G4 and the Em7 bubble together | Play the same four keys in Root, then Smooth |
+| play-borrow | Green D5 under the blue Cmaj7 bubble | Let detour.wav run through AGAIN and NEXT before naming the surprise |
+| play-guide2, play-guide3 | Keep F5 in view while the other hand turns SELECT | Play bass-note.wav and melody-note.wav separately. Sing E over the second pair |
+| play-idea | The word listen, then the turn cue | Leave four bars for listening and one for the learner |
+| play-queue, play-space | Keep both hands clear after B4 so the arrow is visible | In verse.wav the second take starts around 5.5 seconds |
+| bass-whites, bass-slide, bass-auto | Show the same low F3 on each page | Count one bar aloud, then let the player repeat it |
+| bass-fills | Point under the beat row at the kick marks | In kick.wav the changes come at 5.4 and 10.8 seconds. Keep the volume steady |
+| play-third, play-echo | One finger on C4, then lift it | voices.wav plays echo first, then the third at 2 seconds |
+| play-version | Keep the number after the dot visible as SELECT turns | Clap through the change without speaking |
+| play-answer | Hold F3 as call changes to answer | Leave the whole eight beats of answer.wav clear |

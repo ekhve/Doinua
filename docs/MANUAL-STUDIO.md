@@ -8,13 +8,14 @@
   - [Templates: a job for each track](#templates-a-job-for-each-track)
 - **Part 2. Make a song**
   - [Your first song in ten minutes](#your-first-song-in-ten-minutes)
-- **Reference (the manual before the rewrite; Parts 3 to 5 replace it)**
+- **Part 3. The templates in depth**
+  - [Chord play (CHORDS · PLAY) · Find a sound you want to keep](#chord-play-chords--play--find-a-sound-you-want-to-keep)
+  - [Chord ideas (CHORDS · IDEAS) · Take over from the guide](#chord-ideas-chords--ideas--take-over-from-the-guide)
+  - [Chord auto (CHORDS · AUTO) · Bring the chorus in on time](#chord-auto-chords--auto--bring-the-chorus-in-on-time)
+  - [The bass (BASS) · Give the beat a shape](#the-bass-bass--give-the-beat-a-shape)
+  - [The melody (MELODY) · Give a tune an answer](#the-melody-melody--give-a-tune-an-answer)
+- **Reference**
   - [Getting around](#getting-around)
-  - [Chord play (CHORDS · PLAY): what am I playing?](#chord-play-chords--play-what-am-i-playing)
-  - [Chord auto (CHORDS · AUTO): the song's parts](#chord-auto-chords--auto-the-songs-parts)
-  - [Chord ideas (CHORDS · IDEAS): play along with a progression](#chord-ideas-chords--ideas-play-along-with-a-progression)
-  - [The bass (BASS)](#the-bass-bass)
-  - [The melody (MELODY)](#the-melody-melody)
   - [With other gear (MIDI)](#with-other-gear-midi)
   - [The drums (DRUMS)](#the-drums-drums)
   - [Mixer · Hear each part of your loop](#mixer--hear-each-part-of-your-loop)
@@ -341,7 +342,431 @@ C major has **C, E, G**. A minor has **A, C, E**. Sing an E across the change. I
 - **I'm hearing extra notes.** Check the red recording dot. Tap **REC** if it's on. Hold **SAVE** on the track to undo the most recent take.
 - **I want to start again.** The FM-1 has one song. Only if you're ready to clear its notes, tap **GLO** twice, tap **SCL** for **TRACKS** and hold **SAVE**. Changed your mind? Hold **SAVE** again **before leaving TRACKS**. The sounds, tempo, key and mix stay.
 
-# Reference (the manual before the rewrite; Parts 3 to 5 replace it)
+# Part 3. The templates in depth
+
+## Chord play (CHORDS · PLAY) · Find a sound you want to keep
+
+> **Scene.** Hold three notes. Now add two more without moving the first three. Can you hear the small chord hiding in the bigger one?
+
+![A, C, E, G and B held together with Am9 on the screen](manual/img/play-name.png)
+
+1. Turn **ALGORITHM** to CHORDS. Tap **SCL** until the top says PLAY. Leave **REC** off for these experiments.
+2. Turn **K1 HELP** to **Free**. Set **K2 TRANSPOSE** to **off**. The pictures start in C major at Oct 0. To match them, tap **GLO** twice, set **K1 KEY** to C major and tap **HOME**. Remember your old key so you can put it back.
+3. Hold **A3, C4 and E4**. The screen says **Am**. The little **vi** means A is the sixth note of C major.
+4. Keep those notes down. Add **G4**, then **B4** with your other hand. Watch the name grow from Am to Am7 to **Am9**.
+5. Lift only **G4 and B4**. Listen to the simpler sound come back. Which would you put at the end of a song?
+
+[Hear Am grow into Am9 and shrink again (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/grow.wav)
+
+**Find your way in.** Already have a note? Choose **Key** and hold it while turning **SELECT** to see chords that contain it. Want to learn the fingering? Choose **Shapes**. Want one finger to play the whole chord? Choose **Pads**. A MIDI keyboard on channel 1 can supply notes too.
+
+### Shapes · Find the finger that can stay
+
+> **Scene.** Two chords share a note. Find it before you move your hand.
+
+![The C chord is bright and the next chord, G, is dimmer](manual/img/play-shapes.png)
+
+1. Set **K1 HELP** to **Shapes**. Turn **K2** to **5 Pop I–V–vi–IV** and let the list close.
+2. Set **K3 COLOUR** to **none** and **K4 VOICING** to **Root**. Look for three bright notes, **C4, E4 and G4**.
+3. Find **B4** and **D5** in the softer lights. The next chord needs those two notes and the G you already have.
+4. Play **C4, E4 and G4** together. When the tick appears, lift C and E. Play **G4, B4 and D5**. Keep the same G if it feels comfortable.
+
+**Stuck on a change?** Turn **SELECT** with your hands off the keys to step through the shapes. Practise just the two you want. If K1 jumps through groups of songs, wait two seconds for the list to close.
+
+### Pads · Change the order, then change the distance
+
+> **Scene.** Four keys give you four chords. You can play the last one first, stay on a favourite or let Doinua lead you round.
+
+![G4 lights the Em7 bubble in Lift, with Smooth selected on K3](manual/img/play-lift.png)
+
+1. Set **K1 HELP** to **Pads**. Turn **K2** to **125 Lift**. A shortcut is to turn all the way right to **126 Turn**, then back one step.
+2. Choose **Root** on **K3**. Play one key per beat. Play **F4, G4, A4, B4**. In C major you hear **Dm7, Em7, Fmaj7, G**.
+3. Play **A4** first. Its bubble lights. Press **G5 AGAIN** to repeat Fmaj7, then **F5 NEXT** to move on to G. Give each chord as much time as you like.
+4. Turn **K3** past Wide to **Smooth**. Play **F4, G4, A4, B4** again. The notes of each chord now fit in one octave. Listen for notes that stay at the same pitch when the chord changes.
+5. Play the same four letters an octave lower, **F3, G3, A3, B3**. Which row leaves more room for a singer?
+
+**Read the strip.** The bubbles spell out the chords. The keys use shorter names, so **FM7** means **Fmaj7**. A repeated chord keeps its key. A dim spare key offers a different chord you can try without changing the written progression.
+
+### Pads · Step outside the four chords
+
+> **Scene.** You know where the song is going. Make the listener wait for it by slipping in one extra chord.
+
+![D5 is green and plays a borrowed B flat. The blue Cmaj7 bubble still shows where NEXT will go.](manual/img/play-borrow.png)
+
+1. In C major, set **K2** to **9 Neo soul IV–iii–ii–I**. Choose **Root** with **K3**. Read the four bubbles.
+2. Play **A4** for Dm9. The next bubble points to Cmaj7. Before you go there, try the dimmer **D5**.
+3. Look at the two colours. The green key is the B flat chord you hear. The blue bubble is Cmaj7, still waiting for you. **Borrowed** means the chord brings in a note from outside the key.
+4. Play **G5 AGAIN** to hear B flat once more. Press **F5 NEXT** to land on Cmaj7.
+
+[Hear the detour and the return (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/detour.wav)
+
+**Try it without the detour.** Play **A4**, then **F5**. Which ending would you use for the last line of a verse?
+
+### Follow · Build upwards from the bass
+
+> **Scene.** Let one low note go round the loop. Play two chords over it and listen for the extra note on top.
+
+![Bass 7 selected while NEXT plays Dm7 over a recorded D](manual/img/play-guide2.png)
+
+1. Use a recorded bass D in C major. To make one on an **empty** track, choose **BASS PLAY**, set **K1** to **Free** and **K4** to **off**. Tap **REC**, then **PLAY**. After any count-in, hold **D4** for three beats. Release it and tap **REC** to finish the take. Leave playback running.
+2. Turn **ALGORITHM** to **CHORDS**. On PLAY choose **Pads** with **K1**, then **3 Follow bass** with **K2**.
+3. Turn **SELECT** left for **bass**. While D is sounding, tap **F5 NEXT**. You hear Dm.
+4. Turn **SELECT** right for **Bass 7**. On the next pass, tap **F5** over the same D. Listen for C joining D, F and A.
+
+[Compare Dm and Dm7 over D (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/bass-note.wav)
+
+**If you hear C instead of Dm**, wait until the recorded D is sounding and press NEXT again. A gap in the recording can give you the home chord. Keep **REC** off while comparing.
+
+### Follow · Put two chords under one tune
+
+> **Scene.** Sing a single E. Keep singing it while the chord underneath changes. Does the same note feel different?
+
+![Mel 7 and Am7 displayed while the recorded melody plays E](manual/img/play-guide3.png)
+
+1. Use an E from the tune in the first song. For a longer E, make a separate practice take on an empty **MELODY** track as above, holding **E4** with **K4 PLUS** off.
+2. On CHORDS PLAY in Pads, choose **4 Follow melody** with **K2**.
+3. Turn **SELECT** left to **melody**. Tap **F5 NEXT** during the E. The chord is C, made of C, E and G.
+4. Turn **SELECT** right to **Mel 7**. Try **F5** during E again. Am7 adds A underneath the same family of notes. Sing E again to check that it still fits.
+
+[Compare C and Am7 under E (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/melody-note.wav)
+
+**Take the lead.** With either Follow choice, the white letter pads still play your own chords. Press **F5** to ask the recorded part again. The SELECT choice is live. On AUTO you make a separate choice with K4.
+
+### Funk · Jump to the turnaround
+
+> **Scene.** You want to hear the last chord early. The seven white keys from F4 to E5 put each change under a finger.
+
+![Turn in D major with Bm7 on E5 highlighted in the strip and on the keyboard](manual/img/pads-turn.png)
+
+1. From a track tap **GLO** twice. Set **K1** to D major and press **HOME**.
+2. On CHORDS PLAY set **K1 HELP** to **Pads**.
+3. Turn **K2 PROGRESSION** all the way right to **126 Turn**. Wait for the list to close.
+4. Play **F4** for F#m, then **G4** for F#m7. Skip ahead to **E5** for Bm7.
+5. Press **G5 AGAIN** to repeat Bm7. Press **F5 NEXT** to come back to F#m.
+
+**Try this.** Play A4 and B4 for Dmaj7 and Dmaj9, then C5 and D5 for Gmaj7 and Gmaj9.
+Listen for the extra note each time. The strip spells out the names above the shorter labels on the keys.
+
+For a rising four-chord loop, set the song to E major and select **125 Lift**.
+Play F4, G4, A4 and B4 for F#m7, G#m7, Amaj7 and B.
+
+Before the next exercise, return **K1 KEY** on the song page to **C major** so your chord names match the pictures.
+
+### Quick lookup for CHORDS PLAY
+
+| You hold | The screen shows |
+|---|---|
+| A, C, E | **Am**, and **vi** (its place in the key); under it the notes, A C E |
+| then add G and B | **Am9**, vi; A C E G B |
+| a chord with a note outside the key | its name, and **outside** |
+| one note | its name and octave (C4) |
+| two notes | C + G |
+| notes that make no chord (C C# D) | the notes, smaller; under them **closest** and the chord they are nearest to, with how many of its notes are missing (C E B: closest Cmaj7, 1 missing), or **no chord** |
+
+| Knob | Does |
+|---|---|
+| **K1 HELP** | **Free**, **Key**, **Shapes**, **Pads** |
+| **K2 TRANSPOSE** (Free, Key) | **whites**: the white keys play the song's key, a major key from C, a minor key from A. In E-flat major, C E G plays E-flat G B-flat |
+| **K2 PROGRESSION** (Shapes, Pads) | the progression to play: choose None, Mine, either Follow source or a fixed progression |
+| **K3 COLOUR** (Key, Shapes) | none, sus2, sus4, 6, 7, maj7, 9, add9, 11, 13, dim: the chords suggested get it. 7 is the key's own seventh (G7, Dm7, Cmaj7) |
+| **K3 VOICING** (Pads) | Root, Inv 1, Inv 2, Open, Wide, Smooth |
+| **K4 FEEL** (Pads) | How the notes begin, together or spread out in time |
+| **K4 VOICING** (Shapes) | Root, Inv 1, Inv 2, Open, Wide |
+| **SELECT** | Key: another chord with the notes you hold. Shapes: the next chord. Pads with Follow: plain or seventh chords |
+
+**What the lights tell you**
+
+- **Free** lights only the notes you hold.
+- **Key** shows the scale dimly and the home note a little brighter. Hold one note. Bright keys complete a chord. Turn **SELECT** to find another match. When you let go, the row of chords suggests where to go next.
+- **Shapes** lights the current chord fully and the next one at half brightness.
+- **Pads** gives you a chord per white key. With **None** or a **Follow** source, C is the first chord of the key, D the second, and so on. In F major the first seven pad roots are B flat, C, D, E, F, G and A.
+
+**Choose a starting point with K2**
+
+| Choice | What to play |
+|---|---|
+| 1 None | Play white keys freely. NEXT repeats the last pad. |
+| 2 Mine | Revisit up to eight recent pad chords. Playing Mine leaves this list intact. |
+| 3 Follow bass or 4 Follow melody | Play NEXT while your recorded guide is sounding. |
+| 5 to 126 | Choose one of 122 written progressions. A long one can use two rows of bubbles. Jazz turns **Circle** has eight different chords, so they run once from F3 through F4. |
+
+While the list is open, **K1** jumps between groups. The selected row shows the chords in the song key. In F major, ii9 V13 Imaj7 gives Gm9 C13 Fmaj7. After two seconds the list closes and K1 controls HELP again. Changing HELP after loading a song keeps the saved selection.
+
+**Give a pad a different colour.** Hold a black key while you play a white pad. Press **F#5 LOCK** to keep that colour across pads. Press LOCK again to release it.
+
+| Hold | Colour | Hold | Colour |
+|---|---|---|---|
+| F#3 | sus2 | F#4 | 9 |
+| G#3 | sus4 | G#4 | add9 |
+| A#3 | 6 | A#4 | 11 |
+| C#4 | 7 | C#5 | 13 |
+| D#4 | maj7 | D#5 | dim |
+
+**Change the hand with K4 FEEL.** Tight plays the notes together. Pianist starts with the bass, plays the middle notes softly and brings out the top note. Laid back delays the whole hand. Rolled grows louder as it goes. Strum up and Strum down cross the notes in opposite directions. Sloppy lets the notes land unevenly.
+
+Hold **GLO** to see help for the current page. If ARP is running and CHORDS PLAY is visible, K1 still changes HELP once the progression list closes. Open ARP settings to change the arpeggiator mode.
+
+## Chord ideas (CHORDS · IDEAS) · Take over from the guide
+
+> **Scene.** One person plays four chords and the other listens. Then swap. This time the FM-1 takes the first turn.
+
+![Pop idea 1 at 75 percent, with C lit now and G coming next](manual/img/play-idea.png)
+
+1. Start on **CHORDS PLAY** in C major with **REC** off. Tap **SCL** once for **IDEAS**. Use an empty backing or a beat without chords so you can hear the guide clearly.
+2. Set **K1 STYLE** to **Pop**. Choose **1 / 6** on **K2 IDEA**. Read the bottom strip from left to right. There are four changes to learn.
+3. Turn **K3 SPEED** to **75%**. Set **K4 HEAR** to **once**.
+4. Tap **PLAY**. On the first trip, listen and say each name out loud. The brightest keys belong to the chord you hear. The softer lights show what comes next.
+5. On **your turn**, start with just the first three keys below. Let the next bar go by if you need to. The tick tells you when your chord fits.
+
+| Count four beats on each | C | G | Am | F |
+|---|---|---|---|---|
+| Play together | C E G | G B D | A C E | F A C |
+
+**Need to hear one change again?** Tap **PLAY** to stop. Turn **SELECT** one step at a time to hear each chord on its own. Practise G to Am. Set **K4** to **on** for as many rounds together as you need.
+
+**Try this.** Choose **Neo soul**, idea 1. In C major the opening Dm9 has more notes than the C you just played. Start by finding the lowest bright key. Add one finger each time round.
+
+When you leave IDEAS the song returns to its usual speed. With REC armed, the FM-1 keeps what you play. The guide stays out of the take.
+
+| Control | Does |
+|---|---|
+| **K1 STYLE** | Pop, Neo soul, Hip hop, West coast, Funk, Electronic, Jazz, Reggae, Afrobeats, Shatta, Reggaeton, Drum & bass, Rock |
+| **K2 IDEA** | each of the style's progressions in its two rhythms (bar, push, halves, hip hop, stabs): "1 / 6" |
+| **K3 SPEED** | the whole song slower while you practise; back to full when you leave IDEAS |
+| **K4 HEAR** | **on** (the idea plays every time), **once** (the first time round, then it is your turn), **off** |
+| **SELECT** | the idea's next or previous chord, lit; stopped, you hear it once |
+
+How long each chord lasts: one chord fills 4 bars; two chords go A B A B; three go A B C-C (the last one held for two
+bars); four get a bar each.
+
+## Chord auto (CHORDS · AUTO) · Bring the chorus in on time
+
+> **Scene.** The verse is playing. Ask for the chorus a little early, take your hands away and count down to the change.
+
+![Trance playing a calm verse with an arrow pointing to the queued chorus and B4 lit](manual/img/play-queue.png)
+
+1. From **CHORDS PLAY**, tap **SCL** twice for **AUTO**. From IDEAS it takes one tap. Start stopped with **REC** off.
+2. Turn **K1 STYLE** past Rock to **Trance**. Set **K2 DENSITY** to **normal**, **K3 SWING** to **straight** and **K4 FOLLOW** to **off**.
+3. Tap **G3** and let go. The verse starts. In C major, the first chord is Am(add9). Count **one, two, three, four**.
+4. During that count, tap **B4**. Watch for the arrow from VERSE to CHORUS. The music changes on the next **one**.
+5. Tap **B3**. You have asked for the same chorus with less energy. When it arrives, compare how many notes you can hear. Tap **PLAY** to stop.
+
+**What did your hand control?** The letter picked the part. Moving up an octave gave the player more energy. A tap lasts until you choose another part or stop.
+
+| Keys | F3 / F4 | G3 / G4 | A3 / A4 | B3 / B4 | C4 / C5 | D4 / D5 | E4 / E5 |
+|---|---|---|---|---|---|---|---|
+| Part | INTRO | VERSE | PRE (pre-chorus) | CHORUS | BRIDGE | BREAK | OUTRO |
+
+Stopped, a part's key starts the song with that part. Playing, another part's key waits for the next bar (its key lights
+half until then). Each part is 2 or 4 bars: one of the style's progressions, or a piece of one (the intro its first two
+chords, the break one chord, the outro ends home on I).
+
+Hold a black key to move the part while you hold it: **F#** fill (busy, the last beat in sixteenths), **G#** build (busier
+and louder, up an octave after two seconds), **A#** half time, **C#** an octave up, **D#** stop. Both octaves do the same.
+
+| Knob | Does |
+|---|---|
+| **K1 STYLE** | the 19 styles, each with its own three players (Neo soul: neo soul, pads, ballad; Funk: funk, house, pop piano; ...) |
+| **K2 DENSITY** | sparse, normal, busy |
+| **K3 SWING** | straight, light, medium, heavy |
+| **K4 FOLLOW** | **off**, or **bass** / **melody**: the parts play the key's chord on the bass or melody you recorded, at each moment. **Bass 7** and **Mel 7** use seventh chords |
+
+### Make space for a singer
+
+> **Scene.** Keep the same tempo and the same two fingers. Change the player. Where would you take a breath?
+
+![Ambient verse starting on Csus2 with G3 highlighted](manual/img/play-space.png)
+
+1. With playback stopped, turn **K1** to **Ambient**. Tap **G3**. Let the verse run for two bars.
+2. Sing one long note. Listen for the gaps between the sounds. Tap **B4** to hear how much room the chorus leaves.
+3. Tap **PLAY** to stop. Turn **K1** back to **Trance**. Play the same verse and chorus and sing the same note.
+4. Try **K2 sparse** to leave longer gaps. Try **busy** to fill them. Change only this knob so you can hear what it does.
+
+**Try this.** Keep G3 and B4 as your two test keys. Compare **Disco**, **House** and **E-Funk** for a dance part. Try **Chill** with sparse density for a quieter ending.
+
+[Compare Trance and Ambient with the same two taps (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/verse.wav)
+
+**Have a bassline already?** Choose **K4 bass** to build chords over it, then **Bass 7** to add a seventh. Use **melody** and **Mel 7** for a recorded tune. The chord strip disappears while FOLLOW is on. Turn K4 back to **off** to see the written changes again.
+
+**Keep a performance.** On an empty CHORDS track, arm **REC** before playing the parts. Tap REC again when you have the take. Stop with **PLAY**, return to CHORDS PLAY with **SCL** and play back with your hands off the keys. The notes you hear now are the ones you recorded.
+
+## The bass (BASS) · Give the beat a shape
+
+Choose **BASS** with **ALGORITHM**. Use **SCL** to move between PLAY, IDEAS and AUTO. The scale you choose on PLAY also guides the other two pages. Leave **REC** off while you compare sounds.
+
+### PLAY · Find the first note
+
+> **Scene.** You have a beat and want a bass part you can play with one hand. Start with just two white keys.
+
+![The first white key F3 sounds C3 with Whites in C major](manual/img/bass-whites.png)
+
+1. Turn **ALGORITHM** to **BASS**. Start on **PLAY** in C major.
+2. Turn **K1 HELP** to **Whites**.
+3. Play **F3**, the lowest white key. You hear C3, the first note of the scale.
+4. Play **G3**, the next white key. You hear D3.
+
+**Try this.** Count four beats. Play F3 on one, rest on two, play G3 on three and F3 on four.
+Repeat it with the drum loop running. In Whites, a black key gives you a rest.
+
+**Playing with the first song?** Before recording the bass, turn **K1** to **Key+root** and tap **PLAY**. Watch the bright note change from C to A with the recorded chords. Play just that note on beat one of each bar. The root is the note the chord takes its name from. Stop with **PLAY** before the next exercise.
+
+The keys normally play the bass an octave down. **OCT** moves it.
+
+| Knob | Does |
+|---|---|
+| **K1 HELP** | **Free** (no lights) · **Key** (the scale dim, its tonic breathing) · **Key+root** (while the song plays, the root of the chord recorded at that moment lights full over the dim scale: the safe note) · **Whites** (the white keys play the scale from its tonic, so nothing can sound wrong; the black keys rest) |
+| **K2 SCALE** | With chords recorded: every scale, in the order it fits your chords (best first), and a pop-up lists the ones around your choice with how much of the chords each holds. Without chords: the scales that suit the key, its own first. Minor: natural minor, minor pentatonic, blues, dorian, phrygian, harmonic minor, melodic minor, hirajoshi, locrian. Major: major, major pentatonic, major blues, mixolydian, lydian, lydian dominant, phrygian dominant, whole tone |
+| **K3 OUTSIDE** | A note outside the scale: **play**s, plays **soft**ly, or is **mute** |
+| **K4 PLUS** | **off**, **octave** or **fifth**: a second note above each one you play |
+
+With HELP **Free** the scale does nothing, so SCALE and OUTSIDE are greyed; turning them says so.
+
+### IDEAS · Catch the G-funk slide
+
+> **Scene.** First you hear a bass player. Then the bass drops out and the falling notes are yours to play.
+
+![G-funk Slide line in the listening pass with a note approaching the keyboard](manual/img/bass-slide.png)
+
+1. Tap **SCL** once from PLAY to open **IDEAS**.
+2. Turn **K1 STYLE** to **G-funk**.
+3. Turn **K2 LINE** to **Slide line**.
+4. Set **K4 HEAR** to **listen/play**.
+5. Press **PLAY**. Watch where the first falling note lands. On your turn, play just that note each time it comes around.
+
+**Try this.** Turn **K3 SPEED** down to 75% and add the next note. The drums slow down with you.
+When you leave IDEAS the song returns to its normal speed.
+
+The line follows recorded chords. Without them it uses I–V–vi–IV in the song key. The next key pulses.
+**REC** keeps your performance. The guide stays out of the recording.
+
+| Knob | Does |
+|---|---|
+| **K1 STYLE** | G-funk, Boom bap, Latin, Disco, Blues, Shatta, Jazz walk, Reggae, Afrobeats, Reggaeton, Drum & bass, Electro funk, Soft funk, Electro |
+| **K2 LINE** (or SELECT) | The style's lines |
+| **K3 SPEED** | 50 to 100 %: the whole song slows while you learn, and is back when you leave |
+| **K4 HEAR** | **listen/play** (the line plays one time round, then it is your turn), **on**, **off** |
+
+### AUTO · Hold one key for a bassline
+
+> **Scene.** The player keeps the rhythm going. You decide when to change the bass note.
+
+![Latin Tresillo with the first degree held in C major](manual/img/bass-auto.png)
+
+1. Tap **SCL** once from IDEAS to open **AUTO**.
+2. Set **K1 STYLE** to **Latin**.
+3. Choose **Tresillo** with **K2 PATTERN**.
+4. Turn **K4 FOLLOW** to **off**.
+5. Hold **F3** for one bar. In C major the bass starts on C. Release it and hold **G3** to hear the pattern on D.
+
+The numbers on the white keys show the steps of the scale. With FOLLOW off, the pattern stops when you let go.
+**REC** keeps the notes AUTO plays.
+
+| Knob | Does |
+|---|---|
+| **K1 STYLE**, **K2 PATTERN** | The pattern (tresillo, octaves, boogie, ...) |
+| **K3 FEEL** | Straight or swing |
+| **K4 FOLLOW** | **off**: hold a pad. **chords**: with the song playing, the bass follows the recorded chords by itself. **+ kick**: and its notes move onto the kick of the drums you recorded, so bass and kick lock together. **+ fills**: and it plays what a bass player adds: a note that leads (and, on a gliding sound, slides) into the next chord, an octave pop on the "and" of 2, and soft ghost notes before the kick |
+
+### Make room for the kick
+
+> **Scene.** Your kick and bass sound like two people trying to lead. Give the bass your kick pattern and listen for the difference.
+
+![Latin Tresillo following C, with kick marks below the bass rhythm and a slide into the next chord](manual/img/bass-fills.png)
+
+1. Pick up the first song after the drum and chord takes, **before** recording bass. On **BASS AUTO**, choose **Latin** and **Tresillo**. Leave **REC** off and press **PLAY**.
+2. On BASS AUTO turn **K4 FOLLOW** to **chords**. Listen through one loop without touching the keys.
+3. Turn **K4** to **+ kick**. Listen for the bass attacks moving onto the kick hits.
+4. Turn **K4** to **+ fills**. If the extra notes crowd your drums, turn back one step.
+
+[Hear chords, + kick and + fills over the same backing (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/kick.wav)
+
+**Check by ear.** Sing the low C and then A. Those roots stay put while K4 changes the rhythm. If you see **Hold a pad** briefly, listen for a gap in the recorded chords. If it stays there, check that the current loop has chord notes.
+
+The row under the cards shows one bar. A bright square marks a note and a dim square marks a ghost note. **8** marks an octave pop and **/** leads into the next chord. The small marks underneath show your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.
+
+## The melody (MELODY) · Give a tune an answer
+
+### PLAY · Add a second voice
+
+> **Scene.** Play one note and listen for two voices. Can you sing the upper one on its own?
+
+![C held with 3rd selected and +E beside C](manual/img/play-third.png)
+
+1. Turn **ALGORITHM** to **MELODY**. Tap **SCL** until PLAY shows. Use C major, Oct 0 and **REC** off.
+2. Set **K1 HELP** to **Key** and **K4 PLUS** to **off**. Play **C4**. Sing it back.
+3. Turn **K4** to **3rd**. Play **C4** again. The little **+E** names the second voice. Count up the letters C, D, E to see why it’s called a third.
+4. Switch **K4** back to **off**. Play **E4** to check the note you sang.
+
+**Over the first song.** Set **K1** to **Chord**. Press **PLAY** and find the keys that shine brightest over C. Watch them change over Am. E and C belong to both. Try E, G over C and E, A over Am. Tap **PLAY** to stop.
+
+### PLAY · Leave a gap for the echo
+
+> **Scene.** A short note can fill a long space. Tap once, lift your finger and count the replies.
+
+![C4 played once with K4 PLUS on echo](manual/img/play-echo.png)
+
+1. Turn **K4 PLUS** to **echo**. Keep the song stopped.
+2. Tap **C4** briefly and lift your hand. Listen for two softer copies, the second quieter than the first.
+3. Count **one, two, three, four**. Tap **C4** on one and **G4** on three. Leave two and four for the replies.
+4. Turn **K4** to **off** and repeat the same two taps. Decide which version leaves enough room for the rest of the band.
+
+[Hear the two echoes, then the two voices together (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/voices.wav)
+
+**If a note is silent**, check **K3 OUTSIDE**. Set it to **play** to hear notes outside the scale too. In Free, the scale controls are grey because all notes are available.
+
+| Knob | Does |
+|---|---|
+| **K1 HELP** | **Free** (only what you play lights) · **Key** (the scale at half light, its tonic full; the key's pentatonic first) · **Chord** (while the song plays, the chord sounding lights full over the scale at half light; the note you play is named green in the chord, amber outside the scale) · **Whites** (the white keys play the scale) |
+| **K2 SCALE** | The scales for your chords, best first: each says **fits**, or which of the chords' notes it **lacks** (up to two). Without chords: the key's own, its pentatonic first |
+| **K3 OUTSIDE** | A note outside the scale **play**s, or is **mute** |
+| **K4 PLUS** | **off** · **3rd** or **6th** (a second voice above, in the key; the screen shows it, "+E") · **oct** · **echo** (two softer repeats, a dotted eighth apart) |
+
+### IDEAS · Borrow a rhythm
+
+> **Scene.** Clap along with the tune before you try to play it. Keep clapping while the notes change.
+
+![Hip hop Pentatonic hook at 75 percent, with idea 1.2 and falling notes](manual/img/play-version.png)
+
+1. From PLAY tap **SCL** once. Choose **Hip hop** with **K1** and **Pentatonic hook** with **K2**. Turn **SELECT** left until the number ends in **.1**.
+2. Set **K3 SPEED** to **75%**. Set **K4 HEAR** to **listen/play**.
+3. Tap **PLAY**. Watch where the first falling bar lands. Clap the rhythm on the listening pass. On your turn, play just the first note.
+4. Turn **SELECT** one step right. The display changes from **1.1** to **1.2**. The first number picks the idea. The second picks a version. Clap the same rhythm again.
+5. Turn **K4** to **on** if you want to hear both versions several times. Tap **PLAY** to stop.
+
+**What if the tune sounds different from the example?** The idea uses the chords in your song. With no chords recorded it uses I, V, vi and IV. In C major those are C, G, Am and F. Leaving IDEAS brings the song back to its normal speed.
+
+| Knob | Does |
+|---|---|
+| **K1 STYLE** | Hip hop, Soul, Funk, House, West coast, Cinematic (Sketchpad's styles, each with its figures) |
+| **K2 IDEA** | The figure (the screen's IDEA shows figure.version, "1.2") |
+| **SELECT** | Another version: the same rhythm, other notes |
+| **K3 SPEED** | 50 to 100 %: the whole song slows while you practise (the top line shows the tempo), and is back when you leave |
+| **K4 HEAR** | **listen/play** (one time round, then your turn), **on**, **off** |
+
+### AUTO · Play a question and an answer
+
+> **Scene.** One key gives you two bars. Hum the end of the first bar and guess how the next one will finish.
+
+![G-funk Whistle on the answer bar with the lowest white key held](manual/img/play-answer.png)
+
+1. From IDEAS tap **SCL** once. Choose **G-funk** with **K1** and **Whistle** with **K2**. Set **K4 FOLLOW** to **off**.
+2. With the song stopped and **REC** off, hold **F3**, the lowest white key. In C major this pad starts the phrase on the C chord.
+3. Count four beats for the **call**. Keep F3 down and count another four for the **answer**. Watch the word change on screen. Release **F3**.
+4. Try **K3 swing**. Hold **F3** for the same eight beats and clap along. Which rhythm would you use over your drums?
+
+[Hear the call and answer (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/answer.wav)
+
+**Try this with recorded chords.** Set **K4 FOLLOW** to **chords**. Press **PLAY** with both hands clear. The melody follows the backing. Hold **F3** over a chord change to keep the phrase on C. Let go to follow the backing again. Tap **PLAY** to stop.
+
+**Why did the song keep going?** If the key started playback, releasing the last pad stops it when REC is off. If you pressed PLAY first, the backing keeps going. With FOLLOW off, the phrase drops out when you lift your finger.
+
+| Knob | Does |
+|---|---|
+| **K1 STYLE**, **K2 PHRASE** (or SELECT) | Pop, G-funk, Ghibli, Neo soul, Reggaeton, Shatta, Afrobeats, Reggae, Cinematic, Boom bap, Disco, Drum & bass, and their phrases |
+| **K3 FEEL** | Straight or swing |
+| **K4 FOLLOW** | With the song playing, the phrase follows the recorded chords |
+
+# Reference
 
 ## Getting around
 
@@ -418,270 +843,6 @@ nothing is not counted.
 **Practising slower**: on a melody's IDEAS page, **SPEED** slows the whole song (the top line shows, say, **63 of
 90**). What you record then lands where it belongs in the song, which plays at its own tempo again when SPEED is back
 at 100 %.
-
-## Chord play (CHORDS · PLAY): what am I playing?
-
-The keys play notes like a normal keyboard, and the FM-1 names the chord you hold. A MIDI keyboard on channel 1 counts
-too: its notes are named with the keys'. Everything you play is recorded as played.
-
-| You hold | The screen shows |
-|---|---|
-| A, C, E | **Am**, and **vi** (its place in the key); under it the notes, A C E |
-| then add G and B | **Am9**, vi; A C E G B |
-| a chord with a note outside the key | its name, and **outside** |
-| one note | its name and octave (C4) |
-| two notes | C + G |
-| notes that make no chord (C C# D) | the notes, smaller; under them **closest** and the chord they are nearest to, with how many of its notes are missing (C E B: closest Cmaj7, 1 missing), or **no chord** |
-
-| Knob | Does |
-|---|---|
-| **K1 HELP** | Four steps, from no help to the most: **Free**, **Key**, **Shapes**, **Pads** (below) |
-| **K2 TRANSPOSE** (Free, Key) | **whites**: the white keys play the song's key, a major key from C, a minor key from A. In E-flat major, C E G plays E-flat G B-flat |
-| **K2 PROGRESSION** (Shapes, Pads) | the progression to play: the styles' progressions, one after the other |
-| **K3 COLOUR** (Key, Shapes) | none, sus2, sus4, 6, 7, maj7, 9, add9, 11, 13, dim: the chords suggested get it. 7 is the key's own seventh (G7, Dm7, Cmaj7) |
-| **K4 VOICING** (Shapes) | Root, Inv 1, Inv 2, Open, Wide |
-| **SELECT** | Key: another chord with the notes you hold. Shapes: the next chord. Pads with Follow: plain or seventh chords |
-
-The HELP steps:
-
-- **Free**: only what you hold lights.
-- **Key**: the key's notes are dim and its home note half lit. Hold one note: the rest of a chord of the key with it lights full, and the screen says which (an arrow, then Am); SELECT gives the next chord that has your note (Am, F, Dm). The key's seven chords sit in a row on the screen: the one you hold is lit, the ones your note fits are half lit, and when you let go, the chords that usually come next.
-- **Shapes**: the progression's chord lights full and its next chord half. Play it; the screen ticks it and shows the next chord. It starts on **5 Pop I-V-vi-IV**. SELECT moves on.
-- **K2** offers 122 fixed progressions. Turn **K1** while browsing to jump groups. Longer progressions use two rows of chord bubbles. Jazz turns **Circle** has eight distinct chords, so they run once from F3 through F4.
-- **Pads** with a fixed progression. Start on **F3** or play the same chords an octave higher from **F4**. Each distinct chord keeps its key, even if it appears twice in the strip. The strip spells out each chord. A short key label like FM7 means Fmaj7. Play in any order. **F5 NEXT** follows the written order, including repeats.
-- The dimmer spare keys offer other chords. Try Neo soul IV–iii–ii–I in C major. **A4** plays Dm9. **D5** borrows B flat. **G5 AGAIN** repeats it and **F5 NEXT** continues to Cmaj7. **C5** plays C7 and shows where it leads.
-- **Pads** with **None**, **Follow bass** or **Follow melody**: each white key plays a chord by its letter, in every key: **C** is I, **D** ii, **E** iii, **F** IV, **G** V, **A** vi, **B** vii, with roots rising left to right and each repeated pad an octave higher. In F major at Oct 0, the first seven pad roots are Bb3, C4, D4, E4, F4, G4 and A4.
-
-**Keep a progression close together.** Select **125 Lift** in Pads and play F4, G4, A4, B4. Try **K3 Root**, then turn past Wide to **Smooth**. Smooth fits the notes into one octave so shared notes stay on the same keys. Listen to the last change from Fmaj7 to G. Press **G5 AGAIN** to hear the same voicing. Use the lower row to move the whole phrase down an octave.
-
-**Find another harmony for your loop.** In C major, record a long D on BASS. Start playback, choose **K2 Follow bass** in Pads and press **F5 NEXT** over D. Turn **SELECT** right to **Bass 7** and play NEXT again. Dm becomes Dm7. Try **Follow melody** over a recorded E instead. Plain gives C and **Mel 7** gives Am7, keeping E in the chord. Turn SELECT left for plain chords. The choice is live and separate from AUTO. The white letter pads still play your own chords.
-
-Hold a black key for a colour, then press a pad: F#3 sus2, G#3 sus4, A#3 6, C#4 7, D#4 maj7, F#4 9, G#4 add9, A#4 11, C#5 13, D#5 dim. **F5 NEXT** plays the progression's next chord, **G5 AGAIN** the last one again, **F#5 LOCK** keeps the colour held on every pad (again: off). The screen draws the keys with what each plays; the next chord's pads are half lit. K2 PROGRESSION, K3 VOICING, K4 FEEL.
-
-Hold **GLO** on CHORDS PLAY to see the keys and knobs for the selected HELP mode. Outside the progression list, K1 still changes HELP when ARP is on and CHORDS PLAY is visible. Open ARP settings to adjust the arpeggiator mode with K1.
-
-**FEEL** (Pads) is how the hand plays the chord: **Tight** (together), **Pianist** (the bass first, the inner notes a little after and softer, the top note sings), **Laid back** (the whole hand a little late), **Rolled** (a harp, getting louder), **Strum up** and **Strum down** (a guitar, low to high or high to low), **Sloppy** (anyone's first try).
-
-**PROGRESSION** (Shapes and Pads): turn **K2** to browse. While the list is on screen, turn **K1** to jump between groups. After two seconds without a turn, the list closes and K1 controls HELP again. The list shows each progression’s style and numerals. The selected row also shows the chords in your song key. For example, in F major, ii9 V13 Imaj7 plays Gm9 C13 Fmaj7. Switching HELP after loading a song keeps the saved selection. First **None** (no progression: NEXT plays the last pad again), **Mine** (up to eight recent pad chords, kept unchanged while you play Mine), **Follow bass** and **Follow melody** (the key's chord on the bass or melody recorded at that moment), then the style groups and Sketchpad sets. The last two numbers are Funk progressions.
-
-### Funk · Jump to the turnaround
-
-> **Scene.** You want to hear the last chord early. The seven white keys from F4 to E5 put each change under a finger.
-
-![Turn in D major with Bm7 on E5 highlighted in the strip and on the keyboard](manual/img/pads-turn.png)
-
-1. From a track tap **GLO** twice. Set **K1** to D major and press **HOME**.
-2. On CHORDS PLAY set **K1 HELP** to **Pads**.
-3. Turn **K2 PROGRESSION** all the way right to **126 Turn**. Wait for the list to close.
-4. Play **F4** for F#m, then **G4** for F#m7. Skip ahead to **E5** for Bm7.
-5. Press **G5 AGAIN** to repeat Bm7. Press **F5 NEXT** to come back to F#m.
-
-**Try this.** Play A4 and B4 for Dmaj7 and Dmaj9, then C5 and D5 for Gmaj7 and Gmaj9.
-Listen for the extra note each time. The strip spells out the names above the shorter labels on the keys.
-
-For a rising four-chord loop, set the song to E major and select **125 Lift**.
-Play F4, G4, A4 and B4 for F#m7, G#m7, Amaj7 and B.
-
-### Try this
-
-1. Switch on: CHORDS · PLAY. Hold **A3 C4 E4**: Am. Add **G4** and **B4**: Am9.
-2. Hold three keys side by side: the notes, and "no chord".
-3. Plug in a MIDI keyboard and play a chord on channel 1.
-
-## Chord auto (CHORDS · AUTO): the song's parts
-
-**SCL** to AUTO. The white keys are the parts of a song in the style: press one and it plays, a chord a bar, by the
-style's player. The low white keys play each part **calm**, the high ones with **energy** (busier, louder):
-
-| Keys | F3 / F4 | G3 / G4 | A3 / A4 | B3 / B4 | C4 / C5 | D4 / D5 | E4 / E5 |
-|---|---|---|---|---|---|---|---|
-| Part | INTRO | VERSE | PRE (pre-chorus) | CHORUS | BRIDGE | BREAK | OUTRO |
-
-Stopped, a part's key starts the song with that part. Playing, another part's key waits for the next bar (its key lights
-half until then). Each part is 2 or 4 bars: one of the style's progressions, or a piece of one (the intro its first two
-chords, the break one chord, the outro ends home on I).
-
-Hold a black key to move the part while you hold it: **F#** fill (busy, the last beat in sixteenths), **G#** build (busier
-and louder, up an octave after two seconds), **A#** half time, **C#** an octave up, **D#** stop. Both octaves do the same.
-
-| Knob | Does |
-|---|---|
-| **K1 STYLE** | the 19 styles, each with its own three players (Neo soul: neo soul, pads, ballad; Funk: funk, house, pop piano; ...) |
-| **K2 DENSITY** | sparse, normal, busy |
-| **K3 SWING** | straight, light, medium, heavy |
-| **K4 FOLLOW** | **off**, or **bass** / **melody**: the parts play the key's chord on the bass or melody you recorded, at each moment. **Bass 7** and **Mel 7** use seventh chords |
-
-**Build a verse and a lift.** Turn K1 past Rock to **Trance**. Tap **G3** for a calm verse, let it cycle and tap **B4** to queue the chorus. Try **Ambient** with the same two keys. Listen for the space between attacks. For a dance groove, compare **Disco**, **House** and **E-Funk**. Try **Chill** with a sparse density to leave room for a melody. To keep your recorded bass as the guide while you change styles, turn **K4** to **Bass 7**.
-
-With **REC** armed, what AUTO plays is recorded on the track.
-
-### Try this
-
-1. SCL to AUTO, Neo soul. Press **G3**: the verse starts. Press **B4**: the chorus comes in on the next bar, with energy.
-2. Hold **G#4** for a few seconds: the build. Let go on the bar and press **C4** for the bridge.
-3. Record a bass line, then K4 FOLLOW to bass: the parts play on your bass.
-
-The chord pad that was here (the key's chords twice over the white keys) is retired (#108): it is PLAY's HELP **Pads** now,
-with C = I in every key.
-
-## Chord ideas (CHORDS · IDEAS): play along with a progression
-
-**SCL** from PLAY to IDEAS. An idea is a style's progression with a rhythm, two or four bars long. Press **PLAY**: the
-idea plays over the song (heard, never recorded), the chord to play now lights full on the keys, and the next one lights
-half for the whole bar before it comes. Play along on the keys; the screen ticks it when you hold the chord.
-
-| Control | Does |
-|---|---|
-| **K1 STYLE** | Pop, Neo soul, Hip hop, West coast, Funk, Electronic, Jazz, Reggae, Afrobeats, Shatta, Reggaeton, Drum & bass, Rock |
-| **K2 IDEA** | each of the style's progressions in its two rhythms (bar, push, halves, hip hop, stabs): "1 / 6" |
-| **K3 SPEED** | the whole song slower while you practise; back to full when you leave IDEAS |
-| **K4 HEAR** | **on** (the idea plays every time), **once** (the first time round, then it is your turn), **off** |
-| **SELECT** | the idea's next or previous chord, lit; stopped, you hear it once |
-
-How long each chord lasts: one chord fills 4 bars; two chords go A B A B; three go A B C-C (the last one held for two
-bars); four get a bar each.
-
-### Try this
-
-1. SCL to IDEAS: Neo soul, idea 1 (ii-V-I, push). PLAY: Dm9 lights, G13 half. Play the lit keys.
-2. K4 HEAR to once: the first time round you listen, then it's your turn.
-3. K3 SPEED to 70 %: practise slower; SCL away and it is back to the song's tempo.
-
-The manual chord builder that was here (K1 root, K2 type, K3 colour, K4 voicing) is retired (#108): build chords on
-PLAY with HELP Key or Shapes, K3 COLOUR and K4 VOICING.
-
-## The bass (BASS)
-
-ALGORITHM to BASS. Three pages, on **SCL**: **PLAY**, **IDEAS**, **AUTO**. One scale for the whole track: what PLAY
-lights, what the white keys play on Whites, and what IDEAS and AUTO keep their notes inside. It sits on the song's key
-(GLO).
-
-### PLAY · Find the first note
-
-> **Scene.** You have a beat and want a bass part you can play with one hand. Start with just two white keys.
-
-![The first white key F3 sounds C3 with Whites in C major](manual/img/bass-whites.png)
-
-1. Turn **ALGORITHM** to **BASS**. Start on **PLAY** in C major.
-2. Turn **K1 HELP** to **Whites**.
-3. Play **F3**, the lowest white key. You hear C3, the first note of the scale.
-4. Play **G3**, the next white key. You hear D3.
-
-**Try this.** Count four beats. Play F3 on one, rest on two, play G3 on three and F3 on four.
-Repeat it with the drum loop running. In Whites, a black key gives you a rest.
-
-The keys normally play the bass an octave down. **OCT** moves it.
-
-| Knob | Does |
-|---|---|
-| **K1 HELP** | **Free** (no lights) · **Key** (the scale dim, its tonic breathing) · **Key+root** (while the song plays, the root of the chord recorded at that moment lights full over the dim scale: the safe note) · **Whites** (the white keys play the scale from its tonic, so nothing can sound wrong; the black keys rest) |
-| **K2 SCALE** | With chords recorded: every scale, in the order it fits your chords (best first), and a pop-up lists the ones around your choice with how much of the chords each holds. Without chords: the scales that suit the key, its own first. Minor: natural minor, minor pentatonic, blues, dorian, phrygian, harmonic minor, melodic minor, hirajoshi, locrian. Major: major, major pentatonic, major blues, mixolydian, lydian, lydian dominant, phrygian dominant, whole tone |
-| **K3 OUTSIDE** | A note outside the scale: **play**s, plays **soft**ly, or is **mute** |
-| **K4 PLUS** | **off**, **octave** or **fifth**: a second note above each one you play |
-
-With HELP **Free** the scale does nothing, so SCALE and OUTSIDE are greyed; turning them says so.
-
-### IDEAS · Catch the G-funk slide
-
-> **Scene.** First you hear a bass player. Then the bass drops out and the falling notes are yours to play.
-
-![G-funk Slide line in the listening pass with a note approaching the keyboard](manual/img/bass-slide.png)
-
-1. Tap **SCL** once from PLAY to open **IDEAS**.
-2. Turn **K1 STYLE** to **G-funk**.
-3. Turn **K2 LINE** to **Slide line**.
-4. Set **K4 HEAR** to **listen/play**.
-5. Press **PLAY**. Watch where the first falling note lands. On your turn, play just that note each time it comes around.
-
-**Try this.** Turn **K3 SPEED** down to 75% and add the next note. The drums slow down with you.
-When you leave IDEAS the song returns to its normal speed.
-
-The line follows recorded chords. Without them it uses I–V–vi–IV in the song key. The next key pulses.
-**REC** keeps your performance. The guide stays out of the recording.
-
-| Knob | Does |
-|---|---|
-| **K1 STYLE** | G-funk, Boom bap, Latin, Disco, Blues, Shatta, Jazz walk, Reggae, Afrobeats, Reggaeton, Drum & bass, Electro funk, Soft funk, Electro |
-| **K2 LINE** (or SELECT) | The style's lines |
-| **K3 SPEED** | 50 to 100 %: the whole song slows while you learn, and is back when you leave |
-| **K4 HEAR** | **listen/play** (the line plays one time round, then it is your turn), **on**, **off** |
-
-### AUTO · Hold one key for a bassline
-
-> **Scene.** The player keeps the rhythm going. You decide when to change the bass note.
-
-![Latin Tresillo with the first degree held in C major](manual/img/bass-auto.png)
-
-1. Tap **SCL** once from IDEAS to open **AUTO**.
-2. Set **K1 STYLE** to **Latin**.
-3. Choose **Tresillo** with **K2 PATTERN**.
-4. Turn **K4 FOLLOW** to **off**.
-5. Hold **F3** for one bar. In C major the bass starts on C. Release it and hold **G3** to hear the pattern on D.
-
-The numbers on the white keys show the steps of the scale. With FOLLOW off, the pattern stops when you let go.
-**REC** keeps the notes AUTO plays.
-
-| Knob | Does |
-|---|---|
-| **K1 STYLE**, **K2 PATTERN** | The pattern (tresillo, octaves, boogie, ...) |
-| **K3 FEEL** | Straight or swing |
-| **K4 FOLLOW** | **off**: hold a pad. **chords**: with the song playing, the bass follows the recorded chords by itself. **+ kick**: and its notes move onto the kick of the drums you recorded, so bass and kick lock together. **+ fills**: and it plays what a bass player adds: a note that leads (and, on a gliding sound, slides) into the next chord, an octave pop on the "and" of 2, and soft ghost notes before the kick |
-
-### Make room for the kick
-
-> **Scene.** Your kick and bass sound like two people trying to lead. Give the bass your kick pattern and listen for the difference.
-
-![The bar under the four knobs with FOLLOW set to + fills](manual/img/bass-fills.png)
-
-1. Start with a song that has recorded chords and kick hits. Press **PLAY**.
-2. On BASS AUTO turn **K4 FOLLOW** to **chords**. Listen through one loop without touching the keys.
-3. Turn **K4** to **+ kick**. Listen for the bass attacks moving onto the kick hits.
-4. Turn **K4** to **+ fills**. If the extra notes crowd your drums, turn back one step.
-
-The row under the cards shows one bar. A bright square marks a note and a dim square marks a ghost note. **8** marks an octave pop and **/** leads into the next chord. The small marks underneath show your kicks. Try Electro funk's **Moog pops** on a gliding bass sound (Sub Bass or Bass Something) with **+ fills**.
-
-## The melody (MELODY)
-
-ALGORITHM to MELODY. Like the bass: **PLAY**, **IDEAS** and **AUTO** on **SCL**, one scale for the track, on the song's
-key. Every track opens on PLAY.
-
-### PLAY: play a tune, see what it does over the chords
-
-The keys play at their own pitch. The notes you hold are named on the screen (no octave), and three or more that make a
-chord show its name too.
-
-| Knob | Does |
-|---|---|
-| **K1 HELP** | **Free** (only what you play lights) · **Key** (the scale at half light, its tonic full; the key's pentatonic first) · **Chord** (while the song plays, the chord sounding lights full over the scale at half light; the note you play is named green in the chord, amber outside the scale) · **Whites** (the white keys play the scale) |
-| **K2 SCALE** | The scales for your chords, best first: each says **fits**, or which of the chords' notes it **lacks** (up to two). Without chords: the key's own, its pentatonic first |
-| **K3 OUTSIDE** | A note outside the scale **play**s, or is **mute** |
-| **K4 PLUS** | **off** · **3rd** or **6th** (a second voice above, in the key; the screen shows it, "+E") · **oct** · **echo** (two softer repeats, a dotted eighth apart) |
-
-With HELP Free, SCALE and OUTSIDE are greyed and turning them says why.
-
-### IDEAS: learn a figure
-
-A figure from Sketchpad plays over your chords (or the key's I-V-vi-IV); its notes fall onto their keys and the next
-one breathes.
-
-| Knob | Does |
-|---|---|
-| **K1 STYLE** | Hip hop, Soul, Funk, House, West coast, Cinematic (Sketchpad's styles, each with its figures) |
-| **K2 IDEA** | The figure (the screen's IDEA shows figure.version, "1.2") |
-| **SELECT** | Another version: the same rhythm, other notes |
-| **K3 SPEED** | 50 to 100 %: the whole song slows while you practise (the top line shows the tempo), and is back when you leave |
-| **K4 HEAR** | **listen/play** (one time round, then your turn), **on**, **off** |
-
-### AUTO: hold a pad, a phrase plays
-
-The white keys are the degree pads. Hold one: the song starts and the style's phrase plays over that chord, its call one
-bar and its answer the next, every note in the scale; let go and it stops.
-
-| Knob | Does |
-|---|---|
-| **K1 STYLE**, **K2 PHRASE** (or SELECT) | Pop, G-funk, Ghibli, Neo soul, Reggaeton, Shatta, Afrobeats, Reggae, Cinematic, Boom bap, Disco, Drum & bass, and their phrases |
-| **K3 FEEL** | Straight or swing |
-| **K4 FOLLOW** | With the song playing, the phrase follows the recorded chords |
 
 ## With other gear (MIDI)
 

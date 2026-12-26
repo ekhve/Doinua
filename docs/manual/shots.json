@@ -159,14 +159,15 @@
   },
   {
    "id": "bass-fills",
-   "keys": "900:e1:+1,1000:SCL,1050:SCL^,1100:SCL,1150:SCL^,1300:e5:+3,1600:PLAY,1650:PLAY^",
-   "at": 3300,
-   "title": "Make room for the kick",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,25300:e5:+1,28400:e5:+1",
+   "at": 30400,
+   "title": "Hear the bass answer the kick",
    "show": [
-    "AUTO",
-    "FOLLOW → + fills",
-    "PLAY"
-   ]
+    "BASS AUTO",
+    "K4 + kick",
+    "K4 + fills"
+   ],
+   "say": "The little marks underneath belong to the kick. Listen to the extra bass notes in the gaps."
   },
   {
    "id": "mix-six",
@@ -541,6 +542,224 @@
    ],
    "title": "Hear the tune arrive",
    "say": "Listen for the first two high notes as the chords start their second trip."
+  },
+  {
+   "id": "play-name",
+   "keys": "900:e2:-1,1200:A3@100,1210:C4@100,1220:E4@100,2100:G4@100,2200:B4@100",
+   "at": 2600,
+   "show": [
+    "K1 Free",
+    "A3",
+    "C4",
+    "E4",
+    "G4",
+    "B4"
+   ],
+   "title": "Two more fingers",
+   "say": "Keep the three low notes down. What happens to the name when G and B join them?"
+  },
+  {
+   "id": "play-shapes",
+   "keys": "900:e2:+1",
+   "at": 2000,
+   "show": [
+    "K1 Shapes",
+    "K2 5 Pop"
+   ],
+   "title": "Which finger can stay?",
+   "say": "C, E and G shine brightly. G belongs to the next chord too. Keep an eye on it."
+  },
+  {
+   "id": "play-lift",
+   "keys": "900:e2:+2,950:e3:+124,980:e4:+5,3100:F4@100,3660:F4^,3800:G4@100",
+   "at": 4000,
+   "show": [
+    "K1 Pads",
+    "K2 125 Lift",
+    "K3 Smooth",
+    "F4",
+    "G4"
+   ],
+   "title": "Keep the chords close",
+   "say": "The bright bubble says Em7. Play the four keys in a different order and listen for the notes that stay put."
+  },
+  {
+   "id": "play-guide2",
+   "keys": "800:e1:+1,900:REC,940:REC^,1000:PLAY,1050:PLAY^,1250:D4@100,3470:D4^,3600:REC,3650:REC^,3700:PLAY,3750:PLAY^,3800:e1:-1,3900:e2:+2,4000:e3:+2,6100:PLAY,6150:PLAY^,6700:F5@100,7100:F5^,7300:e0:+1,7500:F5@100",
+   "at": 7660,
+   "show": [
+    "K2 3 Follow bass",
+    "F5",
+    "SELECT right",
+    "F5"
+   ],
+   "title": "Build on a bass note",
+   "say": "The bass is still playing D. Listen for the extra C at the top of Dm7."
+  },
+  {
+   "id": "play-guide3",
+   "keys": "800:e1:+2,900:REC,940:REC^,1000:PLAY,1050:PLAY^,1250:E4@100,3470:E4^,3600:REC,3650:REC^,3700:PLAY,3750:PLAY^,3800:e1:-2,3900:e2:+2,4000:e3:+3,6100:PLAY,6150:PLAY^,6700:F5@100,7100:F5^,7300:e0:+1,7500:F5@100",
+   "at": 7660,
+   "show": [
+    "K2 4 Follow melody",
+    "F5",
+    "SELECT right",
+    "F5"
+   ],
+   "title": "Give E a different home",
+   "say": "Sing the E you recorded. It fits in C and it fits in Am7. Can you hear it through both chords?"
+  },
+  {
+   "id": "play-idea",
+   "keys": "900:SCL,940:SCL^,1000:e2:-1,1100:e4:-3,1200:e5:-1,1500:PLAY,1560:PLAY^",
+   "at": 2250,
+   "show": [
+    "SCL",
+    "K1 Pop",
+    "K3 75%",
+    "K4 once",
+    "PLAY"
+   ],
+   "title": "Listen, then take over",
+   "say": "Follow the lights through one round. When the guide falls silent, play the first chord yourself."
+  },
+  {
+   "id": "play-queue",
+   "keys": "800:SCL,855:SCL^,900:SCL,940:SCL^,970:e2:+12,1100:G3@105,1300:G3^,2300:B4@100,2500:B4^",
+   "at": 2900,
+   "show": [
+    "K1 Trance",
+    "G3",
+    "B4"
+   ],
+   "title": "Ask for the chorus early",
+   "say": "The verse is still playing. The arrow shows the request. Count to the next one and listen for the change."
+  },
+  {
+   "id": "play-space",
+   "keys": "800:SCL,855:SCL^,900:SCL,940:SCL^,970:e2:+13,1100:G3@105,1300:G3^",
+   "at": 1800,
+   "show": [
+    "K1 Ambient",
+    "G3"
+   ],
+   "title": "Leave space for a voice",
+   "say": "Hum a long note between the attacks. How much room do you hear compared with Trance?"
+  },
+  {
+   "id": "play-third",
+   "keys": "900:e1:+2,1000:e5:+4,1200:C4@100,1300:C4^,2700:e5:-3,3000:C4@100",
+   "at": 3100,
+   "show": [
+    "MELODY PLAY",
+    "K4 3rd",
+    "C4"
+   ],
+   "title": "Two voices from one finger",
+   "say": "You hold C. Listen for E above it, then try the next white key."
+  },
+  {
+   "id": "play-echo",
+   "keys": "900:e1:+2,1000:e5:+4,1200:C4@100",
+   "at": 1280,
+   "show": [
+    "MELODY PLAY",
+    "K4 echo",
+    "C4"
+   ],
+   "title": "Leave the echo a gap",
+   "say": "Tap once and take your hand away. Count the two softer answers before playing again."
+  },
+  {
+   "id": "play-version",
+   "keys": "900:e1:+2,1000:SCL,1050:SCL^,1120:e4:-1,1150:e4:-1,1180:e4:-1,1300:PLAY,1350:PLAY^,3800:e0:+1",
+   "at": 4200,
+   "show": [
+    "MELODY IDEAS",
+    "K3 75%",
+    "PLAY",
+    "SELECT right"
+   ],
+   "title": "Change the notes, keep time",
+   "say": "The number after the dot changes. Keep tapping the rhythm while the tune changes."
+  },
+  {
+   "id": "play-answer",
+   "keys": "900:e1:+2,1000:SCL,1050:SCL^,1100:SCL,1150:SCL^,1250:e2:+1,1600:F3@100",
+   "at": 5000,
+   "show": [
+    "MELODY AUTO",
+    "K1 G-funk",
+    "Hold F3"
+   ],
+   "title": "Wait for the answer",
+   "say": "Keep the key down past four beats. The second bar answers the first."
+  },
+  {
+   "id": "play-third-learn",
+   "keys": "900:e1:+2,1000:e5:+4,1200:C4@100,1300:C4^,2700:e5:-3,3000:C4@100",
+   "at": 3100,
+   "show": [
+    "MELODY PLAY",
+    "K4 3rd",
+    "C4"
+   ],
+   "title": "Two voices from one finger",
+   "say": "You hold C. Listen for E above it, then try the next white key.",
+   "variant": "companion-learn"
+  },
+  {
+   "id": "play-echo-learn",
+   "keys": "900:e1:+2,1000:e5:+4,1200:C4@100",
+   "at": 1280,
+   "show": [
+    "MELODY PLAY",
+    "K4 echo",
+    "C4"
+   ],
+   "title": "Leave the echo a gap",
+   "say": "Tap once and take your hand away. Count the two softer answers before playing again.",
+   "variant": "companion-learn"
+  },
+  {
+   "id": "play-version-learn",
+   "keys": "900:e1:+2,1000:SCL,1050:SCL^,1120:e4:-1,1150:e4:-1,1180:e4:-1,1300:PLAY,1350:PLAY^,3800:e0:+1",
+   "at": 4200,
+   "show": [
+    "MELODY IDEAS",
+    "K3 75%",
+    "PLAY",
+    "SELECT right"
+   ],
+   "title": "Change the notes, keep time",
+   "say": "The number after the dot changes. Keep tapping the rhythm while the tune changes.",
+   "variant": "companion-learn"
+  },
+  {
+   "id": "play-answer-learn",
+   "keys": "900:e1:+2,1000:SCL,1050:SCL^,1100:SCL,1150:SCL^,1250:e2:+1,1600:F3@100",
+   "at": 5000,
+   "show": [
+    "MELODY AUTO",
+    "K1 G-funk",
+    "Hold F3"
+   ],
+   "title": "Wait for the answer",
+   "say": "Keep the key down past four beats. The second bar answers the first.",
+   "variant": "companion-learn"
+  },
+  {
+   "id": "play-borrow",
+   "keys": "900:e2:+2,950:e3:+8,3100:A4@100,3750:A4^,3900:D5@100",
+   "at": 4250,
+   "show": [
+    "K1 Pads",
+    "K2 9 Neo soul",
+    "A4",
+    "D5"
+   ],
+   "title": "Try a detour",
+   "say": "The four written chords stay in place. Listen to the extra chord before pressing NEXT."
   }
  ]
 }
