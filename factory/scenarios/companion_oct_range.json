@@ -1,0 +1,23 @@
+{
+  "scenario": "OCT goes from -3 to +3 on every track",
+  "name": "companion (D-394): BASS (SQR BASS, a bass sound an octave down), OCTUP four times stops at Oct +3: F3 plays F5; MELODY (Phase BELL), OCTDN seven times stops at Oct -3: G5 plays G2",
+  "app": "companion",
+  "ms": 4200,
+  "keys": "900:e1:+1,1000:OCTUP,1050:OCTUP^,1100:OCTUP,1150:OCTUP^,1200:OCTUP,1250:OCTUP^,1300:OCTUP,1350:OCTUP^,1600:F3@100,2200:F3^,2300:e1:+1,2400:OCTDN,2450:OCTDN^,2500:OCTDN,2550:OCTDN^,2600:OCTDN,2650:OCTDN^,2700:OCTDN,2750:OCTDN^,2800:OCTDN,2850:OCTDN^,2900:OCTDN,2950:OCTDN^,3000:OCTDN,3050:OCTDN^,3300:G5@100,3900:G5^",
+  "checks": [
+    {
+      "type": "pitch",
+      "from": 1650,
+      "to": 2150,
+      "note": "F5",
+      "cents": 20
+    },
+    {
+      "type": "pitch",
+      "from": 3350,
+      "to": 3850,
+      "note": "G2",
+      "cents": 20
+    }
+  ]
+}

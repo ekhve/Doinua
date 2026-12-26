@@ -491,7 +491,7 @@ static void ph_play(int key, const ph_chord_t *c, int vel)
     if (deg >= 0) {
         /* Put the tonic at the centre C pad's register and walk up the scale from it. */
         int tonic = pads[track].tonic;
-        int root = 57 + pmod(tonic - 57, 12) + (ph_scale(deg, 0) - tonic) + 12 * octave + offset;
+        int root = 57 + pmod(tonic - 57, 12) + (ph_scale(deg, 0) - tonic) + oct12() + offset;
         n = ph_voice_from(pcs, n, pads[track].voicing, root, 0, v);
         offset = 0;
     } else {
@@ -500,7 +500,7 @@ static void ph_play(int key, const ph_chord_t *c, int vel)
     if (pads[track].voicing == PH_SMOOTH) {
         /* Keep common tones on the very same keys, even after AGAIN or
          * a jump across the progression. Preserve the written root below. */
-        int base = 57 + pmod(pads[track].tonic - 57, 12) + 12 * octave + ph_pad_oct[track];
+        int base = 57 + pmod(pads[track].tonic - 57, 12) + oct12() + ph_pad_oct[track];
         for (i = 0; i < n; i++) {
             int x = base + pmod(v[i] - base, 12), j = i;
             while (j && v[j-1] > x) { v[j] = v[j-1]; j--; }

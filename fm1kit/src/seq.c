@@ -313,6 +313,12 @@ void kit_seq_next(kit_song_t *s)
     KIT_MAIN_OUT();
 }
 kit_song_t *kit_seq_song(void) { return playing ? song : 0; }
+void kit_seq_swap(kit_song_t *s)                /* API 98 (D-396): the same place, another song as long */
+{
+    KIT_MAIN_IN();
+    if (playing && s && song && kit_song_length(s) == kit_song_length(song)) song = s;
+    KIT_MAIN_OUT();
+}
 void kit_seq_metronome(int level) { met_level = level < 0 ? 0 : level > 10 ? 10 : level; }
 int kit_seq_counting(void) { return cnt_beats ? cnt_beats - cnt_done : 0; }
 

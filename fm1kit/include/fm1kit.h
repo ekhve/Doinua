@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 97
+#define FM1KIT_API 98
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -503,6 +503,9 @@ void kit_seq_play_at(kit_song_t *s, int tick);              /* API 79 (D-269): f
  * kit_seq_song: the song playing (NULL: none). */
 void kit_seq_next(kit_song_t *s);
 kit_song_t *kit_seq_song(void);
+/* API 98 (D-396): go on with s at once, at the same place in the loop, with no restart: the notes sounding keep on and the
+ * recording goes into s from now. s must be as long as the song playing (a copy of it); otherwise nothing changes. */
+void kit_seq_swap(kit_song_t *s);
 /* API 29: an app's large data (the sequencer's sequences) in the RAM pool, zeroed at boot: `static T x[n] KIT_BIG;` */
 #define KIT_BIG __attribute__((section(".pool")))
 void kit_seq_stop(void);

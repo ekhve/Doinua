@@ -1,0 +1,13 @@
+{
+  "scenario": "REC: SONG with every sequence used records into the block's own sequence",
+  "name": "companion (D-396, #375): CHORDS, C4 recorded into sequence 1; SONG: 1 copied to all 15 other keys; TAKE SONG, REC on, PLAY on SONG, HOME, a note: no copy, it says no sequence is free",
+  "app": "companion",
+  "ms": 8800,
+  "keys": "900:REC,950:REC^,1000:PLAY,1050:PLAY^,1200:C4@100,1400:C4^,3000:PLAY,3050:PLAY^,3100:REC,3150:REC^,3300:SEQ,3900:SEQ^,4100:SEQ,4150:SEQ^,4400:F3@100,4500:G3@100,4550:G3^,4600:A3@100,4650:A3^,4700:B3@100,4750:B3^,4800:C4@100,4850:C4^,4900:D4@100,4950:D4^,5000:E4@100,5050:E4^,5100:F4@100,5150:F4^,5200:G4@100,5250:G4^,5300:A4@100,5350:A4^,5400:B4@100,5450:B4^,5500:C5@100,5550:C5^,5600:D5@100,5650:D5^,5700:E5@100,5750:E5^,5800:F5@100,5850:F5^,5900:G5@100,5950:G5^,6100:F3^,6300:REC,6900:REC^,7000:e0:+1,7100:REC,7150:REC^,7300:REC,7350:REC^,7500:PLAY,7550:PLAY^,7700:HOME,7750:HOME^,8200:E4@100,8400:E4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 8500
+    }
+  ]
+}
