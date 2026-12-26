@@ -48,7 +48,7 @@ int main(void)
         {"ARP CHORD", 3, 12, 1, 81}, {"DARK ARP", 0, 6, 1, 76},
     };
     size_t next = 0;
-    assert(kit__obv_npresets() == 19);
+    assert(kit__obv_npresets() == 19 + 7);          /* bank.h, then our own seven (bank_own.h, #383) */
     for (int preset = 0; preset < kit__obv_npresets(); ++preset) {
         kit_preset_arp_t arp;
         if (kit__obv_preset_arp(preset, &arp)) {

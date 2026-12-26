@@ -856,6 +856,41 @@
    "preset": "LA PRINCESS"
   },
   {
+   "group": "Lead",
+   "name": "COOL DUCKY LEAD",
+   "from": "Doinua, after Felucca's Rainbow mode (its Cool Ducky sound); kept from the owner's audition (#383)",
+   "engine": "Analog",
+   "preset": "COOL DUCKY LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "SHATTA LEAD",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Lo-fi",
+   "preset": "SHATTA LEAD"
+  },
+  {
+   "group": "Lead",
+   "name": "FUNK SYNC",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "FUNK SYNC"
+  },
+  {
+   "group": "Lead",
+   "name": "WIDE UNISON",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "WIDE UNISON"
+  },
+  {
+   "group": "Lead",
+   "name": "BRIGHT SYNC",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "BRIGHT SYNC"
+  },
+  {
    "group": "Keys",
    "name": "CLAV SOFT",
    "from": "fmini-1",
@@ -910,6 +945,13 @@
    "from": "fmini-1",
    "engine": "FMini",
    "preset": "MALLET KEY"
+  },
+  {
+   "group": "Keys",
+   "name": "CHROMEO POLY",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "CHROMEO POLY"
   },
   {
    "group": "Organ",
@@ -1374,6 +1416,13 @@
    "preset": "HYMN"
   },
   {
+   "group": "Strings & voices",
+   "name": "OB STRINGS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "OB STRINGS"
+  },
+  {
    "group": "Brass & winds",
    "name": "POLY BRASS",
    "from": "OberVave",
@@ -1507,6 +1556,27 @@
    "preset": "FANFARE"
   },
   {
+   "group": "Brass & winds",
+   "name": "TRAP FLUTE",
+   "from": "Doinua, after fmini-1's DREAM FLUTE; kept from the owner's audition (#383)",
+   "engine": "FMini",
+   "preset": "TRAP FLUTE"
+  },
+  {
+   "group": "Brass & winds",
+   "name": "JUMP BRASS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "JUMP BRASS"
+  },
+  {
+   "group": "Brass & winds",
+   "name": "DUAL BRASS",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "OberVave: OberVave",
+   "preset": "DUAL BRASS"
+  },
+  {
    "group": "Pluck, bell & arp",
    "name": "MARIMBA",
    "from": "fmini-1",
@@ -1624,6 +1694,20 @@
    "from": "Synthesthetic",
    "engine": "Synthesthetic: Its own list",
    "preset": "TRAP PLUCK"
+  },
+  {
+   "group": "Pluck, bell & arp",
+   "name": "LEISURE PLUCK",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Analog",
+   "preset": "LEISURE PLUCK"
+  },
+  {
+   "group": "Pluck, bell & arp",
+   "name": "TRAP ARP PLUCK",
+   "from": "Doinua, kept from the owner's audition (#383)",
+   "engine": "Analog",
+   "preset": "TRAP ARP PLUCK"
   },
   {
    "group": "Chip",

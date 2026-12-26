@@ -93,3 +93,8 @@ extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 
 patch:  FGP(2, 3, 1, 2, 2, 3, 64, 64, 94, 109, 64, 0, 7, 0, 64, 0, 127, 0, 16, 0, 0, 0, 120, 0)
 preset: {"FUNK BASS 37", {0, 49, 127, 39, 93, 26, 0, 0}, {0, 0, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
 extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
+# TRAP FLUTE (#383, kept from the owner's audition): fmini-1's DREAM FLUTE (GPL-3.0-only) with a sine vibrato at rate 72
+# under its own fade-in, its sends at 0/20/60/55, and no arpeggio (DREAM FLUTE suggests one; the audition played a melody)
+patch:  FGP(3, 3, 4, 1, 2, 0, 64, 64, 40, 60, 50, 0, 7, 0, 64, 0, 100, 0, 0, 0, 0, 0, 120, 0)
+preset: {"TRAP FLUTE", {61, 28, 29, 75, 90, 90, 60, 129}, {77, 86, 118, 84}, 0, 1, {1, 21, 61, 56}, 4}
+extras: {{0, 1, 2, 1, 64, 0, 127}, {72, 0, 92, 0}, {4, 65, 85, 0, 65, 50, 0, 60, 47, 0, 64, 64}, 104, {1, 0, 0}, 0}
