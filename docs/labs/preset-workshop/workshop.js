@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 const moduleBytes = Uint8Array.from(atob('WASM_DATA'), c => c.charCodeAt(0));
 const synth = new WebAssembly.Module(moduleBytes);
-const revision = 'WASM_REVISION';
+// Same Sound Edit controls and catalogue as the first offline workshop.
+const revision = 'ca18767ec59980fc';
 const decoder = new TextDecoder();
 function studio() {
   const api = new WebAssembly.Instance(synth).exports;
@@ -53,7 +54,7 @@ const $ = id => document.getElementById(id);
 const statusLine = msg => $('status').textContent=msg;
 const ctx = document.querySelector('canvas').getContext('2d');
 const pixels = ctx.createImageData(240,240);
-let current, engine, page, dirty=false, audio, player;
+let current, engine, page, saved, audio, player;
 const dials = [];
 function redraw() {
   const frame = new Uint16Array(api.memory.buffer,api.draw(page),240*240);
@@ -80,8 +81,9 @@ function turn(k,delta) {
   if(current.turns.length>=4096) return statusLine('Edit limit reached. Save this copy or undo a turn.');
   const step=[page,k,delta];
   api.turn(...step);
+  if(loop && !loop.original) loop.voice.turn(...step);
   current.turns.push(step);
-  dirty=true;
+
   redraw();
 }
 for(let i=0;i<4;i++) {
@@ -106,7 +108,7 @@ for(let i=0;i<4;i++) {
 }
 function openPatch(patch) {
   const next=checked(patch);
-  if(dirty && !confirm('Discard the unsaved variation?')) {
+  if(current && JSON.stringify(current)!==saved && !confirm('Discard the unsaved variation?')) {
     $('engine').value=engine.name;
     $('preset').value=current.preset;
     return;
@@ -114,7 +116,7 @@ function openPatch(patch) {
   applyPatch(api,patch);
   engine=next;
   current=patch;
-  dirty=false;
+  saved=JSON.stringify(current);
   $('engine').value=engine.name;
   $('preset').replaceChildren(...engine.bank.map((p,i)=>new Option(p,i)));
   $('preset').value=patch.preset;
@@ -129,21 +131,81 @@ function openPatch(patch) {
     $('pages').append(button);
   }
   redraw();
+  refreshLoop();
   statusLine('Loaded '+patch.name+' · '+engine.name);
+  return true;
 }
 $('undo').onclick=()=>{
   page=current.turns.pop()[0];
   applyPatch(api,current);
-  dirty=true;
+  refreshLoop();
+
   redraw();
 };
 $('name').oninput=()=>{current.name=$('name').value;dirty=true};
 function safely(fn) {
   return async()=>{try{await fn()}catch(err){statusLine(err.message)}};
 }
+let loop, generation=0;
+function stop() {
+  generation++;
+  player=null;
+  if(loop) {
+    clearInterval(loop.timer);
+    for(const node of loop.nodes) node.stop();
+    loop=null;
+  }
+  $('stop').disabled=true;
+}
+function startLoop(original) {
+  const name=$('note').value;
+  const {api:voice}=studio();
+  applyPatch(voice,{...current,name:'Preview'},original);
+  const generate=sequencer(voice,name);
+  const run={voice,original,nodes:new Set()};
+  let next=audio.currentTime+0.03;
+  function pump() {
+    // Limit scheduling to about a tenth of a second so edits respond promptly.
+    if(next<audio.currentTime) next=audio.currentTime+0.01;
+    while(next<audio.currentTime+0.09) {
+      const raw=generate(2048,Number($('tempo').value));
+      const b=audio.createBuffer(2,2048,44100);
+      for(let i=0;i<2;i++) {
+        const channel=b.getChannelData(i);
+        for(let j=0;j<2048;j++) channel[j]=raw[j*2+i]/65536;
+      }
+      const node=audio.createBufferSource();
+      node.buffer=b;
+      node.connect(audio.destination);
+      run.nodes.add(node);
+      node.onended=()=>run.nodes.delete(node);
+      node.start(next);
+      next+=b.duration;
+    }
+  }
+  loop=run;
+  pump();
+  run.timer=setInterval(pump,20);
+  statusLine((original?'Original':'Live edit')+' · '+$('note').selectedOptions[0].text);
+}
+function refreshLoop() {
+  if(loop) { stop(); startLoop(false); $('stop').disabled=false; }
+}
+$('stop').onclick=()=>{stop(); statusLine('Stopped')};
+$('note').onchange=()=>{
+  const continuous=Object.hasOwn(phrases,$('note').value);
+  $('tempo').hidden=!continuous;
+  if(loop) { if(continuous) refreshLoop(); else stop(); }
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden) stop()});
 async function play(original) {
+  stop();
+  const ticket=generation;
   audio ??= new AudioContext();
   await audio.resume();
+  if(ticket!==generation) return;
+  $('stop').disabled=false;
+  if(Object.hasOwn(phrases,$('note').value)) return startLoop(original);
   const raw=render({...current,name:'Preview'},Number($('note').value),original);
   const buffer=audio.createBuffer(2,65536,44100);
   let peak=0;
@@ -154,7 +216,6 @@ async function play(original) {
       channel[j]=raw[j*2+i]/65536*Math.min(1,(65535-j)/512);
     }
   }
-  player?.stop();
   player=audio.createBufferSource();
   player.buffer=buffer;
   player.connect(audio.destination);
@@ -185,7 +246,7 @@ $('save').onclick=safely(()=>{
   let n=Date.now();
   while(localStorage.getItem(prefix+n)!==null) n++;
   localStorage.setItem(prefix+n,JSON.stringify(current));
-  dirty=false;
+  saved=JSON.stringify(current);
   library(prefix+n);
   statusLine('Saved a local copy of '+current.name);
 });

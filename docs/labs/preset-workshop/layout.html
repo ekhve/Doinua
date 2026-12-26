@@ -41,6 +41,12 @@ footer select{flex:1;min-width:165px;margin:0}
 #status{font-size:14px;color:#515952}
 @media(max-width:800px){.panel{grid-template-columns:1fr}canvas{width:190px;margin:auto}.knob{max-width:82px}.dial button{width:40%}section{padding:14px}body{padding:12px}#hint{margin:0}}
 @media(max-width:460px){#dials{grid-template-columns:1fr 1fr}.dial b{margin:4px}.knob{margin-top:5px;width:66px}.pages button{padding:8px}.panel{gap:12px}canvas{width:155px}}
+[hidden]{display:none!important}
+#matches{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#matchbox{padding:14px 0;border-bottom:1px solid #ccc9c1;margin-bottom:16px}
+#matchbox summary{font-weight:650;cursor:pointer}
+#matchbox p{font-size:14px}
+#matches button{text-align:left;font-size:13px}
 </style>
 <header><strong>Doinua</strong><small>Studio &nbsp; / &nbsp; Offline lab</small></header>
 <h1>Preset workshop</h1>
@@ -49,10 +55,16 @@ footer select{flex:1;min-width:165px;margin:0}
 <section>
 <div class="pages" id="pages"></div>
 <div class="panel"><canvas width="240" height="240" aria-label="Studio Sound Edit display"></canvas><div id="dials"></div></div>
-<div class="listen"><select id="note" aria-label="Audition note"><option value="36">C2</option><option value="48">C3</option><option value="60" selected>C4</option><option value="67">G4</option><option value="72">C5</option><option value="188">Cm chord</option></select>
-<button class="primary" id="play">▶ Play edit</button><button id="compare">▶ Original</button><button id="undo">↶ Undo</button>
+<div class="listen"><select id="note" aria-label="Audition note"><option value="36">C2</option><option value="48">C3</option><option value="60" selected>C4</option><option value="67">G4</option><option value="72">C5</option><option value="188">Cm chord</option><optgroup label="Loop while editing"><option value="bass">Bassline</option><option value="chords">Chord progression</option><option value="lead">Lead melody</option></optgroup></select>
+<select id="tempo" hidden aria-label="Loop speed"><option value="76">76 BPM</option><option value="100" selected>100 BPM</option><option value="124">124 BPM</option><option value="140">140 BPM</option></select>
+<button class="primary" id="play">▶ Play edit</button><button id="compare">▶ Original</button><button id="stop" disabled>■ Stop</button><button id="undo">↶ Undo</button>
 <span id="hint">Drag up or down · Shift for fine steps</span></div>
 </section>
+<details id="matchbox"><summary>Find a sound from a WAV</summary>
+<p>Choose one dry, held note. We compare the first 1.5 seconds of sound locally across Studio engines. Select the pitch you played, then try the closest starting points.</p>
+<div class="row"><label>WAV file<input type="file" id="wav" accept=".wav,audio/wav"></label><label>Recorded note<select id="pitch"></select></label>
+<button id="reference" disabled>▶ WAV</button><button id="search" disabled>Find matches</button></div>
+<p role="status" id="progress"></p><div id="matches"></div></details>
 <div class="row"><button id="save" class="primary">Save a copy</button><button id="export">Download preset</button><button id="import">Import preset</button><input id="file" type="file" accept=".json" hidden style="display:none"></div>
 <footer><small>My library</small><select id="library" aria-label="Saved copies"></select><button id="open">Open</button><button id="delete">Delete</button></footer>
 <p role="status" id="status"></p>

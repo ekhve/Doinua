@@ -4,6 +4,25 @@
 
 Offline experiment for Studio. Open the downloaded workshop HTML in a modern browser. Start quietly. Changes stay on this computer. No MIDI access, firmware update or device writes.
 
+## Hear edits in a loop
+
+Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a dial while the phrase plays. Each preview uses the current sound alone. **Original** restarts the phrase with the starting preset. Switch back to **Play edit** to hear live changes again.
+
+| Listen at 100 BPM | Try this |
+|---|---|
+| [Bassline · Bass Something 2, Grit Bass](bass.wav) | Open OSC MIX and raise the sub a little. Listen for the difference between the low notes and the octave jumps. |
+| [Chord progression · Juno-106, Brass](chords.wav) | On SUB, change chorus while the chords ring. Try a slower tempo to hear the releases. A mono patch plays one note at a time. |
+| [Lead melody · FMini, Pluck Arp](lead.wav) | On FILTER, lower cutoff and bring it back. On A.ENV, lengthen the attack until the shortest notes almost disappear. |
+
+## Start with a WAV
+
+1. Open **Find a sound from a WAV**. Use one dry note, ideally held for about three quarters of a second followed by its release. Choose the pitch you played. The lab accepts RIFF WAV files up to 12 MiB.
+2. Select **Find matches**. The browser compares the note with each factory and INIT sound at the chosen pitch. The audio stays local. You can cancel the search.
+3. Try a result. The list shows one candidate per engine. **Tuned** means the search found knob changes that improved its score. **WAV** plays your recording. **Play edit** plays the suggestion using the selected note or loop.
+4. Save the version you like. The file stores the sound settings. Your reference audio stays separate.
+
+The comparison uses relative level over time and the distribution of energy across frequency bands in six windows. It tries small filter, envelope, tone or oscillator level changes on the top three candidates where those pages exist. It does not infer a song’s instruments, separate a mix or reproduce effects. Different pitches, long attacks and room sound can change the ranking.
+
 ## Scenarios for review
 
 - Given a factory sound or INIT, when I choose an engine I see its own Sound Edit pages. I can turn a dial, hear a note and compare the starting sound without losing my edits.
@@ -22,7 +41,9 @@ The same editor file can run without a server or a network. Browser storage depe
 
 ## Boundaries
 
-This lab replays Sound Edit knob turns on a factory or INIT sound. A file contains a build identifier, name, engine, base index and up to 4096 turns. It is specific to the embedded engine build. Audio is a fresh stereo render per tap with a fixed note length, a short fade and reduced output level. Single notes do not demonstrate every parameter. Try the chord for polyphony. Changes to live performance controls such as pitch bend need a player. Only the built-in Grain sources are available. No user samples, FX chains, drum kits, song data or account storage are included.
+This lab replays Sound Edit knob turns on a factory or INIT sound. A file contains a compatibility identifier, name, engine, base index and up to 4096 turns. The original workshop files remain compatible. The single-note preview is a fresh stereo render per tap with a fixed note length, a short fade and reduced output level. Single notes do not demonstrate every parameter. Try the chord for polyphony. Changes to live performance controls such as pitch bend need a player. Only the built-in Grain sources are available. No user samples, FX chains, drum kits, song data or account storage are included.
+
+The Node check captures edited USER payloads, loads a different sound and recalls the payload through Companion in memory. It checks the bytes after recall on every pitched engine. This exercises the preset format only. Firmware transport, USER slots on a physical device and write confirmation remain separate work.
 
 ## Reproduce
 
@@ -31,6 +52,9 @@ From the repository root with the Studio generated headers present, run the foll
 ```sh
 python3 docs/labs/preset-workshop/build.py
 node docs/labs/preset-workshop/check.mjs
+# Optional listening files and browser checks (Playwright with Chromium)
+node docs/labs/preset-workshop/demos.mjs
+python3 docs/labs/preset-workshop/browser_test.py
 ```
 
 The build copies Companion into the ignored build directory and observes page and dial captions there. It links the repository’s portable engines and Sound Edit with a memory-only backend, then packs the resulting module into Doinua.html with layout.html and workshop.js. Source and licensing follow the [project](../../../README.md). Edit the sources and regenerate the bundle.

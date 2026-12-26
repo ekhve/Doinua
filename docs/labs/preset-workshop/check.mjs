@@ -5,8 +5,8 @@ import {strict as assert} from 'node:assert';
 import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('Doinua.html',import.meta.url),'utf8');
 const core=html.split('<script>')[1].split('// Browser controls')[0];
-const {api,engines,base,checked,applyPatch,render,text}=runInNewContext(
-  core+';({api,engines,base,checked,applyPatch,render,text})',{atob,TextDecoder});
+const {api,engines,base,checked,applyPatch,render,text,studio,sequencer,fingerprint,distance}=runInNewContext(
+  core+';({api,engines,base,checked,applyPatch,render,text,studio,sequencer,fingerprint,distance})',{atob,TextDecoder});
 assert.equal(engines.length,13);
 let total=0;
 for (const e of engines) {
@@ -31,6 +31,23 @@ for (const e of engines) {
       patch.turns.push([page,k,1]);
     }
   }
+  const {api:voice}=studio();
+  applyPatch(voice,patch);
+  const bytes=()=>{
+    const size=voice.capture();
+    assert.ok(size,e.name);
+    return new Uint8Array(voice.memory.buffer,voice.payload(),size).slice();
+  };
+  const payload=bytes();
+  voice.load(e.e,e.bank.length-1);
+  assert.equal(voice.recall(),1);
+  assert.deepEqual(bytes(),payload,e.name+' USER recall');
+  for(const name of ['bass','chords','lead']) {
+    const player=studio().api;
+    applyPatch(player,base(e,0));
+    const run=sequencer(player,name);
+    assert.ok(run(44128,100).some(v=>v!==0),e.name+' '+name);
+  }
   const edited=render(patch,note,false);
   const imported=render(JSON.parse(JSON.stringify(patch)),note,false);
   assert.deepEqual(imported,edited);
@@ -42,3 +59,24 @@ for (const e of engines) {
   console.log(e.name,e.bank.length,'sounds,',e.pages.size,'pages');
 }
 console.log(total,'factory and INIT sounds');
+
+assert.equal(fingerprint(new Float32Array(20)),null);
+const brass=base(engines.find(e=>e.name==='Juno-106'),0);
+const pcm=render(brass,60,false);
+const x=new Float32Array(pcm.length/2+512);
+for(let i=0;i<pcm.length/2;i++) x[i+512]=(pcm[2*i]+pcm[2*i+1])/131072;
+const ref=fingerprint(x);
+assert.ok(distance(ref,brass,60)<distance(ref,base(engines[0],0),60));
+for(const name of ['bass','chords','lead']) {
+  const notes=new Set();
+  const run=sequencer({
+    key(n,v) {
+      if(v) { assert.ok(!notes.has(n)); notes.add(n); }
+      else assert.ok(notes.delete(n));
+    },
+    memory:{buffer:new ArrayBuffer(8192)},
+    block(n){assert.ok(n>0 && n%32===0);return 0}
+  },name);
+  for(let i=0;i<250;i++) run(2048,i<100?76:124);
+}
+console.log('Three loops, tempo changes, USER round trips and WAV similarity passed.');

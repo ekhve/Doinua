@@ -86,3 +86,24 @@ int kit__pot(void) { return 900; }
 uint32_t kit_ms(void) { return 0; }
 int kit__tracks_test(void) { return 0; }
 void kit__midi_send_rt(uint8_t b) {}
+
+// The browser schedules note events, while the firmware owns voices and tails.
+API(key) void web_key(int note, int velocity) {
+    if (velocity) kit_track_note_on(track,note,velocity);
+    else kit_track_note_off(track,note);
+}
+API(block) int16_t *web_block(int frames) {
+    if (frames<=0 || frames>65536 || frames%KIT_BLOCK) return 0;
+    for (int i=0;i<frames;i+=KIT_BLOCK) kit__synth_render_st(pcm+2*i,KIT_BLOCK);
+    return pcm;
+}
+
+// Rehearse a transfer in memory using Companion's USER preset format.
+static preset_record_t staged;
+API(capture) int web_capture(void) {
+    memset(&staged,0,sizeof staged);
+    return preset_patch_capture(track,&staged) ? staged.data_len : 0;
+}
+API(payload) const uint8_t *web_payload(void) { return staged.data; }
+API(recall) int web_recall(void) { return preset_patch_recall(track,&staged); }
+void kit__midi_send(uint8_t status, uint8_t d1, uint8_t d2) {}
