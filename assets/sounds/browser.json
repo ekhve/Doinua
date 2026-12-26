@@ -318,6 +318,13 @@
   },
   {
    "group": "Bass",
+   "name": "TAURUS PEDAL",
+   "from": "Doinua, a Sub 37-style pedal bass after Marcus Padrini's TAURJAM BASS in AMBER37, matched on FMini to the Sub 37 recording",
+   "engine": "FMini",
+   "preset": "TAURUS PEDAL"
+  },
+  {
+   "group": "Bass",
    "name": "BASSLINE",
    "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
@@ -455,13 +462,6 @@
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
    "preset": "BOOGIE BASS"
-  },
-  {
-   "group": "Bass",
-   "name": "TAURUS PEDAL",
-   "from": "Doinua, a Sub 37-style pedal bass after Marcus Padrini's TAURJAM BASS in AMBER37, matched on FMini to the Sub 37 recording",
-   "engine": "FMini",
-   "preset": "TAURUS PEDAL"
   },
   {
    "group": "Bass",
