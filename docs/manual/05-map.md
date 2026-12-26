@@ -2,6 +2,8 @@
 
 > **Scene.** You like the notes but want a different sound. Where would you go? Now you like the sound but want a different rhythm. Would you go to the same place?
 
+[Open the interactive map and follow the tour](https://ekhve.github.io/Doinua/map/)
+
 ```mermaid
 flowchart TD
     hands["You play"] --> template["Template · CHORDS, BASS, MELODY or DRUMS"]
@@ -45,9 +47,13 @@ Turn **ALGORITHM** to choose a track. Tap **SCL** until you see PLAY. Start in C
 
 > **Scene.** First teach your fingers the chord. Then let one finger play it while you concentrate on the beat.
 
-| Hold C4 and E4 | Keep both down and add G4 |
-|---|---|
-| ![The screen names C plus E while the shape is incomplete](img/map-two.png) | ![The screen names C and shows a green tick](img/map-three.png) |
+**Hold C4 and E4**
+
+![The screen names C plus E while the shape is incomplete](img/map-two.png)
+
+**Keep both down and add G4**
+
+![The screen names C and shows a green tick](img/map-three.png)
 
 1. On **CHORDS → PLAY**, use **Shapes** as above. Set **K3** to none and **K4** to Root. Play C4 and E4. Read **C + E**. Which bright key is still waiting?
 2. Add **G4**. Look for the tick and the single name **C**. The smaller **next G** is the next chord to try.

@@ -12,13 +12,13 @@ set of notes that sound right together. You don't need to choose the key: Doinua
 (**AUTO**). Or you can fix it yourself.
 
 <!-- studio -->
-![The song page: the key, the tempo, the length and what each track has recorded](img/meet-song.png)
+![The song page: the key, the tempo, the length and the tuning](img/meet-song.png)
 <!-- /studio -->
 <!-- learn -->
-![The song page: the key, the tempo, the length and what each track has recorded](img/meet-song-learn.png)
+![The song page: the key, the tempo, the length and the tuning](img/meet-song-learn.png)
 <!-- /learn -->
 
-**GLO** opens the mixer, and **GLO** again the song page: K1 the key, K2 the tempo, K3 the length (1 to 8 bars). The
+Tap **GLO** for MIX and again for TRACKS. Tap **SCL** for SONG. K1 the key, K2 the tempo, K3 the length (1 to 8 bars). The
 big letters are the key, and "not sure yet" means Doinua is still listening.
 
 ### 2. The tracks

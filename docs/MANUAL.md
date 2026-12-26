@@ -1,8 +1,8 @@
-# Doinua: the manual
+# Doinua · Manual
 
-The manual comes in two editions, one for each firmware:
+[Start with a task](manual/README.md) or [explore the interactive map](https://ekhve.github.io/Doinua/map/).
 
-- **[Doinua Studio](MANUAL-STUDIO.md)**: for producers: every sound, including the Juno-106, OberVave and Grain.
-- **[Doinua Learn](MANUAL-LEARN.md)**: for children, new players and their grown-ups: adds the lessons and the games.
-
-Both are built from the chapters in [`manual/`](manual/README.md) by `tools/manual.py`: edit those, not the editions.
+| Edition | Chapters | Full book |
+|---|---|---|
+| Studio · Six tracks and all 13 pitched engines | [Studio index](manual/studio/README.md) | [Studio](MANUAL-STUDIO.md) |
+| Learn · Four tracks, lessons and games | [Learn index](manual/learn/README.md) | [Learn](MANUAL-LEARN.md) |

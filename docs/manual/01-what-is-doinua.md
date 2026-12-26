@@ -52,12 +52,15 @@ and the granular synth.
 - [Guided lessons](#the-guided-mode-lessons-home-held--guided) and games let you practise on the FM-1.
 <!-- /learn -->
 
-Each section starts with a **scene**: a picture of the screen, what you pressed to get there (in yellow), and the
-keyboard with its lights. Then the steps, one control each. **Try this** boxes are short things to play.
+### Read the pictures
 
-The buttons are written in capitals as they are printed on the FM-1: **PLAY**, **REC**, **GLO**. The four knobs under
-the screen are **K1** to **K4**. **SELECT** and **ALGORITHM** are the two big knobs, **PRESETS** the one by the
-screen. The keys are named by their note: **C4** is the C in the middle of the keyboard. "Hold" means press for half a
-second; "tap" means press and let go.
+![C and E held in yellow on the full FM-1, beside a close-up of the display](img/map-two.png)
 
-If the manual and the FM-1 disagree, the FM-1 is wrong: tell us.
+1. **Look left** for an enlarged copy of the FM-1 display. Here it says **C + E**.
+2. **Look right** for the same display on the instrument. Yellow outlines mark the controls to find. The buttons marked C4 and E4 in yellow are held. The softer amber lights are the instrument’s guide.
+3. **Match the colours below.** The four knobs at the top right are **K1** through **K4**, left to right. In this picture the blue K1 chooses Help. Turn it to Shapes. On a different page the same knob has a different job.
+4. **Try the missing key.** Press G4 with C4 and E4. Check for a single C and a tick. [See the change](#two-routes-to-the-same-chord).
+
+The four controls to the left of the display stay in the same places. **MASTER** sets the volume. **SELECT** moves through choices. **PRESETS** chooses sounds and **ALGORITHM** moves between tracks. Read the value on the display when you turn a knob.
+
+A **tap** is a quick press. For a **hold**, keep the button down for half a second. If you forget what a page does, hold **GLO** to see its help and let go to return.

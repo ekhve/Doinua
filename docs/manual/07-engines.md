@@ -36,9 +36,13 @@ Play C4, let go and hum it. **Init Basic** gives you a clean sine to check your 
 
 > **Scene.** Give a short bass note enough bite to answer the kick.
 
-| OSC | FILTER |
-|---|---|
-| ![Two saws with only the first audible](img/tone-mini.png) | ![The filter trims the bright end](img/tone-minidark.png) |
+**OSC**
+
+![Two saws with only the first audible](img/tone-mini.png)
+
+**FILTER**
+
+![The filter trims the bright end](img/tone-minidark.png)
 
 **FMini** is based on the Minimoog design. Its three oscillators feed a mixer and a ladder filter that removes high frequencies. **OSC** lets you change the first two waves with **K1** and **K2**. The preset supplies the third oscillator’s settings.
 
@@ -50,9 +54,13 @@ Play C4, let go and hum it. **Init Basic** gives you a clean sine to check your 
 
 > **Scene.** Let the last bass note slide up to meet the next bar.
 
-| OSC MIX | OSC 1 |
-|---|---|
-| ![Oscillator 1 alone in the BS2 mixer](img/tone-bs2.png) | ![Saw at eight feet, zero semitones and zero cents](img/tone-bs21.png) |
+**OSC MIX**
+
+![Oscillator 1 alone in the BS2 mixer](img/tone-bs2.png)
+
+**OSC 1**
+
+![Saw at eight feet, zero semitones and zero cents](img/tone-bs21.png)
 
 **Bass Something 2** is a monophonic synth. On **OSC MIX**, **K1** and **K2** set the two oscillators’ levels. Bring **K3 SUB** up until the note has weight. **K4 NOISE** adds hiss. If the kick disappears, back the sub off first.
 
@@ -62,9 +70,13 @@ On **OSC 1** or **OSC 2**, choose a wave, octave range, semitones and fine tunin
 
 > **Scene.** Let a chord move gently while your fingers stay still.
 
-| OSC | FILTER |
-|---|---|
-| ![Two waves at the same pitch with MIX at zero](img/tone-analog.png) | ![Cutoff, resonance, drive and key tracking](img/tone-analog1.png) |
+**OSC**
+
+![Two waves at the same pitch with MIX at zero](img/tone-analog.png)
+
+**FILTER**
+
+![Cutoff, resonance, drive and key tracking](img/tone-analog1.png)
 
 This two-oscillator synth shapes waves with a filter. Choose **SAW** with **K1**, centre **K3 MIX** and raise **K2 DETUNE** from zero to about 8 ct. Listen to the sound swell and dip. **K4 NOISE** adds air. On **FILTER**, lower **K1 CUTOFF** until the chord sits behind your voice. **K2 RESO** brings out the edge, **K3 DRIVE** roughens it and **K4 KEY TRK** lets the brightness follow your hand up the keyboard.
 
@@ -72,9 +84,13 @@ This two-oscillator synth shapes waves with a filter. Choose **SAW** with **K1**
 
 > **Scene.** Play a high answer to your lead with the same finger.
 
-| OSC 1 … OSC 4 | MIX |
-|---|---|
-| ![CoralFlower oscillator with wave, shape, level and pitch](img/tone-va.png) | ![Sync, ring modulation, detune and spread](img/tone-va4.png) |
+**OSC 1 … OSC 4**
+
+![CoralFlower oscillator with wave, shape, level and pitch](img/tone-va.png)
+
+**MIX**
+
+![Sync, ring modulation, detune and spread](img/tone-va4.png)
 
 **CoralFlower VA** is a virtual analog synth. Each of four oscillator pages has its own **K1 WAVE**, **K2** wave detail, **K3 LEVEL** and **K4 PITCH**. The second control changes with the wave.
 
@@ -85,9 +101,13 @@ This two-oscillator synth shapes waves with a filter. Choose **SAW** with **K1**
 
 > **Scene.** Can one finger play C and G? Watch the middle line.
 
-| OSC · Unison | OSC · A fifth above |
-|---|---|
-| ![Three parallel saw waves](img/tone-trio.png) | ![The middle wave repeats faster at plus seven semitones](img/tone-triochange.png) |
+**OSC · Unison**
+
+![Three parallel saw waves](img/tone-trio.png)
+
+**OSC · A fifth above**
+
+![The middle wave repeats faster at plus seven semitones](img/tone-triochange.png)
 
 This engine takes its three oscillators from the style of early home computer sound chips. Leave **K1 WAVE** at **SAW3**. Turn **K2 OSC 2** from 0 to **+7 st**. Play C4, then D4. The extra pitch moves from G to A. **K3** tunes oscillator 3. **K4** detunes the pair in opposite directions.
 
@@ -101,9 +121,13 @@ On **TONE**, **K1** chooses the filter mode. Sweep **K2 CUTOFF** slowly and add 
 
 > **Scene.** Turn a round note into a bright strike that settles down.
 
-| PHASE | LINE |
-|---|---|
-| ![A smooth wave with shape at zero](img/tone-phase.png) | ![Second line, sub and fold controls](img/tone-phase1.png) |
+**PHASE**
+
+![A smooth wave with shape at zero](img/tone-phase.png)
+
+**LINE**
+
+![Second line, sub and fold controls](img/tone-phase1.png)
 
 **Phase distortion** bends the way a wave plays through each cycle. On **PHASE**, leave **K1 WAVE** on SAW and turn **K3 SHAPE** slowly. Hear the extra brightness appear. Bring shape back down, then increase **K4 ENV AMT**. On **A.ENV** try a quick attack, short decay and low sustain. Play separated notes like a little mallet part.
 
@@ -113,9 +137,13 @@ On **TONE**, **K1** chooses the filter mode. Sweep **K2 CUTOFF** slowly and add 
 
 > **Scene.** Leave a hole for the singer. Put a short chord on beats two and four.
 
-| BARS | TONE |
-|---|---|
-| ![The blue bars show the organ registration](img/tone-organ.png) | ![Percussion, key click, drive and rotor](img/tone-organ1.png) |
+**BARS**
+
+![The blue bars show the organ registration](img/tone-organ.png)
+
+**TONE**
+
+![Percussion, key click, drive and rotor](img/tone-organ1.png)
 
 A tonewheel organ builds a note by adding nine sine tones. **K1 BARS** chooses a combination, called a registration. Hold C4 and E4. Compare two registrations, then use **K2 SUB**, **K3 BODY** and **K4 TOP** to balance the low, middle and high parts. If the bass already fills the low end, try less SUB.
 
@@ -125,9 +153,13 @@ On **TONE**, raise **K2 CLICK** and tap the chord instead of holding it. **K1 PE
 
 > **Scene.** Make the last note of a phrase fall like an arcade sound.
 
-| CHIP | MOTION |
-|---|---|
-| ![Four-bit chip with a pulse wave](img/tone-lofi.png) | ![Four ways to move a chip sound](img/tone-lofi1.png) |
+**CHIP**
+
+![Four-bit chip with a pulse wave](img/tone-lofi.png)
+
+**MOTION**
+
+![Four ways to move a chip sound](img/tone-lofi1.png)
 
 **K1 CHIP** selects the chip behaviour. With **K2 WAVE** on PLS, **K3 DUTY** changes the width of the pulse. Try a narrow, nasal sound. **K4 CRUSH** makes it grainier. The labels can change with the chip and wave.
 
@@ -141,9 +173,13 @@ On **MOTION**, tap C4 three times. Raise **K1 SWEEP** to about **28%** and repea
 
 > **Scene.** Make a hat pattern with one key on a spare melody track.
 
-| SOURCE | MOVE |
-|---|---|
-| ![Filtered noise with a frequency peak](img/tone-noise.png) | ![Key tracking, density, drift and crush](img/tone-noise1.png) |
+**SOURCE**
+
+![Filtered noise with a frequency peak](img/tone-noise.png)
+
+**MOVE**
+
+![Key tracking, density, drift and crush](img/tone-noise1.png)
 
 Start quietly. **K1 MODE** picks the noise source. On ANLG, adjust **K2 COLOR**, raise **K3 FREQ** for a brighter hiss and try a little **K4 RESO** to pick out a narrow band. On **A.ENV**, use a fast attack, short decay, zero sustain and short release. Tap C4 between kick and snare.
 
@@ -154,9 +190,13 @@ On **MOVE**, **K1** makes the filter follow the keys. Try DUST on SOURCE, then t
 
 > **Scene.** Give a thin chord a floor, then let it spread out.
 
-| DCO | SUB |
-|---|---|
-| ![Juno saw wave on the DCO page](img/tone-juno.png) | ![The SUB page before adding the lower octave](img/tone-juno1.png) |
+**DCO**
+
+![Juno saw wave on the DCO page](img/tone-juno.png)
+
+**SUB**
+
+![The SUB page before adding the lower octave](img/tone-juno1.png)
 
 The **Juno-106** design uses one digitally controlled oscillator per note. **K1 RANGE** selects the octave. For a moving sound choose a pulse with **K2 WAVE**, set **K4 PWM BY** to LFO and raise **K3 PWM**. The width of the pulse now changes on its own.
 
@@ -168,9 +208,13 @@ Return to SAW. On **SUB**, raise **K1** to about halfway and listen for the lowe
 
 > **Scene.** Make a brass stab shimmer without playing a second key.
 
-| OSC 1 | OSC 2 |
-|---|---|
-| ![First saw at 71 percent](img/tone-ober.png) | ![The second oscillator starts switched off](img/tone-ober1.png) |
+**OSC 1**
+
+![First saw at 71 percent](img/tone-ober.png)
+
+**OSC 2**
+
+![The second oscillator starts switched off](img/tone-ober1.png)
 
 This two-oscillator analog-style synth gives each wave its own page. Leave **OSC 1** as it is. On **OSC 2**, choose **SAW** with **K1** and bring **K3 LEVEL** near the first oscillator’s level. Keep **K4 SEMI** at 0. **K2 PW** shapes a pulse wave. On the first page **K4** adds noise instead of tuning the wave.
 
@@ -182,9 +226,13 @@ Turn **SELECT** to **SYNC**. Leave sync and cross-modulation off. Raise **K4 FIN
 
 > **Scene.** Freeze a moment inside a piano note. Move from the hammer strike to the soft sound after it.
 
-| GRAIN | MOTION |
-|---|---|
-| ![Window over the felt piano and overlapping grains below](img/tone-grain.png) | ![Scan, scatter, detune and shimmer](img/tone-grain1.png) |
+**GRAIN**
+
+![Window over the felt piano and overlapping grains below](img/tone-grain.png)
+
+**MOTION**
+
+![Scan, scatter, detune and shimmer](img/tone-grain1.png)
 
 **Granular synthesis** overlaps tiny pieces of a recording. Choose **FELT PIANO** on **SAMPLE**. On **GRAIN**, hold C4 and move **K1 POSITION** from the start towards the middle. Compare **K2 SIZE** at 30 and 180 ms. **K3 DENSITY** changes how many pieces start each second. **K4 SHAPE** changes how sharply each starts.
 

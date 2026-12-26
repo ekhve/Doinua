@@ -4,22 +4,45 @@
    "id": "meet-pads",
    "keys": "1000:e2:+3,1500:A4@100",
    "at": 1900,
-   "title": "One key, a whole chord"
+   "title": "One key, a whole chord",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Voicing",
+    "Feel"
+   ],
+   "focus": [
+    "K1"
+   ]
   },
   {
    "id": "meet-name",
    "keys": "1000:A3@100,1010:C4@100,1020:E4@100",
    "at": 1600,
-   "title": "It names what you play"
+   "title": "It names what you play",
+   "knobs": [
+    "Help",
+    "Transpose",
+    "",
+    ""
+   ]
   },
   {
    "id": "meet-tracks",
-   "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^,1500:SCL,1560:SCL^",
+   "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^",
    "at": 1800,
    "title": "Six tracks, four jobs",
    "show": [
-    "GLO ×2",
-    "SCL"
+    "GLO ×2"
+   ],
+   "knobs": [
+    "Choose track",
+    "Template",
+    "",
+    ""
+   ],
+   "focus": [
+    "GLO"
    ]
   },
   {
@@ -30,25 +53,52 @@
     "ALGORITHM",
     "C4"
    ],
-   "title": "CHORDS"
+   "title": "CHORDS",
+   "knobs": [
+    "Help",
+    "Transpose",
+    "",
+    ""
+   ]
   },
   {
    "id": "meet-bass",
    "keys": "1000:e1:+1,1400:C4@100",
    "at": 1700,
-   "title": "BASS"
+   "title": "BASS",
+   "knobs": [
+    "Help",
+    "Scale",
+    "Outside notes",
+    "Add a voice"
+   ]
   },
   {
    "id": "meet-melody",
    "keys": "1000:e1:+2,1400:E4@100",
    "at": 1700,
-   "title": "MELODY"
+   "title": "MELODY",
+   "knobs": [
+    "Help",
+    "Scale",
+    "Outside notes",
+    "Add a voice"
+   ]
   },
   {
    "id": "meet-drums",
    "keys": "1000:e1:+3,1400:F3@100",
    "at": 1700,
-   "title": "DRUMS"
+   "title": "DRUMS",
+   "knobs": [
+    "Level",
+    "Tune",
+    "Decay",
+    "Reverb"
+   ],
+   "focus": [
+    "ALGORITHM"
+   ]
   },
   {
    "id": "meet-play",
@@ -57,7 +107,13 @@
    "show": [
     "C4"
    ],
-   "title": "PLAY: you play"
+   "title": "PLAY: you play",
+   "knobs": [
+    "Help",
+    "Transpose",
+    "",
+    ""
+   ]
   },
   {
    "id": "meet-ideas",
@@ -66,6 +122,12 @@
    "title": "IDEAS: it suggests",
    "show": [
     "SCL"
+   ],
+   "knobs": [
+    "Style",
+    "Idea",
+    "Speed",
+    "Hear guide"
    ]
   },
   {
@@ -76,34 +138,68 @@
    "show": [
     "SCL ×2",
     "C4"
+   ],
+   "knobs": [
+    "Style",
+    "Density",
+    "Swing",
+    "Follow"
    ]
   },
   {
    "id": "meet-browser",
    "keys": "1000:e6:+1",
    "at": 1500,
-   "title": "A sound for every track"
+   "title": "A sound for every track",
+   "knobs": [
+    "Sound group",
+    "",
+    "",
+    ""
+   ]
   },
   {
    "id": "meet-song",
-   "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^",
+   "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^,1500:SCL,1560:SCL^",
    "at": 1700,
    "title": "The song",
    "show": [
-    "GLO ×2"
+    "GLO ×2",
+    "SCL"
+   ],
+   "knobs": [
+    "Song key",
+    "Tempo",
+    "Length",
+    "Tuning"
+   ],
+   "focus": [
+    "SCL"
    ]
   },
   {
    "id": "meet-mix",
    "keys": "1000:GLO,1060:GLO^",
    "at": 1500,
-   "title": "The mixer"
+   "title": "The mixer",
+   "knobs": [
+    "Track 1",
+    "Track 2",
+    "Track 3",
+    "Track 4"
+   ]
   },
   {
    "id": "meet-seq",
    "keys": "1000:SEQ,1060:SEQ^",
    "at": 1500,
-   "title": "The sequencer"
+   "title": "The sequencer",
+   "knobs": [
+    "Swing",
+    "Strength",
+    "Quantize",
+    "Length"
+   ]
   },
   {
    "id": "meet-reclayer",
@@ -112,6 +208,12 @@
    "title": "Recording, your way",
    "show": [
     "REC (hold)"
+   ],
+   "knobs": [
+    "Grid",
+    "Feel",
+    "Click",
+    "Count-in"
    ]
   },
   {
@@ -122,7 +224,10 @@
    "show": [
     "HOME (hold)"
    ],
-   "title": "Learn: lessons and games"
+   "title": "Learn: lessons and games",
+   "focus": [
+    "HOME"
+   ]
   },
   {
    "id": "bass-whites",
@@ -133,17 +238,29 @@
     "BASS",
     "HELP → Whites",
     "F3"
+   ],
+   "knobs": [
+    "Help",
+    "Scale",
+    "Outside notes",
+    "Add a voice"
    ]
   },
   {
    "id": "bass-slide",
-   "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1050:e4:-1,1070:e4:-1,1090:e4:-1,1200:HOME,1300:HOME^,1400:e1:+1,1500:SCL,1550:SCL^,1700:PLAY,1750:PLAY^",
+   "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1010:SCL,1030:SCL^,1050:e4:-1,1070:e4:-1,1090:e4:-1,1200:HOME,1300:HOME^,1400:e1:+1,1500:SCL,1550:SCL^,1700:PLAY,1750:PLAY^",
    "at": 2000,
    "title": "Catch the G-funk slide",
    "show": [
     "BASS",
     "SCL",
     "PLAY"
+   ],
+   "knobs": [
+    "Style",
+    "Line",
+    "Speed",
+    "Hear guide"
    ]
   },
   {
@@ -155,11 +272,17 @@
     "BASS",
     "SCL ×2",
     "F3"
+   ],
+   "knobs": [
+    "Style",
+    "Pattern",
+    "Feel",
+    "Follow"
    ]
   },
   {
    "id": "bass-fills",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,25300:e5:+1,28400:e5:+1",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,25300:e5:+1,28400:e5:+1",
    "at": 30400,
    "title": "Hear the bass answer the kick",
    "show": [
@@ -167,7 +290,13 @@
     "K4 + kick",
     "K4 + fills"
    ],
-   "say": "The little marks underneath belong to the kick. Listen to the extra bass notes in the gaps."
+   "say": "The little marks underneath belong to the kick. Listen to the extra bass notes in the gaps.",
+   "knobs": [
+    "Style",
+    "Pattern",
+    "Feel",
+    "Follow"
+   ]
   },
   {
    "id": "mix-six",
@@ -177,6 +306,12 @@
    "show": [
     "GLO",
     "ALGORITHM → 5"
+   ],
+   "knobs": [
+    "Track 5",
+    "Track 6",
+    "",
+    ""
    ]
   },
   {
@@ -188,16 +323,31 @@
     "GLO",
     "K4 −6 dB"
    ],
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Track 1",
+    "Track 2",
+    "Track 3",
+    "Track 4"
+   ]
   },
   {
    "id": "mix-solo",
-   "keys": "900:GLO,950:GLO^,1150:C4@100",
-   "at": 1500,
+   "keys": "900:GLO,950:GLO^,1150:B3@100",
+   "at": 1700,
    "title": "Hear the bass on its own",
    "show": [
     "GLO",
-    "Hold C4"
+    "Hold B3"
+   ],
+   "knobs": [
+    "Track 1",
+    "Track 2",
+    "Track 3",
+    "Track 4"
+   ],
+   "focus": [
+    "GLO"
    ]
   },
   {
@@ -209,11 +359,17 @@
     "Hold EDIT",
     "K2",
     "ALGORITHM"
+   ],
+   "knobs": [
+    "Bass drive",
+    "Drum chorus",
+    "Drum level",
+    "Chord reverb"
    ]
   },
   {
    "id": "vibe-chord",
-   "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1070:HOME,1075:HOME^,1080:REC,1590:REC^,1600:e4:-20,1610:REC,1615:REC^,1650:e2:-1,1700:REC,1760:REC^,1900:PLAY,1930:A3@100,1930:C4@100,1930:E4@100,1960:PLAY^,3153:A3^,3153:C4^,3153:E4^,3263:D4@100,3263:F4@100,3263:A4@100,3263:C5@100,3263:E5@100,4486:D4^,4486:F4^,4486:A4^,4486:C5^,4486:E5^,4496:REC,4541:REC^,4866:e1:+3,6733:REC,6793:REC^,7263:F3@100,7323:F3^,7929:G3@100,7989:G3^,8596:F3@100,8656:F3^,9263:G3@100,9323:G3^,9829:REC,9874:REC^,10099:e1:-3,10499:SCL,11199:SCL^",
+   "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,960:SCL,985:SCL^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1070:HOME,1075:HOME^,1080:REC,1590:REC^,1600:e4:-20,1610:REC,1615:REC^,1650:e2:-1,1700:REC,1760:REC^,1900:PLAY,1930:A3@100,1930:C4@100,1930:E4@100,1960:PLAY^,3153:A3^,3153:C4^,3153:E4^,3263:D4@100,3263:F4@100,3263:A4@100,3263:C5@100,3263:E5@100,4486:D4^,4486:F4^,4486:A4^,4486:C5^,4486:E5^,4496:REC,4541:REC^,4866:e1:+3,6733:REC,6793:REC^,7263:F3@100,7323:F3^,7929:G3@100,7989:G3^,8596:F3@100,8656:F3^,9263:G3@100,9323:G3^,9829:REC,9874:REC^,10099:e1:-3,10499:SCL,11199:SCL^",
    "at": 13166,
    "title": "Put a chord in the sky",
    "show": [
@@ -230,6 +386,12 @@
     "GLO ×2",
     "SCL ×3",
     "K2"
+   ],
+   "knobs": [
+    "Screen off",
+    "Vibe",
+    "",
+    "Limit"
    ]
   },
   {
@@ -242,18 +404,33 @@
     "K2",
     "ALGORITHM"
    ],
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Bass drive",
+    "Drum chorus",
+    "Drum level",
+    "Chord reverb"
+   ]
   },
   {
    "id": "mix-solo-learn",
-   "keys": "900:GLO,950:GLO^,1150:C4@100",
-   "at": 1500,
+   "keys": "900:GLO,950:GLO^,1150:B3@100",
+   "at": 1700,
    "title": "Hear the bass on its own",
    "show": [
     "GLO",
-    "Hold C4"
+    "Hold B3"
    ],
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Track 1",
+    "Track 2",
+    "Track 3",
+    "Track 4"
+   ],
+   "focus": [
+    "GLO"
+   ]
   },
   {
    "id": "vibe-info-learn",
@@ -265,53 +442,95 @@
     "SCL ×3",
     "K2"
    ],
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Screen off",
+    "Vibe",
+    "Explain",
+    "Limit"
+   ]
   },
   {
    "id": "meet-tracks-learn",
-   "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^,1500:SCL,1560:SCL^",
+   "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^",
    "at": 1800,
    "title": "Four tracks, four jobs",
+   "show": [
+    "GLO ×2"
+   ],
+   "variant": "companion-learn",
+   "knobs": [
+    "Track 1",
+    "Track 2",
+    "Track 3",
+    "Track 4"
+   ],
+   "focus": [
+    "GLO"
+   ]
+  },
+  {
+   "id": "meet-song-learn",
+   "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^,1500:SCL,1560:SCL^",
+   "at": 1700,
+   "title": "The song",
    "show": [
     "GLO ×2",
     "SCL"
    ],
-   "variant": "companion-learn"
-  },
-  {
-   "id": "meet-song-learn",
-   "keys": "1000:GLO,1060:GLO^,1300:GLO,1360:GLO^",
-   "at": 1700,
-   "title": "The song",
-   "show": [
-    "GLO ×2"
+   "variant": "companion-learn",
+   "knobs": [
+    "Song key",
+    "Tempo",
+    "Length",
+    "Tuning"
    ],
-   "variant": "companion-learn"
+   "focus": [
+    "SCL"
+   ]
   },
   {
    "id": "meet-mix-learn",
    "keys": "1000:GLO,1060:GLO^",
    "at": 1500,
    "title": "The mixer",
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Track 1",
+    "Track 2",
+    "Track 3",
+    "Track 4"
+   ]
   },
   {
    "id": "meet-seq-learn",
    "keys": "1000:SEQ,1060:SEQ^",
    "at": 1500,
    "title": "The sequencer",
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Swing",
+    "Strength",
+    "Quantize",
+    "Length"
+   ]
   },
   {
    "id": "pads-turn",
-   "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1050:e2:+1,1070:e2:+1,1090:e2:+1,1110:e2:+1,1130:e2:+1,1250:HOME,1350:HOME^,1450:e2:+2,1600:e3:+125,3900:F4@100,4500:F4^,4700:E5@100",
+   "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1010:SCL,1030:SCL^,1050:e2:+1,1070:e2:+1,1090:e2:+1,1110:e2:+1,1130:e2:+1,1250:HOME,1350:HOME^,1450:e2:+2,1600:e3:+125,3900:F4@100,4500:F4^,4700:E5@100",
    "at": 5000,
    "show": [
     "D major",
     "Turn",
     "E5"
    ],
-   "title": "Jump straight to the turnaround"
+   "title": "Jump straight to the turnaround",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Voicing",
+    "Feel"
+   ]
   },
   {
    "id": "sing-voice",
@@ -329,6 +548,12 @@
     "FX ×6",
     "K1 VOICE",
     "K3 PLAY"
+   ],
+   "knobs": [
+    "Voice",
+    "Start",
+    "Playback",
+    "Style"
    ]
   },
   {
@@ -345,6 +570,12 @@
    "title": "NEXT: after a pause, the next slice",
    "show": [
     "C4 held, let go"
+   ],
+   "knobs": [
+    "Voice",
+    "Start",
+    "Playback",
+    "Style"
    ]
   },
   {
@@ -355,6 +586,12 @@
    "show": [
     "FX ×7",
     "K1 RECORD"
+   ],
+   "knobs": [
+    "Recording",
+    "Start",
+    "Stroke",
+    "Vinyl"
    ]
   },
   {
@@ -375,23 +612,17 @@
     "SELECT",
     "K1 SWING",
     "K4 PATTERN"
+   ],
+   "knobs": [
+    "Swing",
+    "Timing",
+    "Hand",
+    "Pattern"
    ]
   },
   {
    "id": "lesson-count",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1",
-   "at": 3290,
-   "show": [
-    "DRUMS",
-    "Hold REC",
-    "K4"
-   ],
-   "title": "Give yourself four clicks",
-   "say": "Hold F3 on the fourth click. Hear the kick on the next beat."
-  },
-  {
-   "id": "lesson-count-learn",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1",
    "at": 3290,
    "show": [
     "DRUMS",
@@ -400,24 +631,43 @@
    ],
    "title": "Give yourself four clicks",
    "say": "Hold F3 on the fourth click. Hear the kick on the next beat.",
-   "variant": "companion-learn"
+   "knobs": [
+    "Grid",
+    "Feel",
+    "Click",
+    "Count-in"
+   ],
+   "focus": [
+    "REC",
+    "K4"
+   ]
+  },
+  {
+   "id": "lesson-count-learn",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1",
+   "at": 3290,
+   "show": [
+    "DRUMS",
+    "Hold REC",
+    "K4"
+   ],
+   "title": "Give yourself four clicks",
+   "say": "Hold F3 on the fourth click. Hear the kick on the next beat.",
+   "variant": "companion-learn",
+   "knobs": [
+    "Grid",
+    "Feel",
+    "Click",
+    "Count-in"
+   ],
+   "focus": [
+    "REC",
+    "K4"
+   ]
   },
   {
    "id": "lesson-beat",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100",
-   "at": 7900,
-   "show": [
-    "AUTO",
-    "REC",
-    "PLAY",
-    "F3"
-   ],
-   "title": "One finger, a whole beat",
-   "say": "Follow the moving line. Hear the hats between the louder kicks and snares."
-  },
-  {
-   "id": "lesson-beat-learn",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100",
    "at": 7900,
    "show": [
     "AUTO",
@@ -427,11 +677,36 @@
    ],
    "title": "One finger, a whole beat",
    "say": "Follow the moving line. Hear the hats between the louder kicks and snares.",
-   "variant": "companion-learn"
+   "knobs": [
+    "Style",
+    "Fills",
+    "Feel",
+    "Ghost notes"
+   ]
+  },
+  {
+   "id": "lesson-beat-learn",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100",
+   "at": 7900,
+   "show": [
+    "AUTO",
+    "REC",
+    "PLAY",
+    "F3"
+   ],
+   "title": "One finger, a whole beat",
+   "say": "Follow the moving line. Hear the hats between the louder kicks and snares.",
+   "variant": "companion-learn",
+   "knobs": [
+    "Style",
+    "Fills",
+    "Feel",
+    "Ghost notes"
+   ]
   },
   {
    "id": "lesson-pads",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100",
    "at": 21800,
    "show": [
     "Pads",
@@ -440,11 +715,17 @@
     "A4"
    ],
    "title": "Same beat, darker chord",
-   "say": "Listen for the change from C to Am. Two notes belong to both chords."
+   "say": "Listen for the change from C to Am. Two notes belong to both chords.",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Voicing",
+    "Feel"
+   ]
   },
   {
    "id": "lesson-follow",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^",
    "at": 31500,
    "show": [
     "BASS",
@@ -452,23 +733,17 @@
     "K4 chords"
    ],
    "title": "Let the bass follow",
-   "say": "Keep your hands off the keys. Listen for the low note changing with the chord."
+   "say": "Keep your hands off the keys. Listen for the low note changing with the chord.",
+   "knobs": [
+    "Style",
+    "Pattern",
+    "Feel",
+    "Follow"
+   ]
   },
   {
    "id": "lesson-note",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100",
-   "at": 37300,
-   "show": [
-    "MELODY",
-    "K1 Chord",
-    "E4"
-   ],
-   "title": "Find a note that fits twice",
-   "say": "Play E over C and again over Am. Watch its name turn green both times."
-  },
-  {
-   "id": "lesson-note-learn",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100",
    "at": 37300,
    "show": [
     "MELODY",
@@ -477,24 +752,35 @@
    ],
    "title": "Find a note that fits twice",
    "say": "Play E over C and again over Am. Watch its name turn green both times.",
-   "variant": "companion-learn"
+   "knobs": [
+    "Help",
+    "Scale",
+    "Outside notes",
+    "Add a voice"
+   ]
+  },
+  {
+   "id": "lesson-note-learn",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100",
+   "at": 37300,
+   "show": [
+    "MELODY",
+    "K1 Chord",
+    "E4"
+   ],
+   "title": "Find a note that fits twice",
+   "say": "Play E over C and again over Am. Watch its name turn green both times.",
+   "variant": "companion-learn",
+   "knobs": [
+    "Help",
+    "Scale",
+    "Outside notes",
+    "Add a voice"
+   ]
   },
   {
    "id": "lesson-copy",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^",
-   "at": 41900,
-   "show": [
-    "Hold SEQ",
-    "Tap SEQ",
-    "F3 + G3",
-    "G3"
-   ],
-   "title": "Copy the backing",
-   "say": "Both blocks have the same three parts. Leave room for a tune in the second one."
-  },
-  {
-   "id": "lesson-copy-learn",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^",
    "at": 41900,
    "show": [
     "Hold SEQ",
@@ -504,23 +790,42 @@
    ],
    "title": "Copy the backing",
    "say": "Both blocks have the same three parts. Leave room for a tune in the second one.",
-   "variant": "companion-learn"
+   "knobs": [
+    "Cursor",
+    "Repeats",
+    "Move",
+    "Sequence"
+   ],
+   "focus": [
+    "SEQ"
+   ]
   },
   {
-   "id": "lesson-order",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^,42100:HOME,42150:HOME^,42300:REC,42350:REC^,42500:PLAY,42550:PLAY^,45200:E4@100,45600:E4^,45900:G4@100,46200:G4^,47870:E4@100,48200:E4^,48500:A4@100,49200:A4^,50100:REC,50150:REC^,50900:PLAY,50950:PLAY^,51200:SEQ,51800:SEQ^,52000:SEQ,52050:SEQ^,52200:e2:-1",
-   "at": 52600,
+   "id": "lesson-copy-learn",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^",
+   "at": 41900,
    "show": [
     "Hold SEQ",
     "Tap SEQ",
-    "K1"
+    "F3 + G3",
+    "G3"
    ],
-   "title": "Save the tune for later",
-   "say": "Follow the melody row. The tune comes in only when the second block plays."
+   "title": "Copy the backing",
+   "say": "Both blocks have the same three parts. Leave room for a tune in the second one.",
+   "variant": "companion-learn",
+   "knobs": [
+    "Cursor",
+    "Repeats",
+    "Move",
+    "Sequence"
+   ],
+   "focus": [
+    "SEQ"
+   ]
   },
   {
-   "id": "lesson-order-learn",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^,42100:HOME,42150:HOME^,42300:REC,42350:REC^,42500:PLAY,42550:PLAY^,45200:E4@100,45600:E4^,45900:G4@100,46200:G4^,47870:E4@100,48200:E4^,48500:A4@100,49200:A4^,50100:REC,50150:REC^,50900:PLAY,50950:PLAY^,51200:SEQ,51800:SEQ^,52000:SEQ,52050:SEQ^,52200:e2:-1",
+   "id": "lesson-order",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^,42100:HOME,42150:HOME^,42300:REC,42350:REC^,42500:PLAY,42550:PLAY^,45200:E4@100,45600:E4^,45900:G4@100,46200:G4^,47870:E4@100,48200:E4^,48500:A4@100,49200:A4^,50100:REC,50150:REC^,50900:PLAY,50950:PLAY^,51200:SEQ,51800:SEQ^,52000:SEQ,52050:SEQ^,52200:e2:-1",
    "at": 52600,
    "show": [
     "Hold SEQ",
@@ -529,11 +834,41 @@
    ],
    "title": "Save the tune for later",
    "say": "Follow the melody row. The tune comes in only when the second block plays.",
-   "variant": "companion-learn"
+   "knobs": [
+    "Cursor",
+    "Repeats",
+    "Move",
+    "Sequence"
+   ],
+   "focus": [
+    "K1"
+   ]
+  },
+  {
+   "id": "lesson-order-learn",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^,42100:HOME,42150:HOME^,42300:REC,42350:REC^,42500:PLAY,42550:PLAY^,45200:E4@100,45600:E4^,45900:G4@100,46200:G4^,47870:E4@100,48200:E4^,48500:A4@100,49200:A4^,50100:REC,50150:REC^,50900:PLAY,50950:PLAY^,51200:SEQ,51800:SEQ^,52000:SEQ,52050:SEQ^,52200:e2:-1",
+   "at": 52600,
+   "show": [
+    "Hold SEQ",
+    "Tap SEQ",
+    "K1"
+   ],
+   "title": "Save the tune for later",
+   "say": "Follow the melody row. The tune comes in only when the second block plays.",
+   "variant": "companion-learn",
+   "knobs": [
+    "Cursor",
+    "Repeats",
+    "Move",
+    "Sequence"
+   ],
+   "focus": [
+    "K1"
+   ]
   },
   {
    "id": "lesson-show",
-   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^,42100:HOME,42150:HOME^,42300:REC,42350:REC^,42500:PLAY,42550:PLAY^,45200:E4@100,45600:E4^,45900:G4@100,46200:G4^,47870:E4@100,48200:E4^,48500:A4@100,49200:A4^,50100:REC,50150:REC^,50900:PLAY,50950:PLAY^,51200:SEQ,51800:SEQ^,52000:SEQ,52050:SEQ^,52200:e2:-1,53000:PLAY,53050:PLAY^,53400:HOME,53450:HOME^,54000:SCL,54700:SCL^",
+   "keys": "900:GLO,960:GLO^,1050:GLO,1110:GLO^,1130:SCL,1170:SCL^,1200:e4:-1,1250:e4:-1,1300:e2:+1,1700:HOME,1750:HOME^,1850:e1:+3,1950:SCL,2000:SCL^,2100:SCL,2150:SCL^,2300:REC,2950:REC^,3000:e5:+1,3500:REC,3550:REC^,3700:REC,3750:REC^,4000:PLAY,4050:PLAY^,6500:F3@100,11750:F3^,11800:REC,11850:REC^,12800:PLAY,12850:PLAY^,13000:e1:-3,13100:e2:+3,13200:e3:-1,15500:REC,15550:REC^,15700:PLAY,15750:PLAY^,18400:C4@100,20700:C4^,21040:A4@100,23350:A4^,23400:REC,23450:REC^,24500:e1:+1,24600:SCL,24650:SCL^,24700:SCL,24750:SCL^,24900:e5:+1,26500:PLAY,26550:PLAY^,26800:REC,26850:REC^,27000:PLAY,27050:PLAY^,34800:REC,34850:REC^,35500:PLAY,35550:PLAY^,36000:e1:+1,36200:e2:+1,36400:PLAY,36450:PLAY^,36800:E4@100,37600:E4^,38000:PLAY,38050:PLAY^,38300:SEQ,38900:SEQ^,39100:SEQ,39150:SEQ^,39500:F3@100,39600:G3@100,39700:G3^,39800:F3^,40400:G3@100,40500:G3^,42100:HOME,42150:HOME^,42300:REC,42350:REC^,42500:PLAY,42550:PLAY^,45200:E4@100,45600:E4^,45900:G4@100,46200:G4^,47870:E4@100,48200:E4^,48500:A4@100,49200:A4^,50100:REC,50150:REC^,50900:PLAY,50950:PLAY^,51200:SEQ,51800:SEQ^,52000:SEQ,52050:SEQ^,52200:e2:-1,53000:PLAY,53050:PLAY^,53400:HOME,53450:HOME^,54000:SCL,54700:SCL^",
    "at": 59700,
    "show": [
     "PLAY",
@@ -556,7 +891,13 @@
     "B4"
    ],
    "title": "Two more fingers",
-   "say": "Keep the three low notes down. What happens to the name when G and B join them?"
+   "say": "Keep the three low notes down. What happens to the name when G and B join them?",
+   "knobs": [
+    "Help",
+    "Transpose",
+    "",
+    ""
+   ]
   },
   {
    "id": "play-shapes",
@@ -567,7 +908,17 @@
     "K2 5 Pop"
    ],
    "title": "Which finger can stay?",
-   "say": "C, E and G shine brightly. G belongs to the next chord too. Keep an eye on it."
+   "say": "C, E and G shine brightly. G belongs to the next chord too. Keep an eye on it.",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Colour",
+    "Voicing"
+   ],
+   "focus": [
+    "K1",
+    "K2"
+   ]
   },
   {
    "id": "play-lift",
@@ -581,7 +932,16 @@
     "G4"
    ],
    "title": "Keep the chords close",
-   "say": "The bright bubble says Em7. Play the four keys in a different order and listen for the notes that stay put."
+   "say": "The bright bubble says Em7. Play the four keys in a different order and listen for the notes that stay put.",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Voicing",
+    "Feel"
+   ],
+   "focus": [
+    "K3"
+   ]
   },
   {
    "id": "play-guide2",
@@ -594,7 +954,13 @@
     "F5"
    ],
    "title": "Build on a bass note",
-   "say": "The bass is still playing D. Listen for the extra C at the top of Dm7."
+   "say": "The bass is still playing D. Listen for the extra C at the top of Dm7.",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Voicing",
+    "Feel"
+   ]
   },
   {
    "id": "play-guide3",
@@ -607,7 +973,13 @@
     "F5"
    ],
    "title": "Give E a different home",
-   "say": "Sing the E you recorded. It fits in C and it fits in Am7. Can you hear it through both chords?"
+   "say": "Sing the E you recorded. It fits in C and it fits in Am7. Can you hear it through both chords?",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Voicing",
+    "Feel"
+   ]
   },
   {
    "id": "play-idea",
@@ -621,7 +993,13 @@
     "PLAY"
    ],
    "title": "Listen, then take over",
-   "say": "Follow the lights through one round. When the guide falls silent, play the first chord yourself."
+   "say": "Follow the lights through one round. When the guide falls silent, play the first chord yourself.",
+   "knobs": [
+    "Style",
+    "Idea",
+    "Speed",
+    "Hear guide"
+   ]
   },
   {
    "id": "play-queue",
@@ -633,7 +1011,13 @@
     "B4"
    ],
    "title": "Ask for the chorus early",
-   "say": "The verse is still playing. The arrow shows the request. Count to the next one and listen for the change."
+   "say": "The verse is still playing. The arrow shows the request. Count to the next one and listen for the change.",
+   "knobs": [
+    "Style",
+    "Density",
+    "Swing",
+    "Follow"
+   ]
   },
   {
    "id": "play-space",
@@ -644,7 +1028,13 @@
     "G3"
    ],
    "title": "Leave space for a voice",
-   "say": "Hum a long note between the attacks. How much room do you hear compared with Trance?"
+   "say": "Hum a long note between the attacks. How much room do you hear compared with Trance?",
+   "knobs": [
+    "Style",
+    "Density",
+    "Swing",
+    "Follow"
+   ]
   },
   {
    "id": "play-third",
@@ -656,7 +1046,16 @@
     "C4"
    ],
    "title": "Two voices from one finger",
-   "say": "You hold C. Listen for E above it, then try the next white key."
+   "say": "You hold C. Listen for E above it, then try the next white key.",
+   "knobs": [
+    "Help",
+    "Scale",
+    "Outside notes",
+    "Add a voice"
+   ],
+   "focus": [
+    "K4"
+   ]
   },
   {
    "id": "play-echo",
@@ -668,7 +1067,16 @@
     "C4"
    ],
    "title": "Leave the echo a gap",
-   "say": "Tap once and take your hand away. Count the two softer answers before playing again."
+   "say": "Tap once and take your hand away. Count the two softer answers before playing again.",
+   "knobs": [
+    "Help",
+    "Scale",
+    "Outside notes",
+    "Add a voice"
+   ],
+   "focus": [
+    "K4"
+   ]
   },
   {
    "id": "play-version",
@@ -681,7 +1089,13 @@
     "SELECT right"
    ],
    "title": "Change the notes, keep time",
-   "say": "The number after the dot changes. Keep tapping the rhythm while the tune changes."
+   "say": "The number after the dot changes. Keep tapping the rhythm while the tune changes.",
+   "knobs": [
+    "Style",
+    "Tune",
+    "Speed",
+    "Hear guide"
+   ]
   },
   {
    "id": "play-answer",
@@ -693,7 +1107,13 @@
     "Hold F3"
    ],
    "title": "Wait for the answer",
-   "say": "Keep the key down past four beats. The second bar answers the first."
+   "say": "Keep the key down past four beats. The second bar answers the first.",
+   "knobs": [
+    "Style",
+    "Phrase",
+    "Feel",
+    "Follow"
+   ]
   },
   {
    "id": "play-third-learn",
@@ -706,7 +1126,16 @@
    ],
    "title": "Two voices from one finger",
    "say": "You hold C. Listen for E above it, then try the next white key.",
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Help",
+    "Scale",
+    "Outside notes",
+    "Add a voice"
+   ],
+   "focus": [
+    "K4"
+   ]
   },
   {
    "id": "play-echo-learn",
@@ -719,7 +1148,16 @@
    ],
    "title": "Leave the echo a gap",
    "say": "Tap once and take your hand away. Count the two softer answers before playing again.",
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Help",
+    "Scale",
+    "Outside notes",
+    "Add a voice"
+   ],
+   "focus": [
+    "K4"
+   ]
   },
   {
    "id": "play-version-learn",
@@ -733,7 +1171,13 @@
    ],
    "title": "Change the notes, keep time",
    "say": "The number after the dot changes. Keep tapping the rhythm while the tune changes.",
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Style",
+    "Tune",
+    "Speed",
+    "Hear guide"
+   ]
   },
   {
    "id": "play-answer-learn",
@@ -746,7 +1190,13 @@
    ],
    "title": "Wait for the answer",
    "say": "Keep the key down past four beats. The second bar answers the first.",
-   "variant": "companion-learn"
+   "variant": "companion-learn",
+   "knobs": [
+    "Style",
+    "Phrase",
+    "Feel",
+    "Follow"
+   ]
   },
   {
    "id": "play-borrow",
@@ -759,199 +1209,643 @@
     "D5"
    ],
    "title": "Try a detour",
-   "say": "The four written chords stay in place. Listen to the extra chord before pressing NEXT."
+   "say": "The four written chords stay in place. Listen to the extra chord before pressing NEXT.",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Voicing",
+    "Feel"
+   ]
   },
   {
    "id": "tone-mini",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Two waves, one note"
+   "title": "Two waves, one note",
+   "knobs": [
+    "First wave",
+    "Second wave",
+    "Detune",
+    "Mix waves"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-juno",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+1,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Start with one oscillator"
+   "title": "Start with one oscillator",
+   "knobs": [
+    "Octave range",
+    "Wave",
+    "Pulse motion",
+    "PWM source"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-basic",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+2,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "How should the keys behave?"
+   "title": "How should the keys behave?",
+   "knobs": [
+    "Voice mode",
+    "Glide time",
+    "When to slide",
+    "Bend range"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-va",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+3,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Build a sound in layers"
+   "title": "Build a sound in layers",
+   "knobs": [
+    "Wave",
+    "Shape",
+    "Level",
+    "Pitch"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-bs2",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+4,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Mix in a low octave"
+   "title": "Mix in a low octave",
+   "knobs": [
+    "Oscillator 1",
+    "Oscillator 2",
+    "Sub level",
+    "Noise"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-ober",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+5,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "One oscillator at a time"
+   "title": "One oscillator at a time",
+   "knobs": [
+    "Wave",
+    "Pulse width",
+    "Level",
+    "Noise"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-analog",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+6,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Give a held note a slow shimmer"
+   "title": "Give a held note a slow shimmer",
+   "knobs": [
+    "Wave",
+    "Detune",
+    "Mix waves",
+    "Noise"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-phase",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+7,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Make a bell ring"
+   "title": "Make a bell ring",
+   "knobs": [
+    "Wave",
+    "Second wave",
+    "Shape",
+    "Envelope depth"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-lofi",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+8,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Find a game sound"
+   "title": "Find a game sound",
+   "knobs": [
+    "Chip",
+    "Wave",
+    "Pulse width",
+    "Crush"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-trio",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+9,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Three oscillators, one note"
+   "title": "Three oscillators, one note",
+   "knobs": [
+    "Wave set",
+    "Tune OSC 2",
+    "Tune OSC 3",
+    "Detune"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-organ",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+10,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Put an organ behind the singer"
+   "title": "Put an organ behind the singer",
+   "knobs": [
+    "Registration",
+    "Low",
+    "Middle",
+    "High"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-noise",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+11,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Turn a hiss into a rhythm"
+   "title": "Turn a hiss into a rhythm",
+   "knobs": [
+    "Source",
+    "Colour",
+    "Frequency",
+    "Resonance"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-grain",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100",
    "at": 3450,
-   "title": "Listen inside a piano note"
+   "title": "Listen inside a piano note",
+   "knobs": [
+    "Position",
+    "Grain size",
+    "Density",
+    "Shape"
+   ],
+   "show": [
+    "EDIT",
+    "C4"
+   ],
+   "focus": [
+    "EDIT"
+   ]
   },
   {
    "id": "tone-mini1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Find the bright edge"
+   "title": "Find the bright edge",
+   "knobs": [
+    "Cutoff",
+    "Resonance",
+    "Envelope depth",
+    "Key tracking"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-mini2",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+2,2900:C4@100",
    "at": 3450,
-   "title": "Shape the brightness"
+   "title": "Shape the brightness",
+   "knobs": [
+    "Attack",
+    "Decay",
+    "Sustain",
+    "Release"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-mini3",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+3,2900:C4@100",
    "at": 3450,
-   "title": "Shape the volume"
+   "title": "Shape the volume",
+   "knobs": [
+    "Attack",
+    "Decay",
+    "Sustain",
+    "Release"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-juno1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+1,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Add a lower octave"
+   "title": "Add a lower octave",
+   "knobs": [
+    "Sub level",
+    "Noise",
+    "High-pass",
+    "Chorus"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-va4",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+3,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+4,2900:C4@100",
    "at": 3450,
-   "title": "Make the layers move together"
+   "title": "Make the layers move together",
+   "knobs": [
+    "Sync",
+    "Ring mod",
+    "Detune",
+    "Stereo spread"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-bs21",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+4,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Tune the first oscillator"
+   "title": "Tune the first oscillator",
+   "knobs": [
+    "Wave",
+    "Range",
+    "Tune",
+    "Fine tune"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-ober1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+5,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Bring in the second oscillator"
+   "title": "Bring in the second oscillator",
+   "knobs": [
+    "Wave",
+    "Pulse width",
+    "Level",
+    "Semitones"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-ober2",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+5,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+2,2900:C4@100",
    "at": 3450,
-   "title": "Make the two pitches drift apart"
+   "title": "Make the two pitches drift apart",
+   "knobs": [
+    "Sync",
+    "Cross mod",
+    "Pitch envelope",
+    "Fine tune"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-analog1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+6,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Take the edge off"
+   "title": "Take the edge off",
+   "knobs": [
+    "Cutoff",
+    "Resonance",
+    "Drive",
+    "Key tracking"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-phase1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+7,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Add a low octave"
+   "title": "Add a low octave",
+   "knobs": [
+    "Detune",
+    "Combine lines",
+    "Sub level",
+    "Fold"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-lofi1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+8,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Bend the start of the note"
+   "title": "Bend the start of the note",
+   "knobs": [
+    "Sweep",
+    "Vibrato",
+    "Arpeggio",
+    "Tone"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-trio1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+9,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Change the colour of the trio"
+   "title": "Change the colour of the trio",
+   "knobs": [
+    "Filter mode",
+    "Cutoff",
+    "Resonance",
+    "Pulse width"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-organ1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+10,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Add a click to each chord"
+   "title": "Add a click to each chord",
+   "knobs": [
+    "Percussion",
+    "Key click",
+    "Drive",
+    "Rotor"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-noise1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+11,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Shape the noise"
+   "title": "Shape the noise",
+   "knobs": [
+    "Key tracking",
+    "Density",
+    "Drift",
+    "Crush"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-grain1",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100",
    "at": 3450,
-   "title": "Scatter the grains"
+   "title": "Scatter the grains",
+   "knobs": [
+    "Scan",
+    "Scatter",
+    "Detune",
+    "Shimmer"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-minidark",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100,3070:e2:-15",
    "at": 3450,
-   "title": "Same note, darker sound"
+   "title": "Same note, darker sound",
+   "knobs": [
+    "Cutoff",
+    "Resonance",
+    "Envelope depth",
+    "Key tracking"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4",
+    "K1 → 1.3 kHz"
+   ],
+   "focus": [
+    "K1"
+   ]
   },
   {
    "id": "tone-triochange",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+9,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2900:C4@100,3070:e3:+7",
    "at": 3450,
-   "title": "Turn one key into a fifth"
+   "title": "Turn one key into a fifth",
+   "knobs": [
+    "Wave set",
+    "Tune OSC 2",
+    "Tune OSC 3",
+    "Detune"
+   ],
+   "show": [
+    "EDIT",
+    "C4",
+    "K2 → +7 st"
+   ],
+   "focus": [
+    "K2"
+   ]
   },
   {
    "id": "tone-juno1change",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+1,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100,3070:e2:+18",
    "at": 3450,
-   "title": "Compare the low octave"
+   "title": "Compare the low octave",
+   "knobs": [
+    "Sub level",
+    "Noise",
+    "High-pass",
+    "Chorus"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4",
+    "K1 → 57%"
+   ],
+   "focus": [
+    "K1"
+   ]
   },
   {
    "id": "tone-lofi1change",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+8,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+1,2900:C4@100,3070:e2:+9",
    "at": 3450,
-   "title": "Listen for the pitch drop"
+   "title": "Listen for the pitch drop",
+   "knobs": [
+    "Sweep",
+    "Vibrato",
+    "Arpeggio",
+    "Tone"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4",
+    "K1 → 28%"
+   ],
+   "focus": [
+    "K1"
+   ]
   },
   {
    "id": "tone-grain-put",
@@ -963,7 +1857,20 @@
     "bpm": 90,
     "bars": 2,
     "at": 4000
-   }
+   },
+   "knobs": [
+    "Choose kit",
+    "",
+    "",
+    "Put mode"
+   ],
+   "show": [
+    "REC",
+    "K4 → GRAIN"
+   ],
+   "focus": [
+    "K4"
+   ]
   },
   {
    "id": "tone-grain-source",
@@ -975,43 +1882,500 @@
     "bpm": 90,
     "bars": 2,
     "at": 4000
-   }
+   },
+   "knobs": [
+    "Sample",
+    "Kit key",
+    "",
+    ""
+   ]
   },
   {
    "id": "map-two",
    "keys": "900:e2:+1,1750:C4@100,1800:E4@100",
    "at": 2100,
-   "title": "Find the missing note"
+   "title": "Find the missing note",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Colour",
+    "Voicing"
+   ],
+   "focus": [
+    "K1"
+   ],
+   "show": [
+    "K1 Shapes",
+    "C4",
+    "E4"
+   ]
   },
   {
    "id": "map-three",
    "keys": "900:e2:+1,1750:C4@100,1800:E4@100,2300:G4@100",
    "at": 2420,
-   "title": "Complete the shape"
+   "title": "Complete the shape",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Colour",
+    "Voicing"
+   ],
+   "focus": [
+    "K1"
+   ],
+   "show": [
+    "K1 Shapes",
+    "C4",
+    "E4",
+    "G4"
+   ]
   },
   {
    "id": "map-one",
    "keys": "900:e2:+3,1750:C4@100",
    "at": 2130,
-   "title": "One key, the same chord"
+   "title": "One key, the same chord",
+   "knobs": [
+    "Help",
+    "Progression",
+    "Voicing",
+    "Feel"
+   ],
+   "focus": [
+    "K1"
+   ],
+   "show": [
+    "K1 Pads",
+    "C4"
+   ]
   },
   {
    "id": "tone-lfo",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+5,2900:C4@100",
    "at": 3400,
-   "title": "Make a held note move"
+   "title": "Make a held note move",
+   "knobs": [
+    "Rate",
+    "Depth",
+    "Target",
+    "Wave"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-mod",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2700:e0:+6,2900:C4@100",
    "at": 3400,
-   "title": "Choose what the wheel moves"
+   "title": "Choose what the wheel moves",
+   "knobs": [
+    "Target 1",
+    "Amount 1",
+    "Target 2",
+    "Amount 2"
+   ],
+   "show": [
+    "EDIT",
+    "SELECT",
+    "C4"
+   ],
+   "focus": [
+    "SELECT"
+   ]
   },
   {
    "id": "tone-save",
    "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,2300:HOME,2370:HOME^,2500:EDIT,2570:EDIT^,2800:SAVE,2890:SAVE^",
    "at": 3400,
-   "title": "Keep a sound you made"
+   "title": "Keep a sound you made",
+   "show": [
+    "EDIT",
+    "SAVE"
+   ],
+   "focus": [
+    "SAVE"
+   ],
+   "say": "Choose Save As with SELECT. Press SAVE to start naming your sound."
+  },
+  {
+   "id": "beat-backbeat",
+   "at": 1730,
+   "title": "Give the snare a little space",
+   "show": [
+    "DRUMS",
+    "F3",
+    "G3",
+    "K4"
+   ],
+   "focus": [
+    "K4"
+   ],
+   "keys": "900:e1:+3,1100:F3@100,1280:F3^,1500:G3@100,1600:e5:+6",
+   "knobs": [
+    "Level",
+    "Tune",
+    "Decay",
+    "Reverb"
+   ],
+   "say": "Tap the kick again. Does it have the same tail as the snare?"
+  },
+  {
+   "id": "beat-guide",
+   "at": 3600,
+   "title": "Learn just the snare part",
+   "show": [
+    "SCL",
+    "K3",
+    "PLAY"
+   ],
+   "focus": [
+    "K3"
+   ],
+   "keys": "900:e1:+3,1000:SCL,1050:SCL^,1100:e4:-1,1120:e4:-1,1140:e4:-1,1160:e4:-1,1300:PLAY,1350:PLAY^",
+   "knobs": [
+    "Style",
+    "Beat",
+    "Speed",
+    "Hear guide"
+   ]
+  },
+  {
+   "id": "beat-fill",
+   "at": 2350,
+   "title": "Play a fill with one finger",
+   "show": [
+    "SCL ×2",
+    "A3"
+   ],
+   "focus": [
+    "SCL"
+   ],
+   "keys": "900:e1:+3,1050:SCL,1100:SCL^,1300:SCL,1350:SCL^,1600:A3@100",
+   "knobs": [
+    "Style",
+    "Fills",
+    "Feel",
+    "Ghost notes"
+   ]
+  },
+  {
+   "id": "beat-kit",
+   "at": 1500,
+   "title": "Find the snare in the kit",
+   "show": [
+    "G3",
+    "EDIT"
+   ],
+   "focus": [
+    "EDIT"
+   ],
+   "keys": "900:e1:+3,1000:G3@100,1100:G3^,1300:EDIT,1350:EDIT^",
+   "knobs": [
+    "Level",
+    "Velocity",
+    "",
+    ""
+   ]
+  },
+  {
+   "id": "beat-switch",
+   "at": 2200,
+   "title": "Borrow a snare from the 808",
+   "show": [
+    "PRESETS",
+    "K1"
+   ],
+   "focus": [
+    "K1",
+    "PRESETS"
+   ],
+   "keys": "900:e1:+3,1000:G3@100,1100:G3^,1300:EDIT,1350:EDIT^,1600:e6:+1,1900:e2:+1,2050:e6:+4",
+   "knobs": [
+    "Sound group",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "id": "beat-send",
+   "at": 3400,
+   "title": "Send one pad to an effect",
+   "show": [
+    "EDIT → PAD FX"
+   ],
+   "focus": [
+    "K4"
+   ],
+   "keys": "900:e1:+3,1000:G3@100,1100:G3^,1300:EDIT,1350:EDIT^,1600:e6:+1,1900:e2:+1,2050:e6:+4,2300:EDIT,2350:EDIT^,2700:EDIT,2750:EDIT^,3100:EDIT,3150:EDIT^,3260:e5:+6",
+   "knobs": [
+    "Punch",
+    "Color",
+    "Delay",
+    "Reverb"
+   ]
+  },
+  {
+   "id": "beat-punch",
+   "at": 1450,
+   "title": "Tighten the whole beat",
+   "show": [
+    "FX",
+    "K1"
+   ],
+   "focus": [
+    "FX",
+    "K1"
+   ],
+   "keys": "900:e1:+3,1000:F3@100,1100:F3^,1300:FX,1350:FX^,1400:e2:+6",
+   "knobs": [
+    "Compression",
+    "Speed",
+    "Clip",
+    "Shape"
+   ]
+  },
+  {
+   "id": "beat-color",
+   "at": 1680,
+   "title": "Take the polish off the kit",
+   "show": [
+    "FX ×2",
+    "K1",
+    "K2"
+   ],
+   "focus": [
+    "K1",
+    "K2"
+   ],
+   "keys": "900:e1:+3,1000:F3@100,1100:F3^,1300:FX,1350:FX^,1400:e2:+6,1500:FX,1550:FX^,1600:e2:+5,1620:e3:+3",
+   "knobs": [
+    "Tape",
+    "Lo-fi",
+    "Drive",
+    "Crush"
+   ]
+  },
+  {
+   "id": "beat-space",
+   "at": 1850,
+   "title": "Change the room",
+   "show": [
+    "FX ×3",
+    "K3"
+   ],
+   "focus": [
+    "K3"
+   ],
+   "keys": "900:e1:+3,1000:F3@100,1100:F3^,1300:FX,1350:FX^,1400:e2:+6,1500:FX,1550:FX^,1600:e2:+5,1620:e3:+3,1700:FX,1750:FX^,1800:e4:+1",
+   "knobs": [
+    "Delay time",
+    "Feedback",
+    "Reverb type",
+    "Size"
+   ]
+  },
+  {
+   "id": "beat-take",
+   "at": 5650,
+   "title": "Record two bars",
+   "show": [
+    "DRUMS",
+    "LFO",
+    "REC"
+   ],
+   "focus": [
+    "REC",
+    "LFO"
+   ],
+   "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+   },
+   "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^",
+   "knobs": [
+    "Input level",
+    "Start mode",
+    "Fit",
+    "Source"
+   ]
+  },
+  {
+   "id": "beat-chop",
+   "at": 8040,
+   "title": "Divide the take into four",
+   "show": [
+    "LFO",
+    "K4 → 4",
+    "F3"
+   ],
+   "focus": [
+    "K4"
+   ],
+   "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+   },
+   "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:F3@100",
+   "knobs": [
+    "Slice start",
+    "Slice end",
+    "Zoom",
+    "Slices"
+   ]
+  },
+  {
+   "id": "beat-ask",
+   "at": 8700,
+   "title": "Check before copying",
+   "show": [
+    "REC",
+    "K1 → MY KIT 2",
+    "F4"
+   ],
+   "focus": [
+    "K1",
+    "F4"
+   ],
+   "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+   },
+   "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^",
+   "knobs": [
+    "Kit",
+    "",
+    "",
+    "Put mode"
+   ]
+  },
+  {
+   "id": "beat-put",
+   "at": 9200,
+   "title": "Keep the first slice on F4",
+   "show": [
+    "F4 again"
+   ],
+   "focus": [
+    "F4",
+    "F4"
+   ],
+   "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+   },
+   "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^",
+   "knobs": [
+    "Kit",
+    "",
+    "",
+    "Put mode"
+   ]
+  },
+  {
+   "id": "beat-pair",
+   "at": 10400,
+   "title": "Put the next slice on G4",
+   "show": [
+    "SELECT",
+    "G4 twice"
+   ],
+   "focus": [
+    "SELECT",
+    "G4"
+   ],
+   "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 2,
+    "at": 2000
+   },
+   "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,9400:e0:+1,9900:G4@100,9950:G4^,10200:G4@100,10250:G4^",
+   "knobs": [
+    "Kit",
+    "",
+    "",
+    "Put mode"
+   ]
+  },
+  {
+   "id": "beat-backbeat-learn",
+   "at": 1730,
+   "title": "Give the snare a little space",
+   "show": [
+    "DRUMS",
+    "F3",
+    "G3",
+    "K4"
+   ],
+   "focus": [
+    "K4"
+   ],
+   "keys": "900:e1:+3,1100:F3@100,1280:F3^,1500:G3@100,1600:e5:+6",
+   "knobs": [
+    "Level",
+    "Tune",
+    "Decay",
+    "Reverb"
+   ],
+   "say": "Tap the kick again. Does it have the same tail as the snare?",
+   "variant": "companion-learn"
+  },
+  {
+   "id": "beat-guide-learn",
+   "at": 3600,
+   "title": "Learn just the snare part",
+   "show": [
+    "SCL",
+    "K3",
+    "PLAY"
+   ],
+   "focus": [
+    "K3"
+   ],
+   "keys": "900:e1:+3,1000:SCL,1050:SCL^,1100:e4:-1,1120:e4:-1,1140:e4:-1,1160:e4:-1,1300:PLAY,1350:PLAY^",
+   "knobs": [
+    "Style",
+    "Beat",
+    "Speed",
+    "Hear guide"
+   ],
+   "variant": "companion-learn"
+  },
+  {
+   "id": "beat-fill-learn",
+   "at": 2350,
+   "title": "Play a fill with one finger",
+   "show": [
+    "SCL ×2",
+    "A3"
+   ],
+   "focus": [
+    "SCL"
+   ],
+   "keys": "900:e1:+3,1050:SCL,1100:SCL^,1300:SCL,1350:SCL^,1600:A3@100",
+   "knobs": [
+    "Style",
+    "Fills",
+    "Feel",
+    "Ghost notes"
+   ],
+   "variant": "companion-learn"
   }
  ]
 }

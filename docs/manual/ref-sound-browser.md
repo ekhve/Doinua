@@ -200,9 +200,13 @@ For hip hop:
 
 > **Scene.** Record a voice once. Play it as a drum hit, then stretch the same vowel into a chord.
 
-| DRUMS · CHOP | MELODY · EDIT |
-|---|---|
-| ![PUT GRAIN points at G5](img/tone-grain-put.png) | ![SAMPLE highlights MY KIT 1 and G5](img/tone-grain-source.png) |
+**DRUMS · CHOP**
+
+![PUT GRAIN points at G5](img/tone-grain-put.png)
+
+**MELODY · EDIT**
+
+![SAMPLE highlights MY KIT 1 and G5](img/tone-grain-source.png)
 
 1. Select **Init Grain** on MELODY. On **DRUMS**, press **LFO** for TAKE. Record a sustained vowel from USB with **REC** and stop with **REC**. Keep any earlier take you need in MY KIT first.
 2. Press **LFO** for CHOP. Trim the slice with **K1** and **K2**. Tap **REC** for PUT. Pick a kit with **K1**. Check that you can spare **G5** before writing there.

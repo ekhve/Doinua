@@ -4,7 +4,7 @@ Switch the FM-1 off and on and your song is there: every sequence, the song's or
 FEEL, the drums' pads and each track's settings (ST-89). The song is kept **about 3 seconds after you press STOP**, with
 no key held; while it plays, keeping waits. So stop the song and wait a moment before you switch off.
 
-**A new song** (GLO twice, SCL to TRACKS): hold **SAVE** and the notes of every sequence are gone, the song stops and its
+**A new song** (GLO twice for TRACKS): hold **SAVE** and the notes of every sequence are gone, the song stops and its
 order is sequence 1 alone. The sounds, templates, tempo, key and MIX stay. Changed your mind? Hold **SAVE** again before
 you leave TRACKS and the song is back. The new song is kept once you leave TRACKS; until then the old one is.
 

@@ -41,7 +41,7 @@ Every track has a **template**: **CHORDS**, **BASS**, **MELODY** or **DRUMS**. T
 
 A new song starts with CHORDS, BASS, MELODY and DRUMS on the first four tracks.
 
-1. Tap **GLO** twice for the song page, then **SCL** for **TRACKS**.
+1. Tap **GLO** twice for **TRACKS**.
 <!-- studio -->
 2. Choose the track with **K1** and its template with **K2**. Two tracks can share a template, like **MELODY 1** and **MELODY 2**.
 <!-- /studio -->

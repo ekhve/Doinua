@@ -10,9 +10,13 @@ On a spare **MELODY** track, leave **REC** off and **PLUS** off. Save any sound 
 
 ### First experiment · Take the edge off
 
-| Hold C4 | Keep holding and turn K1 left |
-|---|---|
-| ![FILTER with cutoff at 13.2 kHz](img/tone-mini1.png) | ![FILTER with cutoff at 1.3 kHz](img/tone-minidark.png) |
+**Hold C4**
+
+![FILTER with cutoff at 13.2 kHz](img/tone-mini1.png)
+
+**Keep holding and turn K1 left**
+
+![FILTER with cutoff at 1.3 kHz](img/tone-minidark.png)
 
 1. From **OSC**, turn **SELECT** one step to **FILTER**. Hold C4. The bars show the sound, low notes and their overtones on the left through to the highest frequencies on the right.
 2. Lower **K1 CUTOFF** to about **1.3 kHz**. The orange line bends down earlier. The high buzz fades, while the note underneath stays in tune.
@@ -26,9 +30,13 @@ On a spare **MELODY** track, leave **REC** off and **PLUS** off. Save any sound 
 
 > **Scene.** A bass can start with a bright snap and carry on quietly. There are two drawings because brightness and loudness can move independently.
 
-| F.ENV · How bright? | A.ENV · How loud? |
-|---|---|
-| ![Filter envelope with a short attack](img/tone-mini2.png) | ![Amplitude envelope with sustain at 76 percent](img/tone-mini3.png) |
+**F.ENV · How bright?**
+
+![Filter envelope with a short attack](img/tone-mini2.png)
+
+**A.ENV · How loud?**
+
+![Amplitude envelope with sustain at 76 percent](img/tone-mini3.png)
 
 On Mini, press **ENV** for **F.ENV** and again for **A.ENV**. Each drawing reads left to right through the life of one note. Play a fresh note after each change.
 
@@ -45,9 +53,13 @@ On Mini, press **ENV** for **F.ENV** and again for **A.ENV**. Each drawing reads
 
 > **Scene.** Can you make the pitch wobble on its own? Can you choose the moment the wobble starts?
 
-| LFO · Repeat a movement | MOD · Bring it in by hand |
-|---|---|
-| ![Pitch selected with depth at zero](img/tone-lfo.png) | ![The first route controls vibrato and the second controls cutoff](img/tone-mod.png) |
+**LFO · Repeat a movement**
+
+![Pitch selected with depth at zero](img/tone-lfo.png)
+
+**MOD · Bring it in by hand**
+
+![The first route controls vibrato and the second controls cutoff](img/tone-mod.png)
 
 1. Start again on **Init Mini**. Open **EDIT** and turn **SELECT** to **LFO**. A low-frequency oscillator repeats a movement. Leave **K3 TARGET** on PITCH and **K4 WAVE** on SIN for a smooth wobble.
 2. Hold C4. Raise **K1 RATE** to about 4 Hz, four cycles a second. Still steady? **K2 DEPTH** is zero. Raise it just enough to hear the pitch move, then return it to zero.

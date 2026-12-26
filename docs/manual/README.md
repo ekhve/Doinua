@@ -1,4 +1,24 @@
-# The manual's source
+# Doinua · Start playing
+
+Choose your edition. Each chapter opens on its own, with Previous, Next and a way back to the contents.
+
+| | Studio | Learn |
+|---|---|---|
+| **Browse every chapter** | [Studio index](studio/README.md) | [Learn index](learn/README.md) |
+| First time with the FM-1 | [Meet the controls](studio/01-what-is-doinua.md#read-the-pictures) | [Meet the controls](learn/01-what-is-doinua.md#read-the-pictures) |
+| Play a chord with one finger | [Shapes and Pads](studio/05-map.md#two-routes-to-the-same-chord) | [Shapes and Pads](learn/05-map.md#two-routes-to-the-same-chord) |
+| Record a first song | [Make a loop](studio/04-first-song.md) | [Make a loop](learn/04-first-song.md) |
+| Learn a groove | [Drums](studio/08-beat.md) | [Drums](learn/08-beat.md) |
+| Put your own sounds on keys | [Sampler](studio/09-sample.md) | [Sampler](learn/09-sample.md) |
+| Change a sound | [Sound Edit](studio/06-edit.md) | [Sound Edit](learn/06-edit.md) |
+| Choose an instrument | [13 engines](studio/07-engines.md) | [10 engines](learn/07-engines.md) |
+| Read or search the whole book | [Studio in one file](../MANUAL-STUDIO.md) | [Learn in one file](../MANUAL-LEARN.md) |
+
+[Explore the interactive map](https://ekhve.github.io/Doinua/map/) · [Hear the examples](https://github.com/ekhve/Doinua/tree/f59128f7b3a0afdd9a8a9ef78c3e1099bfa53652/docs/labs/manual-listening)
+
+![G3 plays the snare. K4 changes how much of it goes to the reverb.](img/beat-backbeat.png)
+
+## Notes for authors and video makers
 
 The user manual is written here, one file a chapter, and built into two editions:
 
@@ -15,8 +35,11 @@ The user manual is written here, one file a chapter, and built into two editions
 - **Text for one edition** goes between `<!-- studio -->` and `<!-- /studio -->` (or `learn`). `{{EDITION}}` becomes
   Studio or Learn.
 - **Pictures** are made by the firmware: each is a shot in `shots.json` (a key script, a moment, a title), run on the
-  host simulator by `tools/manual_shots.py` into `img/<id>.png`, a 1280×720 scene: the screen at twice its size, what
-  was pressed in yellow, and the keyboard's lights. Write them as `![what it shows](img/<id>.png)`. After a screen
+  host simulator by `tools/manual_shots.py` into `img/<id>.png`, a 1920×1080 scene with a 3× screen beside the full panel.
+  The renderer needs rustc and the pinned fm1-emu submodule. The host supplies the LCD, held notes and LED modes.
+  Knob angles illustrate turns from a neutral start. Read values on the display. Breathing lights are shown partway up.
+  Use `knobs` for four short labels (empty string for an unused slot), `focus` for the yellow outlines and `show` for the steps.
+  Edit the source chapters here. Both subfolders are generated. Write them as `![The snare](img/beat-backbeat.png)`. After a screen
   changes, run the shots again and look at them.
 - **Style (#287):** each section opens with a **Scene**: one or two sentences you could say over the picture in a
   video, then the picture, then numbered steps that each name one control. Plain words, for a ten-year-old and their
@@ -77,3 +100,15 @@ Start with the map. Trace the arrow from the player's hand to the track sound, t
 | A vowel that lasts (Studio) | Show G5 in gold on PUT, then the same key on SAMPLE | First play the slice as a hit. Then hold two notes longer than the recording |
 
 Run `python3 docs/manual/tone_examples.py` after building both hosts. Each six-second WAV in `work/manual-audio` has the plain note at 0 s, one change at 2 s and the original again at 4 s. The script compares the audio and MIDI of both editions. Learn skips Juno and OberVave on the way to Lo-Fi and Trio. Use the preset names when filming.
+
+## Filming the beat and sampler
+
+| Picture | Show | Leave room to hear |
+|---|---|---|
+| beat-backbeat | Keep both fingers over F3 and G3. Turn K4 after the snare | Count two bars, then let the reverb fade |
+| beat-guide | Watch only the snare row | Leave one pass for clapping and the next for playing |
+| beat-fill | Show the change from F3 to A3 | Play a main bar, then the fill |
+| beat-switch | Pause on the fifth sound in the 808 group | Alternate kick and snare before and after |
+| beat-send, beat-space | Show K4 on the pad and K3 on SPACE | Compare the same snare in two rooms |
+| beat-ask, beat-put | Stop on the question before pressing F4 again | Let the viewer name the destination |
+| beat-pair | Show the two keys side by side | Play F4 then G4, then reverse the order |

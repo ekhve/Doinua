@@ -5,7 +5,7 @@
 ![A, C, E, G and B held together with Am9 on the screen](img/play-name.png)
 
 1. Turn **ALGORITHM** to CHORDS. Tap **SCL** until the top says PLAY. Leave **REC** off for these experiments.
-2. Turn **K1 HELP** to **Free**. Set **K2 TRANSPOSE** to **off**. The pictures start in C major at Oct 0. To match them, tap **GLO** twice, set **K1 KEY** to C major and tap **HOME**. Remember your old key so you can put it back.
+2. Turn **K1 HELP** to **Free**. Set **K2 TRANSPOSE** to **off**. The pictures start in C major at Oct 0. To match them, tap **GLO** twice, tap **SCL** for SONG, set **K1 KEY** to C major and tap **HOME**. Remember your old key so you can put it back.
 3. Hold **A3, C4 and E4**. The screen says **Am**. The little **vi** means A is the sixth note of C major.
 4. Keep those notes down. Add **G4**, then **B4** with your other hand. Watch the name grow from Am to Am7 to **Am9**.
 5. Lift only **G4 and B4**. Listen to the simpler sound come back. Which would you put at the end of a song?
@@ -92,7 +92,7 @@
 
 ![Turn in D major with Bm7 on E5 highlighted in the strip and on the keyboard](img/pads-turn.png)
 
-1. From a track tap **GLO** twice. Set **K1** to D major and press **HOME**.
+1. From a track tap **GLO** twice and **SCL** once for SONG. Set **K1** to D major and press **HOME**.
 2. On CHORDS PLAY set **K1 HELP** to **Pads**.
 3. Turn **K2 PROGRESSION** all the way right to **126 Turn**. Wait for the list to close.
 4. Play **F4** for F#m, then **G4** for F#m7. Skip ahead to **E5** for Bm7.
