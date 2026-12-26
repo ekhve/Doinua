@@ -141,6 +141,7 @@ details .bar:last-child { margin-bottom:0 }
     <div class="card"><h3>Try a progression</h3><ul>
       <li>In F major, choose Pop I-V-vi-IV and press <b>Use on pads</b>. Play the first three white keys for F, C and D minor. Try AGAIN, then NEXT for B flat.</li>
       <li>Turn K2 to browse and K1 to jump groups while the menu is open. The highlighted row names the chords in your song key.</li>
+      <li>While the song plays, the line under the top line is the loop: the playhead walks right, and the chords recorded on this track show as blue marks, as on the other tracks' pages (D-390).</li>
       <li>Start from F3 or F4. Dim keys offer alternatives. NEXT stays on the loop even when AGAIN repeats a suggestion.</li>
       <li>After loading a loop, <b>full fit</b> means every chord tone belongs to the selected scale. <b>Colour</b> means some fall outside. Hearing the scale leaves your key and chords unchanged.</li>
     </ul></div>
@@ -1207,6 +1208,9 @@ function draw() {
   g.fillStyle = C.mute; g.fillText(m, 56, 12);
   g.textAlign = "right"; g.fillText(pcName(key.tonic) + (key.minor ? " min" : " maj") + "   " + Math.round(bpm()) + "   Oct " + ((st.oct || 0) > 0 ? "+" : "") + (st.oct || 0), 234, 12);   // the octave on every page whose keys play notes (the owner, 2026-11-21) g.textAlign = "left";
   g.fillStyle = "#222936"; g.fillRect(6, 21, 228, 1);
+  // the divider is the loop's line, as on every track page (D-390): the chords played as blue marks, the playhead while the song plays
+  (st.recMarks || []).forEach(([a, b]) => { g.fillStyle = "#345ca0"; g.fillRect(6 + a * 228, 20, Math.max(1, (b - a) * 228), 3); });
+  if (st.playing) { const ph = (tick16 % 64) / 64; g.fillStyle = C.fg; g.fillRect(Math.round(6 + ph * 228) - 1, 19, 2, 6); }
   const recent = performance.now() - st.knobFlashT < 900;
   knobDefs().forEach((k, idx) => {
     const x = 4 + idx * 58; g.fillStyle = recent && st.knobFlash === idx ? C.accd : C.card; rr(x, 26, 54, 30, 5); g.fill();

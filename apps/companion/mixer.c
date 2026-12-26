@@ -3,7 +3,7 @@
  * the song page and GLO there comes back; HOME goes to the track's page. Three views on SCL: TRACK (ALGORITHM picks the
  * track; K1 VOLUME, K2 REVERB, K3 DELAY, K4 DRIVE), VOLUMES (the four tracks' volumes) and CUSTOM (each knob any track
  * and any parameter: EDIT held + the knob chooses the parameter, + ALGORITHM that knob's track). SELECT gives the keys
- * to the mixer (mute F3 G3 A3 B3, solo C4 D4 E4 F4; a tap switches, a hold lasts while held; solo beats mute) or to the
+ * to the mixer (a pair a track, mute then solo: F3 G3, A3 B3, C4 D4, E4 F4 ...; a tap switches, a hold lasts while held; solo beats mute) or to the
  * picked track, which plays and records as its own page does. Volumes, sends and CUSTOM go with the song; mutes and
  * solos do not (R-490, R-491). Included by app.c after the pages it closes. */
 
@@ -13,15 +13,15 @@ static const char *const MXV_NAME[MXV_N] = { "VOLUMES", "TRACK", "CUSTOM", "FX C
 static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORUS", "DRIVE", "PAN" };
 static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
 static const uint8_t MX_TRACKP[4] = { MXP_VOL, MXP_REVERB, MXP_DELAY, MXP_PAN };   /* TRACK's K1..K4 (R-471, R-494) */
-/* a white-key pair per track, mute then solo, one dark white key between tracks (#247, R-816, R-817) */
-/* six tracks (#166, the six-tracks lab, option C, the owner's choice, D-302): tracks 1-4 keep their pairs (R-816, R-817),
- * tracks 5 and 6 follow them: C5 D5, E5 F5 */
+/* a white-key pair per track, mute then solo, side by side with no key between (the owner, 2026-12-25: "track 1 mute
+ * and solo, next track 2 mute and solo, etc. no key unused in between"; the six-tracks lab v3, option A; D-388):
+ * F3 G3, A3 B3, C4 D4, E4 F4, then on Studio G4 A4, B4 C5 */
 #if KIT_NTRACKS == 6
-static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 6, 11, 16, 19, 23 };  /* F3 B3 E4 A4 C5 E5 */
-static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 7, 12, 18, 21, 24 };  /* G3 C4 F4 B4 D5 F5 */
+static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 4, 7, 11, 14, 18 };  /* F3 A3 C4 E4 G4 B4 */
+static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 6, 9, 12, 16, 19 };  /* G3 B3 D4 F4 A4 C5 */
 #else
-static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 6, 11, 16 };  /* F3 B3 E4 A4: a pair a track, a dark key between */
-static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 7, 12, 18 };  /* G3 C4 F4 B4 */
+static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 4, 7, 11 };  /* F3 A3 C4 E4 */
+static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 6, 9, 12 };  /* G3 B3 D4 F4 */
 #endif
 #define MX_SP (KIT_NTRACKS == 6 ? 38 : 57)     /* a strip's pitch and width: six narrower (#166) */
 #define MX_SW (MX_SP - 4)
@@ -200,7 +200,10 @@ static int mix_event(const kit_event_t *e)
                 mix_cust[mix_slot][0] = (uint8_t)v;
             } else if (!kit_btn_held(KIT_BTN_EDIT)) {   /* R-470 */
                 mix_release();
-                wrap(&track, e->delta, KIT_NTRACKS);
+                if (KIT_NTRACKS > 4 && mix_view == MXV_VOLUMES)   /* VOLUMES: tracks 1-4 or 5-6, a click each (D-388) */
+                    track = e->delta > 0 ? 4 : 0;
+                else
+                    wrap(&track, e->delta, KIT_NTRACKS);
                 octave = pads[track].octave;
                 if (armed) { kit_seq_record(track); rec_snap_begin(); }
             }
@@ -449,7 +452,7 @@ static void mix_draw_help(void)                 /* GLO held on MIX: its help, wi
     kit_text(10, 142, "KEYS (mixer): tap on/off, hold: while held", KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
 #if KIT_NTRACKS == 6
     for (i = 0; i < 12; i++) {                   /* a pair per track: mute (its number), solo (S) (#166) */
-        static const char *const pair_notes[KIT_NTRACKS] = { "F3 G3", "B3 C4", "E4 F4", "A4 B4", "C5 D5", "E5 F5" };
+        static const char *const pair_notes[KIT_NTRACKS] = { "F3 G3", "A3 B3", "C4 D4", "E4 F4", "G4 A4", "B4 C5" };
         int t = i >> 1, mute = !(i & 1), x = 6 + t * 38 + (i & 1) * 17;
         char s[2] = { mute ? (char)('1' + t) : 'S', 0 };
         kit_round_rect(x, 158, 15, 34, 3, mute ? KIT_RGB(244, 246, 250) : MX_OFFC);
@@ -460,7 +463,7 @@ static void mix_draw_help(void)                 /* GLO held on MIX: its help, wi
     kit_text(120, 207, "each pair: mute, then solo", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
 #else
     for (i = 0; i < 8; i++) {                    /* a pair per track: mute (its letter), solo (S) */
-        static const char *const pair_notes[KIT_NTRACKS] = { "F3  G3", "B3  C4", "E4  F4", "A4  B4" };
+        static const char *const pair_notes[KIT_NTRACKS] = { "F3  G3", "A3  B3", "C4  D4", "E4  F4" };
         int p = i >> 1, mute = !(i & 1), x = 10 + p * 58 + (i & 1) * 24;
         char s[2] = { 0, 0 };
         s[0] = mute ? track_name(p)[0] : 'S';

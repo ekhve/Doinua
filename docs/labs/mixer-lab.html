@@ -90,7 +90,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
     </ul></div>
     <div class="card"><h3>The strips and the keys</h3><ul>
       <li>Each strip: the fader is the volume (white cap, dB) and what plays now (the colour); under it the dB, the pan, M and S.</li>
-      <li><b>SELECT</b> (two icons on top): faders = the keys mute and solo, a pair per track (F3 G3, B3 C4, E4 F4, A4 B4) with a dark key between; keyboard = the keys play the picked track.</li>
+      <li><b>SELECT</b> (two icons on top): faders = the keys mute and solo, a pair per track (F3 G3, A3 B3, C4 D4, E4 F4), side by side (the owner, 2026-12-25, D-388); keyboard = the keys play the picked track.</li>
       <li>Tap a mute or solo key: on or off. Hold it: only while held. Solo beats mute.</li>
     </ul></div>
     <div class="card"><h3>Three stories, one at a time</h3><ul>
@@ -246,7 +246,7 @@ function snap(n) { const sc = SG().minor ? MIN : MAJ, r = SG().root; while (!sc.
 function triad(n) { const sc = SG().minor ? MIN : MAJ, r = SG().root, out = [n]; let m = n;
   for (let i = 0; i < 2; i++) { m++; let c = 0; while (c < 2) { if (sc.includes(((m - r) % 12 + 12) % 12)) c++; if (c < 2) m++; } out.push(m); } return out; }
 function notesOf(t, key) { const n = snap(key); return t === 0 ? triad(n) : t === 1 ? [n - 24] : [n + 12]; }
-const WHITE = n => MAJ.includes(n % 12), MK = [53, 59, 64, 69], SK = [55, 60, 65, 71], HOLD = 400;
+const WHITE = n => MAJ.includes(n % 12), MK = [53, 57, 60, 64], SK = [55, 59, 62, 65], HOLD = 400;
 const mixHeld = {};
 function keyDown(n) {
   startAudio(); ac.resume();
@@ -364,7 +364,7 @@ function drawHelp() {      /* GLO held: the screen's help, as the firmware's (R-
     ["SELECT", "keys: mixer or play"], ["GLO", "SONG  HOME play  FX the FX"]];
   L.forEach(([a, b], i) => { T(a, 10, 32 + i * 15, 9, "#e8ecf2", 700); T(b, 76, 32 + i * 15, 9, "#9aa3b1", 600); });
   T("KEYS (mixer):  tap on/off, hold: while held", 10, 142, 8.5, "#e8ecf2", 700);
-  const PN = ["F3  G3", "B3  C4", "E4  F4", "A4  B4"];    /* a pair per track: mute (its letter), solo (S); #247 */
+  const PN = ["F3  G3", "A3  B3", "C4  D4", "E4  F4"];    /* a pair per track: mute (its letter), solo (S); #247 */
   for (let i = 0; i < 8; i++) {
     const p = i >> 1, on = !(i & 1), x = 10 + p * 58 + (i & 1) * 24;
     g.fillStyle = on ? "#f4f6fa" : "#5b6270"; rr(x, 158, 22, 34, 3); g.fill();
