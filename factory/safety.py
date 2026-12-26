@@ -101,6 +101,6 @@ for src in sorted((ROOT / "apps").rglob("*.[ch]")):
     regs = re.findall(r"\(\s*volatile[^)]*\*\s*\)\s*0x[0-9a-fA-F]+", text)
     gate(not regs, f"{src.relative_to(ROOT)} touches no registers")
 
-gate(len(img) <= 0x8DFBC * 990 // 1000, f"image {len(img)} B within 99.0% of the app area")   # D-148, D-322 (the owner, #314), D-334 (the owner, #331), D-342 (the owner, #338)
+gate(len(img) <= 0x8DFBC * 995 // 1000, f"image {len(img)} B within 99.5% of the app area")   # D-148, D-322 (the owner, #314), D-334 (the owner, #331), D-342 (the owner, #338), D-414 (the owner, 2026-12-26)
 print(f"{'PASS' if not fails else 'FAIL'}: safety, {len(fails)} failed")
 sys.exit(1 if fails else 0)
