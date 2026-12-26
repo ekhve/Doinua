@@ -19,11 +19,11 @@ preset: {"HOEDOWN", {112, 0, 0, 77, 4, 127, 0, 0}, {0, 99, 91, 0}, 0, 1, {0, 0, 
 extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
 # AQUATARKUS1 MP (AMBER37 program 6), converted from its program data; kept from the owner's audition (#383)
 patch:  FGP(4, 4, 3, 2, 2, 3, 57, 64, 127, 87, 0, 0, 3, 1, 64, 0, 64, 62, 35, 0, 0, 0, 120, 0)
-preset: {"AQUATARKUS", {108, 16, 0, 0, 28, 127, 0, 0}, {0, 0, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+preset: {"PROG LEAD", {108, 16, 0, 0, 28, 127, 0, 0}, {0, 0, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
 extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
 # AQUATARKUS2 MP (AMBER37 program 7), converted from its program data; kept from the owner's audition (#383)
 patch:  FGP(4, 4, 3, 2, 2, 3, 57, 64, 127, 85, 0, 0, 3, 0, 64, 0, 112, 0, 0, 0, 0, 0, 120, 0)
-preset: {"AQUATARKUS 2", {0, 62, 127, 54, 72, 60, 0, 0}, {0, 20, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+preset: {"PROG LEAD 2", {0, 62, 127, 54, 72, 60, 0, 0}, {0, 20, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
 extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
 # INDIGOLEAD (AMBER37 program 8), converted from its program data; kept from the owner's audition (#383)
 patch:  FGP(3, 2, 2, 2, 2, 3, 64, 64, 127, 0, 47, 0, 5, 0, 64, 0, 0, 0, 0, 0, 0, 0, 120, 0)
@@ -59,11 +59,11 @@ preset: {"UNO LEAD", {36, 15, 127, 48, 121, 59, 0, 0}, {27, 108, 127, 0}, 0, 1, 
 extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
 # LADY FANTASY MP (AMBER37 program 39), converted from its program data; kept from the owner's audition (#383)
 patch:  FGP(3, 5, 2, 2, 2, 3, 64, 64, 110, 103, 82, 0, 7, 0, 64, 0, 64, 0, 0, 0, 0, 0, 120, 0)
-preset: {"LADY FANTASY", {112, 0, 0, 0, 28, 0, 0, 0}, {0, 93, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+preset: {"FANTASY LEAD", {112, 0, 0, 0, 28, 0, 0, 0}, {0, 93, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
 extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
 # GOESTOTOWN (AMBER37 program 41), converted from its program data; kept from the owner's audition (#383)
 patch:  FGP(3, 3, 2, 2, 2, 3, 64, 64, 89, 0, 0, 0, 1, 0, 64, 0, 127, 0, 0, 0, 0, 0, 120, 0)
-preset: {"GOES TO TOWN", {0, 20, 127, 62, 70, 51, 0, 0}, {18, 98, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+preset: {"UPTOWN LEAD", {0, 20, 127, 62, 70, 51, 0, 0}, {18, 98, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
 extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
 # THAT MOOG ATTACK (AMBER37 program 43), converted from its program data; kept from the owner's audition (#383)
 patch:  FGP(2, 3, 1, 3, 4, 3, 64, 64, 53, 118, 71, 0, 7, 0, 64, 0, 64, 0, 0, 0, 0, 0, 120, 0)
@@ -87,7 +87,7 @@ preset: {"ONE SAW", {68, 53, 0, 0, 28, 0, 127, 0}, {0, 22, 127, 0}, 0, 1, {0, 0,
 extras: {{0, 0, 0, 0, 0, 0, 0}, {45, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
 # LAPRINCESS (AMBER37 program 56), converted from its program data; kept from the owner's audition (#383)
 patch:  FGP(4, 4, 3, 3, 4, 3, 64, 64, 89, 0, 16, 0, 5, 0, 64, 0, 64, 0, 0, 0, 0, 0, 120, 0)
-preset: {"LA PRINCESS", {33, 10, 127, 62, 77, 64, 0, 0}, {0, 108, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
+preset: {"PRINCESS LEAD", {33, 10, 127, 62, 77, 64, 0, 0}, {0, 108, 127, 0}, 0, 1, {0, 0, 0, 0}, 0}
 extras: {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0}
 # FUNK BASS 16/15 (AMBER37 program 68), converted from its program data; kept from the owner's audition (#383)
 patch:  FGP(2, 3, 1, 2, 2, 3, 64, 64, 94, 109, 64, 0, 7, 0, 64, 0, 127, 0, 16, 0, 0, 0, 120, 0)

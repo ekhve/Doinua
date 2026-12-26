@@ -62,9 +62,9 @@ static void own(int e, const char *before, const char *const *names, int n)     
 
 int main(void)
 {
-    static const char *const ANALOG[] = { "LEISURE PLUCK", "TRAP ARP PLUCK", "LEISURE PAD", "COOL DUCKY LEAD" };
+    static const char *const ANALOG[] = { "SUNSET PLUCK", "TRAP ARP PLUCK", "SUNSET PAD", "COOL DUCKY LEAD" };
     static const char *const LOFI[] = { "SHATTA LEAD" };
-    static const char *const OBV[] = { "JUMP BRASS", "CHROMEO POLY", "DUAL BRASS", "OB STRINGS", "FUNK SYNC", "WIDE UNISON", "BRIGHT SYNC" };
+    static const char *const OBV[] = { "JUMP BRASS", "DISCO POLY", "DUAL BRASS", "OB STRINGS", "FUNK SYNC", "WIDE UNISON", "BRIGHT SYNC" };
     static const char *const VA[] = { "VA BRASS STAB" };
     int e, obv = -1, va = -1;
     for (e = 0; e < kit__eng_count(); e++) { if (!strcmp(kit__eng_name(e), "OberVave")) obv = e; if (!strcmp(kit__eng_name(e), "VA")) va = e; }

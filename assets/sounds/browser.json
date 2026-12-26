@@ -507,10 +507,10 @@
   },
   {
    "group": "Bass",
-   "name": "CHROMEO BASS",
+   "name": "DISCO BASS",
    "from": "Doinua, kept from the owner's second audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "CHROMEO BASS"
+   "preset": "DISCO BASS"
   },
   {
    "group": "Lead",
@@ -787,17 +787,17 @@
   },
   {
    "group": "Lead",
-   "name": "AQUATARKUS",
+   "name": "PROG LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "AQUATARKUS"
+   "preset": "PROG LEAD"
   },
   {
    "group": "Lead",
-   "name": "AQUATARKUS 2",
+   "name": "PROG LEAD 2",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "AQUATARKUS 2"
+   "preset": "PROG LEAD 2"
   },
   {
    "group": "Lead",
@@ -836,17 +836,17 @@
   },
   {
    "group": "Lead",
-   "name": "LADY FANTASY",
+   "name": "FANTASY LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "LADY FANTASY"
+   "preset": "FANTASY LEAD"
   },
   {
    "group": "Lead",
-   "name": "GOES TO TOWN",
+   "name": "UPTOWN LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "GOES TO TOWN"
+   "preset": "UPTOWN LEAD"
   },
   {
    "group": "Lead",
@@ -871,10 +871,10 @@
   },
   {
    "group": "Lead",
-   "name": "LA PRINCESS",
+   "name": "PRINCESS LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "LA PRINCESS"
+   "preset": "PRINCESS LEAD"
   },
   {
    "group": "Lead",
@@ -969,10 +969,10 @@
   },
   {
    "group": "Keys",
-   "name": "CHROMEO POLY",
+   "name": "DISCO POLY",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "OberVave: OberVave",
-   "preset": "CHROMEO POLY"
+   "preset": "DISCO POLY"
   },
   {
    "group": "Keys",
@@ -1389,10 +1389,10 @@
   },
   {
    "group": "Pad",
-   "name": "LEISURE PAD",
+   "name": "SUNSET PAD",
    "from": "Doinua, kept from the owner's second audition (#383)",
    "engine": "Analog",
-   "preset": "LEISURE PAD"
+   "preset": "SUNSET PAD"
   },
   {
    "group": "Strings & voices",
@@ -1746,10 +1746,10 @@
   },
   {
    "group": "Pluck, bell & arp",
-   "name": "LEISURE PLUCK",
+   "name": "SUNSET PLUCK",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Analog",
-   "preset": "LEISURE PLUCK"
+   "preset": "SUNSET PLUCK"
   },
   {
    "group": "Pluck, bell & arp",
