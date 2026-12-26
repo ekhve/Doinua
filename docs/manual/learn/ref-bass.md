@@ -89,7 +89,7 @@ The numbers on the white keys show the steps of the scale. With FOLLOW off, the 
 3. Turn **K4** to **+ kick**. Listen for the bass attacks moving onto the kick hits.
 4. Turn **K4** to **+ fills**. If the extra notes crowd your drums, turn back one step.
 
-[Hear chords, + kick and + fills over the same backing (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/kick.wav)
+[Hear chords, + kick and + fills over the same backing (WAV)](https://github.com/ekhve/Doinua/blob/f99b3048a68abb74fbf3e2979b4d825208a0d401/docs/labs/manual-listening/kick.wav)
 
 **Check by ear.** Sing the low C and then A. Those roots stay put while K4 changes the rhythm. If you see **Hold a pad** briefly, listen for a gap in the recorded chords. If it stays there, check that the current loop has chord notes.
 

@@ -14,7 +14,7 @@ Choose your edition. Each chapter opens on its own, with Previous, Next and a wa
 | Choose an instrument | [13 engines](studio/07-engines.md) | [10 engines](learn/07-engines.md) |
 | Read or search the whole book | [Studio in one file](../MANUAL-STUDIO.md) | [Learn in one file](../MANUAL-LEARN.md) |
 
-[Explore the interactive map](https://ekhve.github.io/Doinua/map/) · [Hear the examples](https://github.com/ekhve/Doinua/tree/f59128f7b3a0afdd9a8a9ef78c3e1099bfa53652/docs/labs/manual-listening)
+[Explore the interactive map](https://ekhve.github.io/Doinua/map/) · [Hear the examples](https://github.com/ekhve/Doinua/tree/f99b3048a68abb74fbf3e2979b4d825208a0d401/docs/labs/manual-listening)
 
 ![G3 plays the snare. K4 changes how much of it goes to the reverb.](img/beat-backbeat.png)
 

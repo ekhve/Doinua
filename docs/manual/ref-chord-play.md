@@ -52,7 +52,7 @@
 3. Look at the two colours. The green key is the B flat chord you hear. The blue bubble is Cmaj7, still waiting for you. **Borrowed** means the chord brings in a note from outside the key.
 4. Play **G5 AGAIN** to hear B flat once more. Press **F5 NEXT** to land on Cmaj7.
 
-[Hear the detour and the return (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/detour.wav)
+[Hear the detour and the return (WAV)](https://github.com/ekhve/Doinua/blob/f99b3048a68abb74fbf3e2979b4d825208a0d401/docs/labs/manual-listening/detour.wav)
 
 **Try it without the detour.** Play **A4**, then **F5**. Which ending would you use for the last line of a verse?
 
@@ -67,7 +67,7 @@
 3. Turn **SELECT** left for **bass**. While D is sounding, tap **F5 NEXT**. You hear Dm.
 4. Turn **SELECT** right for **Bass 7**. On the next pass, tap **F5** over the same D. Listen for C joining D, F and A.
 
-[Compare Dm and Dm7 over D (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/bass-note.wav)
+[Compare Dm and Dm7 over D (WAV)](https://github.com/ekhve/Doinua/blob/f99b3048a68abb74fbf3e2979b4d825208a0d401/docs/labs/manual-listening/bass-note.wav)
 
 **If you hear C instead of Dm**, wait until the recorded D is sounding and press NEXT again. A gap in the recording can give you the home chord. Keep **REC** off while comparing.
 
@@ -82,7 +82,7 @@
 3. Turn **SELECT** left to **melody**. Tap **F5 NEXT** during the E. The chord is C, made of C, E and G.
 4. Turn **SELECT** right to **Mel 7**. Try **F5** during E again. Am7 adds A underneath the same family of notes. Sing E again to check that it still fits.
 
-[Compare C and Am7 under E (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/melody-note.wav)
+[Compare C and Am7 under E (WAV)](https://github.com/ekhve/Doinua/blob/f99b3048a68abb74fbf3e2979b4d825208a0d401/docs/labs/manual-listening/melody-note.wav)
 
 **Take the lead.** With either Follow choice, the white letter pads still play your own chords. Press **F5** to ask the recorded part again. The SELECT choice is live. On AUTO you make a separate choice with K4.
 
