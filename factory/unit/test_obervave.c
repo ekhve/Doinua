@@ -10,6 +10,9 @@ uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t key) { (void)key; }
 int kit__eng_edit_pitch(int track) { (void)track; return 0; }  /* standalone engine, no track overlay */
 int kit__track_bend_raw(int track) { (void)track; return 0; }   /* synth.c's wheel: none here */
+int kit__core2_on(void) { return 0; }                          /* one core here (D-368: OberVave splits its voices) */
+int kit__core2_run(void (*fn)(uint32_t), uint32_t arg) { (void)fn; (void)arg; return 0; }
+int kit__core2_wait(void) { return 0; }
 
 static void check_voice(int preset)
 {

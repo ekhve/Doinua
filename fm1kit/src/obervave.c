@@ -346,6 +346,24 @@ int kit__obv_nactive(int track) { return count_voices(track, -1, 0); }
 int kit__obv_nreleasing(int track) { return count_voices(track, -1, 1); }
 int kit__obv_has(int track, int note) { return count_voices(track, note, 0) != 0; }
 
+/* #76 (as the FMini's D-254): a part's voices on both cores. The part's block tick is here first; then the later half
+ * of the voices (each its block settings and its render: they write only their own voice and read the part) go to the
+ * second core into obv_st1, the rest here, and the integer sums are added: the same samples as one core */
+static struct { obv_track_t *state; uint32_t first, count; } obv_job;
+static uint8_t obv_k[OBV_VOICES];
+static int32_t obv_st1[2 * OBV_CONTROL_FRAMES];
+static void obv_voices(uint32_t arg)
+{
+    uint32_t j, i;
+    (void)arg;
+    for (i = 0; i < 2 * OBV_CONTROL_FRAMES; i++) obv_st1[i] = 0;
+    for (j = obv_job.first; j < obv_job.first + obv_job.count; j++) {
+        slot_t *slot = &voices[obv_k[j]];
+        obv_voice_block(&slot->voice, &obv_job.state->part, obv_job.state->params, obv_k[j], 0);
+        obv_voice_render(&slot->voice.render, &obv_job.state->part.render, obv_st1);
+    }
+}
+
 void kit__obv_render(int track, int32_t *mix, int count)
 {
     if (!kit__obv_on(track)) return;
@@ -362,11 +380,24 @@ void kit__obv_render(int track, int32_t *mix, int count)
                 if (bend > 8191) bend = 8191;
             }
             obv_part_tick(&state->part, state->params, &state->random, bend);
-            for (unsigned i = 0; i < OBV_VOICES; ++i) {
-                slot_t *slot = &voices[i];
-                if (slot->track != track || !alive(slot)) continue;
-                obv_voice_block(&slot->voice, &state->part, state->params, i, 0);
+            uint32_t nr = 0, half = 0, handed = 0;
+            for (unsigned i = 0; i < OBV_VOICES; ++i)
+                if (voices[i].track == track && alive(&voices[i])) obv_k[nr++] = (uint8_t)i;
+            if (nr >= 2u && kit__core2_on()) {
+                half = nr / 2u;
+                obv_job.state = state;
+                obv_job.first = nr - half;
+                obv_job.count = half;
+                handed = (uint32_t)kit__core2_run(obv_voices, 0);
+            }
+            for (uint32_t j = 0; j < nr - half; ++j) {
+                slot_t *slot = &voices[obv_k[j]];
+                obv_voice_block(&slot->voice, &state->part, state->params, obv_k[j], 0);
                 obv_voice_render(&slot->voice.render, &state->part.render, stereo);
+            }
+            if (half) {
+                if (!handed || kit__core2_wait() != 0) obv_voices(0);   /* not handed over, or dropped: here */
+                for (unsigned i = 0; i < 2 * OBV_CONTROL_FRAMES; ++i) stereo[i] += obv_st1[i];
             }
             for (unsigned i = 0; i < OBV_CONTROL_FRAMES; ++i)
                 /* Sum the stereo pair to match the kit's mono playback level. */

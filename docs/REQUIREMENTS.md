@@ -1578,6 +1578,7 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 | R-616 | While a computer records the FM-1 over USB, the firmware shall send it the same audio whether SPEAKER is on or off. | What the computer records does not depend on SPEAKER. | UC-21, ST-108, D-195 | A | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
 | R-617 | While the input is monitored, the firmware shall play it at a level that follows MASTER. | MASTER turns the monitored input down too, for safe levels (HAZ-01). | UC-21, ST-108, D-195 | A | Approved (owner) | MASTER sets how loud the monitored input is heard |
 | R-618 | When a song is saved, the companion app shall store SPEAKER with it. | SPEAKER is part of the song's setup. | UC-21, ST-108, D-195 | I | Approved (owner) | SPEAKER off keeps the FM-1 silent while a computer records it |
+| R-1008 | While SPEAKER is off, when the USB cable is pulled out, the firmware shall play the FM-1's own output again within 200 ms. | Unplugged, nothing records any more: the FM-1 plays again without a trip to SETUP, and SPEAKER stays as it was set (the owner, 2026-12-25: "It should go back to the previous settings"). | UC-21, D-392, ST-108 | H | Draft | Pull the USB cable while recording with SPEAKER off |
 
 
 **MY KIT from the computer (#324, D-332)**
