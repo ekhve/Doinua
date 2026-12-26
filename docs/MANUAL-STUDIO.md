@@ -163,6 +163,8 @@ Tap **PLAY** to stop. If you like the rhythm, you can audition a whole bank of s
 > **Scene.** In a loop the tracks play together. You pick a track, play it, record it, and play the next
 > one over it. Five ideas are all you need: the song, the tracks, the pages, the sounds and the recording.
 
+To see how all the parts fit at once, open [the map](https://ekhve.github.io/Doinua/map/): tap a part to look inside, or play its tour.
+
 ### 1. The song
 
 One **song** lives on the FM-1. It is a loop, 4 bars long at first, at 90 beats a minute, and it has a **key**: the
