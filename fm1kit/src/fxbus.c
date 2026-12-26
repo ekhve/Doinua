@@ -222,6 +222,9 @@ static inline void fader_ramp(int t, int *gain, int *step)
 }
 void kit__fx_pad_send_ramp(int t, int *gain, int *step) { fader_ramp(t, gain, step); }
 
+int32_t *volatile kit__side_dst[KIT_NTRACKS];   /* D-408: where a stereo engine adds its L-R this block (track_work sets it), and whether it did */
+volatile uint8_t kit__side_got[KIT_NTRACKS];
+
 /* A sample's or a sound's difference signal (L - R; D-408) folds out in mono. Narrow it toward either pan extreme
  * and follow the same fader glide as the dry track. A track whose own FX colour it (DRIVE, DIRT, the mix filter,
  * PERFORM on it) plays mono: its side would pass them by */

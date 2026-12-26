@@ -1658,8 +1658,6 @@ static unsigned tk_gm, tk_mask1;
 static int tk_vt, tk_sct;
 static int32_t *tk_mix0, *tk_gbuf0, *tk_tb0;
 static int32_t tk_mix1[KIT_BLOCK], tk_gbuf1[KIT_BLOCK], tk_tb1[KIT_BLOCK];
-int32_t *volatile kit__side_dst[KIT_NTRACKS];
-volatile uint8_t kit__side_got[KIT_NTRACKS];
 static int32_t tk_sd[2][KIT_BLOCK];             /* D-408: a stereo sound's L - R, a block, on each core */
 static void track_work(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core)   /* track i's block, in order */
 {
