@@ -1032,7 +1032,7 @@ static void render_part(int pt, int32_t *mix, int n)
             }
         }
         uint32_t nr = 0, j;
-        int split = splits(cur) && kit__core2_on();
+        int split = splits(cur) && kit__core2_on(), live = 0;
         if (cur->block)
             cur->block(t);
         memset(out, 0, sizeof out);
@@ -1075,12 +1075,16 @@ static void render_part(int pt, int32_t *mix, int n)
             P->last_amp[k] = a;
             if (cur == &ENG_FMINI)
                 fmini_drift(t, v);
+            live = 1;
             if (split) {
                 fm_m[nr] = m;
                 fm_k[nr++] = (uint8_t)k;
             } else
                 cur->render(t, v, out, CTL, &m);
         }
+        if (!live && !cur->post && !kit__spectrum_wants(pt))   /* no voice rendered and no effect: out is zeros, adding them changes
+                                                     * nothing (#76: a quiet track's part still costs its adds every block) */
+            continue;
         if (nr) {                                   /* (split) */
             uint32_t half = nr >= 2u ? (nr + 1u) / 2u : 0u, handed;
             fm_job.t = t;
