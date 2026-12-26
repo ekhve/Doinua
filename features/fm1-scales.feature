@@ -3400,3 +3400,9 @@ Feature: Whole tracks on the second core (D-362)
     Given the BASS track's sequence page with REC on and the song playing
     When C4 is played and held again
     Then the piano lights the row of the note recorded, C3 with the bass sound an octave down
+
+  @D-390 @UC-23 @auto
+  Scenario: The chords' pages show where the song is in the loop
+    Given the CHORDS page with REC on and the song playing
+    When two chords are played
+    Then the line under the top line shows them as marks, and the playhead moves right along it

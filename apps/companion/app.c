@@ -1601,24 +1601,33 @@ static void key_name(char *d)       /* "C maj", "A min" */
 }
 
 /* the loop as played: the track's notes where they were played, the playhead while the song plays */
+/* where the line is: the track pages' own row, or the chords' divider under their top line (D-390: the chords' pages have it too) */
+static int tl_y = TL_Y, tl_x0 = TL_X0, tl_x1 = TL_X1, tl_up = 4, tl_ph = 3;   /* rows cleared above the line, the playhead's rows above it */
+static kit_color_t tl_col = LINE;
+static void timeline_at(int chords)
+{
+    tl_y = chords ? 21 : TL_Y; tl_x0 = chords ? 6 : TL_X0; tl_x1 = chords ? 234 : TL_X1; tl_up = chords ? 2 : 4; tl_ph = chords ? 2 : 3;   /* the chords': clear of the top line's letters */
+    tl_col = chords ? KIT_RGB(34, 41, 54) : LINE;
+}
+
 static void draw_timeline(void)
 {
-    int i, len = song.bars * KIT_TICKS_PER_BAR, w = TL_X1 - TL_X0;
+    int i, len = song.bars * KIT_TICKS_PER_BAR, w = tl_x1 - tl_x0;
     tl_shown = 1;
-    kit_rect(0, TL_Y - 4, KIT_W, 9, BG);
-    kit_rect(TL_X0, TL_Y, w, 1, LINE);
+    kit_rect(0, tl_y - tl_up, KIT_W, tl_up + 5, BG);
+    kit_rect(tl_x0, tl_y, w, 1, tl_col);
     for (i = 0; i < song.count[track]; i++) {
         const kit_song_note_t *n = &kit_song_notes(&song, track)[i];
         int a, b;
         if (n->start >= len) continue;
-        a = TL_X0 + n->start * w / len;
-        b = TL_X0 + (n->start + n->len > len ? len : n->start + n->len) * w / len;
-        kit_rect(a, TL_Y - 1, b - a < 1 ? 1 : b - a, 3, ACC_M);
+        a = tl_x0 + n->start * w / len;
+        b = tl_x0 + (n->start + n->len > len ? len : n->start + n->len) * w / len;
+        kit_rect(a, tl_y - 1, b - a < 1 ? 1 : b - a, 3, ACC_M);
     }
     tl_px = -1;
     if (kit_seq_playing() && kit_seq_tick() >= 0) {
-        tl_px = TL_X0 + kit_seq_tick() * w / len;
-        kit_rect(tl_px - 1, TL_Y - 3, 2, 7, FG);
+        tl_px = tl_x0 + kit_seq_tick() * w / len;
+        kit_rect(tl_px - 1, tl_y - tl_ph, 2, tl_ph + 4, FG);
     }
 }
 
@@ -1690,6 +1699,7 @@ static void top(const char *page_name)
     w = kit_text(232, 5, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
     if (armed) kit_circle(232 - w - 9, 12, 3, REC);
     if (steal_until) kit_circle(232 - w - (armed ? 19 : 9), 12, 3, WARN);   /* a voice was taken: the FM-1 is full */
+    timeline_at(0);
     draw_timeline();
     battery_draw(left, 232 - w - (steal_until && armed ? 24 : steal_until || armed ? 14 : 2));
 }
@@ -2981,8 +2991,8 @@ static void app_frame_page(uint32_t now_ms)
     }
     if (!dirty && !help && mix_open && !asleep && !vb_on && mode == MODE_PRODUCER) mix_frame(now_ms);   /* the meters (R-478) */
     if (!dirty && tl_shown && !help && !song_page && !mix_open && !asleep && !vb_on && !sound_fx_open() && !sound_edit_open() && kit_seq_playing() && !(sq_view >= 0 && mode == MODE_PRODUCER)
-        && !(mode == MODE_PRODUCER && !pd && (is_play() || is_ideas() || is_auto()))) {   /* only the playhead moved: redraw the loop's line (the chords' pages have none, as the lab, D-084) */
-        int px = TL_X0 + kit_seq_tick() * (TL_X1 - TL_X0) / (song.bars * KIT_TICKS_PER_BAR);
+) {   /* only the playhead moved: redraw the loop's line (on the chords' pages too, D-390) */
+        int px = tl_x0 + kit_seq_tick() * (tl_x1 - tl_x0) / (song.bars * KIT_TICKS_PER_BAR);
         if (px != tl_px) draw_timeline();
     }
     if (!dirty)

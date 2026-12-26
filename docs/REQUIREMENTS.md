@@ -318,6 +318,7 @@ by the owner. A requirement stays **Draft** until then.
 | R-268 | While a black key is held on AUTO, the companion app shall apply the black key's move to the part playing. | Black keys vary the part playing (a fill, a stop), as a band does. | D-080, ST-83 | A | Approved (owner) | AUTO plays the style's verse, then the chorus from the next bar |
 | R-269 | The companion app shall lay out each AUTO part in 2 bars or 4 bars. | Parts of 2 or 4 bars fit the song's loop and its sections. | D-080, ST-83 | A | Approved (owner) | AUTO plays the style's verse, then the chorus from the next bar |
 | R-270 | While FOLLOW is set to bass or melody, the companion app shall play the AUTO part on the chord of the key that fits the recorded bass or melody at that moment. | Following the recorded bass or melody makes the chords fit what was played first (UC-01, UC-02). | D-080, ST-83 | A | Approved (owner) | AUTO plays the style's verse, then the chorus from the next bar |
+| R-1007 | While a chords track's page shows, the companion app shall draw the loop's line under the top line, with the chords recorded on the track and, while the song plays, the playhead. | Every track page shows where the song is in the loop; the chords' pages had lost it (the owner, 2026-12-25: "we should have it there as well"). | D-390, UC-23 | A | Draft | The chords' pages show where the song is in the loop |
 
 ---
 
