@@ -31,6 +31,8 @@ Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a di
 
 ## Match a sound from audio
 
+[Compare seven bass recordings](listening/bass-review.md) with the factory and single-note tuned patches.
+
 [See the demo](match-demo.png) · [Listen to four test cases](listening/README.md) or open **Match a sound from audio** in the standalone editor. Select a demo to hear the source. **Find matches** runs the same search used for your own clips. Compare the top three before loading a patch.
 
 1. Record a single dry note with a little space after you let go. Open **Match a sound from audio** and select a file up to 12 MiB. PCM WAV is the safest choice. MP3, FLAC and other formats depend on your browser. The recording stays on your device.
