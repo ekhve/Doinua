@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 103
+#define FM1KIT_API 104
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -967,6 +967,8 @@ int kit_scratch_track_of(void);
 int kit_scratch_sound(int slot, int start, int len, const kit_ima_t *st);   /* 1 when the record is on */
 void kit_scratch_set(const kit_scratch_t *s);
 void kit_scratch_platter(int detents);
+void kit_scratch_cut(int on);                   /* API 104 (#355, D-370): 1, PERFORM: every key is the crossfader (the sound
+                                                 * only while one is held) and only the platter moves the record; 0 as above */
 int kit_scratch_meter(kit_scratch_meter_t *m);  /* 1 while the hand moves */
 void kit_scratch_shape(int pattern, uint8_t *pos, uint8_t *fader, int n);   /* the pattern in n columns: the hand (255: 0.6 s), the fader open */
 const char *kit_scratch_name(int pattern);
