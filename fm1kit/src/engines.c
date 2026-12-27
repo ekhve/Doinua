@@ -993,13 +993,13 @@ static int32_t env_tick(const part_t *P, voice_t *v)  /* once a block; returns Q
 static struct { track_t *t; const engine_t *e; uint32_t first, count; } fm_job;
 static vmod_t fm_m[NVOICE];                   /* the block's voices, in order: their settings and indexes */
 static uint8_t fm_k[NVOICE];
-static int32_t fm_out1[CTL];
+static int32_t fm_out1[CTL], fm_side1[CTL];   /* D-414: the second core's voices' L-R (CoralFlower) */
 static void fm_voices(uint32_t arg)
 {
     uint32_t j, i;
     (void)arg;
     for (i = 0; i < CTL; i++)
-        fm_out1[i] = 0;
+        fm_out1[i] = fm_side1[i] = 0;
     for (j = fm_job.first; j < fm_job.first + fm_job.count; j++)
         fm_job.e->render(fm_job.t, &fm_job.t->v[fm_k[j]], fm_out1, CTL, &fm_m[j]);
 }
@@ -1051,6 +1051,7 @@ static void render_part(int pt, int32_t *mix, int n)
         }
         uint32_t nr = 0, j;
         int split = splits(cur) && kit__core2_on(), live = 0;
+        int32_t *const sdb = cur == &ENG_CF_VA && kit__side_dst[pt] ? kit__side_dst[pt] + b : 0;   /* D-414 */
         if (cur->block)
             cur->block(t);
         memset(out, 0, sizeof out);
@@ -1094,6 +1095,8 @@ static void render_part(int pt, int32_t *mix, int n)
             if (cur == &ENG_FMINI)
                 fmini_drift(t, v);
             live = 1;
+            if (cur == &ENG_CF_VA)
+                kit_va[pt].side[k] = sdb;
             if (split) {
                 fm_m[nr] = m;
                 fm_k[nr++] = (uint8_t)k;
@@ -1109,14 +1112,19 @@ static void render_part(int pt, int32_t *mix, int n)
             fm_job.e = cur;
             fm_job.first = nr - half;
             fm_job.count = half;
+            if (sdb)                                /* the second core's voices: their own side, added below */
+                for (j = nr - half; j < nr; j++)
+                    kit_va[pt].side[fm_k[j]] = fm_side1;
             handed = half && kit__core2_run(fm_voices, 0);
             for (j = 0; j < nr - half; j++)
                 cur->render(t, &t->v[fm_k[j]], out, CTL, &fm_m[j]);
             if (half) {
                 if (!handed || kit__core2_wait() != 0)
                     fm_voices(0);                   /* not handed over, or dropped (one core from now on): here */
-                for (i = 0; i < CTL; i++)
+                for (i = 0; i < CTL; i++) {
                     out[i] += fm_out1[i];
+                    if (sdb) sdb[i] += fm_side1[i];
+                }
             }
         }
         if (cur->post)
