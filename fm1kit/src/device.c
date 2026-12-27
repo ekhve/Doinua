@@ -118,7 +118,7 @@ void kit__unlock(uint32_t k) { irq_restore(k); }
 int kit__pot(void) { return pot_value; }
 int kit_battery_raw(void) { return fm1_an.batt; }
 int kit_usb_audio_connected(void) { return usb.config && (uac.alt || uo.alt); }   /* API 48 */
-int kit_usb_recording(void) { return usb.config && uac.alt; }   /* API 59: the computer has opened the FM-1's audio */
+int kit_usb_recording(void) { return usb.config && uac.alt && !usb.suspended; }   /* API 59: the computer has opened the FM-1's audio, and the cable is in (D-392: unplugged, the bus goes quiet and the setup stays as it was) */
 uint32_t kit_ms(void) { return ms; }
 
 /* ---- timer: 10 kHz key scan, ms, USB at 2 kHz ---- */
@@ -818,7 +818,8 @@ void fm1_cstart(void)
 }
 
 /* ---- the second core (D-247): a job of the render, run while CPU0 does its own share (kit_internal.h) ---- */
-int kit__core2_on(void) { return fm1_cpu1_on; }
+int kit__tracks_test(void) { return 0; }
+int kit__core2_on(void) { return fm1_cpu1_on && !kit__c2_tracks; }   /* (D-362: busy with tracks, no splits) */
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { return fm1_cpu1_on && fm1_cpu1_run(fn, arg); }
 int kit__core2_wait(void) { return fm1_cpu1_wait(); }
 int kit_cores(void) { return fm1_cpu1_on ? 2 : 1; }

@@ -1,6 +1,6 @@
 {
   "scenario": "SCL steps VOLUMES, TRACK and CUSTOM, and K1 to K4 follow the view",
-  "name": "companion (ST-102): MIX opens on VOLUMES (D-217): K4 -6 dB on DRUMS; SCL: TRACK, K2 raises CHORDS' reverb; SCL: CUSTOM, K3 +2 dB on DRUMS (its default); SCL twice (FX CHAIN, D-342): VOLUMES again, ALGORITHM picks BASS",
+  "name": "companion (ST-102): MIX opens on VOLUMES (D-217): K4 -6 dB on DRUMS; SCL: TRACK, K2 raises CHORDS' reverb; SCL: CUSTOM, K3 +2 dB on DRUMS (its default); SCL twice (FX CHAIN, D-342): VOLUMES again, ALGORITHM right: the outline over 5-6, MELODY 2 picked (D-388)",
   "app": "companion",
   "ms": 2200,
   "keys": "900:GLO,950:GLO^,1000:e5:-6,1200:SCL,1250:SCL^,1300:e3:+2,1500:SCL,1550:SCL^,1600:e4:+2,1800:SCL,1830:SCL^,1860:SCL,1880:SCL^,1900:e1:+1",

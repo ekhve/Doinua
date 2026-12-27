@@ -3,7 +3,7 @@
   "name": "companion: a two-bar count-in keeps clicking in the second bar and PLAY cancels it",
   "app": "companion",
   "ms": 7550,
-  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1110:HOME^,1120:REC,1640:REC^,1650:e5:+2,1652:e4:+4,1660:REC,1675:REC^,1780:REC,1810:REC^,1880:PLAY,1920:PLAY^,4800:PLAY,4850:PLAY^",
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,966:SCL,983:SCL^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1110:HOME^,1120:REC,1640:REC^,1650:e5:+2,1652:e4:+4,1660:REC,1675:REC^,1780:REC,1810:REC^,1880:PLAY,1920:PLAY^,4800:PLAY,4850:PLAY^",
   "checks": [
     {
       "type": "silence",

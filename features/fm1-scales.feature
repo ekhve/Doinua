@@ -540,15 +540,15 @@ Feature: Playing with other gear over MIDI
 Feature: The settings behind the song page
   GLO opens SONG; SCL steps to CLICK, MIDI and SYSTEM (the owner, Decision #63, D-045: "a sub menu with midi. Not all
   in home visible. Leave home for the main song properties"). ST-17, ST-19, ST-20. Kept over power-off.
-  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); the click and the count-in
+  Since the GLO tidy (D-301): SCL steps SONG, TRACKS and SETUP (MIDI, SYSTEM, USB AUDIO); since D-372 TRACKS comes first; the click and the count-in
   are the REC layer's (CLICK off or 1-10), and SONG's K4 tunes the FM-1.
 
   @D-301 @UC-09 @approved:owner @auto
-  Scenario: SCL steps the song pages: SONG, TRACKS, then SETUP's MIDI, SYSTEM and USB AUDIO
-    Given the song page, opened with GLO twice
+  Scenario: SCL steps the song pages: TRACKS, SONG, then SETUP's MIDI, SYSTEM and USB AUDIO
+    Given the song page, opened with GLO twice, on TRACKS
     When SCL is pressed five times
-    Then the screen shows TRACKS, SETUP MIDI, SETUP SYSTEM, SETUP USB AUDIO, and SONG again
-    And three tabs at the bottom say SONG, TRACKS and SETUP, with SETUP's group marked by a dot
+    Then the screen shows SONG, SETUP MIDI, SETUP SYSTEM, SETUP USB AUDIO, and TRACKS again
+    And three tabs at the bottom say TRACKS, SONG and SETUP, with SETUP's group marked by a dot
 
   @D-301 @UC-09 @approved:owner @auto
   Scenario: K3 in the REC layer sets the click and its level
@@ -2314,6 +2314,20 @@ Feature: ARP over the page (D-141, the owner's first test on an FM-1, 2026-11-29
     When C4 is held, with Sound Edit open or not
     Then the ARP plays C major's notes one at a time, and not the chord as well
 
+  @363 @ST-77 @approved:agent @auto
+  Scenario: With ARP on, the Pads page's knobs stay the page's
+    Given the CHORDS track on its Pads page with ARP tapped on and its page closed
+    When K2 and K3 turn
+    Then the Pads page shows the next progression and the next voicing
+    And C4 held still plays the ARP's notes in 16ths
+
+  @364 @ST-80 @approved:agent @auto
+  Scenario: Holding a colour on Pads keeps the keys' names
+    Given the CHORDS track on its Pads page
+    When F#3 is held
+    Then the drawn keys keep their own chords' names
+    And C4 played with it shows the chord big with its colour
+
   @D-141 @ST-77 @auto
   Scenario: ARP notes stay in the loop when ARP is turned off
     Given a one-bar loop and ARP settings open on CHORDS
@@ -2528,7 +2542,7 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
     When GLO is tapped
     Then MIX shows its VOLUMES view with MELODY picked
     When GLO is tapped again
-    Then the song page shows
+    Then the song page shows on TRACKS
     When GLO is tapped again
     Then MIX shows
     When HOME is tapped
@@ -2568,19 +2582,19 @@ Feature: The mixer (ST-102, D-182..D-187, from the Mixer Lab v5; approved by the
   @D-184 @D-185 @UC-23 @auto
   Scenario: The mute and solo keys switch on a tap, last only while held, and solo beats mute
     Given the song plays with the mixer keys on MIX
-    When B3 is tapped
+    When A3 is tapped
     Then BASS is muted
-    When C4 is tapped
+    When B3 is tapped
     Then BASS plays alone, solo though muted
-    When C4 is tapped again
+    When B3 is tapped again
     Then BASS is muted again and the others play
-    When B4 is held for a bar and released
+    When F4 is held for a bar and released
     Then the DRUMS play alone while it is held, and the mix is back as it was after
 
   @D-185 @UC-23 @auto
   Scenario: On the mixer keys only the eight mixer keys are lit, ON or DIM
     Given MIX with the mixer keys and BASS muted
-    Then F3, E4 and A4 are ON, B3 is DIM, G3, C4, F4 and B4 are DIM
+    Then F3, C4 and E4 are ON, A3 is DIM, G3, B3, D4 and F4 are DIM
     And the other 15 keys are dark
 
   @D-182 @UC-23 @auto
@@ -2747,6 +2761,14 @@ Feature: Moog Bass, a preset from the owner's recording (#170)
     And the recording has the FM-1's mix at the level it has with SPEAKER on
     When the app stops recording
     Then the FM-1 plays again, with no pop
+
+  @D-392 @UC-21 @manual
+  Scenario: Pull the USB cable while recording with SPEAKER off
+    (The owner, 2026-12-25: recorded to a phone with SPEAKER off, pulled the cable, and the FM-1 stayed silent until SETUP turned SPEAKER on again.)
+    Given SPEAKER is off and a phone records the FM-1 over USB, so the FM-1 is silent
+    When the USB cable is pulled out
+    Then the FM-1 plays again at once, with no pop
+    And GLO USB AUDIO still shows SPEAKER off, so the next recording is silent again
 
   @ST-107 @UC-24 @D-191 @approved:owner @auto
   Scenario: SCL held on a track page shows the Vibe scene and the keys still play
@@ -2972,12 +2994,18 @@ Feature: Six tracks (#166, D-302; approved by the owner on 2026-12-20, from the 
     When K1 turns to track 5 and K2 turns one step
     Then track 5's row is marked and its template is DRUMS
 
-  @D-302 @UC-23 @approved:owner @auto
+  @D-388 @UC-23 @auto
+  Scenario: ALGORITHM jumps MIX VOLUMES between tracks 1 to 4 and tracks 5 and 6
+    Given MIX VOLUMES with six strips and the outline over tracks 1 to 4
+    When ALGORITHM turns one click right, then one more, then one click left
+    Then the outline is over tracks 5 and 6 after the first click, stays there after the second, and is back over tracks 1 to 4 after the third
+
+  @D-302 @D-388 @UC-23 @approved:owner @auto
   Scenario: The mute and solo keys of tracks 5 and 6 follow the other four
     Given MIX with the mixer keys, track 5 picked and its sends at 0
-    When C5 is tapped and a key is held on track 5
-    Then it is silent, and after C5 again it plays
-    And after D5 is tapped, a key held on CHORDS is silent
+    When G4 is tapped and a key is held on track 5
+    Then it is silent, and after G4 again it plays
+    And after A4 is tapped, a key held on CHORDS is silent
 
   @D-302 @UC-20 @approved:owner @auto
   Scenario: SETUP MIDI, SEQUENCE and SONG show six tracks
@@ -3385,3 +3413,100 @@ Feature: TRACKS names a drum track's kit as it plays (#353)
     Given the drums play a kit saved as MY KIT 1
     When the player opens TRACKS
     Then the drum track's row says MY KIT 1
+
+Feature: Whole tracks on the second core (D-362)
+
+  @D-362 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: The tracks on two cores sound the same as on one
+    Given each companion scenario that plays without a recording or a restart
+    When it renders with no split, with the split the FM-1 plans, and with every track the second core may take
+    Then the three renders are the same audio, byte for byte
+
+  @D-364 @UC-07 @approved:agent @auto @gate:cpu
+  Scenario: The voices' budget counts both cores
+    Given six tracks playing the dense stress song, every track sending to the effects
+    When the voices' budget counts the tracks as the render shares them out between the cores
+    Then the interrupts stay within the CPU budget, with and without a computer recording over USB
+
+  @D-396 @UC-20 @auto
+  Scenario: REC: SONG records a solo through the song, each block in its own copy
+    Given a song of two blocks, sequences 1 and 2, and TAKE set to SONG on the REC layer
+    When REC is on, PLAY is pressed with the cursor on the first block, and a note is played on the track's page in each block
+    Then the song plays both blocks in order, each block now plays its own new copy (3 and 4) marked on SONG, and sequences 1 and 2 are as they were
+    And SAVE held puts blocks 1 and 2 back and empties 3 and 4
+
+  @D-396 @UC-20 @auto
+  Scenario: REC: SEQ is the take when the FM-1 starts
+    Given the FM-1 just started
+    When REC is held
+    Then the REC layer shows TAKE on SEQ
+
+  @D-396 @UC-20 @auto
+  Scenario: REC: SONG with every sequence used records into the block's own sequence
+    Given all 16 sequences hold notes and TAKE is SONG
+    When REC is on, PLAY is pressed and a note is played
+    Then no copy is made, the note goes into the block's own sequence, and the screen says no sequence is free
+  @D-394 @UC-07 @auto
+  Scenario: A bass sound plays an octave down on any track
+    Given the BASS template with SQR BASS, and the MELODY track with Phase BELL
+    When C4 is played on the BASS track, then on the MELODY track, then on the MELODY track with Moog Bass chosen
+    Then the BASS track plays C3, Phase BELL plays C4 and Moog Bass plays C3
+
+  @D-394 @UC-07 @auto
+  Scenario: OCT goes from -3 to +3 on every track
+    Given a bass track and a melody track
+    When OCT+ is pressed four times on the bass track and OCT- seven times on the melody track
+    Then the keys stop three octaves up and three octaves down
+
+  @D-394 @auto
+  Scenario: On the BASS template's sequence the key held lights the row its note is recorded on
+    Given the BASS track's sequence page with REC on and the song playing
+    When C4 is played and held again
+    Then the piano lights the row of the note recorded, C3 with the bass sound an octave down
+
+  @D-398 @UC-04 @auto
+  Scenario: LIMIT turns a loud mix down and MIX shows OVER
+    Given MIX with the four tracks at +6 dB and LIMIT on, as at first
+    When three drum pads are hit at once, and two pads twice after
+    Then the output stays at or under -1 dB of full scale, OVER shows in amber in the top line, and two seconds after the last hit it is gone
+
+  @D-400 @UC-23 @auto
+  Scenario: MIX shows a track's pan only when it is panned
+    Given MIX on TRACK with every track centred
+    When K4 is turned right two clicks on CHORDS
+    Then CHORDS's strip shows R4 under its dB, and the other strips show nothing there
+
+  @D-398 @UC-04 @auto
+  Scenario: LIMIT is on at first, SETUP SYSTEM K4 turns it off, and it is kept
+    Given SETUP SYSTEM shows LIMIT On
+    When K4 is turned left
+    Then LIMIT shows Off, and after a power cycle it still shows Off
+
+  @D-390 @UC-23 @auto
+  Scenario: The chords' pages show where the song is in the loop
+    Given the CHORDS page with REC on and the song playing
+    When two chords are played
+    Then the line under the top line shows them as marks, and the playhead moves right along it
+
+Feature: Sounds kept from the owner's audition (#383)
+
+  @D-404 @UC-07 @approved:agent @auto @gate:unit
+  Scenario: Every sound kept from the owner's audition sounds, stays below the clip and ends
+    Given each sound the owner kept from the audition (#383): 25 on Bass Something 2, 23 on FMini, 4 on Analog, 1 on Lo-fi, 7 on OberVave, 1 on VA
+    When it plays a held note at velocity 100 and the note is released
+    Then it sounds while held, its peak stays below 60000, and the note ends within 10 s of the release
+  @D-408 @UC-23 @auto
+  Scenario: An OberVave sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono
+    Given Neon Pad, an OberVave sound, on a track
+    When a chord is played, and again after SPREAD on its ANALOG page is turned to 0
+    Then the first chord sounds from both sides apart, and the second from the middle
+  @D-414 @UC-23 @auto
+  Scenario: A CoralFlower sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono
+    Given Haze, a CoralFlower sound, on a track
+    When a chord is played, and again after SPREAD on its MIX page is turned to 0
+    Then the first chord sounds from both sides apart, and the second from the middle
+  @D-416 @UC-23 @auto
+  Scenario: WIDTH spreads a track's notes across left and right, and the song keeps it
+    Given MELODY 1 with WIDTH 0, as every song before
+    When a wide chord is played, WIDTH is turned to 100 % in MIX CUSTOM, the chord is played again, and the FM-1 is switched off and on
+    Then the first chord sounds from the middle, and the chord after, before and after the power cycle, from both sides, low left and high right

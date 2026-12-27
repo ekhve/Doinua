@@ -1,0 +1,22 @@
+{
+  "scenario": "With ARP on, the Pads page's knobs stay the page's",
+  "name": "companion (#363): CHORDS Pads, ARP tapped on (its page closed); K2 +1: the next progression on the Pads page (not the ARP's RATE); K3 +1: the next voicing; C4 held: the ARP still plays C major's notes in 16ths",
+  "app": "companion",
+  "ms": 3600,
+  "keys": "900:e2:+3,1200:ARP,1250:ARP^,1500:e3:+1,1800:e4:+1,2300:C4@100,3300:C4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1700
+    },
+    {
+      "type": "screen",
+      "at": 2100
+    },
+    {
+      "type": "sound",
+      "from": 2400,
+      "to": 3200
+    }
+  ]
+}

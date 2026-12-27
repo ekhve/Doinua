@@ -25,6 +25,8 @@ A scenario (JSON):
       {"type": "level_ratio", "a": [1400, 1700], "b": [2400, 2700], "ratio": 3.97, "tol": 0.1}   rms(b) / rms(a)
       {"type": "balance", "from": 1100, "to": 1700, "ratio": 2.0, "tol": 0.1}   rms(left) / rms(right) (API 58); with
                                            "max_right": 30 instead, the right side is silent and the left is not
+      {"type": "width", "from": 1100, "to": 1700, "min": 0.2}   rms((L - R) / 2) / rms((L + R) / 2), the stereo width
+                                           (D-408); "max": 0.01 instead, the sound plays in mono
       {"type": "peak", "from": 1100, "to": 2500, "max_dbfs": -6.0}   the output's peak, dBFS of full 16-bit scale
       {"type": "pitch", "from": 1100, "to": 1700, "note": "C4", "cents": 20},   "offset": +50 wants it 50 cents above
                                            the note (a tuning), within the same tolerance
@@ -51,9 +53,11 @@ A scenario (JSON):
                                            out of both comparisons, and on every target its mean brightness (as
                                            "region") is at least M, so it is drawn. The rest of the frame matches
     ],
+    "keys_on": {"companion-learn": "..."}   optional (D-410): the keys on that variant (--app), where its Sound Browser
+                                           lists other sounds by design and a turn lands elsewhere; the checks stay the same
     "reboot": { "ms": ..., "keys": "...", "checks": [...] }   optional: a second run that starts with the store
                                            (host --store, emulator --flash) the first one left
-                                        a "reboot" may name another "app" (a variant, D-250): the same store, another build;
+      a "reboot" may name another "app" (a variant, D-250): the same store, another build;
                                         a list of them runs one after another, each on the store the one before left
     "lcd_timed": true                       optional (D-140): the emulator sends the screen at the panel's real SPI speed
                                            (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
@@ -426,6 +430,13 @@ def check(c, res, target, sc, out):
             return rr <= c["max_right"] and lr >= 300, f"left rms {lr:.0f}, right rms {rr:.0f}"
         q = lr / rr if rr else float("inf")
         return abs(q - c["ratio"]) <= c.get("tol", 0.1) * c["ratio"], f"left / right rms {lr:.0f} / {rr:.0f} = {q:.2f}, want {c['ratio']}"
+    if t == "width":       # D-408: a sound's own stereo, side over mid in the window
+        lx, rx = window(res["audio"], c["from"], c["to"]), window(res["right"], c["from"], c["to"])
+        mid, side = float(np.sqrt((((lx + rx) / 2) ** 2).mean())), float(np.sqrt((((lx - rx) / 2) ** 2).mean()))
+        w = side / mid if mid else 0.0
+        if "max" in c:
+            return mid >= 300 and w <= c["max"], f"side / mid rms {side:.0f} / {mid:.0f} = {w:.3f}, at most {c['max']}"
+        return mid >= 300 and w >= c["min"], f"side / mid rms {side:.0f} / {mid:.0f} = {w:.3f}, at least {c['min']}"
     if t == "silence":
         x = window(res["audio"], c["from"], c["to"])
         rms = float(np.sqrt((x ** 2).mean())) if len(x) else 0.0
@@ -574,6 +585,8 @@ def main():
                 if rb.get("app") == sc["app"]:
                     rb["app"] = a.app
             sc["app"], sc["on"] = a.app, a.app
+            if a.app in sc.get("keys_on", {}):     # D-410: a variant's own keys, where its Sound Browser differs by design
+                sc["keys"] = sc["keys_on"][a.app]
         scenarios.append(sc)
     if not a.no_build:
         apps = {sc["app"] for sc in scenarios}

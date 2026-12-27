@@ -3,7 +3,7 @@
   "name": "companion (ST-105, D-216): C4 recorded on CHORDS; GLO TRACKS, SAVE held: a new song, TRACKS still showing; after a power cycle PLAY plays C4",
   "app": "companion",
   "ms": 9650,
-  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1550:REC,1600:REC^,1650:PLAY,1700:PLAY^,1850:C4@100,2150:C4^,3050:REC,3100:REC^,3150:GLO,3166:GLO^,3182:GLO,3200:GLO^,3430:SCL,3450:SCL^,3650:SAVE,4350:SAVE^",
+  "keys": "420:REC,930:REC^,935:e4:-16,1085:REC,1100:REC^,1550:REC,1600:REC^,1650:PLAY,1700:PLAY^,1850:C4@100,2150:C4^,3050:REC,3100:REC^,3150:GLO,3166:GLO^,3182:GLO,3200:GLO^,3650:SAVE,4350:SAVE^",
   "checks": [],
   "reboot": {
     "ms": 2800,

@@ -3,7 +3,7 @@
   "name": "companion, DRUMS 1-bar loop at 90 BPM (ST-96, R-371..R-373): REC layer GRID 1/16, REC, PLAY; the kick played 20 ms after beat 2, the snare on beat 3, the hat on the last off-sixteenth; the next loop the kick sounds on beat 2 (on the grid), and PLAY keeps the last manually played hat selected during the kick; FEEL Swing 62: the hat plays about 40 ms later, the kick stays",
   "app": "companion",
   "ms": 10200,
-  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1150:HOME^,1200:e1:+3,1250:REC,1850:REC^,1900:e2:+2,2000:REC,2050:REC^,2200:REC,2250:REC^,2300:PLAY,2350:PLAY^,2987:F3@100,3100:F3^,3633:G3@100,3750:G3^,4467:F#3@100,4550:F#3^,4800:REC,4850:REC^,5850:REC,6450:REC^,6500:e3:+2,6600:REC,6650:REC^",
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,966:SCL,983:SCL^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1150:HOME^,1200:e1:+3,1250:REC,1850:REC^,1900:e2:+2,2000:REC,2050:REC^,2200:REC,2250:REC^,2300:PLAY,2350:PLAY^,2987:F3@100,3100:F3^,3633:G3@100,3750:G3^,4467:F#3@100,4550:F#3^,4800:REC,4850:REC^,5850:REC,6450:REC^,6500:e3:+2,6600:REC,6650:REC^",
   "checks": [
     {
       "type": "silence",

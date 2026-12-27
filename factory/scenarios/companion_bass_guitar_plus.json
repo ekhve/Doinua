@@ -3,7 +3,7 @@
   "name": "companion, D-348: Bass Guitar Plus, Bass Guitar made bigger (drive, distortion, a detuned second oscillator)",
   "app": "companion",
   "ms": 4400,
-  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-2,1900:m903064,2500:m803064,3000:m903264,3600:m803264",
+  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-29,1900:m903064,2500:m803064,3000:m903264,3600:m803264",
   "checks": [
     {"type": "silence", "from": 1450, "to": 1850},
     {"type": "pitch", "from": 2080, "to": 2450, "note": "C3", "cents": 15},
