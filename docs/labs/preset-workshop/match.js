@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Loudness-independent fingerprint of one note, at the engine rate (44100 Hz).
 // Adapt tools/match_sound.py (#170) to a smaller browser frame budget.
+// Reuse trigonometry across the hundreds of renders in a search.
+const fftTables=new Map();
 function powerSpectrum(x,start,N) {
+  if(!fftTables.has(N)) {
+    const table=f=>Float64Array.from({length:N},(_,i)=>f(i));
+    fftTables.set(N,{window:table(i=>0.5-0.5*Math.cos(2*Math.PI*i/(N-1))),
+      cos:table(i=>Math.cos(2*Math.PI*i/N)),sin:table(i=>-Math.sin(2*Math.PI*i/N))});
+  }
+  const {window,cos,sin}=fftTables.get(N);
   const re=new Float64Array(N), im=new Float64Array(N);
   for(let i=0,j=0;i<N;i++) {
-    re[j]=(x[start+i]||0)*(0.5-0.5*Math.cos(2*Math.PI*i/(N-1)));
+    re[j]=(x[start+i]||0)*window[i];
     let bit=N>>1;
     while(j&bit) { j^=bit; bit>>=1; }
     j|=bit;
@@ -12,7 +20,7 @@ function powerSpectrum(x,start,N) {
   for(let width=2;width<=N;width*=2) {
     const half=width/2;
     for(let k=0;k<half;k++) {
-      const c=Math.cos(2*Math.PI*k/width), s=-Math.sin(2*Math.PI*k/width);
+      const c=cos[k*N/width], s=sin[k*N/width];
       for(let i=k;i<N;i+=width) {
         const j=i+half, a=re[j]*c-im[j]*s, b=re[j]*s+im[j]*c;
         re[j]=re[i]-a; im[j]=im[i]-b;
@@ -98,6 +106,21 @@ function partials(x,start,note) {
   if(!total) return null;
   return {amplitudes:energy.map(p=>Math.sqrt(p/total)),centroid:moment/total*44100/N};
 }
+// Short windows separate the initial click from the body of the note.
+// Pool bins so a slightly detuned partial can move without dominating the score.
+function attackProfile(x,start) {
+  const bands=[];
+  for(let offset=0;offset<4096;offset+=256) {
+    const power=powerSpectrum(x,start+offset,512);
+    for(const [lo,hi] of [[1,4],[4,12],[12,32],[32,80],[80,186]]) {
+      let sum=0;
+      for(let i=lo;i<hi;i++) sum+=power[i];
+      bands.push(Math.sqrt(sum));
+    }
+  }
+  const norm=Math.hypot(...bands);
+  return norm ? bands.map(v=>v/norm) : null;
+}
 function fingerprint(x,note) {
   const start=onset(x);
   if(start<0) return null;
@@ -108,7 +131,7 @@ function fingerprint(x,note) {
   for(let i=0;i===0 || i+2048<=length;i+=i<4096?512:2048)
     frames.push(spectrum(x,start+i));
   const peak=Math.max(...frames.map(f=>f[0]));
-  return {frames:frames.map(f=>f.map(db=>Math.max(-50,db-peak))),
+  return {attack:attackProfile(x,start),frames:frames.map(f=>f.map(db=>Math.max(-50,db-peak))),
     partials:note===undefined?null:partials(x,start,note)};
 }
 function matchScore(reference,sound) {
@@ -122,7 +145,9 @@ function matchScore(reference,sound) {
     envelope+=Math.abs(a[0]-(b?.[0]??-50));
     weights+=weight;
   }
-  const score=spectral/(40*weights)+0.5*envelope/target.length;
+  let score=spectral/(40*weights)+0.5*envelope/target.length;
+  if(reference.attack && sound.attack)
+    score+=Math.hypot(...reference.attack.map((v,i)=>v-sound.attack[i]));
   const a=reference.partials, b=sound.partials;
   if(!a || !b) return score;
   // Bounded extras: squared Hellinger distance (0..1) and brightness in octaves.
@@ -150,5 +175,89 @@ function probeMono(patch,note,hold) {
   return x;
 }
 function distance(target,patch,note,hold) {
-  return matchScore(target,fingerprint(probeMono(patch,note,hold),note));
+  return matchScore(target,fingerprint(probeMono(patch,note,hold),target.root??note));
+}
+
+// Same search for the workshop and the listening regression suite.
+// Yield between renders so cancellation does not need to wait for a whole bank.
+async function rankSounds(clip,note,hold,progress,pause,cancelled) {
+  const target=fingerprint(clip,note);
+  if(!target) throw Error('No audible signal.');
+  // A 16-foot oscillator sounds an octave below the key. Use the actual
+  // fundamental to place harmonic bins, and the played key to render patches.
+  const detected=detectNote(clip,onset(clip));
+  if(detected!==null && (detected-note)%12===0 && detected!==note) {
+    target.root=detected;
+    target.partials=partials(clip,onset(clip),detected);
+  }
+  const bank=[];
+  for(const e of engines) {
+    for(let i=0;i<e.bank.length;i++) {
+      if(cancelled()) return;
+      const patch=base(e,i), score=distance(target,patch,note,hold);
+      bank.push({e,patch,score});
+      progress('Comparing '+bank.length+' · '+e.name+' · '+e.bank[i]);
+      await pause();
+    }
+  }
+  bank.sort((a,b)=>a.score-b.score);
+  const seen=new Set(), ranked=[];
+  for(const row of bank) {
+    if(!Number.isFinite(row.score) || seen.has(row.e)) continue;
+    seen.add(row.e);
+    ranked.push({...row,initial:row.score});
+  }
+  for(const best of ranked.slice(0,3)) {
+    const {e}=best;
+    progress('Fine-tuning '+e.name+' · '+best.patch.name);
+    // Keep pitch and routing intact. Refine the winning timbre more deeply.
+    const steps=best===ranked[0]?[10,3,1]:[10,3];
+    for(const step of steps) {
+      if(best.score<0.00001) break;
+      for(const [page,label] of e.pages) {
+        if(!['FILTER','ENV','A.ENV','TONE','OSC MIX','F.ENV','MIX','SUB','BARS'].includes(label)) continue;
+        for(let k=0;k<4;k++) {
+          const start=best.patch;
+          for(const d of [-step,step]) {
+            if(cancelled()) return;
+            const patch={...start,turns:[...start.turns,[page,k,d]]};
+            const score=distance(target,patch,note,hold);
+            if(score<best.score) Object.assign(best,{patch,score});
+            await pause();
+          }
+        }
+      }
+    }
+  }
+  ranked.sort((a,b)=>a.score-b.score);
+  const winner=ranked[0];
+  if(winner && winner.score>0.1) {
+    // One bounded extra pass. Leave transpose, sample selection and routing alone.
+    const {api:v,text:caption}=studio();
+    applyPatch(v,winner.patch);
+    const fx=Array.from({length:7},(_,i)=>v.fx(i));
+    const edits=[];
+    for(const [page,label] of winner.e.pages) {
+      if(!/^(OSC( [1-4])?|DCO|ANALOG|LFO|LINE|GRAIN|PHASE|CHIP|SOURCE)$/.test(label)) continue;
+      v.draw(page);
+      for(let k=0;k<4;k++) {
+        const name=caption(v.label(k));
+        if(!name || /RANGE|BEND|TARGET|SEMI|PITCH|TUNE$|PWM BY/.test(name) && name!=='DETUNE') continue;
+        const step=name.startsWith('WAVE')?1:5;
+        edits.push((start,sign)=>({...start,turns:[...start.turns,[page,k,sign*step]]}));
+      }
+    }
+    edits.push((start,sign)=>({...start,fx:[Math.max(0,Math.min(127,fx[0]+sign*12)),...fx.slice(1)]}));
+    progress('Checking oscillator colour and drive · '+winner.patch.name);
+    for(const edit of edits) {
+      const start=winner.patch;
+      for(const sign of [-1,1]) {
+        if(cancelled()) return;
+        const patch=edit(start,sign), score=distance(target,patch,note,hold);
+        if(score<winner.score) Object.assign(winner,{patch,score});
+        await pause();
+      }
+    }
+  }
+  return {bank,ranked};
 }

@@ -57,6 +57,23 @@ with sync_playwright() as pw:
     p.click('#stop')
     p.select_option('#note', value='60')
     p.click('summary')
+    demos = p.locator('#examples button')
+    assert demos.count()==4
+    demos.last.click()
+    assert p.input_value('#pitch')=='57' and p.input_value('#holdTime')=='11008'
+    p.click('#search')
+    p.locator('#ab3').wait_for(timeout=90000)
+    for button in ['#ab','#ab2','#ab3']:
+        p.click(button)
+        p.wait_for_function('!!player && player.buffer.duration>2')
+    p.click('#stop')
+    assert p.input_value('#name')=='Brass'
+    p.set_viewport_size({'width':365,'height':825})
+    assert p.evaluate('document.body.scrollWidth <= 365')
+    p.set_viewport_size({'width':1100,'height':865})
+    demos.first.click()
+    assert p.locator('#matches button').count()==0
+    assert p.input_value('#pitch')=='60' and p.input_value('#holdTime')=='32768'
     raw = p.evaluate('Array.from(render(current,60,true))')
     wav = io.BytesIO()
     with wave.open(wav, 'wb') as f:

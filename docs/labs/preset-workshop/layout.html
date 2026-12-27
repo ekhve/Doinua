@@ -54,6 +54,7 @@ footer select{flex:1;min-width:165px;margin:0}
 #matches{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #usb summary{font-weight:650;cursor:pointer}#usb{padding-top:12px;border-top:1px solid var(--line)}#matchbox{padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:16px}
 #matchbox summary{font-weight:650;cursor:pointer}
+#examples{margin-top:15px;gap:7px}#examples button{font-size:13px}#examples button[aria-pressed=true]{color:var(--night);background:var(--cyan)}
 #matchbox p{font-size:14px}
 #matches button{text-align:left;font-size:13px}
 #instrument{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
@@ -129,11 +130,12 @@ footer select{flex:1;min-width:165px;margin:0}
 </div>
 </section>
 <details id="matchbox"><summary>Match a sound from audio</summary>
-<p>Upload one isolated note, ideally without effects. Check the detected note and choose how long you held it. The first 1.5 seconds from the attack are compared locally with every pitched preset.</p>
-<div class="row"><label>Audio file<input type="file" id="wav" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label><label>Recorded note<select id="pitch"></select></label>
+<div class="row" id="examples" role="group" aria-label="Try a demo"><small>Try a demo</small></div>
+<p>Try a demo or upload one isolated note. Check which key you played and how long you held it. The first 1.5 seconds from the attack are compared locally with every pitched preset.</p>
+<div class="row"><label>Audio file<input type="file" id="wav" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label><label>Key played<select id="pitch"></select></label>
 <label>Note length<select id="holdTime"><option value="11008">Short · 0.25 s</option><option value="32768" selected>Medium · 0.74 s</option><option value="55136">Long · 1.25 s</option></select></label>
 <button id="reference" disabled>Play recording</button><button id="search" disabled>Find matches</button></div>
-<p role="status" id="progress"></p><button id="ab" hidden>Compare best match</button><div id="matches"></div></details>
+<p role="status" id="progress"></p><div class="row" id="compareRow" hidden><button class="primary" id="ab">Compare #1</button><button id="ab2">Compare #2</button><button id="ab3">Compare #3</button></div><div id="matches"></div></details>
 <div class="row"><button id="restore">Restore factory sound</button><button id="save" class="primary">Save a copy</button><button id="export">Download preset</button><button id="import">Import preset</button><input id="file" type="file" accept=".json" hidden style="display:none"></div>
 <footer><small>My library</small><select id="library" aria-label="Saved copies"></select><button id="open">Open</button><button id="delete">Delete</button></footer>
 <p role="status" id="status"></p>

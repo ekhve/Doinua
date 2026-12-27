@@ -31,12 +31,14 @@ Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a di
 
 ## Match a sound from audio
 
+[See the demo](match-demo.png) · [Listen to four test cases](listening/README.md) or open **Match a sound from audio** in the standalone editor. Select a demo to hear the source. **Find matches** runs the same search used for your own clips. Compare the top three before loading a patch.
+
 1. Record a single dry note with a little space after you let go. Open **Match a sound from audio** and select a file up to 12 MiB. PCM WAV is the safest choice. MP3, FLAC and other formats depend on your browser. The recording stays on your device.
 2. Check the detected note. Low bass, detuned oscillators and noisy attacks can fool pitch detection, so you can correct it by ear. Choose the closest note length. This is how long you held the key, excluding its release.
 3. Choose **Find matches**. The browser tries every pitched factory and INIT sound at that note and refines the three leading engine candidates. You can cancel at any time.
-4. **Compare best match** plays the recording followed by the proposed sound at a similar peak level, leaving your edits intact. Select a result to load it and try it on the keyboard. **Tuned** means the search improved the score with knob changes. Save a copy to keep it.
+4. **Compare #1**, **#2** or **#3** plays the recording followed by the proposed sound at a similar peak level, leaving your edits intact. Select a result to load it and try it on the keyboard. **Tuned** means the search improved the score with knob changes. Save a copy to keep it.
 
-The matcher adapts [the host tool](../../../tools/match_sound.py) to compare loudness and 40 frequency bands over the first 1.5 seconds after onset. It uses short steps at the attack and wider steps in the sustain. At the selected pitch it also compares the fundamental and up to 15 overtones below 16 kHz, the energy outside those peaks and the spectral centroid (brightness). Longer analysis windows help separate low bass harmonics. Very short clips fall back to the band and loudness comparison. Check the detected octave before searching, since it sets the harmonic frequencies. Comparison uses one note with ARP bypassed. Factory ARP can return when you play the loaded sound. This is a starting point for a playable patch. Chords, complete mixes and room effects can throw off the ranking.
+The matcher adapts [the host tool](../../../tools/match_sound.py) to compare loudness and 40 frequency bands over the first 1.5 seconds after onset. It uses short steps at the attack and wider steps in the sustain. A 512-sample analysis checks the initial attack. The matcher also compares the fundamental and up to 15 overtones below 16 kHz, the energy outside those peaks and the spectral centroid (brightness). Longer analysis windows help separate low bass harmonics. Very short clips fall back to the band and loudness comparison. Check the played key before searching. A sub oscillator can put the measured fundamental an octave below it. The renderer uses the played key while the harmonic analysis follows the measured octave when the note names agree. Comparison uses one note with ARP bypassed. Factory ARP can return when you play the loaded sound. This is a starting point for a playable patch. Chords, complete mixes and room effects can throw off the ranking.
 
 ## Scenarios for review
 
@@ -67,6 +69,7 @@ From the repository root with the Studio generated headers present, run the foll
 ```sh
 python3 docs/labs/preset-workshop/build.py
 node docs/labs/preset-workshop/check.mjs
+node docs/labs/preset-workshop/match_test.mjs  # add --write to regenerate synthetic listening files
 # Optional listening files and browser checks (Playwright with Chromium)
 node docs/labs/preset-workshop/demos.mjs
 python3 docs/labs/preset-workshop/browser_test.py
