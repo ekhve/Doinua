@@ -80,3 +80,37 @@ for(const name of ['bass','chords','lead']) {
   for(let i=0;i<250;i++) run(2048,i<100?76:124);
 }
 console.log('Three loops, tempo changes, USER round trips and WAV similarity passed.');
+
+// Exercise the firmware clock at 120 BPM. Sample just after each sixteenth.
+{
+  const {api:v}=studio();
+  const patch=base(engines.find(e=>e.name==='Juno-106'),0);
+  patch.arp=[1,0,3,1,2,0];
+  patch.fx=[24,43,33,81,12,105,66];
+  applyPatch(v,patch);
+  v.bpm(120);
+  const notes=[60,64,67];
+  for(const n of notes) v.key(n,96);
+  for(const n of notes) {
+    v.block(n===60?1024:5504);
+    assert.equal(v.sounding(),n);
+  }
+  for(const n of notes) v.key(n,0);
+  assert.equal(v.sounding(),-1);
+  assert.ok(v.capture());
+  assert.deepEqual([...new Uint8Array(v.memory.buffer,v.payload()+1,7)],patch.fx);
+  v.load(engines.find(e=>e.name==='Juno-106').e,1);
+  assert.ok(v.recall());
+  assert.deepEqual(patch.fx.map((_,i)=>v.fx(i)),patch.fx);
+  assert.equal(v.arp(0),0);
+  assert.notDeepEqual(render(patch,188,false,120),render(patch,188,false));
+  assert.throws(()=>checked({...patch,fx:[128,...patch.fx.slice(1)]}));
+  assert.throws(()=>checked({...patch,arp:[1,0,3,0,2,0]}));
+  for(const [engine,preset] of [['FMini','PLUCK ARP'],['OberVave','SHADOW ARP']]) {
+    const e=engines.find(x=>x.name===engine);
+    applyPatch(v,base(e,e.bank.indexOf(preset)));
+    assert.ok(v.arp(0) && v.arp(6));
+    assert.equal(v.arp(4),5);
+  }
+  console.log('Factory ARPs, live note order, preview and USER effects passed.');
+}

@@ -13,6 +13,37 @@ with sync_playwright() as pw:
     p.route('http://localhost/**', lambda r: r.fulfill(
         path=Path(__file__).with_name('Doinua.html'), content_type='text/html'))
     p.goto('http://localhost/')
+    pads = p.locator('#keybed .pad')
+    assert pads.count()==27
+    p.click('#scaleMode')
+    assert pads.nth(8).is_disabled()
+    p.select_option('#root', value='1')
+    assert pads.nth(9).is_disabled() and pads.nth(8).is_enabled()
+    p.select_option('#root', value='0')
+    p.click('#chordMode')
+    p.select_option('#voicing', value='4')
+    p.keyboard.down('q')
+    assert p.evaluate('[...activeNotes.keys()]')==[60,64,67,71]
+    p.keyboard.down('e')
+    p.keyboard.up('q')
+    assert p.evaluate('[...activeNotes.keys()]')==[64,67,71,74]
+    p.keyboard.up('e')
+    p.click('#hold')
+    pads.nth(7).click()
+    p.click('#arp')
+    p.select_option('#pattern', value='22')
+    p.click('#fxbutton')
+    p.locator('#effects input').nth(3).fill('99')
+    assert p.evaluate('loop.voice.fx(3)===99 && loop.voice.arp(5)===22 && activeNotes.size===4')
+    p.keyboard.press('Escape')
+    assert p.evaluate('!loop && !activeNotes.size')
+    p.click('#save')
+    p.select_option('#engine', label='FMini')
+    assert p.evaluate('api.arp(0) && api.arp(6)')
+    p.click('#open')
+    assert p.evaluate('api.fx(3)===99 && api.arp(5)===22 && api.arp(0)')
+    p.evaluate('localStorage.clear()')
+    p.reload()
     p.select_option('#note', value='bass')
     p.click('#play')
     p.wait_for_function('!!loop && loop.nodes.size > 0')
@@ -49,6 +80,43 @@ with sync_playwright() as pw:
     first.click()
     p.wait_for_function('!!loop && loop.nodes.size > 0')
     p.click('#stop')
+    # A browser-side mock checks selection, editor reset and post-write verification.
+    # factory/web/test_presets.mjs separately drives the real device handler.
+    p.on('dialog', lambda d: d.accept())
+    p.click('#usb summary')
+    p.evaluate('''() => {
+      const row=base(engine,0);
+      row.name='My Brass';
+      row.turns=[[page,0,1]];
+      window.bank=[encodeUser(row)];
+      let queued;
+      port={ask:async(cmd,b)=>{
+        if(cmd!==0x49) throw Error('Unexpected MIDI command');
+        if(b[0]===0) return bank[b[1]]?[1,...bank[b[1]]]:[2];
+        if(b[0]===1) {
+          const n=5+b[5]+b[6];
+          queued=b.slice(2,2+n);
+          if(b.length===2+n) queued[0]=bank.length+1;
+          else if(JSON.stringify(bank[queued[0]-1])!==JSON.stringify(b.slice(2+n))) return [0];
+          return [3,queued[0]];
+        }
+        if(b[0]!==2) throw Error('Unexpected action');
+        bank[queued[0]-1]=queued;
+        return [5,queued[0]];
+      }};
+      return scan().then(usbControls);
+    }''')
+    p.click('#read')
+    assert p.input_value('#name')=='My Brass'
+    p.click('#restore')
+    assert p.input_value('#name')=='Brass'
+    assert p.evaluate('userPatch(bank[0]).name')=='My Brass'
+    p.click('#copy')
+    p.wait_for_function("document.querySelector('#message').textContent.includes('Verified USER 2')")
+    p.select_option('#slots',value='1')
+    p.click('#replace')
+    p.wait_for_function("document.querySelector('#message').textContent.includes('Verified USER 1')")
+    assert p.evaluate('bank.length===2 && userPatch(bank[0]).name==="Brass"')
     p.set_viewport_size({'width':365, 'height':825})
     assert p.evaluate('document.body.scrollWidth <= 365')
     assert not errors, errors

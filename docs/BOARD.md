@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### USB USER presets and factory restore (#325, D-413)
+- **Who:** Codex (USB transfer), owner (review)
+- **Description:** Open a USER preset in the browser, back it up or restore its factory sound. Save a copy or replace a named slot with HOME confirmation.
+- **What to do:** 1. Review the [three USB cards](labs/preset-workshop/usb-cards.png). 2. Try the [transfer guide](USB-PRESETS.md) on a spare USER copy when the firmware is ready.
+- **Benefit:** Compare variations without changing the saved sound until you choose to.
+- **Acceptance:** The instrument requires HOME, refuses a stale replacement and keeps the selected sound on cancellation. A saved patch reads back after restart.
+
 ### [#325](https://github.com/ekhve/Doinua/issues/325) Web page 2: Presets
 - **Who:** Claude (taken over from Codex, the owner 2026-12-26), owner (review)
 - **What to do:** 1. Open the [Preset workshop](https://ekhve.github.io/Doinua/presets/) on the Doinua site (once this PR is merged; until then, download the [workshop lab](labs/preset-workshop/README.md) and open Doinua.html). 2. Compare the Juno brass chord with a darker edit. Save, download and import a copy. 3. Review the workflow before USB integration. The lab has no device access.

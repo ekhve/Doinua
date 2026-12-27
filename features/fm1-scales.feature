@@ -3526,3 +3526,11 @@ Feature: Sounds kept from the owner's audition (#383)
     Given Brass, a Juno sound with its chorus on, on a track
     When a chord is played, and again after CHORUS on its SUB page is turned off
     Then the first chord sounds from both sides apart, and the second from the middle
+
+Feature: USER sounds in the preset workshop (#325)
+
+  @D-413 @UC-07 @auto
+  Scenario: HOME saves a new USB sound and another button cancels its replacement
+    Given the workshop has sent a new USER sound with the song stopped
+    When I confirm the copy with HOME and cancel a later replacement with EDIT
+    Then reading the USER slot over USB returns the first sound unchanged
