@@ -172,12 +172,11 @@ int kit_track_mix_filter_of(int t, int which)
     if (t < 0 || t >= KIT_NTRACKS) return which ? 0 : KIT_MIX_FILTER_OPEN;
     return which ? mf_res[t] : mf_cut[t];
 }
-static void fx_mix_filter(int t, int32_t *x)
+/* the state-variable low-pass on a block, from its state (*lowp, *bandp) at coefficient c */
+static void fx_svf(int32_t *x, int32_t *lowp, int32_t *bandp, int32_t c, int32_t damping)
 {
-    int32_t low = mf_low[t], band = mf_band[t], c = mf_now[t];
-    int32_t damping = (32768 * 256) / (256 + mf_res[t] * 3507 / 127);
+    int32_t low = *lowp, band = *bandp;
     int i;
-    c += (mf_table(MF_COEF, mf_cut[t]) - c) / 4;
     for (i = 0; i < KIT_BLOCK; i++) {
         int32_t high;
         low = clamp32(low + mulq15(band, c), -65535, 65535);
@@ -186,9 +185,14 @@ static void fx_mix_filter(int t, int32_t *x)
         if (!x[i] && low >= -16 && low <= 16 && band >= -16 && band <= 16) low = band = 0;
         x[i] = low;
     }
-    mf_now[t] = c;
-    mf_low[t] = low;
-    mf_band[t] = band;
+    *lowp = low;
+    *bandp = band;
+}
+static int32_t mf_damping(int t) { return (32768 * 256) / (256 + mf_res[t] * 3507 / 127); }
+static void fx_mix_filter(int t, int32_t *x)
+{
+    mf_now[t] += (mf_table(MF_COEF, mf_cut[t]) - mf_now[t]) / 4;
+    fx_svf(x, &mf_low[t], &mf_band[t], mf_now[t], mf_damping(t));
 }
 static int32_t pan_gl(int p) { return p > 0 ? ((KIT_PAN_MAX - p) << 10) / KIT_PAN_MAX : 1024; }   /* Q10 */
 static int32_t pan_gr(int p) { return p < 0 ? ((KIT_PAN_MAX + p) << 10) / KIT_PAN_MAX : 1024; }
@@ -226,15 +230,11 @@ int32_t *volatile kit__side_dst[KIT_NTRACKS];   /* D-408: where a stereo engine 
 volatile uint8_t kit__side_got[KIT_NTRACKS];
 
 /* A sample's or a sound's difference signal (L - R; D-408) folds out in mono. Narrow it toward either pan extreme
- * and follow the same fader glide as the dry track. A track whose own FX colour it (DRIVE, DIRT, the mix filter,
- * PERFORM on it) plays mono: its side would pass them by */
-void kit__track_side(int t, const int32_t *diff, int core)
+ * and follow the same fader glide as the dry track */
+static void side_add(int t, const int32_t *diff, fx_in_t *in)
 {
     int j, p = pan_now[t], gain, step;
     int balance = p > 0 ? pan_gl(p) : pan_gr(p);
-    fx_in_t *in = &fx_in[core & 1];
-    if (core >= 0 && (snd[t][0] | dirt[t].crush | dirt[t].darkness | (mf_cut[t] != KIT_MIX_FILTER_OPEN) | (perform.track == t)))
-        return;
     fader_ramp(t, &gain, &step);
     for (j = 0; j < KIT_BLOCK; j++) {
         gain += step;
@@ -242,6 +242,34 @@ void kit__track_side(int t, const int32_t *diff, int core)
         in->side[j] += (diff[j] * scaled) >> 10;
     }
     in->side_used = 1;
+}
+/* D-428: a track whose own FX colour its sound (DRIVE, DIRT, the mix filter, PERFORM on it) keeps its side for
+ * kit__fx_track, which takes it through them: the side follows the colouring FX's level, block by block, and the mix
+ * filter itself. The mid, what the mono speaker plays, is the same samples as before */
+static const int32_t *side_hold[2];
+static int8_t side_hold_t[2] = { -1, -1 };
+static int32_t sf_low[KIT_NTRACKS], sf_band[KIT_NTRACKS];   /* the side's own mix filter state */
+static uint16_t sd_q[KIT_NTRACKS];              /* the side's level through the colouring FX, Q12, glided */
+static int side_coloured(int t)
+{
+    return snd[t][0] | dirt[t].crush | dirt[t].darkness | (mf_cut[t] != KIT_MIX_FILTER_OPEN) | (perform.track == t);
+}
+void kit__track_side(int t, const int32_t *diff, int core)
+{
+    fx_in_t *in = &fx_in[core & 1];
+    if (core >= 0 && side_coloured(t)) {        /* through the track's FX first (kit__fx_track, next) */
+        side_hold[core & 1] = diff;
+        side_hold_t[core & 1] = (int8_t)t;
+        return;
+    }
+    side_add(t, diff, in);
+}
+static int32_t block_level(const int32_t *x)    /* the sum of |x| over a block: |x| < 2^20, 32 of them < 2^25 */
+{
+    int32_t a = 0;
+    int i;
+    for (i = 0; i < KIT_BLOCK; i++) a += x[i] < 0 ? -x[i] : x[i];
+    return a;
 }
 void kit__sample_side(int t, const int32_t *diff) { kit__track_side(t, diff, -2); }   /* (the drums: the first core's) */
 int32_t *kit__fx_side(void) { return fx_in[0].side_used ? fx_in[0].side : 0; }
@@ -602,6 +630,13 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
     fx_in_t *in = &fx_in[core & 1];
     int32_t d = snd[t][0], c = snd[t][1] * 258, l = snd[t][2], r = snd[t][3];
     int32_t crush = dirt[t].crush, darkness = dirt[t].darkness;
+    const int32_t *held = 0;
+    int32_t pre = 0, sb[KIT_BLOCK];
+    if (side_hold_t[core & 1] == t) {           /* D-428: this track's side, held for its FX */
+        held = side_hold[core & 1];
+        side_hold_t[core & 1] = -1;
+        pre = block_level(x);
+    }
     if (wheel_fx[t][0] | wheel_fx[t][1] | wheel_fx[t][2]) {
         d = clamp32(d + wheel_fx[t][0], 0, 127);
         l = clamp32(l + wheel_fx[t][1], 0, 127);
@@ -624,7 +659,20 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
         for (i = 0; i < KIT_BLOCK; i++) x[i] = fx_drive(x[i], g);
     }
     if (perform.track == t && (perform.space_mix || perform.space_target)) fx_space_block(x);
-    if (mf_cut[t] != KIT_MIX_FILTER_OPEN) fx_mix_filter(t, x);   /* API 80 (D-280) */
+    if (held) {                                 /* D-428: the side at the colouring FX's level (a block's |out| / |in|) */
+        int32_t post = block_level(x), q = pre > 255 ? (post << 4) / ((pre >> 8) + 1) : 4096;
+        int32_t q0 = sd_q[t] ? sd_q[t] : q;
+        if (q > 16383) q = 16383;
+        q = (q0 + q) >> 1;                      /* glided over two blocks: no step from one block to the next */
+        sd_q[t] = (uint16_t)(q ? q : 1);
+        for (i = 0; i < KIT_BLOCK; i++) sb[i] = (held[i] >> 4) * q >> 8;   /* |side| < 2^20: (2^16 x 2^14) in 32 bits */
+    }
+    if (mf_cut[t] != KIT_MIX_FILTER_OPEN) {
+        fx_mix_filter(t, x);                    /* API 80 (D-280) */
+        if (held) fx_svf(sb, &sf_low[t], &sf_band[t], mf_now[t], mf_damping(t));   /* D-428: the side through it too */
+    } else sf_low[t] = sf_band[t] = 0;
+    if (held) side_add(t, sb, in);              /* (before the fader moves on: the side follows the same glide) */
+    else sd_q[t] = 0;
     fx_volume(t, x);                            /* the fader: after DRIVE, before the sends (API 57) */
     if (pan_tgt[t] | pan_now[t]) { fx_pan(t, x, mix, in); mix = in->nul; }   /* panned: into mix and side; the sends as before */
     if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
