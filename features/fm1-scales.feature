@@ -3442,3 +3442,8 @@ Feature: Sounds kept from the owner's audition (#383)
     Given Haze, a CoralFlower sound, on a track
     When a chord is played, and again after SPREAD on its MIX page is turned to 0
     Then the first chord sounds from both sides apart, and the second from the middle
+  @D-416 @UC-23 @auto
+  Scenario: WIDTH spreads a track's notes across left and right, and the song keeps it
+    Given MELODY 1 with WIDTH 0, as every song before
+    When a wide chord is played, WIDTH is turned to 100 % in MIX CUSTOM, the chord is played again, and the FM-1 is switched off and on
+    Then the first chord sounds from the middle, and the chord after, before and after the power cycle, from both sides, low left and high right

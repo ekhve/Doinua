@@ -8,10 +8,10 @@
  * solos do not (R-490, R-491). Included by app.c after the pages it closes. */
 
 enum { MXV_VOLUMES = 0, MXV_TRACK, MXV_CUSTOM, MXV_CHAIN, MXV_N };   /* VOLUMES first (D-217); FX CHAIN last (D-340) */
-enum { MXP_VOL = 0, MXP_REVERB, MXP_DELAY, MXP_CHORUS, MXP_DRIVE, MXP_PAN, MXP_N };   /* PAN: ST-103 */
+enum { MXP_VOL = 0, MXP_REVERB, MXP_DELAY, MXP_CHORUS, MXP_DRIVE, MXP_PAN, MXP_WIDTH, MXP_N };   /* PAN: ST-103; WIDTH: D-416 */
 static const char *const MXV_NAME[MXV_N] = { "VOLUMES", "TRACK", "CUSTOM", "FX CHAIN" };
-static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORUS", "DRIVE", "PAN" };
-static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
+static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORUS", "DRIVE", "PAN", "WIDTH" };
+static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
 static const uint8_t MX_TRACKP[4] = { MXP_VOL, MXP_REVERB, MXP_DELAY, MXP_PAN };   /* TRACK's K1..K4 (R-471, R-494) */
 /* a white-key pair per track, mute then solo, side by side with no key between (the owner, 2026-12-25: "track 1 mute
  * and solo, next track 2 mute and solo, etc. no key unused in between"; the six-tracks lab v3, option A; D-388):
@@ -33,6 +33,7 @@ static int mix_nwin(void) { return KIT_NTRACKS - mix_win() < 4 ? KIT_NTRACKS - m
 static int mix_view, mix_play;                  /* mix_play: SELECT gave the keys to the picked track (R-487) */
 static int8_t mix_vol[KIT_NTRACKS];             /* dB, KIT_VOL_OFF .. KIT_VOL_MAX (R-476) */
 static uint8_t mix_mute[KIT_NTRACKS], mix_solo[KIT_NTRACKS];
+static uint8_t mix_width[KIT_NTRACKS];          /* 0..100 %, 0 at start (D-416) */
 static int8_t mix_pan[KIT_NTRACKS];            /* L50 -50 .. R50 50, 0 the centre (ST-103, R-494) */
 static uint8_t mix_cust[4][2] = { { 1, MXP_DRIVE }, { 2, MXP_DELAY }, { 3, MXP_VOL }, { 0, MXP_REVERB } };   /* track, parameter */
 static int mix_slot = -1;                       /* CUSTOM: the knob turned last with EDIT held (R-475) */
@@ -66,12 +67,14 @@ static void mix_apply(void)                     /* the faders as the kit plays t
     {
         kit_track_volume(t, mode != MODE_PRODUCER ? 0 : mix_heard(t) ? mix_vol[t] : KIT_VOL_OFF);
         kit_track_pan(t, mode != MODE_PRODUCER ? 0 : mix_pan[t]);
+        kit_track_width(t, mode != MODE_PRODUCER ? 0 : mix_width[t]);
     }
 }
 
 static int mix_get(int t, int p)                /* VOLUME in dB, the sends in % */
 {
-    return p == MXP_VOL ? mix_vol[t] : p == MXP_PAN ? mix_pan[t] : (kit_track_send_of(t, MXP_SEND[p]) * 100 + 63) / 127;
+    return p == MXP_VOL ? mix_vol[t] : p == MXP_PAN ? mix_pan[t] : p == MXP_WIDTH ? mix_width[t]
+         : (kit_track_send_of(t, MXP_SEND[p]) * 100 + 63) / 127;
 }
 
 static void mix_turn(int t, int p, int d)
@@ -91,6 +94,13 @@ static void mix_turn(int t, int p, int d)
         mix_pan[t] = (int8_t)v;
         mix_apply();
         mo_touched(t, MO_PAN);
+        return;
+    }
+    if (p == MXP_WIDTH) {
+        v = mix_width[t];
+        clampi(&v, d * 5, 0, KIT_WIDTH_MAX);    /* 5 % a click, as the sends */
+        mix_width[t] = (uint8_t)v;
+        mix_apply();
         return;
     }
     for (i = 0; i < 4; i++) s[i] = kit_track_send_of(t, i);
@@ -507,7 +517,7 @@ static void mix_record(mix_rec_t *r)
         for (i = 0; i < 4; i++) r->sends[t][i] = (uint8_t)kit_track_send_of(t, i);
     }
     for (i = 0; i < 4; i++) { r->cust[i][0] = mix_cust[i][0]; r->cust[i][1] = mix_cust[i][1]; }
-    for (t = 0; t < KIT_NTRACKS; t++) r->pan[t] = mix_pan[t];
+    for (t = 0; t < KIT_NTRACKS; t++) { r->pan[t] = mix_pan[t]; r->width[t] = mix_width[t]; }
 }
 
 static void mix_restore(void)                   /* after the sounds are picked: the mix as kept, no mutes or solos (R-491) */
@@ -519,6 +529,7 @@ static void mix_restore(void)                   /* after the sounds are picked: 
             int v = mix_loaded.vol[t];
             mix_vol[t] = (int8_t)(v < KIT_VOL_OFF ? KIT_VOL_OFF : v > KIT_VOL_MAX ? KIT_VOL_MAX : v);
             mix_pan[t] = (int8_t)(mix_loaded.pan[t] < KIT_PAN_MIN ? KIT_PAN_MIN : mix_loaded.pan[t] > KIT_PAN_MAX ? KIT_PAN_MAX : mix_loaded.pan[t]);
+            mix_width[t] = mix_loaded.width[t] > KIT_WIDTH_MAX ? KIT_WIDTH_MAX : mix_loaded.width[t];
             kit_track_sends(t, mix_loaded.sends[t][0], mix_loaded.sends[t][1], mix_loaded.sends[t][2], mix_loaded.sends[t][3]);
         }
         for (i = 0; i < 4; i++)
