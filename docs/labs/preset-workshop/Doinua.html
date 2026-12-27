@@ -61,6 +61,8 @@ footer select{flex:1;min-width:165px;margin:0}
 #instrument button,#instrument select{font-size:14px;padding:8px 11px}
 #instrument select{width:auto;margin:0;color:white;background:var(--night);border-color:var(--line)}
 #instrument button[aria-pressed=true],#fxbutton[aria-expanded=true]{background:var(--cyan);color:var(--night)}
+#midiBar{margin-top:16px;color:var(--muted);font-size:13px}
+#instrument #midiSource{max-width:min(100%,320px);min-width:0}
 #instrument .modes{gap:2px}
 #oct{text-align:center;width:53px}
 .spacer{flex:1}
@@ -126,6 +128,11 @@ footer select{flex:1;min-width:165px;margin:0}
 <p id="fxnote">All seven FX settings save to the FM-1 with a USER preset.</p>
 <div class="row guidance"><span id="playing">Play the keys or type the letters below</span><span id="arpinfo"></span></div>
 <div id="keybed" aria-label="FM-1 keys"></div>
+<div class="row" id="midiBar">
+<button id="midiEnable" aria-pressed="false">MIDI input</button>
+<select id="midiSource" aria-label="MIDI keyboard" hidden></select>
+<span role="status" id="midiStatus">Play from a controller</span>
+</div>
 </div>
 </section>
 <details id="matchbox"><summary>Find a sound from a WAV</summary>
@@ -595,6 +602,7 @@ const shortcuts='ZSXDCFVQ2W3ER5T6Y7UI9O0P[=]';
 const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const noteName=n=>names[n%12]+(Math.floor(n/12)-1);
 const pads=[], activeNotes=new Map(), presses=new Map();
+const velocities=new Map(), pedal=new Set(), deferred=new Set();
 let playingMode='keys', octave=0, hold=false;
 const arpFields=['order','rate','span','gate','pattern'];
 for(const [i,count] of [[1,13],[2,7],[5,28]]) {
@@ -627,7 +635,7 @@ function changeArp() {
     const notes=[...activeNotes.keys()];
     for(const n of notes) loop.voice.key(n,0);
     loop.voice.configure(...current.arp);
-    for(const n of notes) loop.voice.key(n,96);
+    for(const n of notes) loop.voice.key(n,velocities.get(n));
   } else refreshLoop();
 }
 $('arp').onclick=()=>{
@@ -676,6 +684,9 @@ function chordName(notes) {
 }
 function releasePads() {
   presses.clear();
+  velocities.clear();
+  pedal.clear();
+  deferred.clear();
   activeNotes.clear();
   for(const pad of pads) pad.classList.remove('held','pulse');
   $('playing').textContent='Play the pads or type the letters · Esc stops';
@@ -697,16 +708,21 @@ function release(id) {
     if(count) activeNotes.set(note,count);
     else {
       activeNotes.delete(note);
+      velocities.delete(note);
       if(loop?.live) loop.voice.key(note,0);
     }
   }
   if(loop?.live) loop.last=audio.currentTime;
   illuminate();
 }
-function strike(id,pad) {
+function strike(id,pad,velocity=96) {
   if(!pad || pad.disabled) return;
+  const notes=tones(pad.note).filter(n=>n<=127);
+  if(!notes.length) return;
   if(!loop?.live) {
+    const down=[...pedal];
     stop();
+    for(const channel of down) pedal.add(channel);
     audio ??=new AudioContext({latencyHint:'interactive'});
     const {api:voice}=studio();
     applyPatch(voice,{...current,name:'Preview'});
@@ -714,16 +730,18 @@ function strike(id,pad) {
     $('stop').disabled=false;
   }
   if(audio.state!=='running') audio.resume().catch(err=>{ stop(); statusLine(err.message); });
-  if(hold) id='hold'+pad.note;
+  if(hold) id=String(id).startsWith('midi:') ? id+':held' : 'hold'+pad.note;
   if(presses.has(id)) { if(hold) release(id); return; }
-  const notes=tones(pad.note);
   if(new Set([...activeNotes.keys(),...notes]).size>16) {
     statusLine('Release a few notes first. The ARP holds up to 16 notes.');
     return;
   }
   presses.set(id,notes);
   for(const n of notes) {
-    if(!activeNotes.has(n)) loop.voice.key(n,96);
+    if(!activeNotes.has(n)) {
+      velocities.set(n,velocity);
+      loop.voice.key(n,velocity);
+    }
     activeNotes.set(n,(activeNotes.get(n)||0)+1);
   }
   illuminate();
@@ -806,6 +824,87 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>release(e.code));
 window.addEventListener('blur',()=>{ if(loop?.live) stop(); });
 layoutKeys();
+
+// Controller input has no MIDI output and shares no handlers with USB transfer.
+let midiAccess, controller;
+function clearController(channel) {
+  const prefix=channel===undefined?'midi:':'midi:'+channel+':';
+  for(const id of presses.keys()) if(String(id).startsWith(prefix)) release(id);
+  for(const id of deferred) if(id.startsWith(prefix)) deferred.delete(id);
+  if(channel===undefined) pedal.clear();
+  else pedal.delete(channel);
+}
+function receiveKey(event) {
+  if(document.hidden || event.currentTarget!==controller) return;
+  const [status,key,value]=event.data;
+  const channel=status&15, command=status&240, id='midi:'+channel+':'+key;
+  if(command===176) {
+    if(key===120 || key===123) clearController(channel);
+    if(key===64 || key===121) {
+      if(key===64 && value>=64) pedal.add(channel);
+      else {
+        pedal.delete(channel);
+        for(const pending of deferred) if(pending.startsWith('midi:'+channel+':')) {
+          deferred.delete(pending);
+          release(pending);
+        }
+      }
+    }
+  } else if(command===144 && value) {
+    // Retrigger even if the previous strike is sustained by the pedal.
+    deferred.delete(id);
+    release(id);
+    strike(id,{note:key},value);
+  } else if(command===128 || command===144) {
+    if(pedal.has(channel) && presses.has(id)) deferred.add(id);
+    else release(id);
+  }
+}
+function selectController() {
+  controller?.removeEventListener('midimessage',receiveKey);
+  clearController();
+  controller=midiAccess?.inputs.get($('midiSource').value);
+  controller?.addEventListener('midimessage',receiveKey);
+  $('midiStatus').textContent=controller?'Listening · all channels':'Choose a keyboard';
+}
+function listControllers() {
+  const selector=$('midiSource');
+  const inputs=[...midiAccess.inputs.values()].filter(p=>p.state==='connected');
+  selector.replaceChildren(new Option('Choose input',''));
+  for(const p of inputs) selector.add(new Option(p.name || 'MIDI keyboard',p.id));
+  if(controller && inputs.includes(controller)) selector.value=controller.id;
+  else selectController();
+  selector.hidden=!inputs.length;
+  if(!inputs.length) $('midiStatus').textContent='Connect a MIDI keyboard';
+}
+$('midiSource').onchange=selectController;
+$('midiEnable').onclick=async()=>{
+  const button=$('midiEnable'), status=$('midiStatus');
+  if(midiAccess) {
+    midiAccess.removeEventListener('statechange',listControllers);
+    midiAccess=null;
+    selectController();
+    $('midiSource').hidden=true;
+    button.setAttribute('aria-pressed',false);
+    status.textContent='MIDI input off';
+    return;
+  }
+  if(!navigator.requestMIDIAccess) {
+    status.textContent='Use a Web MIDI browser on HTTPS, such as Chrome.';
+    return;
+  }
+  button.disabled=true;
+  try {
+    audio ??=new AudioContext({latencyHint:'interactive'});
+    await audio.resume();
+    midiAccess=await navigator.requestMIDIAccess({sysex:false});
+    midiAccess.addEventListener('statechange',listControllers);
+    button.setAttribute('aria-pressed',true);
+    listControllers();
+  } catch(err) {
+    status.textContent='MIDI unavailable. '+err.message;
+  } finally { button.disabled=false; }
+};
 
 for (const e of engines) $('engine').add(new Option(e.name,e.name));
 $('engine').onchange=()=>openPatch(base(engines.find(e=>e.name===$('engine').value),0));
