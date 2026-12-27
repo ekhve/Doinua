@@ -1150,7 +1150,8 @@ static void mix_hide(void);
 static void mix_apply(void);
 static int mix_event(const kit_event_t *e);
 /* the mix as kept with the song (songsave.c, SG_MIX): set by sg_parse, applied once the sounds are picked (R-490) */
-typedef struct { int8_t vol[KIT_NTRACKS]; uint8_t sends[KIT_NTRACKS][4]; uint8_t cust[4][2]; int8_t pan[KIT_NTRACKS]; } mix_rec_t;
+typedef struct { int8_t vol[KIT_NTRACKS]; uint8_t sends[KIT_NTRACKS][4]; uint8_t cust[4][2]; int8_t pan[KIT_NTRACKS];
+                 uint8_t width[KIT_NTRACKS]; } mix_rec_t;   /* width: its own chunk, SG_WIDTH (D-416) */
 #define MIX_REC_V1 28                            /* ST-102's record, before the pans (ST-103): its pans are the centre */
 #define MIX_REC_V2 32                            /* with the pans: four tracks, as every song chunk keeps them (D-302) */
 static mix_rec_t mix_loaded;

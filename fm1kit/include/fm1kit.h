@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 99
+#define FM1KIT_API 100
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -412,6 +412,13 @@ int kit_track_meter(int track);
 #define KIT_PAN_MAX 50
 void kit_track_pan(int track, int pan);
 int kit_track_pan_of(int track);
+/* API 100 (D-416): each track's WIDTH, 0..100 (0 at start): a synth track's notes spread across left and right, the
+ * low ones to the left and the high ones to the right (middle C in the middle, two octaves either side at 100). Only
+ * the difference between the sides changes: both sides together play as before, so a song keeps its level. The
+ * engines with their own SPREAD (OberVave, CoralFlower) keep theirs; a track coloured by its own FX plays mono. */
+#define KIT_WIDTH_MAX 100
+void kit_track_width(int track, int width);
+int kit_track_width_of(int track);
 /* API 99 (D-398): LIMIT, on at start. The output, after MASTER, is turned down at once where it would go over -1 dB
  * of full scale and comes back up over about 90 ms, in place of clipping flat; off, it clips as before. It only ever
  * turns down, never up. kit_out_meter: the output's loudest sample since the last call, after MASTER and before the
