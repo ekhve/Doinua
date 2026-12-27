@@ -1,0 +1,25 @@
+{
+  "scenario": "REC: SONG records a solo through the song, each block in its own copy",
+  "name": "companion (D-396, #375): CHORDS, C4 recorded into sequence 1; SONG: 1 copied to 2 and added: blocks 1, 2; the cursor on 1; REC held: the layer; SELECT right: TAKE SONG; REC on, PLAY, HOME: a note in each block; stopped, SONG shows the blocks as copies 3 and 4, marked; SAVE held: blocks 1, 2 again and 3, 4 empty",
+  "app": "companion",
+  "ms": 25000,
+  "keys": "900:REC,950:REC^,1000:PLAY,1050:PLAY^,1200:C4@100,1400:C4^,3000:PLAY,3050:PLAY^,3100:REC,3150:REC^,3300:SEQ,3900:SEQ^,4100:SEQ,4150:SEQ^,4400:F3@100,4500:G3@100,4600:G3^,4700:F3^,4900:G3@100,5000:G3^,5200:e2:-1,5400:REC,6000:REC^,6100:e0:+1,6500:REC,6550:REC^,6700:REC,6750:REC^,7000:PLAY,7050:PLAY^,7300:HOME,7350:HOME^,8000:E4@100,8300:E4^,19000:E4@100,19300:E4^,22000:PLAY,22050:PLAY^,22200:SEQ,22800:SEQ^,23000:SEQ,23050:SEQ^,23600:SAVE,24300:SAVE^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 6300
+    },
+    {
+      "type": "screen",
+      "at": 8500
+    },
+    {
+      "type": "screen",
+      "at": 23400
+    },
+    {
+      "type": "screen",
+      "at": 24800
+    }
+  ]
+}

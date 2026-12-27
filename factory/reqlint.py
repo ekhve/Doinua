@@ -48,7 +48,7 @@ def glossary_subjects():
 def requirements():
     rows = []
     for ln in REQS.read_text().splitlines():
-        m = re.match(r"\|\s*(R-\d{3})\s*\|(.*?)\|", ln)
+        m = re.match(r"\|\s*(R-\d{3,4})\s*\|(.*?)\|", ln)
         if m:
             rows.append((m.group(1), m.group(2).strip()))
     return rows

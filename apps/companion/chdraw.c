@@ -134,7 +134,8 @@ static void ch_top(const char *mode_name)
     ch_text(234, 12, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, SQ_MUTE);
     if (armed) kit_circle(234 - w - 7, 12, 3, REC);
     if (steal_until) kit_circle(234 - w - (armed ? 17 : 7), 12, 3, WARN);   /* a voice was taken: the FM-1 is full (ST-37, kept from the track pages) */
-    kit_rect(6, 21, 228, 1, KIT_RGB(34, 41, 54));
+    timeline_at(1);                             /* the divider is the loop's line: the chords played, the playhead (D-390) */
+    draw_timeline();
     battery_draw(left, 234 - w - (steal_until && armed ? 22 : steal_until || armed ? 12 : 2));
 }
 
@@ -320,7 +321,9 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
             t[0] = 0;
             if (d >= 0) {
                 ph_chord_t cpad;
-                ph_slot(k, &cpad, 0);
+                ph_slot_plain = 1;
+                ph_slot(k, &cpad, 0);              /* (its own chord: a black key held does not rename the keys, #364) */
+                ph_slot_plain = 0;
                 if (cpad.deg >= 0 && cpad.col == CC_NONE) ch_deg_label(cpad.deg, t);
                 else ch_chord_name(&cpad, t, sizeof t);
             }

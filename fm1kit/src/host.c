@@ -472,6 +472,12 @@ int main(int argc, char **argv)
 
 /* the second core (D-247): none here, the jobs run on the one (the same samples); kit_cores says what the FM-1 says:
  * 1 for an app on one core, 2 for one with app_cores = 2 unless --one-core (its fallback, as fm1-emu --flaky-core1) */
+int kit__tracks_test(void)                      /* D-362: FM1_TRACKS_SPLIT=1 plans tracks for a second core, 2 all it may take */
+{
+    static int v = -1;
+    if (v < 0) { const char *e = getenv("FM1_TRACKS_SPLIT"); v = e ? atoi(e) : 0; }
+    return v;
+}
 int kit__core2_on(void) { return 0; }
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { (void)fn; (void)arg; return 0; }
 int kit__core2_wait(void) { return 0; }

@@ -579,9 +579,9 @@ static int has_note(int t, int note)
  * 11.3 M a voice, set at 90 so the sweep's eight held notes stay under 90 %; a slot: a unison note takes its UNISON
  * count of them, a DUAL note two), VA (HAZE), Grain (D-300: FELT CLOUDS, its sample read as IMA ADPCM: 15 M a voice,
  * 9 M the track) */
-static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 90, 31, 108 };
+static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 50, 31, 108 };
 static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0, 20, 71, 65 };
-#define BASE_COST 146                           /* the FM-1 idle: 20.1 M */
+#define BASE_COST 125                           /* the FM-1 idle: 17.3 M (D-382: quiet tracks skip their FX and adds; 20.1 M before) */
 int kit__bg;
 static uint8_t tr_live[KIT_NTRACKS];            /* the track's last note was played live (not by the song) */
 static uint32_t stolen;
@@ -622,14 +622,22 @@ static int sample_extra(const kit_sample_edit_t *a)
     int tone = (a->type ? 30 : 0) + ((a->low || a->mid || a->high) ? 40 : 0);
     return a->width && a->mix ? 40 + 2*tone : tone;
 }
-static int load_now(void)                       /* tenths of %, as the voices sound now */
+static int tracks_cost(int te, int ne, int test, unsigned *maskp);
+/* tenths of %, as the voices sound now and with ne more on track te (-1: none): with the second core on, the tracks as
+ * the render shares them out between the cores (D-362, tracks_cost) */
+static int load_with(int te, int ne)
 {
     int u, l = BASE_COST;
-    for (u = 0; u < KIT_NTRACKS; u++) { int n = voices_on(u); if (n) l += pcost(u) + n * vcost(u); }
+    if (kit__core2_on()) {
+        unsigned mask;
+        l += tracks_cost(te, ne, 0, &mask);
+    } else
+        for (u = 0; u < KIT_NTRACKS; u++) { int n = voices_on(u) + (u == te ? ne : 0); if (n) l += pcost(u) + n * vcost(u); }
     for (u = 0; u < KIT_NVOICES; u++)
         if (vs[u].active && vs[u].drum) l += sample_extra(&se_voice[u].edit);
     return l;
 }
+static int load_now(void) { return load_with(-1, 0); }   /* tenths of %, as the voices sound now */
 static int total_now(void) { int u, n = 0; for (u = 0; u < KIT_NTRACKS; u++) n += voices_on(u); return n; }
 /* D-297: the effects the sounding tracks send to, in the same tenths, measured as the voices were (one Basic Piano
  * note): DRIVE 1.8 M a track, the CHORUS bus 5.8 M, the DELAY 6.5 M, the REVERB 10.6 M; all four together cost less
@@ -654,8 +662,7 @@ static int fx_cost(int t)                       /* with track t sounding too */
 }
 static int fits(int t, int sample)
 {
-    int extra = sample + slots(t) * vcost(t) + (voices_on(t) ? 0 : pcost(t));
-    return total_now() < KIT_NVOICES && load_now() + fx_cost(t) + extra <= KIT_CPU_LIMIT * 10;
+    return total_now() < KIT_NVOICES && load_with(t, slots(t)) + fx_cost(t) + sample <= KIT_CPU_LIMIT * 10;
 }
 static int steal_one(int t)                     /* take one voice for a note on track t; 0: none may be taken */
 {
@@ -853,6 +860,15 @@ static void rv_block(int32_t *mix, const int32_t *send)
         sl_empty = !fed && !heard ? sl_empty + 1u : 0u;
     }
     sl_quiet = silent && !heard ? sl_quiet + 1u : 0u;
+}
+
+static int32_t rv_out[KIT_BLOCK];               /* D-384: the second core's reverb, the tracks' sends alone */
+static void rv_c1(uint32_t arg)
+{
+    int j;
+    (void)arg;
+    for (j = 0; j < KIT_BLOCK; j++) rv_out[j] = 0;
+    rv_block(rv_out, kit__fx_rev_in());
 }
 
 /* ---- sound effects (API 24, D-060, D-062): one voice of its own, never on a track, as the click. PFFT: a low buzz
@@ -1627,12 +1643,137 @@ static int dfx_color_on(int t) { return dfx[t].tape || dfx[t].lofi || dfx[t].dri
 static volatile int32_t master_gain = 1023;
 int32_t kit__master_gain(void) { return master_gain; }   /* API 59: the monitored input follows MASTER too (#63) */
 volatile uint8_t kit__main_busy;                 /* D-246: the main loop is changing the voices or the song */
+/* D-362 (the owner, 2026-12-25: "Do the Loom improvements with the voices of all synths and use the cores"): whole
+ * tracks on the second core, as LOOM-8 shares its voices out between the cores. A track's work (its synth, then its FX,
+ * DRIVE and sends) touches its own state and adds into the mix, the GLITCH bus and the buses' inputs; the second core's
+ * tracks add into their own (tk_mix1, tk_gbuf1, fxbus.c's second set), which the first adds in once both are done:
+ * integer sums, so the same samples as one core in any split. Kept on the first core: the drums and Basic tracks (their
+ * voices render in the first core's loop), VOCODER's and SCRATCH's tracks (one shared buffer, sfx_mem), and the engines
+ * whose tracks share a scratch go to one core together (the Juno's mix and chorus buffers, Phase's fold, Grain's pool).
+ * While the second core has tracks, the voice splits inside a track stay on one core (kit__c2_tracks: the second core
+ * takes one job at a time) */
+volatile uint8_t kit__c2_tracks;
+static uint8_t tk_routed[KIT_NTRACKS], tk_sends[KIT_NTRACKS];
+static unsigned tk_gm, tk_mask1;
+static int tk_vt, tk_sct;
+static int32_t *tk_mix0, *tk_gbuf0, *tk_tb0;
+static int32_t tk_mix1[KIT_BLOCK], tk_gbuf1[KIT_BLOCK], tk_tb1[KIT_BLOCK];
+static int32_t tk_sd[2][KIT_BLOCK];             /* D-408: a stereo sound's L - R, a block, on each core */
+static void track_work(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core)   /* track i's block, in order */
+{
+    int j;
+    int32_t *out = tk_gm >> i & 1u ? gbuf : mix;
+    if (tk_routed[i]) {                         /* its FX, then into the mix (and the bus: D-093) */
+        if (i == tk_sct) kit__scr_block(i, fxbuf[i]);   /* SCRATCH (D-321): the turntable */
+        if (i == tk_vt && !tk_sends[i]) {       /* VOCODER (D-319): the engine too, then the synth sings the voice */
+            kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
+            kit__voc_block(i, fxbuf[i]);
+        }
+        if (!tk_sends[i]) {
+            if (tr_fx[i]) fx_block(i, out);
+            else for (j = 0; j < KIT_BLOCK; j++) out[j] += fxbuf[i][j];   /* routed for GLITCH alone */
+        } else {
+            int32_t *sd = tk_sd[core & 1];
+            if (!tr_fx[i] && i != tk_vt) { for (j = 0; j < KIT_BLOCK; j++) sd[j] = 0; kit__side_dst[i] = sd; }
+            kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
+            kit__side_dst[i] = 0; if (kit__side_got[i]) { kit__side_got[i] = 0; kit__track_side(i, sd, core); }   /* D-408: set only while armed */
+            if (i == tk_vt) kit__voc_block(i, fxbuf[i]);   /* VOCODER (D-319): the synth sings the voice */
+            if (tr_fx[i]) {
+                for (j = 0; j < KIT_BLOCK; j++) tb[j] = 0;
+                fx_block(i, tb);
+                kit__fx_track(i, tb, out, core);
+            } else
+                kit__fx_track(i, fxbuf[i], out, core);
+        }
+    }
+    if (!tk_sends[i] && i != tk_vt)             /* (the singing track: rendered above) */
+        kit__eng_render_part(i, out, KIT_BLOCK);
+}
+static void tracks_c1(uint32_t mask)            /* the second core's job: its tracks into its own sums */
+{
+    int i, j;
+    for (j = 0; j < KIT_BLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
+    for (i = 0; i < KIT_NTRACKS; i++)
+        if (mask >> i & 1u) track_work(i, tk_mix1, tk_gbuf1, tk_tb1, 1);
+}
+/* the engines whose voices split inside a track (D-247, D-254, D-293): with the second core on tracks they cost twice */
+#define TK_PHASE 2                              /* the native engines' numbers: 1 Analog .. 6 Noise */
+static int tk_splits(int e)
+{
+    return (e >= 1 && e <= 6 && e != TK_PHASE)  /* the natives: Analog, Lo-fi, Trio, Organ, Noise (not Phase) */
+        || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA || e == KIT_ENGINE_OBERVAVE;
+}
+/* which tracks go to the second core, from the voices' budget (pcost, vcost): the groups that must stay together are
+ * placed whole, heaviest first, on the lighter core; none when one core alone does better with the voice splits
+ * (a single heavy track: its voices share out as before) */
+/* the tracks' time on the FM-1 (the voices' budget's tenths), and in *mask the tracks the second core takes: te, ne a
+ * note to come (ne more voices on track te; -1 none). One core with the voices split inside each track ("legacy"),
+ * or whole tracks on two (a splitting engine's voice then at twice its split cost, as D-297 measured one note alone),
+ * whichever is less; test (the host's FM1_TRACKS_SPLIT) 2: every track the second core may take */
+static int tracks_cost(int te, int ne, int test, unsigned *maskp)
+{
+    int load[2], g, t, legacy = 0, cost[KIT_NTRACKS], grp[KIT_NTRACKS], gcost[KIT_NTRACKS];
+    unsigned gmask[KIT_NTRACKS], mask = 0;
+    load[0] = load[1] = 0;
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        int e = tr_engine[t], n = voices_on(t) + (t == te ? ne : 0);
+        int c = n ? pcost(t) + n * vcost(t) * (tk_splits(e) && n >= 2 ? 2 : 1) : 0;
+        cost[t] = c;
+        legacy += n ? pcost(t) + n * vcost(t) : 0;
+        if (e == KIT_ENGINE_BASIC || e == KIT_ENGINE_DRUMS || t == tk_vt || t == tk_sct) { load[0] += c; grp[t] = -1; }
+        else grp[t] = e == KIT_ENGINE_JUNO || e == TK_PHASE || e == KIT_ENGINE_GRAIN ? 100 + e : t;
+    }
+    for (g = 0; g < KIT_NTRACKS; g++) { gcost[g] = 0; gmask[g] = 0; }
+    for (t = 0; t < KIT_NTRACKS; t++) {         /* the groups: a track alone, or all of an engine's that share */
+        int k;
+        if (grp[t] < 0 || !cost[t]) continue;
+        for (k = 0; k < t; k++) if (grp[k] == grp[t] && cost[k]) break;
+        gcost[k] += cost[t];
+        gmask[k] |= 1u << t;
+    }
+    for (;;) {                                  /* heaviest group first, onto the lighter core */
+        int best = -1;
+        for (g = 0; g < KIT_NTRACKS; g++)
+            if (gmask[g] && (best < 0 || gcost[g] > gcost[best])) best = g;
+        if (best < 0) break;
+        if (test == 2 || load[1] < load[0]) { load[1] += gcost[best]; mask |= gmask[best]; }
+        else load[0] += gcost[best];
+        gmask[best] = 0;
+    }
+    g = load[0] > load[1] ? load[0] : load[1];
+    if (mask && (test == 2 || g < legacy)) { *maskp = mask; return g; }
+    *maskp = 0;
+    return legacy;
+}
+static unsigned tracks_plan(void)
+{
+    unsigned mask;
+    int test = kit__tracks_test();              /* (the host: plan as if the second core ran; 2: all it may take) */
+    if (!test && !kit__core2_on()) return 0;
+    tracks_cost(-1, 0, test, &mask);
+    return mask;
+}
+static uint8_t lim_on = 1;                       /* LIMIT (API 99, D-398): on at every start */
+static int32_t lim_g = 16384;                    /* the limiter's gain now, Q14 (16384: none) */
+static volatile int32_t out_pk;                  /* the loudest output after MASTER since kit_out_meter, before the limiter */
+static volatile uint8_t out_over;                /* turned down (LIMIT on) or clipped (off) since kit_out_meter */
+#define LIM_CEIL 29204                           /* -1 dB of full scale */
+void kit_out_limit(int on) { lim_on = (uint8_t)(on != 0); }
+int kit_out_meter(int *over)
+{
+    int32_t p = out_pk;
+    out_pk = 0;
+    if (over) *over = out_over;
+    out_over = 0;
+    return p > 32767 ? 32767 : (int)p;
+}
 static uint32_t render_ms;                       /* the time of the render that follows (kit__render_at) */
 void kit__render_at(uint32_t ms) { render_ms = ms; }
 KIT_HOT static void synth_render(int16_t *out, int n, int st)
 {
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK], gbuf[KIT_BLOCK];   /* gbuf: the glitched tracks' sum (D-313) */
-    uint8_t routed[KIT_NTRACKS], sends[KIT_NTRACKS], punch[KIT_NTRACKS], color[KIT_NTRACKS];
+    uint8_t punch[KIT_NTRACKS], color[KIT_NTRACKS], *routed = tk_routed, *sends = tk_sends;
+    int handed = 0;
     int32_t *rev_in = kit__fx_rev_in(), *dly_in = kit__fx_dly_in();
     int pot = kit__pot();
     int vol = volume < vol_limit ? volume : vol_limit;
@@ -1642,9 +1783,9 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
     gain = (int32_t)vol * (pot < 0 ? 1023 : pot) / 100;   /* 0..1023 */
     master_gain = gain;
     int b, i, j;
-    unsigned gm = kit__gl_active() ? kit_glitch_tracks_of() : 0u;   /* GLITCH: these tracks go through its bus */
-    int vt = kit__voc_track();                   /* VOCODER: the track that sings (D-319), -1: none */
-    int sct = kit__scr_track();                  /* SCRATCH: the turntable's track (D-321), -1: none */
+    unsigned gm = tk_gm = kit__gl_active() ? kit_glitch_tracks_of() : 0u;   /* GLITCH: these tracks go through its bus */
+    int vt = tk_vt = kit__voc_track();           /* VOCODER: the track that sings (D-319), -1: none */
+    int sct = tk_sct = kit__scr_track();         /* SCRATCH: the turntable's track (D-321), -1: none */
     /* Track controls are set outside the audio render. Reuse their routing for every block and voice. */
     for (i = 0; i < KIT_NTRACKS; i++) {
         sends[i] = (uint8_t)kit__fx_sends(i);
@@ -1653,6 +1794,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         punch[i] = (uint8_t)dfx_punch_on(i);
         color[i] = (uint8_t)dfx_color_on(i);
     }
+    tk_mask1 = tracks_plan();                    /* D-362: which tracks the second core renders this time */
     for (b = 0; b < n; b += KIT_BLOCK) {
         kit__duck_block();                      /* DUCK (D-340): before the tracks, so the faders follow */
         if (!kit__main_busy)                     /* the song player (D-246): its notes start in this block */
@@ -1717,38 +1859,24 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             if (color[i]) dfx_color(i, dfx_cin[i], routed[i] ? fxbuf[i] : mix);
         }
         if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] = 0;
-        for (i = 0; i < KIT_NTRACKS; i++) {          /* the tracks' FX, then into the mix (and the bus: D-093) */
-            int32_t *out = gm >> i & 1u ? gbuf : mix;
-            if (!routed[i]) continue;
-            if (i == sct) kit__scr_block(i, fxbuf[i]);   /* SCRATCH (D-321): the turntable */
-            if (i == vt && !sends[i]) {             /* VOCODER (D-319): the engine too, then the synth sings the voice */
-                kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
-                kit__voc_block(i, fxbuf[i]);
-            }
-            if (!sends[i]) {
-                if (tr_fx[i]) fx_block(i, out);
-                else for (j = 0; j < KIT_BLOCK; j++) out[j] += fxbuf[i][j];   /* routed for GLITCH alone */
-                continue;
-            }
-            kit__eng_render_part(i, fxbuf[i], KIT_BLOCK);
-            if (i == vt) kit__voc_block(i, fxbuf[i]);   /* VOCODER (D-319): the synth sings the voice */
-            if (tr_fx[i]) {
-                for (j = 0; j < KIT_BLOCK; j++) tb[j] = 0;
-                fx_block(i, tb);
-                kit__fx_track(i, tb, out);
-            } else
-                kit__fx_track(i, fxbuf[i], out);
+        tk_mix0 = mix; tk_gbuf0 = gbuf; tk_tb0 = tb;
+        if (tk_mask1) {                             /* D-362: the second core's tracks, beside the first's */
+            kit__c2_tracks = 1;
+            handed = kit__core2_run(tracks_c1, tk_mask1);
         }
-        for (i = 0; i < KIT_NTRACKS; i++) {
-            if (sends[i] || i == vt) continue;      /* the singing track: rendered above (VOCODER) */
-            kit__eng_render_part(i, gm >> i & 1u ? gbuf : mix, KIT_BLOCK);
+        for (i = 0; i < KIT_NTRACKS; i++)
+            if (!(tk_mask1 >> i & 1u)) track_work(i, mix, gbuf, tb, 0);
+        if (tk_mask1) {
+            if (!handed || kit__core2_wait() != 0)
+                tracks_c1(tk_mask1);                /* not handed over, or dropped (one core from now on): here */
+            kit__c2_tracks = 0;
+            for (j = 0; j < KIT_BLOCK; j++) mix[j] += tk_mix1[j];
+            if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] += tk_gbuf1[j];
+            kit__fx_merge();
         }
-        if (gm) kit__gl_block(gbuf, mix);           /* GLITCH: before the shared reverb and delay */
-        kit__fx_buses(mix);
-        if (sfx_id != 0xFF) sfx_block(mix);     /* the sound effects: through the reverb, as before */
         {
             const int32_t *rs = rev_in;
-            int sent = 0;
+            int sent = 0, par, rv_handed = 0;
             /* Check groups of four in the 32-sample block to keep the empty-send scan cheap. */
             for (j = 0; j < KIT_BLOCK; j += 4) {
                 if (rs[j] | rs[j + 1] | rs[j + 2] | rs[j + 3]) {
@@ -1757,12 +1885,24 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
                 }
             }
             if (sent && !rv_sent && !rv_level) rv_clear();     /* from silence, not an old tail */
-            if (sent || (rv_sent && rv_tail)) {
+            /* D-384: the tracks' reverb reads only their sends, never the mix (no whole-mix level): the second core runs
+             * it into rv_out while this one does GLITCH, the chorus, the delay and the sound effects; added after them,
+             * where it was added before: integers, the same samples */
+            par = (sent || (rv_sent && rv_tail)) && !rv_level;
+            if (par) rv_handed = kit__core2_run(rv_c1, 0);
+            if (gm) kit__gl_block(gbuf, mix);       /* GLITCH: before the shared reverb and delay */
+            kit__fx_buses(mix);
+            if (sfx_id != 0xFF) sfx_block(mix); /* the sound effects: through the reverb, as before */
+            if (par) {
+                if (!rv_handed || kit__core2_wait() != 0)
+                    rv_c1(0);                       /* not handed over, or dropped (one core from now on): here */
+                for (j = 0; j < KIT_BLOCK; j++) mix[j] += rv_out[j];
+            } else if (sent || (rv_sent && rv_tail))
                 rv_block(mix, rs);
+            else if (rv_level) rv_block(mix, 0);
+            if (sent || (rv_sent && rv_tail))
                 rv_tail = sent ? (uint32_t)(rv_tail_ms + rv_shape.pre_ms) * 441u / 10u
                                : rv_tail > KIT_BLOCK ? rv_tail - KIT_BLOCK : 0;
-            }
-            else if (rv_level) rv_block(mix, 0);
             rv_sent = (uint8_t)(sent || rv_tail);
         }
         kit__take_mix(mix, KIT_BLOCK);              /* RESAMPLE (#329): the take hears the mix, not the click */
@@ -1777,22 +1917,39 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         {
             const int32_t *sd = st ? kit__fx_side() : 0;    /* the panned tracks' (L - R) / 2 (API 58, D-190) */
             int16_t *dst = out + (st ? 2 * b : b);
-            /* The output format and presence of a side channel are fixed for the block. */
+            int32_t pk = 0, g0 = lim_g, g1, gs, y;
+            /* LIMIT (API 99, D-398): the block's loudest sample after MASTER sets the gain before a sample goes out,
+             * so a peak is turned down at once (no overshoot); the gain comes back up over about 90 ms. Off, the
+             * output clips flat as before. Q14 gains; a sample is held to 3x full scale first (rule 8: 32 bits). */
+            for (j = 0; j < KIT_BLOCK; j++) {
+                int32_t m = (mix[j] >> 1) * gain >> 10, a;
+                if (sd) { int32_t d = (sd[j] >> 1) * gain >> 10; a = m + d; if (a < 0) a = -a; if (a > pk) pk = a; a = m - d; if (a < 0) a = -a; if (a > pk) pk = a; }
+                else { a = m < 0 ? -m : m; if (a > pk) pk = a; }
+            }
+            if (pk > out_pk) out_pk = pk > 98303 ? 98303 : pk;
+            g1 = g0 + ((16384 - g0) >> 7);        /* the release, towards unity */
+            if (lim_on && pk > LIM_CEIL) { int32_t t = (int32_t)((uint32_t)LIM_CEIL * 16384u / (uint32_t)(pk > 98303 ? 98303 : pk)); if (t < g1) g1 = t; }
+            if (!lim_on) g1 = 16384;
+            if ((lim_on && g1 < 16000) || (!lim_on && pk > 32767)) out_over = 1;
+            lim_g = g1;
+            gs = g1 < g0 ? g1 : g0;                /* down at once, up as a ramp across the block */
+#define LIM_Y(v) (y = (v), y = y > 98303 ? 98303 : y < -98303 ? -98303 : y, sat16(y * (gs + (((g1 - gs) * j) >> 5)) >> 14))
             if (!st) {
                 for (j = 0; j < KIT_BLOCK; j++)
-                    *dst++ = sat16((mix[j] >> 1) * gain >> 10);  /* headroom for two full voices */
+                    *dst++ = LIM_Y((mix[j] >> 1) * gain >> 10);  /* headroom for two full voices */
             } else if (sd) {
                 for (j = 0; j < KIT_BLOCK; j++) {
-                    *dst++ = sat16(((mix[j] + sd[j]) >> 1) * gain >> 10);
-                    *dst++ = sat16(((mix[j] - sd[j]) >> 1) * gain >> 10);
+                    *dst++ = LIM_Y(((mix[j] + sd[j]) >> 1) * gain >> 10);
+                    *dst++ = LIM_Y(((mix[j] - sd[j]) >> 1) * gain >> 10);
                 }
             } else {
                 for (j = 0; j < KIT_BLOCK; j++) {
-                    int16_t sample = sat16((mix[j] >> 1) * gain >> 10);
+                    int16_t sample = LIM_Y((mix[j] >> 1) * gain >> 10);
                     *dst++ = sample;
                     *dst++ = sample;
                 }
             }
+#undef LIM_Y
         }
     }
 }
