@@ -52,7 +52,7 @@ static void sb_collect_users(void)
         if (preset_workflow_available(&item) && engine_on(item.engine)) sb_user_slots[sb_user_count++] = item.slot;   /* D-251 */
 }
 
-/* the groups in their list order: VOCODER between FX and INIT (the lab; #355, D-360), USER last */
+/* the groups in their list order: VOCODER between GRAIN and INIT (the lab; #355, D-360; GRAIN before it, D-424), USER last */
 static int sb_at_pos(int p) { return p < SB_NGROUPS - 2 ? p : p == SB_NGROUPS - 2 ? SB_VOC : p - 1; }
 static int sb_pos_of(int g) { return g == SB_VOC ? SB_NGROUPS - 2 : g < SB_NGROUPS - 2 ? g : g + 1; }
 static int sb_groups(void) { return SB_NGROUPS + 2; }   /* (VOCODER and USER: skipped while empty) */

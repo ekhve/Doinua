@@ -2939,6 +2939,13 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
     Then each plays SOFT CHORDS, the one factory sample, and Init Grain keeps it
     And SOFT CHORDS plays as recorded, in A minor, so C4 sounds its own C
 
+  @D-424 @auto
+  Scenario: The Grain sounds have their own group, before VOCODER
+    Given Studio, the MELODY track, PRESETS open
+    When K1 walks the groups past FX
+    Then GRAIN shows PIANO CLOUDS, then CHOIR HYMN, and C4 plays it
+    And K1 on one more shows VOCODER
+
   @D-300 @D-251 @auto
   Scenario: Learn lists no Grain sound
     Given FM-1 Learn

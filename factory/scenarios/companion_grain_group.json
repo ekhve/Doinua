@@ -1,0 +1,13 @@
+{
+  "scenario": "The Grain sounds have their own group, before VOCODER",
+  "name": "companion, D-424: PRESETS' K1 walks the groups: after FX comes GRAIN (PIANO CLOUDS, then CHOIR HYMN, which C4 plays), then VOCODER",
+  "app": "companion",
+  "ms": 4600,
+  "keys": "900:e1:+2,1000:e6:+1,1300:e2:+1,1500:e2:+1,1700:e2:+1,1900:e2:+1,2100:e2:+1,2300:e2:+1,2500:e2:+1,2700:e2:+1,2900:e2:+1,3300:e6:+1,3700:C4@100,4300:C4^,4400:e2:+1",
+  "checks": [
+    {"type": "screen", "at": 3100},
+    {"type": "screen", "at": 3500},
+    {"type": "sound", "from": 4000, "to": 4290},
+    {"type": "screen", "at": 4580}
+  ]
+}

@@ -136,8 +136,8 @@ made for Doinua (CC BY 4.0, "Sounds from Doinua"). Their names say which kind of
 
 | Sound | Group in the Sound Browser | Made for | What it sounds like |
 | --- | --- | --- | --- |
-| **Piano Clouds** | PAD (the last one) | piano and keys | a slow, warm pad |
-| **Choir Hymn** | STRINGS (the last one) | voices and choirs | a sound that floats, with a little shimmer an octave up |
+| **Piano Clouds** | GRAIN (after FX) | piano and keys | a slow, warm pad |
+| **Choir Hymn** | GRAIN | voices and choirs | a sound that floats, with a little shimmer an octave up |
 | **Init Grain** | INIT (the last one) | anything | plain grains, to start a sound of your own |
 
 Init Grain keeps the sample the track already has.

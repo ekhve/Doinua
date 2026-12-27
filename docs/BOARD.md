@@ -8,8 +8,8 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ### Grain: one sample that ships, SOFT CHORDS; PIANO CLOUDS and CHOIR HYMN (D-424)
 - **Who:** Owner (screens, play test), Claude (build)
-- **Description:** Grain's two ECHOFIELD samples leave the firmware; both Grain sounds play SOFT CHORDS, the intro chords of your Suno track Grain_Am_C (S2 on the [Grain audition](https://claude.ai/artifact/9SW3FQCKYhv1XEyAS5a1JS)). FELT CLOUDS is now PIANO CLOUDS and HYMN CHOIR HYMN; the manual says which samples of your own work best.
-- **What to do:** 1. Look at the Grain screens on the PR (the SAMPLE list and the sample's outline). 2. Say "approve screens". 3. Play both sounds on your FM-1 once it is merged.
+- **Description:** Grain's two ECHOFIELD samples leave the firmware; both Grain sounds play SOFT CHORDS, the intro chords of your Suno track Grain_Am_C (S2 on the [Grain audition](https://claude.ai/artifact/9SW3FQCKYhv1XEyAS5a1JS)). FELT CLOUDS is now PIANO CLOUDS and HYMN CHOIR HYMN, in their own GRAIN group before VOCODER; the manual says which samples of your own work best.
+- **What to do:** 1. Look at the GRAIN group screens on the PR (the SAMPLE list and outline are approved). 2. Say "approve screens". 3. Play both sounds on your FM-1 once it is merged.
 - **Benefit:** 19.1 KB of flash back, and a sample that is ours.
 - **Acceptance:** Factory passes; your OK on the screens; your play test.
 
