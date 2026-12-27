@@ -783,6 +783,15 @@ Feature: The drums
     When each of the 27 keys is played
     Then 27 different sounds play and the screen names each one (kick1, snare2, tamb1 ...)
 
+  @D-374 @225 @approved:owner @auto
+  Scenario: A knob of 100 steps moves 1 a click
+    Given DRUMS PLAY with a key played
+    When K4 is turned one click
+    Then REVERB reads 1
+    When K4 is turned five more clicks
+    Then REVERB reads 6
+    And a song or kit saved before the finer steps sounds as it did
+
   @D-053 @ST-39 @UC-14 @approved:owner @auto
   Scenario: PRESETS changes the kit; a held key and PRESETS change that key's sound
     When PRESETS turns
@@ -3505,8 +3514,15 @@ Feature: Sounds kept from the owner's audition (#383)
     Given Haze, a CoralFlower sound, on a track
     When a chord is played, and again after SPREAD on its MIX page is turned to 0
     Then the first chord sounds from both sides apart, and the second from the middle
+
   @D-416 @UC-23 @auto
   Scenario: WIDTH spreads a track's notes across left and right, and the song keeps it
     Given MELODY 1 with WIDTH 0, as every song before
     When a wide chord is played, WIDTH is turned to 100 % in MIX CUSTOM, the chord is played again, and the FM-1 is switched off and on
     Then the first chord sounds from the middle, and the chord after, before and after the power cycle, from both sides, low left and high right
+
+  @D-420 @UC-23 @auto
+  Scenario: A Juno sound with its chorus on plays its chorus across left and right, and with the chorus off in mono
+    Given Brass, a Juno sound with its chorus on, on a track
+    When a chord is played, and again after CHORUS on its SUB page is turned off
+    Then the first chord sounds from both sides apart, and the second from the middle

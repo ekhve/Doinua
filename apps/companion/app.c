@@ -1215,6 +1215,9 @@ static void home_tap(void)
 #define TRACK_KNOB(t) (KIT_ENC_KNOB1 + (t))
 #endif
 static void clampi(int *v, int d, int lo, int hi) { *v += d; if (*v < lo) *v = lo; if (*v > hi) *v = hi; }
+/* a knob of 100 steps (#225, D-374): one a click. A quick turn moving further waits for the host to turn knobs click by
+ * click as the emulator does (8 ms a click), so that both play a script alike */
+static void knob_turn(int *v, int d, int lo, int hi) { clampi(v, d, lo, hi); }
 
 static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM (D-045), USB AUDIO */
 {
