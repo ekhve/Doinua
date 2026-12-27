@@ -23,7 +23,7 @@ function encodeUser(patch,slot=1) {
   let data=new Uint8Array(voice.memory.buffer,voice.payload(),n);
   // The workshop cannot hear MY KIT. Its fallback voice must never replace
   // a saved sample link, even when the synth underneath has been edited.
-  if(patch.payload && !patch.turns.length) data=patch.payload;
+  if(patch.payload && !patch.turns.length && !patch.fx) data=patch.payload;
   else if(patch.payload?.[0]&0x40) {
     if(!(data[0]&0x40)) throw Error('Cannot preserve the vocoder settings.');
     data.set(patch.payload.slice(-6),n-6);

@@ -47,6 +47,34 @@ footer select{flex:1;min-width:165px;margin:0}
 #matchbox summary{font-weight:650;cursor:pointer}
 #matchbox p{font-size:14px}
 #matches button{text-align:left;font-size:13px}
+#instrument{border-top:1px solid #484e4d;margin-top:12px;padding-top:12px}
+#instrument .row{gap:6px}
+#instrument button,#instrument select{font-size:14px;padding:8px 11px}
+#instrument select{width:auto;margin:0;color:white;background:#191c1e;border-color:#494f50}
+#instrument button[aria-pressed=true],#fxbutton[aria-expanded=true]{background:#ff985e;color:#191c1e}
+#instrument .modes{gap:2px}
+#oct{text-align:center;width:53px}
+.spacer{flex:1}
+#arpControls,#effects{padding:10px 0 2px}
+#arpControls label,#effects label{min-width:100px;font-size:11px;color:#d6dedb}
+#arpControls select{margin-top:5px;width:100%}
+#arpControls label:last-child{flex:1.75;min-width:154px}
+#effects{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:13px}
+#effects output{color:#ffa464;float:right}
+#effects input{padding:0;margin:9px 0;accent-color:#ff9856}
+.guidance{justify-content:space-between;color:#c5cfcd;font-size:13px;margin:10px 0}
+#arpinfo{color:#ffb987}
+#keybed{display:grid;grid-template-columns:repeat(32,1fr);grid-template-rows:50px 60px;row-gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+#instrument .pad{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;margin:0 6%;padding:0;touch-action:none;box-shadow:0 3px #15181a,inset 0 1px #ffffff18;background:linear-gradient(#79594a,#644537);border:1px solid #997362;font:600 14px system-ui}
+#instrument .pad.black{background:linear-gradient(#4c3b35,#352824);border-color:#69544b}
+.pad kbd{font:11px monospace;color:#e3c4b8}
+#instrument .pad.root{border-color:#70dcb0;color:#9eebca}
+#instrument .pad:disabled{opacity:.32}
+#instrument .pad.held{background:#ffbd5b;color:#261c12;box-shadow:0 0 15px #ffae4755;transform:translateY(2px);opacity:1}
+.held kbd{color:#46321a}
+#instrument .pad.pulse{outline:2px solid #ffebac;outline-offset:-3px}
+@media(max-width:720px){#instrument .pad{font-size:11px;border-radius:6px}.pad kbd{display:none}#keybed{grid-template-columns:repeat(18,1fr);grid-template-rows:44px 54px 44px 54px}.spacer{display:none}#instrument button,#instrument select{font-size:13px;padding:7px}}
+@media(max-width:520px){#instrument .pad{font-size:10px;letter-spacing:-.6px}.guidance{font-size:12px}#keybed{margin:0 -6px}}
 </style>
 <header><strong>Doinua</strong><small>Studio &nbsp; / &nbsp; Workshop lab</small></header>
 <h1>Preset workshop</h1>
@@ -56,9 +84,27 @@ footer select{flex:1;min-width:165px;margin:0}
 <div class="pages" id="pages"></div>
 <div class="panel"><canvas width="240" height="240" aria-label="Studio Sound Edit display"></canvas><div id="dials"></div></div>
 <div class="listen"><select id="note" aria-label="Audition note"><option value="36">C2</option><option value="48">C3</option><option value="60" selected>C4</option><option value="67">G4</option><option value="72">C5</option><option value="188">Cm chord</option><optgroup label="Loop while editing"><option value="bass">Bassline</option><option value="chords">Chord progression</option><option value="lead">Lead melody</option></optgroup></select>
-<select id="tempo" hidden aria-label="Loop speed"><option value="76">76 BPM</option><option value="100" selected>100 BPM</option><option value="124">124 BPM</option><option value="140">140 BPM</option></select>
+<select id="tempo" aria-label="Tempo"><option value="76">76 BPM</option><option value="100" selected>100 BPM</option><option value="124">124 BPM</option><option value="140">140 BPM</option></select>
 <button class="primary" id="play">▶ Play edit</button><button id="compare">▶ Original</button><button id="stop" disabled>■ Stop</button><button id="undo">↶ Undo</button>
 <span id="hint">Drag up or down · Shift for fine steps</span></div>
+<div id="instrument">
+<div class="row controls">
+<div class="row modes" role="group" aria-label="Playing mode"><button aria-pressed="true" id="keys">Keys</button><button aria-pressed="false" id="scaleMode">Scale</button><button aria-pressed="false" id="chordMode">Chords</button></div>
+<select hidden id="root" aria-label="Root note"></select><select hidden id="scale" aria-label="Scale"></select>
+<select hidden id="voicing" aria-label="Chord type"><option value="3">Triads</option><option value="4">Sevenths</option></select>
+<span class="spacer"></span><span class="row"><button aria-label="Octave down" id="lower">−</button><small id="oct">Oct 0</small><button aria-label="Octave up" id="higher">+</button></span>
+<button aria-pressed="false" id="hold">Hold</button>
+<button aria-pressed="false" id="arp">ARP</button><button id="fxbutton" aria-expanded="false">FX</button>
+</div>
+<div class="row settings" id="arpControls" hidden>
+<label>Mode<select id="order"></select></label><label>Rate<select id="rate"></select></label>
+<label>Octaves<select id="span"></select></label><label>Gate<select id="gate"></select></label>
+<label>Pattern<select id="pattern"></select></label>
+</div>
+<div id="effects" hidden></div>
+<div class="row guidance"><span id="playing">Play the keys or type the letters below</span><span id="arpinfo"></span></div>
+<div id="keybed" aria-label="FM-1 keys"></div>
+</div>
 </section>
 <details id="matchbox"><summary>Find a sound from a WAV</summary>
 <p>Choose one dry, held note. We compare the first 1.5 seconds of sound locally across Studio engines. Select the pitch you played, then try the closest starting points.</p>
@@ -75,5 +121,5 @@ footer select{flex:1;min-width:165px;margin:0}
 <p>Save a new copy or replace the selected slot. Check the names and slot on the FM-1. Only a fresh HOME press writes the sound. Another button cancels.</p>
 <div class="row"><button id="copy">New USER copy</button><button id="replace">Replace selected…</button><button id="cancel" disabled>Cancel request</button></div>
 <p id="message" role="status">Disconnected</p></details>
-<p>Local copies stay in this browser. Download a file to keep a backup. Restore factory sound only resets the editor. Grain uses built-in sources only.</p>
+<p>Local copies stay in this browser. Download a file to keep a backup. Restore factory sound only resets the editor. Custom ARP settings stay in workshop files. The FM-1 recalls the base preset’s ARP. Track FX transfer with USER sounds. Grain uses built-in sources only.</p>
 <script>/*WORKSHOP*/</script></html>
