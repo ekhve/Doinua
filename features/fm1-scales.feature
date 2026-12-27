@@ -2926,18 +2926,18 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
 
   @D-300 @UC-07 @auto @gate:unit
   Scenario: A Grain sound plays its sample as grains, at the key's pitch
-    Given Felt Clouds is selected on the MELODY track
+    Given Piano Clouds is selected on the MELODY track
     When C4, then D4, then C5 are held
     Then each sounds, below full scale, and is silent after its release
     And D4 sounds C4's spectrum two semitones up and C5 an octave up
     And no more than four grains sound at once
 
-  @D-300 @UC-07 @auto @gate:unit
-  Scenario: Each Grain sound brings its own sample
+  @D-300 @D-424 @UC-07 @auto @gate:unit
+  Scenario: Both Grain sounds play the one sample that ships
     Given the MELODY track
-    When Felt Clouds is chosen, then Hymn, then Init Grain
-    Then Felt Clouds plays FELT PIANO, Hymn VOX CHOIR, and Init Grain keeps VOX CHOIR
-    And VOX CHOIR plays six semitones down, so its F sharp sounds as the key's C
+    When Piano Clouds is chosen, then Choir Hymn, then Init Grain
+    Then each plays SOFT CHORDS, the one factory sample, and Init Grain keeps it
+    And SOFT CHORDS plays as recorded, in A minor, so C4 sounds its own C
 
   @D-300 @D-251 @auto
   Scenario: Learn lists no Grain sound
@@ -2965,7 +2965,7 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
     Then it shows 2 s
     And C5 then starts silent and swells
 
-  @D-303 @UC-07 @auto
+  @D-303 @D-424 @UC-07 @auto
   Scenario: A slice put on G5 with PUT GRAIN is what Grain plays
     Given the MELODY track plays Init Grain
     And a take chopped in 4 and PUT showing for MY KIT 1
@@ -2976,9 +2976,9 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
     And slice 2 is put on A4 the usual way
     And MELODY's GRAIN page names MY KIT 1 · G5 over the slice's outline, and C4 plays the slice's grains
     When SELECT opens Grain's SAMPLE page
-    Then it lists FELT PIANO, VOX CHOIR, MY KIT 1 · G5 (chosen) and MY KIT 2 (empty)
+    Then it lists SOFT CHORDS, MY KIT 1 · G5 (chosen) and MY KIT 2 (empty)
     When K1 turns back one
-    Then VOX CHOIR is chosen and C4 plays it
+    Then SOFT CHORDS is chosen and C4 plays it
     When K1 turns on one and K2 back one
     Then MY KIT 1 · A4 is chosen and C4 plays it, also after power-off
 

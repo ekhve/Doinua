@@ -2,7 +2,7 @@
 /* GRAIN (#142, D-300): a cloud of short grains read from a sample. Included by engines.c after the Felucca engines (it
  * is one of them to the host: eight controls on two pages, the host's A.ENV, VOICE and LFO).
  *
- * The source is the track's (synth.c kit__grain_src): one of the factory samples (grain_src.h: ECHOFIELD's EFB1 blocks,
+ * The source is the track's (synth.c kit__grain_src): the factory sample (grain_src.h, D-424: SOFT CHORDS in EFB1 blocks,
  * 256 samples each with the decoder's state before it, so any block decodes on its own) or a slice of a MY KIT slot
  * (one IMA ADPCM stream; the decoder's state every GRAIN_CP samples is kept in the REVERSE pool, rv_*, made in the main
  * loop as REVERSE's are). A grain decodes forwards from where it starts, one nibble per sample it passes.
@@ -280,10 +280,10 @@ static void grain_block(track_t *t)
 /* {POSITION, SIZE (2 ms), DENSITY, SHAPE, SCAN, SCATTER, DETUNE, SHIMMER}; each sound's factory sample: GRAIN_PRESET_SRC */
 #endif
 static const preset_t GRAIN_PRESETS[] = {
-    {"FELT CLOUDS", {19, 62, 25, 0, 8, 8, 0, 0}, {40, 90, 110, 80}, 0, 0, FX(0, 0, 10, 40), PAT(0)},
-    {"HYMN", {47, 62, 28, 0, 3, 5, 0, 15}, {50, 90, 115, 85}, 0, 0, FX(0, 0, 10, 50), PAT(0)},
+    {"PIANO CLOUDS", {19, 62, 25, 0, 8, 8, 0, 0}, {40, 90, 110, 80}, 0, 0, FX(0, 0, 10, 40), PAT(0)},
+    {"CHOIR HYMN", {47, 62, 28, 0, 3, 5, 0, 15}, {50, 90, 115, 85}, 0, 0, FX(0, 0, 10, 50), PAT(0)},
 };
-static const int8_t GRAIN_PRESET_SRC[] = { 0, 1 };   /* GRAIN_FACTORY index (Init Grain keeps the track's own) */
+static const int8_t GRAIN_PRESET_SRC[] = { 0, 0 };   /* GRAIN_FACTORY index: both play SOFT CHORDS (D-424; Init Grain keeps the track's own) */
 static const preset_t grain_init_preset = {"Init Grain", {25, 40, 13, 0, 0, 0, 0, 0}, {0, 64, 127, 40}, 0, 0, FX(0, 0, 0, 0)};
 
 #if !GRAIN_OFF_PP

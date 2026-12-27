@@ -1382,10 +1382,10 @@
   },
   {
    "group": "Pad",
-   "name": "FELT CLOUDS",
+   "name": "PIANO CLOUDS",
    "from": "Doinua",
    "engine": "Grain",
-   "preset": "FELT CLOUDS"
+   "preset": "PIANO CLOUDS"
   },
   {
    "group": "Pad",
@@ -1445,10 +1445,10 @@
   },
   {
    "group": "Strings & voices",
-   "name": "HYMN",
+   "name": "CHOIR HYMN",
    "from": "Doinua",
    "engine": "Grain",
-   "preset": "HYMN"
+   "preset": "CHOIR HYMN"
   },
   {
    "group": "Strings & voices",

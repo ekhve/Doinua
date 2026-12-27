@@ -2,7 +2,7 @@
 /* engines.c's GRAIN (#142, D-300), the granular engine on its factory samples:
  *   - every preset sounds (a held C4 is heard within 300 ms), stays below full scale, and is silent after its release
  *   - its pitch follows the key: D4 is C4's spectrum two semitones up, C5 twelve
- *   - a preset brings its own sample (FELT CLOUDS the felt piano, HYMN the choir); INIT GRAIN keeps the track's
+ *   - both presets play the one factory sample, SOFT CHORDS (D-424); INIT GRAIN keeps the track's
  *   - while a note sounds the pages can draw its grains (where each reads) and the sample's outline */
 #include <stdio.h>
 #include <stdint.h>
@@ -72,9 +72,9 @@ int main(void)
     for (i = 0; i < kit__eng_count(); i++) if (!strcmp(kit__eng_name(i), "Grain")) E = i;
     CHECK(E >= 0, "an engine named Grain");
     if (E < 0) return 1;
-    CHECK(kit_grain_factory_count() >= 2, "two factory samples at least (%d)", kit_grain_factory_count());
-    CHECK(kit_grain_factory_name(0) && !strcmp(kit_grain_factory_name(0), "FELT PIANO"), "factory 0 is FELT PIANO");
-    CHECK(kit_grain_factory_name(1) && !strcmp(kit_grain_factory_name(1), "VOX CHOIR"), "factory 1 is VOX CHOIR");
+    CHECK(kit_grain_factory_count() == 1, "one factory sample (D-424: %d)", kit_grain_factory_count());
+    CHECK(kit_grain_factory_name(0) && !strcmp(kit_grain_factory_name(0), "SOFT CHORDS"), "factory 0 is SOFT CHORDS");
+    CHECK(!kit_grain_factory_name(1), "no factory sample 1");
     CHECK(kit_track_grain_source(0) == -1, "no sample before a Grain sound is chosen");
 
     for (p = -1; p < kit__eng_npresets(E); p++) {    /* every preset (and Init Grain) sounds, stays below full scale, stops */
@@ -92,8 +92,8 @@ int main(void)
         kit__eng_all_off(0);
     }
 
-    {                                       /* its own sample, and its pitch follows the key */
-        static const char *const names[] = { "FELT CLOUDS", "HYMN" };
+    {                                       /* the one sample, and its pitch follows the key */
+        static const char *const names[] = { "PIANO CLOUDS", "CHOIR HYMN" };
         static const int notes[] = { 60, 62, 72 };
         static double sp[3][48];
         int k, j;
@@ -102,7 +102,7 @@ int main(void)
             CHECK(p >= 0, "a %s preset", names[k]);
             if (p < 0) continue;
             kit__eng_select(0, E, p);
-            CHECK(kit_track_grain_source(0) == k, "%s plays factory sample %d (%d)", names[k], k, kit_track_grain_source(0));
+            CHECK(kit_track_grain_source(0) == 0, "%s plays SOFT CHORDS, factory sample 0 (%d)", names[k], kit_track_grain_source(0));
             for (j = 0; j < 3; j++) {
                 kit__eng_note_on(0, notes[j], 100);
                 render(200, 0, 0);
@@ -114,11 +114,11 @@ int main(void)
             CHECK(shift(sp[0], sp[2]) == 12, "%s: C5 is C4 an octave up (%d)", names[k], shift(sp[0], sp[2]));
         }
     }
-    p = find("HYMN");
+    p = find("CHOIR HYMN");
     if (p >= 0) {
         kit__eng_select(0, E, p);
         kit__eng_select(0, E, KIT__INIT_PRESET);
-        CHECK(kit_track_grain_source(0) == 1, "INIT GRAIN keeps the track's sample (%d)", kit_track_grain_source(0));
+        CHECK(kit_track_grain_source(0) == 0, "INIT GRAIN keeps the track's sample (%d)", kit_track_grain_source(0));
     }
     CHECK(kit_track_grain_factory(0, 0) && kit_track_grain_source(0) == 0, "a factory sample chosen by its number");
     CHECK(!kit_track_grain_factory(0, 99), "no factory sample 99");
@@ -127,7 +127,7 @@ int main(void)
         kit_grain_head_t h[24];
         uint8_t peaks[64];
         int n, nz = 0;
-        p = find("FELT CLOUDS");
+        p = find("PIANO CLOUDS");
         kit__eng_select(0, E, p);
         CHECK(kit_track_grain_heads(0, h, 24) == 0, "no grains before a note");
         kit__eng_note_on(0, 60, 100);
@@ -139,7 +139,7 @@ int main(void)
         n = kit_track_grain_peaks(0, peaks, 64);
         CHECK(n == 2320, "the outline, and the sample's length: 37120 at 16 kHz is 2320 ms (%d)", n);
         for (i = 0; i < 64; i++) nz += peaks[i] > 8;
-        CHECK(nz > 32, "the felt piano's outline is mostly sound (%d of 64 columns)", nz);
+        CHECK(nz > 32, "SOFT CHORDS' outline is mostly sound (%d of 64 columns)", nz);
     }
     printf("%s: grain engine (%s)\n", fails ? "FAIL" : "ok", fails ? "see above" : "all checks");
     return fails != 0;

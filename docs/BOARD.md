@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### Grain: one sample that ships, SOFT CHORDS; PIANO CLOUDS and CHOIR HYMN (D-424)
+- **Who:** Owner (screens, play test), Claude (build)
+- **Description:** Grain's two ECHOFIELD samples leave the firmware; both Grain sounds play SOFT CHORDS, the intro chords of your Suno track Grain_Am_C (S2 on the [Grain audition](https://claude.ai/artifact/9SW3FQCKYhv1XEyAS5a1JS)). FELT CLOUDS is now PIANO CLOUDS and HYMN CHOIR HYMN; the manual says which samples of your own work best.
+- **What to do:** 1. Look at the Grain screens on the PR (the SAMPLE list and the sample's outline). 2. Say "approve screens". 3. Play both sounds on your FM-1 once it is merged.
+- **Benefit:** 19.1 KB of flash back, and a sample that is ours.
+- **Acceptance:** Factory passes; your OK on the screens; your play test.
+
 ### [#325](https://github.com/ekhve/Doinua/issues/325) Web page 2: Presets
 - **Who:** Claude (taken over from Codex, the owner 2026-12-26), owner (review)
 - **What to do:** 1. Open the [Preset workshop](https://ekhve.github.io/Doinua/presets/) on the Doinua site (once this PR is merged; until then, download the [workshop lab](labs/preset-workshop/README.md) and open Doinua.html). 2. Compare the Juno brass chord with a darker edit. Save, download and import a copy. 3. Review the workflow before USB integration. The lab has no device access.

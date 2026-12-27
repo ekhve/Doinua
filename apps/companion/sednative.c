@@ -651,7 +651,7 @@ static void sed_adjust_grain_smp(int knob, int delta)
     grain_sync();
     sn_grain_forget();
 }
-static void sn_smp_name(char *s, int r, int full)   /* a row's name: FELT PIANO, MY KIT 1; short: PIANO, KIT 1 */
+static void sn_smp_name(char *s, int r, int full)   /* a row's name: SOFT CHORDS, MY KIT 1; short: CHORDS, KIT 1 */
 {
     const char *f;
     if (r < kit_grain_factory_count()) {
