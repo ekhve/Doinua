@@ -1012,6 +1012,8 @@ static void ev_lights(void);
 static int sm_event(const kit_event_t *e);
 static int ux_event(const kit_event_t *e);       /* usbkit.c (#324) */
 static void ux_init(void);
+static int pu_request(const uint8_t *b, int n, uint8_t *out);
+static int pu_event(const kit_event_t *e);
 static void sm_close(void);
 static int is_drums(void);
 static void dr_init(void);
@@ -1138,6 +1140,7 @@ void app_init(void)
     sb_init();                                  /* the Sound Browser's sounds (ST-68) */
     song_restore();                             /* the song kept at the last power-off (ST-89, R-297) */
     last_input = kit_ms();
+    kit_preset_usb_register(pu_request);
     ux_init();                                  /* MY KIT over USB (#324) */
     kit_log("companion: up");
     a_background(IMG_STARTUP_compact, IMG_STARTUP_pal);   /* D-330: compact, 1.7 KB smaller */
@@ -1371,6 +1374,7 @@ void app_event(const kit_event_t *e)
     }
     if (e->type == KIT_EV_KEY_UP && st_key_up(e->id)) return;
     if (eat && panel) return;
+    if (pu_event(e)) return;
     if (mode == MODE_PRODUCER && !picker && ux_event(e)) return;   /* the computer's MY KIT card (#324) */
     if (dr_ask_event(e)) return;                /* a kit change asked on a track with notes (#117) */
     if (vibe_event(e)) return;                  /* Vibe: SCL held, and leaving it (ST-107) */
@@ -2777,6 +2781,7 @@ static void guided_frame(uint32_t now) { (void)now; }
 #if FM1_FEAT_STRESS6
 #include "stress6.c"                            /* the six-track stress song (factory only, #166) */
 #endif
+#include "usbpreset.c"
 #include "motion.c"                             /* MOTION (#222) */
 
 /* Grain from MY KIT (D-303): a track's Grain plays the MY KIT slice it chose (gr_sel), in place (nothing copied), else its
@@ -2888,6 +2893,7 @@ static void app_frame_page(uint32_t now_ms)
 {
     battery_poll(now_ms);
     preset_workflow_poll();
+    pu_poll(now_ms);
     preset_panel_frame();
     if (startup_visible && now_ms - startup_at >= STARTUP_MS) {
         startup_visible = 0;
@@ -3059,6 +3065,7 @@ static void app_frame_page(uint32_t now_ms)
         if (!asleep && !help && !mix_open && !sound_fx_open() && !sound_edit_open()) exp_draw(now_ms);
         if (!asleep && !help && !song_page && !mix_open) preset_panel_draw();
         if (sb_open && !asleep && !help && !song_page && !mix_open) sb_draw();   /* the Sound Browser over the page (ST-68) */
+        if (!asleep) pu_draw();
         if (!asleep) ux_draw();                 /* the computer's MY KIT card, over everything (#324) */
     }
     if (mix_open && !mix_play && mode == MODE_PRODUCER) mix_lights();   /* the mixer keys (R-484..R-486) */

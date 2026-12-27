@@ -38,7 +38,7 @@ inc=[out,app,root/'fm1kit/include',root/'fm1kit/src',root/'build/gen',root/'buil
 objects=[]
 for source in [here/'lab.c',*(root/'fm1kit/src'/s for s in PORTABLE)]:
     obj=out/source.with_suffix('.o').name
-    subprocess.run([os.environ.get('CLANG','clang'),'--target=wasm32','-Oz','-ffreestanding','-nostdinc',
+    subprocess.run([os.environ.get('CLANG','clang'),'--target=wasm32','-DFM1_FEAT_VOCODER=1','-Oz','-ffreestanding','-nostdinc',
                     *(f'-I{i}' for i in inc),'-c',source,'-o',obj],check=True)
     objects.append(obj)
 wasm=out/'editor.wasm'

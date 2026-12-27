@@ -36,11 +36,26 @@ function checked(patch) {
       !patch.turns.every(t => Array.isArray(t) && t.length===3 && t.every(Number.isInteger) &&
         e.pages.has(t[0]) && t[1]>=0 && t[1]<4 && Math.abs(t[2])<=12))
     throw Error('Invalid preset or different workshop version.');
+  if(patch.payload!==undefined) {
+    const bytes=patch.payload;
+    if(!Array.isArray(bytes) || !bytes.length || bytes.length>48 ||
+       !bytes.every(n=>Number.isInteger(n) && n>=0 && n<=255))
+      throw Error('Invalid USER data.');
+    stage(api,e,patch);
+  }
   return e;
+}
+function stage(target,e,patch) {
+  new Uint8Array(target.memory.buffer,target.payload(),48).set(patch.payload);
+  if(!target.accept(e.e,patch.preset,patch.payload.length)) throw Error('Unsupported USER sound.');
 }
 function applyPatch(target, patch, original=false) {
   const e = checked(patch);
   target.load(e.e,patch.preset);
+  if(!original && patch.payload) {
+    stage(target,e,patch);
+    if(!target.recall()) throw Error('Cannot recall USER sound.');
+  }
   if (!original) for (const turn of patch.turns) target.turn(...turn);
 }
 function render(patch,note,original) {
@@ -135,6 +150,16 @@ function openPatch(patch) {
   statusLine('Loaded '+patch.name+' · '+engine.name);
   return true;
 }
+$('restore').onclick=()=>{
+  const factory=base(engine,current.preset);
+  if(!confirm('Reset the working sound to '+factory.name+'? Saved copies and FM-1 slots stay intact.')) return;
+  current=factory;
+  $('name').value=current.name;
+  applyPatch(api,current);
+  refreshLoop();
+  redraw();
+  statusLine('Restored '+current.name+' in the editor only.');
+};
 $('undo').onclick=()=>{
   page=current.turns.pop()[0];
   applyPatch(api,current);
@@ -142,7 +167,7 @@ $('undo').onclick=()=>{
 
   redraw();
 };
-$('name').oninput=()=>{current.name=$('name').value;dirty=true};
+$('name').oninput=()=>{current.name=$('name').value};
 function safely(fn) {
   return async()=>{try{await fn()}catch(err){statusLine(err.message)}};
 }
@@ -257,14 +282,15 @@ $('delete').onclick=safely(()=>{
   library();
   statusLine('Removed the saved copy. The editor is unchanged.');
 });
-$('export').onclick=safely(()=>{
-  checked(current);
+function download(patch) {
+  checked(patch);
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(current)],{type:'application/json'}));
-  a.download=current.name.replace(/[^a-z0-9 -]/gi,'_')+'.doinua.json';
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(patch)],{type:'application/json'}));
+  a.download=patch.name.replace(/[^a-z0-9 -]/gi,'_')+'.doinua.json';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-});
+}
+$('export').onclick=safely(()=>download(current));
 $('import').onclick=()=>$('file').click();
 $('file').onchange=safely(async()=>{
   const file=$('file').files[0];
@@ -273,7 +299,7 @@ $('file').onchange=safely(async()=>{
   if(file.size>100000) throw Error('Preset file too large.');
   const patch=JSON.parse(await file.text());
   checked(patch);
-  openPatch({version:revision, name:patch.name, engine:patch.engine, preset:patch.preset, turns:patch.turns});
+  openPatch({version:revision, name:patch.name, engine:patch.engine, preset:patch.preset, turns:patch.turns, payload:patch.payload});
 });
 for (const e of engines) $('engine').add(new Option(e.name,e.name));
 $('engine').onchange=()=>openPatch(base(engines.find(e=>e.name===$('engine').value),0));
