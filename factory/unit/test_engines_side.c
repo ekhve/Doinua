@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* D-408: a stereo engine's L-R (OberVave's SPREAD) through the sound's motion (render_edited_part): vibrato only moves
- * the pitch, so the chord stays wide; a cutoff motion filters the mix here, which the side would pass by, so mono. */
+ * the pitch, so the chord stays wide; a cutoff motion filters the mix here, and (D-428, R-1033) the side through the
+ * same filter, so it stays wide too. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -47,8 +48,7 @@ int main(void)
         }
         printf("side, case %d: mid %lld, side %lld\n", c, (long long)mid, (long long)sd);
         assert(mid > 0);
-        if (c < 2) assert(sd * 50 > mid);          /* wide: the side over 2 % of the mid's energy */
-        else assert(sd == 0);                      /* mono */
+        assert(sd * 50 > mid);                     /* wide: the side over 2 % of the mid's energy (D-428: cutoff too) */
     }
     {                                              /* D-414: CoralFlower's HAZE (its SPREAD) wide too */
         const int cf = KIT_ENGINE_CF_VA - 2;
