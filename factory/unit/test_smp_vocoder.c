@@ -86,7 +86,7 @@ int main(void)
     kit_vocoder_track(2);
     check(kit_vocoder_voice(0, 0, len, &st0) == 1, "it takes a MY KIT slice as its voice");
     check(kit_vocoder_track_of() == 2, "one track sings: the one chosen");
-    check(kit__voc_cost() == 207, "#347: on, the voice guard counts its 28.5 M a second (207 tenths of %)");
+    check(kit__voc_cost() == 300, "#347, D-360: on, the voice guard counts it as 300 tenths of % (the factory AHHH on eight VA keys)");
     sung = run(2, 0.3, 0.05, &car);
     check(sung < car * 0.02, "before a note, the track is silent (the voice has not started)");
     kit__voc_note(2);

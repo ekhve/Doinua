@@ -1,0 +1,17 @@
+{
+  "scenario": "Another sound lets the vocoder go",
+  "name": "companion, D-360 (#355): Robot Choir from the VOCODER group, then K1 to INIT (Init Mini): EDIT shows the synth's own pages, no VOCODER, and the track's name is the synth's",
+  "app": "companion",
+  "ms": 3000,
+  "keys": "900:e6:+1,1100:e2:+8,1400:e6:+1,1700:e2:+1,2300:EDIT,2350:EDIT^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2000
+    },
+    {
+      "type": "screen",
+      "at": 2800
+    }
+  ]
+}

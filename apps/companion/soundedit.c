@@ -7,7 +7,9 @@
  * D-257: the CoralFlower VA's OSC 1..4 and MIX before FILTER; D-258: the Bass Something 2's OSC MIX, OSC 1, OSC 2 too) */
 enum { SED_NATIVE1, SED_NATIVE2, SED_GRAIN_SMP, SED_OSC, SED_JUNO_DCO, SED_JUNO_SUB, SED_OBV_OSC1, SED_OBV_OSC2, SED_OBV_SYNC,
        SED_CF_OSC1, SED_CF_OSC2, SED_CF_OSC3, SED_CF_OSC4, SED_CF_MIX, SED_BS2_LEVELS, SED_BS2_OSC1, SED_BS2_OSC2, SED_FILTER,
-       SED_FENV, SED_AENV, SED_VOICE, SED_OBV_ANALOG, SED_LFO, SED_MOD, SED_NPAGES };
+       SED_FENV, SED_AENV, SED_VOICE, SED_OBV_ANALOG, SED_LFO, SED_MOD, SED_VOC_VOICE, SED_VOC_TONE, SED_NPAGES };
+/* the pages in SELECT's order: VOCODER's two first (#355, D-360), then the rest as numbered */
+static int sed_order(int k) { return k < 2 ? SED_VOC_VOICE + k : k - 2; }
 enum { SED_VIBRATO, SED_CUTOFF, SED_RESO, SED_RATE, SED_DRIVE, SED_DELAY, SED_REVERB, SED_NMOD };
 typedef struct { uint8_t target[2]; int8_t amount[2]; } sed_mod_t;
 static const sed_mod_t sed_mod_default = {{SED_VIBRATO, SED_CUTOFF}, {127, 0}};
@@ -73,6 +75,9 @@ static int sed_mod_supported(int engine)
 static unsigned sed_pages(void)
 {
     unsigned pages = sed_base_pages();
+#if FM1_FEAT_VOCODER
+    if (vp_track == track) pages |= (1u << SED_VOC_VOICE) | (1u << SED_VOC_TONE);   /* a vocoder sound: VOCODER first (#355) */
+#endif
     if (sed_mod_supported(kit_track_engine(track))) pages |= (1u << SED_LFO) | (1u << SED_MOD);
     return pages;
 }
@@ -80,7 +85,8 @@ static unsigned sed_pages(void)
 static int sed_step(unsigned pages, int page, int delta)
 {
     int available[SED_NPAGES], count = 0, selected = 0;
-    for (int i = 0; i < SED_NPAGES; i++) {
+    for (int k = 0; k < SED_NPAGES; k++) {
+        int i = sed_order(k);
         if (pages & (1u << i)) {
             if (i == page) selected = count;
             available[count++] = i;
@@ -101,6 +107,7 @@ static int sed_glide_step(int ms)
 
 static int sound_edit_open(void) { return sed_page >= 0; }
 static int sed_mod_shown(void) { return sed_page == SED_MOD; }
+static int vp_shown(void) { return sed_page == SED_VOC_VOICE || sed_page == SED_VOC_TONE; }
 
 static void sound_mod_apply(int t, int value)
 {
@@ -579,6 +586,9 @@ static int sound_edit_event(const kit_event_t *e)
     if (e->id == KIT_ENC_SELECT) sed_page = sed_step(sed_pages(), sed_page, e->delta);
     else if (e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
         knob = e->id - KIT_ENC_KNOB1;
+#if FM1_FEAT_VOCODER
+        if (sed_page == SED_VOC_VOICE || sed_page == SED_VOC_TONE) vp_knob(sed_page == SED_VOC_TONE, knob, e->delta); else
+#endif
         if (sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2) sed_adjust_native(knob, e->delta);
         else if (sed_page == SED_GRAIN_SMP) sed_adjust_grain_smp(knob, e->delta);
         else if (sed_page == SED_FILTER) sed_adjust_filter(knob, e->delta);
@@ -1144,7 +1154,7 @@ static const char *sed_native_title(const char *t)   /* the lab's page names */
 
 static void sound_edit_draw(void)
 {
-    static const char *const names[] = { "", "", "SAMPLE", "OSC", "DCO", "SUB", "OSC 1", "OSC 2", "SYNC", "OSC 1", "OSC 2", "OSC 3", "OSC 4", "MIX", "OSC MIX", "OSC 1", "OSC 2", "FILTER", "F.ENV", "A.ENV", "VOICE", "ANALOG", "LFO", "MOD" };
+    static const char *const names[] = { "", "", "SAMPLE", "OSC", "DCO", "SUB", "OSC 1", "OSC 2", "SYNC", "OSC 1", "OSC 2", "OSC 3", "OSC 4", "MIX", "OSC MIX", "OSC 1", "OSC 2", "FILTER", "F.ENV", "A.ENV", "VOICE", "ANALOG", "LFO", "MOD", "VOCODER  VOICE", "VOCODER  TONE" };
     static const char *const bs2_tune_labels[] = { "WAVE", "RANGE", "TUNE", "FINE" };
     static const char *const bs2_waves[] = { "SAW", "SQR", "SIN", "TRI", "PULSE" };
     static const char *const bs2_ranges[] = { "16'", "8'", "4'", "2'" };
@@ -1163,7 +1173,8 @@ static void sound_edit_draw(void)
     static const kit_color_t page_colors[] = { FX_CYAN, KIT_RGB(255, 179, 71), KIT_RGB(245, 215, 110), KIT_RGB(111, 183, 255), KIT_RGB(111, 183, 255), FX_ROOM,
         KIT_RGB(111, 183, 255), FX_ROOM, KIT_RGB(127, 227, 208), KIT_RGB(111, 183, 255), KIT_RGB(154, 208, 255), KIT_RGB(127, 227, 208),
         KIT_RGB(182, 240, 138), KIT_RGB(255, 158, 203), FX_CYAN, FX_CYAN, KIT_RGB(199, 155, 255), KIT_RGB(255, 179, 71),
-        KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138), KIT_RGB(199, 155, 255), KIT_RGB(255, 158, 203), FX_CYAN, KIT_RGB(255, 158, 203) };
+        KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138), KIT_RGB(199, 155, 255), KIT_RGB(255, 158, 203), FX_CYAN, KIT_RGB(255, 158, 203),
+        KIT_RGB(199, 155, 255), KIT_RGB(199, 155, 255) };
     kit_sound_osc_t osc;
     kit_sound_filter_t filter;
     kit_sound_lfo_t lfo;
@@ -1178,7 +1189,7 @@ static void sound_edit_draw(void)
     char title[32], value[16];
     static const char *const *const page_labels[] = { 0, 0, 0, osc_labels, sed_juno_labels, sed_juno_labels + 4, sed_obv_labels, sed_obv_labels + 4,
         sed_obv_labels + 8, 0, 0, 0, 0, 0, bs2_labels, bs2_tune_labels, bs2_tune_labels, filter_labels, env_labels, env_labels, voice_labels,
-        sed_obv_labels + 12, lfo_labels, mod_labels };
+        sed_obv_labels + 12, lfo_labels, mod_labels, 0, 0 };
     static const char *const juno_voice_labels[] = { "MODE", "GLIDE", "BEND", "BEND CUT" };
     const char *const *labels = obv_voice ? obv_labels : juno_voice ? juno_voice_labels : page_labels[sed_page];
     int native = sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2;
@@ -1195,15 +1206,20 @@ static void sound_edit_draw(void)
     kit_text(6, 4, title, KIT_FONT_SMALL, KIT_ALIGN_LEFT, FX_INK);
     kit_text(234, 7, page, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, color);
     unsigned pages = sed_page == SED_LFO || sed_page == SED_MOD ? sed_pages() : sed_base_pages();
+    pages |= sed_pages() & ((1u << SED_VOC_VOICE) | (1u << SED_VOC_TONE));   /* VOCODER's bars too (#355) */
     int count = 0, index = 0;
     for (i = 0; i < SED_NPAGES; i++)
         if (pages & (1u << i)) count++;
-    for (i = 0; i < SED_NPAGES; i++) {
+    for (int k = 0; k < SED_NPAGES; k++) {
+        i = sed_order(k);
         if (!(pages & (1u << i))) continue;
         int start = 6 + (228 * index) / count;
         int end = 6 + (228 * ++index) / count;
         kit_rect(start, 25, end - start - 4, 3, i == sed_page ? color : FX_GRID);
     }
+#if FM1_FEAT_VOCODER
+    if (sed_page == SED_VOC_VOICE || sed_page == SED_VOC_TONE) { vp_draw_edit(sed_page == SED_VOC_TONE, color); return; }   /* #355 */
+#endif
     kit_rect_outline(4, 34, 232, 120, 1, FX_GRID);
     if (sed_page == SED_GRAIN_SMP) { sn_draw_grain_smp(); return; }   /* D-303 */
     if (native) {                               /* D-263: the lab's pictures (sednative.c), then the knobs */

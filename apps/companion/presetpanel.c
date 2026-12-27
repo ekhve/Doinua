@@ -16,6 +16,9 @@ static const char *preset_track_name(int t, char *out)
         out[i] = 0;
         return out;
     }
+#if FM1_FEAT_VOCODER
+    if (vp_sound_name(t)) return vp_sound_name(t);   /* a factory VOCODER sound by its own name (#355) */
+#endif
     return kit_preset_name(kit_track_engine(t), kit_track_preset(t));
 }
 
