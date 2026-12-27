@@ -48,7 +48,6 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
   <div class="notes">
     <div class="card"><h3>The way you get there</h3><ul>
       <li><b>A vocoder:</b> on a CHORDS, BASS or MELODY track turn PRESETS, K1 to the VOCODER group, pick a sound. It sings at once (the factory AHHH is its voice). The track keeps its template: on CHORDS the chord pad plays the choir.</li>
-      <li><b>Your sound sings</b>, first in the group: the synth already on the track sings; nothing else changes.</li>
       <li><b>EDIT</b> on a vocoder sound: VOCODER first (SELECT: VOICE or TONE), then the synth's own pages as today. FX as on any track.</li>
       <li><b>A turntable:</b> TRACKS, the track's template to SCRATCH (once). PRESETS then changes the record: AHHH, KICK, ZAP, BLIP, then your MY KIT slices. EDIT: RECORD and FEEL.</li>
       <li><b>Playing scratch:</b> white keys hold patterns, black keys push the record, PRESETS is the platter while a key is held. SELECT shows PATTERNS or HAND and stays there.</li>
@@ -58,12 +57,11 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
       <li>The VOCODER group's names: Robot Choir, Talk Box, Vox Pad, Talking Bass, Whisper, Chant. Rename any.</li>
       <li>The records: AHHH, KICK, ZAP (a synth sweep), BLIP (a short synth stab), then MY KIT. More, or fewer?</li>
       <li>On PRESETS, a SCRATCH track lists only records (no other sounds). OK?</li>
-      <li>FX's top: the sound's name at the left, the page at the right, five bars (GLITCH the fifth). OK?</li>
     </ol></div>
     <div class="card"><h3>What stays the same</h3><ul>
       <li>The vocoder's engine and its settings, the scratch patterns and hand: as approved (D-319, D-321); only where they live changes.</li>
       <li>VOCODER and SCRATCH still exclude each other (they share memory): choosing one turns the other off, with a note on the screen.</li>
-      <li>GLITCH's own screen under the top: as approved (D-313).</li>
+      <li>FX: PERFORM, DELAY, REVERB and DIRT as today (their names, knobs and pictures); GLITCH is added as the fifth page under the same top: the sound's name at the left, the page at the right, a bar each page (the owner, 2026-12-25). GLITCH's own screen under it: as approved (D-313).</li>
     </ul></div>
   </div>
 </div>
@@ -103,27 +101,27 @@ function wave(x, y, w, h, col, seed, from = 0, to = 1) {
 }
 
 /* ---- the state ---- */
-const st = { tab: 0, fxPage: 4, trk: 0, tmpl: ["CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH", "MELODY"], bSel: 1, vView: 0, voice: 0,
+const st = { tab: 0, fxPage: 4, trk: 0, tmpl: ["CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH", "MELODY"], bSel: 0, vView: 0, voice: 0,
   start: 0, loop: 1, synth: 0, rec: 0, sView: 0, held: -1, push: -1, ang: 0, eView: 0, t0: performance.now() };
 const TEMPL = ["CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH"];
 const TCOL = { CHORDS: C.chords, BASS: C.bass, MELODY: C.melody, DRUMS: C.drums, SCRATCH: C.scr };
-const VOC = ["Your sound sings", "Robot Choir", "Talk Box", "Vox Pad", "Talking Bass", "Whisper", "Chant"];
-const VOC_SYN = ["(the track's)", "HAZE", "JUNO LEAD", "CLOUD PAD", "MINI BASS", "SHIMMER", "ORGAN"];
+const VOC = ["Robot Choir", "Talk Box", "Vox Pad", "Talking Bass", "Whisper", "Chant"];
+const VOC_SYN = ["HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN"];
 const VOICES = ["AHHH", "MY KIT 1 . A4", "MY KIT 1 . B4", "MY KIT 2 . C5"];
-const SYNTHS = ["HAZE", "JUNO LEAD", "CLOUD PAD", "MINI BASS", "SHIMMER", "ORGAN", "Rolling Wah"];
+const SYNTHS = ["HAZE", "Lead II", "CLOUD PAD 2", "MINI BASS", "SHIMMER", "FULL ORGAN", "Rolling Wah"];
 const RECS = ["AHHH", "KICK", "ZAP", "BLIP", "MY KIT 1 . A4", "MY KIT 1 . B4", "MY KIT 2 . C5"];
 const PATS = ["BABY 1/4", "BABY 1/8", "BABY 1/16", "PHRASE", "GROOVE", "CALL", "CHIRP"];
 const WK = ["C", "D", "E", "F", "G", "A", "B"], BK = ["C#", "D#", "F#", "G#", "A#"], PUSH = ["flick", "short", "push", "long", "longest"];
 
 /* ---- the screens ---- */
 function fxScreen() {
-  const P = [["PERFORM", C.pink, ["BEND", "MOD", "CUTOFF", "RESO"], ["+0.0 st", "40%", "62%", "18%"], [.5, .4, .62, .18]],
+  const P = [["PERFORM", C.pink, ["BEND", "MOD", "CUTOFF", "RESONANCE"], ["+0.0 st", "40%", "62%", "18%"], [.5, .4, .62, .18]],
              ["DELAY", C.cyan, ["TIME", "FEEDBACK", "SEND", "TONE"], ["375 ms", "35%", "20%", "60%"], [.5, .35, .2, .6]],
              ["REVERB", C.room, ["SIZE", "SEND", "DAMP", "PRE-DELAY"], ["2.4 s", "30%", "40%", "20 ms"], [.6, .3, .4, .17]],
              ["DIRT", C.orange, ["DRIVE", "CRUSH", "TONE", "MIX"], ["10%", "OFF", "70%", "100%"], [.1, 0, .7, 1]],
              ["GLITCH", C.glitch, ["AMOUNT", "PATTERN", "TRACKS", "WHERE"], ["60", "3", "C B", "BAR"], [.6, .2, .5, .25]]];
   const p = P[st.fxPage];
-  head("HAZE", p[0], p[1], 5, st.fxPage, ["PERF", "DELAY", "REVERB", "DIRT", "GLITCH"]);
+  head("HAZE", p[0], p[1], 5, st.fxPage);     // the FX top as today (soundfx.c): name, page, a bar each, GLITCH the fifth
   if (st.fxPage === 4) {                                    // GLITCH under the common top: its pattern, as approved
     const mv = ["CUT", "", "x2", "", "", "REV", "", "x4", "STOP", "", "", "CRUSH", "", "x2", "", "GATE"], step = Math.floor((performance.now() - st.t0) / 180) % 16;
     for (let i = 0; i < 16; i++) { const x = 8 + (i & 7) * 28, y = 48 + (i >> 3) * 38, on = i === step;
@@ -159,30 +157,27 @@ function browser(types, list, sel, groupName, groupCol, trk, trkCol, sub) {
   T(groupName, 80, 36, 8.5, groupCol, 700); T((sel + 1) + " / " + list.length, 230, 36, 8.5, C.dim, 600, "right");
   list.forEach((s, k) => { const y = 52 + k * 15, on = k === sel;
     if (on) { g.fillStyle = C.acc; rr(77, y - 7, 156, 14, 3); g.fill(); }
-    T(s, 84, y, 9.5, on ? "#fff" : k === 0 && groupName === "VOCODER" ? groupCol : C.ink, on ? 700 : 500); });
-  if (sub) { R(77, 168, 156, 1, "#222936"); sub.forEach((s, i) => T(s, 82, 180 + i * 13, 8, i ? C.dim : C.ink, 600)); }
+    T(s, 84, y, 9.5, on ? "#fff" : C.ink, on ? 700 : 500); });
+  if (sub) { R(77, 168, 156, 1, "#222936"); sub.forEach((s, i) => T(s, 82, 180 + i * 13, 8, C.ink, 600));   /* one colour (the owner, 2026-12-25) */ }
 }
 function vocBrowser() {
-  const sub = st.bSel === 0 ? ["Your HAZE chords sing", "voice: AHHH  .  the track's own synth", "K1 GROUP  .  EDIT: VOCODER, then HAZE"]
-                            : [VOC[st.bSel] + ": " + VOC_SYN[st.bSel] + " sings", "voice: AHHH (factory)", "EDIT: VOCODER, then " + VOC_SYN[st.bSel]];
+  const sub = ["Synth: " + VOC_SYN[st.bSel], "Sample: AHHH"];   // (the owner, 2026-12-25: "Synth: name, Sample: name")
   browser(["BASS", "LEAD", "KEYS", "ORGAN", "PAD", "STRINGS", "BRASS", "PLUCK", "CHIP", "FX", "VOCODER", "MINE"], VOC, st.bSel, "VOCODER", C.voc, "CHORDS", C.chords, sub);
 }
 function vocEdit() {
   const syn = SYNTHS[st.synth];
   head("Robot Choir", st.vView ? "VOCODER  TONE" : "VOCODER  VOICE", C.voc, 5, 0, ["VOCODER", "OSC", "FILTER", "ENV", "VOICE"]);
   if (!st.vView) {
-    T(VOICES[st.voice], 120, 60, 15, C.ink, 700, "center");
-    T(st.voice ? "your slice, 1.3 s" : "factory voice, a shouted \"ah\"", 120, 78, 8, C.dim, 600, "center");
-    g.fillStyle = "#151a26"; rr(10, 90, 220, 50, 6); g.fill();
-    wave(14, 115, 212, 40, C.voc, st.voice + 1, st.start / 100, 1);
-    R(14 + 212 * st.start / 100, 92, 2, 46, C.ink);
-    T("sung by " + syn, 120, 152, 8.5, C.voc, 700, "center");
-    T("SELECT: TONE", 120, 166, 7, C.dim, 600, "center");
+    T("Sample: " + VOICES[st.voice], 14, 62, 10, C.voc, 700);   /* the synth once, on K4 (the owner, 2026-12-25) */
+    g.fillStyle = "#151a26"; rr(10, 79, 220, 42, 6); g.fill();
+    wave(14, 100, 212, 34, C.voc, st.voice + 1, st.start / 100, 1);
+    R(14 + 212 * st.start / 100, 81, 2, 38, C.ink);
+    T("SELECT: TONE", 120, 143, 7, C.dim, 600, "center");
     dials(["VOICE", "START", "PLAY", "SYNTH"], [st.voice ? "KIT" : "AHHH", st.start + "%", st.loop ? "LOOP" : "ONCE", syn.split(" ")[0]], [st.voice / 3, st.start / 100, st.loop, st.synth / 6]);
   } else {
     const tt = performance.now() / 300;
-    for (let b = 0; b < 16; b++) { const h = 20 + 40 * Math.abs(Math.sin(tt + b * .6) * Math.cos(b * .3)); R(12 + b * 13.5, 150 - h, 10, h, b > 12 ? "#ffd166" : C.voc); }
-    T("16 bands: the voice's shape on " + syn, 120, 162, 7.5, C.dim, 600, "center");
+    for (let b = 0; b < 16; b++) { const h = 6 + 70 * Math.abs(Math.sin(tt + b * .6) * Math.cos(b * .3)); R(12 + b * 13.5, 40, 10, 90, "#1c2233"); R(12 + b * 13.5, 130 - h, 10, h, b > 12 ? "#ffd166" : C.voc); }
+    T("the voice's shape on " + syn, 120, 143, 7.5, C.dim, 600, "center");
     dials(["FORMANT", "RELEASE", "AIR", "DRY VOICE"], ["0 st", "40%", "40%", "0%"], [.5, .4, .4, 0]);
   }
 }

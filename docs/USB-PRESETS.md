@@ -16,7 +16,7 @@ If communication stops after HOME, reconnect and inspect the slot before trying 
 
 ## Wire format
 
-Use the [Samples framing](SAMPLES-USB.md) and command 0x49 only. API 102 delivers this command on the main loop in both backends. All fields below are bytes. A record is slot, engine, base, name length, payload length, name and payload. The same catalogue codec reads, validates and writes the record. Names are 1–12 printable ASCII bytes and payloads 1–48 bytes. INIT uses base 255. Slot identity is independent of list order.
+Use the [Samples framing](SAMPLES-USB.md) and command 0x49 only. API 103 delivers this command on the main loop in both backends. All fields below are bytes. A record is slot, engine, base, name length, payload length, name and payload. The same catalogue codec reads, validates and writes the record. Names are 1–12 printable ASCII bytes and payloads 1–48 bytes. INIT uses base 255. Slot identity is independent of list order.
 
 | Request | Reply |
 |---|---|

@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 102
+#define FM1KIT_API 103
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -869,7 +869,7 @@ typedef struct {
     int (*take_bytes)(void);
 } kit_smx_app_t;
 enum { KIT_SMX_IDLE = 0, KIT_SMX_ASK, KIT_SMX_ERASING, KIT_SMX_LOADING, KIT_SMX_KEYS, KIT_SMX_FAILED };
-/* API 102. USER preset requests (USB 0x49). Return the reply length, up to 68 bytes.
+/* API 103. USER preset requests (USB 0x49). Return the reply length, up to 68 bytes.
  * The callback runs on the main loop, never in the audio interrupt. */
 typedef int (*kit_preset_usb_fn)(const uint8_t *request, int n, uint8_t *reply);
 void kit_preset_usb_register(kit_preset_usb_fn fn);
@@ -946,6 +946,7 @@ int kit_vocoder_track_of(void);
 int kit_vocoder_voice(int slot, int start, int len, const kit_ima_t *st);   /* len 0: none; 1 when it took the voice */
 void kit_vocoder_set(const kit_vocoder_t *v);   /* start 0..100 (%), as the API comment above */
 int kit_vocoder_meter(uint8_t *bands, int n);
+void kit_ahhh_peaks(uint8_t *peaks, int cols);    /* API 102: the factory AHHH drawn, a peak (0..255) a column */
 
 /* ----------------------------------------------------------------- SCRATCH (API 92, D-321) --- */
 /* One track is a turntable (#314; Studio, FM1_FEAT_SCRATCH: elsewhere these do nothing). Its record is the factory AHHH
