@@ -68,6 +68,8 @@ with sync_playwright() as pw:
     p.wait_for_function("document.querySelector('#progress').textContent.includes('RIFF')")
     assert p.locator('#search').is_disabled()
     upload(wav.getvalue())
+    p.wait_for_function("!document.querySelector('#search').disabled")
+    p.select_option('#pitch',value='60')
     p.click('#search')
     p.click('#search')
     assert p.locator('#matches button').count()==0
@@ -76,6 +78,11 @@ with sync_playwright() as pw:
     first.wait_for(timeout=90000)
     assert p.locator('#matches button').count()==13
     assert 'Juno-106 / Brass' in first.inner_text()
+    p.evaluate('window.beforeCompare=JSON.stringify(current)')
+    p.click('#ab')
+    p.wait_for_function('!!player && player.buffer.duration>2')
+    assert p.evaluate('JSON.stringify(current)===window.beforeCompare')
+    p.click('#stop')
     p.select_option('#note', value='chords')
     first.click()
     p.wait_for_function('!!loop && loop.nodes.size > 0')

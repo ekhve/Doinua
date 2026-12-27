@@ -1,6 +1,6 @@
 # Preset workshop · #325
 
-[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-workshop-keys/docs/labs/preset-workshop/Doinua.html) · [Desktop](keyboard.png) · [Phone](keyboard-phone.png)
+[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-match-mvp/docs/labs/preset-workshop/Doinua.html) · [Desktop](keyboard.png) · [Phone](keyboard-phone.png)
 
 Open the downloaded workshop HTML in a modern browser. Start quietly. The editor works offline. MIDI access starts only when you choose **Connect / refresh**.
 
@@ -29,14 +29,14 @@ Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a di
 | [Chord progression · Juno-106, Brass](chords.wav) | On SUB, change chorus while the chords ring. Try a slower tempo to hear the releases. A mono patch plays one note at a time. |
 | [Lead melody · FMini, Pluck Arp](lead.wav) | On FILTER, lower cutoff and bring it back. On A.ENV, lengthen the attack until the shortest notes almost disappear. |
 
-## Start with a WAV
+## Match a sound from audio
 
-1. Open **Find a sound from a WAV**. Use one dry note, ideally held for about three quarters of a second followed by its release. Choose the pitch you played. The lab accepts RIFF WAV files up to 12 MiB.
-2. Select **Find matches**. The browser compares the note with each factory and INIT sound at the chosen pitch. The audio stays local. You can cancel the search.
-3. Try a result. The list shows one candidate per engine. **Tuned** means the search found knob changes that improved its score. **Play WAV** plays your recording. **Play edit** plays the suggestion using the selected note or loop.
-4. Save the version you like. The file stores the sound settings. Your reference audio stays separate.
+1. Record a single dry note with a little space after you let go. Open **Match a sound from audio** and select a file up to 12 MiB. PCM WAV is the safest choice. MP3, FLAC and other formats depend on your browser. The recording stays on your device.
+2. Check the detected note. Low bass, detuned oscillators and noisy attacks can fool pitch detection, so you can correct it by ear. Choose the closest note length. This is how long you held the key, excluding its release.
+3. Choose **Find matches**. The browser tries every pitched factory and INIT sound at that note and refines the three leading engine candidates. You can cancel at any time.
+4. **Compare best match** plays the recording followed by the proposed sound at a similar peak level, leaving your edits intact. Select a result to load it and try it on the keyboard. **Tuned** means the search improved the score with knob changes. Save a copy to keep it.
 
-The comparison uses relative level over time and the distribution of energy across frequency bands in six windows. It tries small filter, envelope, tone or oscillator level changes on the top three candidates where those pages exist. It does not infer a song’s instruments, separate a mix or reproduce effects. Different pitches, long attacks and room sound can change the ranking.
+The matcher adapts [the host tool](../../../tools/match_sound.py) to compare loudness and 40 frequency bands over the first 1.5 seconds after onset. It uses short steps at the attack and wider steps in the sustain. Comparison uses one note with ARP bypassed. Factory ARP can return when you play the loaded sound. This is a starting point for a playable patch. Chords, complete mixes and room effects can throw off the ranking.
 
 ## Scenarios for review
 
