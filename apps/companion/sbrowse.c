@@ -308,8 +308,10 @@ static void sb_fit_factory(char *d, const char *s, int w, int font)
 static void sb_draw(void)                       /* the lab's list, over the page under the top line */
 {
     int g = sb_group_of(sb_cur), k, r, i, n = 0, at = 0, first, y, rows[SB_NALL], nr = 0;
-    int nrows = SB_NGROUPS + (sb_count(SB_VOC) != 0) + (sb_user_count != 0), row = 0;
-    int group_step = nrows > 13 ? 14 : nrows > 12 ? 15 : 16;
+    int cnt[SB_NGROUPS + 2], nrows = 0, row = 0;
+    for (k = 0; k < SB_NGROUPS + 2; k++) cnt[k] = k == SB_USER ? sb_user_count : sb_count(k);   /* (each once a frame) */
+    for (k = 0; k < SB_NGROUPS + 2; k++) nrows += k == SB_DRUMS || cnt[k];   /* the rows drawn below */
+    int group_step = nrows > 14 ? 13 : nrows > 13 ? 14 : nrows > 12 ? 15 : 16;   /* (15 rows: VOCODER, GRAIN and USER) */
     char s[40], *d;
     kit_rect(0, 22, 240, 218, KIT_RGB(10, 13, 19));
     kit_round_rect(3, 25, 234, 212, 8, ACC);
@@ -319,9 +321,9 @@ static void sb_draw(void)                       /* the lab's list, over the page
         int on, c = 0;
         k = sb_at_pos(p);
         on = k == g;
-        if ((k == SB_VOC && !sb_count(SB_VOC)) || (k == SB_USER && !sb_user_count)) continue;   /* (not here: no row) */
+        if (k != SB_DRUMS && !cnt[k]) continue;   /* (not here: no row; Learn has no Grain sound, so no GRAIN row, D-424) */
         if (k == SB_DRUMS) { for (i = 0; i < SB_NALL; i++) c += sb_snd[i] >= 0 && SB_ALL[i].group == SB_DRUMS; }
-        else c = sb_count(k);
+        else c = cnt[k];
         if (k == SB_DRUMS) { y = 35 + row++ * group_step; ch_text(10, y, SB_SHORT[k], KIT_FONT_TINY, KIT_ALIGN_LEFT, LINE); cat_int(s, c);
                              ch_text(66, y, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, LINE); continue; }
         y = 35 + row++ * group_step;
