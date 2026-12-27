@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#define VB_IN __attribute__((always_inline))   /* D-422: the app builds without -finline-functions; the frame's own helpers stay inlined, as Vibe's frame rate (R-609) needs */
 /* Vibe (ST-107, D-191): the Kursaal from the María Cristina bridge, lit by the music, as the Kursaal Lab v13
  * (docs/labs/kursaal-lab.html) draws it (D-084). SCL held on a track page or MIX opens it; the keys, knobs and the rest
  * play as on that page. The owner's sketch is decoded row by row every frame into the screen itself (the screen is
@@ -127,17 +128,17 @@ static uint8_t vb_avg[VW][3] KIT_BIG;           /* the cube's colour above each 
 static kit_color_t vb_rowbuf[VW] KIT_BIG;       /* a row of the sketch as it is, for the water's wobble */
 static uint8_t vb_xl[131] VB_MEM;                      /* the cube's left edge by row */
 
-static int vb_heard(int t) { return mix_heard(t); }
+static VB_IN int vb_heard(int t) { return mix_heard(t); }
 static int vb_scene_only(void) { return (set.explain >> 1) & 1; }   /* VIBE: SCENE ONLY (R-607): bit 1 of EXPLAIN's byte (D-199) */
-static int vb_playing(void) { return kit_seq_playing(); }
+static VB_IN int vb_playing(void) { return kit_seq_playing(); }
 static int vb_drums_on(void) { return vb_playing() && song.count[KIT_TRACK_DRUMS] > 0 && vb_heard(KIT_TRACK_DRUMS); }
-static int vb_mood(void)                        /* 0 Calm, 1 Dreamy, 2 Happy, 3 Melancholic, 4 Joyful, 5 Intense */
+static VB_IN int vb_mood(void)                        /* 0 Calm, 1 Dreamy, 2 Happy, 3 Melancholic, 4 Joyful, 5 Intense */
 {
     int b = vbV >= 0 ? 0 : 1;
     return vbE > Q * 6 / 10 ? 4 + b : vbE > Q * 35 / 100 ? 2 + b : b;
 }
 static VB_SMALL void vb_note_hist(uint32_t now) { vb_hist[vb_nhist++ % 24] = now ? now : 1; }
-static int vb_density(uint32_t now)
+static VB_IN int vb_density(uint32_t now)
 {
     int i, n = 0;
     for (i = 0; i < 24; i++) if (vb_hist[i] && now - vb_hist[i] < 3000) n++;
@@ -158,7 +159,7 @@ static VB_SMALL void vb_glint_new(void)
         }
     }
 }
-static VB_SMALL void vb_on_kick(uint32_t now)
+static VB_IN VB_SMALL void vb_on_kick(uint32_t now)
 {
     int i;
     vb_kick = Q;
@@ -169,14 +170,14 @@ static VB_SMALL void vb_on_kick(uint32_t now)
     if (vbE > Q * 6 / 10) vb_ws[vb_beats % KS_NWIN].e = Q;
     for (i = 0; i < 5; i++) vb_glint_new();
 }
-static VB_SMALL void vb_on_snare(uint32_t now)
+static VB_IN VB_SMALL void vb_on_snare(uint32_t now)
 {
     vb_snare = Q;
     vb_note_hist(now);
     vb_lamp[1] = vb_lamp[3] = Q;
     if (vb_bars[5] < Q * 8 / 10) vb_bars[4] = vb_bars[5] = Q * 8 / 10;
 }
-static VB_SMALL void vb_on_hat(void) { int j; for (j = 0; j < 5; j++) if (vb_lamp[j] < Q / 5) vb_lamp[j] = Q / 5; }
+static VB_IN VB_SMALL void vb_on_hat(void) { int j; for (j = 0; j < 5; j++) if (vb_lamp[j] < Q / 5) vb_lamp[j] = Q / 5; }
 static VB_SMALL void vb_voice_add(int note, int32_t e, int32_t d)
 {
     int i, k = 0;
@@ -218,7 +219,7 @@ static VB_SMALL void vb_on_note(int n, int live, uint32_t now)
         vb_sweep_s = Q * 125 / 100;
     }
 }
-static VB_SMALL void vb_on_chord(const uint8_t *notes, int n)
+static VB_IN VB_SMALL void vb_on_chord(const uint8_t *notes, int n)
 {
     int i, root = 0, minor = 0;
     uint8_t pcs[12] = { 0 };
@@ -244,7 +245,7 @@ static VB_SMALL void vb_on_chord(const uint8_t *notes, int n)
         break;
     }
 }
-static VB_SMALL void vb_on_phrase(void)
+static VB_IN VB_SMALL void vb_on_phrase(void)
 {
     int i, x0 = 12 + (vhash((int32_t)vb_nbar, 5) * 50 >> 12), y0 = 8 + (vhash((int32_t)vb_nbar, 6) * 18 >> 12);
     vb_sweep_c = -Q * 35 / 100;
@@ -256,7 +257,7 @@ static VB_SMALL void vb_on_phrase(void)
     vb_cons.l = Q;
 }
 
-static int vb_drum_group(int t, int note)        /* 0 a kick, 1 a snare (claps, rims), 2 the rest: the pad's sound (My kit) */
+static VB_IN int vb_drum_group(int t, int note)        /* 0 a kick, 1 a snare (claps, rims), 2 the rest: the pad's sound (My kit) */
 {
     if (note >= KIT_DRUM_LO && note < KIT_DRUM_LO + KIT_DRUM_PADS) {
         int p = note - KIT_DRUM_LO;
@@ -265,7 +266,7 @@ static int vb_drum_group(int t, int note)        /* 0 a kick, 1 a snare (claps, 
     return note == 35 || note == 36 ? 0 : note >= 37 && note <= 40 ? 1 : 2;   /* General MIDI's */
 }
 /* the song as it plays: the notes the playhead passed since the last frame */
-static VB_SMALL void vb_song_events(uint32_t now)
+static VB_IN VB_SMALL void vb_song_events(uint32_t now)
 {
     int tick = kit_seq_tick(), len = kit_song_length(&song), t, i;
     if (!vb_playing() || tick < 0 || len <= 0) { vb_tick = -1; return; }
@@ -330,7 +331,7 @@ static VB_SMALL void vb_song_events(uint32_t now)
 /* ---- the cube's patterns (the lab's fac): intensity Q12 and a colour 0..Q, or below 0 for the cyan sweep ---- */
 static int32_t vb_rx[26] KIT_BIG, vb_ry[26] KIT_BIG;            /* RIBBON's points this frame */
 static int32_t vb_bx[3], vb_by[3];              /* BLOOM's centres this frame */
-static VB_SMALL void vb_fac(int m, int32_t u, int32_t v, int32_t tf, int gu, int32_t *I, int32_t *c)
+static VB_IN VB_SMALL void vb_fac(int m, int32_t u, int32_t v, int32_t tf, int gu, int32_t *I, int32_t *c)
 {
     if (m == VM_BLOOM) {
         int32_t s = 0, mm = 0, i;
@@ -387,7 +388,7 @@ static VB_SMALL void vb_fac(int m, int32_t u, int32_t v, int32_t tf, int gu, int
     *I = Q * 22 / 100 + vmul(Q * 12 / 100, vsin(u * 3 + vmul(tf, Q * 35 / 100))) + vmul(Q / 10, vsin(v * 4 - vmul(tf, Q / 4) + u * 2));
     *c = Q / 2 + vsin(u * 2 + vmul(tf, Q / 10)) / 2;
 }
-static VB_SMALL void vb_palc(int32_t m, int32_t *r, int32_t *g, int32_t *b)
+static VB_IN VB_SMALL void vb_palc(int32_t m, int32_t *r, int32_t *g, int32_t *b)
 {
     int k;
     int32_t o[3];
@@ -403,7 +404,7 @@ static VB_SMALL void vb_palc(int32_t m, int32_t *r, int32_t *g, int32_t *b)
     else for (k = 0; k < 3; k++) o[k] = vlerp(vb_pal[1][k], vb_pal[2][k], (m - Q / 2) * 2);
     *r = o[0]; *g = o[1]; *b = o[2];
 }
-static VB_SMALL void vb_cells_draw(int32_t t)
+static VB_IN VB_SMALL void vb_cells_draw(int32_t t)
 {
     int gu, gv, k;
     for (gu = 0; gu < VGU; gu++) {
@@ -452,7 +453,7 @@ static VB_SMALL void vb_cells_draw(int32_t t)
 }
 
 /* ---- the sketch (D-199): KS_Z decoded into the screen, LZ77 over KS_PAL, Huffman coded ---- */
-static int vb_lum(kit_color_t c) { return (((c >> 11) << 3) * 77 + (((c >> 5) & 63) << 2) * 141 + ((c & 31) << 3) * 38) >> 8; }
+static VB_IN int vb_lum(kit_color_t c) { return (((c >> 11) << 3) * 77 + (((c >> 5) & 63) << 2) * 141 + ((c & 31) << 3) * 38) >> 8; }
 #define VB_NEED(n) while (zn < (n)) { zb |= (uint32_t)*zp++ << zn; zn += 8; }
 #define VB_SYM(cnt, sym, out) do { int code_ = 0, first_ = 0, index_ = 0, len_ = 1; VB_NEED(16); \
     for (;; len_++) { code_ |= (int)(zb & 1); zb >>= 1; zn--; \
@@ -483,8 +484,8 @@ static VB_HOT void vb_decode_row(void)          /* the sketch's next row into th
     vb_zp = zp; vb_zb = zb; vb_zn = zn; vb_zl = l; vb_zd = d;
     vb_dy++;
 }
-static int vb_house(int x, int y, int l) { return (x >= 220 && y >= 79) || (x >= 230 && y >= 64) || (x >= 200 && y >= 100 && l < 92); }
-static int vb_near_lamp(int x, int y, int r)
+static VB_IN int vb_house(int x, int y, int l) { return (x >= 220 && y >= 79) || (x >= 230 && y >= 64) || (x >= 200 && y >= 100 && l < 92); }
+static VB_IN int vb_near_lamp(int x, int y, int r)
 {
     int j;
     for (j = 0; j < 5; j++) {
@@ -493,7 +494,7 @@ static int vb_near_lamp(int x, int y, int r)
     }
     return 0;
 }
-static kit_color_t vb_cell_at(int32_t su, int32_t sv)   /* the cube's light at (u, v), between the cells */
+static VB_IN kit_color_t vb_cell_at(int32_t su, int32_t sv)   /* the cube's light at (u, v), between the cells */
 {
     int32_t fu = su * VGU - Q / 2, fv = sv * VGV - Q / 2;
     int gu, gv, k;
@@ -517,7 +518,7 @@ static kit_color_t vb_cell_at(int32_t su, int32_t sv)   /* the cube's light at (
 }
 static int16_t vb_wst[VW], vb_lw[VW];           /* the water: a row pair's ripple; the lamps' light by column, Q12 */
 static int32_t vb_wob, vb_wamp, vb_wthr, vb_winv, vb_wka;   /* the pair's wobble; this frame's size, threshold, light */
-static VB_SMALL void vb_water_frame(void)       /* what the water's rows share this frame */
+static VB_IN VB_SMALL void vb_water_frame(void)       /* what the water's rows share this frame */
 {
     int x, j;
     vb_wamp = Q / 2 + vmul(vb_kick, Q * 12 / 10) + vmul(vb_bass, Q * 8 / 10);
@@ -618,7 +619,7 @@ static VB_HOT void vb_relight(int y, kit_color_t *row, int32_t t)
 }
 
 /* ---- overlays ---- */
-static VB_HOT void vb_blend(int x, int y, int r, int g, int b, int32_t a)   /* a Q12 */
+static VB_IN VB_HOT void vb_blend(int x, int y, int r, int g, int b, int32_t a)   /* a Q12 */
 {
     kit_color_t *row, c;
     int32_t cr, cg, cb;
@@ -629,7 +630,7 @@ static VB_HOT void vb_blend(int x, int y, int r, int g, int b, int32_t a)   /* a
     cr = (c >> 11) << 3; cg = ((c >> 5) & 63) << 2; cb = (c & 31) << 3;
     row[x] = KIT_RGB(cr + ((r - cr) * a >> 12), cg + ((g - cg) * a >> 12), cb + ((b - cb) * a >> 12));
 }
-static VB_HOT void vb_add(int x, int y, int r, int g, int b, int32_t a)    /* additive ('lighter') */
+static VB_IN VB_HOT void vb_add(int x, int y, int r, int g, int b, int32_t a)    /* additive ('lighter') */
 {
     kit_color_t *row, c;
     if ((unsigned)x >= VW || (unsigned)y >= VW || a <= 0) return;
@@ -658,7 +659,7 @@ static VB_SMALL void vb_posts(kit_color_t *saved, int back)   /* the lamp posts'
                 if (back) *p = saved[n++]; else saved[n++] = *p;
             }
 }
-static VB_SMALL void vb_bus(int32_t q)                    /* the night bus, behind the lamp posts (R-603) */
+static VB_IN VB_SMALL void vb_bus(int32_t q)                    /* the night bus, behind the lamp posts (R-603) */
 {
     int x = -40 + (q * (VW + 80) >> 12), y = 127 - (vb_kick > Q * 6 / 10 ? 1 : 0), k, i;
     kit_color_t saved[KS_NPOST];
@@ -674,14 +675,14 @@ static VB_SMALL void vb_bus(int32_t q)                    /* the night bus, behi
     vb_fill(x, y + 7, 1, 3, 255, 90, 60, Q * 95 / 100);
     vb_posts(saved, 1);
 }
-static int32_t vb_sqrt(int32_t v)               /* sqrt of a Q12 value 0..Q: Q12 */
+static VB_IN int32_t vb_sqrt(int32_t v)               /* sqrt of a Q12 value 0..Q: Q12 */
 {
     int32_t r = 0, b = 1 << 24, x = v << 12;    /* isqrt(v x 4096) */
     while (b > x) b >>= 2;
     while (b) { if (x >= r + b) { x -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; }
     return r;
 }
-static VB_SMALL void vb_moon(int32_t q, int loop)         /* once a loop across the sky; four loops from crescent to full and back (R-604) */
+static VB_IN VB_SMALL void vb_moon(int32_t q, int loop)         /* once a loop across the sky; four loops from crescent to full and back (R-604) */
 {
     int32_t x = -10 * Q + q * 260, y = 11 * Q - vmul(vsin(vmul(12868, q)), 5 * Q), f = ((loop % 4) * Q + q) / 4;
     int32_t ph = vmul(12868, Q * 35 / 100 + vmul(Q * 13 / 10, f)), lit = (Q - vcos(ph)) / 2, cph = vcos(ph), cph2 = vcos(ph - 12868);
@@ -713,13 +714,13 @@ static VB_SMALL void vb_moon(int32_t q, int loop)         /* once a loop across 
         }
     }
 }
-static VB_SMALL void vb_text_outlined(int x, int y, const char *s, int font, int align)
+static VB_IN VB_SMALL void vb_text_outlined(int x, int y, const char *s, int font, int align)
 {
     int dx, dy;
     for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) if (dx || dy) kit_text(x + dx, y + dy, s, font, align, KIT_RGB(5, 8, 25));
     kit_text(x, y, s, font, align, KIT_WHITE);
 }
-static VB_SMALL void vb_chord_stars(void)                 /* the chord in a ring of 12 stars (R-605) */
+static VB_IN VB_SMALL void vb_chord_stars(void)                 /* the chord in a ring of 12 stars (R-605) */
 {
     static const int8_t RX[12] = { 0, 16, 28, 32, 28, 16, 0, -16, -28, -32, -28, -16 }, RY[12] = { -32, -28, -16, 0, 16, 28, 32, 28, 16, 0, -16, -28 };
     int cx = 40, cy = 42, i, lit = 0, first = -1, prev = -1;
@@ -750,7 +751,7 @@ static VB_SMALL void vb_chord_stars(void)                 /* the chord in a ring
     }
 }
 static int32_t vb_kfrac_now(void);
-static VB_SMALL void vb_knob_band(void)                   /* a knob's name and value in the water (R-606) */
+static VB_IN VB_SMALL void vb_knob_band(void)                   /* a knob's name and value in the water (R-606) */
 {
     int32_t a = vcl(vb_kl * 5 / 2, 0, Q), f = vb_kfrac_now();
     int y = 212, bx = 92, bw = VW - 140;
@@ -765,7 +766,7 @@ static VB_SMALL void vb_knob_band(void)                   /* a knob's name and v
         vb_fill(bx, y + 10, (int)(bw * f >> 12), 4, vb_pal[0][0], vb_pal[0][1], vb_pal[0][2], a);
     }
 }
-static VB_SMALL void vb_lamps(void)                       /* always clear, blooming on the kick (1, 3, 5) and the snare (2, 4) (R-600, R-601) */
+static VB_IN VB_SMALL void vb_lamps(void)                       /* always clear, blooming on the kick (1, 3, 5) and the snare (2, 4) (R-600, R-601) */
 {
     int j, dx, dy;
     for (j = 0; j < 5; j++) {
@@ -783,7 +784,7 @@ static VB_SMALL void vb_lamps(void)                       /* always clear, bloom
 }
 
 /* ---- a frame ---- */
-static VB_SMALL void vb_feel(uint32_t now, int32_t dt)    /* the music's feeling: energy and brightness (R-517) */
+static VB_IN VB_SMALL void vb_feel(uint32_t now, int32_t dt)    /* the music's feeling: energy and brightness (R-517) */
 {
     int tonic = 0, minor = 0, i;
     int32_t dens = vcl(vb_density(now) * Q / 24, 0, Q), eT, vT, w;
@@ -863,7 +864,7 @@ static VB_SMALL void vb_feel(uint32_t now, int32_t dt)    /* the music's feeling
         vb_ry[i] = Q / 2 + vmul(vmul(Q * 8 / 10, sn), vcos(s)) * Q / d;
     }
 }
-static VB_SMALL void vb_overlays(uint32_t now, int32_t dt, int32_t t)
+static VB_IN VB_SMALL void vb_overlays(uint32_t now, int32_t dt, int32_t t)
 {
     int i;
     for (i = 0; i < 16; i++) {                   /* the sky: stars */
@@ -969,7 +970,7 @@ static VB_SMALL void vb_prep(int32_t t)         /* the next frame: the cube's li
     vb_zp = KS_Z; vb_zb = 0; vb_zn = 0; vb_zl = 0; vb_dy = 0; vb_rly = 0;
     kit_on_sending(vb_rows);
 }
-static VB_SMALL void vb_frame(uint32_t now)
+static VB_IN VB_SMALL void vb_frame(uint32_t now)
 {
     int32_t dt = vb_last_ms ? (int32_t)(now - vb_last_ms) : 16, t = (int32_t)((now - vb_open_ms) % 300000u) * 4096 / 1000 + 4096 * 11;
     if (dt > 50) dt = 50;                        /* as the lab: a long frame moves things at most 50 ms */
@@ -984,7 +985,7 @@ static VB_SMALL void vb_frame(uint32_t now)
     vb_prep(t);                                  /* the cube and the water a frame behind the overlays */
 }
 
-static VB_SMALL void vb_tables(void)            /* tools/gen_kursaal.py's W5, W6, D5, D6 (D-199: built here, not kept in flash) */
+static VB_IN VB_SMALL void vb_tables(void)            /* tools/gen_kursaal.py's W5, W6, D5, D6 (D-199: built here, not kept in flash) */
 {
     int v;
     for (v = 0; v < 64; v++) {
@@ -998,7 +999,7 @@ static VB_SMALL void vb_tables(void)            /* tools/gen_kursaal.py's W5, W6
         }
     }
 }
-static VB_SMALL void vb_open(int door, uint32_t now)
+static VB_IN VB_SMALL void vb_open(int door, uint32_t now)
 {
     vb_tables();
     int i, y;
@@ -1032,7 +1033,7 @@ static VB_SMALL void vb_open(int door, uint32_t now)
     kit_clear(KIT_BLACK);
     vb_prep(4096 * 11);
 }
-static VB_SMALL void vb_close(void)
+static VB_IN VB_SMALL void vb_close(void)
 {
     vb_on = 0;
     kit_on_sending(0);
@@ -1051,7 +1052,7 @@ static VB_SMALL int vb_page_ok(void)                     /* a track page or MIX,
     if (is_drums() && (dr_ed >= 0 || dr_fxp >= 0 || ev_page >= 0 || sm_page >= 0)) return 0;
     return 1;
 }
-static VB_SMALL void vb_knob_text(int k)                 /* what K1..K4 show on the page Vibe came from */
+static VB_IN VB_SMALL void vb_knob_text(int k)                 /* what K1..K4 show on the page Vibe came from */
 {
     int i;
     vb_kfrac = -1;
@@ -1138,4 +1139,4 @@ static VB_SMALL void vibe_frame(uint32_t now)
     if (vb_knob >= 0 && vb_kl > 0) vb_knob_text(vb_knob);
     vb_frame(now);
 }
-static int32_t vb_kfrac_now(void) { return vb_kfrac; }
+static VB_IN int32_t vb_kfrac_now(void) { return vb_kfrac; }
