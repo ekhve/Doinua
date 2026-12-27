@@ -17,11 +17,11 @@ Start with **Juno-106 → Brass**. Use touch, a mouse or the computer keys print
 3. Turn on **ARP** and play the chord again. Compare up and down at the same tempo. Change the pattern, octave range and gate to hear how the same notes can feel clipped or connected. Try **FMini → PLUCK ARP** for a sound with its own arpeggio.
 4. Switch off Hold and ARP. Choose **Scale → A → Minor pentatonic**. Play any lit or enabled pad for an in-scale phrase. **Keys** brings back all twelve pitches. Scale uses 17 FM-1 scales. Chords offers triads and sevenths on seven-note scales.
 
-**What travels with a sound?** Workshop copies and downloads keep edited ARP and FX settings. The FM-1 USER format carries all seven track FX values and recalls the base sound’s factory ARP. Custom ARP changes stay in the workshop. Tempo, keyboard mode, key, octave and Hold are playing controls for this session.
+**What travels with a sound?** Workshop copies and downloads keep edited ARP and FX settings. The FM-1 USER format carries all seven track FX values and recalls the base sound’s factory ARP. Custom ARP changes stay in the workshop until [USER ARP recall](https://github.com/ekhve/Doinua/issues/396) is supported. Tempo, keyboard mode, key, octave and Hold are playing controls for this session.
 
 ## Hear edits in a loop
 
-Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a dial while the phrase plays. Each preview uses the current sound alone. **Original** restarts the phrase with the starting preset. Switch back to **Play edit** to hear live changes again.
+Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a dial while the phrase plays. Each preview uses the current sound alone. **Play original** restarts the phrase with the starting preset. Switch back to **Play edit** to hear live changes again.
 
 | Listen at 100 BPM | Try this |
 |---|---|
@@ -33,7 +33,7 @@ Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a di
 
 1. Open **Find a sound from a WAV**. Use one dry note, ideally held for about three quarters of a second followed by its release. Choose the pitch you played. The lab accepts RIFF WAV files up to 12 MiB.
 2. Select **Find matches**. The browser compares the note with each factory and INIT sound at the chosen pitch. The audio stays local. You can cancel the search.
-3. Try a result. The list shows one candidate per engine. **Tuned** means the search found knob changes that improved its score. **WAV** plays your recording. **Play edit** plays the suggestion using the selected note or loop.
+3. Try a result. The list shows one candidate per engine. **Tuned** means the search found knob changes that improved its score. **Play WAV** plays your recording. **Play edit** plays the suggestion using the selected note or loop.
 4. Save the version you like. The file stores the sound settings. Your reference audio stays separate.
 
 The comparison uses relative level over time and the distribution of energy across frequency bands in six windows. It tries small filter, envelope, tone or oscillator level changes on the top three candidates where those pages exist. It does not infer a song’s instruments, separate a mix or reproduce effects. Different pitches, long attacks and room sound can change the ranking.
@@ -47,8 +47,8 @@ The comparison uses relative level over time and the distribution of energy acro
 
 ## Try it
 
-1. Start on Juno-106 Brass. Choose **Cm chord** and press **Original**.
-2. Select **FILTER** and drag the first dial down. Tap **Play edit**. Use **−** and **+** for single steps. Switch between **Original** and **Play edit** to hear how the attack changes.
+1. Start on Juno-106 Brass. Choose **Cm chord** and press **Play original**.
+2. Select **FILTER** and drag the first dial down. Tap **Play edit**. Use **−** and **+** for single steps. Switch between **Play original** and **Play edit** to hear how the attack changes.
 3. Give your variation a name. **Save a copy** adds a new library entry. Try a second version with more chorus on **SUB**. Reopen either copy from the library.
 4. **Download preset** writes a small JSON file. Keep the workshop HTML with it. Choose **Import preset** to audition it and **Save a copy** to keep it in the local library.
 
