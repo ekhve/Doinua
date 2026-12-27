@@ -1,0 +1,13 @@
+{
+  "name": "companion (D-388, the owner 2026-12-25): MIX VOLUMES, six strips, the outline over 1-4; ALGORITHM one click right: the outline over 5-6 (track 5 picked); one more right: it stays; one click left: back over 1-4 (track 1 picked)",
+  "scenario": "ALGORITHM jumps MIX VOLUMES between tracks 1 to 4 and tracks 5 and 6",
+  "app": "companion",
+  "ms": 2000,
+  "keys": "900:GLO,950:GLO^,1100:e1:+1,1400:e1:+1,1700:e1:-1",
+  "checks": [
+    {"type": "screen", "at": 1000},
+    {"type": "screen", "at": 1300},
+    {"type": "same_screen", "a": 1300, "b": 1600},
+    {"type": "same_screen", "a": 1000, "b": 1900}
+  ]
+}

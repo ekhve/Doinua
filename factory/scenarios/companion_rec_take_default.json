@@ -1,0 +1,13 @@
+{
+  "scenario": "REC: SEQ is the take when the FM-1 starts",
+  "name": "companion (D-396, #375): REC held opens the REC layer with TAKE on SEQ",
+  "app": "companion",
+  "ms": 1900,
+  "keys": "900:REC,1500:REC^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1700
+    }
+  ]
+}

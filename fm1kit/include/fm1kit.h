@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 100
+#define FM1KIT_API 101
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -174,7 +174,7 @@ int kit_drum_note(int kit, int pad, int tune);  /* the note a pitched sound soun
 int kit_drum_pad_of(int note);                  /* the pad a note plays */
 int kit_drum_key_of(int sound);
 /* API 45 (D-124, ST-96): a pad's shape. level 0..10 (8: as the kit plays it; API 76: 0..100), vel 0..10 (0: fixed, 10: follows the
- * velocity fully; API 100, D-374: 0..100), attack, hold and decay in ms (hold KIT_DRUM_HOLD_FULL: the whole sound; KIT_DRUM_HOLD_KEY: while the
+ * velocity fully; API 101, D-374: 0..100), attack, hold and decay in ms (hold KIT_DRUM_HOLD_FULL: the whole sound; KIT_DRUM_HOLD_KEY: while the
  * key is held, a sample's end looping, then decay), group 0..4 (0 none; a pad stops the others of its group within
  * 10 ms), reverb 0..127 (the pad's own send to the reverb bus). Defaults: 8, 10, 0, FULL, 80, the hats in group 1, 0. */
 int kit_drum_len_ms(int kit, int pad);        /* API 45: how long a kit's sound lasts at its own decay, ms (to -80 dB;
@@ -183,7 +183,7 @@ int kit_drum_len_ms(int kit, int pad);        /* API 45: how long a kit's sound 
  * 0..100, SPEED 0 fast 1 medium 2 slow, CLIP 0..100, SHAPE 0 soft 1 hard) and COLOR (TAPE, LOFI, DRIVE, CRUSH 0..100; they
  * add up). A key keeps its dry sound and sends 0..100 to PUNCH, COLOR and the bus's DELAY (100, 100, 0 at first; its
  * REVERB send is kit_drum_pad_shape's). An effect whose amounts are all 0 does not run. */
-typedef struct { uint8_t comp, speed, clip, shape, tape, lofi, drive, crush; } kit_drum_fx_t;   /* API 100 (D-374): comp, clip, tape, lofi, drive, crush 0..100 (were 0..10; the same sound at x10) */
+typedef struct { uint8_t comp, speed, clip, shape, tape, lofi, drive, crush; } kit_drum_fx_t;   /* API 101 (D-374): comp, clip, tape, lofi, drive, crush 0..100 (were 0..10; the same sound at x10) */
 void kit_drum_fx(int track, const kit_drum_fx_t *fx);
 void kit_drum_fx_of(int track, kit_drum_fx_t *fx);
 void kit_drum_pad_sends(int track, int pad, int punch, int color, int delay);
@@ -412,6 +412,20 @@ int kit_track_meter(int track);
 #define KIT_PAN_MAX 50
 void kit_track_pan(int track, int pan);
 int kit_track_pan_of(int track);
+/* API 100 (D-416): each track's WIDTH, 0..100 (0 at start): a synth track's notes spread across left and right, the
+ * low ones to the left and the high ones to the right (middle C in the middle, two octaves either side at 100). Only
+ * the difference between the sides changes: both sides together play as before, so a song keeps its level. The
+ * engines with their own SPREAD (OberVave, CoralFlower) keep theirs; a track coloured by its own FX plays mono. */
+#define KIT_WIDTH_MAX 100
+void kit_track_width(int track, int width);
+int kit_track_width_of(int track);
+/* API 99 (D-398): LIMIT, on at start. The output, after MASTER, is turned down at once where it would go over -1 dB
+ * of full scale and comes back up over about 90 ms, in place of clipping flat; off, it clips as before. It only ever
+ * turns down, never up. kit_out_meter: the output's loudest sample since the last call, after MASTER and before the
+ * limiter (0..32767, 32767 for anything at full scale or over); *over (if not 0) is 1 when, since the last call, the
+ * limiter turned the output down (on) or the output clipped (off). Both backends: the portable render does it. */
+void kit_out_limit(int on);
+int kit_out_meter(int *over);
 /* API 96 (D-340): DUCK (side-chain). A track's level dips when FROM plays: any note of track FROM, or, with KEY
  * 0..127, only that note (a drums track's key, e.g. its kick). DEPTH 0 (off) .. 100 (-20 dB); it comes back with a
  * ~95 ms time constant. It rides the track's fader, so the track's sends dip with it. FROM -1 or the track itself: off. */
@@ -503,6 +517,9 @@ void kit_seq_play_at(kit_song_t *s, int tick);              /* API 79 (D-269): f
  * kit_seq_song: the song playing (NULL: none). */
 void kit_seq_next(kit_song_t *s);
 kit_song_t *kit_seq_song(void);
+/* API 98 (D-396): go on with s at once, at the same place in the loop, with no restart: the notes sounding keep on and the
+ * recording goes into s from now. s must be as long as the song playing (a copy of it); otherwise nothing changes. */
+void kit_seq_swap(kit_song_t *s);
 /* API 29: an app's large data (the sequencer's sequences) in the RAM pool, zeroed at boot: `static T x[n] KIT_BIG;` */
 #define KIT_BIG __attribute__((section(".pool")))
 void kit_seq_stop(void);
@@ -905,7 +922,7 @@ enum { KIT_GP_NONE, KIT_GP_R4, KIT_GP_R8, KIT_GP_R16, KIT_GP_R32, KIT_GP_R8T, KI
 #define KIT_GT_DOWN 4u
 #define KIT_GT_LPSWEEP 8u
 #define KIT_GT_HPSWEEP 16u
-void kit_glitch_punch(int move, unsigned tones, int depth, int mix);   /* API 100 (D-374): depth and mix 0..100 (were 0..10) */
+void kit_glitch_punch(int move, unsigned tones, int depth, int mix);   /* API 101 (D-374): depth and mix 0..100 (were 0..10) */
 void kit_glitch_buffer(uint8_t *buf, int n);    /* the read-back buffer, n bytes (a byte a sample at 22.05 kHz, mu-law: Studio
                                                  * 12288, about 0.56 s); 0: none */
 int kit_glitch_step(void);                      /* the step of the bar the glitch is on (0..15), -1 when the song stops */

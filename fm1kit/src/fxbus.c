@@ -222,20 +222,28 @@ static inline void fader_ramp(int t, int *gain, int *step)
 }
 void kit__fx_pad_send_ramp(int t, int *gain, int *step) { fader_ramp(t, gain, step); }
 
-/* A sample's difference signal folds out in mono. Narrow it toward either
- * pan extreme and follow the same fader glide as the dry track. */
-void kit__sample_side(int t, const int32_t *diff)
+int32_t *volatile kit__side_dst[KIT_NTRACKS];   /* D-408: where a stereo engine adds its L-R this block (track_work sets it), and whether it did */
+volatile uint8_t kit__side_got[KIT_NTRACKS];
+
+/* A sample's or a sound's difference signal (L - R; D-408) folds out in mono. Narrow it toward either pan extreme
+ * and follow the same fader glide as the dry track. A track whose own FX colour it (DRIVE, DIRT, the mix filter,
+ * PERFORM on it) plays mono: its side would pass them by */
+void kit__track_side(int t, const int32_t *diff, int core)
 {
     int j, p = pan_now[t], gain, step;
     int balance = p > 0 ? pan_gl(p) : pan_gr(p);
+    fx_in_t *in = &fx_in[core & 1];
+    if (core >= 0 && (snd[t][0] | dirt[t].crush | dirt[t].darkness | (mf_cut[t] != KIT_MIX_FILTER_OPEN) | (perform.track == t)))
+        return;
     fader_ramp(t, &gain, &step);
     for (j = 0; j < KIT_BLOCK; j++) {
         gain += step;
         int scaled = ((gain >> 9) * balance) >> 10;
-        fx_in[0].side[j] += (diff[j] * scaled) >> 10;   /* (the drums: the first core's) */
+        in->side[j] += (diff[j] * scaled) >> 10;
     }
-    fx_in[0].side_used = 1;
+    in->side_used = 1;
 }
+void kit__sample_side(int t, const int32_t *diff) { kit__track_side(t, diff, -2); }   /* (the drums: the first core's) */
 int32_t *kit__fx_side(void) { return fx_in[0].side_used ? fx_in[0].side : 0; }
 int kit_track_volume_of(int t) { return t >= 0 && t < KIT_NTRACKS ? vol_db[t] : 0; }
 void kit_track_meters(int on) { int t; meters_on = (uint8_t)(on != 0); for (t = 0; t < KIT_NTRACKS; t++) meter_pk[t] = 0; }

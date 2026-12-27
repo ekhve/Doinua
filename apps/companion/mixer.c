@@ -3,25 +3,25 @@
  * the song page and GLO there comes back; HOME goes to the track's page. Three views on SCL: TRACK (ALGORITHM picks the
  * track; K1 VOLUME, K2 REVERB, K3 DELAY, K4 DRIVE), VOLUMES (the four tracks' volumes) and CUSTOM (each knob any track
  * and any parameter: EDIT held + the knob chooses the parameter, + ALGORITHM that knob's track). SELECT gives the keys
- * to the mixer (mute F3 G3 A3 B3, solo C4 D4 E4 F4; a tap switches, a hold lasts while held; solo beats mute) or to the
+ * to the mixer (a pair a track, mute then solo: F3 G3, A3 B3, C4 D4, E4 F4 ...; a tap switches, a hold lasts while held; solo beats mute) or to the
  * picked track, which plays and records as its own page does. Volumes, sends and CUSTOM go with the song; mutes and
  * solos do not (R-490, R-491). Included by app.c after the pages it closes. */
 
 enum { MXV_VOLUMES = 0, MXV_TRACK, MXV_CUSTOM, MXV_CHAIN, MXV_N };   /* VOLUMES first (D-217); FX CHAIN last (D-340) */
-enum { MXP_VOL = 0, MXP_REVERB, MXP_DELAY, MXP_CHORUS, MXP_DRIVE, MXP_PAN, MXP_N };   /* PAN: ST-103 */
+enum { MXP_VOL = 0, MXP_REVERB, MXP_DELAY, MXP_CHORUS, MXP_DRIVE, MXP_PAN, MXP_WIDTH, MXP_N };   /* PAN: ST-103; WIDTH: D-416 */
 static const char *const MXV_NAME[MXV_N] = { "VOLUMES", "TRACK", "CUSTOM", "FX CHAIN" };
-static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORUS", "DRIVE", "PAN" };
-static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
+static const char *const MXP_NAME[MXP_N] = { "VOLUME", "REVERB", "DELAY", "CHORUS", "DRIVE", "PAN", "WIDTH" };
+static const uint8_t MXP_SEND[MXP_N] = { 0, 3, 2, 1, 0, 0, 0 };   /* kit_track_send_of: 0 drive, 1 chorus, 2 delay, 3 reverb */
 static const uint8_t MX_TRACKP[4] = { MXP_VOL, MXP_REVERB, MXP_DELAY, MXP_PAN };   /* TRACK's K1..K4 (R-471, R-494) */
-/* a white-key pair per track, mute then solo, one dark white key between tracks (#247, R-816, R-817) */
-/* six tracks (#166, the six-tracks lab, option C, the owner's choice, D-302): tracks 1-4 keep their pairs (R-816, R-817),
- * tracks 5 and 6 follow them: C5 D5, E5 F5 */
+/* a white-key pair per track, mute then solo, side by side with no key between (the owner, 2026-12-25: "track 1 mute
+ * and solo, next track 2 mute and solo, etc. no key unused in between"; the six-tracks lab v3, option A; D-388):
+ * F3 G3, A3 B3, C4 D4, E4 F4, then on Studio G4 A4, B4 C5 */
 #if KIT_NTRACKS == 6
-static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 6, 11, 16, 19, 23 };  /* F3 B3 E4 A4 C5 E5 */
-static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 7, 12, 18, 21, 24 };  /* G3 C4 F4 B4 D5 F5 */
+static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 4, 7, 11, 14, 18 };  /* F3 A3 C4 E4 G4 B4 */
+static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 6, 9, 12, 16, 19 };  /* G3 B3 D4 F4 A4 C5 */
 #else
-static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 6, 11, 16 };  /* F3 B3 E4 A4: a pair a track, a dark key between */
-static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 7, 12, 18 };  /* G3 C4 F4 B4 */
+static const int8_t MX_MUTE_KEY[KIT_NTRACKS] = { 0, 4, 7, 11 };  /* F3 A3 C4 E4 */
+static const int8_t MX_SOLO_KEY[KIT_NTRACKS] = { 2, 6, 9, 12 };  /* G3 B3 D4 F4 */
 #endif
 #define MX_SP (KIT_NTRACKS == 6 ? 38 : 57)     /* a strip's pitch and width: six narrower (#166) */
 #define MX_SW (MX_SP - 4)
@@ -33,6 +33,7 @@ static int mix_nwin(void) { return KIT_NTRACKS - mix_win() < 4 ? KIT_NTRACKS - m
 static int mix_view, mix_play;                  /* mix_play: SELECT gave the keys to the picked track (R-487) */
 static int8_t mix_vol[KIT_NTRACKS];             /* dB, KIT_VOL_OFF .. KIT_VOL_MAX (R-476) */
 static uint8_t mix_mute[KIT_NTRACKS], mix_solo[KIT_NTRACKS];
+static uint8_t mix_width[KIT_NTRACKS];          /* 0..100 %, 0 at start (D-416) */
 static int8_t mix_pan[KIT_NTRACKS];            /* L50 -50 .. R50 50, 0 the centre (ST-103, R-494) */
 static uint8_t mix_cust[4][2] = { { 1, MXP_DRIVE }, { 2, MXP_DELAY }, { 3, MXP_VOL }, { 0, MXP_REVERB } };   /* track, parameter */
 static int mix_slot = -1;                       /* CUSTOM: the knob turned last with EDIT held (R-475) */
@@ -40,6 +41,10 @@ static uint32_t mix_keys;                       /* the keys the mixer took (thei
 static uint32_t mix_key_at[KIT_NKEYS];
 static uint32_t mix_drawn;
 static int8_t mix_lvl[KIT_NTRACKS];             /* the meter shown, dB (falls back slowly) */
+static uint32_t mix_over_at[KIT_NTRACKS + 1];   /* when a track (or OUT, the last) last went over: red for MIX_OVER_MS */
+#define MIX_OVER_MS 2000
+static uint8_t mix_clip;                        /* the last OVER was a clip (LIMIT off), not the limiter (D-400) */
+static int mix_over(int i) { return mix_over_at[i] && kit_ms() - mix_over_at[i] < MIX_OVER_MS; }
 
 
 static kit_color_t mix_col(int t)               /* the track's colour, as on every screen (D-270) */
@@ -62,12 +67,14 @@ static void mix_apply(void)                     /* the faders as the kit plays t
     {
         kit_track_volume(t, mode != MODE_PRODUCER ? 0 : mix_heard(t) ? mix_vol[t] : KIT_VOL_OFF);
         kit_track_pan(t, mode != MODE_PRODUCER ? 0 : mix_pan[t]);
+        kit_track_width(t, mode != MODE_PRODUCER ? 0 : mix_width[t]);
     }
 }
 
 static int mix_get(int t, int p)                /* VOLUME in dB, the sends in % */
 {
-    return p == MXP_VOL ? mix_vol[t] : p == MXP_PAN ? mix_pan[t] : (kit_track_send_of(t, MXP_SEND[p]) * 100 + 63) / 127;
+    return p == MXP_VOL ? mix_vol[t] : p == MXP_PAN ? mix_pan[t] : p == MXP_WIDTH ? mix_width[t]
+         : (kit_track_send_of(t, MXP_SEND[p]) * 100 + 63) / 127;
 }
 
 static void mix_turn(int t, int p, int d)
@@ -87,6 +94,13 @@ static void mix_turn(int t, int p, int d)
         mix_pan[t] = (int8_t)v;
         mix_apply();
         mo_touched(t, MO_PAN);
+        return;
+    }
+    if (p == MXP_WIDTH) {
+        v = mix_width[t];
+        clampi(&v, d * 5, 0, KIT_WIDTH_MAX);    /* 5 % a click, as the sends */
+        mix_width[t] = (uint8_t)v;
+        mix_apply();
         return;
     }
     for (i = 0; i < 4; i++) s[i] = kit_track_send_of(t, i);
@@ -135,6 +149,7 @@ static void mix_show(int from_track)            /* GLO: MIX, over the track's pa
     mix_open = 1;
     mix_slot = -1;
     kit_track_meters(1);                        /* the meters cost only while they show (D-187) */
+    kit_out_meter(0);                           /* OUT starts again: what went over before MIX showed is not shown (D-398) */
     dirty = 1;
 }
 
@@ -200,7 +215,10 @@ static int mix_event(const kit_event_t *e)
                 mix_cust[mix_slot][0] = (uint8_t)v;
             } else if (!kit_btn_held(KIT_BTN_EDIT)) {   /* R-470 */
                 mix_release();
-                wrap(&track, e->delta, KIT_NTRACKS);
+                if (KIT_NTRACKS > 4 && mix_view == MXV_VOLUMES)   /* VOLUMES: tracks 1-4 or 5-6, a click each (D-388) */
+                    track = e->delta > 0 ? 4 : 0;
+                else
+                    wrap(&track, e->delta, KIT_NTRACKS);
                 octave = pads[track].octave;
                 if (armed) { kit_seq_record(track); rec_snap_begin(); }
             }
@@ -284,17 +302,32 @@ static void mix_fader(int t)                    /* the strip's fader: what plays
     if (y < MX_FY + MX_FH) kit_rect(fx, y, 12, MX_FY + MX_FH - y, c);
     y = mix_db_y(mix_vol[t]);
     kit_rect(fx - 4, y - 1, 20, 3, off ? KIT_RGB(122, 129, 144) : FG);
+    if (mix_over(t)) kit_rect(fx, MX_FY - 2, 12, 2, REC);   /* the track reached full scale (D-398) */
+}
+
+static int mix_fall(int pk, int was)            /* a peak as the meter shows it: up at once, down 1 dB a look */
+{
+    int db = mix_peak_db(pk);
+    if (db < was - 1) db = was - 1;
+    return db < KIT_VOL_OFF ? KIT_VOL_OFF : db;
 }
 
 static void mix_meters(void)                    /* the peaks since the last look; a meter falls 1 dB a look (25 dB a second) */
 {
-    int t, db;
+    int t, pk, over;
     for (t = 0; t < KIT_NTRACKS; t++) {
-        db = mix_peak_db(kit_track_meter(t));
-        if (db < mix_lvl[t] - 1) db = mix_lvl[t] - 1;
-        if (db < KIT_VOL_OFF) db = KIT_VOL_OFF;
-        mix_lvl[t] = (int8_t)db;
+        pk = kit_track_meter(t);
+        if (pk >= 32767) mix_over_at[t] = kit_ms() | 1u;   /* the track reached full scale: its strip's top goes red */
+        mix_lvl[t] = (int8_t)mix_fall(pk, mix_lvl[t]);
     }
+    kit_out_meter(&over);                       /* the output (D-398): the limiter turned it down, or (LIMIT off) it clipped */
+    if (over) { mix_over_at[KIT_NTRACKS] = kit_ms() | 1u; mix_clip = (set.explain & 4) != 0; }   /* LIMIT off: it clipped */
+}
+
+static void mix_out_meter(void)                 /* OVER in the top line for 2 s: amber, the limiter turned it down; red, it clipped (D-398, D-400) */
+{
+    kit_rect(100, 6, 29, 12, BG);
+    if (mix_over(KIT_NTRACKS)) kit_text(126, 7, "OVER", KIT_FONT_TINY, KIT_ALIGN_RIGHT, mix_clip ? REC : WARN);
 }
 
 static void mix_icon_faders(int x, int y, kit_color_t c)
@@ -321,6 +354,7 @@ static void mix_header(void)
     kit_text(14 + w, 7, MXV_NAME[mix_view], KIT_FONT_TINY, KIT_ALIGN_LEFT,
              mix_view == MXV_TRACK ? mix_col(track) : mix_view == MXV_VOLUMES ? FG : mix_view == MXV_CHAIN ? ACC : MX_CUSTC);
     if (mix_view != MXV_CHAIN) {                /* SELECT: the mixer keys or the play keys (R-487); on FX CHAIN, the groups */
+        mix_out_meter();
         mix_icon_faders(132, 7, mix_play ? MX_OFFC : FG);
         mix_icon_keys(150, 7, mix_play ? FG : MX_OFFC);
     }
@@ -391,8 +425,8 @@ static void mix_draw(void)
         mix_fader(t);
         mix_fmt(s, MXP_VOL, mix_vol[t], 0);     /* as the lab: the number alone under the fader */
         kit_text(x + w / 2, 186, s, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, off ? MX_OFFC : FG);
-        mix_fmt(s, MXP_PAN, mix_pan[t], 0);     /* the pan under it (R-495) */
-        kit_text(x + w / 2, 200, s, KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
+        mix_fmt(s, MXP_PAN, mix_pan[t], 0);     /* the pan under it, only when panned (D-400) */
+        if (mix_pan[t]) kit_text(x + w / 2, 200, s, KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
         for (j = 0; j < 2; j++) {               /* M and S: what the keys set */
             int bw = KIT_NTRACKS > 4 ? 13 : 15, bx = x + w / 2 - bw - (KIT_NTRACKS > 4 ? 1 : 2) + j * (bw + (KIT_NTRACKS > 4 ? 2 : 4)), on = j ? mix_solo[t] : mix_mute[t];
             kit_color_t fg = j ? KIT_RGB(242, 184, 75) : KIT_RGB(239, 106, 106);
@@ -411,6 +445,7 @@ static void mix_frame(uint32_t now)             /* the meters move between full 
     if (now - mix_drawn < MIX_METER_MS || mix_view == MXV_CHAIN) return;
     mix_meters();
     for (t = 0; t < KIT_NTRACKS; t++) mix_fader(t);
+    mix_out_meter();
     mix_drawn = now;
 }
 
@@ -449,7 +484,7 @@ static void mix_draw_help(void)                 /* GLO held on MIX: its help, wi
     kit_text(10, 142, "KEYS (mixer): tap on/off, hold: while held", KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
 #if KIT_NTRACKS == 6
     for (i = 0; i < 12; i++) {                   /* a pair per track: mute (its number), solo (S) (#166) */
-        static const char *const pair_notes[KIT_NTRACKS] = { "F3 G3", "B3 C4", "E4 F4", "A4 B4", "C5 D5", "E5 F5" };
+        static const char *const pair_notes[KIT_NTRACKS] = { "F3 G3", "A3 B3", "C4 D4", "E4 F4", "G4 A4", "B4 C5" };
         int t = i >> 1, mute = !(i & 1), x = 6 + t * 38 + (i & 1) * 17;
         char s[2] = { mute ? (char)('1' + t) : 'S', 0 };
         kit_round_rect(x, 158, 15, 34, 3, mute ? KIT_RGB(244, 246, 250) : MX_OFFC);
@@ -460,7 +495,7 @@ static void mix_draw_help(void)                 /* GLO held on MIX: its help, wi
     kit_text(120, 207, "each pair: mute, then solo", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
 #else
     for (i = 0; i < 8; i++) {                    /* a pair per track: mute (its letter), solo (S) */
-        static const char *const pair_notes[KIT_NTRACKS] = { "F3  G3", "B3  C4", "E4  F4", "A4  B4" };
+        static const char *const pair_notes[KIT_NTRACKS] = { "F3  G3", "A3  B3", "C4  D4", "E4  F4" };
         int p = i >> 1, mute = !(i & 1), x = 10 + p * 58 + (i & 1) * 24;
         char s[2] = { 0, 0 };
         s[0] = mute ? track_name(p)[0] : 'S';
@@ -482,7 +517,7 @@ static void mix_record(mix_rec_t *r)
         for (i = 0; i < 4; i++) r->sends[t][i] = (uint8_t)kit_track_send_of(t, i);
     }
     for (i = 0; i < 4; i++) { r->cust[i][0] = mix_cust[i][0]; r->cust[i][1] = mix_cust[i][1]; }
-    for (t = 0; t < KIT_NTRACKS; t++) r->pan[t] = mix_pan[t];
+    for (t = 0; t < KIT_NTRACKS; t++) { r->pan[t] = mix_pan[t]; r->width[t] = mix_width[t]; }
 }
 
 static void mix_restore(void)                   /* after the sounds are picked: the mix as kept, no mutes or solos (R-491) */
@@ -494,6 +529,7 @@ static void mix_restore(void)                   /* after the sounds are picked: 
             int v = mix_loaded.vol[t];
             mix_vol[t] = (int8_t)(v < KIT_VOL_OFF ? KIT_VOL_OFF : v > KIT_VOL_MAX ? KIT_VOL_MAX : v);
             mix_pan[t] = (int8_t)(mix_loaded.pan[t] < KIT_PAN_MIN ? KIT_PAN_MIN : mix_loaded.pan[t] > KIT_PAN_MAX ? KIT_PAN_MAX : mix_loaded.pan[t]);
+            mix_width[t] = mix_loaded.width[t] > KIT_WIDTH_MAX ? KIT_WIDTH_MAX : mix_loaded.width[t];
             kit_track_sends(t, mix_loaded.sends[t][0], mix_loaded.sends[t][1], mix_loaded.sends[t][2], mix_loaded.sends[t][3]);
         }
         for (i = 0; i < 4; i++)

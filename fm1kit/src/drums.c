@@ -464,7 +464,7 @@ static uint32_t ms_smp(uint32_t ms) { return ms * (KIT_FS / 1000u); }
 static void drum_shape(int i, int gain, int vel_sens, int vel, int att, int hold, int dec, int group, int reverb, int ps, int cs, int ds)
 {
     dvoice_t *d = &dv[i];
-    d->psend = ps * 2621 / 10;                  /* 0..100 as 0..0.8 (the lab's); API 100 (D-374): was 0..10, the same at x10 */
+    d->psend = ps * 2621 / 10;                  /* 0..100 as 0..0.8 (the lab's); API 101 (D-374): was 0..10, the same at x10 */
     d->csend = cs * 2621 / 10;
     d->dsend = ds * 3276 / 10;
     int32_t follow = 100 * 127 - vel_sens * (127 - vel);   /* x/12700 of the level; vel_sens 0..100 (D-374) */

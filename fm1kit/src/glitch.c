@@ -50,7 +50,7 @@ void kit_glitch_punch(int move, unsigned tones, int depth, int mix)
 {
     gl_move = (uint8_t)(move > 0 && move < KIT_GP_N ? move : KIT_GP_NONE);
     gl_tones = (uint8_t)(tones & 31u);
-    gl_depth = (uint8_t)(depth < 0 ? 0 : depth > 100 ? 100 : depth);   /* API 100 (D-374): 0..100, as 0..10 at x10 */
+    gl_depth = (uint8_t)(depth < 0 ? 0 : depth > 100 ? 100 : depth);   /* API 101 (D-374): 0..100, as 0..10 at x10 */
     gl_mix = (uint8_t)(mix < 0 ? 0 : mix > 100 ? 100 : mix);
 }
 void kit_glitch_buffer(uint8_t *buf, int n)

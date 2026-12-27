@@ -1,0 +1,26 @@
+{
+  "scenario": "Holding a colour on Pads keeps the keys' names",
+  "name": "companion (#364): CHORDS Pads; F#3 held (a colour): the drawn keys keep their own chords' names; C4 played with it: the chord shows big with its colour",
+  "app": "companion",
+  "ms": 2600,
+  "keys": "900:e2:+3,1300:F#3@100,1600:C4@100,2200:C4^,2300:F#3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1250
+    },
+    {
+      "type": "screen",
+      "at": 1500
+    },
+    {
+      "type": "screen",
+      "at": 1900
+    },
+    {
+      "type": "sound",
+      "from": 1700,
+      "to": 2100
+    }
+  ]
+}

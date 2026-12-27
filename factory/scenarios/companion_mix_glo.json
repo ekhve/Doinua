@@ -3,7 +3,7 @@
   "name": "companion (ST-102): GLO on the chords' page shows MIX on VOLUMES; GLO again the song page; GLO there MIX again; HOME the chords' page",
   "app": "companion",
   "ms": 2200,
-  "keys": "900:GLO,950:GLO^,1200:GLO,1250:GLO^,1500:GLO,1550:GLO^,1800:HOME,1850:HOME^",
+  "keys": "900:GLO,950:GLO^,1200:GLO,1250:GLO^,1333:SCL,1416:SCL^,1500:GLO,1550:GLO^,1800:HOME,1850:HOME^",
   "checks": [
     {
       "type": "screen",
