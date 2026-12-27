@@ -10,6 +10,7 @@ for(const [id,name] of [['bass','Bass Something 2'],['chords','Juno-106'],['lead
   const {api}=studio();
   const patch=base(engines.find(e=>e.name===name),0);
   applyPatch(api,patch);
+  api.bpm(100);
   const generate=sequencer(api,id);
   const n=44100*8*60/100;
   const wav=Buffer.alloc(44+4*n);

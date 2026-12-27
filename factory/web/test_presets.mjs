@@ -11,8 +11,8 @@ import {frame,unframe} from '../../docs/web/samples/smx.js';
 const lab=new URL('../../docs/labs/preset-workshop/',import.meta.url);
 const script=readFileSync(new URL('Doinua.html',lab),'utf8').split('<script>')[1].split('// Browser controls')[0];
 const codec=readFileSync(new URL('usb.js',lab),'utf8').split('const selected=')[0].split('const message=')[0];
-const {encodeUser,userPatch,base,engines,render}=runInNewContext(
-  script+codec+';({encodeUser,userPatch,base,engines,render})',{atob,TextDecoder,TextEncoder});
+const {encodeUser,userPatch,base,engines,render,studio,applyPatch}=runInNewContext(
+  script+codec+';({encodeUser,userPatch,base,engines,render,studio,applyPatch})',{atob,TextDecoder,TextEncoder});
 for(const e of engines){
   const patch=base(e,0);
   patch.name='USER';
@@ -69,3 +69,20 @@ if (host.includes('companion-learn')) {
   const juno=encodeUser(base(engines.find(x=>x.name==='Juno-106'),0));
   assert.deepEqual(run([[1000,1,7,...juno],read],home),[[0],[1,...second]],'unsupported Learn engine refused');
 }
+
+// Edit only FX on a previously saved USER. Verify the USB bytes after a
+// confirmed overwrite, a fresh host process, and Companion's patch recall.
+const fx=[19,36,53,70,87,104,121];
+const edited=userPatch(second);
+edited.fx=fx;
+const revised=encodeUser(edited);
+const fxStart=5+revised[3]+1;
+assert.deepEqual([...revised.slice(fxStart,fxStart+7)],fx);
+assert.deepEqual(run([[1000,1,9,...revised,...second],[1800,2,9],[6800,2,9],read],home),
+  [[3,1],[4,1],[5,1],[1,...revised]],'replace FX only');
+const [restarted]=run([read]);
+assert.deepEqual(restarted,[1,...revised],'FX persist after restart');
+const {api}=studio();
+applyPatch(api,userPatch(restarted.slice(1)));
+assert.deepEqual(fx.map((_,i)=>api.fx(i)),fx,'recall all seven track FX');
+console.log('USB FX-only overwrite, restart and recall passed');

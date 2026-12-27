@@ -36,6 +36,17 @@ function checked(patch) {
       !patch.turns.every(t => Array.isArray(t) && t.length===3 && t.every(Number.isInteger) &&
         e.pages.has(t[0]) && t[1]>=0 && t[1]<4 && Math.abs(t[2])<=12))
     throw Error('Invalid preset or different workshop version.');
+  for(const [values,max] of [[patch.fx,[127,127,127,127,127,127,127]], [patch.arp,[1,12,6,4,5,27]]]) {
+    if(values!==undefined && (!Array.isArray(values) || values.length!==max.length ||
+       values.some((v,i)=>!Number.isInteger(v) || v<0 || v>max[i])))
+      throw Error('Invalid performance controls.');
+  }
+  if(patch.arp && !patch.arp[3]) throw Error('Invalid ARP octaves.');
+  if(patch.arp?.[4]===5) {
+    const {api:probe}=studio();
+    probe.load(e.e,patch.preset);
+    if(!probe.arp(7)) throw Error('This preset has no factory gate.');
+  }
   if(patch.payload!==undefined) {
     const bytes=patch.payload;
     if(!Array.isArray(bytes) || !bytes.length || bytes.length>48 ||
@@ -56,12 +67,23 @@ function applyPatch(target, patch, original=false) {
     stage(target,e,patch);
     if(!target.recall()) throw Error('Cannot recall USER sound.');
   }
+  if(!original && patch.fx) target.setFx(...patch.fx);
+  if(!original && patch.arp) target.configure(...patch.arp);
   if (!original) for (const turn of patch.turns) target.turn(...turn);
 }
-function render(patch,note,original) {
+function render(patch,note,original,bpm) {
   const {api:voice} = studio();
   applyPatch(voice,patch,original);
-  return new Int16Array(voice.memory.buffer,voice.play(note),131072);
+  // Keep the WAV matching probe dry of performance gestures.
+  if(!bpm || !voice.arp(0)) return new Int16Array(voice.memory.buffer,voice.play(note),131072);
+  voice.bpm(bpm);
+  const notes=note>127 ? [note-128,note-125,note-121] : [note];
+  const raw=new Int16Array(131072);
+  for(const n of notes) voice.key(n,96);
+  raw.set(new Int16Array(voice.memory.buffer,voice.block(49152),98304));
+  for(const n of notes) voice.key(n,0);
+  raw.set(new Int16Array(voice.memory.buffer,voice.block(16384),32768),98304);
+  return raw;
 }
 
 // Browser controls
@@ -146,6 +168,7 @@ function openPatch(patch) {
     $('pages').append(button);
   }
   redraw();
+  syncControls();
   refreshLoop();
   statusLine('Loaded '+patch.name+' · '+engine.name);
   return true;
@@ -156,6 +179,7 @@ $('restore').onclick=()=>{
   current=factory;
   $('name').value=current.name;
   applyPatch(api,current);
+  syncControls();
   refreshLoop();
   redraw();
   statusLine('Restored '+current.name+' in the editor only.');
@@ -163,6 +187,7 @@ $('restore').onclick=()=>{
 $('undo').onclick=()=>{
   page=current.turns.pop()[0];
   applyPatch(api,current);
+  syncControls();
   refreshLoop();
 
   redraw();
@@ -174,9 +199,12 @@ function safely(fn) {
 let loop, generation=0;
 function stop() {
   generation++;
+  player?.stop();
   player=null;
+  releasePads();
   if(loop) {
     clearInterval(loop.timer);
+    clearInterval(loop.light);
     for(const node of loop.nodes) node.stop();
     loop=null;
   }
@@ -187,17 +215,26 @@ function startLoop(original) {
   const {api:voice}=studio();
   applyPatch(voice,{...current,name:'Preview'},original);
   const generate=sequencer(voice,name);
-  const run={voice,original,nodes:new Set()};
-  let next=audio.currentTime+0.03;
+  stream(voice,original,generate,false);
+  statusLine((original?'Original':'Live edit')+' · '+$('note').selectedOptions[0].text);
+}
+function stream(voice,original,generate,live) {
+  const run={voice,original,nodes:new Set(),live};
+  let next=audio.currentTime+0.006;
+  const frames=live?512:2048;
   function pump() {
     // Limit scheduling to about a tenth of a second so edits respond promptly.
-    if(next<audio.currentTime) next=audio.currentTime+0.01;
-    while(next<audio.currentTime+0.09) {
-      const raw=generate(2048,Number($('tempo').value));
-      const b=audio.createBuffer(2,2048,44100);
+    if(loop!==run) return;
+    if(live && !activeNotes.size && audio.currentTime-run.last>4) { stop(); return; }
+    if(next<audio.currentTime) next=audio.currentTime+0.004;
+    voice.bpm(Number($('tempo').value));
+    const through=audio.currentTime+(live?0.035:0.09);
+    while(next<through) {
+      const raw=generate(frames,Number($('tempo').value));
+      const b=audio.createBuffer(2,frames,44100);
       for(let i=0;i<2;i++) {
         const channel=b.getChannelData(i);
-        for(let j=0;j<2048;j++) channel[j]=raw[j*2+i]/65536;
+        for(let j=0;j<frames;j++) channel[j]=raw[j*2+i]/65536;
       }
       const node=audio.createBufferSource();
       node.buffer=b;
@@ -209,17 +246,19 @@ function startLoop(original) {
     }
   }
   loop=run;
-  pump();
-  run.timer=setInterval(pump,20);
-  statusLine((original?'Original':'Live edit')+' · '+$('note').selectedOptions[0].text);
+  if(live) queueMicrotask(pump); else pump();
+  run.timer=setInterval(pump,live?10:20);
+  run.last=audio.currentTime;
+  if(live || voice.arp(0)) run.light=setInterval(()=>pulse(voice.sounding()),32);
 }
 function refreshLoop() {
+  if(loop?.live) { stop(); return; }
   if(loop) { stop(); startLoop(false); $('stop').disabled=false; }
 }
 $('stop').onclick=()=>{stop(); statusLine('Stopped')};
 $('note').onchange=()=>{
   const continuous=Object.hasOwn(phrases,$('note').value);
-  $('tempo').hidden=!continuous;
+  if(loop?.live) return;
   if(loop) { if(continuous) refreshLoop(); else stop(); }
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden) stop()});
@@ -231,7 +270,7 @@ async function play(original) {
   if(ticket!==generation) return;
   $('stop').disabled=false;
   if(Object.hasOwn(phrases,$('note').value)) return startLoop(original);
-  const raw=render({...current,name:'Preview'},Number($('note').value),original);
+  const raw=render({...current,name:'Preview'},Number($('note').value),original,Number($('tempo').value));
   const buffer=audio.createBuffer(2,65536,44100);
   let peak=0;
   for(let i=0;i<2;i++){
@@ -299,8 +338,9 @@ $('file').onchange=safely(async()=>{
   if(file.size>100000) throw Error('Preset file too large.');
   const patch=JSON.parse(await file.text());
   checked(patch);
-  openPatch({version:revision, name:patch.name, engine:patch.engine, preset:patch.preset, turns:patch.turns, payload:patch.payload});
+  openPatch({version:revision, name:patch.name, engine:patch.engine, preset:patch.preset, turns:patch.turns, payload:patch.payload,fx:patch.fx,arp:patch.arp});
 });
+/*KEYBOARD*/
 for (const e of engines) $('engine').add(new Option(e.name,e.name));
 $('engine').onchange=()=>openPatch(base(engines.find(e=>e.name===$('engine').value),0));
 $('preset').onchange=()=>openPatch(base(engine,Number($('preset').value)));

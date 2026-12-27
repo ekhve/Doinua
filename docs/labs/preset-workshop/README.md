@@ -1,6 +1,6 @@
 # Preset workshop · #325
 
-[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-user-usb/docs/labs/preset-workshop/Doinua.html) · [See the screen](preview.png)
+[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-workshop-keys/docs/labs/preset-workshop/Doinua.html) · [Desktop](keyboard.png) · [Phone](keyboard-phone.png)
 
 Open the downloaded workshop HTML in a modern browser. Start quietly. The editor works offline. MIDI access starts only when you choose **Connect / refresh**.
 
@@ -8,9 +8,20 @@ Open the downloaded workshop HTML in a modern browser. Start quietly. The editor
 
 **Restore factory sound** resets the working copy to its original base, including INIT for an INIT-based preset. Factory sounds and saved USER slots stay intact. To keep the result on your FM-1, create a new USER copy or explicitly replace a selected slot. Both actions require HOME on the instrument.
 
+## Play while you edit
+
+Start with **Juno-106 → Brass**. Use touch, a mouse or the computer keys printed on the pads. The two rows run from F3 to G5. **Q** plays middle C at Oct 0. On phones the upper octave continues below the lower one.
+
+1. Choose **Chords → C → Major → Sevenths**. Press **Q** once with **Hold** on. The four lit pads show C, E, G and B. Try changing the filter with both hands free. Tap Q again to release the chord. **Esc** or **Stop** silences everything.
+2. Open **FX**. Add a little chorus, then delay. For a rougher sound, raise Crush and use Dirt mix to blend it in. Tone shapes the processed sound. Dial in Drive or Reverb last so you can hear the difference each makes.
+3. Turn on **ARP** and play the chord again. Compare up and down at the same tempo. Change the pattern, octave range and gate to hear how the same notes can feel clipped or connected. Try **FMini → PLUCK ARP** for a sound with its own arpeggio.
+4. Switch off Hold and ARP. Choose **Scale → A → Minor pentatonic**. Play any lit or enabled pad for an in-scale phrase. **Keys** brings back all twelve pitches. Scale uses 17 FM-1 scales. Chords offers triads and sevenths on seven-note scales.
+
+**What travels with a sound?** Workshop copies and downloads keep edited ARP and FX settings. The FM-1 USER format carries all seven track FX values and recalls the base sound’s factory ARP. Custom ARP changes stay in the workshop until [USER ARP recall](https://github.com/ekhve/Doinua/issues/396) is supported. Tempo, keyboard mode, key, octave and Hold are playing controls for this session.
+
 ## Hear edits in a loop
 
-Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a dial while the phrase plays. Each preview uses the current sound alone. **Original** restarts the phrase with the starting preset. Switch back to **Play edit** to hear live changes again.
+Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a dial while the phrase plays. Each preview uses the current sound alone. **Play original** restarts the phrase with the starting preset. Switch back to **Play edit** to hear live changes again.
 
 | Listen at 100 BPM | Try this |
 |---|---|
@@ -22,7 +33,7 @@ Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a di
 
 1. Open **Find a sound from a WAV**. Use one dry note, ideally held for about three quarters of a second followed by its release. Choose the pitch you played. The lab accepts RIFF WAV files up to 12 MiB.
 2. Select **Find matches**. The browser compares the note with each factory and INIT sound at the chosen pitch. The audio stays local. You can cancel the search.
-3. Try a result. The list shows one candidate per engine. **Tuned** means the search found knob changes that improved its score. **WAV** plays your recording. **Play edit** plays the suggestion using the selected note or loop.
+3. Try a result. The list shows one candidate per engine. **Tuned** means the search found knob changes that improved its score. **Play WAV** plays your recording. **Play edit** plays the suggestion using the selected note or loop.
 4. Save the version you like. The file stores the sound settings. Your reference audio stays separate.
 
 The comparison uses relative level over time and the distribution of energy across frequency bands in six windows. It tries small filter, envelope, tone or oscillator level changes on the top three candidates where those pages exist. It does not infer a song’s instruments, separate a mix or reproduce effects. Different pitches, long attacks and room sound can change the ranking.
@@ -36,8 +47,8 @@ The comparison uses relative level over time and the distribution of energy acro
 
 ## Try it
 
-1. Start on Juno-106 Brass. Choose **Cm chord** and press **Original**.
-2. Select **FILTER** and drag the first dial down. Tap **Play edit**. Use **−** and **+** for single steps. Switch between **Original** and **Play edit** to hear how the attack changes.
+1. Start on Juno-106 Brass. Choose **Cm chord** and press **Play original**.
+2. Select **FILTER** and drag the first dial down. Tap **Play edit**. Use **−** and **+** for single steps. Switch between **Play original** and **Play edit** to hear how the attack changes.
 3. Give your variation a name. **Save a copy** adds a new library entry. Try a second version with more chorus on **SUB**. Reopen either copy from the library.
 4. **Download preset** writes a small JSON file. Keep the workshop HTML with it. Choose **Import preset** to audition it and **Save a copy** to keep it in the local library.
 
@@ -45,7 +56,7 @@ The same editor file can run without a server or a network. Browser storage depe
 
 ## Boundaries
 
-This lab replays Sound Edit knob turns on a factory or INIT sound. A file contains a compatibility identifier, name, engine, base index and up to 4096 turns. The original workshop files remain compatible. The single-note preview is a fresh stereo render per tap with a fixed note length, a short fade and reduced output level. Single notes do not demonstrate every parameter. Try the chord for polyphony. Changes to live performance controls such as pitch bend need a player. Only the built-in Grain sources are available. No user samples, FX chains, drum kits, song data or account storage are included.
+This lab replays Sound Edit knob turns on a factory or INIT sound. A file contains a compatibility identifier, name, engine, base index and up to 4096 turns, with optional USER data, FX and ARP settings. The original workshop files remain compatible. The single-note preview is a fresh stereo render per tap with a fixed note length, a short fade and reduced output level. Single notes do not demonstrate every parameter. Try the chord for polyphony. Changes to live performance controls such as pitch bend need a player. Only the built-in Grain sources are available. No user samples, FX chains, drum kits, song data or account storage are included.
 
 The Node check captures edited USER payloads, loads a different sound and recalls the payload through Companion in memory. It checks the bytes after recall on every pitched engine. This exercises the preset format only. The USB guide covers separate host and emulator checks. Real hardware still needs a play test.
 

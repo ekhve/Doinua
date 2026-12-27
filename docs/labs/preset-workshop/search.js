@@ -111,7 +111,7 @@ async function searchSounds() {
     };
     $('matches').append(b);
   });
-  progress('Closest per engine, best first. Tap to load and hear a suggestion. Compare with ▶ WAV.');
+  progress('Closest per engine, best first. Tap to load and hear a suggestion. Compare with Play WAV.');
 }
 $('search').onclick=async()=>{
   const before=searchId;
