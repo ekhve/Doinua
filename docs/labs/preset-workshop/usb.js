@@ -20,8 +20,15 @@ function encodeUser(patch,slot=1) {
   applyPatch(voice,patch);
   const n=voice.capture();
   if(!n) throw Error('This patch cannot be saved on the FM-1.');
-  const data=new Uint8Array(voice.memory.buffer,voice.payload(),n);
-  return [slot,e.e,patch.preset===e.bank.length-1?255:patch.preset,name.length,n,
+  let data=new Uint8Array(voice.memory.buffer,voice.payload(),n);
+  // The workshop cannot hear MY KIT. Its fallback voice must never replace
+  // a saved sample link, even when the synth underneath has been edited.
+  if(patch.payload && !patch.turns.length) data=patch.payload;
+  else if(patch.payload?.[0]&0x40) {
+    if(!(data[0]&0x40)) throw Error('Cannot preserve the vocoder settings.');
+    data.set(patch.payload.slice(-6),n-6);
+  }
+  return [slot,e.e,patch.preset===e.bank.length-1?255:patch.preset,name.length,data.length,
     ...new TextEncoder().encode(name),...data];
 }
 const message=s=>$('message').textContent=s;
@@ -78,7 +85,11 @@ $('connect').onclick=usbAction(async()=>{
   message(output.name+' · '+userRecords.size+' USER sounds');
 });
 const selected=()=>userRecords.get(Number($('slots').value));
-$('read').onclick=safely(()=>openPatch(userPatch(selected())));
+$('read').onclick=safely(()=>{
+  const patch=userPatch(selected());
+  if(openPatch(patch) && (patch.payload[0]&0x40) && (patch.payload.at(-6)&63))
+    message('MY KIT link preserved. The browser previews the built-in voice.');
+});
 $('backup').onclick=safely(()=>download(userPatch(selected())));
 $('cancel').onclick=()=>{cancelling=true};
 async function sendUser(replace) {

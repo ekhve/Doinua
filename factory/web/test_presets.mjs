@@ -25,6 +25,14 @@ const e=engines.find(x=>x.name==='FMini');
 const patch=base(e,0);
 patch.name='Bass A';
 const first=encodeUser(patch);
+// MY KIT 1, key 1, NEXT. The editor uses a preview voice but retains the link.
+const voc=[...first,129,0,12,50,20,0];
+voc[4]+=6;
+voc[5+voc[3]]|=0x40;
+const linked=userPatch(voc);
+assert.deepEqual([...encodeUser(linked)],voc);
+linked.turns.push([[...e.pages].find(x=>x[1]==='FILTER')[0],0,-10]);
+assert.deepEqual([...encodeUser(linked)].slice(-6),voc.slice(-6));
 patch.name='Bass B';
 patch.turns.push([[...e.pages].find(x=>x[1]==='FILTER')[0],0,-10]);
 const second=encodeUser(patch);

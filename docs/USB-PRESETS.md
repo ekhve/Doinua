@@ -2,6 +2,8 @@
 
 The [workshop](labs/preset-workshop/README.md) auditions sounds in browser memory. Only the USER catalogue crosses USB. No preview changes a track, song, sample or factory sound. The FM-1 must run a compatible build. A timeout on an older build is not permission to retry a write.
 
+A vocoder backup keeps the MY KIT slot and key. The recording itself lives on the FM-1. Back up the kit separately if you plan to change instruments. The browser uses its built-in voice for the preview and preserves the sample link when you edit the synth.
+
 ## Try it on a spare USER sound
 
 1. Stop playback in Producer and release the keys. Open **FM-1 · USER presets over USB** and select **Connect / refresh**. Grant MIDI and SysEx access in desktop Chrome or Edge. Connect one FM-1.

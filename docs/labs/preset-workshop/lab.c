@@ -46,6 +46,9 @@ API(size) int web_size(int e) { return kit_preset_count(e); }
 static int base_id(int e,int p) { return p==kit_preset_count(e)?kit_init_preset(e):p; }
 API(preset) const char *web_preset(int e,int p) { return kit_preset_name(e,base_id(e,p)); }
 API(load) unsigned web_load(int e,int p) {
+#if FM1_FEAT_VOCODER
+    vp_stop(track);
+#endif
     kit_track_sound_local(track,e,base_id(e,p));
     sound_mod_reset(track);
     return sed_pages();
@@ -118,3 +121,4 @@ API(accept) int web_accept(int e, int p, int len) {
     staged.data_len = len;
     return preset_patch_open(&staged,&view);
 }
+void kit_log(const char *message) { (void)message; }
