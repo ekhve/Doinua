@@ -783,6 +783,15 @@ Feature: The drums
     When each of the 27 keys is played
     Then 27 different sounds play and the screen names each one (kick1, snare2, tamb1 ...)
 
+  @D-374 @225 @approved:owner @auto
+  Scenario: A knob of 100 steps moves 1 a click
+    Given DRUMS PLAY with a key played
+    When K4 is turned one click
+    Then REVERB reads 1
+    When K4 is turned five more clicks
+    Then REVERB reads 6
+    And a song or kit saved before the finer steps sounds as it did
+
   @D-053 @ST-39 @UC-14 @approved:owner @auto
   Scenario: PRESETS changes the kit; a held key and PRESETS change that key's sound
     When PRESETS turns
