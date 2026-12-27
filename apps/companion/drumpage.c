@@ -1430,11 +1430,11 @@ static void draw_drums_edit(void)
             int y = 46 + i * 26, live = i == 0 ? dr_punch_on(track) : i == 1 ? dr_color_on(track) : 1;
             kit_text(10, y, LAB[DE_PADFX][i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, live ? DE_INK : DE_DIM);
             kit_rect(92, y + 7, 112, 5, DE_GRID);
-            if (hi[i] > lo[i]) kit_rect(92, y + 7, hi[i] * 112 / 10, 5, live ? DE_FAINT : DE_DIMMER);   /* some keys: faint */
-            if (lo[i]) kit_rect(92, y + 7, lo[i] * 112 / 10, 5, live ? col : DE_DIM);
+            if (hi[i] > lo[i]) kit_rect(92, y + 7, hi[i] * 112 / 100, 5, live ? DE_FAINT : DE_DIMMER);   /* some keys: faint; sends 0..100 (D-374) */
+            if (lo[i]) kit_rect(92, y + 7, lo[i] * 112 / 100, 5, live ? col : DE_DIM);
             q = cat_int(val[i], lo[i]);
             if (hi[i] > lo[i]) cat_int(cat(q, "-"), hi[i]);
-            pct[i] = hi[i] * 10;
+            pct[i] = hi[i];                     /* 0..100 (D-374): the dial reads its table no further than 100 */
             on[i] = live;
             kit_text(230, y + 3, live ? val[i] : "off", KIT_FONT_TINY, KIT_ALIGN_RIGHT, live ? DE_INK : KIT_RGB(239, 91, 91));
         }
