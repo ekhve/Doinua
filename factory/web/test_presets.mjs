@@ -57,3 +57,7 @@ assert.deepEqual(run([replace,read],home),[[0],[1,...second]],'stale overwrite r
 assert.deepEqual(run([[1000,1,7,...first.slice(0,-1)],read],home),[[0],[1,...second]],'truncated preset');
 assert.deepEqual(run([copy,[1800,2,7],[6600,2,7],read,[7900,0,1]],home),[[3,2],[4,2],[5,2],[1,...second],[1,2,...first.slice(1)]],'copy preserves previous');
 console.log('USB USER host scenarios passed');
+if (host.includes('companion-learn')) {
+  const juno=encodeUser(base(engines.find(x=>x.name==='Juno-106'),0));
+  assert.deepEqual(run([[1000,1,7,...juno],read],home),[[0],[1,...second]],'unsupported Learn engine refused');
+}
