@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Loudness-independent fingerprint of one note, at the engine rate (44100 Hz).
 // Adapt tools/match_sound.py (#170) to a smaller browser frame budget.
-function spectrum(x,start) {
-  const N=2048, re=new Float64Array(N), im=new Float64Array(N);
+function powerSpectrum(x,start,N) {
+  const re=new Float64Array(N), im=new Float64Array(N);
   for(let i=0,j=0;i<N;i++) {
     re[j]=(x[start+i]||0)*(0.5-0.5*Math.cos(2*Math.PI*i/(N-1)));
     let bit=N>>1;
@@ -21,11 +21,14 @@ function spectrum(x,start) {
     }
   }
   const power=new Float64Array(N/2+1);
-  let total=0;
   for(let i=0;i<power.length;i++) {
     power[i]=re[i]*re[i]+im[i]*im[i];
-    total+=power[i];
   }
+  return power;
+}
+function spectrum(x,start) {
+  const power=powerSpectrum(x,start,2048);
+  const total=power.reduce((sum,p)=>sum+p,0);
   const db=v=>10*Math.log10(v+1e-12);
   const bands=[db(total)];
   for(let i=0;i<40;i++) {
@@ -70,7 +73,32 @@ function detectNote(x,start) {
   }
   return votes.find(n=>votes.filter(v=>v===n).length>=2) ?? null;
 }
-function fingerprint(x) {
+// Resolve adjacent partials even at C1. Pool power from the attack and
+// sustain so quiet tails don't dominate. The short frames still track timing.
+function partials(x,start,note) {
+  const hz=440*2**((note-69)/12);
+  const N=hz<65?8192:hz<130?4096:2048;
+  const step=hz*N/44100;
+  const count=Math.min(16,Math.floor(16000/hz));
+  const energy=new Float64Array(count+1);
+  let total=0, moment=0;
+  for(const offset of [0,8192,20480]) {
+    if(start+offset+N>x.length) break;
+    const power=powerSpectrum(x,start+offset,N);
+    for(let i=1;i*44100/N<=16000;i++) {
+      const h=Math.round(i/step);
+      // Tolerate small tuning offsets without counting a bin twice.
+      const width=Math.min(step*0.44,1.5+h*step*0.018);
+      const harmonic=h>=1 && h<=count && Math.abs(i-h*step)<=width;
+      energy[harmonic?h:0]+=power[i];
+      total+=power[i];
+      moment+=power[i]*i;
+    }
+  }
+  if(!total) return null;
+  return {amplitudes:energy.map(p=>Math.sqrt(p/total)),centroid:moment/total*44100/N};
+}
+function fingerprint(x,note) {
   const start=onset(x);
   if(start<0) return null;
   const frames=[];
@@ -80,10 +108,12 @@ function fingerprint(x) {
   for(let i=0;i===0 || i+2048<=length;i+=i<4096?512:2048)
     frames.push(spectrum(x,start+i));
   const peak=Math.max(...frames.map(f=>f[0]));
-  return frames.map(f=>f.map(db=>Math.max(-50,db-peak)));
+  return {frames:frames.map(f=>f.map(db=>Math.max(-50,db-peak))),
+    partials:note===undefined?null:partials(x,start,note)};
 }
-function matchScore(target,candidate) {
-  if(!candidate) return Infinity;
+function matchScore(reference,sound) {
+  if(!sound) return Infinity;
+  const target=reference.frames, candidate=sound.frames;
   let spectral=0, envelope=0, weights=0;
   for(let i=0;i<target.length;i++) {
     const a=target[i], b=candidate[i];
@@ -92,7 +122,13 @@ function matchScore(target,candidate) {
     envelope+=Math.abs(a[0]-(b?.[0]??-50));
     weights+=weight;
   }
-  return spectral/(40*weights)+0.5*envelope/target.length;
+  const score=spectral/(40*weights)+0.5*envelope/target.length;
+  const a=reference.partials, b=sound.partials;
+  if(!a || !b) return score;
+  // Bounded extras: squared Hellinger distance (0..1) and brightness in octaves.
+  const balance=a.amplitudes.reduce((sum,v,i)=>sum+(v-b.amplitudes[i])**2,0)/2;
+  const brightness=Math.min(2,Math.abs(Math.log2(a.centroid/b.centroid)));
+  return score+6*balance+0.6*brightness;
 }
 function probe(patch,note,hold=32768) {
   if(hold===32768) return render(patch,note,false);
@@ -114,5 +150,5 @@ function probeMono(patch,note,hold) {
   return x;
 }
 function distance(target,patch,note,hold) {
-  return matchScore(target,fingerprint(probeMono(patch,note,hold)));
+  return matchScore(target,fingerprint(probeMono(patch,note,hold),note));
 }

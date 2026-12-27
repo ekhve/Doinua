@@ -35,10 +35,10 @@ $('wav').onchange=async()=>{
       const channel=decoded.getChannelData(ch);
       for(let i=0;i<mono.length;i++) mono[i]+=channel[i]/decoded.numberOfChannels;
     }
-    const target=fingerprint(mono);
-    if(!target) throw Error('No audible signal. Try a louder single note.');
-    const start=onset(mono), pitch=detectNote(mono,start);
-    reference={decoded,target,clip:mono.slice(start,start+65536)};
+    const start=onset(mono);
+    if(start<0) throw Error('No audible signal. Try a louder single note.');
+    const pitch=detectNote(mono,start);
+    reference={decoded,clip:mono.slice(start,start+65536)};
     $('pitch').value=pitch??60;
     $('search').disabled=$('reference').disabled=false;
     progress(pitch===null?'Pitch unclear. Select the note you played.':
@@ -93,7 +93,7 @@ async function searchSounds() {
   if($('search').textContent==='Cancel') { cancelSearch(); return; }
   cancelSearch();
   stop();
-  const id=searchId, note=Number($('pitch').value), target=reference.target;
+  const id=searchId, note=Number($('pitch').value), target=fingerprint(reference.clip,note);
   $('search').textContent='Cancel';
   const hold=Number($('holdTime').value);
   const ranked=[];

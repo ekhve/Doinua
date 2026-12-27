@@ -68,6 +68,27 @@ for(const midi of [24,36,45,57,60,69,82,96]) {
   assert.ok(matchScore(fingerprint(sine),fingerprint(sine.map(v=>v*0.25)))<0.0001);
 }
 assert.equal(detectNote(new Float32Array(20000),0),null);
+
+// Adjacent upper partials can fall into the same broad band. Prefer a
+// slightly detuned, quieter copy to an in-tune but different harmonic.
+function tone(note,partial,cents=0,gain=1) {
+  const hz=440*2**((note-69)/12+cents/1200);
+  return Float32Array.from({length:32768},(_,i)=>{
+    const phase=i*2*Math.PI*hz/44100;
+    return gain*(Math.sin(phase)+0.75*Math.sin(partial*phase));
+  });
+}
+for(const note of [24,33,45,57,60,69]) {
+  for(const h of [8,14,16]) {
+    const target=fingerprint(tone(note,h),note);
+    const close=fingerprint(tone(note,h,14,0.25),note);
+    const wrong=fingerprint(tone(note,h-1),note);
+    assert.ok(target.partials.amplitudes[h]>0.55);
+    assert.ok(matchScore(target,close)<matchScore(target,wrong),'note '+note+', harmonic '+h);
+  }
+}
+assert.equal(fingerprint(tone(24,2).slice(0,2000),24).partials,null);
+assert.ok(matchScore(fingerprint(tone(33,3),33),fingerprint(tone(33,3,0,0.25),33))<0.0001);
 const brass=base(engines.find(e=>e.name==='Juno-106'),0);
 const pcm=render(brass,60,false);
 assert.notDeepEqual(probe(brass,60,11008),probe(brass,60,55136));
