@@ -415,7 +415,7 @@ static void jn_voices(uint32_t arg)
             first = 0;
         }
 }
-static void jn_render(int t, int32_t *mix, int n)
+static void jn_render(int t, int32_t *mix, int32_t *sd, int n)
 {
     fm106_engine_t *e = &jn_eng[JS(t) - 1];             /* the caller checked kit__juno_on(t): the track holds a slot */
     uint32_t i, vi, any = 0;
@@ -480,6 +480,7 @@ static void jn_render(int t, int32_t *mix, int n)
         a = (int32_t)((float)h * vca_scale);
         fm106_chorus_process(&e->chorus, a, &sl, &sr);
         o = ((sl >> 1) + (sr >> 1)) * JUNO_GAIN;
+        if (sd) sd[i] += ((sl >> 1) - (sr >> 1)) * JUNO_GAIN;   /* D-420: the BBD chorus's two sides, as FM-106 has them */
         if (o > JUNO_KNEE) o = JUNO_KNEE + ((o - JUNO_KNEE) >> 2);           /* FMini's 4:1 knee (D-086) */
         else if (o < -JUNO_KNEE) o = -JUNO_KNEE + ((o + JUNO_KNEE) >> 2);
         mix[i] += o;
@@ -491,8 +492,10 @@ static void jn_render(int t, int32_t *mix, int n)
 /* adds n samples of track t's Juno into mix, in FM-106's blocks of at most 256 */
 KIT_HOT void kit__juno_render(int t, int32_t *mix, int n)
 {
+    int32_t *sd = kit__side_dst[t];             /* D-420: the side, when the track has one (no FX on it) */
     if (!kit__juno_on(t)) return;
-    for (; n > 0; n -= 256, mix += 256) jn_render(t, mix, n < 256 ? n : 256);
+    if (sd) kit__side_got[t] = 1;
+    for (; n > 0; n -= 256, mix += 256, sd = sd ? sd + 256 : 0) jn_render(t, mix, sd, n < 256 ? n : 256);
 }
 
 /* the Juno's sends to the kit's bus (D-093): FM-106's reverb, when the preset has it on (p[45]), as the reverb send at

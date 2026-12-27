@@ -431,7 +431,7 @@ static void fm106_engine_init(fm106_engine_t *e)
 }
 
 /* Voice allocation for Note On: MONO (Unison), POLY I (Bubble sort), POLY II (Linear priority) */
-static void fm106_note_on(fm106_engine_t *e, uint32_t note, uint32_t vel)
+static __attribute__((noinline)) void fm106_note_on(fm106_engine_t *e, uint32_t note, uint32_t vel)
 {
     if (vel == 0) {
         return;
