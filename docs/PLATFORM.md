@@ -1,6 +1,6 @@
 # fm1kit, the platform
 
-**API version 99** (`FM1KIT_API` in `fm1kit/include/fm1kit.h`). The header is the contract. This page
+**API version 101** (`FM1KIT_API` in `fm1kit/include/fm1kit.h`). The header is the contract. This page
 explains it and records why it is the way it is.
 
 ## Shape of an app
