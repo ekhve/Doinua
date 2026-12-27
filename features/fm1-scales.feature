@@ -3432,3 +3432,11 @@ Feature: Sounds kept from the owner's audition (#383)
     Given each sound the owner kept from the audition (#383): 25 on Bass Something 2, 23 on FMini, 4 on Analog, 1 on Lo-fi, 7 on OberVave, 1 on VA
     When it plays a held note at velocity 100 and the note is released
     Then it sounds while held, its peak stays below 60000, and the note ends within 10 s of the release
+
+Feature: USER sounds in the preset workshop (#325)
+
+  @D-413 @UC-07 @auto
+  Scenario: HOME saves a new USB sound and another button cancels its replacement
+    Given the workshop has sent a new USER sound with the song stopped
+    When I confirm the copy with HOME and cancel a later replacement with EDIT
+    Then reading the USER slot over USB returns the first sound unchanged

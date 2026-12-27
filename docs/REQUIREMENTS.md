@@ -762,6 +762,8 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-1024 | When a sound kept from the owner's audition (#383) plays a held note at velocity 100, the firmware shall keep the sound's peak below 60000 of the mix's full scale. | A factory sound must leave room in the mix and never clip on its own. | #383, D-402, D-404, UC-07 | A | Draft | Every sound kept from the owner's audition sounds, stays below the clip and ends |
 | R-1025 | When a note of a sound kept from the owner's audition (#383) is released, the firmware shall end the note within 10 seconds. | A note let go must end, or the voices run out. | #383, D-402, D-404, UC-07 | A | Draft | Every sound kept from the owner's audition sounds, stays below the clip and ends |
+| R-1026 | When the player confirms a new USB preset with HOME and the computer remains connected, the firmware shall save the preset in a free USER slot. | A copy keeps other sounds intact. | #325, D-413, UC-07 | A | Draft | HOME saves a new USB sound and another button cancels its replacement |
+| R-1027 | If the player cancels a USB preset replacement with another button, then the firmware shall keep the selected USER sound unchanged. | The player decides on the instrument. | #325, D-413, UC-07 | A | Draft | HOME saves a new USB sound and another button cancels its replacement |
 
 **Explore a loop several ways (D-331, #330)**
 

@@ -107,3 +107,14 @@ API(capture) int web_capture(void) {
 API(payload) const uint8_t *web_payload(void) { return staged.data; }
 API(recall) int web_recall(void) { return preset_patch_recall(track,&staged); }
 void kit__midi_send(uint8_t status, uint8_t d1, uint8_t d2) {}
+
+// Browser copies at most PRESET_DATA_MAX bytes into the staging area. Validate
+// against the same codec as the device before touching the editor voice.
+API(accept) int web_accept(int e, int p, int len) {
+    preset_patch_view_t view;
+    if (len < 1 || len > PRESET_DATA_MAX) return 0;
+    staged.engine = e;
+    staged.base = base_id(e,p);
+    staged.data_len = len;
+    return preset_patch_open(&staged,&view);
+}

@@ -49,6 +49,43 @@ with sync_playwright() as pw:
     first.click()
     p.wait_for_function('!!loop && loop.nodes.size > 0')
     p.click('#stop')
+    # A browser-side mock checks selection, editor reset and post-write verification.
+    # factory/web/test_presets.mjs separately drives the real device handler.
+    p.on('dialog', lambda d: d.accept())
+    p.click('#usb summary')
+    p.evaluate('''() => {
+      const row=base(engine,0);
+      row.name='My Brass';
+      row.turns=[[page,0,1]];
+      window.bank=[encodeUser(row)];
+      let queued;
+      port={ask:async(cmd,b)=>{
+        if(cmd!==0x49) throw Error('Unexpected MIDI command');
+        if(b[0]===0) return bank[b[1]]?[1,...bank[b[1]]]:[2];
+        if(b[0]===1) {
+          const n=5+b[5]+b[6];
+          queued=b.slice(2,2+n);
+          if(b.length===2+n) queued[0]=bank.length+1;
+          else if(JSON.stringify(bank[queued[0]-1])!==JSON.stringify(b.slice(2+n))) return [0];
+          return [3,queued[0]];
+        }
+        if(b[0]!==2) throw Error('Unexpected action');
+        bank[queued[0]-1]=queued;
+        return [5,queued[0]];
+      }};
+      return scan().then(usbControls);
+    }''')
+    p.click('#read')
+    assert p.input_value('#name')=='My Brass'
+    p.click('#restore')
+    assert p.input_value('#name')=='Brass'
+    assert p.evaluate('userPatch(bank[0]).name')=='My Brass'
+    p.click('#copy')
+    p.wait_for_function("document.querySelector('#message').textContent.includes('Verified USER 2')")
+    p.select_option('#slots',value='1')
+    p.click('#replace')
+    p.wait_for_function("document.querySelector('#message').textContent.includes('Verified USER 1')")
+    assert p.evaluate('bank.length===2 && userPatch(bank[0]).name==="Brass"')
     p.set_viewport_size({'width':365, 'height':825})
     assert p.evaluate('document.body.scrollWidth <= 365')
     assert not errors, errors
