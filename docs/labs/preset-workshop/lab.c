@@ -46,6 +46,9 @@ API(size) int web_size(int e) { return kit_preset_count(e); }
 static int base_id(int e,int p) { return p==kit_preset_count(e)?kit_init_preset(e):p; }
 API(preset) const char *web_preset(int e,int p) { return kit_preset_name(e,base_id(e,p)); }
 API(load) unsigned web_load(int e,int p) {
+#if FM1_FEAT_VOCODER
+    vp_stop(track);
+#endif
     kit_track_sound_local(track,e,base_id(e,p));
     sound_mod_reset(track);
     return sed_pages();
@@ -107,3 +110,15 @@ API(capture) int web_capture(void) {
 API(payload) const uint8_t *web_payload(void) { return staged.data; }
 API(recall) int web_recall(void) { return preset_patch_recall(track,&staged); }
 void kit__midi_send(uint8_t status, uint8_t d1, uint8_t d2) {}
+
+// Browser copies at most PRESET_DATA_MAX bytes into the staging area. Validate
+// against the same codec as the device before touching the editor voice.
+API(accept) int web_accept(int e, int p, int len) {
+    preset_patch_view_t view;
+    if (len < 1 || len > PRESET_DATA_MAX) return 0;
+    staged.engine = e;
+    staged.base = base_id(e,p);
+    staged.data_len = len;
+    return preset_patch_open(&staged,&view);
+}
+void kit_log(const char *message) { (void)message; }

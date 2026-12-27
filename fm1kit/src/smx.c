@@ -23,6 +23,8 @@ void (*kit__usb_sysex)(const uint8_t *wire, int n);   /* the backend's, at boot;
 uint32_t (*kit__smx_clock)(void);               /* the backend's kit_ms, at boot; none: no timeouts */
 static uint32_t smx_ms(void) { return kit__smx_clock ? kit__smx_clock() : 0; }
 static const kit_smx_app_t *smx_app;
+static kit_preset_usb_fn preset_usb;
+void kit_preset_usb_register(kit_preset_usb_fn fn) { preset_usb = fn; }
 static uint8_t smx_state, smx_slot, smx_erased;
 static uint32_t smx_total, smx_next, smx_last;   /* smx_last: the last frame's time (a pulled cable: SMX_IDLE_MS) */
 #define SMX_IDLE_MS 5000u                       /* no frame this long while loading: stopped (the slot stays empty) */
@@ -131,6 +133,14 @@ SMX_COLD void kit__smx_frame(const uint8_t *msg, uint32_t d)   /* a decoded fram
     if (n + 7u != d) return;
     for (i = 0; i < n; i++) s += b[i];
     if ((uint8_t)~s != msg[d - 1u]) return;
+    if (msg[2] == 0x49) {
+        uint8_t reply[68];
+        if (preset_usb && n <= 132) {
+            int len = preset_usb(b, (int)n, reply);
+            if (len > 0 && len <= (int)sizeof reply) smx_send(0x49, reply, (unsigned)len);
+        }
+        return;
+    }
     smx_last = smx_ms();
     switch (msg[2]) {
     case 0x40: smx_info(); break;

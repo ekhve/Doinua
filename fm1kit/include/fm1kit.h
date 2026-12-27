@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 102
+#define FM1KIT_API 103
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -869,6 +869,10 @@ typedef struct {
     int (*take_bytes)(void);
 } kit_smx_app_t;
 enum { KIT_SMX_IDLE = 0, KIT_SMX_ASK, KIT_SMX_ERASING, KIT_SMX_LOADING, KIT_SMX_KEYS, KIT_SMX_FAILED };
+/* API 103. USER preset requests (USB 0x49). Return the reply length, up to 68 bytes.
+ * The callback runs on the main loop, never in the audio interrupt. */
+typedef int (*kit_preset_usb_fn)(const uint8_t *request, int n, uint8_t *reply);
+void kit_preset_usb_register(kit_preset_usb_fn fn);
 void kit_smx_register(const kit_smx_app_t *app);
 int kit_smx_state(void);
 int kit_smx_asked(int *slot, int *bytes, int *done);   /* the slot asked for or loading, its bytes, how many came */

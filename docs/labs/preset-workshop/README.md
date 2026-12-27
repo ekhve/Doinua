@@ -1,8 +1,12 @@
 # Preset workshop · #325
 
-[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-web-preset-lab/docs/labs/preset-workshop/Doinua.html) · [See the screen](preview.png)
+[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-user-usb/docs/labs/preset-workshop/Doinua.html) · [See the screen](preview.png)
 
-Offline experiment for Studio. Open the downloaded workshop HTML in a modern browser. Start quietly. Changes stay on this computer. No MIDI access, firmware update or device writes.
+Open the downloaded workshop HTML in a modern browser. Start quietly. The editor works offline. MIDI access starts only when you choose **Connect / refresh**.
+
+[See the USB controls](usb-preview.png) · [Read the FM-1 transfer guide](../../USB-PRESETS.md)
+
+**Restore factory sound** resets the working copy to its original base, including INIT for an INIT-based preset. Factory sounds and saved USER slots stay intact. To keep the result on your FM-1, create a new USER copy or explicitly replace a selected slot. Both actions require HOME on the instrument.
 
 ## Hear edits in a loop
 
@@ -28,7 +32,7 @@ The comparison uses relative level over time and the distribution of energy acro
 - Given a factory sound or INIT, when I choose an engine I see its own Sound Edit pages. I can turn a dial, hear a note and compare the starting sound without losing my edits.
 - Given a named variation, when I save twice I get two separate copies. After a reload I can reopen either one, download it and import it in another browser with the same workshop version.
 - Given a broken or incompatible file, when I import it the current sound and library stay intact.
-- Later, with compatible firmware, I want to audition in a temporary buffer over USB, read and back up a USER slot, compare the destination name, then confirm a write on the instrument. A disconnect before confirmation must leave the saved slot intact.
+- With compatible firmware, I want to audition in a temporary buffer over USB, read and back up a USER slot, compare the destination name, then confirm a write on the instrument. A disconnect before confirmation must leave the saved slot intact.
 
 ## Try it
 
@@ -43,7 +47,7 @@ The same editor file can run without a server or a network. Browser storage depe
 
 This lab replays Sound Edit knob turns on a factory or INIT sound. A file contains a compatibility identifier, name, engine, base index and up to 4096 turns. The original workshop files remain compatible. The single-note preview is a fresh stereo render per tap with a fixed note length, a short fade and reduced output level. Single notes do not demonstrate every parameter. Try the chord for polyphony. Changes to live performance controls such as pitch bend need a player. Only the built-in Grain sources are available. No user samples, FX chains, drum kits, song data or account storage are included.
 
-The Node check captures edited USER payloads, loads a different sound and recalls the payload through Companion in memory. It checks the bytes after recall on every pitched engine. This exercises the preset format only. Firmware transport, USER slots on a physical device and write confirmation remain separate work.
+The Node check captures edited USER payloads, loads a different sound and recalls the payload through Companion in memory. It checks the bytes after recall on every pitched engine. This exercises the preset format only. The USB guide covers separate host and emulator checks. Real hardware still needs a play test.
 
 ## Reproduce
 
