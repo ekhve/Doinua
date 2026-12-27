@@ -1,0 +1,12 @@
+{
+  "scenario": "An OberVave sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono",
+  "name": "companion, D-408: Neon Pad's chord is stereo (its SPREAD), the same chord with SPREAD 0 is mono",
+  "app": "companion",
+  "ms": 7600,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1510:e6:+15,2100:HOME,2170:HOME^,2700:C4@100,2700:E4@100,2700:G4@100,4300:C4^,4300:E4^,4300:G4^,4600:EDIT,4670:EDIT^,4800:e0:+7,5000:e4:-100,5100:e4:-100,5600:C4@100,5600:E4@100,5600:G4@100,7200:C4^,7200:E4^,7200:G4^",
+  "note": "Neon Pad (OberVave) from PRESETS, a C major chord: its voices spread left and right. Then EDIT, ANALOG (the eighth page), SPREAD (K3) to 0, and the chord again: in the middle (what is left, under 3 %, is -30 dB and below).",
+  "checks": [
+    {"type": "width", "from": 3000, "to": 4200, "min": 0.15},
+    {"type": "width", "from": 5900, "to": 7100, "max": 0.03}
+  ]
+}

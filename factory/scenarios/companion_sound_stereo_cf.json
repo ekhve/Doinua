@@ -1,0 +1,12 @@
+{
+  "scenario": "A CoralFlower sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono",
+  "name": "companion, D-414: Haze's chord is stereo (its SPREAD), the same chord with SPREAD 0 is mono",
+  "app": "companion",
+  "ms": 7600,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1520:e6:+25,2100:HOME,2170:HOME^,2700:C4@100,2700:E4@100,2700:G4@100,4300:C4^,4300:E4^,4300:G4^,4600:EDIT,4670:EDIT^,4800:e0:+4,5000:e5:-100,5100:e5:-100,5600:C4@100,5600:E4@100,5600:G4@100,7200:C4^,7200:E4^,7200:G4^",
+  "note": "Haze (CoralFlower) from PRESETS, a C major chord: its two filters, one lower and one higher, sit left and right (about 0.13, less than Neon Pad's 0.3). Then EDIT, MIX (the fifth page), SPREAD (K4) to 0, and the chord again: in the middle.",
+  "checks": [
+    {"type": "width", "from": 3000, "to": 4200, "min": 0.08},
+    {"type": "width", "from": 5900, "to": 7100, "max": 0.03}
+  ]
+}

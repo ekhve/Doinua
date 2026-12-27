@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 98
+#define FM1KIT_API 102
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -412,6 +412,20 @@ int kit_track_meter(int track);
 #define KIT_PAN_MAX 50
 void kit_track_pan(int track, int pan);
 int kit_track_pan_of(int track);
+/* API 100 (D-416): each track's WIDTH, 0..100 (0 at start): a synth track's notes spread across left and right, the
+ * low ones to the left and the high ones to the right (middle C in the middle, two octaves either side at 100). Only
+ * the difference between the sides changes: both sides together play as before, so a song keeps its level. The
+ * engines with their own SPREAD (OberVave, CoralFlower) keep theirs; a track coloured by its own FX plays mono. */
+#define KIT_WIDTH_MAX 100
+void kit_track_width(int track, int width);
+int kit_track_width_of(int track);
+/* API 99 (D-398): LIMIT, on at start. The output, after MASTER, is turned down at once where it would go over -1 dB
+ * of full scale and comes back up over about 90 ms, in place of clipping flat; off, it clips as before. It only ever
+ * turns down, never up. kit_out_meter: the output's loudest sample since the last call, after MASTER and before the
+ * limiter (0..32767, 32767 for anything at full scale or over); *over (if not 0) is 1 when, since the last call, the
+ * limiter turned the output down (on) or the output clipped (off). Both backends: the portable render does it. */
+void kit_out_limit(int on);
+int kit_out_meter(int *over);
 /* API 96 (D-340): DUCK (side-chain). A track's level dips when FROM plays: any note of track FROM, or, with KEY
  * 0..127, only that note (a drums track's key, e.g. its kick). DEPTH 0 (off) .. 100 (-20 dB); it comes back with a
  * ~95 ms time constant. It rides the track's fader, so the track's sends dip with it. FROM -1 or the track itself: off. */
@@ -503,6 +517,9 @@ void kit_seq_play_at(kit_song_t *s, int tick);              /* API 79 (D-269): f
  * kit_seq_song: the song playing (NULL: none). */
 void kit_seq_next(kit_song_t *s);
 kit_song_t *kit_seq_song(void);
+/* API 98 (D-396): go on with s at once, at the same place in the loop, with no restart: the notes sounding keep on and the
+ * recording goes into s from now. s must be as long as the song playing (a copy of it); otherwise nothing changes. */
+void kit_seq_swap(kit_song_t *s);
 /* API 29: an app's large data (the sequencer's sequences) in the RAM pool, zeroed at boot: `static T x[n] KIT_BIG;` */
 #define KIT_BIG __attribute__((section(".pool")))
 void kit_seq_stop(void);
@@ -925,7 +942,7 @@ int kit_vocoder_track_of(void);
 int kit_vocoder_voice(int slot, int start, int len, const kit_ima_t *st);   /* len 0: none; 1 when it took the voice */
 void kit_vocoder_set(const kit_vocoder_t *v);   /* start 0..100 (%), as the API comment above */
 int kit_vocoder_meter(uint8_t *bands, int n);
-void kit_ahhh_peaks(uint8_t *peaks, int cols);    /* API 98: the factory AHHH drawn, a peak (0..255) a column */
+void kit_ahhh_peaks(uint8_t *peaks, int cols);    /* API 102: the factory AHHH drawn, a peak (0..255) a column */
 
 /* ----------------------------------------------------------------- SCRATCH (API 92, D-321) --- */
 /* One track is a turntable (#314; Studio, FM1_FEAT_SCRATCH: elsewhere these do nothing). Its record is the factory AHHH

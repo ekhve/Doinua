@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#325](https://github.com/ekhve/Doinua/issues/325) Web page 2: Presets
+- **Who:** Claude (taken over from Codex, the owner 2026-12-26), owner (review)
+- **What to do:** 1. Open the [Preset workshop](https://ekhve.github.io/Doinua/presets/) on the Doinua site (once this PR is merged; until then, download the [workshop lab](labs/preset-workshop/README.md) and open Doinua.html). 2. Compare the Juno brass chord with a darker edit. Save, download and import a copy. 3. Review the workflow before USB integration. The lab has no device access.
+- **Description:** After Samples (#324), in your order (Samples, Presets, RemoteFM1, Songs, Presets from a recording, More connections): edit a preset with big knobs on the page, hear it on the FM-1 as you turn, save and send it. On a computer or on your iPhone (the page in a Web MIDI browser app; our own iOS app later).
+- **Benefit:** Sound design on a big screen, from the computer or the phone.
+- **Acceptance:** A preset edited on the page plays the same on the FM-1; saved and sent back.
+
 ### MIX FX CHAIN: every track's effects in one view, and DUCK (D-340)
 - **Who:** Owner (requirements, screens, FM-1 play test), Claude (build)
 - **Description:** A fourth view on MIX, as the [chain lab](labs/chain-lab.html) v5: every track's pedals in a map (DRV CRU FLT PAN, GLT, CHO DLY REV, DCK), SELECT jumps between three groups, K1-K4 turn them, the black keys switch them and off keeps the amount, kept with the song. DUCK (side-chain): a track dips when another track, or one key of a drums track, plays. Building on branch `mix-chain`.
@@ -142,6 +149,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#386](https://github.com/ekhve/Doinua/pull/386) Stereo per sound
+- **Description:** A sound that spreads its voices plays them left and right, not summed to mono. First OberVave: its SPREAD (ANALOG page) is now stereo (D-408). Next: CoralFlower's SPREAD, then a WIDTH for the other engines (lab first), once flash room is found.
+- **Benefit:** Pads and unison leads sound wide in headphones, and the mono speaker plays as before.
+- **Acceptance:** An OberVave chord with SPREAD up measures wide on both sides, with SPREAD 0 in the middle; no song gets louder or quieter.
+- **Who:** Claude
+
 ### [#324](https://github.com/ekhve/Doinua/issues/324) Sounds out of the box, and a kits page for MY KIT
 - **Description:** Your short sounds (kick, snare, txalaparta, pandero) inside the firmware; MY KIT 1 filled at first start with sounds our synths make (a kit, a voice for VOCODER, a pad for GRAIN); a page on our site that shows what each slot holds, plays it, and replaces it after asking. **Built** (branch `samples-usb`, D-332): the FM-1 side (it asks, loads, checks the CRC from the flash, a broken load leaves an empty kit) and the Samples page at `/samples/` (Web MIDI: read, hear and save the slots; add WAVs or test sounds; send). Your choices: the flash gate to 98.6 % (#331, D-334) and the screens approved. **Waiting on:** your recordings, a test with your FM-1 and your phone.
 - **Benefit:** Install and play every feature at once; better kits one click away.
@@ -175,11 +188,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## Backlog
-
-### [#325](https://github.com/ekhve/Doinua/issues/325) Web page 2: Presets
-- **Description:** After Samples (#324), in your order (Samples, Presets, RemoteFM1, Songs, Presets from a recording, More connections): edit a preset with big knobs on the page, hear it on the FM-1 as you turn, save and send it. On a computer or on your iPhone (the page in a Web MIDI browser app; our own iOS app later).
-- **Benefit:** Sound design on a big screen, from the computer or the phone.
-- **Acceptance:** A preset edited on the page plays the same on the FM-1; saved and sent back.
 
 ### Web page 3: Doinua on RemoteFM1
 - **Description:** RemoteFM1 (Quixotic7) runs FM-1 firmwares built for the host as `.rfm1` on iOS (AUv3), Android, a browser and the Move. Build Doinua that way and test it there; being listed in their catalog publishes Doinua outside our repo, so that step is yours.
@@ -308,6 +316,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#376](https://github.com/ekhve/Doinua/issues/376) A bird's-eye map of Doinua
+- **Description:** One page with the whole instrument: you play, tracks and templates, helpers, record, sound, effects, MIX, out, the song, the sampler and the modes. Each station zooms in and names its FM-1 page; a guided tour steps through them. Kursaal night style.
+- **Benefit:** A child, a parent or a teacher sees how the parts fit before reading the manual; a video can follow from the tour.
+- **Acceptance:** The map opens at the bird's-eye view, each station zooms in and back out, and the tour plays the stops in order, at ekhve.github.io/Doinua/map/.
+- **Who:** Claude
+- **Done:** live at [ekhve.github.io/Doinua/map/](https://ekhve.github.io/Doinua/map/) (#385).
 
 ### [#330](https://github.com/ekhve/Doinua/issues/330) Play a loop several ways (0.5 beta)
 - **Who:** Codex

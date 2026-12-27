@@ -10,6 +10,11 @@ uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t key) { (void)key; }
 int kit__eng_edit_pitch(int track) { (void)track; return 0; }  /* standalone engine, no track overlay */
 int kit__track_bend_raw(int track) { (void)track; return 0; }   /* synth.c's wheel: none here */
+int kit__core2_on(void) { return 0; }                          /* one core here (D-368: OberVave splits its voices) */
+int kit__core2_run(void (*fn)(uint32_t), uint32_t arg) { (void)fn; (void)arg; return 0; }
+int kit__core2_wait(void) { return 0; }
+int32_t *volatile kit__side_dst[KIT_NTRACKS];                  /* fxbus.c's side buffer (D-408): none here, the engine renders mono */
+volatile uint8_t kit__side_got[KIT_NTRACKS];
 
 static void check_voice(int preset)
 {
@@ -45,7 +50,7 @@ int main(void)
         {"ARP CHORD", 3, 12, 1, 81}, {"DARK ARP", 0, 6, 1, 76},
     };
     size_t next = 0;
-    assert(kit__obv_npresets() == 19);
+    assert(kit__obv_npresets() == 19 + 7);          /* bank.h, then our own seven (bank_own.h, #383) */
     for (int preset = 0; preset < kit__obv_npresets(); ++preset) {
         kit_preset_arp_t arp;
         if (kit__obv_preset_arp(preset, &arp)) {
