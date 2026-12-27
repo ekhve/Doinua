@@ -62,6 +62,8 @@ static const struct { const engine_t *e; const char *name; } ENGS[] = {
     { &ENG_FMINI, "FMini" },                    /* the kit's engine 8 (synth.c eng_of): API 32, D-086 */
 };
 #define ENG_I_FMINI 6
+#define ENG_I_ANALOG 0                          /* ENGS order: Doinua's own sounds follow theirs (#383) */
+#define ENG_I_LOFI 2
 /* the Juno-106 (juno.c, D-090): host engine NENGS (the kit's 9), one FM-106 a track: these route to it */
 #include "bs2_hooks.h"
 #include "obervave_hooks.h"
@@ -617,6 +619,16 @@ static const preset_t legacy_init[] = {
 };
 _Static_assert(NELEM(legacy_init) == ENG_I_FMINI, "an INIT patch for each legacy engine");
 
+#include "eng_own.h"
+static const preset_t *own_presets(int i, int *n)     /* Doinua's own after the engine's list (#383) */
+{
+    if (i == ENG_I_ANALOG) { *n = (int)NELEM(ANALOG_OWN); return ANALOG_OWN; }
+    if (i == ENG_I_LOFI) { *n = (int)NELEM(LOFI_OWN); return LOFI_OWN; }
+    if (i == ENG_I_CF_VA) { *n = (int)NELEM(VA_OWN); return VA_OWN; }
+    *n = 0;
+    return 0;
+}
+
 static const preset_t *engine_preset(int i, int p)
 {
     if (p == KIT__INIT_PRESET && (unsigned)i < NELEM(legacy_init)) return &legacy_init[i];
@@ -624,7 +636,11 @@ static const preset_t *engine_preset(int i, int p)
     if (i == ENG_I_CF_VA && p == KIT__INIT_PRESET) return &va_init_preset;
     if (i == ENG_I_GRAIN && p == KIT__INIT_PRESET) return &grain_init_preset;
     const engine_t *engine = engine_of(i);
-    return engine && p >= 0 && p < engine->npresets ? &engine->presets[p] : 0;
+    int nown;
+    const preset_t *own = own_presets(i, &nown);
+    if (!engine || p < 0) return 0;
+    if (p < engine->npresets) return &engine->presets[p];
+    return p - engine->npresets < nown ? &own[p - engine->npresets] : 0;
 }
 
 int kit__eng_preset_mono(int i, int p)
@@ -650,7 +666,9 @@ int kit__eng_npresets(int i)
     if (i == ENG_I_JUNO) return kit__juno_npresets();
     if (i == ENG_I_GRAIN && GRAIN_OFF) return (int)NELEM(GRAIN_PRESETS);
     const engine_t *engine = engine_of(i);
-    return engine ? engine->npresets : 0;
+    int nown;
+    own_presets(i, &nown);
+    return engine ? engine->npresets + nown : 0;
 }
 
 const char *kit__eng_preset_name(int i, int p)
@@ -672,7 +690,7 @@ int kit_preset_arp(int engine, int preset, kit_preset_arp_t *arp)
     static const uint8_t ticks[] = {24, 12, 6, 3, 8, 4, 48, 96, 192, 0, 32, 16};
     if (engine == KIT_ENGINE_OBERVAVE) return kit__obv_preset_arp(preset, arp);
     if (engine != KIT_ENGINE_FMINI || (unsigned)preset >= FMB_N || !arp) return 0;
-    const uint8_t *p = FMB_X[preset].arp;
+    const uint8_t *p = FMB_ARP[FMB_X[preset].arp_i];
     if (!p[0] || p[1] >= sizeof modes || modes[p[1]] == 255 ||
         p[2] >= sizeof ticks || !ticks[p[2]] || !p[3] || p[3] > 4)
         return 0;
@@ -972,18 +990,34 @@ static int32_t env_tick(const part_t *P, voice_t *v)  /* once a block; returns Q
 /* D-254: an FMini part's voices on both cores, as the Juno's (D-247). The voices' block settings are made here first,
  * in order (each voice's drift too: fmini_drift); then the later half render on the second core into fm_out1, the
  * rest here into out, and the sums are added (integers: the same samples as one core) */
-static struct { track_t *t; const engine_t *e; uint32_t first, count; } fm_job;
+static struct { track_t *t; const engine_t *e; uint32_t first, count; int w; } fm_job;
+static uint8_t eng_width[NPART];               /* D-416: WIDTH, 0..100 */
+void kit_track_width(int pt, int w) { if (okp(pt)) eng_width[pt] = (uint8_t)clamp(w, 0, KIT_WIDTH_MAX); }
+int kit_track_width_of(int pt) { return okp(pt) ? eng_width[pt] : 0; }
+/* a voice into out and, with WIDTH (w), its share of the side by its note: middle C in the middle, +-24 at the edges */
+static void voice_wide(track_t *t, const engine_t *e, voice_t *v, int32_t *out, int32_t *side, const vmod_t *m, int w)
+{
+    int32_t vo[CTL] = {0}, pan;
+    uint32_t i;
+    if (!side) { e->render(t, v, out, CTL, m); return; }
+    e->render(t, v, vo, CTL, m);
+    pan = clamp(((int32_t)v->note - 60) * w * 14, -32767, 32767);
+    for (i = 0; i < CTL; i++) {
+        out[i] += vo[i];
+        side[i] += mulq15(vo[i], pan);
+    }
+}
 static vmod_t fm_m[NVOICE];                   /* the block's voices, in order: their settings and indexes */
 static uint8_t fm_k[NVOICE];
-static int32_t fm_out1[CTL];
+static int32_t fm_out1[CTL], fm_side1[CTL];   /* D-414: the second core's voices' L-R (CoralFlower) */
 static void fm_voices(uint32_t arg)
 {
     uint32_t j, i;
     (void)arg;
     for (i = 0; i < CTL; i++)
-        fm_out1[i] = 0;
+        fm_out1[i] = fm_side1[i] = 0;
     for (j = fm_job.first; j < fm_job.first + fm_job.count; j++)
-        fm_job.e->render(fm_job.t, &fm_job.t->v[fm_k[j]], fm_out1, CTL, &fm_m[j]);
+        voice_wide(fm_job.t, fm_job.e, &fm_job.t->v[fm_k[j]], fm_out1, fm_job.w ? fm_side1 : 0, &fm_m[j], fm_job.w);
 }
 
 /* D-293 (SLOOP study E4): the engines whose voice render writes only its own voice and adds into out, so their voices
@@ -1032,7 +1066,11 @@ static void render_part(int pt, int32_t *mix, int n)
             }
         }
         uint32_t nr = 0, j;
-        int split = splits(cur) && kit__core2_on();
+        int split = splits(cur) && kit__core2_on(), live = 0;
+        int32_t *const sdb = cur == &ENG_CF_VA && kit__side_dst[pt] ? kit__side_dst[pt] + b : 0;   /* D-414 */
+        const int w = cur != &ENG_CF_VA && kit__side_dst[pt] ? eng_width[pt] : 0;               /* D-416: WIDTH */
+        int32_t *const wsd = w ? kit__side_dst[pt] + b : 0;
+        if (w) kit__side_got[pt] = 1;
         if (cur->block)
             cur->block(t);
         memset(out, 0, sizeof out);
@@ -1075,26 +1113,38 @@ static void render_part(int pt, int32_t *mix, int n)
             P->last_amp[k] = a;
             if (cur == &ENG_FMINI)
                 fmini_drift(t, v);
+            live = 1;
+            if (cur == &ENG_CF_VA)
+                kit_va[pt].side[k] = sdb;
             if (split) {
                 fm_m[nr] = m;
                 fm_k[nr++] = (uint8_t)k;
             } else
-                cur->render(t, v, out, CTL, &m);
+                voice_wide(t, cur, v, out, wsd, &m, w);
         }
+        if (!live && !cur->post && !kit__spectrum_wants(pt))   /* no voice rendered and no effect: out is zeros, adding them changes
+                                                     * nothing (#76: a quiet track's part still costs its adds every block) */
+            continue;
         if (nr) {                                   /* (split) */
             uint32_t half = nr >= 2u ? (nr + 1u) / 2u : 0u, handed;
             fm_job.t = t;
             fm_job.e = cur;
+            fm_job.w = w;
             fm_job.first = nr - half;
             fm_job.count = half;
+            if (sdb)                                /* the second core's voices: their own side, added below */
+                for (j = nr - half; j < nr; j++)
+                    kit_va[pt].side[fm_k[j]] = fm_side1;
             handed = half && kit__core2_run(fm_voices, 0);
             for (j = 0; j < nr - half; j++)
-                cur->render(t, &t->v[fm_k[j]], out, CTL, &fm_m[j]);
+                voice_wide(t, cur, &t->v[fm_k[j]], out, wsd, &fm_m[j], w);
             if (half) {
                 if (!handed || kit__core2_wait() != 0)
                     fm_voices(0);                   /* not handed over, or dropped (one core from now on): here */
-                for (i = 0; i < CTL; i++)
+                for (i = 0; i < CTL; i++) {
                     out[i] += fm_out1[i];
+                    if (sdb || wsd) (sdb ? sdb : wsd)[i] += fm_side1[i];
+                }
             }
         }
         if (cur->post)
@@ -1164,6 +1214,7 @@ static void render_edited_part(int pt, int32_t *buf, int n)
             render_engine(pt, buf + b, CTL);
             continue;
         }
+        kit__side_dst[pt] = 0;                      /* D-408: filtered or scaled here, the side would pass that by: mono */
         render_engine(pt, wet, CTL);
         if (filter) {
             int pole = clamp(64 + cutoff, 5, 125);

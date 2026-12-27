@@ -46,6 +46,11 @@
 #include "build_version.h"
 #include "app_assets.h"   /* generated: the user kit from kits/user/ (D-056), when there is one */
 #include "aldapa_background.h"   /* the compact full-screen pictures: Aldapa's and the startup (D-327, D-330) */
+/* REC: SONG (#375, D-396): a note recorded in a pass of a block first gives the block its own copy (seqsong.c), whichever
+ * page records it; every recorded note goes through here */
+static void sq_tk_note(int t);
+static void app_seq_note_on(int t, int n, int v) { sq_tk_note(t); (kit_seq_note_on)(t, n, v); }
+#define kit_seq_note_on app_seq_note_on
 /* the variant's features (D-248, variants/features.json; tools/build.py sets them): Studio leaves out Guided, Game and EXPLAIN; only Studio has the second core */
 #ifndef FM1_FEAT_GUIDED
 #define FM1_FEAT_GUIDED 1
@@ -76,7 +81,7 @@ const int app_cores = 2;                        /* the sound on both cores (D-24
 #include "feel.c"
 
 enum { PAGE_PLAY = 0, PAGE_IDEAS, PAGE_AUTO, NPAGES };   /* the chords track's pages, on SCL */
-#define OCT_RANGE 2
+#define OCT_RANGE 3                         /* OCT -3 to +3 on every track (D-394, the owner's option B) */
 #define STRUM_MS 30             /* between the notes of a strum, lowest first */
 #define SONG_BPM 90
 #define SONG_BARS 4
@@ -202,7 +207,7 @@ static settings_t set = { SETTINGS_VERSION, 2, 6, 0, { 1, 2, 3, 10, 4, 11 }, 0, 
 #define SETTINGS_V4 (SETTINGS_V5 - 1)              /* a version 4 record: no stars */
 #define SETTINGS_V3 (SETTINGS_V4 - MY_SONGS - MY_SONGS * MY_SONG_MAX)   /* a version 3 record: no songs */
 static const uint8_t SCR_MIN[6] = { 0, 1, 5, 15, 30, 60 };
-enum { SUB_SONG = 0, SUB_TRACKS, SUB_MIDI, SUB_SYSTEM, SUB_USB, NSUBS };   /* MIDI, SYSTEM, USB: SETUP's groups (GLO tidy) */
+enum { SUB_TRACKS = 0, SUB_SONG, SUB_MIDI, SUB_SYSTEM, SUB_USB, NSUBS };   /* MIDI, SYSTEM, USB: SETUP's groups (GLO tidy) */
 /* GLO USB AUDIO (ST-98, R-400..R-404, D-130): OUT, MONITOR, IN LEVEL; kept with the song (songsave.c) */
 static struct { uint8_t mon; int8_t lvl; } usb_set = { KIT_USB_MON_SAMPLING, 0 };
 static const char *const USB_MON[3] = { "off", "sampling", "on" };
@@ -451,8 +456,10 @@ static void chord_poll(uint32_t now)    /* the strum's next notes and the arpegg
     }
 }
 
-static int key_note(int key) { return KIT_KEY0_NOTE + key + 12 * octave; }
-static int kb_low(void) { return KIT_KEY0_NOTE + 12 * octave; }
+static int snd_low(int t);                      /* 1: the track's sound is a bass (the browser's Bass group): it plays an octave down (D-394) */
+static int oct12(void) { return 12 * (octave - snd_low(track)); }   /* the keys' shift: OCT, and a bass sound's octave down, on every template (D-394) */
+static int key_note(int key) { return KIT_KEY0_NOTE + key + oct12(); }
+static int kb_low(void) { return KIT_KEY0_NOTE + oct12(); }
 static int is_chords(void) { return set.role[track] == ROLE_CHORDS; }
 static int is_manual(void) { return 0; }           /* the manual chord builder: retired by ST-82 (#108) */
 static int is_ideas(void) { return is_chords() && pages[track] == PAGE_IDEAS; }   /* ST-82: the chord ideas */
@@ -540,7 +547,7 @@ static int is_bass(void) { return set.role[track] == ROLE_BASS; }
 static int is_melody(void) { return set.role[track] == ROLE_MELODY; }
 static int is_scratch(void) { return FM1_FEAT_SCRATCH && set.role[track] == ROLE_SCRATCH; }   /* a turntable (D-370) */
 static void mel_step(int step, int at);
-static int bass_low(void) { return KIT_KEY0_NOTE - 12 + 12 * octave; }   /* the note key 0 sounds on the bass */
+static int bass_low(void) { return KIT_KEY0_NOTE + oct12(); }   /* the note key 0 sounds on the bass: as on every template; a bass sound plays an octave down (D-394) */
 static int bass_chord_now(int *third)
 {
     return kit_seq_playing() ? bass_chord_at(&song, kit_seq_tick(), pads[track].tonic, pads[track].minor, third) : -1;
@@ -562,7 +569,7 @@ static void bass_release_all(void)
 
 static void bass_key_down(int key, int vel)
 {
-    int note = KIT_KEY0_NOTE + key - 12 + 12 * octave, third;
+    int note = KIT_KEY0_NOTE + key + oct12(), third;
     if (basses[track].page == BASS_AUTO) {               /* a degree pad: its root; the song starts if it was stopped */
         kit_chord_t tri[7];
         if (PAD_DEG[key] < 0 || !kit_triads(pads[track].tonic, pads[track].minor ? 1 : 0, tri)) return;
@@ -750,7 +757,7 @@ static void bass_knob(int id, int d)
 }
 
 /* ---- the melody (D-050) ---- */
-static int mel_low(void) { return KIT_KEY0_NOTE + 12 * octave; }
+static int mel_low(void) { return KIT_KEY0_NOTE + oct12(); }
 static int mel_white_note(int key)               /* HELP Whites: the white keys play the scale from its tonic */
 {
     const kit_scale_t *sc = mel_scale(&mels[track], pads[track].minor);
@@ -876,7 +883,7 @@ static int mel_bar_figure(int bar, kit_fig_note_t *out)
     if (!niv) return 0;
     nn = mel_chord_at(&song, ((bar + 1) * KIT_TICKS_PER_BAR) % len, pads[track].tonic, pads[track].minor, &nroot, niv2);
     return kit_render_figure(f->st, f->n, root, iv, niv, nn ? nroot : root, scale_mask(mel_scale(&mels[track], pads[track].minor), pads[track].tonic),
-                             mels[track].version * 1000 + (bar % song.bars) * 7919, 67 + 12 * octave, out);
+                             mels[track].version * 1000 + (bar % song.bars) * 7919, 67 + oct12(), out);
 }
 static void mel_step(int step, int at)          /* step: the sixteenth of the loop; at: its tick */
 {
@@ -895,7 +902,7 @@ static void mel_step(int step, int at)          /* step: the sixteenth of the lo
         if (root < 0) return;
         for (i = 0; i < nn; i++)
             if (pn[i].step == s16) {
-                int note = mel_phrase_note(m, pads[track].tonic, pads[track].minor, pn[i].deg, root) + 12 * octave;
+                int note = mel_phrase_note(m, pads[track].tonic, pads[track].minor, pn[i].deg, root) + oct12();
                 bass_start(note, pn[i].len * 6 * 9 / 10, at, armed);
                 last_note = note;
             }
@@ -1111,6 +1118,7 @@ void app_init(void)
             }
         }
     }
+    kit_out_limit(!(set.explain & 4));           /* LIMIT (D-398) */
     if (set.click == 1) set.click = 2;          /* the click is off or a level now (GLO tidy, D-301): a kept "while REC" plays */
     for (t = 0; t < KIT_NTRACKS; t++) { snd[t] = role_sound(set.role[t]); pick_sound(t); }
     { int i; for (i = 0; i < KIT_NSEQS; i++) kit_song_init(&seqs[i], SONG_BPM, SONG_BARS); }
@@ -1151,7 +1159,8 @@ static void mix_hide(void);
 static void mix_apply(void);
 static int mix_event(const kit_event_t *e);
 /* the mix as kept with the song (songsave.c, SG_MIX): set by sg_parse, applied once the sounds are picked (R-490) */
-typedef struct { int8_t vol[KIT_NTRACKS]; uint8_t sends[KIT_NTRACKS][4]; uint8_t cust[4][2]; int8_t pan[KIT_NTRACKS]; } mix_rec_t;
+typedef struct { int8_t vol[KIT_NTRACKS]; uint8_t sends[KIT_NTRACKS][4]; uint8_t cust[4][2]; int8_t pan[KIT_NTRACKS];
+                 uint8_t width[KIT_NTRACKS]; } mix_rec_t;   /* width: its own chunk, SG_WIDTH (D-416) */
 #define MIX_REC_V1 28                            /* ST-102's record, before the pans (ST-103): its pans are the centre */
 #define MIX_REC_V2 32                            /* with the pans: four tracks, as every song chunk keeps them (D-302) */
 static mix_rec_t mix_loaded;
@@ -1233,8 +1242,9 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM 
         if (id == KIT_ENC_KNOB4) { v = set.wake; clampi(&v, d, 0, 1); set.wake = (uint8_t)v; }
     } else if (song_sub == SUB_SYSTEM) {
         if (id == KIT_ENC_KNOB1) { v = set.scr_off; clampi(&v, d, 0, 5); set.scr_off = (uint8_t)v; }
-        if (id == KIT_ENC_KNOB2) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 1) | v << 1); }   /* VIBE (R-607, D-199) */
-        if (id == KIT_ENC_KNOB3 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & 2) | v); }   /* EXPLAIN, last (the owner, 2026-12-11) */
+        if (id == KIT_ENC_KNOB2) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~2) | v << 1); }   /* VIBE (R-607, D-199) */
+        if (id == KIT_ENC_KNOB3 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~1) | v); }   /* EXPLAIN (the owner, 2026-12-11) */
+        if (id == KIT_ENC_KNOB4) { v = !(set.explain & 4); clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~4) | (!v) << 2); kit_out_limit(v); }   /* LIMIT (D-398): bit 2 set is off, so a kept record is on */
     } else if (song_sub == SUB_USB) {          /* K1 MONITOR; K2 IN LEVEL (R-404); K3 SPEAKER */
         if (id == KIT_ENC_KNOB1) { v = usb_set.mon; clampi(&v, d, 0, 2); usb_set.mon = (uint8_t)v; }
         if (id == KIT_ENC_KNOB2) { v = usb_set.lvl; clampi(&v, d, -12, 24); usb_set.lvl = (int8_t)v; }
@@ -1284,7 +1294,7 @@ static int mode_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_GLO) { glo_at = kit_ms(); glo_long = 0; return 1; }
     if (e->type == KIT_EV_BTN_UP && e->id == KIT_BTN_GLO) {
         if (help) help = 0;
-        else if (mode == MODE_PRODUCER && mix_open) { mix_hide(); song_page = 1; song_sub = SUB_SONG; }   /* MIX: SONG (R-465) */
+        else if (mode == MODE_PRODUCER && mix_open) { mix_hide(); song_page = 1; song_sub = SUB_TRACKS; }   /* MIX: TRACKS first (R-465, D-372) */
         else if (mode == MODE_PRODUCER) mix_show(!song_page);   /* a track: MIX (R-464); SONG: MIX again (R-466) */
         dirty = 1;
         return 1;
@@ -1603,24 +1613,33 @@ static void key_name(char *d)       /* "C maj", "A min" */
 }
 
 /* the loop as played: the track's notes where they were played, the playhead while the song plays */
+/* where the line is: the track pages' own row, or the chords' divider under their top line (D-390: the chords' pages have it too) */
+static int tl_y = TL_Y, tl_x0 = TL_X0, tl_x1 = TL_X1, tl_up = 4, tl_ph = 3;   /* rows cleared above the line, the playhead's rows above it */
+static kit_color_t tl_col = LINE;
+static void timeline_at(int chords)
+{
+    tl_y = chords ? 21 : TL_Y; tl_x0 = chords ? 6 : TL_X0; tl_x1 = chords ? 234 : TL_X1; tl_up = chords ? 2 : 4; tl_ph = chords ? 2 : 3;   /* the chords': clear of the top line's letters */
+    tl_col = chords ? KIT_RGB(34, 41, 54) : LINE;
+}
+
 static void draw_timeline(void)
 {
-    int i, len = song.bars * KIT_TICKS_PER_BAR, w = TL_X1 - TL_X0;
+    int i, len = song.bars * KIT_TICKS_PER_BAR, w = tl_x1 - tl_x0;
     tl_shown = 1;
-    kit_rect(0, TL_Y - 4, KIT_W, 9, BG);
-    kit_rect(TL_X0, TL_Y, w, 1, LINE);
+    kit_rect(0, tl_y - tl_up, KIT_W, tl_up + 5, BG);
+    kit_rect(tl_x0, tl_y, w, 1, tl_col);
     for (i = 0; i < song.count[track]; i++) {
         const kit_song_note_t *n = &kit_song_notes(&song, track)[i];
         int a, b;
         if (n->start >= len) continue;
-        a = TL_X0 + n->start * w / len;
-        b = TL_X0 + (n->start + n->len > len ? len : n->start + n->len) * w / len;
-        kit_rect(a, TL_Y - 1, b - a < 1 ? 1 : b - a, 3, ACC_M);
+        a = tl_x0 + n->start * w / len;
+        b = tl_x0 + (n->start + n->len > len ? len : n->start + n->len) * w / len;
+        kit_rect(a, tl_y - 1, b - a < 1 ? 1 : b - a, 3, ACC_M);
     }
     tl_px = -1;
     if (kit_seq_playing() && kit_seq_tick() >= 0) {
-        tl_px = TL_X0 + kit_seq_tick() * w / len;
-        kit_rect(tl_px - 1, TL_Y - 3, 2, 7, FG);
+        tl_px = tl_x0 + kit_seq_tick() * w / len;
+        kit_rect(tl_px - 1, tl_y - tl_ph, 2, tl_ph + 4, FG);
     }
 }
 
@@ -1692,6 +1711,7 @@ static void top(const char *page_name)
     w = kit_text(232, 5, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
     if (armed) kit_circle(232 - w - 9, 12, 3, REC);
     if (steal_until) kit_circle(232 - w - (armed ? 19 : 9), 12, 3, WARN);   /* a voice was taken: the FM-1 is full */
+    timeline_at(0);
     draw_timeline();
     battery_draw(left, 232 - w - (steal_until && armed ? 24 : steal_until || armed ? 14 : 2));
 }
@@ -1951,9 +1971,9 @@ static void row(int y, const char *label, const char *value, int hi)
     kit_text(232, y, value, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, hi ? ACC : FG);
 }
 
-static void sub_tabs(void)                      /* SONG TRACKS SETUP, the one on screen lit (SCL steps them, GLO tidy) */
+static void sub_tabs(void)                      /* TRACKS SONG SETUP, the one on screen lit (SCL steps them, GLO tidy) */
 {
-    static const char *const N[3] = { "SONG", "TRACKS", "SETUP" };
+    static const char *const N[3] = { "TRACKS", "SONG", "SETUP" };   /* TRACKS first (the owner, D-372) */
     int i, cur = song_sub < SUB_MIDI ? song_sub : 2;
     for (i = 0; i < 3; i++) {
         kit_round_rect(4 + i * 78, 214, 76, 20, 5, i == cur ? ACC_D : CARD);
@@ -2090,7 +2110,8 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
         if (set.scr_off) cat(cat_int(v, SCR_MIN[set.scr_off]), " min"); else cat(v, "Never");
         card(0, "SCREEN OFF", v, set.scr_off != 0);
         card(1, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
-        if (FM1_FEAT_EXPLAIN) card(2, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);   /* Learn only (D-248), last */
+        if (FM1_FEAT_EXPLAIN) card(2, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);   /* Learn only (D-248) */
+        card(3, "LIMIT", set.explain & 4 ? "Off" : "On", !(set.explain & 4));   /* the output's limiter (D-398), on at first */
         row(76, "Build", "", 0);               /* the variant and version (R-657): the name at a fixed */
         kit_text(160, 76, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
         kit_text(166, 76, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
@@ -2210,7 +2231,7 @@ static uint8_t bass_lv[KIT_NKEYS];               /* each key's light on the bass
 
 static int bass_key_of(int note)                 /* the key a bass note sits on (the nearest of its name) */
 {
-    int k = note + 12 - 12 * octave - KIT_KEY0_NOTE;
+    int k = note - oct12() - KIT_KEY0_NOTE;
     while (k < 0) k += 12;
     while (k >= KIT_NKEYS) k -= 12;
     return k;
@@ -2990,8 +3011,8 @@ static void app_frame_page(uint32_t now_ms)
     }
     if (!dirty && !help && mix_open && !asleep && !vb_on && mode == MODE_PRODUCER) mix_frame(now_ms);   /* the meters (R-478) */
     if (!dirty && tl_shown && !help && !song_page && !mix_open && !asleep && !vb_on && !sound_fx_open() && !sound_edit_open() && kit_seq_playing() && !(sq_view >= 0 && mode == MODE_PRODUCER)
-        && !(mode == MODE_PRODUCER && !pd && (is_play() || is_ideas() || is_auto()))) {   /* only the playhead moved: redraw the loop's line (the chords' pages have none, as the lab, D-084) */
-        int px = TL_X0 + kit_seq_tick() * (TL_X1 - TL_X0) / (song.bars * KIT_TICKS_PER_BAR);
+) {   /* only the playhead moved: redraw the loop's line (on the chords' pages too, D-390) */
+        int px = tl_x0 + kit_seq_tick() * (tl_x1 - tl_x0) / (song.bars * KIT_TICKS_PER_BAR);
         if (px != tl_px) draw_timeline();
     }
     if (!dirty)

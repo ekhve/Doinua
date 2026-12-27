@@ -4,6 +4,7 @@
 #include "obervave_hooks.h"
 #include "obervave/voice.h"
 #include "obervave/bank.h"
+#include "obervave/bank_own.h"
 #ifdef __PI32V2__
 void *memset(void *dst, int value, unsigned bytes);
 #else
@@ -14,7 +15,13 @@ void *memset(void *dst, int value, unsigned bytes);
 #define OBV_VOICES 8
 /* Drone Uni at eight unison voices reaches 81% in Hello's mixed-track sweep. */
 #define OBV_UNISON_MAX 6
-#define OBV_PRESETS (sizeof obervave_bank / sizeof obervave_bank[0])
+#define OBV_BANK (sizeof obervave_bank / sizeof obervave_bank[0])
+#define OBV_PRESETS (OBV_BANK + sizeof obervave_own / sizeof obervave_own[0])   /* then Doinua's own (#383) */
+static const uint8_t *obv_row(int preset)
+{
+    if ((unsigned)preset < OBV_BANK) return obervave_bank[preset].param;
+    return (unsigned)preset < OBV_PRESETS ? obervave_own[preset - OBV_BANK].param : 0;
+}
 enum { OBV_POLY, OBV_DUAL, OBV_UNISON, OBV_MONO };
 
 typedef struct {
@@ -30,7 +37,7 @@ typedef struct {
     uint32_t random;
     uint8_t held[128], velocity[128], count;
     int32_t last_pitch;
-    int32_t samples[OBV_CONTROL_FRAMES];
+    int32_t samples[OBV_CONTROL_FRAMES], sides[OBV_CONTROL_FRAMES];
     unsigned cursor;
 } obv_track_t;
 
@@ -55,7 +62,8 @@ int kit__obv_npresets(void) { return (int)OBV_PRESETS; }
 const char *kit__obv_preset_name(int preset)
 {
     if (preset == KIT__INIT_PRESET) return "Init OberVave";
-    return (unsigned)preset < OBV_PRESETS ? obervave_bank[preset].name : "?";
+    if ((unsigned)preset < OBV_BANK) return obervave_bank[preset].name;
+    return (unsigned)preset < OBV_PRESETS ? obervave_own[preset - OBV_BANK].name : "?";
 }
 
 static int alive(const slot_t *slot) { return slot->voice.ae.stage != E_IDLE; }
@@ -78,7 +86,7 @@ void kit__obv_select(int track, int preset)
     state->part.lfo_rnd_a = xorshift(&state->random);
     state->part.lfo_rnd_b = xorshift(&state->random);
     const uint8_t *params = preset == KIT__INIT_PRESET ? obv_init :
-                            (unsigned)preset < OBV_PRESETS ? obervave_bank[preset].param : 0;
+                            obv_row(preset);
     if (params) {
         for (int i = 0; i < NPARAM; ++i) state->params[i] = params[i];
         state->enabled = 1;
@@ -346,10 +354,29 @@ int kit__obv_nactive(int track) { return count_voices(track, -1, 0); }
 int kit__obv_nreleasing(int track) { return count_voices(track, -1, 1); }
 int kit__obv_has(int track, int note) { return count_voices(track, note, 0) != 0; }
 
+/* #76 (as the FMini's D-254): a part's voices on both cores. The part's block tick is here first; then the later half
+ * of the voices (each its block settings and its render: they write only their own voice and read the part) go to the
+ * second core into obv_st1, the rest here, and the integer sums are added: the same samples as one core */
+static struct { obv_track_t *state; uint32_t first, count; } obv_job;
+static uint8_t obv_k[OBV_VOICES];
+static int32_t obv_st1[2 * OBV_CONTROL_FRAMES];
+static void obv_voices(uint32_t arg)
+{
+    uint32_t j, i;
+    (void)arg;
+    for (i = 0; i < 2 * OBV_CONTROL_FRAMES; i++) obv_st1[i] = 0;
+    for (j = obv_job.first; j < obv_job.first + obv_job.count; j++) {
+        slot_t *slot = &voices[obv_k[j]];
+        obv_voice_block(&slot->voice, &obv_job.state->part, obv_job.state->params, obv_k[j], 0);
+        obv_voice_render(&slot->voice.render, &obv_job.state->part.render, obv_st1);
+    }
+}
+
 void kit__obv_render(int track, int32_t *mix, int count)
 {
     if (!kit__obv_on(track)) return;
     obv_track_t *state = &tracks[track];
+    int32_t *side = kit__side_dst[track];
     while (count-- > 0) {
         if (state->cursor == OBV_CONTROL_FRAMES) {
             int32_t stereo[2 * OBV_CONTROL_FRAMES] = {0};
@@ -362,17 +389,33 @@ void kit__obv_render(int track, int32_t *mix, int count)
                 if (bend > 8191) bend = 8191;
             }
             obv_part_tick(&state->part, state->params, &state->random, bend);
-            for (unsigned i = 0; i < OBV_VOICES; ++i) {
-                slot_t *slot = &voices[i];
-                if (slot->track != track || !alive(slot)) continue;
-                obv_voice_block(&slot->voice, &state->part, state->params, i, 0);
+            uint32_t nr = 0, half = 0, handed = 0;
+            for (unsigned i = 0; i < OBV_VOICES; ++i)
+                if (voices[i].track == track && alive(&voices[i])) obv_k[nr++] = (uint8_t)i;
+            if (nr >= 2u && kit__core2_on()) {
+                half = nr / 2u;
+                obv_job.state = state;
+                obv_job.first = nr - half;
+                obv_job.count = half;
+                handed = (uint32_t)kit__core2_run(obv_voices, 0);
+            }
+            for (uint32_t j = 0; j < nr - half; ++j) {
+                slot_t *slot = &voices[obv_k[j]];
+                obv_voice_block(&slot->voice, &state->part, state->params, obv_k[j], 0);
                 obv_voice_render(&slot->voice.render, &state->part.render, stereo);
             }
-            for (unsigned i = 0; i < OBV_CONTROL_FRAMES; ++i)
-                /* Sum the stereo pair to match the kit's mono playback level. */
+            if (half) {
+                if (!handed || kit__core2_wait() != 0) obv_voices(0);   /* not handed over, or dropped: here */
+                for (unsigned i = 0; i < 2 * OBV_CONTROL_FRAMES; ++i) stereo[i] += obv_st1[i];
+            }
+            for (unsigned i = 0; i < OBV_CONTROL_FRAMES; ++i) {
+                /* Sum the stereo pair to match the kit's mono playback level; the difference is its stereo (D-408) */
                 state->samples[i] = stereo[2 * i] + stereo[2 * i + 1];
+                state->sides[i] = stereo[2 * i] - stereo[2 * i + 1];
+            }
             state->cursor = 0;
         }
+        if (side) { *side++ += state->sides[state->cursor]; kit__side_got[track] = 1; }
         *mix++ += state->samples[state->cursor++];
     }
 }
@@ -395,7 +438,7 @@ int kit__obv_preset_arp(int preset, kit_preset_arp_t *arp)
     static const uint8_t modes[] = {0, 0, 1, 2, 4, 3};
     static const uint8_t ticks[] = {24, 12, 8, 6, 4, 3, 2};
     if ((unsigned)preset >= OBV_PRESETS || !arp) return 0;
-    const uint8_t *p = obervave_bank[preset].param;
+    const uint8_t *p = obv_row(preset);
     if (!p[P_ARP_MODE] || p[P_ARP_MODE] >= sizeof modes || p[P_ARP_DIV] >= sizeof ticks) return 0;
     *arp = (kit_preset_arp_t){modes[p[P_ARP_MODE]], ticks[p[P_ARP_DIV]], p[P_ARP_OCT],
                              (uint8_t)(p[P_ARP_GATE] + 1u), 0, 127};

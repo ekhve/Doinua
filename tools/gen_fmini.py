@@ -69,12 +69,19 @@ for n, name in want:
     L.append(f"    {pres[n]},")
 for o in own:
     L.append(f"    {o[1]},")
-L += ["};", "", "static const fmini_x_t FMB_X[FMB_N] = {"]
+L += ["};", ""]
+X = [(xs[n][0], f"{n:03d}") for n, name in want]
 for n, name in want:
     assert int(xs[n][1]) == n
-    L.append(f"    {xs[n][0]},   /* {n:03d} */")
-for o in own:
-    L.append(f"    {o[2]},   /* own */")
+X += [(o[2], "own") for o in own]
+ARPS = []                                  # the arpeggiator settings, each once (D-406): a row keeps its index
+def arp_index(row):
+    a = re.match(r"\{(\{[^}]*\}), ", row).group(1)
+    if a not in ARPS: ARPS.append(a)
+    return "{" + str(ARPS.index(a)) + ", " + row[len(a) + 3:]
+X = [(arp_index(r), c) for r, c in X]
+L += [f"static const uint8_t FMB_ARP[{len(ARPS)}][7] = {{"] + [f"    {a}," for a in ARPS] + ["};", ""]
+L += ["static const fmini_x_t FMB_X[FMB_N] = {"] + [f"    {r},   /* {c} */" for r, c in X]
 L += ["};", ""]
 out.write_text("\n".join(L))
 print(f"fmini: {len(want)} patches and {len(own)} of our own -> {out}")

@@ -3,7 +3,7 @@
   "name": "companion: a 1-bar empty song clicks on every beat; REC held, K3 down to 1: the clicks play quieter (GLO tidy, R-830)",
   "app": "companion",
   "ms": 6200,
-  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1150:HOME^,1200:PLAY,1250:PLAY^,2700:REC,3220:REC^,3240:e4:-5,3400:REC,3420:REC^",
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,966:SCL,983:SCL^,1000:e4:-1,1020:e4:-1,1040:e4:-1,1100:HOME,1150:HOME^,1200:PLAY,1250:PLAY^,2700:REC,3220:REC^,3240:e4:-5,3400:REC,3420:REC^",
   "checks": [
     {
       "type": "sound",

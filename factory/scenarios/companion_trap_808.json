@@ -3,7 +3,7 @@
   "name": "companion: Trap 808 at the end of the Bass group (C4 key plays C3 in tune, E2 key still sounds, silent after) (D-328)",
   "app": "companion",
   "ms": 5200,
-  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-5,1900:m903c64,2700:m803c64,3300:m902864,4100:m802864",
+  "keys": "1000:e6:+1,1200:e2:-1,1400:e6:-32,1900:m903c64,2700:m803c64,3300:m902864,4100:m802864",
   "checks": [
     {"type": "screen", "at": 1700},
     {"type": "silence", "from": 1450, "to": 1850},
