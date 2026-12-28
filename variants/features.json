@@ -176,6 +176,15 @@
     "factory/cpu_six.py"
    ],
    "scenarios": []
+  },
+  "test_build": {
+   "name": "The TEST firmware (#407, D-434): Studio with the busy scenes of D-432 on SETUP SYSTEM's K3 SCENE and the voices' budget counted on screen",
+   "switch": "TEST",
+   "files": [
+    "apps/companion/stress6.c",
+    "docs/labs/test-firmware-lab.html"
+   ],
+   "scenarios": []
   }
  },
  "variants": {
@@ -247,6 +256,29 @@
     27
    ],
    "factory_only": true
+  },
+  "test": {
+   "name": "Studio TEST",
+   "for": "the owner testing on the FM-1 (#407): Studio, its songs kept, with the busy scenes on SETUP SYSTEM K3 SCENE and the budget counted below Cores",
+   "features": [
+    "core",
+    "sampler",
+    "sound_edit",
+    "vibe",
+    "glitch",
+    "vocoder",
+    "scratch",
+    "silence",
+    "second_core",
+    "six_tracks",
+    "stress6",
+    "test_build"
+   ],
+   "sample_slots": [
+    19,
+    19,
+    27
+   ]
   }
  }
 }

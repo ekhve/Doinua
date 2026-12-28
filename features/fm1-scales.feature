@@ -3563,3 +3563,12 @@ Feature: USER sounds in the preset workshop (#325)
     Given the workshop has sent a new USER sound with the song stopped
     When I confirm the copy with HOME and cancel a later replacement with EDIT
     Then reading the USER slot over USB returns the first sound unchanged
+
+  @R-1037 @R-1038 @R-1039 @D-434 @auto
+  Scenario: The TEST firmware plays a busy scene and counts the budget, and leaves the kept song alone
+    Given the firmware is Studio TEST, SETUP SYSTEM showing
+    Then SCENE shows -, Build says Studio TEST, and Voices, Notes lost, Late audio and Estimate count the own song
+    When K3 turns seven on
+    Then SCENE shows ALL, all six tracks play at once, Notes lost and Late audio stay 0
+    And the screen says Power off to get your song back
+    And after power-off SCENE shows - again

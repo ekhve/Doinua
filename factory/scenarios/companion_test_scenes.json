@@ -1,0 +1,33 @@
+{
+ "name": "companion-test (#407, D-434): SETUP SYSTEM on Studio TEST: K3 SCENE -, Build Studio TEST, the counters for the own song; K3 seven on: EVERYTHING plays on six tracks at once, the counters (voices, none lost), Power off to get your song back; after power-off SCENE is - again",
+ "app": "companion-test",
+ "ms": 9000,
+ "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:SCL,1030:SCL^,1450:SCL,1480:SCL^,1500:SCL,1530:SCL^,2600:e4:+7",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 2400
+  },
+  {
+   "type": "screen",
+   "at": 8500
+  },
+  {
+   "type": "sound",
+   "from": 4000,
+   "to": 8000,
+   "min_rms": 300
+  }
+ ],
+ "scenario": "The TEST firmware plays a busy scene and counts the budget, and leaves the kept song alone",
+ "reboot": {
+  "ms": 2600,
+  "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:SCL,1030:SCL^,1450:SCL,1480:SCL^,1500:SCL,1530:SCL^",
+  "checks": [
+   {
+    "type": "screen",
+    "at": 2400
+   }
+  ]
+ }
+}

@@ -175,17 +175,54 @@ static void stress6_song(void)
     stress6_report();
 }
 
-static void stress6_frame(uint32_t now_ms)      /* each second: the voices taken or notes dropped so far (kit_voices_stolen) */
+#if FM1_FEAT_TEST
+/* The TEST firmware (#407, D-434, docs/labs/test-firmware-lab.html): SETUP SYSTEM's K3 SCENE plays one of the busy scenes
+ * (0..6) on all six tracks at once; it then holds the FM-1 until power-off, and the song is not kept meanwhile (app.c),
+ * so the owner's own song in flash is never touched. Below Cores, the budget's counters, for a scene or the own song. */
+static const char *const TEST_NAMES[7] = { "SYNTHS", "SAMPLES", "VOCODER", "SCRATCH", "FX CHAIN", "FX+GLITCH", "ALL" };
+static void test_scene_knob(int d)
+{
+    int v = test_scene;
+    clampi(&v, d, test_on() ? 0 : -1, 6);       /* once a scene plays, there is no going back but power-off */
+    if (v == test_scene || v < 0) return;
+    test_scene = v;
+    stress6_scene(v);
+}
+static void test_draw(void)
+{
+    char s[24], *d;
+    uint32_t lost = kit_notes_lost(), late = kit_audio_late();
+    int est = kit_budget_mix();
+    card(2, "SCENE", test_on() ? TEST_NAMES[test_scene] : "-", test_on());
+    d = cat_int(s, kit_voices_used());
+    cat_int(cat(d, " of "), KIT_NVOICES);
+    row(116, "Voices", s, 0);
+    cat_int(s, (int)lost);
+    row(134, "Notes lost", s, lost != 0);
+    cat_int(s, (int)late);
+    row(152, "Late audio", s, late != 0);
+    cat(cat_int(s, (est + 5) / 10), " %");
+    row(170, "Estimate", s, est > KIT_CPU_LIMIT * 10);
+    if (test_on()) kit_text(KIT_W / 2, 187, "Power off to get your song back", KIT_FONT_TINY, KIT_ALIGN_CENTER, MUTED);
+}
+#endif
+
+static void stress6_frame(uint32_t now_ms)      /* each second, in the log: the voices taken or notes dropped so far */
 {
     static uint32_t next = 1000;
-    char b[24];
-    uint32_t n = kit_voices_stolen();
-    int i = 0, d;
+    char b[80], *d;
     if (now_ms < next) return;
     next = now_ms - now_ms % 1000 + 1000;
-    b[i++] = 's'; b[i++] = 't'; b[i++] = 'o'; b[i++] = 'l'; b[i++] = 'e'; b[i++] = 'n'; b[i++] = ' ';
-    for (d = 100000; d > 1; d /= 10) if (n >= (uint32_t)d) b[i++] = (char)('0' + n / d % 10);
-    b[i++] = (char)('0' + n % 10);
-    b[i] = 0;
+    d = cat_int(cat(b, "stolen "), (int)kit_voices_stolen());
+#if FM1_FEAT_TEST                               /* and the TEST firmware's counters, for the log page (#408) */
+    d = cat_int(cat(d, " test scene "), test_scene);
+    d = cat_int(cat(d, " voices "), kit_voices_used());
+    d = cat_int(cat(d, " lost "), (int)kit_notes_lost());
+    d = cat_int(cat(d, " late "), (int)kit_audio_late());
+    d = cat_int(cat(d, " est "), kit_budget_mix());
+    cat_int(cat(d, " cores "), kit_cores());
+#else
+    (void)d;
+#endif
     kit_log(b);
 }
