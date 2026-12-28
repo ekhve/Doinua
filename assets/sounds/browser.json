@@ -11,6 +11,7 @@
   "Pluck, bell & arp",
   "Chip",
   "Effects & drones",
+  "Grain",
   "Init",
   "Drums"
  ],
@@ -25,6 +26,7 @@
   "PLUCK",
   "CHIP",
   "FX",
+  "GRAIN",
   "INIT",
   "DRUMS"
  ],
@@ -1382,13 +1384,6 @@
   },
   {
    "group": "Pad",
-   "name": "FELT CLOUDS",
-   "from": "Doinua",
-   "engine": "Grain",
-   "preset": "FELT CLOUDS"
-  },
-  {
-   "group": "Pad",
    "name": "SUNSET PAD",
    "from": "Doinua, kept from the owner's second audition (#383)",
    "engine": "Analog",
@@ -1442,13 +1437,6 @@
    "from": "Synthesthetic",
    "engine": "Synthesthetic: Its own list",
    "preset": "STR CLOUD"
-  },
-  {
-   "group": "Strings & voices",
-   "name": "HYMN",
-   "from": "Doinua",
-   "engine": "Grain",
-   "preset": "HYMN"
   },
   {
    "group": "Strings & voices",
@@ -1974,6 +1962,20 @@
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
    "preset": "3D SPACE"
+  },
+  {
+   "group": "Grain",
+   "name": "PIANO CLOUDS",
+   "from": "Doinua",
+   "engine": "Grain",
+   "preset": "PIANO CLOUDS"
+  },
+  {
+   "group": "Grain",
+   "name": "CHOIR HYMN",
+   "from": "Doinua",
+   "engine": "Grain",
+   "preset": "CHOIR HYMN"
   },
   {
    "group": "Init",

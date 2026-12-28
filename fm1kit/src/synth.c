@@ -577,7 +577,7 @@ static int has_note(int t, int note)
  * (WIRE), Lo-fi (WAVE LEAD), Trio (CHIP CHOIR), Organ wheel (FULL ORGAN), Noise (WIND), Drums (as D-053 measured them),
  * FMini (SPACE DRONE), the Juno (Synth Pad), BS2 (Grit Bass, one voice: all of it the voice), OberVave (NEON PAD,
  * 11.3 M a voice, set at 90 so the sweep's eight held notes stay under 90 %; a slot: a unison note takes its UNISON
- * count of them, a DUAL note two), VA (HAZE), Grain (D-300: FELT CLOUDS, its sample read as IMA ADPCM: 15 M a voice,
+ * count of them, a DUAL note two), VA (HAZE), Grain (D-300: PIANO CLOUDS, its sample read as IMA ADPCM: 15 M a voice,
  * 9 M the track) */
 static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 50, 31, 108 };
 static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0, 20, 71, 65 };

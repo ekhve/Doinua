@@ -131,15 +131,20 @@ note), so a short sample becomes an instrument you play with chords.
 
 Grain is on Doinua Studio only. Learn has no Grain and no Grain sounds.
 
-**The sounds that ship with Doinua.** Each brings its own sample, taken from ECHOFIELD (CC0, free to share):
+**The sounds that ship with Doinua.** Both play one sample, **SOFT CHORDS**: two seconds of soft chords in A minor,
+made for Doinua (CC BY 4.0, "Sounds from Doinua"). Their names say which kind of sample of your own each suits:
 
-| Sound | Group in the Sound Browser | Sample | What it sounds like |
+| Sound | Group in the Sound Browser | Made for | What it sounds like |
 | --- | --- | --- | --- |
-| **Felt Clouds** | PAD (the last one) | FELT PIANO: a soft felt piano chord | a slow, warm piano pad |
-| **Hymn** | STRINGS (the last one) | VOX CHOIR: a sung choir | a choir that floats, with a little shimmer an octave up |
-| **Init Grain** | INIT (the last one) | the track's sample as it is | plain grains, to start a sound of your own |
+| **Piano Clouds** | GRAIN (after FX) | piano and keys | a slow, warm pad |
+| **Choir Hymn** | GRAIN | voices and choirs | a sound that floats, with a little shimmer an octave up |
+| **Init Grain** | INIT (the last one) | anything | plain grains, to start a sound of your own |
 
-Init Grain keeps the sample the track already has: after Hymn it shapes the choir, on a fresh track the felt piano.
+Init Grain keeps the sample the track already has.
+
+**Tip: which samples work best.** Held, melodic sounds: a piano or Rhodes chord, a sung "aah", strings, a pad. Leave out
+drums: a drum hit turns into clicks. A sample in C (or A minor) plays in tune on every key. Put your own on Grain with the
+sampler (PUT, K4 on GRAIN) or pick a MY KIT slice on Grain's SAMPLE page.
 
 **The pages.** Press **EDIT** on a Grain sound. EDIT again (or SELECT) goes through its pages: GRAIN, MOTION, A.ENV,
 VOICE.
