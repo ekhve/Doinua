@@ -107,6 +107,7 @@ static part_t part[NPART];
 typedef struct {
     uint32_t vib_phase;
     int32_t low, second;
+    int32_t slow, ssecond;                      /* D-428: the side's own filter state */
     int16_t pitch;
     int8_t vibrato;
     uint8_t enabled;
@@ -1214,8 +1215,11 @@ static void render_edited_part(int pt, int32_t *buf, int n)
             render_engine(pt, buf + b, CTL);
             continue;
         }
-        kit__side_dst[pt] = 0;                      /* D-408: filtered or scaled here, the side would pass that by: mono */
+        /* D-428 (was D-408's mono): filtered or scaled here, the sound's side goes through the same filter and gain */
+        int32_t *const sd = kit__side_dst[pt], side[CTL] = {0};
+        if (sd) kit__side_dst[pt] = side;
         render_engine(pt, wet, CTL);
+        if (sd) kit__side_dst[pt] = sd;
         if (filter) {
             int pole = clamp(64 + cutoff, 5, 125);
             int alpha = 128 + pole * pole;
@@ -1226,9 +1230,18 @@ static void render_edited_part(int pt, int32_t *buf, int n)
                 m->low = low;
                 wet[j] = m->second + (low - m->second) * (resonance + 64) / 64;
             }
+            if (sd) for (j = 0; j < CTL; j++) {
+                int sample = clamp(side[j], -32767, 32767);
+                int32_t low = m->slow + mulq15(sample - m->slow, alpha);
+                m->ssecond += mulq15(low - m->ssecond, alpha);
+                m->slow = low;
+                side[j] = m->ssecond + (low - m->ssecond) * (resonance + 64) / 64;
+            }
         }
         for (j = 0; j < CTL; j++)
             buf[b + j] += gain == 32767 ? wet[j] : mulq15(wet[j], gain);
+        if (sd) for (j = 0; j < CTL; j++)
+            sd[b + j] += gain == 32767 ? side[j] : mulq15(side[j], gain);
     }
 }
 
