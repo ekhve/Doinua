@@ -1,6 +1,6 @@
 {
   "scenario": "NEXT: each note after a pause sings the following slice of the take",
-  "name": "companion, D-324 (#313): as companion_vocoder_once, a take chopped in 4, slice 2 put on MY KIT 1's A4, then PUT again on B4 (the take's next slices land on B4, C5 and C#5); CHORDS (Piano); PRESETS, K1 to VOCODER: Robot Choir (HAZE); EDIT: VOCODER VOICE; K1: MY KIT 1 . A4; K3 PLAY to NEXT: the page says NEXT B4; C4 held 1 s sings A4's slice; after the pause K1 shows 1 B4 and the page NEXT C5; C4 again sings B4's slice; after that pause C5 is current (the sound checks ask rms 200: these slices are quieter parts of the take)",
+  "name": "companion, D-324 (#313): as companion_vocoder_once, a take chopped in 4, slice 2 put on MY KIT 1's A4, then PUT again on B4 (the take's next slices land on B4, C5 and C#5); CHORDS (Piano); PRESETS, K1 to VOCODER: Saw Chords (SAW WALL); EDIT: VOCODER VOICE; K1: MY KIT 1 . A4; K3 PLAY to NEXT: the page says NEXT B4; C4 held 1 s sings A4's slice; after the pause K1 shows 1 B4 and the page NEXT C5; C4 again sings B4's slice; after that pause C5 is current (the sound checks ask rms 200: these slices are quieter parts of the take)",
   "app": "companion",
   "ms": 20600,
   "input": {

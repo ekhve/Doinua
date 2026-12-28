@@ -22,7 +22,7 @@ static uint32_t sb_at;                          /* the last turn or key */
 #define SB_USER SB_NGROUPS
 #define SB_VOC (SB_NGROUPS + 1)                 /* VOCODER (#355, D-360), last: its sounds come after USER's (SB_V0..) */
 #if FM1_FEAT_VOCODER
-#define SB_NVOC 6                               /* (vocoderpage.c's VP_PRESETS) */
+#define SB_NVOC 3                               /* (vocoderpage.c's VP_PRESETS) */
 static int vp_usable(int k);
 static void vp_start(int t, int k);
 static void vp_stop(int t);

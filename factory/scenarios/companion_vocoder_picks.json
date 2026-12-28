@@ -1,0 +1,27 @@
+{
+  "name": "companion (D-380): on CHORDS turn PRESETS, K1 to VOCODER: three sounds; PRESETS down one: Pulse Chords (MELLOW PULSE), C4 held sings; down one more: Talking Bass (MINI BASS), C4 held sings",
+  "scenario": "The owner's picked vocoder sounds sing",
+  "app": "companion",
+  "keys": "900:e6:+1,1100:e2:+8,1300:e6:+1,1700:C4@100,2600:C4^,3000:e6:+1,3300:C4@100,4200:C4^",
+  "ms": 4400,
+  "checks": [
+    {
+      "type": "screen",
+      "at": 1600
+    },
+    {
+      "type": "sound",
+      "from": 1800,
+      "to": 2500
+    },
+    {
+      "type": "screen",
+      "at": 3200
+    },
+    {
+      "type": "sound",
+      "from": 3400,
+      "to": 4100
+    }
+  ]
+}
