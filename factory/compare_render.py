@@ -25,7 +25,7 @@ def cases():
             if not match:
                 continue
             ms, engine, name = match.groups()
-            if engine not in ('VA', 'Grain') or (engine, name) in seen:
+            if engine not in ('VA', 'Grain', 'FMini') or (engine, name) in seen:
                 continue
             seen.add((engine, name))
             keys = prefix + [turn for turn in turns if int(turn.split(':')[0]) <= int(ms)]
@@ -34,10 +34,10 @@ def cases():
             keys += [f'{t + i*47}:{note}@{47 + 10*i}' for i, note in enumerate(notes)]
             keys += [f'{t + 1100 + i*23}:{note}^' for i, note in enumerate(notes)]
             yield 'companion', engine + '/' + name, t + 2400, keys
-        if not all(any(e == group for e, _ in seen) for group in ('VA','Grain')):
-            raise SystemExit('Missing VA or Grain in the Sound Browser walk')
+        if not all(any(e == group for e, _ in seen) for group in ('VA', 'Grain', 'FMini')):
+            raise SystemExit('Missing VA, FMini or Grain in the Sound Browser walk')
     for s in range(7):
-        keys = [f'800:e6:+{s}'] if s else ['800:e6:+1','800:e6:-1']
+        keys = [f'800:e6:+{s}'] if s else ['800:e6:+1', '800:e6:-1']
         yield 'companion-stress', f'scene {s}', 8900, keys
 
 
@@ -71,6 +71,6 @@ if __name__ == '__main__':
             if not any(ref):
                 raise SystemExit(f'Silent reference for {name}')
             if ref != got:
-                pos = next((i for i,(x,y) in enumerate(zip(ref,got)) if x!=y), min(len(ref),len(got)))
+                pos = next((i for i, (x, y) in enumerate(zip(ref, got)) if x != y), min(len(ref),len(got)))
                 raise SystemExit(f'{name} differs at frame {pos//4}')
             print(f'PASS {name} {len(ref)//4} identical stereo frames', flush=True)
