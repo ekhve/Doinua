@@ -39,7 +39,7 @@ static struct {
 /* the buses' inputs, one set for each core (D-362): a track rendered on the second core adds its sends, its side and its
  * panned dry into the second set, which kit__fx_merge adds into the first once both cores are done (integer sums: the
  * same samples as one core) */
-typedef struct { int32_t cho[KIT_BLOCK], dly[KIT_BLOCK], rev[KIT_BLOCK], side[KIT_BLOCK], nul[KIT_BLOCK]; uint8_t side_used; } fx_in_t;
+typedef struct { int32_t cho[KIT_BLOCK], dly[KIT_BLOCK], rev[KIT_BLOCK], side[KIT_BLOCK]; uint8_t side_used; } fx_in_t;
 static fx_in_t fx_in[2];
 #define cho_in fx_in[0].cho
 #define dly_in fx_in[0].dly
@@ -481,7 +481,7 @@ void kit__fx_begin(void)                        /* a block: the buses' inputs em
     for (c = 0; c < 2; c++) {
         fx_in_t *in = &fx_in[c];
         for (i = 0; i < KIT_BLOCK; i++) in->cho[i] = in->dly[i] = in->rev[i] = 0;
-        if (in->side_used) { for (i = 0; i < KIT_BLOCK; i++) in->side[i] = in->nul[i] = 0; in->side_used = 0; }
+        if (in->side_used) { for (i = 0; i < KIT_BLOCK; i++) in->side[i] = 0; in->side_used = 0; }
     }
 }
 
@@ -679,8 +679,14 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
     if (held) side_add(t, sb, in);              /* (before the fader moves on: the side follows the same glide) */
     else sd_q[t] = 0;
     fx_volume(t, x);                            /* the fader: after DRIVE, before the sends (API 57) */
-    if (pan_tgt[t] | pan_now[t]) { fx_pan(t, x, mix, in); mix = in->nul; }   /* panned: into mix and side; the sends as before */
-    if (!(c | r | l)) {
+    /* D-439. Pan writes the mix already. Feed each active send from the
+     * post-fader block, without a second mix into a discard buffer. */
+    if (pan_tgt[t] | pan_now[t]) {
+        fx_pan(t, x, mix, in);
+        if (c) for (i = 0; i < KIT_BLOCK; i++) in->cho[i] += mulq15(x[i], c);
+        if (l) for (i = 0; i < KIT_BLOCK; i++) in->dly[i] += mulq15(x[i], l);
+        if (r) for (i = 0; i < KIT_BLOCK; i++) in->rev[i] += mulq15(x[i], r);
+    } else if (!(c | r | l)) {
         for (i = 0; i < KIT_BLOCK; i++) mix[i] += x[i];
     } else if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
         for (i = 0; i < KIT_BLOCK; i++) {
