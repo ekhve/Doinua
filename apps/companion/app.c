@@ -1085,6 +1085,9 @@ static uint32_t startup_at;
 
 #if FM1_FEAT_STRESS6
 static void stress6_start(void);
+static void stress6_scene(int n);
+static void stress6_frame(uint32_t now_ms);
+static int stress_scene;
 #endif
 void app_init(void)
 {
@@ -1358,7 +1361,11 @@ static int panel_held(void)
 
 void app_event(const kit_event_t *e)
 {
-    int panel = panel_event(e);
+    int panel;
+#if FM1_FEAT_STRESS6
+    if (e->type == KIT_EV_ENC && e->id == KIT_ENC_PRESETS) { stress6_scene(stress_scene + e->delta); return; }   /* the scene */
+#endif
+    panel = panel_event(e);
     if (startup_visible && (panel || e->type == KIT_EV_MIDI_NOTE_ON)) {
         startup_visible = 0;
         dirty = 1;
@@ -2885,6 +2892,9 @@ static void draw_help(void)                     /* GLO held: the help of the scr
 static void app_frame_page(uint32_t now_ms);
 void app_frame(uint32_t now_ms)
 {
+#if FM1_FEAT_STRESS6
+    stress6_frame(now_ms);                      /* the voices dropped, once a second, in the log */
+#endif
     app_frame_page(now_ms);
     vibe_frame(now_ms);                         /* Vibe over the page (ST-107) */
 }

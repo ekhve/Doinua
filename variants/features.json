@@ -233,7 +233,12 @@
     "sampler",
     "sound_edit",
     "vibe",
+    "glitch",
+    "vocoder",
+    "scratch",
+    "silence",
     "second_core",
+    "six_tracks",
     "stress6"
    ],
    "sample_slots": [
