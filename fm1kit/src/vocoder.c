@@ -200,12 +200,8 @@ int kit__voc_track(void) { return vc_track; }
 #define VC_COST 300
 int kit__voc_cost(void) { return vc_track >= 0 ? VC_COST : 0; }
 
-static uint8_t vc_rev8(uint8_t i)
-{
-    i = (uint8_t)((i & 0xF0u) >> 4 | (i & 0x0Fu) << 4);
-    i = (uint8_t)((i & 0xCCu) >> 2 | (i & 0x33u) << 2);
-    return (uint8_t)((i & 0xAAu) >> 1 | (i & 0x55u) << 1);
-}
+/* Reverse one nibble at a time for the 256-point analysis window. */
+static const uint8_t vc_rev4[16] = {0,8,4,12,2,10,6,14,1,9,5,13,3,11,7,15};
 
 static KIT_HOT void vc_fft_stage(int s)         /* one radix-2 stage, halved so nothing overflows */
 {
@@ -294,10 +290,12 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
         if (vc_nin == 256) {                    /* a frame: windowed (Hann) into the FFT, in bit-reversed order */
             int i;
             if (vc_stage < 0) {
-                for (i = 0; i < 256; i++) {
-                    int r = vc_rev8((uint8_t)i);
+                /* i and i+128 differ only in the lowest reversed bit. */
+                for (i = 0; i < 128; i++) {
+                    int r = (vc_rev4[i & 15] << 4) + vc_rev4[i >> 4];
                     vc_re[r] = (int16_t)((vc_in[i] * ((32767 - VC_COS[i]) >> 1)) >> 15);
-                    vc_im[r] = 0;
+                    vc_re[r+1] = (int16_t)((vc_in[i+128] * ((32767 - VC_COS[i+128]) >> 1)) >> 15);
+                    vc_im[r] = vc_im[r+1] = 0;
                 }
                 vc_stage = 0;
             }

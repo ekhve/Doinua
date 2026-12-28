@@ -105,7 +105,19 @@ static inline int cf_va_output(cf_va_output_t *s, const int8_t p[VA_NP], const c
             } else {
                 s->spread = 0;
             }
-            for (uint32_t i = 0; i < n; i++) {
+            /* A stereo low-pass with no drive or unison pan needs only the two low taps.
+             * Keep both integrators, the knee and the mid/side rounding exactly as below. */
+            if (spr && side && !fpos && !drv && !up) {
+                const cf_va_filter_weights_t lp = {0, 0, 1024};
+                for (uint32_t i = 0; i < n; i++) {
+                    int32_t x = acc[i] >> 1;
+                    int32_t y = cf_va_filter_sample(&c, x, &ic1, &ic2, kd, lp);
+                    int32_t yr = cf_va_filter_sample(&cr, x, &jc1, &jc2, kd, lp);
+                    a += dA;
+                    out[i] += (mulq15((y + yr) >> 1, a) * (VOICE_FS / 4)) >> 11;
+                    side[i] += (mulq15((yr - y) >> 1, a) * (VOICE_FS / 4)) >> 11;
+                }
+            } else for (uint32_t i = 0; i < n; i++) {
                 int32_t x = acc[i] >> 1, y, o;
                 if (drv)
                     x = softclip((x * (g >> 4)) >> 8);

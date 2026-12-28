@@ -632,6 +632,7 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
     int32_t crush = dirt[t].crush, darkness = dirt[t].darkness;
     const int32_t *held = 0;
     int32_t pre = 0, sb[KIT_BLOCK];
+    int coloured = 0;
     if (side_hold_t[core & 1] == t) {           /* D-428: this track's side, held for its FX */
         held = side_hold[core & 1];
         side_hold_t[core & 1] = -1;
@@ -643,8 +644,8 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
         r = clamp32(r + wheel_fx[t][2], 0, 127);
     }
     if (perform.track == t) {
-        if (perform.wah_frequency) fx_wah_block(x);
-        if (perform.wobble_depth) fx_wobble_block(x);
+        if (perform.wah_frequency) { fx_wah_block(x); coloured = 1; }
+        if (perform.wobble_depth) { fx_wobble_block(x); coloured = 1; }
         d = louder(d, perform.drive);
         l = louder(l, perform.delay);
         r = louder(r, perform.reverb);
@@ -654,13 +655,17 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
     r *= 258;
     if (crush || darkness || dirt[t].dry) {
         fx_dirt_block(t, x, d, crush, darkness);
+        coloured = 1;
     } else if (d) {
         int32_t g = 256 + d * 8;                /* Q8: 1x .. 5x into the clip */
         for (i = 0; i < KIT_BLOCK; i++) x[i] = fx_drive(x[i], g);
+        coloured = 1;
     }
-    if (perform.track == t && (perform.space_mix || perform.space_target)) fx_space_block(x);
+    if (perform.track == t && (perform.space_mix || perform.space_target)) { fx_space_block(x); coloured = 1; }
     if (held) {                                 /* D-428: the side at the colouring FX's level (a block's |out| / |in|) */
-        int32_t post = block_level(x), q = pre > 255 ? (post << 4) / ((pre >> 8) + 1) : 4096;
+        /* Only these stages can change x since pre was measured. Reuse its
+         * exact value on the clean path, including the original ratio rounding. */
+        int32_t post = coloured ? block_level(x) : pre, q = pre > 255 ? (post << 4) / ((pre >> 8) + 1) : 4096;
         int32_t q0 = sd_q[t] ? sd_q[t] : q;
         if (q > 16383) q = 16383;
         q = (q0 + q) >> 1;                      /* glided over two blocks: no step from one block to the next */
@@ -675,7 +680,9 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
     else sd_q[t] = 0;
     fx_volume(t, x);                            /* the fader: after DRIVE, before the sends (API 57) */
     if (pan_tgt[t] | pan_now[t]) { fx_pan(t, x, mix, in); mix = in->nul; }   /* panned: into mix and side; the sends as before */
-    if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
+    if (!(c | r | l)) {
+        for (i = 0; i < KIT_BLOCK; i++) mix[i] += x[i];
+    } else if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
         for (i = 0; i < KIT_BLOCK; i++) {
             int32_t sample = x[i];
             mix[i] += sample;

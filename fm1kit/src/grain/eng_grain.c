@@ -248,19 +248,28 @@ static void grain_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             if (!g->live || g->part != pt || g->voice != vi || g->age != v->age) continue;
             if (g->gen != src->gen) { g->live = 0; continue; }   /* its source changed: it stops */
             gg = (g->gain * og) >> 15;
+            /* grain_next updates the decoder and reads s1 at EOF, but never uses
+             * the window or fractional phase. Keep those counters local across calls. */
+            uint32_t pos = g->n, rise = g->rise, len = g->len;
+            uint32_t phase = g->wph, delta = g->winc, frac = g->frac, step = g->step;
             for (j = 0; j < n; j++) {
                 int32_t y, w;
-                if (g->n >= g->len) { g->live = 0; break; }
-                if (g->n == g->rise) { g->wph = 0; g->winc = 0x80000000u / (uint32_t)(g->len - g->rise > 0 ? g->len - g->rise : 1); }
-                w = g->n < g->rise ? (32768 - osc_sine(g->wph + 0x40000000u)) >> 1 : (32768 + osc_sine(g->wph + 0x40000000u)) >> 1;
-                g->wph += g->winc;
-                y = g->s0 + (int32_t)(((g->s1 - g->s0) * (int32_t)(g->frac >> 1)) >> 15);
+                if (pos >= len) { g->live = 0; break; }
+                if (pos == rise) { phase = 0; delta = 0x80000000u / (len > rise ? len - rise : 1u); }
+                w = osc_sine(phase + 0x40000000u);
+                w = (32768 + (pos < rise ? -w : w)) >> 1;
+                phase += delta;
+                y = g->s0 + (((g->s1 - g->s0) * (int32_t)(frac >> 1)) >> 15);
                 acc[j] += (((y * w) >> 15) * gg) >> 15;
-                g->frac += g->step;
-                while (g->frac >= 65536u) { g->frac -= 65536u; g->s0 = g->s1; g->s1 = grain_next(g, src); }
-                g->n++;
+                frac += step;
+                while (frac >= 65536u) { frac -= 65536u; g->s0 = g->s1; g->s1 = grain_next(g, src); }
+                pos++;
                 if (j == 0) g->env = (uint8_t)(w >> 7);
             }
+            g->n = (uint16_t)pos;
+            g->wph = phase;
+            g->winc = delta;
+            g->frac = frac;
         }
     }
     /* +4 dB (x 203/128): the grains at the level of the other pads (Felt Clouds' RMS against Dark Pad's, D-300) */
