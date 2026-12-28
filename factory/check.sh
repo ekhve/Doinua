@@ -100,6 +100,8 @@ case " $IMPACT_CPU " in *" companion "*)   # D-296: six tracks, a dense synth so
         echo "== cpu, six tracks (a dense song on six synths with every effect, cycle-modelled)"
         python3 "$ROOT/tools/build.py" companion-stress
         python3 "$ROOT/factory/cpu_six.py"
+        echo "== cpu, stress scenes (samples, vocoder, SCRATCH, FX chain, GLITCH, everything; D-432, cycle-modelled)"
+        python3 "$ROOT/factory/cpu_scenes.py"
     fi ;;
 esac
 fi
