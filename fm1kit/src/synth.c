@@ -660,9 +660,28 @@ static int fx_cost(int t)                       /* with track t sounding too */
     for (w = 0; w < 3; w++) if (bus >> w & 1) l += FX_BUS_COST[w];
     return l + sfx_cost();
 }
+/* D-432: does a note on track t fit? Two checks, both in the budget's tenths:
+ * - the track as if alone (BASE_COST, its voices with the new note, the whole-track effects, the sample's edits): the
+ *   per-engine table is right for one engine played alone (one OberVave holding chords), so that check is as before;
+ * - the whole mix, calibrated on the stress scenes (factory/cpu_scenes.py, emulator, Studio): the measured load is the
+ *   FM-1's time with the song running (MIX_BASE), the heaviest track, and a part of the others and of the effects, as the
+ *   two cores share the tracks and the tracks share the cache (the sum of the alone costs overcounted a dense song by up
+ *   to two times, and the budget let one to six of its eleven voices sound) */
+#define MIX_BASE 325
+#define MIX_REST 15                             /* % of the other tracks' costs */
+#define MIX_FX 5                                /* % of the effects' */
+static int tcost(int u, int te, int ne) { int n = voices_on(u) + (u == te ? ne : 0); return n ? pcost(u) + n * vcost(u) : 0; }
 static int fits(int t, int sample)
 {
-    return total_now() < KIT_NVOICES && load_with(t, slots(t)) + fx_cost(t) + sample <= KIT_CPU_LIMIT * 10;
+    int u, c, hi = 0, sum = 0, fx, smp = 0;
+    if (total_now() >= KIT_NVOICES) return 0;
+    for (u = 0; u < KIT_NVOICES; u++)
+        if (vs[u].active && vs[u].drum) smp += sample_extra(&se_voice[u].edit);
+    smp += sample;
+    if (BASE_COST + tcost(t, t, slots(t)) + sfx_cost() + smp > KIT_CPU_LIMIT * 10) return 0;
+    for (u = 0; u < KIT_NTRACKS; u++) { c = tcost(u, t, slots(t)); sum += c; if (c > hi) hi = c; }
+    fx = fx_cost(t);
+    return MIX_BASE + hi + (sum - hi) * MIX_REST / 100 + fx * MIX_FX / 100 + smp <= KIT_CPU_LIMIT * 10;
 }
 static int steal_one(int t)                     /* take one voice for a note on track t; 0: none may be taken */
 {

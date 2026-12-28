@@ -9,9 +9,10 @@ static kit_song_t stress_song __attribute__((section(".noinit")));   /* (Studio 
 #define STRESS6_MASK 0x3F          /* the tracks that play (bit t: track t); fewer to find which costs what */
 #endif
 
+static unsigned stress_mask = STRESS6_MASK;       /* the tracks that play: scenes 7..12 one track alone, 13 none */
 static void stress_add(int t, int start, int len, int note, int vel)
 {
-    if (STRESS6_MASK >> t & 1) kit_song_add(&stress_song, t, start, len, note, vel);
+    if (stress_mask >> t & 1) kit_song_add(&stress_song, t, start, len, note, vel);
 }
 
 static int stress_find(int engine, const char *name)   /* the preset of that name (any case), else the first */
@@ -50,15 +51,28 @@ static void stress6_song(void);
 static void stress6_scene(int n)
 {
     if (n < 0) n = 0;
-    if (n > 6) n = 6;
+    if (n > 13) n = 13;
     kit_seq_stop();
+    {                                           /* what another scene turned on, off (a turn of n clicks comes as a few) */
+        static const kit_dirt_t clean = { 0, 0, 0 };
+        static const kit_drum_fx_t dry = { 0, 0, 0, 0, 0, 0, 0, 0 };
+        int k;
+        if (vp_track >= 0) vp_stop(vp_track);
+        set.role[KIT_TRACK_6] = ROLE_MELODY; sp_track = -1; sp_sync();
+        gp_clear(); gp_apply_pattern(); gp_sync();
+        for (k = 0; k < KIT_NTRACKS; k++) {
+            kit_track_dirt(k, &clean); kit_track_mix_filter(k, 127, 0); kit_track_pan(k, 0);
+            kit_track_duck(k, 0, -1, -1); kit_drum_fx(k, &dry);
+        }
+    }
     stress_scene = n;
+    stress_mask = n >= 13 ? 0u : n >= 7 ? 1u << (n - 7) : STRESS6_MASK;
     stress6_song();
 }
 static void stress6_start(void) { stress6_song(); }
 static void stress6_extras(void)
 {
-    int sc = stress_scene, k;
+    int sc = stress_scene >= 7 ? 0 : stress_scene, k;
     int samples = sc == 1 || sc == 6, fx = sc >= 4, glitch = sc >= 5, voc = sc == 2 || sc == 6, scr = sc == 3;
     if (samples) {
         kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, KIT_DRUM_USER);
@@ -133,6 +147,10 @@ static void stress6_song(void)
     kit_track_sound(KIT_TRACK_6, KIT_ENGINE_CF_VA, 0);
     for (k = 0; k < KIT_TRACK_6 + 1; k++) kit_track_sends(k, 20, 40, 40, 60);
     kit_reverb(60);
+    if (stress_scene >= 7) {                    /* a track alone, dry: its engine's own time (the voices' budget, D-432) */
+        for (k = 0; k < KIT_TRACK_6 + 1; k++) kit_track_sends(k, 0, 0, 0, 0);
+        kit_reverb(0);
+    }
     stress6_extras();
     for (bar = 0; bar < 2; bar++) {
         int b0 = bar * SB, root = bar ? 45 : 48;
