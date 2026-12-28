@@ -290,9 +290,7 @@ static void gp_draw(void)
     char trk[24] = "", a[8], b[16], line[48];
     const char *names[4], *vals[4];
     int i, step = kit_glitch_step();
-    kit_clear(FX_BG);
-    kit_text(8, 6, gp_view ? "FX  PLAY" : "FX  PATTERN", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FX_DIM);
-    kit_text(232, 6, "GLITCH", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FX_INK);
+    /* under the FX pages' one top (soundfx.c, #355) */
     gp_tracks_text(trk);
     if (gp_view == 0) {
         int show = -1;
@@ -300,12 +298,12 @@ static void gp_draw(void)
         gp_label(lab);
         for (i = 0; i < 16; i++) {
             const kit_glitch_step_t *p = &gp_pat[i];
-            int x = 8 + (i & 7) * 28, y = 28 + (i >> 3) * 40, on = i == step, lit = on && p->move;
+            int x = 8 + (i & 7) * 28, y = 46 + (i >> 3) * 38, on = i == step, lit = on && p->move;
             kit_color_t c = GP_COL[GP_MOVES[p->move].g];
             char nm[8], num[4];
-            kit_rect(x, y, 26, 34, on ? (p->move ? c : GP_LIT) : FX_GRID);
+            kit_rect(x, y, 26, 32, on ? (p->move ? c : GP_LIT) : FX_GRID);
             kit_rect(x, y, 26, 3, p->move ? c : GP_BAR);
-            if (gp_sel >> i & 1u) kit_rect_outline(x + 1, y + 1, 24, 32, 2, GP_GREEN);
+            if (gp_sel >> i & 1u) kit_rect_outline(x + 1, y + 1, 24, 30, 2, GP_GREEN);
             nm[0] = 0;
             if (p->move == KIT_GL_SHUFFLE) cat_int(cat(nm, "<>"), p->arg + 1);
             else cat(nm, p->move == KIT_GL_BAND ? GP_BAND[p->arg > 2 ? 2 : p->arg] : GP_MOVES[p->move].name);
@@ -321,9 +319,9 @@ static void gp_draw(void)
             char big[16] = "";
             if (p->move == KIT_GL_SHUFFLE) cat_int(cat(big, "STEP "), p->arg + 1);
             else cat(big, p->move == KIT_GL_BAND ? GP_BAND_FULL[p->arg > 2 ? 2 : p->arg] : GP_MOVES[p->move].full);
-            kit_text(120, 118, big, KIT_FONT_MEDIUM, KIT_ALIGN_CENTER, GP_COL[GP_MOVES[p->move].g]);
+            kit_text(120, 134, big, KIT_FONT_MEDIUM, KIT_ALIGN_CENTER, GP_COL[GP_MOVES[p->move].g]);
         } else {
-            kit_text(120, 126, gp_sel ? "turn SELECT: a move" : lab[0] ? lab : "K2: a pattern", KIT_FONT_SMALL,
+            kit_text(120, 136, gp_sel ? "turn SELECT: a move" : lab[0] ? lab : "K2: a pattern", KIT_FONT_SMALL,
                      KIT_ALIGN_CENTER, FX_DIM);
         }
         line[0] = 0;
@@ -345,19 +343,19 @@ static void gp_draw(void)
     } else {
         char rest[48] = "";
         int head = -1, j;
-        for (i = 0; i < 16; i++) kit_rect(8 + i * 14, 28, 12, 14, i == step ? FX_INK : i % 4 == 0 ? GP_BAR : FX_GRID);
+        for (i = 0; i < 16; i++) kit_rect(8 + i * 14, 36, 12, 12, i == step ? FX_INK : i % 4 == 0 ? GP_BAR : FX_GRID);
         if (gp_norder) {
             head = gp_order[gp_norder - 1];
             for (j = 0; j < gp_norder - 1; j++) { if (rest[0]) cat(rest, " + "); cat(rest, GP_FX[gp_order[j]].name); }
-            kit_text(120, 48, GP_FX[head].full, KIT_FONT_MEDIUM, KIT_ALIGN_CENTER, GP_COL[GP_FX[head].g]);
-            kit_text(120, 80, rest, KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_INK);
+            kit_text(120, 62, GP_FX[head].full, KIT_FONT_MEDIUM, KIT_ALIGN_CENTER, GP_COL[GP_FX[head].g]);
+            kit_text(120, 88, rest, KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_INK);
         } else {
-            kit_text(120, 54, "hold a key", KIT_FONT_SMALL, KIT_ALIGN_CENTER, FX_DIM);
+            kit_text(120, 66, "hold a key", KIT_FONT_SMALL, KIT_ALIGN_CENTER, FX_DIM);
         }
         for (i = 0; i < 16; i++) {
-            int x = 8 + (i & 7) * 28, y = 102 + (i >> 3) * 42, on = gp_held >> i & 1u;
+            int x = 8 + (i & 7) * 28, y = 104 + (i >> 3) * 40, on = gp_held >> i & 1u;
             kit_color_t c = GP_COL[GP_FX[i].g];
-            kit_rect(x, y, 26, 36, on ? c : FX_GRID);
+            kit_rect(x, y, 26, 34, on ? c : FX_GRID);
             kit_rect(x, y, 26, 3, on ? FX_BG : c);
             kit_text(x + 13, y + 11, GP_FX[i].name, KIT_FONT_TINY, KIT_ALIGN_CENTER, on ? FX_BG : FX_INK);
             kit_text(x + 13, y + 23, GP_FX[i].key, KIT_FONT_TINY, KIT_ALIGN_CENTER, on ? FX_BG : FX_DIM);
