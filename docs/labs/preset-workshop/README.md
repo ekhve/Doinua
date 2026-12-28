@@ -1,8 +1,20 @@
 # Preset workshop · #325
 
-[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-match-mvp/docs/labs/preset-workshop/Doinua.html) · [Desktop](keyboard.png) · [Phone](keyboard-phone.png)
+[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-midi-preview/docs/labs/preset-workshop/Doinua.html) · [Desktop](keyboard.png) · [Phone](keyboard-phone.png)
 
 Open the downloaded workshop HTML in a modern browser. Start quietly. The editor works offline. MIDI access starts only when you choose **Connect / refresh**.
+
+### Try a part you wrote
+
+Open **Try a MIDI file** and choose a .mid or .midi file. Select a pitched part, move it up or down an octave if needed, then press **Play MIDI loop**. Change presets, tweak a knob and use **Play original** to hear what changed. The tempo selector above the keyboard also controls this loop.
+
+![Two bars of test notes with the bass part raised one octave](midi-preview.png)
+
+This preview for [#368](https://github.com/ekhve/Doinua/issues/368) takes the first two 4/4 bars starting at the first occupied bar of the selected part. It uses the first tempo (120 BPM by default, limited to 40–240) and rounds starts and ends to sixteenths. Amber notes have velocity 100 or above. Repeated keys retrigger. Notes on the same key and step merge. Check the counts below the roll for changes. A loose groove can sound straighter here.
+
+Standard MIDI types 0 and 1 with beat timing are supported up to 2 MiB, 128 tracks and 50,000 pitched notes. Channel 10, controllers, bends, program changes and SysEx are ignored. The loop stays in this tab. It never becomes part of a preset or a device sequence. [Why start here? See the Karma comparison](karma-review.md).
+
+### USER presets
 
 [See the USB controls](usb-preview.png) · [Read the FM-1 transfer guide](../../USB-PRESETS.md)
 

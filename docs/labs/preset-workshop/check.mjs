@@ -143,3 +143,29 @@ console.log('Three loops, tempo changes, USER round trips and WAV similarity pas
   }
   console.log('Factory ARPs, live note order, preview and USER effects passed.');
 }
+
+// Type 0 with running status, an ignored SysEx and drum, and one empty bar.
+{
+  const {readMidi,midiWindow}=runInNewContext(core+';({readMidi,midiWindow})',{atob,TextDecoder});
+  function smf(track) {
+    return Uint8Array.of(77,84,104,100,0,0,0,6,0,0,0,1,0,96,77,84,114,107,0,0,0,track.length,...track);
+  }
+  const sample=smf([0,240,2,1,247,0,153,36,110,131,0,144,60,90,24,60,0,0,255,47,0]);
+  const {parts,bpm,ppq}=readMidi(sample);
+  assert.equal(parts.length,1);
+  assert.equal(bpm,120);
+  const win=midiWindow(parts[0].notes,ppq,1);
+  assert.equal(win.bar,1);
+  assert.equal(JSON.stringify(win.events),'[[0,1,90,72]]');
+  for(let i=0;i<sample.length;i++) assert.throws(()=>readMidi(sample.slice(0,i)));
+  assert.throws(()=>readMidi(smf([0,60,90])),/status/);
+  assert.throws(()=>readMidi(smf([0,153,36,110])),/pitched/);
+  assert.throws(()=>readMidi(smf([128,128,128,128,0])),/length/);
+  const notes=[[1,4],[2,24],[755,800],[768,800]].map(([tick,off])=>({tick,off,pitch:60,velocity:90}));
+  const w=midiWindow(notes,96,0);
+  assert.equal(JSON.stringify(w.events),'[[0,1,90,60],[31,1,90,60]]');
+  assert.equal(w.clipped,1);
+  assert.equal(w.merged,1);
+  assert.equal(w.outside,1);
+  console.log('MIDI parsing, grid, bounds and error cases passed.');
+}
