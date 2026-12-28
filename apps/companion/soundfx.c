@@ -476,7 +476,7 @@ static void sound_fx_draw(void)
     kit_text(6, 4, title, KIT_FONT_SMALL, KIT_ALIGN_LEFT, FX_INK);
     kit_text(234, 7, page, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, color);
     {                                           /* the lab's head(): n bars over 228 px, 4 px apart */
-        int n = FXP_COUNT - FXP_PERFORM, w = (228 - (n - 1) * 4) / n;
+        int n = FXP_COUNT - FXP_PERFORM, w = n == 4 ? 53 : (228 - (n - 1) * 4) / n;   /* four (Learn, no GLITCH): as before */
         for (i = 0; i < n; i++) kit_rect(6 + i * (w + 4), 25, w, 3, i == fx_page - 1 ? color : FX_GRID);
     }
 #if FM1_FEAT_GLITCH
