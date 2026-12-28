@@ -85,6 +85,14 @@ footer select{flex:1;min-width:165px;margin:0}
 #instrument .pad.pulse{outline:2px solid #ffda89;outline-offset:-3px}
 @media(max-width:720px){#instrument .pad{font-size:11px;border-radius:6px}.pad kbd{display:none}#keybed{grid-template-columns:repeat(18,1fr);grid-template-rows:44px 54px 44px 54px}.spacer{display:none}#instrument button,#instrument select{font-size:13px;padding:7px}}
 @media(max-width:520px){.listen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.listen select{width:100%}.listen button,.listen select{font-size:14px;padding:10px 6px}#hint{grid-column:1/-1}#instrument .pad{font-size:10px;letter-spacing:-.6px}.guidance{font-size:12px}#keybed{margin:0 -6px}}
+#midibox{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+#midibox summary{cursor:pointer;font-weight:650}
+#midiName{overflow-wrap:anywhere;min-width:0}
+#midibox p{font-size:14px;overflow-wrap:anywhere}
+#midibox label,#midiPart{max-width:100%;min-width:0}
+#midiRoll{width:100%;background:var(--night);border-radius:8px;margin-top:14px}
+#midiError:empty{display:none}
+#midiError{color:var(--amber)}
 </style>
 <header><strong>Doinua</strong><small>FM-1 &nbsp; / &nbsp; Studio</small></header>
 <div class="mast"><h1>Preset workshop</h1>
@@ -136,6 +144,19 @@ footer select{flex:1;min-width:165px;margin:0}
 <label>Note length<select id="holdTime"><option value="11008">Short · 0.25 s</option><option value="32768" selected>Medium · 0.74 s</option><option value="55136">Long · 1.25 s</option></select></label>
 <button id="reference" disabled>Play recording</button><button id="search" disabled>Find matches</button></div>
 <p role="status" id="progress"></p><div class="row" id="compareRow" hidden><button class="primary" id="ab">Compare #1</button><button id="ab2">Compare #2</button><button id="ab3">Compare #3</button></div><div id="matches"></div></details>
+<details id="midibox"><summary>Try a MIDI file</summary>
+<p>Hear your own part through this preset. Loops two bars from the first occupied bar, in 4/4 at the first tempo. Notes snap to sixteenths. Skips channel 10, pedals and bends.</p>
+<div class="row"><button onclick="document.getElementById('midiFile').click()">Choose MIDI file</button><input id="midiFile" type="file" accept=".mid,.midi" hidden><span id="midiName"></span></div>
+<p role="alert" id="midiError"></p>
+<div id="midiTools" hidden>
+<p id="midiTempo"></p>
+<div class="row"><label>Part<select id="midiPart"></select></label>
+<label>Octave<select id="midiOct"><option>-2</option><option>-1</option><option selected>0</option><option>+1</option><option>+2</option></select></label></div>
+<svg id="midiRoll" viewBox="0 0 768 112" role="img" aria-label="Two bars of notes. Higher pitches appear above lower ones. Amber notes have velocity 100 or higher."></svg>
+<p id="midiStats" role="status"></p>
+<div class="row"><button id="midiPlay" class="primary">Play MIDI loop</button><button id="midiStop">Stop</button></div>
+<p>Use Play original above to compare. The loop stays in this tab, outside saved patches and USB transfers.</p>
+</div></details>
 <div class="row"><button id="restore">Restore factory sound</button><button id="save" class="primary">Save a copy</button><button id="export">Download preset</button><button id="import">Import preset</button><input id="file" type="file" accept=".json" hidden style="display:none"></div>
 <footer><small>My library</small><select id="library" aria-label="Saved copies"></select><button id="open">Open</button><button id="delete">Delete</button></footer>
 <p role="status" id="status"></p>
@@ -148,6 +169,112 @@ footer select{flex:1;min-width:165px;margin:0}
 <p id="message" role="status">Disconnected</p></details>
 <p>Local copies stay in this browser. Download a file to keep a backup. Restore factory sound only resets the editor. Workshop copies keep your custom ARP settings. Grain uses built-in sources only.</p>
 <script>// SPDX-License-Identifier: GPL-3.0-only
+// Read only pitched note events from Standard MIDI Files. No MIDI port involved.
+function readMidi(bytes) {
+  let pos=0, end=bytes.length, tempoTick=Infinity, bpm=120, count=0;
+  const parts=[];
+  function requireBytes(n) {
+    if(pos+n>end) throw Error('Incomplete MIDI event or chunk.');
+  }
+  function number(n) {
+    requireBytes(n);
+    let value=0;
+    while(n--) value=value*256+bytes[pos++];
+    return value;
+  }
+  function variable() {
+    let v=0;
+    for(let i=0;i<4;i++) {
+      const b=number(1);
+      v=v*128+(b&127);
+      if(b<128) return v;
+    }
+    throw Error('Invalid MIDI length or time.');
+  }
+  if(number(4)!==0x4d546864 || number(4)!==6) throw Error('Choose a standard MIDI file.');
+  const format=number(2), tracks=number(2), ppq=number(2);
+  if(format>1 || !tracks || tracks>128 || (!format && tracks!==1) || !ppq || ppq>=32768)
+    throw Error('Use MIDI type 0 or 1 with beat timing and up to 128 tracks.');
+  for(let track=1;track<=tracks;track++) {
+    end=bytes.length;
+    if(number(4)!==0x4d54726b) throw Error('Missing MIDI track.');
+    const length=number(4);
+    requireBytes(length);
+    end=pos+length;
+    let tick=0, running=0, name='';
+    const channels=new Map(), held=new Map();
+    while(pos<end) {
+      tick+=variable();
+      let status=number(1);
+      if(status<128) {
+        if(!running) throw Error('Missing MIDI status.');
+        status=running;
+        pos--;
+      }
+      running=status<240?status:0;
+      if(status===255 || status===240 || status===247) {
+        const type=status===255?number(1):-1, size=variable();
+        requireBytes(size);
+        if(type===3) name=new TextDecoder().decode(bytes.subarray(pos,pos+Math.min(size,64))).trim();
+        if(type===81 && size===3 && tick<tempoTick) {
+          const us=bytes[pos]*65536+bytes[pos+1]*256+bytes[pos+2];
+          if(us) { bpm=Math.round(60000000/us); tempoTick=tick; }
+        }
+        pos+=size;
+        if(type===47) { pos=end; break; }
+        continue;
+      }
+      if(status>=240) throw Error('Unsupported MIDI event.');
+      const kind=status>>4, channel=(status&15)+1;
+      const pitch=number(1), velocity=(kind===12 || kind===13)?0:number(1);
+      if(pitch>127 || velocity>127) throw Error('Invalid MIDI data.');
+      if(channel===10 || (kind!==8 && kind!==9)) continue;
+      const key=channel*128+pitch;
+      if(held.has(key)) {
+        held.get(key).off=tick;
+        held.delete(key);
+      }
+      if(kind===9 && velocity) {
+        if(++count>50000) throw Error('Choose a shorter file (50,000 notes maximum).');
+        const note={tick,off:null,pitch,velocity};
+        if(!channels.has(channel)) channels.set(channel,[]);
+        channels.get(channel).push(note);
+        held.set(key,note);
+      }
+    }
+    for(const note of held.values()) note.off=tick;
+    for(const [ch,notes] of channels)
+      parts.push({label:(name || 'Track '+track)+' · Ch '+ch+' · '+notes.length+' notes',notes});
+  }
+  if(!parts.length) throw Error('No pitched notes found. Drum channel 10 is skipped.');
+  return {parts,ppq,bpm};
+}
+
+// Start on the first occupied 4/4 bar. Retrigger repeated keys without a stale note-off.
+function midiWindow(notes,ppq,octave) {
+  const bar=Math.floor(notes[0].tick/(4*ppq)), start=bar*4*ppq;
+  const slots=new Map();
+  let shifted=0, clipped=0, outside=0, merged=0;
+  for(const {tick,off,pitch,velocity} of notes) {
+    const n=pitch+octave*12;
+    if(tick>=start+8*ppq || n<0 || n>127) { outside++; continue; }
+    const a=4*(tick-start)/ppq, b=4*(off-start)/ppq;
+    const at=Math.min(31,Math.round(a)), until=Math.max(at+1,Math.round(b));
+    if(a!==at || b!==until) shifted++;
+    if(b>32) clipped++;
+    const key=128*at+n, prev=slots.get(key);
+    if(prev) merged++;
+    slots.set(key,[at,Math.max(prev?.[1]||0,Math.min(32,until)-at),Math.max(prev?.[2]||0,velocity),n]);
+  }
+  const events=[...slots.values()], last=new Map();
+  for(const event of events) {
+    const [at,,,n]=event, prev=last.get(n);
+    if(prev && prev[0]+prev[1]>at) prev[1]=at-prev[0];
+    last.set(n,event);
+  }
+  return {events,bar,shifted,clipped,outside,merged};
+}
+// SPDX-License-Identifier: GPL-3.0-only
 // Original two-bar sketches. Positions and gates are in sixteenths.
 const phrases = {
   bass: [
@@ -1216,6 +1343,70 @@ $('search').onclick=async()=>{
   catch(err) { progress(err.message); }
   finally { if(searchId===before+1) $('search').textContent='Find matches'; }
 };
+// SPDX-License-Identifier: GPL-3.0-only
+{
+  let song, request=0;
+  function preview() {
+    const notes=song.parts[$('midiPart').selectedIndex].notes;
+    const {events,bar,shifted,clipped,outside,merged}=midiWindow(notes,song.ppq,Number($('midiOct').value));
+    if(!events.length) {
+      $('midiOct').value='0';
+      preview();
+      $('midiError').textContent='That octave is out of range. Reset to the recorded pitch.';
+      return;
+    }
+    $('midiError').textContent='';
+    phrases.midi=events;
+    $('note').value='midi';
+    $('note').onchange();
+    const pitches=events.map(e=>e[3]), lo=Math.min(...pitches), hi=Math.max(...pitches);
+    const every=Math.min(13,96/(hi-lo+1));
+    const roll=$('midiRoll');
+    roll.replaceChildren();
+    function rect(x,y,width,height,fill) {
+      const r=document.createElementNS(roll.namespaceURI,'rect');
+      for(const [k,v] of Object.entries({x,y,width,height,fill,rx:1})) r.setAttribute(k,v);
+      roll.append(r);
+    }
+    for(let i=0;i<32;i++) rect(i*24,0,i%4?1:2,112,i===16?'var(--amber)':i%4?'#1a2543':'var(--line)');
+    for(const [at,len,v,n] of events)
+      rect(at*24+2,56+(hi+lo-2*n-1)*every/2,len*24-3,every*0.88,v>=100?'var(--amber)':'var(--cyan)');
+    $('midiStats').textContent='Bars '+(bar+1)+'–'+(bar+2)+' · '+events.length+' notes · '+noteName(lo)+'–'+noteName(hi)+
+      ' · '+shifted+' snapped · '+clipped+' shortened at end · '+merged+' merged · '+outside+' excluded';
+    $('midiTools').hidden=false;
+  }
+  $('midiPart').onchange=$('midiOct').onchange=preview;
+  $('midiPlay').onclick=safely(()=>{ $('note').value='midi'; return play(false); });
+  $('midiStop').onclick=()=>$('stop').click();
+  $('midiFile').onchange=async()=>{
+    const file=$('midiFile').files[0], id=++request;
+    if(!file) return;
+    $('midiFile').value='';
+    try {
+      if(file.size>2*1024*1024) throw Error('Choose a MIDI file under 2 MB.');
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      if(id!==request) return;
+      song=readMidi(bytes);
+      stop();
+      $('midiName').textContent=file.name;
+      $('midiPart').replaceChildren(...song.parts.map((p,i)=>new Option(p.label,i)));
+      $('midiOct').value='0';
+      if(!Object.hasOwn(phrases,'midi')) $('note').querySelector('optgroup').append(new Option('MIDI loop','midi'));
+      const bpm=Math.max(40,Math.min(240,song.bpm));
+      $('tempo').querySelector('[data-file]')?.remove();
+      if(!$('tempo').querySelector('[value="'+bpm+'"]')) {
+        const option=new Option(bpm+' BPM',bpm);
+        option.dataset.file='true';
+        $('tempo').add(option);
+      }
+      $('tempo').value=bpm;
+      $('midiTempo').textContent='Starting tempo '+bpm+' BPM'+(song.bpm!==bpm?' (limited from '+song.bpm+')':'');
+      preview();
+    } catch(e) {
+      $('midiError').textContent=e.message+(song?' Previous loop kept.':'');
+    }
+  };
+}
 
 const transport=(()=>{
 // MY KIT over USB, the computer's side (D-332, docs/SAMPLES-USB.md). Used by the Samples page and by
