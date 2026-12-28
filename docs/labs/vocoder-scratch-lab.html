@@ -48,7 +48,8 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; }
   <div class="notes">
     <div class="card"><h3>The way you get there</h3><ul>
       <li><b>A vocoder:</b> on a CHORDS, BASS or MELODY track turn PRESETS, K1 to the VOCODER group, pick a sound. It sings at once (the factory AHHH is its voice). The track keeps its template: on CHORDS the chord pad plays the choir.</li>
-      <li><b>EDIT</b> on a vocoder sound: VOCODER first (SELECT: VOICE or TONE), then the synth's own pages as today. FX as on any track.</li>
+      <li><b>EDIT</b> on a vocoder sound: VOCODER first (SELECT: VOICE, WORDS or TONE), then the synth's own pages as today. FX as on any track.</li>
+      <li><b>Words</b> (v6, the owner, 2026-12-25): WORDS holds four slots, each a MY KIT key (only which key: no memory); chop your take into "yeah", "get down to it"... on MY KIT keys, then put them in the slots. On VOICE, K1 WORD picks the slot that sings while the keys play the melody, and MOTION records WORD like any knob, so the song changes words by itself. PLAY NEXT: each new phrase (a note after a pause) sings the next word.</li>
       <li><b>A turntable:</b> TRACKS, the track's template to SCRATCH (once). PRESETS then changes the sample: AHHH, KICK, ZAP, BLIP, then your MY KIT slices. Playing: two screens, SELECT switches and they stay: SET UP (K1 SAMPLE, START, STROKE, VINYL, the small record and the hand's curve) and PERFORM (the big record turning). EDIT: FEEL. (v3, the owner, 2026-12-25: "one where you set it up and the other where you perform".)</li>
       <li><b>Playing scratch:</b> SELECT shows SET UP or PERFORM and stays there. SET UP plays the patterns (white keys) and pushes (black keys). PERFORM (v5, the owner) is only the record: K1 or PRESETS spins it, right forward, left back, as fast as you turn, and it stops when you stop; every key is the crossfader: the sound comes through only while a key is held (tap for "pa pa pa").</li>
       <li><b>SAVE</b> keeps a vocoder or scratch sound as your own, as any sound.</li>
@@ -102,7 +103,7 @@ function wave(x, y, w, h, col, seed, from = 0, to = 1) {
 }
 
 /* ---- the state ---- */
-const st = { tab: 0, fxPage: 4, trk: 0, tmpl: ["CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH", "MELODY"], bSel: 0, vView: 0, voice: 0,
+const st = { tab: 0, fxPage: 4, trk: 0, tmpl: ["CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH", "MELODY"], bSel: 0, vView: 0, voice: 0, words: [1, 2, 3, -1], word: 0,
   start: 0, loop: 1, spd: 2, plat: 0, swing: 28, human: 40, handv: 90, synth: 0, rec: 0, sView: 0, held: -1, push: -1, ang: 0, eView: 0, t0: performance.now() };
 const TEMPL = ["CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH"];
 const TCOL = { CHORDS: C.chords, BASS: C.bass, MELODY: C.melody, DRUMS: C.drums, SCRATCH: C.scr };
@@ -165,22 +166,53 @@ function vocBrowser() {
   const sub = ["Synth: " + VOC_SYN[st.bSel], "Sample: AHHH"];   // (the owner, 2026-12-25: "Synth: name, Sample: name")
   browser(["BASS", "LEAD", "KEYS", "ORGAN", "PAD", "STRINGS", "BRASS", "PLUCK", "CHIP", "FX", "VOCODER", "MINE"], VOC, st.bSel, "VOCODER", C.voc, "CHORDS", C.chords, sub);
 }
+/* WORDS (the owner, 2026-12-25: "some slots in the vocoder selected from samples, and a knob or some keys select those while
+ * i play the melody"): four word slots, each a MY KIT key (only which key: no memory). VOICE's K1 WORD picks the slot that
+ * sings, while the keys play the melody; MOTION records WORD as any knob. PLAY NEXT steps to the next word after a pause. */
+const WORD_NAMES = ["", "yeah", "get down to it", "come on"];   /* (the lab's stand-ins for the owner's slices) */
+function filled() { return st.words.map((w, i) => w >= 0 ? i : -1).filter(i => i >= 0); }
+function nextWord() { const f = filled(), i = f.indexOf(st.word); return f[(i + 1) % f.length]; }
+function wordChips(y) {                                     // the four slots: the one singing lit, NEXT's ringed, empty dim
+  for (let i = 0; i < 4; i++) {
+    const x = 18 + i * 52, w = st.words[i], on = i === st.word, nx = st.loop === 2 && i === nextWord() && !on;
+    g.fillStyle = on ? C.voc : "#151a26"; rr(x, y, 46, 14, 4); g.fill();
+    if (nx) { g.strokeStyle = C.voc; g.lineWidth = 1; rr(x + .5, y + .5, 45, 13, 4); g.stroke(); }
+    T((i + 1) + "  " + (w < 0 ? "-" : VOICES[w].split(" . ").pop()), x + 23, y + 10, 7.5, on ? "#fff" : w < 0 ? "#3a4256" : C.ink, 700, "center");
+  }
+}
 function vocEdit() {
-  const syn = SYNTHS[st.synth];
-  head("Robot Choir", st.vView ? "VOCODER  TONE" : "VOCODER  VOICE", C.voc, 5, 0, ["VOCODER", "OSC", "FILTER", "ENV", "VOICE"]);
-  if (!st.vView) {
-    T("Sample: " + VOICES[st.voice], 14, 62, 10, C.voc, 700);   /* the synth once, on K4 (the owner, 2026-12-25) */
+  const syn = SYNTHS[st.synth], views = ["VOICE", "WORDS", "TONE"];
+  head("Robot Choir", "VOCODER  " + views[st.vView], C.voc, 5, 0, ["VOCODER", "OSC", "FILTER", "ENV", "VOICE"]);
+  if (st.vView === 0) {
+    const w = st.words[st.word];
+    T("Word " + (st.word + 1) + ": " + VOICES[w], 14, 62, 10, C.voc, 700);
     g.fillStyle = "#151a26"; rr(10, 79, 220, 42, 6); g.fill();
-    wave(14, 100, 212, 34, C.voc, st.voice + 1, st.start / 100, 1);
+    wave(14, 100, 212, 34, C.voc, w + 1, st.start / 100, 1);
     R(14 + 212 * st.start / 100, 81, 2, 38, C.ink);
-    T("SELECT: TONE", 120, 143, 7, C.dim, 600, "center");
-    dials(["VOICE", "START", "PLAY", "SYNTH"], [st.voice ? "KIT" : "AHHH", st.start + "%", st.loop ? "LOOP" : "ONCE", syn.split(" ")[0]], [st.voice / 3, st.start / 100, st.loop, st.synth / 6]);
+    wordChips(124);
+    T("SELECT: WORDS", 120, 150, 7, C.dim, 600, "center");
+    dials(["WORD", "START", "PLAY", "SYNTH"], [String(st.word + 1), st.start + "%", ["ONCE", "LOOP", "NEXT"][st.loop], syn.split(" ")[0]], [st.word / 3, st.start / 100, st.loop / 2, st.synth / 6]);
+  } else if (st.vView === 1) {
+    for (let i = 0; i < 4; i++) {
+      const y = 38 + i * 26, w = st.words[i], on = i === st.word;
+      g.fillStyle = on ? "#221c33" : "#151a26"; rr(10, y, 220, 22, 5); g.fill();
+      T(String(i + 1), 20, y + 15, 10, on ? C.voc : C.dim, 800, "center");
+      if (w < 0) T("empty", 34, y + 15, 8.5, "#3a4256", 600);
+      else { wave(34, y + 11, 110, 16, on ? C.voc : "#6b5a94", w + 1); T(VOICES[w], 224, y + 15, 7.5, C.ink, 600, "right"); }
+    }
+    T("SELECT: TONE", 120, 150, 7, C.dim, 600, "center");
+    dials(["WORD 1", "WORD 2", "WORD 3", "WORD 4"], st.words.map(w => w < 0 ? "-" : w === 0 ? "AHHH" : VOICES[w].split(" . ").pop()), st.words.map(w => (w + 1) / 4));
   } else {
     const tt = performance.now() / 300;
     for (let b = 0; b < 16; b++) { const h = 6 + 70 * Math.abs(Math.sin(tt + b * .6) * Math.cos(b * .3)); R(12 + b * 13.5, 40, 10, 90, "#1c2233"); R(12 + b * 13.5, 130 - h, 10, h, b > 12 ? "#ffd166" : C.voc); }
     T("the voice's shape on " + syn, 120, 143, 7.5, C.dim, 600, "center");
     dials(["FORMANT", "RELEASE", "AIR", "DRY VOICE"], ["0 st", "40%", "40%", "0%"], [.5, .4, .4, 0]);
   }
+}
+function wordTurn(d) { const f = filled(); if (!f.length) return; const i = f.indexOf(st.word); st.word = f[Math.max(0, Math.min(f.length - 1, (i < 0 ? 0 : i) + d))]; }
+function slotTurn(k, d) {                                   // WORDS: K1..K4 pick a slot's key; 2..4 may be empty, 1 never
+  const lo = k === 0 ? 0 : -1; st.words[k] = Math.max(lo, Math.min(VOICES.length - 1, st.words[k] + d));
+  if (st.words[st.word] < 0) st.word = 0;
 }
 function scrBrowser() {
   const sub = ["Sample: " + RECS[st.rec]];                 // as VOCODER's (v2: "Sample" everywhere, the owner's word)
@@ -252,10 +284,10 @@ const TABS = [
   ["TRACKS: SCRATCH a template", tracksScreen, [["ALGORITHM", [["◀ track", () => st.trk = (st.trk + 5) % 6], ["track ▶", () => st.trk = (st.trk + 1) % 6]], "the track"],
                                                ["K1", [["◀ template", () => tm(-1)], ["template ▶", () => tm(1)]], "CHORDS, BASS, MELODY, DRUMS, SCRATCH"]]],
   ["Sound Browser: VOCODER", vocBrowser, [["PRESETS", [["◀ turn", () => st.bSel = (st.bSel + VOC.length - 1) % VOC.length], ["turn ▶", () => st.bSel = (st.bSel + 1) % VOC.length]], "a vocoder sound: it sings at once"]]],
-  ["EDIT: the VOCODER page", vocEdit, [["SELECT", [["VOICE / TONE", () => st.vView ^= 1]], "the page's two views"],
-                                       ["K1 VOICE", [["◀", () => st.voice = (st.voice + 3) % 4], ["▶", () => st.voice = (st.voice + 1) % 4]], "AHHH or a MY KIT slice"],
-                                       ["K2 START", [["◀", () => st.start = Math.max(0, st.start - 10)], ["▶", () => st.start = Math.min(90, st.start + 10)]], "where the voice starts"],
-                                       ["K3 PLAY", [["LOOP / ONCE", () => st.loop ^= 1]], ""],
+  ["EDIT: the VOCODER page", vocEdit, [["SELECT", [["VOICE / WORDS / TONE", () => st.vView = (st.vView + 1) % 3]], "the page's three views"],
+                                       ["K1 (VOICE: WORD)", [["◀", () => wordTurn(-1)], ["▶", () => wordTurn(1)]], "which word sings: turn it while you play; MOTION records it"],
+                                       ["K3 PLAY", [["ONCE / LOOP / NEXT", () => st.loop = (st.loop + 1) % 3]], "NEXT: the next word after a pause"],
+                                       ["WORDS: K1..K4", [["K1 ◀", () => slotTurn(0, -1)], ["K1 ▶", () => slotTurn(0, 1)], ["K2 ▶", () => slotTurn(1, 1)], ["K3 ▶", () => slotTurn(2, 1)], ["K4 ◀", () => slotTurn(3, -1)], ["K4 ▶", () => slotTurn(3, 1)]], "each slot's MY KIT key (AHHH, a slice, or empty)"],
                                        ["K4 SYNTH", [["◀", () => st.synth = (st.synth + 6) % 7], ["▶", () => st.synth = (st.synth + 1) % 7]], "the synth that sings (its pages follow in EDIT)"]]],
   ["SCRATCH: samples", scrBrowser, [["PRESETS", [["◀ turn", () => st.rec = (st.rec + RECS.length - 1) % RECS.length], ["turn ▶", () => st.rec = (st.rec + 1) % RECS.length]], "the sample: factory ones, then your MY KIT slices"]]],
   ["SCRATCH: play", scrPlay, [["SELECT", [["SET UP / PERFORM", () => st.sView ^= 1]], "the screen stays where you put it (no switching by itself)"],

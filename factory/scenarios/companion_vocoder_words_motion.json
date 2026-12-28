@@ -1,0 +1,29 @@
+{
+  "scenario": "WORD is recorded in MOTION",
+  "name": "companion, D-376: CHORDS; REC on, PLAY (a bar's count-in at 90); PRESETS: VOCODER Robot Choir; EDIT: VOCODER VOICE; SELECT to WORDS, K2 puts slot 2 on AHHH; back to VOICE; while recording K1 WORD to 2 (the 16th 20) and back to 1 (the 16th 25): MOTION records both; when the sequence comes round again (about 15.3 s) the recorded moves light Word 2, then Word 1",
+  "app": "companion",
+  "ms": 16700,
+  "keys": "820:REC,870:REC^,1000:PLAY,1050:PLAY^,1200:e6:+1,1400:e2:+8,2000:EDIT,2050:EDIT^,2200:e0:+1,2400:e3:+1,2600:e0:-1,4500:e2:+1,5300:e2:-1",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2700
+    },
+    {
+      "type": "screen",
+      "at": 4800
+    },
+    {
+      "type": "screen",
+      "at": 6000
+    },
+    {
+      "type": "screen",
+      "at": 15500
+    },
+    {
+      "type": "screen",
+      "at": 16500
+    }
+  ]
+}
