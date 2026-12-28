@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 103
+#define FM1KIT_API 104
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -869,6 +869,10 @@ typedef struct {
     int (*take_bytes)(void);
 } kit_smx_app_t;
 enum { KIT_SMX_IDLE = 0, KIT_SMX_ASK, KIT_SMX_ERASING, KIT_SMX_LOADING, KIT_SMX_KEYS, KIT_SMX_FAILED };
+/* API 103. USER preset requests (USB 0x49). Return the reply length, up to 68 bytes.
+ * The callback runs on the main loop, never in the audio interrupt. */
+typedef int (*kit_preset_usb_fn)(const uint8_t *request, int n, uint8_t *reply);
+void kit_preset_usb_register(kit_preset_usb_fn fn);
 void kit_smx_register(const kit_smx_app_t *app);
 int kit_smx_state(void);
 int kit_smx_asked(int *slot, int *bytes, int *done);   /* the slot asked for or loading, its bytes, how many came */
@@ -963,7 +967,7 @@ int kit_scratch_track_of(void);
 int kit_scratch_sound(int slot, int start, int len, const kit_ima_t *st);   /* 1 when the record is on */
 void kit_scratch_set(const kit_scratch_t *s);
 void kit_scratch_platter(int detents);
-void kit_scratch_cut(int on);                   /* API 103 (#355, D-370): 1, PERFORM: every key is the crossfader (the sound
+void kit_scratch_cut(int on);                   /* API 104 (#355, D-370): 1, PERFORM: every key is the crossfader (the sound
                                                  * only while one is held) and only the platter moves the record; 0 as above */
 int kit_scratch_meter(kit_scratch_meter_t *m);  /* 1 while the hand moves */
 void kit_scratch_shape(int pattern, uint8_t *pos, uint8_t *fader, int n);   /* the pattern in n columns: the hand (255: 0.6 s), the fader open */

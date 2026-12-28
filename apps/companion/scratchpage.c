@@ -5,7 +5,7 @@
  *   SET UP: K1 SAMPLE (PRESETS too), K2 START, K3 STROKE, K4 VINYL. A white key holds a pattern (C BABY 1/4, D BABY 1/8,
  *           E BABY 1/16, F PHRASE, G GROOVE, A CALL, B CHIRP), a black key pushes the record by hand (C# a flick .. A# long).
  *   PERFORM: only the record. K1 (or PRESETS) spins it: right forward, left back, as fast as you turn; any key held is the
- *           crossfader (the sound comes through only while one is held, kit_scratch_cut, API 103).
+ *           crossfader (the sound comes through only while one is held, kit_scratch_cut, API 104).
  * EDIT is FEEL: K1 SWING, K2 HUMAN, K3 HAND, K4 the pattern shown, with the pattern as written and as it plays.
  * One turntable at a time, and VOCODER or SCRATCH: the one chosen last takes over. Notes played are recorded as any
  * track's. fm1kit scratch.c does the sound. */

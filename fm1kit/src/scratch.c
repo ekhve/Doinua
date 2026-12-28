@@ -50,7 +50,7 @@ static volatile int8_t sc_pat = -1, sc_pat_note = -1, sc_hand_note = -1;
 static volatile uint8_t sc_restart;             /* a pattern pressed: from its top (stopped) */
 static volatile int32_t sc_hand_t, sc_hand_w;   /* the hand's target (Q4 samples) and speed (rad/s) */
 static volatile int32_t sc_base_t;              /* the platter's place (Q4 samples) */
-static volatile uint8_t sc_cut, sc_cut_n;      /* API 103: the keys a crossfader (D-370); how many held */
+static volatile uint8_t sc_cut, sc_cut_n;      /* API 104: the keys a crossfader (D-370); how many held */
 static volatile int16_t sc_live;                /* blocks the platter still counts as turned */
 static int32_t sc_base, sc_x, sc_v, sc_n;       /* the platter where the hand has it; the hand and its speed; the needle */
 static uint32_t sc_ph;                          /* the beat, 1/4800 beat Q8 */
