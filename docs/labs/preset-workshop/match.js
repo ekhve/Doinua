@@ -180,7 +180,7 @@ function distance(target,patch,note,hold) {
 
 // Same search for the workshop and the listening regression suite.
 // Yield between renders so cancellation does not need to wait for a whole bank.
-async function rankSounds(clip,note,hold,progress,pause,cancelled) {
+async function rankSounds(clip,note,hold,progress,pause,cancelled,measure=distance) {
   const target=fingerprint(clip,note);
   if(!target) throw Error('No audible signal.');
   // A 16-foot oscillator sounds an octave below the key. Use the actual
@@ -194,7 +194,7 @@ async function rankSounds(clip,note,hold,progress,pause,cancelled) {
   for(const e of engines) {
     for(let i=0;i<e.bank.length;i++) {
       if(cancelled()) return;
-      const patch=base(e,i), score=distance(target,patch,note,hold);
+      const patch=base(e,i), score=measure(target,patch,note,hold);
       bank.push({e,patch,score});
       progress('Comparing '+bank.length+' · '+e.name+' · '+e.bank[i]);
       await pause();
@@ -221,7 +221,7 @@ async function rankSounds(clip,note,hold,progress,pause,cancelled) {
           for(const d of [-step,step]) {
             if(cancelled()) return;
             const patch={...start,turns:[...start.turns,[page,k,d]]};
-            const score=distance(target,patch,note,hold);
+            const score=measure(target,patch,note,hold);
             if(score<best.score) Object.assign(best,{patch,score});
             await pause();
           }
@@ -253,7 +253,7 @@ async function rankSounds(clip,note,hold,progress,pause,cancelled) {
       const start=winner.patch;
       for(const sign of [-1,1]) {
         if(cancelled()) return;
-        const patch=edit(start,sign), score=distance(target,patch,note,hold);
+        const patch=edit(start,sign), score=measure(target,patch,note,hold);
         if(score<winner.score) Object.assign(winner,{patch,score});
         await pause();
       }

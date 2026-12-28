@@ -31,6 +31,8 @@ Choose a loop from the note menu, set the tempo and tap **Play edit**. Drag a di
 
 ## Match a sound from audio
 
+[Try six outside instruments from NSynth](listening/nsynth.md) with two extra notes per instrument.
+
 [Compare seven bass recordings](listening/bass-review.md) with the factory and single-note tuned patches.
 
 [See the demo](match-demo.png) · [Listen to four test cases](listening/README.md) or open **Match a sound from audio** in the standalone editor. Select a demo to hear the source. **Find matches** runs the same search used for your own clips. Compare the top three before loading a patch.
