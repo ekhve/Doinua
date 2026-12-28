@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Tine listening room</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1123;--line:#344365;--muted:#b6c4df;--ice:#7dd9ed;--gold:#ffbf68;--card:#151e37;--white:#f5f6fa}
+*{box-sizing:border-box}
+body{margin:0 auto;background:radial-gradient(ellipse at 75% -30%,#22375b,transparent 65%),var(--bg);color:var(--white);font:16px/1.5 system-ui,sans-serif;max-width:970px;padding:24px}
+header,.row,.bar,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,footer{justify-content:space-between}
+header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+header b{font-size:23px;letter-spacing:-.8px;color:var(--ice)}
+small,.tag{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.6px;color:var(--muted)}
+.hero{display:grid;grid-template-columns:1fr 32%;align-items:center;gap:14px;margin:26px 0}
+h1{font-size:clamp(36px,5vw,58px);letter-spacing:-.055em;line-height:1.04;margin:0 0 12px}
+h2{font-size:20px;margin:0}
+p{margin:0;color:var(--muted)}
+.hero svg{width:100%;transform:rotate(-5deg)}
+button,select{cursor:pointer;background:#202d4d;color:var(--white);font:650 15px system-ui;border:1px solid #405277;border-radius:9px;padding:11px 15px;min-height:44px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}
+button:enabled:hover{border-color:var(--ice);filter:brightness(1.13)}
+button[aria-pressed=true]{background:var(--ice);color:var(--bg);border-color:transparent}
+nav{gap:6px;margin-bottom:12px}
+nav button{flex:1;background:none;border-color:transparent;color:var(--muted);white-space:nowrap}
+nav button[aria-pressed=true]{background:transparent;color:var(--ice);border-color:var(--line)}
+main{padding:22px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#192643,var(--card));box-shadow:0 16px 38px #05092055}
+select{max-width:100%}
+#cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0 14px}
+#cards button{font-size:32px;padding:14px 0;border-radius:12px}
+#cards span{display:block;font:600 12px/1.4 ui-monospace,monospace}
+#cards .picked{box-shadow:inset 0 -5px var(--gold)}
+#scope{display:block;width:100%;height:78px;background:#0b1429;border-radius:9px}
+#listen{margin:14px 0 18px}
+#play,#pick{background:var(--gold);color:var(--bg);border-color:transparent}
+#play{min-width:100px}
+#progress{color:var(--ice);letter-spacing:1px}
+#cue{font-size:15px;margin-top:12px}
+#votes{margin:20px 0 14px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#votes div{padding:10px;border-left:2px solid var(--line);color:var(--muted);font-size:14px}
+#votes b{display:block;color:var(--gold)}
+#note{margin-top:12px;color:var(--white)}
+footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+a{color:var(--ice)}
+#readout{font-size:14px;color:var(--muted)}
+#ref{color:var(--ice)}
+#ref[aria-pressed=true]{color:var(--bg)}
+@media(max-width:620px){
+body{padding:14px}main{padding:13px}.hero{grid-template-columns:1fr;margin:18px 0}.hero svg{display:none}
+nav{display:grid;grid-template-columns:1fr 1fr}#cards{gap:5px}#cards button{font-size:25px}#cards span{font-size:11px}
+.row,.bar{gap:8px}button,select{font-size:14px;padding:10px}#votes{grid-template-columns:1fr 1fr}
+#scope{height:60px}#play{min-width:78px}header b{font-size:21px}.tag{font-size:10px}
+}
+</style>
+<header><b>Doinua</b><span class="tag">Sound lab &nbsp; / &nbsp; 01 &nbsp; • &nbsp; Tine</span></header>
+<section class="hero"><div><h1>Trust your ears.</h1>
+<p>Five ways to make the same sound. Switch letters while it plays, pick a favourite in each round, then reveal the engines.</p></div>
+<svg viewBox="0 0 292 130" aria-hidden="true">
+<defs><pattern id="keys" x="13" y="0" width="84" height="130" patternUnits="userSpaceOnUse">
+<rect y="55" width="84" height="62" fill="#eceddf"/>
+<path d="M0 55v62m12 0V55m12 0v62m12 0V55m12 0v62m12 0V55m12 0v62" stroke="#1b2136" stroke-width="1.5"/>
+<path d="M12 55v36m12 0V55m24 0v36m12 0V55m12 0v36" stroke="#0a1121" stroke-width="7"/></pattern></defs>
+<rect x="1" y="10" width="290" height="117" rx="9" fill="#090f20" stroke="#617598" stroke-width="2"/>
+<rect x="6" y="15" width="280" height="37" rx="6" fill="#2c3a55"/><rect x="13" y="55" width="264" height="62" fill="url(#keys)"/>
+<path d="M9 49h272" stroke="#ffbf68" stroke-width="3"/><g stroke="#7dd9ed" stroke-width="2" fill="#10182d">
+<circle cx="30" cy="32" r="9"/><circle cx="58" cy="32" r="9"/><path d="M30 32l-4-7m32 7 4-7"/></g>
+<text x="255" y="39" text-anchor="end" font-family="system-ui" font-style="italic" font-weight="800" font-size="21" fill="#eceddf">Tine</text></svg>
+</section>
+<nav id="tabs" aria-label="Sound family"></nav>
+<main>
+<div class="bar"><small id="round"></small>
+<div class="row"><select id="mode" aria-label="Listening test"><option>Low · middle · high</option><option>Musical phrase</option><option>Soft · hard · chord</option></select>
+<button id="ref">Real Mark II</button></div></div>
+<p id="cue"></p>
+<div id="cards" role="group" aria-label="Blind versions"></div>
+<canvas id="scope" width="1700" height="156" aria-label="Audio waveform and play position"></canvas>
+<div class="bar" id="listen"><div class="row"><button id="play">Play A</button><button id="restart">Restart</button><button id="loop" aria-pressed="true">Loop</button></div><small id="progress"></small></div>
+<div class="bar"><span id="readout" role="status"></span><button id="pick">Pick A</button></div>
+</main>
+<section id="votes" aria-label="Your favourites"></section>
+<div class="bar"><div class="row"><button id="reveal">Reveal engines</button><button id="save">Save picks</button></div><button id="wav">Download WAV</button></div>
+<p id="note"></p>
+<footer><span>Offline • Letters change between rounds. Picks stay on this device when browser storage is available.</span>
+<span>Mark II samples by <a href="https://freesound.org/people/tim.kahn/packs/3957/">tim.kahn</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Trimmed, resampled and used for hybrid attacks.</span>
+</footer>
+<script>/*LAB*/</script>
+</html>
