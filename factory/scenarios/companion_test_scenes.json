@@ -6,11 +6,23 @@
  "checks": [
   {
    "type": "screen",
-   "at": 2400
+   "at": 2400,
+   "volatile_rect": [
+    164,
+    75,
+    76,
+    16
+   ]
   },
   {
    "type": "screen",
-   "at": 8500
+   "at": 8500,
+   "volatile_rect": [
+    164,
+    75,
+    76,
+    16
+   ]
   },
   {
    "type": "sound",
@@ -26,7 +38,13 @@
   "checks": [
    {
     "type": "screen",
-    "at": 2400
+    "at": 2400,
+    "volatile_rect": [
+     164,
+     75,
+     76,
+     16
+    ]
    }
   ]
  }
