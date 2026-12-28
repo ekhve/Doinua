@@ -32,6 +32,7 @@ static const char *const fx_pair_knobs[][2] = {   /* PERFORM's X and Y knobs, by
 #define FX_CYAN KIT_RGB(111, 214, 255)
 #define FX_ROOM KIT_RGB(154, 208, 255)
 #define FX_ORANGE KIT_RGB(255, 122, 89)
+#define FX_GLITCH KIT_RGB(139, 227, 139)  /* the lab's GLITCH green (vocoder-scratch-lab.html) */
 #define FX_GHOST KIT_RGB(44, 66, 94)          /* DELAY and REVERB at full SEND, under the track's own (D-244) */
 #define FX_SHARED KIT_RGB(176, 184, 204)      /* a knob every track shares: the DELAY and REVERB bus (D-244) */
 
@@ -435,9 +436,6 @@ static void sound_fx_draw(void)
     kit_color_t color = page_colors[pi];
     char title[32], value[16];
     const char *name = kit_preset_name(kit_track_engine(track), kit_track_preset(track));
-#if FM1_FEAT_GLITCH
-    if (fx_page == FXP_GLITCH) { gp_draw(); return; }
-#endif
     kit_fx_bus_of(&bus);
     kit_reverb_shape_of(&room);
     kit_track_dirt_of(track, &dirt);
@@ -470,12 +468,20 @@ static void sound_fx_draw(void)
         v[1] = fx_percent(bus.dly_fb > 120 ? 120 : bus.dly_fb, 120);
         v[3] = fx_percent(tone, 127);
     }
-    kit_clear(FX_BG);
+#if FM1_FEAT_GLITCH
+    if (fx_page == FXP_GLITCH) { page = "GLITCH"; color = FX_GLITCH; }
+#endif
+    kit_clear(FX_BG);                           /* #355: one top on the five pages: the sound, the page, a bar each */
     sb_fit(title, name, 220 - kit_text_width(page, KIT_FONT_XSMALL), KIT_FONT_SMALL);
     kit_text(6, 4, title, KIT_FONT_SMALL, KIT_ALIGN_LEFT, FX_INK);
     kit_text(234, 7, page, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, color);
-    for (i = 0; i < 4; i++)
-        kit_rect(6 + i * 57, 25, 53, 3, i == fx_page - 1 ? color : FX_GRID);
+    {                                           /* the lab's head(): n bars over 228 px, 4 px apart */
+        int n = FXP_COUNT - FXP_PERFORM, w = n == 4 ? 53 : (228 - (n - 1) * 4) / n;   /* four (Learn, no GLITCH): as before */
+        for (i = 0; i < n; i++) kit_rect(6 + i * (w + 4), 25, w, 3, i == fx_page - 1 ? color : FX_GRID);
+    }
+#if FM1_FEAT_GLITCH
+    if (fx_page == FXP_GLITCH) { gp_draw(); return; }
+#endif
     if (perform) fx_draw_perform(v[0], v[1], v[2], v[3]);
     else if (reverb) fx_draw_reverb(tail, v[1], room.damp, room.pre_ms);
     else if (dirt_page) fx_draw_dirt();
