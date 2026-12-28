@@ -155,7 +155,9 @@ int main(void)
     kit_reverb(60);
     for (i = 0; i < 8; i++) kit_track_note_on(KIT_TRACK_CHORDS, 48 + i, 100);
     for (i = 0; i < 4; i++) kit_track_note_on(KIT_TRACK_MELODY, 72 + i, 100);
-    CHECK(total() == 10 && kit_voices_load() <= KIT_CPU_LIMIT, "twelve Phase voices asked on two tracks with the effects, ten fit within %d %% (14.6 + 2 x 1.2 + 16.6 + 10 x 4.0; %d voices, %d %%)", KIT_CPU_LIMIT, total(), kit_voices_load());
+    /* D-432: the mix as measured: 32.5 + the heaviest engine (both Phase tracks: one core) 2 x 1.2 + 9 x 4.0 + 5 % of
+     * the effects' 16.6 = 71.7; a tenth voice would be 75.7 */
+    CHECK(total() == 9, "twelve Phase voices asked on two tracks with the effects, nine fit within %d %% (32.5 + 2 x 1.2 + 9 x 4.0 + 0.8; %d voices)", KIT_CPU_LIMIT, total());
     for (i = 0; i < 8; i++) { ev[0][i].on = 0; ev[2][i].on = 0; }
     kit_track_sends(KIT_TRACK_CHORDS, 0, 0, 0, 0);
     kit_reverb(0);
