@@ -2825,6 +2825,20 @@ static int gr_kit_key(int m, int want)          /* the key of MY KIT m Grain rea
     for (k = KIT_DRUM_PADS - 1; k >= 0; k--) if (gr_has(m, k)) return k;
     return -1;
 }
+static int gr_next(int m, int k)                /* #401: k + 1 if its slice goes on from k's in the same take, as PUT each stores
+                                                 * them (one stream: Grain reads across at once), else -1 */
+{
+    const dr_pad_t *a, *b;
+    if (!gr_has(m, k) || !gr_has(m, k + 1)) return -1;
+    a = &dr_mykit[m - 1].pads[k]; b = &dr_mykit[m - 1].pads[k + 1];
+    return b->sslot == a->sslot && b->sstart == a->sstart + a->slen ? k + 1 : -1;
+}
+static int gr_span_to(int t, int m, int key)    /* the span's last key for track t (key itself: no span) */
+{
+    int want = t >= 0 && t < 6 && gr_sel[12 + t] ? gr_sel[12 + t] - 1 : key, k = key;
+    while (k < want && gr_next(m, k) >= 0) k++;
+    return k;
+}
 static int gr_source_kit(int t, int *key)       /* the MY KIT (1, 2) and key track t's Grain reads; 0: its sound's own sample */
 {
     int m = t >= 0 && t < KIT_NTRACKS && t < 6 ? gr_sel[t] : 0, k;
@@ -2840,7 +2854,8 @@ static void grain_sync(void)
     for (t = 0; t < KIT_NTRACKS; t++) {
         int key = GR_KEY, m = gr_source_kit(t, &key);
         const dr_pad_t *d = m ? &dr_mykit[m - 1].pads[key] : 0;
-        int len = d ? (int)d->slen : 0;
+        int len = d ? (int)d->slen : 0, k;
+        if (d) for (k = gr_span_to(t, m, key); k > key; k--) len += (int)dr_mykit[m - 1].pads[k].slen;   /* #401 */
         if (kit_track_engine(t) != KIT_ENGINE_GRAIN) { gr_was[t].len = -1; continue; }   /* told again when it is Grain */
         if (gr_was[t].len == len && (!len || (gr_was[t].slot == d->sslot && gr_was[t].start == d->sstart &&
                                               gr_was[t].pred == d->spred && gr_was[t].idx == d->sidx))) continue;
