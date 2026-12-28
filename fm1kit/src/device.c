@@ -822,5 +822,6 @@ int kit__tracks_test(void) { return 0; }
 int kit__core2_on(void) { return fm1_cpu1_on && !kit__c2_tracks; }   /* (D-362: busy with tracks, no splits) */
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { return fm1_cpu1_on && fm1_cpu1_run(fn, arg); }
 int kit__core2_wait(void) { return fm1_cpu1_wait(); }
+uint32_t kit__ticks(void) { return fm1_ticks(); }   /* D-430: the planner measures the tracks' time */
 int kit_cores(void) { return fm1_cpu1_on ? 2 : 1; }
 __attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */

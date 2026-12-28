@@ -1699,12 +1699,24 @@ static void track_work(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core
         kit__side_dst[i] = 0; if (kit__side_got[i]) { kit__side_got[i] = 0; kit__track_side(i, sd, core); }
     }
 }
+/* D-430: what each track's work took this render, in timer ticks (one writer: the core that ran it), and the first
+ * core's own share beside the second core's tracks (the drum and Basic voices, the kit's effects); the planner below
+ * shares the tracks out by these, measured, once the cost table's guess has put tracks on the second core */
+static uint32_t tk_tick[KIT_NTRACKS], tk_fix;
+static uint32_t tk_ema[KIT_NTRACKS], tk_fix_ema;    /* up at once, down slowly (1/256 a render: about the last second's peak) */
+static uint8_t tk_seen;                            /* the last render had tracks on the second core: tk_ema holds */
+static void track_timed(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core)
+{
+    uint32_t t0 = kit__ticks();
+    track_work(i, mix, gbuf, tb, core);
+    tk_tick[i] += kit__ticks() - t0;
+}
 static void tracks_c1(uint32_t mask)            /* the second core's job: its tracks into its own sums */
 {
     int i, j;
     for (j = 0; j < KIT_BLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
     for (i = 0; i < KIT_NTRACKS; i++)
-        if (mask >> i & 1u) track_work(i, tk_mix1, tk_gbuf1, tk_tb1, 1);
+        if (mask >> i & 1u) track_timed(i, tk_mix1, tk_gbuf1, tk_tb1, 1);
 }
 /* the engines whose voices split inside a track (D-247, D-254, D-293): with the second core on tracks they cost twice */
 #define TK_PHASE 2                              /* the native engines' numbers: 1 Analog .. 6 Noise */
@@ -1755,12 +1767,60 @@ static int tracks_cost(int te, int ne, int test, unsigned *maskp)
     *maskp = 0;
     return legacy;
 }
+static uint32_t ema_step(uint32_t ema, uint32_t now) { return now >= ema ? now : ema - ((ema - now) >> 8); }
+static void tracks_measured_done(void)          /* the render's ticks into tk_ema (two cores on tracks) or forgotten */
+{
+    int t;
+    int two = tk_mask1 != 0 && kit__ticks() != 0;   /* (the host has no timer: always the table) */
+    for (t = 0; t < KIT_NTRACKS; t++) { if (two) tk_ema[t] = tk_seen ? ema_step(tk_ema[t], tk_tick[t]) : tk_tick[t]; tk_tick[t] = 0; }
+    if (two) tk_fix_ema = tk_seen ? ema_step(tk_fix_ema, tk_fix) : tk_fix;
+    tk_fix = 0;
+    tk_seen = (uint8_t)two;
+}
+/* D-430: the split by measure. The cost table (tracks_cost) still decides whether whole tracks go to the second core
+ * at all, and whether a voice fits; which tracks go there is then the split whose busier core has the least of the
+ * measured time: every way of sharing the groups out (at most 2^6), keeping the last split unless another is a
+ * sixteenth better (no flapping). Any split gives the same samples (integer sums, D-362): only the time differs.
+ * Six tracks, the dense song (cpu_six): the table put the Juno and FMini on the second core (75.9 % of the budget),
+ * the Juno and OberVave there take 57.8 % */
+static unsigned tracks_measured(unsigned model, unsigned last)
+{
+    uint32_t fix = tk_fix_ema, gc[KIT_NTRACKS], best_c = 0, last_c = 0;
+    unsigned gmk[KIT_NTRACKS], all = 0, best = model, s;
+    int ng = 0, t, k, last_ok = last != 0, gkey[KIT_NTRACKS];
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        int e = tr_engine[t];
+        if (e == KIT_ENGINE_BASIC || e == KIT_ENGINE_DRUMS || t == tk_vt || t == tk_sct) { fix += tk_ema[t]; continue; }
+        {                                       /* the groups as tracks_cost has them: a track, or an engine's that share */
+            int key = e == KIT_ENGINE_JUNO || e == TK_PHASE || e == KIT_ENGINE_GRAIN ? 100 + e : t;
+            for (k = 0; k < ng && gkey[k] != key; k++) {}
+            if (k == ng) { gkey[ng] = key; gmk[ng] = 0; gc[ng] = 0; ng++; }
+            gmk[k] |= 1u << t;
+            gc[k] += tk_ema[t];
+        }
+        all |= 1u << t;
+    }
+    if (!ng) return model;
+    for (k = 0; k < ng; k++) if ((last & gmk[k]) && (last & gmk[k]) != gmk[k]) last_ok = 0;   /* a group cut: no longer */
+    if (last & ~all) last_ok = 0;
+    for (s = 1; s < 1u << ng; s++) {
+        uint32_t c0 = fix, c1 = 0, c;
+        unsigned m = 0;
+        for (k = 0; k < ng; k++) if (s >> k & 1u) { c1 += gc[k]; m |= gmk[k]; } else c0 += gc[k];
+        c = c0 > c1 ? c0 : c1;
+        if (s == 1 || c < best_c) { best_c = c; best = m; }
+        if (last_ok && m == last) last_c = c;
+    }
+    if (last_ok && last_c <= best_c + (best_c >> 4)) return last;
+    return best;
+}
 static unsigned tracks_plan(void)
 {
     unsigned mask;
     int test = kit__tracks_test();              /* (the host: plan as if the second core ran; 2: all it may take) */
     if (!test && !kit__core2_on()) return 0;
     tracks_cost(-1, 0, test, &mask);
+    if (mask && test != 2 && tk_seen) mask = tracks_measured(mask, tk_mask1);   /* D-430 */
     return mask;
 }
 static uint8_t lim_on = 1;                       /* LIMIT (API 99, D-398): on at every start */
@@ -1784,6 +1844,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
     static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK], gbuf[KIT_BLOCK];   /* gbuf: the glitched tracks' sum (D-313) */
     uint8_t punch[KIT_NTRACKS], color[KIT_NTRACKS], *routed = tk_routed, *sends = tk_sends;
     int handed = 0;
+    uint32_t fix0;
     int32_t *rev_in = kit__fx_rev_in(), *dly_in = kit__fx_dly_in();
     int pot = kit__pot();
     int vol = volume < vol_limit ? volume : vol_limit;
@@ -1820,6 +1881,15 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
                 for (j = 0; j < KIT_BLOCK; j++) fxbuf[i][j] = 0;
             if (punch[i]) for (j = 0; j < KIT_BLOCK; j++) dfx_pin[i][j] = 0;   /* the kit's effects' inputs (API 47) */
             if (color[i]) for (j = 0; j < KIT_BLOCK; j++) dfx_cin[i][j] = 0;
+        }
+        if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] = 0;
+        tk_mix0 = mix; tk_gbuf0 = gbuf; tk_tb0 = tb;
+        fix0 = kit__ticks();
+        /* D-430: the second core's tracks start before this core's drum and Basic voices and the kit's effects, not
+         * after them: those touch only the first core's tracks, mix and bus inputs, so the samples are the same */
+        if (tk_mask1) {                             /* D-362: the second core's tracks, beside the first's */
+            kit__c2_tracks = 1;
+            handed = kit__core2_run(tracks_c1, tk_mask1);
         }
         for (i = 0; i < KIT_NVOICES; i++) {
             voice_t *v = &vs[i];
@@ -1868,14 +1938,9 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
             if (punch[i]) dfx_punch(i, dfx_pin[i], routed[i] ? fxbuf[i] : mix);
             if (color[i]) dfx_color(i, dfx_cin[i], routed[i] ? fxbuf[i] : mix);
         }
-        if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] = 0;
-        tk_mix0 = mix; tk_gbuf0 = gbuf; tk_tb0 = tb;
-        if (tk_mask1) {                             /* D-362: the second core's tracks, beside the first's */
-            kit__c2_tracks = 1;
-            handed = kit__core2_run(tracks_c1, tk_mask1);
-        }
+        tk_fix += kit__ticks() - fix0;              /* D-430: this core's own share, beside the second core's tracks */
         for (i = 0; i < KIT_NTRACKS; i++)
-            if (!(tk_mask1 >> i & 1u)) track_work(i, mix, gbuf, tb, 0);
+            if (!(tk_mask1 >> i & 1u)) track_timed(i, mix, gbuf, tb, 0);
         if (tk_mask1) {
             if (!handed || kit__core2_wait() != 0)
                 tracks_c1(tk_mask1);                /* not handed over, or dropped (one core from now on): here */
@@ -1962,6 +2027,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
 #undef LIM_Y
         }
     }
+    tracks_measured_done();                         /* D-430 */
 }
 void kit__synth_render(int16_t *out, int n) { synth_render(out, n, 0); }
 void kit__synth_render_st(int16_t *out, int n) { synth_render(out, n, 1); }

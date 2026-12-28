@@ -481,5 +481,6 @@ int kit__tracks_test(void)                      /* D-362: FM1_TRACKS_SPLIT=1 pla
 int kit__core2_on(void) { return 0; }
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { (void)fn; (void)arg; return 0; }
 int kit__core2_wait(void) { return 0; }
+uint32_t kit__ticks(void) { return 0; }          /* D-430: no timer here: the planner keeps the cost table's split */
 int kit_cores(void) { return *(const volatile int *)&app_cores < 2 || host_one_core ? 1 : 2; }
 __attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */
