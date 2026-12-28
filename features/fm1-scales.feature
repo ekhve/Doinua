@@ -3486,6 +3486,16 @@ Feature: Sounds kept from the owner's audition (#383)
     Given Neon Pad, an OberVave sound, on a track
     When a chord is played, and again after SPREAD on its ANALOG page is turned to 0
     Then the first chord sounds from both sides apart, and the second from the middle
+  @D-428 @UC-23 @auto
+  Scenario: A stereo sound stays stereo through its track's DRIVE and mix filter, with its sum as before
+    Given Neon Pad, an OberVave sound with SPREAD, on a track
+    When DRIVE and CUTOFF are turned on for that track in MIX FX CHAIN and a chord is played
+    Then the chord sounds from both sides apart
+  @D-428 @UC-23 @auto
+  Scenario: A stereo sound stays stereo through its own LFO on the cutoff, with its sum as before
+    Given Neon Pad, an OberVave sound with SPREAD, on a track
+    When its LFO is set to full depth on the cutoff and a chord is played
+    Then the chord sounds from both sides apart
   @D-414 @UC-23 @auto
   Scenario: A CoralFlower sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono
     Given Haze, a CoralFlower sound, on a track
