@@ -35,8 +35,9 @@ static int sm_put_done = -1, sm_put_kit;           /* #98: the key just stored o
 #define SM_PUT_LAST (GR_ON ? SM_PUT_GRAIN : 1)
 #define SM_GOLD KIT_RGB(245, 215, 110)
 static const char *const SM_PUT_NAME[3] = { "one", "each", "GRAIN" };
-static uint8_t gr_sel[12];                      /* each track's Grain sample (kept with the song): [t] 0 its sound's own, n MY KIT n;
-                                                 * [6 + t] that kit's key + 1 (0: G5, else the last key holding a slice) */
+static uint8_t gr_sel[18];                      /* each track's Grain sample (kept with the song): [t] 0 its sound's own, n MY KIT n;
+                                                 * [6 + t] that kit's key + 1 (0: G5, else the last key holding a slice);
+                                                 * [12 + t] #401: the span's last key + 1 (0: the key alone) */
 static int sm_heard;                            /* PUT played a MY KIT key (#114): the track's kit before it, + 1 */
 static uint8_t sm_rpk[220];                     /* #98: the take's wave as it comes in, a column's loudest, 0..255 */
 static int sm_rcol, sm_hold;                     /* the columns drawn; the input's peak held 1.5 s (too loud, too quiet) */
@@ -498,7 +499,7 @@ static int sm_event(const kit_event_t *e)
             else ok = sm_copy(sm.cur, sm_put_to, e->id);
             if (ok && sm_put_each == SM_PUT_GRAIN) {   /* to the tracks playing a Grain sound (D-303) */
                 int t;
-                for (t = 0; t < KIT_NTRACKS; t++) if (kit_track_engine(t) == KIT_ENGINE_GRAIN && t < 6) { gr_sel[t] = (uint8_t)sm_put_to; gr_sel[6 + t] = GR_KEY + 1; }
+                for (t = 0; t < KIT_NTRACKS; t++) if (kit_track_engine(t) == KIT_ENGINE_GRAIN && t < 6) { gr_sel[t] = (uint8_t)sm_put_to; gr_sel[6 + t] = GR_KEY + 1; gr_sel[12 + t] = 0; }
             }
             if (ok) { sm_put_done = e->id; sm_put_kit = sm_put_to; dirty = 1; }   /* "Stored on F4", as the lab (#98) */
             else { sm_askclear = sm_put_to; sm_msg_until = 0; dirty = 1; }   /* full: clear it? (#129) */
