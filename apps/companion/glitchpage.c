@@ -254,7 +254,7 @@ static void gp_frame(void)
 
 static void gp_tracks_text(char *out)
 {
-    static const char ROLE_CH[NROLES] = { 'C', 'B', 'M', 'D' };
+    static const char ROLE_CH[NROLES] = { 'C', 'B', 'M', 'D', 'S' };
     int t, n = 0;
     for (t = 0; t < KIT_NTRACKS; t++) n += gp_tracks >> t & 1u;
     if (n == KIT_NTRACKS) { cat(out, "ALL"); return; }

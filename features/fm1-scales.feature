@@ -3102,9 +3102,9 @@ Feature: VOCODER (D-319, #310)
 
   @D-319 @UC-07 @approved:agent @auto
   Scenario: The track's synth sings a MY KIT slice
-    Given a slice of a take on MY KIT 1's A4 and CHORDS' sound Robot Choir in Studio, EDIT on VOCODER VOICE
+    Given a slice of a take on MY KIT 1's A4 and CHORDS' sound Saw Chords in Studio, EDIT on VOCODER VOICE
     When K1 chooses MY KIT 1's A4 and C4 is held
-    Then HAZE sings the slice, its read line moving
+    Then SAW WALL sings the slice, its read line moving
     And SELECT shows VOCODER TONE with the bands moving, and K1 sets FORMANT
 
   @D-319 @UC-07 @approved:agent @auto
@@ -3188,35 +3188,47 @@ Feature: RESAMPLE (D-336, #329)
     And the second REC stops the take and the song
     And F3 plays the tom 1.6 s into the take
 
-Feature: SCRATCH (D-321, #314)
+Feature: SCRATCH (D-321, #314; a template since #355, D-370)
 
-  @D-321 @UC-07 @approved:agent @auto
-  Scenario: A track is a turntable: patterns, a push and the platter scratch the factory AHHH
-    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
-    When C4 is held, then C#4, then PRESETS turns
-    Then the record scratches in BABY 1/4's time, is pushed and pulled back, and turns by hand with LIVE shown
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: SCRATCH is a template: TRACKS makes a track a turntable, its SET UP screen plays patterns
+    Given Studio's TRACKS on track 5 (MELODY 2)
+    When K2 turns two clicks, and track 5 shows
+    Then track 5 is SCRATCH with "Sample: AHHH" in its row, and it shows SET UP
+    And C4 held scratches the AHHH in BABY 1/4 with the hand drawn over the pattern, and it is silent once let go
+
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: A SCRATCH track scratches the factory AHHH with patterns and a push
+    Given a SCRATCH track on SET UP with the factory AHHH as its sample
+    When C4 is held, then C#4
+    Then the record scratches in BABY 1/4's time, then is pushed and pulled back
     And it is silent while nothing moves it
 
-  @D-321 @UC-07 @approved:agent @auto
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: PERFORM: the knob spins the record and a held key is the crossfader
+    Given a SCRATCH track on SET UP with the factory AHHH as its sample
+    When SELECT shows PERFORM and K1 turns with no key held, then with C4 held right and left, then with C4 let go
+    Then it is silent without a key, shows FORWARD and BACK with SOUND ON while C4 is held, and is silent again once let go
+    And SELECT shows SET UP again
+
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: SCRATCH's EDIT is FEEL: swing, human, hand and the pattern shown, as written and as it plays
+    Given a SCRATCH track on SET UP with the factory AHHH as its sample
+    When EDIT shows FEEL, K1 turns SWING, K4 shows CALL and K3 lowers HAND
+    Then FEEL draws the pattern as written and as it plays with SWING, HUMAN and HAND, and HOME shows SET UP again
+
+  @D-370 @UC-07 @approved:agent @auto
   Scenario: A MY KIT slice is the record, and the vocoder takes the turntable over
-    Given a slice of a take on MY KIT 1's A4 and CHORDS' FX on SCRATCH in Studio
+    Given a slice of a take on MY KIT 1's A4 and a SCRATCH track on SET UP
     When K1 chooses MY KIT 1's A4 and D4 is held
     Then the slice scratches in BABY 1/8
-    And when a VOCODER sound sings the slice, SCRATCH shows its record OFF
+    And when a VOCODER sound sings the slice on CHORDS, the SCRATCH track is silent
 
-  @D-321 @UC-07 @approved:agent @auto
-  Scenario: SCRATCH's FEEL view: swing, human, hand speed and the pattern shown
-    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
-    When SELECT shows FEEL, K1 turns SWING and K4 shows CALL
-    Then SWING, HUMAN, HAND and CALL's strokes show, and SELECT shows RECORD again
-
-  @D-323 @UC-07 @approved:agent @auto
-  Scenario: While you scratch the vinyl fills the screen, and a knob brings the knobs back
-    Given CHORDS' FX on SCRATCH in Studio with the factory AHHH as its record
-    When G4 is held
-    Then the record fills the screen with GROOVE and the fader
-    And K3 turned while G4 is held shows the knobs, still shown a second after G4 is let go
-    And A4 pressed shows the record again with CALL
+  @D-370 @UC-07 @approved:agent @auto
+  Scenario: FX has five pages in Studio
+    Given Studio on CHORDS
+    When FX is tapped six times
+    Then it goes PERFORM, DELAY, REVERB, DIRT, GLITCH and back to PERFORM
 
   @D-321 @UC-07 @approved:agent @auto
   Scenario: Learn has no SCRATCH page
@@ -3357,18 +3369,18 @@ Feature: VOCODER is a sound (#355)
   Scenario: A vocoder is a sound in the Sound Browser
     Given CHORDS in Studio
     When PRESETS opens the Sound Browser and K1 goes to VOCODER
-    Then Robot Choir is first, with Synth: HAZE and Sample: AHHH
-    And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH HAZE) and SELECT VOCODER TONE with its bands moving
+    Then Saw Chords is first, with Synth: SAW WALL and Sample: AHHH
+    And C4 held sings, EDIT shows VOCODER VOICE (Sample: AHHH, SYNTH SAW WALL) and SELECT VOCODER TONE with its bands moving
 
   @D-360 @UC-07 @approved:agent @auto
   Scenario: Another sound lets the vocoder go
-    Given Robot Choir on CHORDS
+    Given Saw Chords on CHORDS
     When K1 goes on to INIT
     Then EDIT shows Init Mini's own pages and no VOCODER page
 
   @D-360 @UC-07 @approved:agent @auto
   Scenario: A vocoder sound saved in USER sings again
-    Given Robot Choir on CHORDS with VOCODER TONE's FORMANT at +3 st
+    Given Saw Chords on CHORDS with VOCODER TONE's FORMANT at +3 st
     When the sound is saved in USER and the FM-1 starts again
     And PRESETS chooses the USER sound
     Then C4 sings, and EDIT shows VOCODER VOICE and VOCODER TONE with FORMANT +3 st
@@ -3379,6 +3391,29 @@ Feature: VOCODER is a sound (#355)
     When PRESETS opens the Sound Browser
     Then its groups have no VOCODER
 
+Feature: VOCODER words (D-376)
+
+  @D-376 @UC-07 @auto
+  Scenario: Four word slots: a knob changes the word while the keys play the melody
+    Given a take chopped onto MY KIT 1's A4 to C#5 and Saw Chords on CHORDS
+    When EDIT, SELECT to VOCODER WORDS, K1 puts slot 1 on A4 and K2 slot 2 on B4
+    Then slots 3 and 4 show empty, and SELECT back to VOCODER VOICE shows the four slots with slot 1 lit
+    And C4 sings A4's slice; K1 WORD to 2 lights slot 2 and C4 sings B4's slice
+    And with K3 PLAY on NEXT slot 1 is ringed, and after C4 and a pause slot 1 sings
+
+  @D-376 @ST-88 @UC-07 @auto
+  Scenario: WORD is recorded in MOTION
+    Given Saw Chords on CHORDS with VOCODER WORDS' slot 2 on AHHH
+    When REC records while the song plays and K1 WORD turns to 2 on VOCODER VOICE
+    Then the song played again sets the word back to 2 where it was turned
+
+  @D-376 @UC-07 @auto
+  Scenario: A vocoder sound saved in USER keeps its words
+    Given Saw Chords on CHORDS with slot 2 on AHHH and word 2 singing
+    When the sound is saved in USER and the FM-1 starts again
+    And PRESETS chooses the USER sound
+    Then EDIT shows VOCODER VOICE with Word 2 lit and slot 2 on AHHH
+
 Feature: The vocoder sings the factory AHHH (#355)
 
   @D-358 @UC-07 @approved:agent @auto @gate:unit
@@ -3386,6 +3421,18 @@ Feature: The vocoder sings the factory AHHH (#355)
     Given a track with the vocoder on and no MY KIT slice
     When AHHH is chosen as its voice and a note plays
     Then the track's synth sings AHHH, about as loud as the synth
+
+  @D-380 @UC-07 @approved:owner @auto @gate:unit
+  Scenario: The factory voice says RO-BO-TI
+    Given the factory voice, made without a recording
+    When it is read from start to end
+    Then it has four loud voiced parts, ro, bo, a and ti, with a quiet gap between each
+
+  @D-380 @UC-07 @approved:owner @auto
+  Scenario: The owner's picked vocoder sounds sing
+    Given a CHORDS track with the Sound Browser on the VOCODER group
+    When PRESETS turns down one to Pulse Chords and C4 is held, then down one to Talking Bass and C4 is held
+    Then the group holds three sounds, and each shows its synth, MELLOW PULSE and MINI BASS, and sings
 
 Feature: TRACKS names a drum track's kit as it plays (#353)
 
@@ -3481,6 +3528,16 @@ Feature: Sounds kept from the owner's audition (#383)
     Given Neon Pad, an OberVave sound, on a track
     When a chord is played, and again after SPREAD on its ANALOG page is turned to 0
     Then the first chord sounds from both sides apart, and the second from the middle
+  @D-428 @UC-23 @auto
+  Scenario: A stereo sound stays stereo through its track's DRIVE and mix filter, with its sum as before
+    Given Neon Pad, an OberVave sound with SPREAD, on a track
+    When DRIVE and CUTOFF are turned on for that track in MIX FX CHAIN and a chord is played
+    Then the chord sounds from both sides apart
+  @D-428 @UC-23 @auto
+  Scenario: A stereo sound stays stereo through its own LFO on the cutoff, with its sum as before
+    Given Neon Pad, an OberVave sound with SPREAD, on a track
+    When its LFO is set to full depth on the cutoff and a chord is played
+    Then the chord sounds from both sides apart
   @D-414 @UC-23 @auto
   Scenario: A CoralFlower sound with SPREAD plays its voices across left and right, and SPREAD at 0 plays it in mono
     Given Haze, a CoralFlower sound, on a track
@@ -3498,3 +3555,11 @@ Feature: Sounds kept from the owner's audition (#383)
     Given Brass, a Juno sound with its chorus on, on a track
     When a chord is played, and again after CHORUS on its SUB page is turned off
     Then the first chord sounds from both sides apart, and the second from the middle
+
+Feature: USER sounds in the preset workshop (#325)
+
+  @D-413 @UC-07 @auto
+  Scenario: HOME saves a new USB sound and another button cancels its replacement
+    Given the workshop has sent a new USER sound with the song stopped
+    When I confirm the copy with HOME and cancel a later replacement with EDIT
+    Then reading the USER slot over USB returns the first sound unchanged

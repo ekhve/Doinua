@@ -97,8 +97,12 @@ static const int8_t PAD_DEG[KIT_NKEYS] = { 0, -1, 1, -1, 2, -1, 3, 4, -1, 5, -1,
 static const int8_t BLACK_COL[KIT_NKEYS] = { -1, KIT_COL_SUS2, -1, KIT_COL_SUS4, -1, KIT_COL_7, -1, -1, KIT_COL_MAJ7, -1,
                                              KIT_COL_9, -1, -1, KIT_COL_11, -1, KIT_COL_13, -1, KIT_COL_ADD9, -1, -1,
                                              KIT_COL_6, -1, -1, -1, -1, -1, -1 };
-static const char *const TRACK_NAMES[] = { "CHORDS", "BASS", "MELODY", "DRUMS" };   /* the templates' names */
-enum { ROLE_CHORDS = 0, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS, NROLES };
+#ifndef FM1_FEAT_SCRATCH
+#define FM1_FEAT_SCRATCH 0
+#endif
+static const char *const TRACK_NAMES[] = { "CHORDS", "BASS", "MELODY", "DRUMS", "SCRATCH" };   /* the templates' names */
+enum { ROLE_CHORDS = 0, ROLE_BASS, ROLE_MELODY, ROLE_DRUMS, ROLE_SCRATCH, NROLES };   /* SCRATCH: Studio's (#355, D-370) */
+#define NROLES_ON (FM1_FEAT_SCRATCH ? NROLES : ROLE_SCRATCH)   /* the templates TRACKS offers */
 static const char *const VOICING_NAMES[] = { "Root", "Inv 1", "Inv 2", "Open", "Wide", "Smooth" };
 static const char *const FEEL_NAMES[PAD_NFEELS] = { "Block", "Strum", "Arp" };
 
@@ -242,7 +246,8 @@ static int play_helps[KIT_NTRACKS] = PER_TRACK(PH_KEY, PH_KEY, PH_KEY, PH_KEY, P
 #define COL_BASS KIT_RGB(242, 163, 60)
 #define COL_MELODY KIT_RGB(63, 196, 214)
 #define COL_DRUMS KIT_RGB(215, 124, 194)
-static const kit_color_t TRK_COL[NROLES] = { COL_CHORDS, COL_BASS, COL_MELODY, COL_DRUMS };
+#define COL_SCRATCH KIT_RGB(245, 213, 71)
+static const kit_color_t TRK_COL[NROLES] = { COL_CHORDS, COL_BASS, COL_MELODY, COL_DRUMS, COL_SCRATCH };
 static kit_color_t trk_col(int t) { return TRK_COL[set.role[t] < NROLES ? set.role[t] : 0]; }   /* a track's colour, by its template */
 static const kit_color_t MODE_COLS[NMODES] = { KIT_RGB(96, 160, 255), KIT_RGB(46, 196, 182), KIT_RGB(167, 139, 250) };
 static const char *const MODE_NAMES[NMODES] = { "Producer", "Guided", "Game" };
@@ -540,6 +545,7 @@ static void man_arp_poll(uint32_t now)
 static void wrap(int *v, int d, int n);
 static int is_bass(void) { return set.role[track] == ROLE_BASS; }
 static int is_melody(void) { return set.role[track] == ROLE_MELODY; }
+static int is_scratch(void) { return FM1_FEAT_SCRATCH && set.role[track] == ROLE_SCRATCH; }   /* a turntable (D-370) */
 static void mel_step(int step, int at);
 static int bass_low(void) { return KIT_KEY0_NOTE + oct12(); }   /* the note key 0 sounds on the bass: as on every template; a bass sound plays an octave down (D-394) */
 static int bass_chord_now(int *third)
@@ -962,7 +968,7 @@ static const char *track_name(int t)
 }
 static const char *track_short(int t)           /* the same, short, for six narrow columns (#166): "MEL 2" */
 {
-    static const char *const SHORT[NROLES] = { "CHRD", "BASS", "MEL", "DRUM" };
+    static const char *const SHORT[NROLES] = { "CHRD", "BASS", "MEL", "DRUM", "SCR" };
     static char nm[KIT_NTRACKS][8];
     int i, n = 0, k = 0;
     for (i = 0; i < KIT_NTRACKS; i++) if (set.role[i] == set.role[t]) { n++; if (i <= t) k++; }
@@ -1006,6 +1012,8 @@ static void ev_lights(void);
 static int sm_event(const kit_event_t *e);
 static int ux_event(const kit_event_t *e);       /* usbkit.c (#324) */
 static void ux_init(void);
+static int pu_request(const uint8_t *b, int n, uint8_t *out);
+static int pu_event(const kit_event_t *e);
 static void sm_close(void);
 static int is_drums(void);
 static void dr_init(void);
@@ -1024,7 +1032,10 @@ static void ar_draw(void);
 static void ar_lights(void);
 static int sound_fx_event(const kit_event_t *e);
 #if FM1_FEAT_SCRATCH
-static int sp_platter(const kit_event_t *e);   /* SCRATCH: PRESETS is the PLATTER on its page (D-321) */
+static int sound_fx_open(void);
+static int sound_edit_open(void);
+static int sp_event(const kit_event_t *e);
+static void sp_row_name(char *s);             /* "Sample: AHHH" (scratchpage.c) */     /* SCRATCH: its play screens' knobs, SELECT and PRESETS (D-370) */
 #endif
 static void sound_fx_close(void);
 static void sound_fx_bend(int t, int value);
@@ -1129,6 +1140,7 @@ void app_init(void)
     sb_init();                                  /* the Sound Browser's sounds (ST-68) */
     song_restore();                             /* the song kept at the last power-off (ST-89, R-297) */
     last_input = kit_ms();
+    kit_preset_usb_register(pu_request);
     ux_init();                                  /* MY KIT over USB (#324) */
     kit_log("companion: up");
     a_background(IMG_STARTUP_compact, IMG_STARTUP_pal);   /* D-330: compact, 1.7 KB smaller */
@@ -1223,7 +1235,7 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM 
         int t = id - KIT_ENC_KNOB1, r;
         r = pend_track == t ? pend_role : set.role[t];
 #endif
-        wrap(&r, d, NROLES);
+        wrap(&r, d, NROLES_ON);
         if (r == set.role[t]) pend_track = -1;
         else if (song.count[t]) { pend_track = t; pend_role = r; }   /* it has notes: SAVE to change it */
         else { pend_track = -1; role_set(t, r); }
@@ -1362,12 +1374,13 @@ void app_event(const kit_event_t *e)
     }
     if (e->type == KIT_EV_KEY_UP && st_key_up(e->id)) return;
     if (eat && panel) return;
+    if (pu_event(e)) return;
     if (mode == MODE_PRODUCER && !picker && ux_event(e)) return;   /* the computer's MY KIT card (#324) */
     if (dr_ask_event(e)) return;                /* a kit change asked on a track with notes (#117) */
     if (vibe_event(e)) return;                  /* Vibe: SCL held, and leaving it (ST-107) */
     if (e->type == KIT_EV_ENC) exp_knob(e->id);  /* explain the card once the page shows its new value (ST-43) */
 #if FM1_FEAT_SCRATCH
-    if (sp_platter(e)) return;
+    if (!help && !song_page && !mix_open && !(sq_view >= 0 && mode == MODE_PRODUCER) && !ar_page() && !sound_fx_open() && !sound_edit_open() && !sb_open && sp_event(e)) return;   /* D-370 */
 #endif
     if (preset_panel_event(e))
         return;
@@ -2005,10 +2018,14 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             kit_text(32, y, track_name(i), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? FG : MUTED);
             sound_of(snd[i], &e2, &p2);
             if (snd_lacks(i)) cat(cat(s, kit_preset_name(snd_gone[i] >> 8, snd_gone[i] & 255)), " gone");   /* R-656 */
+#if FM1_FEAT_SCRATCH
+            else if (set.role[i] == ROLE_SCRATCH) sp_row_name(s);   /* SCRATCH: its sample (the lab v5, D-370) */
+#endif
             else cat(s, e2 == KIT_ENGINE_DRUMS ? dr_kit_title(i) : kit_preset_name(e2, p2));   /* a drum track: its kit as it plays (MY KIT 1, SAMPLE: #353) */
             kit_text(110, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? FG : MUTED);
+            e2 = 110 + kit_text_width(s, KIT_FONT_XSMALL);   /* (a long name, SCRATCH's sample: the count where it fits) */
             if (song.count[i]) cat(cat_int(s, song.count[i]), song.count[i] == 1 ? " note" : " notes"); else cat(s, "empty");
-            kit_text(228, y, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
+            if (e2 + 6 <= 228 - kit_text_width(s, KIT_FONT_XSMALL)) kit_text(228, y, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
         }
         if (pend_track >= 0) {                  /* the question, under the rows (R-501) */
             d = cat(cat(s, "SAVE makes it "), TRACK_NAMES[pend_role]);   /* (at most 31 of s's 40) */
@@ -2040,6 +2057,9 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             kit_text(12, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
             sound_of(snd[i], &e2, &p2);         /* the sound, and its notes (the template is on the card, GLO tidy) */
             if (snd_lacks(i)) cat(cat(s, kit_preset_name(snd_gone[i] >> 8, snd_gone[i] & 255)), " not in this build");   /* R-656 */
+#if FM1_FEAT_SCRATCH
+            else if (set.role[i] == ROLE_SCRATCH) sp_row_name(s);   /* SCRATCH: its sample (the lab v5, D-370) */
+#endif
             else cat(s, e2 == KIT_ENGINE_DRUMS ? dr_kit_title(i) : kit_preset_name(e2, p2));   /* a drum track: its kit as it plays (MY KIT 1, SAMPLE: #353) */
             kit_text(28, y, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, i == track ? FG : MUTED);
             if (song.count[i]) cat(cat_int(s, song.count[i]), song.count[i] == 1 ? " note" : " notes"); else cat(s, "empty");
@@ -2761,6 +2781,7 @@ static void guided_frame(uint32_t now) { (void)now; }
 #if FM1_FEAT_STRESS6
 #include "stress6.c"                            /* the six-track stress song (factory only, #166) */
 #endif
+#include "usbpreset.c"
 #include "motion.c"                             /* MOTION (#222) */
 
 /* Grain from MY KIT (D-303): a track's Grain plays the MY KIT slice it chose (gr_sel), in place (nothing copied), else its
@@ -2872,6 +2893,7 @@ static void app_frame_page(uint32_t now_ms)
 {
     battery_poll(now_ms);
     preset_workflow_poll();
+    pu_poll(now_ms);
     preset_panel_frame();
     if (startup_visible && now_ms - startup_at >= STARTUP_MS) {
         startup_visible = 0;
@@ -3021,6 +3043,9 @@ static void app_frame_page(uint32_t now_ms)
         else if (sound_fx_open()) sound_fx_draw();
         else if (sound_edit_open()) sound_edit_draw();
         else if (ar_page()) ar_draw();              /* ARP on: its page (ST-77) */
+#if FM1_FEAT_SCRATCH
+        else if (is_scratch()) sp_draw();           /* SCRATCH: SET UP or PERFORM (D-370) */
+#endif
         else if (pd) draw_pad();
         else if (is_ideas()) ci_draw();
         else if (is_auto()) au_draw();
@@ -3040,6 +3065,7 @@ static void app_frame_page(uint32_t now_ms)
         if (!asleep && !help && !mix_open && !sound_fx_open() && !sound_edit_open()) exp_draw(now_ms);
         if (!asleep && !help && !song_page && !mix_open) preset_panel_draw();
         if (sb_open && !asleep && !help && !song_page && !mix_open) sb_draw();   /* the Sound Browser over the page (ST-68) */
+        if (!asleep) pu_draw();
         if (!asleep) ux_draw();                 /* the computer's MY KIT card, over everything (#324) */
     }
     if (mix_open && !mix_play && mode == MODE_PRODUCER) mix_lights();   /* the mixer keys (R-484..R-486) */

@@ -13,6 +13,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** 19.1 KB of flash back, and a sample that is ours.
 - **Acceptance:** Factory passes; your OK on the screens; your play test.
 
+### USB USER presets and factory restore (#325, D-413)
+- **Who:** Codex (USB transfer), owner (review)
+- **Description:** Open a USER preset in the browser, back it up or restore its factory sound. Save a copy or replace a named slot with HOME confirmation.
+- **What to do:** 1. Review the [three USB cards](labs/preset-workshop/usb-cards.png). 2. Try the [transfer guide](USB-PRESETS.md) on a spare USER copy when the firmware is ready.
+- **Benefit:** Compare variations without changing the saved sound until you choose to.
+- **Acceptance:** The instrument requires HOME, refuses a stale replacement and keeps the selected sound on cancellation. A saved patch reads back after restart.
+
 ### [#325](https://github.com/ekhve/Doinua/issues/325) Web page 2: Presets
 - **Who:** Claude (taken over from Codex, the owner 2026-12-26), owner (review)
 - **What to do:** 1. Open the [Preset workshop](https://ekhve.github.io/Doinua/presets/) on the Doinua site (once this PR is merged; until then, download the [workshop lab](labs/preset-workshop/README.md) and open Doinua.html). 2. Compare the Juno brass chord with a darker edit. Save, download and import a copy. 3. Review the workflow before USB integration. The lab has no device access.
@@ -51,7 +58,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ### [#314](https://github.com/ekhve/Doinua/issues/314) SCRATCH: a track is a turntable (Studio)
 - **Who:** Owner (screens, requirements, FM-1 play test), Claude (build)
 - **Description:** The seventh FX page (D-321): K1 puts a record on the track (the factory AHHH, made by us, or any MY KIT key), white keys hold the lab's patterns in time (1/4, 1/8, 1/16, PHRASE, GROOVE, CALL, CHIRP), black keys push the record by hand (further up, longer; harder, faster), PRESETS is the platter. VINYL, STROKE, START; SELECT: SWING, HUMAN, HAND. The keys are drawn with what each does. Flash gate now 98.5 % (D-322, your OK).
-- **What to do:** 1) Look at the SCRATCH screens on the PR and say "Approve screens" (or what to change). 2) After the merge, install the newest Studio from Actions, Factory. 3) On CHORDS tap FX seven times, turn K1 to AHHH, hold C4, then C#4..A#4, then turn PRESETS; record a bar with REC. 4) Tell Claude what felt wrong (speed, length, the platter's feel, timing).
+- **What to do:** 1) Look at the SCRATCH screens on the PR (SET UP, PERFORM, FEEL, TRACKS) and say "Approve screens" (or what to change). 2) Install the test firmware Claude sends. 3) GLO, TRACKS: track 5, K2 to SCRATCH; HOME and go to track 5. Hold C4, then C#4..A#4 (SET UP). SELECT: PERFORM; hold a key and turn K1 right and left. EDIT: FEEL. Record a bar with REC. 4) Tell Claude what felt wrong (speed, length, the knob's feel, timing).
 - **Benefit:** Scratch along with your songs on the FM-1, and record it.
 - **Acceptance:** Factory passes; your OK on the screens and R-893..R-902; your play test on the FM-1.
 

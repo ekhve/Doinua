@@ -151,6 +151,19 @@ int main(void)
         sung = run(2, 0.5, 0.1, &car);
         printf("       AHHH sung %.0f, the synth alone %.0f (%.2f)\n", sung, car, sung / car);
         check(sung > car * 0.3 && sung < car * 3.0, "AHHH: the synth sings it, about as loud as the synth");
+        {   /* RO-BO-TI (D-380, R-1000): its four voiced parts (ro, bo, a, ti), each loud, a quiet gap between them */
+            int parts = 0, loud = 0, c;
+            int32_t peak = 0, j;
+            for (j = 0; j < KIT_AHHH_LEN; j++) { int32_t a = kit__ahhh(j); if (a < 0) a = -a; if (a > peak) peak = a; }
+            for (c = 0; c + 441 <= KIT_AHHH_LEN; c += 441) {          /* 20 ms windows: loud above half the peak, a gap below a quarter */
+                int32_t top = 0;
+                for (j = c; j < c + 441; j++) { int32_t a = kit__ahhh(j); if (a < 0) a = -a; if (a > top) top = a; }
+                if (!loud && top > peak / 2) { loud = 1; parts++; }
+                else if (loud && top < peak / 4) loud = 0;
+            }
+            printf("       the factory voice: %d voiced parts in %.2f s\n", parts, (double)KIT_AHHH_LEN / KIT_SMP_RATE);
+            check(parts == 4, "the factory voice is RO-BO-TI: four voiced parts with gaps, not one held vowel");
+        }
         pos = kit_vocoder_meter(m, 16);
         for (i = 0; i < 16; i++) lit2 += m[i] > 8;
         check(pos >= 0 && lit2 >= 3, "AHHH: the meter shows it playing and the bands lit");
