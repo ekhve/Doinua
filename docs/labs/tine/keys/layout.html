@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doinua · Tine Keys</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--sky:#7de1ef;--gold:#ffbf68;--ink:#091125;--dim:#b3c6df;--line:#405575}
+body{margin:auto;max-width:970px;background:radial-gradient(ellipse at 68% 0,#223859,transparent 58%),#0a1021;color:#f5f7fb;padding:24px;font:16px/1.5 system-ui,sans-serif}
+header,section,.row,.edge{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.edge{justify-content:space-between}
+header{margin-bottom:20px}
+header b{font-size:23px;letter-spacing:-.7px;color:var(--sky)}
+small,.cap,.param,output{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.3px;color:var(--dim)}
+button,select{cursor:pointer;background:#223457;color:white;border:1px solid var(--line);border-radius:8px;font:600 15px system-ui;min-height:44px;padding:10px 14px}
+button:hover,select:hover{border-color:var(--sky)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:3px}
+button[aria-pressed=true],#play{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+main{border:1px solid #536988;background:linear-gradient(150deg,#233450,#141d34 70%);padding:20px;border-radius:20px;box-shadow:0 10px 45px #04081755}
+h1{font-size:clamp(28px,5vw,39px);letter-spacing:-2px;line-height:1;font-style:italic;margin:0}
+h1 span{color:var(--gold)}
+h2{font-size:clamp(30px,5vw,40px);margin:8px 0;letter-spacing:-1.6px;line-height:1.14}
+p{margin:0;color:var(--dim)}
+#bank{width:205px}
+#display{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;margin:18px 0}
+#screen{border-radius:10px;background:#0b1528;border:1px solid var(--line);box-shadow:inset 0 2px 6px #0006;padding:18px}
+#screen small{color:var(--sky)}#screen p{font-size:15px;min-height:3em}
+#controls{display:grid;grid-template-columns:repeat(4,1fr);align-content:center;gap:8px}
+.param[hidden]{display:none}#pages{display:flex;gap:7px;grid-column:1/-1;justify-content:center}#pages button{font-size:13px;min-height:36px;padding:6px 15px}
+.param{display:flex;align-items:center;flex-direction:column;gap:10px;min-width:0}
+.param output{color:var(--dial);font-size:16px}
+.dial{width:min(7vw,65px);aspect-ratio:1;border-radius:50%;background:conic-gradient(from 220deg,var(--dial) var(--arc),#3b4964 var(--arc) 280deg,transparent 280deg);position:relative;cursor:ns-resize;touch-action:none}
+.dial:before{content:'';position:absolute;inset:5px;border:1px solid #5b6d84;border-radius:50%;box-shadow:0 3px 4px #0009;background:linear-gradient(#334361,#111a2b)}
+.dial:after{content:'';position:absolute;inset:14% 47%;background:linear-gradient(var(--dial) 34%,transparent 34%);transform:rotate(calc(var(--arc) - 140deg))}
+input{accent-color:var(--sky);max-width:100%;margin:0}
+.param input{width:90%;accent-color:var(--dial)}
+#keys{height:159px;background:#090e1f;position:relative;touch-action:none;user-select:none;border-top:4px solid var(--gold);margin:14px 0 16px}
+#keys button{position:absolute;top:0;padding:0;display:flex;justify-content:center;align-items:end;border-radius:0 0 5px 5px;height:100%;background:linear-gradient(#a7aeaf,#f8f6ea 24%);border:1px solid #151d30;color:#53617a;box-shadow:inset 0 -7px #c5c6bf;padding-bottom:12px;font:600 12px monospace}
+#keys .black{height:61%;z-index:1;background:linear-gradient(105deg,#344055,#0b1220 55%);color:#bfccdd;box-shadow:0 3px 4px #0006,inset 0 -6px #060e20}
+#keys .on{background:var(--sky);color:#08142a;box-shadow:inset 0 -4px #538a9d}
+#keys .on.black{background:var(--gold)}
+#status{color:var(--sky);min-height:20px}
+#vel{width:104px}
+footer{padding-top:18px;font-size:14px;color:var(--dim)}
+a{color:var(--sky)}#demo{margin-top:5px}
+@media(max-width:720px){
+body{padding:10px}main{padding:12px}header{margin-bottom:12px}
+#display{grid-template-columns:1fr;gap:12px;margin:12px 0}
+#screen{padding:12px}#screen p{min-height:0}#keys{height:124px}
+.dial{width:49px}.param{gap:4px}
+button,select{padding:9px;font-size:14px}
+#bank{width:164px}.row,section,.edge{gap:7px}#status{font-size:10px}#keys button{font-size:10px}
+}
+</style>
+<header><b>Doinua</b><small>Sound lab &nbsp; / &nbsp; 02</small></header>
+<main>
+<div class="edge"><h1>Tine<span> Keys</span></h1>
+<div class="row"><button id="prev" aria-label="Previous sound">‹</button><select id="bank" aria-label="Preset"></select><button id="next" aria-label="Next sound">›</button></div></div>
+<div id="display"><div id="screen">
+<small id="model"></small><h2 id="name"></h2><p id="desc"></p></div>
+<div id="controls"><div id="pages"><button id="tone" aria-pressed="true">Tone</button><button id="motion" aria-pressed="false">Motion</button></div></div></div>
+<div class="edge"><div class="row"><button id="down" aria-label="Octave down">Oct −</button><button id="up" aria-label="Octave up">Oct +</button><button id="chord" aria-pressed="false">Minor 7</button></div>
+<div class="row"><label for="vel" class="cap">Velocity</label><input id="vel" type="range" min="20" max="127" value="92"><output id="velocity">92</output></div></div>
+<div id="keys" role="group" aria-label="Playable keyboard"></div>
+<div class="edge"><section id="demo"><button id="play">Play loop</button><select id="phrase" aria-label="Loop"><option value="chords">Chords</option><option value="bass">Bass</option><option value="lead">Lead</option></select><button id="reset">Reset dials</button></section>
+<output id="status" role="status">Ready</output></div>
+</main>
+<footer>
+<p>Play the keys or type A W S E D F T G Y H U J K. Drag a dial or move its slider. Try soft and hard hits with Velocity. Motion adjusts the response to your playing, tremolo depth, rate and drive. Escape stops all sound.</p>
+<p>Four voices · 44.1 kHz · Offline prototype · Edits last until you change sounds.</p>
+<p>Mark II attacks adapted from <a href="https://freesound.org/people/tim.kahn/packs/3957/">tim.kahn</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Trimmed to 96 ms, resampled and quantized to 8 bits.</p>
+</footer>
+<script>/*KEYS*/</script>
+</html>
