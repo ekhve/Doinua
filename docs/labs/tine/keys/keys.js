@@ -101,7 +101,7 @@ function choose(n){
   $('bank').value=index;
   $('name').textContent=name;
   $('desc').textContent=desc;
-  $('model').textContent=group+'  /  '+(mode===1?'Hybrid':mode+'-op FM');
+  $('model').textContent=group+'  /  '+(mode&1?'Hybrid':mode+'-op FM');
   base=group==='Bass'?36:48;
   $('phrase').value=({Keys:'chords',Bass:'bass',Plucks:'lead'})[group];
   resetDials();highlight();

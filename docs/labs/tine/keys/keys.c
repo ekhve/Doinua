@@ -63,7 +63,13 @@ API(note) void tine_note(int key,int velocity) {
         .step={KIT_NOTE_INC[key],KIT_NOTE_INC[key]*ratio,
                KIT_NOTE_INC[key]*p->ring,KIT_NOTE_INC[key]*p->mod}
     };
-    if(p->mode==1) {
+    if(p->mode&1) {
+        if(p->mode==3) {
+            zone=key<51?3:key<63?4:5;
+            v->zone=zone;
+            v->ring=.54f+.44f*vel;
+            v->amp*=zone==4?.78f:zone==5?1.32f:1.f;
+        }
         const float *f=fit[zone];
         v->rate=hz*(16000.f/44100)/f[0];
         for(int j=0;j<3;j++) {
@@ -107,7 +113,7 @@ API(block) void tine_block(short *out) {
         for(int i=0;i<32;i++) {
             unsigned *ph=v->phase;
             float x;
-            if(p->mode==1) {
+            if(p->mode&1) {
                 x=hybrid(v);
                 x+=x*x*(.33f*depth);
             } else {

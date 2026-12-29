@@ -1,4 +1,4 @@
-# Tine Keys · four voices, twelve patches
+# Tine Keys · four voices, sixteen patches
 
 [Download the offline instrument](https://github.com/ekhve/Doinua/raw/refs/heads/codex-tine-keys/docs/labs/tine/keys/Keys.html) · [Phone layout](phone.png)
 
@@ -8,6 +8,19 @@ Open the downloaded HTML in a browser. Start quietly. Choose **Stage 73**, engag
 
 - **Tone** controls brightness. **Bite** controls the attack harmonics. **Decay** controls the held body. **Tail** controls release.
 - **Touch** remaps the next strike's velocity. **Trem** sets tremolo depth. **Rate** changes its speed. **Drive** adds soft saturation. The dial changes are smoothed while playing.
+
+## Reed and piano listening test
+
+[Play the four new sounds](https://github.com/ekhve/Doinua/raw/refs/heads/codex-tine-keys/docs/labs/tine/keys/reed-piano.mp3) over the same chords, seven seconds each.
+
+| Start | Patch | What to listen for |
+|---|---|---|
+| 0 s | 13 · Reed 200 | Play softly, then dig in for the Wurli-style bark. |
+| 7 s | 14 · Reed Room | Turn Trem down to hear the dry reed under the pulse. |
+| 14 s | 15 · Tape Piano | Listen for a hammer strike and a short body for rhythmic comping. |
+| 21 s | 16 · Felt Room | Hold a chord. Does the synthetic tail stay convincing? |
+
+The reeds use the existing four-operator engine. The piano blends three grand piano strikes into a three-harmonic sustain. There is no pedal or sympathetic resonance model. The attacks use [Salamander Grand Piano V2 by Alexander Holm](https://github.com/Tonejs/audio/tree/master/salamander), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The lab crops A2, A3 and A4 to 96 ms, converts them to mono at 16 kHz, normalizes each strike, fits the partials and stores 8-bit PCM in the device experiment. To regenerate piano.json, run `python3 piano.py /path/to/salamander` with those three MP3s.
 
 ## Phone listening
 
@@ -23,18 +36,22 @@ The first, third and fourth keys use real Mark II attacks. The others use two or
 
 ![Emulator snapshots of both prototype Sound Edit pages](screens.png)
 
-The experiment uses the same C voice code for the browser and the pinned device compiler. A temporary copy of Studio adds one four-note engine, 32-frame rendering, three attacks (4,608 bytes), twelve patch definitions, names, PRESETS navigation, key handling, two EDIT pages, eight dial handlers and the existing dial graphics. The executable is only for the emulator. These are unapproved design studies. Production firmware stays untouched.
+The experiment uses the same C voice code for the browser and the pinned device compiler. A temporary copy of Studio adds one four-note engine, 32-frame rendering, six attacks (9,216 bytes), sixteen patch definitions, names, PRESETS navigation, key handling, two EDIT pages, eight dial handlers and the existing dial graphics. The executable is only for the emulator. These are unapproved design studies. Production firmware stays untouched.
 
-| Linked build on main 8cb372a9 | Image | Static RAM | Pool |
+| Linked build on main 2776731f | Image | Static RAM | Pool |
 |---|---:|---:|---:|
-| Stock Studio | 558,992 B | 97,172 B | 343,656 B |
-| Studio with experiment | 567,600 B | 97,688 B | 343,656 B |
-| Remaining under current limits | 11,056 B | 616 B | 408 B |
+| Stock Studio | 559,584 B | 97,172 B | 343,656 B |
+| Original 12 patches | 568,160 B | 97,688 B | 343,656 B |
+| Add two reed presets | 568,324 B | 97,688 B | 343,656 B |
+| Add two hybrid pianos | 573,272 B | 97,688 B | 343,656 B |
+| Remaining under current limits | 5,384 B | 616 B | 408 B |
+
+The two reeds add 164 bytes. The two pianos together add another 4,948 bytes. The 12 and 14 patch trials use the original voice code at 3ccef228. Each trial includes both Sound Edit pages.
 
 The net difference includes compiler layout and shared code. This uses a temporary EDIT shortcut and mixes after Studio's output. Final browser routing, per-track instances, sequencer integration, CPU admission, FX sends, USER storage, preset transfer and stack margin need separate measurements. Do not multiply this single-part result into a multi-track promise.
 
-The strict emulator measured 14 entire audio periods with USB attached. Idle on the page ran at 26.70 million interrupt instructions/s. Four held voices measured 44.79 M for Velvet, 50.97 M for Stage 73 and 51.85 M for Soft Reed. The Soft Reed chord plus the factory mixed workload’s MIDI bass, melody and hat events measured 64.35 M. These spot checks do not replace the full production CPU sweeps.
+The strict emulator measured 14 entire audio periods with USB attached. Idle on the page ran at 26.70 million interrupt instructions/s. Four held voices measured 44.78 M for Velvet, 50.95 M for Stage 73, 51.84 M for Soft Reed, 51.83 M for Reed 200 and 50.96 M for Tape Piano. The Soft Reed chord plus the factory mixed workload’s MIDI bass, melody and hat events measured 64.06 M. These spot checks do not replace the full production CPU sweeps.
 
 ## Reproduce
 
-From the repository root with the pinned environment activated, run `python3 tools/build.py companion`. From this folder run `python3 build.py` (set CLANG and WASM_LD for wasm32), `node check.mjs --audio` (ffmpeg), `python3 browser_test.py` (Playwright and Chromium), and `python3 measure.py` (factory emulator). The last command builds and tests a temporary copy and saves panel images under build/tine. The lab reads the credited samples directly from the first lab's offline bundle.
+From the repository root with the pinned environment activated, run `python3 tools/build.py companion`. From this folder run `python3 build.py` (set CLANG and WASM_LD for wasm32), `node check.mjs --audio` (ffmpeg), `python3 browser_test.py` (Playwright and Chromium), and `python3 measure.py` (factory emulator). The last command builds and tests a temporary copy and saves panel images under build/tine. The lab reads the Mark II samples directly from the first lab's offline bundle.

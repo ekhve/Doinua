@@ -123,8 +123,8 @@ void app_frame(uint32_t now_ms)
     b.package('companion',work,binary,ota)
     print('Delta',binary.stat().st_size-(stock/'companion.bin').stat().st_size)
     assert binary.stat().st_size<=0x8DFBC*995//1000
-    for name,p in [('idle',0),('hybrid',0),('fm2',1),('fm4',4),('band',4),('motion',2),('strike',0)]:
-        keys=['900:EDIT','940:EDIT^']+[f'{1000+i*30}:e6:+1' for i in range(p)]
+    for name,p in [('idle',0),('hybrid',0),('fm2',1),('fm4',4),('band',4),('motion',2),('strike',0),('reed',12),('piano',14)]:
+        keys=['900:EDIT','940:EDIT^']+[f'{965+i*20}:e6:+1' for i in range(p)]
         if name!='idle':
             keys+=['1300:F3@100','1320:A3@100','1340:C4@100','1360:E4@100']
         if name=='motion':keys+=['1500:EDIT','1540:EDIT^','1600:e3:+1']

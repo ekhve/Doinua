@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import {readFileSync} from 'node:fs';
+import {writeFileSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {runInNewContext} from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -38,9 +39,9 @@ for(const [i,[name,group]] of bank.entries()){
   synth.select(i);
 }
 assert(highest<30000);
-console.log('12 presets, peak',highest,'of 32768. Longest factory release',longest*32/sr,'seconds');
+console.log(bank.length,'presets, peak',highest,'of 32768. Longest factory release',longest*32/sr,'seconds');
 for(const [filename,indices,phrase,seconds] of [
-  ['keys',[0,1,2,3,4,5],'chords',7],['bass',[6,7,8,9],'bass',6],['plucks',[10,11],'lead',6]]){
+  ['reed-piano',[12,13,14,15],'chords',7],['keys',[0,1,2,3,4,5],'chords',7],['bass',[6,7,8,9],'bass',6],['plucks',[10,11],'lead',6]]){
   const audio=new Int16Array(sr*seconds*indices.length);
   for(const [j,id] of indices.entries()){
     synth.select(id);
@@ -49,7 +50,12 @@ for(const [filename,indices,phrase,seconds] of [
     const end=sr*480/({chords:84,bass:104,lead:92})[phrase];
     for(let i=0;i<data.length;i++)audio[j*sr*seconds+i]=data[i]*Math.min(1,Math.max(0,(end-i)/1600));
   }
-  if(process.argv.includes('--audio'))execFileSync('ffmpeg',['-loglevel','error','-y','-f','s16le','-ar','44100','-ac','1','-i','-',
-      '-metadata','comment=Mark II attacks adapted from tim.kahn (https://freesound.org/people/tim.kahn/packs/3957/) CC BY 4.0 https://creativecommons.org/licenses/by/4.0/',
-      '-codec:a','libmp3lame','-b:a','160k',filename+'.mp3'],{input:Buffer.from(audio.buffer)});
+  if(!process.argv.includes('--audio'))continue;
+  const dir=mkdtempSync(tmpdir()+'/tine-');
+  try {
+    writeFileSync(dir+'/audio.raw',Buffer.from(audio.buffer));
+    execFileSync('ffmpeg',['-loglevel','error','-y','-f','s16le','-ar','44100','-ac','1','-i',dir+'/audio.raw',
+      '-metadata',filename==='reed-piano'?'comment=Salamander Grand Piano V2 strikes adapted from Alexander Holm https://github.com/Tonejs/audio/tree/master/salamander CC BY 3.0 https://creativecommons.org/licenses/by/3.0/':'comment=Mark II attacks adapted from tim.kahn (https://freesound.org/people/tim.kahn/packs/3957/) CC BY 4.0 https://creativecommons.org/licenses/by/4.0/',
+      '-codec:a','libmp3lame','-b:a','160k',filename+'.mp3']);
+  } finally {rmSync(dir,{recursive:true})}
 }

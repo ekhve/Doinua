@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     p.goto('http://localhost/')
     assert not errors,errors
     assert p.locator('#keys button').count()==25
-    assert p.locator('#bank option').count()==12
+    assert p.locator('#bank option').count()==16
     p.click('#chord')
     p.keyboard.down('d')
     p.wait_for_function('synth.active()===4 && sources.size>0',timeout=4000)
@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     p.click('#reset')
     assert p.get_by_label('Drive',exact=True).input_value()=='0'
     p.click('#play')
-    for i in range(12):
+    for i in range(16):
         p.select_option('#bank',value=str(i))
         p.wait_for_function('!!timer && sources.size>0')
         assert p.evaluate('index')==i

@@ -20,6 +20,11 @@ bank=[
  ('Rubber','Bass','A quick nasal sweep for syncopated disco lines.',4,[68,74,58,47],.99,1,.5,1.64,2,3,.34,1,1350,106,180,0,0),
  ('Dry Clav','Plucks','A crisp, woody stab with a fast mute.',4,[71,60,42,37],.99,2,.56,1.37,3,2,.33,.72,390,47,175,0,0),
  ('Felt','Plucks','A rounded mallet with the highs tucked away.',2,[39,27,56,77],1,1,.27,.54,1,1,0,3.3,650,42,170,0,0)]
+bank += [
+ ('Reed 200','Keys','Soft and woody at low velocity. Dig in for a nasal bark.',4,[65,67,48,57],.88,1,.48,1.34,2.001,2,.29,1.1,1680,198,590,.106,5.5),
+ ('Reed Room','Keys','A darker vibrating reed with slow, deep tremolo.',4,[48,51,59,68],.92,1,.42,1.12,2.003,1,.25,1.55,1900,223,760,.17,4.6),
+ ('Tape Piano','Keys','Grand piano hammer with a short, dry synthetic body.',3,[62,16,39,58],.56,1,0,.4,2,1,0,.55,1240,126,590,0,0),
+ ('Felt Room','Keys','A softer hammer and longer body for held chords.',3,[42,9,65,75],.58,1,0,.35,2,1,0,2.3,1540,108,820,0,0)]
 # Motion page. Rate spans 0.5 to 10.5 Hz. Depth is peak-to-trough.
 for patch in bank:
     patch[4].extend([50,round(patch[-2]*200),round(((patch[-1] or 4.5)-.5)*10),0])
@@ -31,6 +36,8 @@ def decay(ms):
 def resources():
     tables=(root/'build/gen/kit_tables.h').read_text()
     samples=json.loads(re.search('const samples=(.*);',Path('../Tine.html').read_text())[1])
+    if any(p[3]==3 for p in bank):
+        samples.extend(json.loads(Path('piano.json').read_text()))
     h=['#ifdef __wasm__']
     for name in ['KIT_SINE','KIT_NOTE_INC']:
         values=re.search(name+r'\[\d+\] = (\{[^}]+\})',tables)[1]
