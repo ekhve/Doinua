@@ -699,16 +699,22 @@ static int fits(int t, int sample)
     if (BASE_COST + tcost(t, t, slots(t)) + sfx_cost() + smp > KIT_CPU_LIMIT * 10) return 0;
     return mix_est(t, smp) <= KIT_CPU_LIMIT * 10;
 }
+/* R-1052: which track's voice goes first: a song track's before a live one's, any before the drums', then the heaviest
+ * voice (the voices' budget's own table), so the dropped voice frees the most time and the beat holds */
+static int steal_rank(int u)
+{
+    return (!tr_live[u] ? 4096 : 0) + (tr_engine[u] != KIT_ENGINE_DRUMS ? 2048 : 0) + vcost(u);
+}
 static int steal_one(int t)                     /* take one voice for a note on track t; 0: none may be taken */
 {
     int u, best = -1;
     for (u = 0; u < KIT_NTRACKS; u++)           /* (1) a releasing voice: the track with most of them */
         if (releasing(u) && (best < 0 || releasing(u) > releasing(best))) best = u;
     if (best < 0)
-        for (u = 0; u < KIT_NTRACKS; u++) {     /* (2) another track with two or more: the song's before the live ones */
-            int nu = voices_on(u);
+        for (u = 0; u < KIT_NTRACKS; u++) {     /* (2) another track with two or more: the song's before the live ones, */
+            int nu = voices_on(u);              /* the drums last, then the heaviest voice (R-1052: the owner's song ladder) */
             if (u == t || nu < 2) continue;
-            if (best < 0 || tr_live[u] < tr_live[best] || (tr_live[u] == tr_live[best] && nu > voices_on(best))) best = u;
+            if (best < 0 || steal_rank(u) > steal_rank(best) || (steal_rank(u) == steal_rank(best) && nu > voices_on(best))) best = u;
         }
     if (best < 0 && voices_on(t)) best = t;     /* (3) its own oldest */
     if (best < 0) return 0;                     /* a track never loses its last note */

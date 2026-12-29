@@ -3484,6 +3484,13 @@ Feature: Whole tracks on the second core (D-362)
     When the voices' budget counts the tracks as the render shares them out between the cores
     Then the interrupts stay within the CPU budget, with and without a computer recording over USB
 
+  @D-452 @UC-07 @gate:unit @auto
+  Scenario: The voices' budget takes the heaviest song voice and leaves the drums for last
+    Given the song playing chords, a bass and four drum hits, and the player's keys filling the twelve voices
+    When the player plays another key
+    Then it takes a chord voice, the heaviest of the song's, not a drum hit nor the lighter bass
+    And the drums keep all four hits
+
   @D-396 @UC-20 @auto
   Scenario: REC: SONG records a solo through the song, each block in its own copy
     Given a song of two blocks, sequences 1 and 2, and TAKE set to SONG on the REC layer
