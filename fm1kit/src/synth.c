@@ -622,7 +622,7 @@ static int sample_extra(const kit_sample_edit_t *a)
     int tone = (a->type ? 30 : 0) + ((a->low || a->mid || a->high) ? 40 : 0);
     return a->width && a->mix ? 40 + 2*tone : tone;
 }
-static int tracks_cost(int te, int ne, int test, unsigned *maskp);
+static int tracks_cost(int te, int ne, int test, unsigned *maskp, int plan);
 /* tenths of %, as the voices sound now and with ne more on track te (-1: none): with the second core on, the tracks as
  * the render shares them out between the cores (D-362, tracks_cost) */
 static int load_with(int te, int ne)
@@ -630,7 +630,7 @@ static int load_with(int te, int ne)
     int u, l = BASE_COST;
     if (kit__core2_on()) {
         unsigned mask;
-        l += tracks_cost(te, ne, 0, &mask);
+        l += tracks_cost(te, ne, 0, &mask, 0);
     } else
         for (u = 0; u < KIT_NTRACKS; u++) { int n = voices_on(u) + (u == te ? ne : 0); if (n) l += pcost(u) + n * vcost(u); }
     for (u = 0; u < KIT_NVOICES; u++)
@@ -1746,14 +1746,14 @@ static int tk_splits(int e)
  * note to come (ne more voices on track te; -1 none). One core with the voices split inside each track ("legacy"),
  * or whole tracks on two (a splitting engine's voice then at twice its split cost, as D-297 measured one note alone),
  * whichever is less; test (the host's FM1_TRACKS_SPLIT) 2: every track the second core may take */
-static int tracks_cost(int te, int ne, int test, unsigned *maskp)
+static int tracks_cost(int te, int ne, int test, unsigned *maskp, int plan)
 {
     int load[2], g, t, legacy = 0, cost[KIT_NTRACKS], grp[KIT_NTRACKS], gcost[KIT_NTRACKS];
     unsigned gmask[KIT_NTRACKS], mask = 0;
     load[0] = load[1] = 0;
     for (t = 0; t < KIT_NTRACKS; t++) {
         int e = tr_engine[t], n = voices_on(t) + (t == te ? ne : 0);
-        int c = n ? pcost(t) + n * vcost(t) * (tk_splits(e) && n >= 2 ? 2 : 1) : 0;
+        int c = n ? pcost(t) + n * vcost(t) * (!plan && tk_splits(e) && n >= 2 ? 2 : 1) : 0;
         cost[t] = c;
         legacy += n ? pcost(t) + n * vcost(t) : 0;
         if (e == KIT_ENGINE_BASIC || e == KIT_ENGINE_DRUMS || t == tk_vt || t == tk_sct) { load[0] += c; grp[t] = -1; }
@@ -1777,17 +1777,57 @@ static int tracks_cost(int te, int ne, int test, unsigned *maskp)
         gmask[best] = 0;
     }
     g = load[0] > load[1] ? load[0] : load[1];
-    if (mask && (test == 2 || g < legacy)) { *maskp = mask; return g; }
+    if (mask && (plan || test == 2 || g < legacy)) { *maskp = mask; return g; }   /* plan: whole tracks always (#418) */
     *maskp = 0;
     return legacy;
 }
+/* #418: two plans, chosen by measuring them on the FM-1 (the cost table cannot see the cache: a track's time depends on
+ * which others share the cores): plan 0 is the cost table's choice (above), plan 1 always whole tracks on two cores.
+ * The render times itself (timer ticks, from the plan to the last sample out); every PL_EVERY
+ * renders it tries the other plan: back at once if its first render is not faster than the last PL_TRY renders' mean,
+ * else for PL_TRY renders, kept if they took at least 5 % less than the PL_TRY before; a lost trial doubles the wait
+ * for the next (up to 16 times: about 3 s), so the slower plan rarely runs. The voices'
+ * budget keeps the cost table's estimate (load_with), so no more notes come in; the sound is the same either way
+ * (integer sums). The host has no timer (0): it keeps plan 0 */
+#define PL_EVERY 64u                             /* renders (a half: 128 frames, 2.9 ms): about 190 ms */
+#define PL_TRY 4u
+static uint8_t pl_mode, pl_try;                  /* the plan in use; a trial's render number (0: none) */
+static uint16_t pl_n;                            /* renders since the last trial */
+static uint8_t pl_lost;                          /* trials lost in a row: the next waits PL_EVERY << pl_lost */
+static uint32_t pl_t0;                           /* the render started (ticks) */
+static uint32_t pl_hist[PL_TRY], pl_sum;         /* the last renders' times in the plan in use; the trial's so far */
 static unsigned tracks_plan(void)
 {
-    unsigned mask;
+    unsigned m0, m1;
     int test = kit__tracks_test();              /* (the host: plan as if the second core ran; 2: all it may take) */
     if (!test && !kit__core2_on()) return 0;
-    tracks_cost(-1, 0, test, &mask);
-    return mask;
+    tracks_cost(-1, 0, test, &m0, 0);
+    if (test) return m0;
+    tracks_cost(-1, 0, 0, &m1, 1);
+    if (m0 == m1) { pl_try = 0; pl_lost = 0; return m0; }   /* nothing to choose */
+    if (!pl_try && ++pl_n >= PL_EVERY << pl_lost) { pl_n = 0; pl_try = 1; pl_sum = 0; }
+    return (pl_mode ^ (pl_try != 0)) ? m1 : m0;
+}
+static void plan_timed(uint32_t t)              /* the render took t ticks under the plan tracks_plan gave */
+{
+    uint32_t before = 0;
+    unsigned k;
+    if (!pl_try) {
+        for (k = PL_TRY - 1; k > 0; k--) pl_hist[k] = pl_hist[k - 1];
+        pl_hist[0] = t;
+        return;
+    }
+    for (k = 0; k < PL_TRY; k++) before += pl_hist[k];        /* the PL_TRY renders before the trial */
+    pl_sum += t;
+    if (pl_try == 1 && t * PL_TRY > before) {    /* the first render not faster: back at once, wait longer next time */
+        pl_try = 0;
+        if (pl_lost < 4) pl_lost++;
+        return;
+    }
+    if (++pl_try <= PL_TRY) return;
+    pl_try = 0;
+    if (pl_sum < before - before / 20) { pl_mode ^= 1; pl_lost = 0; }   /* at least 5 % faster: keep the other plan */
+    else if (pl_lost < 4) pl_lost++;
 }
 static uint8_t lim_on = 1;                       /* LIMIT (API 99, D-398): on at every start */
 static int32_t lim_g = 16384;                    /* the limiter's gain now, Q14 (16384: none) */
@@ -1831,6 +1871,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         color[i] = (uint8_t)dfx_color_on(i);
     }
     tk_mask1 = tracks_plan();                    /* D-362: which tracks the second core renders this time */
+    pl_t0 = kit__ticks();                        /* #418: the render's time, for the planner */
     for (b = 0; b < n; b += KIT_BLOCK) {
         kit__duck_block();                      /* DUCK (D-340): before the tracks, so the faders follow */
         if (!kit__main_busy)                     /* the song player (D-246): its notes start in this block */
@@ -1988,6 +2029,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
 #undef LIM_Y
         }
     }
+    plan_timed(kit__ticks() - pl_t0);            /* #418 */
 }
 void kit__synth_render(int16_t *out, int n) { synth_render(out, n, 0); }
 void kit__synth_render_st(int16_t *out, int n) { synth_render(out, n, 1); }
