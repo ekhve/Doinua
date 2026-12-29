@@ -1758,6 +1758,7 @@ static int tk_splits(int e)
  * note to come (ne more voices on track te; -1 none). One core with the voices split inside each track ("legacy"),
  * or whole tracks on two (a splitting engine's voice then at twice its split cost, as D-297 measured one note alone),
  * whichever is less; test (the host's FM1_TRACKS_SPLIT) 2: every track the second core may take */
+static int tc_cost[KIT_NTRACKS], tc_grp[KIT_NTRACKS];   /* #418: the last plan's track costs and groups */
 static int tracks_cost(int te, int ne, int test, unsigned *maskp)
 {
     int load[2], g, t, legacy = 0, cost[KIT_NTRACKS], grp[KIT_NTRACKS], gcost[KIT_NTRACKS];
@@ -1788,18 +1789,74 @@ static int tracks_cost(int te, int ne, int test, unsigned *maskp)
         else load[0] += gcost[best];
         gmask[best] = 0;
     }
+    for (t = 0; t < KIT_NTRACKS; t++) { tc_cost[t] = cost[t]; tc_grp[t] = grp[t]; }
     g = load[0] > load[1] ? load[0] : load[1];
     if (mask && (test == 2 || g < legacy)) { *maskp = mask; return g; }
     *maskp = 0;
     return legacy;
 }
+/* #418 (LOOM-8's prior art, app/engine.c ws_take0/ws_take1): the second core's tracks are not fixed ahead. The movable
+ * groups (as tracks_cost makes them) wait in a list, heaviest first; the second core takes from the top, the first from
+ * the bottom once its own tracks are done, until they meet. No atomics: each writes its own count, syncs, then reads the
+ * other's (one of two that took the same group sees it and gives it back; a group both gave back the first core does
+ * after the wait). Used when no group carries more than half the work (else the voices split inside it, as before). */
+static uint8_t tq_m[KIT_NTRACKS];
+static int32_t tq_n;
+static volatile int32_t tq_a, tq_b;
+static int tq_take1(void)
+{
+    int32_t a = tq_a + 1;
+    tq_a = a;
+    kit__core_sync();
+    if (a + tq_b > tq_n || a > KIT_NTRACKS) { tq_a = a - 1; kit__core_sync(); return -1; }
+    return (int)a - 1;
+}
+static int tq_take0(void)
+{
+    int32_t b = tq_b + 1;
+    tq_b = b;
+    kit__core_sync();
+    if (tq_a + b > tq_n) { tq_b = b - 1; kit__core_sync(); return -1; }
+    return (int)(tq_n - b);
+}
+static void tracks_q1(uint32_t arg)             /* the second core's job: groups from the top, into its own sums */
+{
+    int g, i, j;
+    (void)arg;
+    for (j = 0; j < KIT_BLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
+    while ((g = tq_take1()) >= 0)
+        for (i = 0; i < KIT_NTRACKS; i++)
+            if (tq_m[g] >> i & 1u) track_work(i, tk_mix1, tk_gbuf1, tk_tb1, 1);
+}
 static unsigned tracks_plan(void)
 {
-    unsigned mask;
+    unsigned mask, all = 0;
     int test = kit__tracks_test();              /* (the host: plan as if the second core ran; 2: all it may take) */
+    int g, t, k, gc[KIT_NTRACKS], total = 0, heavy = 0, pinned = 0;
+    tq_n = 0;
     if (!test && !kit__core2_on()) return 0;
-    tracks_cost(-1, 0, test, &mask);
-    return mask;
+    if (test) { tracks_cost(-1, 0, test, &mask); return mask; }
+    tracks_cost(-1, 0, 0, &mask);            /* (fills tc_cost, tc_grp: the tracks' costs and groups) */
+    for (t = 0; t < KIT_NTRACKS; t++) total += tc_cost[t];
+    for (t = 0; t < KIT_NTRACKS; t++) {         /* the groups, each once, by its first track */
+        unsigned m = 0;
+        int c = 0;
+        if (tc_grp[t] < 0 || !tc_cost[t]) continue;
+        for (k = 0; k < t; k++) if (tc_grp[k] == tc_grp[t] && tc_cost[k]) break;
+        if (k < t) continue;
+        for (k = t; k < KIT_NTRACKS; k++) if (tc_grp[k] == tc_grp[t] && tc_cost[k]) { m |= 1u << k; c += tc_cost[k]; }
+        for (g = tq_n; g > 0 && gc[g - 1] < c; g--) { gc[g] = gc[g - 1]; tq_m[g] = tq_m[g - 1]; }
+        gc[g] = c; tq_m[g] = (uint8_t)m; tq_n++;
+        all |= m;
+        if (c > heavy) heavy = c;
+    }
+    for (t = 0; t < KIT_NTRACKS; t++) if (tc_grp[t] < 0) pinned += tc_cost[t];   /* what the first core must keep */
+    if (tq_n < 2 || 2 * heavy > total || 2 * pinned > total || tk_vt >= 0) {   /* one part carries most (the vocoder's own
+                                                 * work is not in the table): as before */
+        tq_n = 0;
+        return mask;
+    }
+    return all;
 }
 static uint8_t lim_on = 1;                       /* LIMIT (API 99, D-398): on at every start */
 static int32_t lim_g = 16384;                    /* the limiter's gain now, Q14 (16384: none) */
@@ -1910,13 +1967,34 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         tk_mix0 = mix; tk_gbuf0 = gbuf; tk_tb0 = tb;
         if (tk_mask1) {                             /* D-362: the second core's tracks, beside the first's */
             kit__c2_tracks = 1;
-            handed = kit__core2_run(tracks_c1, tk_mask1);
+            tq_a = tq_b = 0;
+            kit__core_sync();
+            handed = kit__core2_run(tq_n ? tracks_q1 : tracks_c1, tk_mask1);
         }
         for (i = 0; i < KIT_NTRACKS; i++)
             if (!(tk_mask1 >> i & 1u)) track_work(i, mix, gbuf, tb, 0);
+        if (tq_n && handed) {                       /* #418: then groups from the bottom, until the cores meet */
+            int g;
+            while ((g = tq_take0()) >= 0)
+                for (i = 0; i < KIT_NTRACKS; i++)
+                    if (tq_m[g] >> i & 1u) track_work(i, mix, gbuf, tb, 0);
+        }
         if (tk_mask1) {
-            if (!handed || kit__core2_wait() != 0)
-                tracks_c1(tk_mask1);                /* not handed over, or dropped (one core from now on): here */
+            if (!handed || kit__core2_wait() != 0) {
+                if (tq_n) {                         /* not handed over, or dropped: what the first did not take, here */
+                    int g;
+                    for (j = 0; j < KIT_BLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
+                    for (g = 0; g < tq_n - tq_b; g++)
+                        for (i = 0; i < KIT_NTRACKS; i++)
+                            if (tq_m[g] >> i & 1u) track_work(i, mix, gbuf, tb, 0);
+                } else tracks_c1(tk_mask1);         /* not handed over, or dropped (one core from now on): here */
+            } else if (tq_n) {                      /* a group both gave back: here */
+                int g;
+                kit__core_sync();
+                for (g = tq_a; g < tq_n - tq_b; g++)
+                    for (i = 0; i < KIT_NTRACKS; i++)
+                        if (tq_m[g] >> i & 1u) track_work(i, mix, gbuf, tb, 0);
+            }
             kit__c2_tracks = 0;
             for (j = 0; j < KIT_BLOCK; j++) mix[j] += tk_mix1[j];
             if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] += tk_gbuf1[j];
