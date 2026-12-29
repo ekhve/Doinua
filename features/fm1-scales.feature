@@ -3583,3 +3583,19 @@ Feature: USER sounds in the preset workshop (#325)
     Then SCENE shows ALL, all six tracks play at once, Notes lost and Late audio stay 0
     And the screen says Power off to get your song back
     And after power-off SCENE shows - again
+
+Feature: Learn starts where everything fits (#425)
+  In Learn the chords are on the pads and the melody on the white keys from the start, so what a child plays always
+  works together. Studio is unchanged.
+
+  @R-1041 @auto
+  Scenario: Learn starts with the chords on the pads
+    Given the firmware is Learn, just switched on
+    When CHORDS PLAY shows
+    Then HELP says Pads and C4 plays the key's first chord
+
+  @R-1042 @auto
+  Scenario: Learn starts with the melody on the white keys
+    Given the firmware is Learn and the key is E-flat major
+    When MELODY PLAY shows
+    Then HELP says Whites, the first white key plays E-flat and a black key is silent

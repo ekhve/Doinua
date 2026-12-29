@@ -134,6 +134,18 @@
     "companion_explain*.json"
    ]
   },
+  "learn_play": {
+   "name": "Learn's play defaults (#425, D-442): CHORDS PLAY on HELP Pads, MELODY PLAY on HELP Whites, so what a child plays fits",
+   "switch": "LEARN_PLAY",
+   "scenarios": [
+    "companion_learn_chords_pads.json",
+    "companion_learn_melody_whites.json",
+    "companion_modes.json",
+    "companion_explain*.json",
+    "companion_pocket_pluck_learn.json",
+    "companion_vocoder_learn_browser.json"
+   ]
+  },
   "game": {
    "name": "The games: the train, the unicorn, Damatxo, Aldapa",
    "switch": "GAME",
@@ -221,7 +233,8 @@
     "vibe",
     "guided",
     "game",
-    "explain"
+    "explain",
+    "learn_play"
    ],
    "sample_slots": [
     19,

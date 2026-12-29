@@ -61,6 +61,9 @@ static void app_seq_note_on(int t, int n, int v) { sq_tk_note(t); (kit_seq_note_
 #ifndef FM1_FEAT_EXPLAIN
 #define FM1_FEAT_EXPLAIN 1
 #endif
+#ifndef FM1_FEAT_LEARN_PLAY
+#define FM1_FEAT_LEARN_PLAY 0                   /* Learn's play defaults (#425, D-442) */
+#endif
 #ifndef FM1_FEAT_SECOND_CORE
 #define FM1_FEAT_SECOND_CORE 0
 #endif
@@ -231,7 +234,11 @@ static int last_mtrack = -1;                    /* the track the last MIDI note 
 static uint32_t midi_held[4];                   /* the notes MIDI channel 1 holds, a bit each */
 enum { PH_FREE = 0, PH_KEY, PH_SHAPES, PH_PADS, PH_N };   /* PLAY's K1 HELP (ST-79, R-246) */
 static const char *const PH_NAMES[PH_N] = { "Free", "Key", "Shapes", "Pads" };
+#if FM1_FEAT_LEARN_PLAY                         /* Learn (#425, D-442, the owner 2026-12-29): the chords on the pads, the rest on the key */
+static int play_helps[KIT_NTRACKS] = PER_TRACK(PH_PADS, PH_KEY, PH_KEY, PH_KEY, PH_KEY, PH_KEY);
+#else
 static int play_helps[KIT_NTRACKS] = PER_TRACK(PH_KEY, PH_KEY, PH_KEY, PH_KEY, PH_KEY, PH_KEY);
+#endif
 
 /* the colours (D-037): dark, quiet, one accent; the mode is the top line's colour */
 #define BG KIT_RGB(13, 15, 21)
