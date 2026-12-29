@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 105
+#define FM1KIT_API 106
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -147,6 +147,7 @@ enum {
 #define KIT_ENGINE_FMINI 8              /* API 32 (D-086): fmini-1's Minimoog engine, the owner's 66 picks */
 #define KIT_ENGINE_OBERVAVE 11          /* API 38: OberVave (ST-72) */
 #define KIT_ENGINE_CF_VA 12             /* API 40: CoralFlower VA (ST-73) */
+#define KIT_ENGINE_TINE 14              /* API 106 (D-441): four-voice Tine FM and hybrid keys, Studio */
 #define KIT_ENGINE_GRAIN 13             /* API 84 (D-300, #142): grains read from a sample; Studio only */
 #define KIT_ENGINE_BS2 10               /* API 37: Bass Something 2 (ST-92) */
 #define KIT_ENGINE_JUNO 9               /* API 34 (D-090): FM-106's Juno-106 engine, the owner's 28 picks */

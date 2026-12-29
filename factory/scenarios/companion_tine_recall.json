@@ -1,0 +1,13 @@
+{
+  "scenario": "A USER Tine keeps both edit pages after restart",
+  "name": "Studio, edit a Tine key, save a USER sound, restart and play it again",
+  "app": "companion",
+  "ms": 11200,
+  "keys": "1000:e6:+1,1200:e6:+7,1750:HOME,1800:HOME^,2000:EDIT,2070:EDIT^,2250:e2:-5,2500:e0:+1,2750:e3:+10,3100:SAVE,3180:SAVE^,3500:e0:+1,3800:SAVE,3870:SAVE^,4200:e2:+1,4500:SAVE,4570:SAVE^,8200:SAVE,8270:SAVE^",
+  "checks": [{"type":"screen","at":3000}],
+  "reboot": {
+    "ms": 8500,
+    "keys": "1000:e6:+1,1200:e2:-3,1750:HOME,1800:HOME^,2100:EDIT,2170:EDIT^,2800:e0:+1,3600:C4@100,4300:C4^",
+    "checks": [{"type":"screen","at":2500},{"type":"screen","at":3250},{"type":"sound","from":3700,"to":4060},{"type":"silence","from":6400,"to":8000}]
+  }
+}

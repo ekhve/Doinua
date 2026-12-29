@@ -2983,6 +2983,23 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
     And C4 plays grains from the whole take
     And after power-off the span is kept
 
+  @D-441 @UC-07 @auto
+  Scenario: Tine plays a chord and edits Tone and Motion
+    Given Studio with CHORDS on Keys
+    When I choose Stage 73 and hold four notes
+    Then I hear a chord
+    And EDIT opens Tone with Tone, Bite, Decay and Tail
+    And Motion has Touch, Trem, Rate and Drive
+    And I can play Reed 200 from the same group
+
+  @D-441 @UC-07 @auto
+  Scenario: A USER Tine keeps both edit pages after restart
+    Given Studio with Stage 73 on CHORDS
+    When I change Tone and Trem and save a USER preset
+    And I restart and recall it
+    Then the eight native dials show the saved values
+    And a note sounds and ends after release
+
   @D-303 @D-424 @UC-07 @auto
   Scenario: A slice put on G5 with PUT GRAIN is what Grain plays
     Given the MELODY track plays Init Grain

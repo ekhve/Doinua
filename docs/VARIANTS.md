@@ -29,7 +29,7 @@ Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251, D-252)
 | Variant | For | Engines left out |
 |---|---|---|
 | Studio (`companion`) | adults: every engine, the sound on both cores, the sampler, Sound Edit; no games or lessons | none |
-| Learn (`companion-learn`) | children and new players: games, lessons and guided play, the sampler and Sound Edit; the engines for playing (pads, bass, leads, keys) without the Juno-106 and OberVave (D-252) | JUNO, OBERVAVE, GRAIN |
+| Learn (`companion-learn`) | children and new players: games, lessons and guided play, the sampler and Sound Edit; the engines for playing (pads, bass, leads, keys) without the Juno-106 and OberVave (D-252) | JUNO, OBERVAVE, GRAIN, TINE |
 | Studio stress (factory test build) (`companion-stress`) | the factory only: Studio playing the six-track stress song at power-on (factory/cpu_six.py) | none |
 | Studio TEST (`companion-test`) | the owner testing on the FM-1 (#407): Studio, its songs kept, with the busy scenes on SETUP SYSTEM K3 SCENE and the budget counted below Cores | none |
 
