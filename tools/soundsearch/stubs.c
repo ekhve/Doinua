@@ -13,6 +13,7 @@ int kit__flash_write(int s,int o,const uint8_t*d,int n){(void)s;(void)o;(void)d;
 int kit__core2_on(void){return 0;}
 int kit__core2_run(kit_job_fn f,uint32_t a){(void)f;(void)a;return 0;}
 int kit__core2_wait(void){return 0;}
+void kit__core_sync(void) {}
 void kit__light_set(int a,int b){(void)a;(void)b;}
 uint32_t kit__lock(void){return 0;} void kit__unlock(uint32_t k){(void)k;}
 void kit__midi_send(uint8_t a,uint8_t b,uint8_t c){(void)a;(void)b;(void)c;}
