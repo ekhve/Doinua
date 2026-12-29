@@ -52,17 +52,80 @@ static uint8_t ar_factory_fmini[KIT_NTRACKS];
 static int8_t ar_keys[16];                      /* the keys held, as pressed; then latched while latch is on */
 static uint8_t ar_vels[16];
 static int ar_nkeys, ar_nheld;                  /* keys in ar_keys; of those, held now (0 with latch: latched) */
-static int ar_idx, ar_step, ar_last_tick = -1, ar_running, ar_track = -1;
+static int ar_idx, ar_step, ar_last_tick = -1, ar_running, ar_track = -1, ar_queued = -1;   /* ar_queued: the step queued ahead */
 static uint32_t ar_next_ms, ar_hold_ms, ar_tap_ms, ar_menu_until, ar_flash_until, ar_off_at, ar_btn_at;
 static int ar_btn_held;                         /* ARP held 500 ms: its settings (D-141) */
 static uint32_t ar_close_at;                    /* a tap on the settings closes them then */
 static const char *ar_flash;
 static struct { uint8_t note, track; uint32_t off; } ar_on[16];
 static int ar_non;
+/* D-450: each note is queued a step ahead at its time (kit_seq_note_at) and the audio interrupt plays it, so a slow
+ * screen frame no longer makes it late (the owner's FM-1, 2026-12-29: the hats broke when a song was playing). MIDI
+ * out waits here and goes at its time from the main loop. */
+static struct { uint32_t ms; uint8_t ch, note, vel; } ar_mq[32];
+static int ar_nmq;
+static void ar_midi(uint32_t now, uint32_t ms, int ch, int note, int vel)
+{
+    if ((int32_t)(now - ms) >= 0 || ar_nmq == 32) {
+        if (vel) kit_midi_note_on(ch, note, vel); else kit_midi_note_off(ch, note);
+        return;
+    }
+    ar_mq[ar_nmq].ms = ms; ar_mq[ar_nmq].ch = (uint8_t)ch; ar_mq[ar_nmq].note = (uint8_t)note; ar_mq[ar_nmq].vel = (uint8_t)vel;
+    ar_nmq++;
+}
+static void ar_midi_poll(uint32_t now, int all)   /* what is due (all: the let-gos now, the notes not sent dropped) */
+{
+    int i, n = 0;
+    for (i = 0; i < ar_nmq; i++)
+        if (all ? !ar_mq[i].vel : (int32_t)(now - ar_mq[i].ms) >= 0) {
+            if (ar_mq[i].vel) kit_midi_note_on(ar_mq[i].ch, ar_mq[i].note, ar_mq[i].vel);
+            else kit_midi_note_off(ar_mq[i].ch, ar_mq[i].note);
+        } else if (!all) ar_mq[n++] = ar_mq[i];
+    ar_nmq = n;
+}
+static void ar_play_at(uint32_t now, uint32_t ms, int t, int note, int vel)   /* vel 0: let go */
+{
+    (void)now;                                  /* queued even when due: kept in order with what is queued */
+    if (!kit_seq_note_at(t, note, vel, ms)) {
+        if (vel) kit_seq_note_on(t, note, vel); else kit_seq_note_off(t, note);
+    }
+}
+static void ar_off_now(int i, uint32_t now, uint32_t ms)   /* ar_on[i] lets go at ms; out of the list */
+{
+    ar_play_at(now, ms, ar_on[i].track, ar_on[i].note, 0);
+    ar_midi(now, ms, channel_of(ar_on[i].track), ar_on[i].note, 0);
+    ar_on[i] = ar_on[--ar_non];
+}
 static uint8_t ar_env;                          /* #190: what is held are ENV's notes (a pad played across the keys) */
 static int ar_drums(void) { return is_drums() && !ar_env; }   /* note repeat: a drums pad held, not ENV's notes */
 static uint8_t ar_shown[8];                     /* the notes of the step sounding (for the page) */
 static int ar_nshown, ar_cur;
+/* D-450: what the page shows (the step and note sounding), set when a queued note sounds, not when it is queued */
+static int ar_step_v, ar_cur_v;
+static struct { uint32_t ms; int16_t step, cur; } ar_dq[4];
+static int ar_ndq;
+static void ar_show(uint32_t now, uint32_t ms, int step, int cur)   /* step -1: as it is */
+{
+    if ((int32_t)(ms - now) > 0 && ar_ndq < 4) {
+        ar_dq[ar_ndq].ms = ms; ar_dq[ar_ndq].step = (int16_t)step; ar_dq[ar_ndq].cur = (int16_t)cur;
+        ar_ndq++;
+        return;
+    }
+    if (step >= 0) ar_step_v = step;
+    ar_cur_v = cur;
+    dirty = 1;
+}
+static void ar_show_poll(uint32_t now)
+{
+    int i, n = 0;
+    for (i = 0; i < ar_ndq; i++)
+        if ((int32_t)(now - ar_dq[i].ms) >= 0) {
+            if (ar_dq[i].step >= 0) ar_step_v = ar_dq[i].step;
+            ar_cur_v = ar_dq[i].cur;
+            dirty = 1;
+        } else ar_dq[n++] = ar_dq[i];
+    ar_ndq = n;
+}
 
 /* the ARP page shows when ARP is pressed; a sound's own arpeggio (R-323) plays without opening it, ARP lit (the owner's
  * first test on an FM-1, 2026-11-29: "in presets with arp, the arp screen opens automatically") */
@@ -143,6 +206,9 @@ static int ar_order(int *seq)                   /* the notes in MODE's order ove
 static void ar_note_off_all(void)
 {
     int i;
+    for (i = 0; i < ar_non; i++) kit_seq_note_at_flush(ar_on[i].track);   /* queued: dropped, or let go now */
+    if (ar_track >= 0 && ar_track < KIT_NTRACKS) kit_seq_note_at_flush(ar_track);
+    ar_midi_poll(0, 1);
     for (i = 0; i < ar_non; i++) {
         kit_seq_note_off(ar_on[i].track, ar_on[i].note);
         kit_midi_note_off(channel_of(ar_on[i].track), ar_on[i].note);
@@ -157,8 +223,10 @@ static void ar_stop(void)                       /* nothing to play: what sounds 
     if (ar_track >= 0 && ar_track < KIT_NTRACKS && arps[ar_track].pitch) dr_apply(ar_track, 0);
     ar_running = 0;
     ar_idx = 0;
-    ar_step = 0;
+    ar_step = ar_step_v = 0;
+    ar_ndq = 0;
     ar_last_tick = -1;
+    ar_queued = -1;
 }
 
 static void ar_clear(void) { ar_stop(); ar_nkeys = ar_nheld = 0; }
@@ -227,15 +295,18 @@ static void ar_load_preset(int t, int engine, int preset)
 
 
 static uint32_t ar_step_ms(void) { return 60000u * AR_RTICKS[arps[track].rate] / (24u * (uint32_t)(song.bpm ? song.bpm : 90)); }
+/* how far ahead a note is queued: 3/4 of a step, at most 150 ms (the slowest frame measured, D-450) */
+static uint32_t ar_look_ms(void) { uint32_t l = ar_step_ms() * 3u / 4u; return l > 150u ? 150u : l; }
 
-static void ar_fire(uint32_t now, ar_hit_t hit)
+static void ar_fire(uint32_t now, uint32_t due, ar_hit_t hit, int show_step)
 {
     const arp_t *a = &arps[track];
     int seq[AR_MAXN * 2], n = ar_order(seq), lvl = hit.level, i;
     if (!n || !lvl) return;
     /* A delayed hat with a long gate may overlap its next strike.
      * Release it before retriggering so REC and MIDI see both attacks. */
-    if (a->rhythm >= AR_NRHY && ar_non) ar_note_off_all();
+    if (a->rhythm >= AR_NRHY)
+        while (ar_non) ar_off_now(0, now, (int32_t)(ar_on[0].off - due) < 0 ? ar_on[0].off : due);
     if (ar_factory_fmini[track] && ar_factory_probability[track] < 127 &&
         (kit_random() & 127u) > ar_factory_probability[track]) {
         ar_idx++;
@@ -244,7 +315,7 @@ static void ar_fire(uint32_t now, ar_hit_t hit)
         return;
     }
     {
-        uint32_t held = now - ar_hold_ms, off = now + ar_groove_gate(ar_factory_gate[track] ? ar_step_ms() * ar_factory_gate[track] / 128u
+        uint32_t held = due - ar_hold_ms, off = due + ar_groove_gate(ar_factory_gate[track] ? ar_step_ms() * ar_factory_gate[track] / 128u
                                                            : ar_step_ms() * AR_GATES[a->gate] / 100u, hit);
         int vel = (ar_nkeys ? ar_vels[0] : 100) * lvl / 100, cnt = a->mode == 10 && !ar_drums() ? n : 1, first = 0;
         if (ar_drums()) {                       /* note repeat: the ramp on the velocity, the pitch on the tune */
@@ -268,75 +339,107 @@ static void ar_fire(uint32_t now, ar_hit_t hit)
                 if (key >= 0 && key < KIT_DRUM_PADS)
                     kit_drum_pad_set(track, key, d->kit, d->src, d->tune + (a->pitch == 1 ? st : -st), DR_DECAYS[d->decay]);
             }
-            kit_seq_note_on(track, note, ar_env ? vel | KIT_VEL_ENV : vel);   /* ENV's: the pad at that note (R-440) */
-            kit_midi_note_on(channel_of(track), note, vel);
+            ar_play_at(now, due, track, note, ar_env ? vel | KIT_VEL_ENV : vel);   /* ENV's: the pad at that note (R-440) */
+            ar_midi(now, due, channel_of(track), note, vel);
             if (ar_non < 16) { ar_on[ar_non].note = (uint8_t)note; ar_on[ar_non].track = (uint8_t)track; ar_on[ar_non].off = off; ar_non++; }
             if (ar_nshown < 8) ar_shown[ar_nshown++] = (uint8_t)note;
         }
         ar_idx++;
-        dirty = 1;
+        ar_show(now, due, show_step, ar_cur);
     }
 }
 
-static void ar_play_step(uint32_t now)
+static void ar_play_step(uint32_t now, uint32_t due, int step)
 {
-    int level = ar_level(ar_pattern(arps[track].rhythm)[1][ar_step % 16]);
-    ar_step++;
-    ar_fire(now, (ar_hit_t){0, level, 1});
+    int level = ar_level(ar_pattern(arps[track].rhythm)[1][step % 16]);
+    ar_step = step % 16 + 1;
+    ar_fire(now, due, (ar_hit_t){0, level, 1}, ar_step);
 }
 
 /* Use the song's fine ticks while playing and elapsed ms while stopped.
  * Offsets affect only the hits. The straight grid stays anchored through
  * rests, rolls and early hats. The song can wrap before a full 16 cells. */
-static void ar_groove_frame(uint32_t now, const arp_t *a)
+/* REC keeps the attack time. On an off-sixteenth with track swing,
+ * leave the delay to playback. Rolls keep their subdivisions. */
+static void ar_rec_unswing(int playing, int cell, int count, ar_hit_t *hits)
 {
-    static uint8_t fired, early, synced;
-    static uint32_t elapsed;
-    int playing = !!kit_seq_playing(), cell;
-    uint32_t width, phase;
-    if (playing) {
-        int tick = kit_seq_tick_fine();
-        if (tick < 0) return;
-        width = AR_RTICKS[a->rate] * 16;
-        cell = (int)((uint32_t)tick / width);
-        phase = (uint32_t)tick % width;
-    } else {
-        /* At 24 ticks per beat one tick takes 2500 / BPM ms. Carry
-         * fractional time across cells, including when BPM changes. */
-        width = 2500u * AR_RTICKS[a->rate];
-        if (!ar_running || synced) elapsed = 0;
-        else elapsed += (now - ar_next_ms) * (song.bpm ? song.bpm : 90);
-        ar_next_ms = now;
-        cell = !ar_running ? 0 : (ar_last_tick + (int)(elapsed / width)) % 16;
-        elapsed %= width;
-        phase = elapsed;
-    }
-    if (!ar_running || synced != playing || ar_last_tick != cell) {
-        fired = ar_running && synced == playing && ar_last_tick + 1 == cell ? early : 0;
-        early = 0;
-        synced = playing;
-        ar_running = 1;
-        ar_last_tick = cell;
-        ar_step = cell % 16 + 1;
-        dirty = 1;
-    }
-    ar_hit_t hits[3];
-    int count = ar_groove_hits(a->rhythm, cell, a->rate, hits);
-    /* REC keeps the attack time. On an off-sixteenth with track swing,
-     * leave the delay to playback. Rolls keep their subdivisions. */
     if (playing && armed && ar_drums() && count == 1 && hits[0].offset > 0 &&
-        cell * AR_RTICKS[a->rate] % 12 == 6) {
+        cell * AR_RTICKS[arps[track].rate] % 12 == 6) {
         int pad = ar_keys[ar_idx % ar_nkeys];
         int swing = sq_feel_active[track] ? (sq_q[track] && sq_sw[track]) :
                     RL_FEELS[rl_feel[track]].sw[dr_feel_group(track, pad)] > 50;
         if (swing) hits[0].offset = 0;
     }
-    while (fired < count && (int32_t)(phase - ar_groove_due(0, width, hits[fired])) >= 0)
-        ar_fire(now, hits[fired++]);
-    if (!early && ar_groove_hits(a->rhythm, cell + 1, a->rate, hits) &&
-        hits[0].offset < 0 && phase >= ar_groove_due(width, width, hits[0])) {
-        early = 1;
-        ar_fire(now, hits[0]);
+}
+
+/* Use the song's fine ticks while playing and elapsed ms while stopped.
+ * Offsets affect only the hits. The straight grid stays anchored through
+ * rests, rolls and early hats. The song can wrap before a full 16 cells.
+ * D-450: a hit is queued at its time up to ar_look_ms() ahead, the next
+ * cell's first one too (its cell remembered, so a wrap does not repeat it). */
+static void ar_groove_frame(uint32_t now, const arp_t *a)
+{
+    static uint8_t fired, early, synced;
+    static int early_cell = -1;
+    static uint32_t elapsed;
+    int playing = !!kit_seq_playing(), cell, next, i;
+    uint32_t width, phase, span, bpm = song.bpm ? song.bpm : 90u, look, scale;   /* scale: phase units a ms, x2500 */
+    if (playing) {
+        int tick = kit_seq_tick_fine();
+        if (tick < 0) return;
+        const kit_song_t *ps = kit_seq_song();  /* the song playing (a chain's, the stress test's) */
+        uint32_t len = ps ? (uint32_t)kit_song_length(ps) * 16u : 0x7fffffffu;
+        if (ps && ps->bpm) bpm = ps->bpm;
+        width = AR_RTICKS[a->rate] * 16;
+        cell = (int)((uint32_t)tick / width);
+        phase = (uint32_t)tick % width;
+        span = len > (uint32_t)cell * width && len - (uint32_t)cell * width < width ? len - (uint32_t)cell * width : width;
+        next = (uint32_t)(cell + 1) * width >= len ? 0 : cell + 1;
+        scale = bpm * 16u;
+    } else {
+        /* At 24 ticks per beat one tick takes 2500 / BPM ms. Carry
+         * fractional time across cells, including when BPM changes. */
+        width = 2500u * AR_RTICKS[a->rate];
+        if (!ar_running || synced) elapsed = 0;
+        else elapsed += (now - ar_next_ms) * bpm;
+        ar_next_ms = now;
+        cell = !ar_running ? 0 : (ar_last_tick + (int)(elapsed / width)) % 16;
+        elapsed %= width;
+        phase = elapsed;
+        span = width;
+        next = (cell + 1) % 16;
+        scale = bpm * 2500u;
+    }
+    look = ar_look_ms() * scale / 2500u;
+    if (!ar_running || synced != playing || ar_last_tick != cell) {
+        fired = ar_running && synced == playing && early && early_cell == cell ? early : 0;
+        early = 0;
+        early_cell = -1;
+        synced = playing;
+        ar_running = 1;
+        ar_last_tick = cell;
+        ar_step = ar_step_v = cell % 16 + 1;
+        dirty = 1;
+    }
+    ar_hit_t hits[3];
+    int count = ar_groove_hits(a->rhythm, cell, a->rate, hits);
+    ar_rec_unswing(playing, cell, count, hits);
+    while (fired < count) {
+        uint32_t due = ar_groove_due(0, width, hits[fired]);
+        if ((int32_t)(phase + look - due) < 0) break;
+        i = (int32_t)(due - phase) > 0 ? (int)((due - phase) * 2500u / scale) : 0;
+        ar_fire(now, now + (uint32_t)i, hits[fired++], -1);
+    }
+    count = ar_groove_hits(a->rhythm, next, a->rate, hits);
+    ar_rec_unswing(playing, next, count, hits);
+    if (!early && count) {
+        uint32_t due = ar_groove_due(span, width, hits[0]);
+        if ((int32_t)(phase + look - due) >= 0) {
+            early = 1;
+            early_cell = next;
+            i = (int32_t)(due - phase) > 0 ? (int)((due - phase) * 2500u / scale) : 0;
+            ar_fire(now, now + (uint32_t)i, hits[0], -1);
+        }
     }
 }
 
@@ -350,13 +453,12 @@ static int ar_position(int id)
 static void ar_frame(uint32_t now)
 {
     int i;
-    for (i = 0; i < ar_non; ) {                 /* the gate: each note lets go GATE into its step */
-        if ((int32_t)(now - ar_on[i].off) >= 0) {
-            kit_seq_note_off(ar_on[i].track, ar_on[i].note);
-            kit_midi_note_off(channel_of(ar_on[i].track), ar_on[i].note);
-            ar_on[i] = ar_on[--ar_non];
-        } else i++;
+    for (i = 0; i < ar_non; ) {                 /* the gate: each note lets go GATE into its step, queued ahead (D-450) */
+        if ((int32_t)(ar_on[i].off - now) <= (int32_t)ar_look_ms()) ar_off_now(i, now, ar_on[i].off);
+        else i++;
     }
+    ar_midi_poll(now, 0);
+    ar_show_poll(now);
     if (ar_menu_until && (int32_t)(now - ar_menu_until) >= 0) { ar_menu_until = 0; dirty = 1; }
     if (ar_flash_until && (int32_t)(now - ar_flash_until) >= 0) { ar_flash_until = 0; dirty = 1; }
     if (ar_off_at && (int32_t)(now - ar_off_at) >= 0) { ar_off_at = 0; if (!arps[track].on) ar_clear(); }
@@ -374,19 +476,36 @@ static void ar_frame(uint32_t now)
         return;
     }
     if (kit_seq_playing()) {                    /* in time with the song: a step each RATE of its ticks */
-        int tk = ar_factory_swing[track] ? kit_seq_tick_fine() : kit_seq_tick() * 16;
-        int r = AR_RTICKS[arps[track].rate] * 16;
+        int tk = kit_seq_tick_fine(), sw = ar_factory_swing[track];
+        const kit_song_t *ps = kit_seq_song();  /* the song playing (a chain's, the stress test's) */
+        int r = AR_RTICKS[arps[track].rate] * 16, len = ps ? kit_song_length(ps) * 16 : 0x7fffffff;
+        uint32_t bpm = ps && ps->bpm ? ps->bpm : song.bpm ? song.bpm : 90u;
         if (tk < 0) return;
         int st = tk / r;
-        if ((st & 1) && tk % r < r * ar_factory_swing[track] / 250) --st;
-        if (!ar_running || st != ar_last_tick) { ar_last_tick = st; ar_running = 1; ar_step = st % 16; ar_play_step(now); }
-    } else {                                    /* stopped: its own clock at the song's tempo */
+        if ((st & 1) && tk % r < r * sw / 250) --st;
+        if (!ar_running || st != ar_last_tick) {   /* a step begins: played now unless it was queued ahead */
+            ar_last_tick = st;
+            ar_running = 1;
+            if (ar_queued >= 0 && ar_queued != st) {   /* moved elsewhere (a jump): what was queued never plays */
+                kit_seq_note_at_flush(track);
+                ar_midi_poll(now, 1);
+            }
+            if (ar_queued != st) ar_play_step(now, now, st);
+            ar_queued = -1;
+        }
+        int n = st + 1, at = n * r + ((n & 1) ? r * sw / 250 : 0);   /* the next step: queued at its time (D-450) */
+        if (at >= len) { n = 0; at = len; }     /* the loop's top */
+        if (ar_queued != n && at > tk) {
+            uint32_t ms = (uint32_t)(at - tk) * 2500u / (bpm * 16u);
+            if (ms <= ar_look_ms()) { ar_play_step(now, now + ms, n); ar_queued = n; }
+        }
+    } else {                                    /* stopped: its own clock at the song's tempo, queued ahead (D-450) */
         if (!ar_running) { ar_running = 1; ar_next_ms = now; ar_last_tick = -1; }
-        if ((int32_t)(now - ar_next_ms) >= 0) {
+        if ((int32_t)(now + ar_look_ms() - ar_next_ms) >= 0) {
             uint32_t base = ar_step_ms();
             uint32_t swing = base * ar_factory_swing[track] / 250u;
             uint32_t interval = (ar_step & 1) ? base - swing : base + swing;
-            ar_play_step(now);
+            ar_play_step(now, (int32_t)(ar_next_ms - now) > 0 ? ar_next_ms : now, ar_step);
             ar_next_ms += interval;
             if ((int32_t)(now - ar_next_ms) > 0) ar_next_ms = now + interval;
         }
@@ -524,13 +643,13 @@ static void ar_draw(void)                       /* the ARP page, as the lab */
     d = cat_int(cat(s, "RHYTHM "), ar_position(a->rhythm) + 1);
     cat(cat(d, "  "), ar_pattern(a->rhythm)[0]);
     kit_text(8, 63, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
-    ar_bars(6, 98, 143, 12, 16, ar_pattern(a->rhythm)[1], ar_running && ar_step ? (ar_step - 1) % 16 : -1, 0);
+    ar_bars(6, 98, 143, 12, 16, ar_pattern(a->rhythm)[1], ar_running && ar_step_v ? (ar_step_v - 1) % 16 : -1, 0);
     d = cat(s, is_drums() ? "NOTE REPEAT" : "ORDER  ");
     if (!is_drums()) { d = cat(d, AR_MODES[a->mode]); if (a->oct > 1) { d = cat(d, "  "); d = cat_int(d, a->oct); cat(d, " oct"); } }
     kit_text(8, 107, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, FG);
     if (!n) ctext(120, 160, a->on ? "hold some keys" : "ARP is off: tap ARP", KIT_FONT_XSMALL, MUTED);
     else {
-        int shown = a->mode == 10 && !is_drums() ? 1 : n > 16 ? 16 : n, w = shown ? 228 / shown : 28, cur = ar_running ? ar_cur % (shown ? shown : 1) : -1;
+        int shown = a->mode == 10 && !is_drums() ? 1 : n > 16 ? 16 : n, w = shown ? 228 / shown : 28, cur = ar_running ? ar_cur_v % (shown ? shown : 1) : -1;
         if (w > 28) w = 28;
         for (i = 0; i < shown; i++) {
             int x = 6 + i * w, on = i == cur, k, cnt = a->mode == 10 && !is_drums() ? n : 1;
