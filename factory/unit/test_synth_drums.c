@@ -16,6 +16,7 @@ int kit__tracks_test(void) { return 0; }   /* D-362: one core here */
 int kit__core2_on(void) { return 0; }
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { (void)fn; (void)arg; return 0; }
 int kit__core2_wait(void) { return 0; }
+void kit__core_sync(void) {}
 int kit__pot(void) { return 1023; }
 
 /* a model of engines.c: 8 slots a part, note numbers, gates and ages */
