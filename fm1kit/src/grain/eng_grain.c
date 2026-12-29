@@ -223,29 +223,36 @@ static void grain_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
 {
     const kit_grain_src_t *src = kit__grain_src((int)(t - trk));
     int pt = (int)(t - trk), vi = (int)(v - t->v), live = 0;
-    uint32_t len = (uint32_t)t->p[P_E1] * 2u * (FS / 100u) / 10u, hop, j, k;   /* SIZE: 2 ms a step */
+    uint32_t active = 0, j, k;
     int32_t acc[CTL];
     if (!src || !src->kind) return;                 /* no source: silent (R-826) */
-    hop = FS / (uint32_t)clamp(t->p[P_E2], 2, 50);
-    if (hop < len / GRAIN_PER_VOICE) hop = len / GRAIN_PER_VOICE;
     if ((v->s[0] -= (int32_t)n) <= 0) {             /* a grain at the block's start */
+        uint32_t len = (uint32_t)t->p[P_E1] * 2u * (FS / 100u) / 10u;   /* SIZE: 2 ms a step */
+        uint32_t hop = FS / (uint32_t)clamp(t->p[P_E2], 2, 50);
+        if (hop < len / GRAIN_PER_VOICE) hop = len / GRAIN_PER_VOICE;
         grain_spawn(t, v, src, m, len);
         v->s[0] += (int32_t)hop;
     }
     if (v->s[1] < (int32_t)(FS * 600u)) v->s[1] += (int32_t)n;   /* SCAN's clock (held 10 min: it stops counting) */
+    /* Keep the pool order and count stale sources for overlap gain as before. */
+    _Static_assert(GRAIN_POOL <= 32, "grain slot mask");
     for (k = 0; k < GRAIN_POOL; k++) {
         grain_t *g = &grain_pool[k];
-        if (g->live && g->part == pt && g->voice == vi && g->age == v->age) live++;
+        if (g->live && g->part == pt && g->voice == vi && g->age == v->age) {
+            active |= 1u << k;
+            live++;
+        }
     }
+    if (!active) return;
     for (j = 0; j < n; j++) acc[j] = 0;
     /* overlap gain: 1, 0.71, 0.58, 0.5 (1 / sqrt of how many sound) */
     {
         static const int16_t OVL[GRAIN_PER_VOICE + 1] = { 32767, 32767, 23170, 18919, 16384 };
         int32_t og = OVL[live > GRAIN_PER_VOICE ? GRAIN_PER_VOICE : live];
-        for (k = 0; k < GRAIN_POOL; k++) {
-            grain_t *g = &grain_pool[k];
+        while (active) {
+            grain_t *g = &grain_pool[__builtin_ctz(active)];
             int32_t gg;
-            if (!g->live || g->part != pt || g->voice != vi || g->age != v->age) continue;
+            active &= active - 1u;
             if (g->gen != src->gen) { g->live = 0; continue; }   /* its source changed: it stops */
             gg = (g->gain * og) >> 15;
             /* grain_next updates the decoder and reads s1 at EOF, but never uses
