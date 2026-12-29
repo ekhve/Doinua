@@ -163,12 +163,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#415](https://github.com/ekhve/Doinua/issues/415) Tine electric keys for Studio
-- **Who:** Codex
-- **Description:** Four-voice Tine on pitched tracks, with 14 patches across Keys, Bass and Pluck.
-- **Benefit:** Play warm electric keys, reeds and bass with controls for touch and movement.
-- **Acceptance:** Tone and Motion survive USER recall, prior sound IDs stay stable and Factory passes.
-
 ### [#386](https://github.com/ekhve/Doinua/pull/386) Stereo per sound
 - **Description:** A sound that spreads its voices plays them left and right, not summed to mono. First OberVave: its SPREAD (ANALOG page) is now stereo (D-408). Next: CoralFlower's SPREAD, then a WIDTH for the other engines (lab first), once flash room is found.
 - **Benefit:** Pads and unison leads sound wide in headphones, and the mono speaker plays as before.
@@ -336,6 +330,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#415](https://github.com/ekhve/Doinua/issues/415) Tine electric keys for Studio
+- **Who:** Codex
+- **Description:** Four-voice Tine on pitched tracks, with 14 patches across Keys, Bass and Pluck.
+- **Benefit:** Play warm electric keys, reeds and bass with controls for touch and movement.
+- **Acceptance:** Tone and Motion survive USER recall, prior sound IDs stay stable and Factory passes.
 
 ### [#376](https://github.com/ekhve/Doinua/issues/376) A bird's-eye map of Doinua
 - **Description:** One page with the whole instrument: you play, tracks and templates, helpers, record, sound, effects, MIX, out, the song, the sampler and the modes. Each station zooms in and names its FM-1 page; a guided tour steps through them. Kursaal night style.
