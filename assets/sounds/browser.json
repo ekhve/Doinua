@@ -515,6 +515,30 @@
    "preset": "DISCO BASS"
   },
   {
+   "group": "Bass",
+   "engine": "Tine",
+   "preset": "Pocket",
+   "name": "Pocket"
+  },
+  {
+   "group": "Bass",
+   "engine": "Tine",
+   "preset": "Flat Mute",
+   "name": "Flat Mute"
+  },
+  {
+   "group": "Bass",
+   "engine": "Tine",
+   "preset": "Round Sub",
+   "name": "Round Sub"
+  },
+  {
+   "group": "Bass",
+   "engine": "Tine",
+   "preset": "Rubber",
+   "name": "Rubber"
+  },
+  {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
@@ -982,6 +1006,54 @@
    "from": "Doinua, after fmini-1's CLAV SOFT; kept from the owner's second audition (#383)",
    "engine": "FMini",
    "preset": "FUNK CLAV"
+  },
+  {
+   "group": "Keys",
+   "engine": "Tine",
+   "preset": "Stage 73",
+   "name": "Stage 73"
+  },
+  {
+   "group": "Keys",
+   "engine": "Tine",
+   "preset": "Velvet",
+   "name": "Velvet"
+  },
+  {
+   "group": "Keys",
+   "engine": "Tine",
+   "preset": "Suitcase",
+   "name": "Suitcase"
+  },
+  {
+   "group": "Keys",
+   "engine": "Tine",
+   "preset": "Back Room",
+   "name": "Back Room"
+  },
+  {
+   "group": "Keys",
+   "engine": "Tine",
+   "preset": "Soft Reed",
+   "name": "Soft Reed"
+  },
+  {
+   "group": "Keys",
+   "engine": "Tine",
+   "preset": "After Hours",
+   "name": "After Hours"
+  },
+  {
+   "group": "Keys",
+   "engine": "Tine",
+   "preset": "Reed 200",
+   "name": "Reed 200"
+  },
+  {
+   "group": "Keys",
+   "engine": "Tine",
+   "preset": "Reed Room",
+   "name": "Reed Room"
   },
   {
    "group": "Organ",
@@ -1747,6 +1819,18 @@
    "preset": "TRAP ARP PLUCK"
   },
   {
+   "group": "Pluck, bell & arp",
+   "engine": "Tine",
+   "preset": "Dry Clav",
+   "name": "Dry Clav"
+  },
+  {
+   "group": "Pluck, bell & arp",
+   "engine": "Tine",
+   "preset": "Felt",
+   "name": "Felt"
+  },
+  {
    "group": "Chip",
    "name": "8-BIT ARP",
    "from": "fmini-1",
@@ -2067,6 +2151,12 @@
    "from": "Doinua",
    "engine": "Grain",
    "preset": "Init Grain"
+  },
+  {
+   "group": "Init",
+   "engine": "Tine",
+   "preset": "Init Tine",
+   "name": "Init Tine"
   },
   {
    "group": "Drums",

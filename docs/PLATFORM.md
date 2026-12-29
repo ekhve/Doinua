@@ -1,6 +1,6 @@
 # fm1kit, the platform
 
-**API version 103** (`FM1KIT_API` in `fm1kit/include/fm1kit.h`). The header is the contract. This page
+**API version 106** (`FM1KIT_API` in `fm1kit/include/fm1kit.h`). The header is the contract. This page
 explains it and records why it is the way it is.
 
 ## Shape of an app
@@ -388,6 +388,8 @@ factory can require the device's screen to equal the host's pixel for pixel.
 | D-435 | **FMini's internal patch uses its 22 live bytes.** Keep the upstream FGP input order but omit two unused tempo bytes (the song supplies the tempo) and eight bytes of padding from the 92 factory rows, Init and six live copies. No change to song or USER layouts, preset numbers or the public header. |
 | D-437 | **Run the vocoder carrier filters one band at a time.** One filter's integrators stay local for all 16 pairs in the block. The input pair stores its carrier and running sum until synthesis, so there is no new array. The bands are independent, their summation order stays the same, and the analysis still publishes gains at the block boundary. |
 | D-439 | **FX sends use the post-fader block directly.** Mix a track once, either through pan or straight into the mix. For a panned track, each active send reads the same pre-pan samples. This removes two 32-sample discard buffers (256 bytes of RAM), their clears and the per-sample send tests on panned tracks. Retain the same order within each bus. Check all seven stress renders and the Learn game animation scenarios against the existing references. |
+| D-441 | **API 106, Tine (#415, Codex).** Append KIT_ENGINE_TINE at 14. Studio reuses the Felucca engine host's four-voice cap, per-track slots, native parameter descriptors and post-mix callback. Two- and four-operator phase modulation and three hybrid patches share Tone and Motion. The three Mark II attack zones are credited in LICENSES/Tine.md. No acoustic piano data. Append sounds within Bass, Keys and Pluck to keep K1 groups stable, with Init Tine after the previous Init sounds. The kit stores engine and preset numbers as before. Learn keeps names for unavailable sounds but excludes Tine's renderer. The owner approved the Studio screens and scenarios on #421. |
+| D-443 | **Full Sound Browser cycle in factory/cpu.py (#422).** Owner: “Yes, check the whole browser”. The old 200 turns ended before the 241st pitched row. Probe 300 turns, require one selection per click and verify wrap by the repeated sequence (at least eight entries), then replay each prefix. Apply the same wrap check to the 20 drum turns because several slots share a name. The four workloads and every CPU limit are unchanged. |
 | D-413 | **USER sounds over USB (API 103, #325).** The owner approved reading, backup, in-memory audition and HOME-confirmed copies, adding “Include confirmed overwrites too” and “Add restore to default patches as an option too”. The [protocol](USB-PRESETS.md) uses command 0x49 through the shared host and device SysEx receiver. The app registers a main-loop callback with `kit_preset_usb_register`. Restore resets the workshop working sound to its original base. The existing Store owns all writes. | Owner (scope), agent (protocol) |
 
 ## Known gaps (next)

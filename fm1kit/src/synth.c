@@ -520,7 +520,7 @@ static void track_sound_(int t, int e, int p, int shared_fx)
         kit_track_voice(t, tr_vmode[t], 0, KIT_SLIDE_ALWAYS);
         kit_track_bend_range(t, 2);
     }
-    if (e == KIT_ENGINE_JUNO) kit_track_voice(t, KIT_VMODE_POLY, 0, KIT_SLIDE_ALWAYS);
+    if (e == KIT_ENGINE_JUNO || e == KIT_ENGINE_TINE) kit_track_voice(t, KIT_VMODE_POLY, 0, KIT_SLIDE_ALWAYS);
     sound_fx(t, shared_fx);
 }
 static void track_sound(int t, int e, int p, int shared_fx)
@@ -579,8 +579,8 @@ static int has_note(int t, int note)
  * 11.3 M a voice, set at 90 so the sweep's eight held notes stay under 90 %; a slot: a unison note takes its UNISON
  * count of them, a DUAL note two), VA (HAZE), Grain (D-300: PIANO CLOUDS, its sample read as IMA ADPCM: 15 M a voice,
  * 9 M the track) */
-static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 50, 31, 108 };
-static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0, 20, 71, 65 };
+static const uint8_t VOICE_COST[] = { 31, 18, 40, 10, 22, 23, 18, 20, 36, 35, 211, 50, 31, 108, 80 };
+static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0, 20, 71, 65, 50 };
 #define BASE_COST 125                           /* the FM-1 idle: 17.3 M (D-382: quiet tracks skip their FX and adds; 20.1 M before) */
 int kit__bg;
 static uint8_t tr_live[KIT_NTRACKS];            /* the track's last note was played live (not by the song) */
@@ -1749,7 +1749,7 @@ static void tracks_c1(uint32_t mask)            /* the second core's job: its tr
 static int tk_splits(int e)
 {
     return (e >= 1 && e <= 6 && e != TK_PHASE)  /* the natives: Analog, Lo-fi, Trio, Organ, Noise (not Phase) */
-        || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA || e == KIT_ENGINE_OBERVAVE;
+        || e == KIT_ENGINE_FMINI || e == KIT_ENGINE_JUNO || e == KIT_ENGINE_CF_VA || e == KIT_ENGINE_OBERVAVE || e == KIT_ENGINE_TINE;
 }
 /* which tracks go to the second core, from the voices' budget (pcost, vcost): the groups that must stay together are
  * placed whole, heaviest first, on the lighter core; none when one core alone does better with the voice splits
