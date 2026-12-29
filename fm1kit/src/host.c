@@ -484,7 +484,7 @@ int kit__core2_wait(void) { return 0; }
 int kit_cores(void) { return *(const volatile int *)&app_cores < 2 || host_one_core ? 1 : 2; }
 __attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */
 __attribute__((weak)) const int app_cache_ways = 0;   /* D-436: the host has no cache to lend */
-int kit_cache_ram(void)                         /* API 106: as an FM-1 that takes it reports it (the screens match) */
+int kit_cache_ram(void)                         /* API 107: as an FM-1 that takes it reports it (the screens match) */
 {
     int w = *(const volatile int *)&app_cache_ways;
     return w <= 0 ? 0 : (w > 7 ? 7 : w) * 4096;

@@ -58,7 +58,15 @@ def walk(prefix, track, n):
     [(select keys, engine, preset)]."""
     got = [g for g in host_sounds(prefix + clicks(n, 1000), 1000 + CLICK * n + 500) if g[1] == track]
     found = [g[2:] for g in got if g[0] < 1000][-1:] + [g[2:] for g in got if g[0] >= 1000]
-    found = found[:found.index(found[0], 1)] if found.count(found[0]) > 1 else found
+    # D-443. The first name alone can repeat before wrap (e.g. Dusty
+    # also names the empty sample slots). Require every click and an
+    # ordered repeat of at least eight choices, including the first.
+    if len(found) != n + 1:
+        sys.exit(f"cpu: track {track} logged {len(found)} choices for {n} turns plus the initial choice")
+    period = next((k for k in range(1, len(found) - 7) if found[k:] == found[:-k]), None)
+    if period is None:
+        sys.exit(f"cpu: no verified browser wrap on track {track} in {n} turns")
+    found = found[:period]
     sounds = [(prefix + clicks(k, 1000), en, pn) for k, (en, pn) in enumerate(found)]
     for sel, en, pn in sounds:
         last = [g[2:] for g in host_sounds(sel, int(sel[-1].split(":")[0]) + 200) if g[1] == track]
@@ -68,7 +76,7 @@ def walk(prefix, track, n):
 
 
 if app == "companion":                 # the Sound Browser on track 0 (its first click opens it), the kits on the drums track
-    sounds = walk(["900:e6:+1"], 0, 200) + walk(["900:e1:+3"], 3, 20)
+    sounds = walk(["900:e6:+1"], 0, 300) + walk(["900:e1:+3"], 3, 20)
     if len(sounds) < 100:
         sys.exit(f"cpu: only {len(sounds)} sounds reached in the Sound Browser")
 else:                                  # hello: PRESETS steps through every engine's presets from Basic: Piano

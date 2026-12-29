@@ -7,7 +7,7 @@ static uint32_t shown_notes, shown_buttons;
 static uint32_t rng = 0x2545F491u;
 uint32_t kit__key_at[KIT_NKEYS];                 /* D-440: when the backend first saw each key's press (0: not known) */
 static uint32_t ev_ms;
-uint32_t kit_event_ms(void) { return ev_ms; }    /* API 106 (D-440) */
+uint32_t kit_event_ms(void) { return ev_ms; }    /* API 107 (D-440) */
 
 void kit__core_poll(uint32_t notes, uint32_t buttons, const int8_t enc_steps[KIT_NENCS], const uint8_t vel[KIT_NKEYS])
 {

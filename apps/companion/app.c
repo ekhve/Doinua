@@ -285,7 +285,10 @@ static const uint8_t INIT_ENGINES[] = {
     KIT_ENGINE_BS2, KIT_ENGINE_OBERVAVE,
     1, 2, 3, 4, 5, 6, /* Analog, Phase, Lo-fi, Trio, Organ wheel and Noise */
 #if !(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_GRAIN))
-    KIT_ENGINE_GRAIN  /* D-300 */
+    KIT_ENGINE_GRAIN,  /* D-300 */
+#endif
+#if !(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_TINE))
+    KIT_ENGINE_TINE,
 #endif
 };
 #define INIT_ENGINE_COUNT ((int)sizeof INIT_ENGINES)

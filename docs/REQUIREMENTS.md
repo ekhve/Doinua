@@ -45,7 +45,7 @@ by the owner. A requirement stays **Draft** until then.
 | [F-08 Melody](#f-08-melody) | 19 | UC-02, UC-11 | [ref-melody.md](manual/ref-melody.md) |
 | [F-09 Drums: kits, pads and EDIT](#f-09-drums-kits-pads-and-edit) | 75 | UC-01, UC-10, UC-14 | [ref-drums.md](manual/ref-drums.md) |
 | [F-10 Sampler and MY KIT](#f-10-sampler-and-my-kit) | 45 | UC-14, UC-15, UC-21, UC-22 | [ref-drums.md](manual/ref-drums.md) |
-| [F-11 Sounds: browser, Sound Edit and the engines](#f-11-sounds-browser-sound-edit-and-the-engines) | 99 | UC-07, UC-17 | [ref-sound-browser.md](manual/ref-sound-browser.md) |
+| [F-11 Sounds: browser, Sound Edit and the engines](#f-11-sounds-browser-sound-edit-and-the-engines) | 101 | UC-07, UC-17 | [ref-sound-browser.md](manual/ref-sound-browser.md) |
 | [F-12 Effects](#f-12-effects) | 32 | UC-07, UC-23 | [ref-sound-browser.md](manual/ref-sound-browser.md) |
 | [F-13 Mixer](#f-13-mixer) | 35 | UC-23 | — (to write) |
 | [F-14 Recording, undo and ARP](#f-14-recording-undo-and-arp) | 31 | UC-12, UC-13 | [ref-getting-around.md](manual/ref-getting-around.md), [ref-arp.md](manual/ref-arp.md) |
@@ -684,6 +684,8 @@ by the owner. A requirement stays **Draft** until then.
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
+| R-1041 | When a player opens Sound Edit on a Tine sound in Studio, the companion app shall show Tone and Motion as the first two pages. | Players can shape electric keys by ear with four knobs per page. | D-441, #415, UC-07 | A | Approved (owner) | Tine plays a chord and edits Tone and Motion |
+| R-1043 | When a player recalls a Tine USER preset in Studio after restart, the companion app shall restore the eight native controls. | A saved keyboard sound keeps its touch and movement. | D-441, #415, UC-07 | A | Approved (owner) | A USER Tine keeps both edit pages after restart |
 | R-705 | While Sound Edit shows a supported pitched engine, the companion app shall offer LFO with rate, depth, target and wave. | An LFO on every engine that supports it. | D-272, #141 | A | Approved (owner) | The LFO and MOD pages travel with a saved Analog sound |
 | R-706 | While Sound Edit shows a supported pitched engine, the companion app shall offer two signed mod wheel routes. | Mod wheel routes for expression. | D-272, #141 | A | Approved (owner) | The LFO and MOD pages travel with a saved Analog sound |
 | R-707 | When a USER sound is recalled, the companion app shall restore the saved LFO and MOD settings. | USER sounds keep their LFO and MOD. | D-272, #141 | A | Approved (owner) | The LFO and MOD pages travel with a saved Analog sound |

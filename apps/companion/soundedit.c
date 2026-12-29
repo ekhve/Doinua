@@ -47,6 +47,7 @@ static int sed_voice_supported(void)
 static unsigned sed_base_pages(void)
 {
     switch (kit_track_engine(track)) {
+    case KIT_ENGINE_TINE: return (1u << SED_NATIVE1) | (1u << SED_NATIVE2);
     case KIT_ENGINE_FMINI: return (1u << SED_OSC) | (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE) |
                                   (1u << SED_LFO) | (1u << SED_MOD);
     case KIT_ENGINE_JUNO: return (1u << SED_JUNO_DCO) | (1u << SED_JUNO_SUB) | (1u << SED_FILTER) | (1u << SED_AENV) |

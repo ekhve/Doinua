@@ -20,13 +20,15 @@
  * ADSR (P_ATK .. P_REL). Modulation: the track's LFO (or noise, MOD MIX) to the pitch (MOD OSC) and the filter
  * (MOD FLT), its depth E7 MOD (the matrix's MODW source can drive it); the mod wheel (CC1) is a vibrato on the pitch, +-1 semitone.
  *
- * The sound is the track's patch (fmini_patch, FG_SIZE bytes, stored in projects and user presets in the slot of the
- * FM6 patch: the track plays one engine at a time, project.c, up_fm6.c); the eight EDIT values are the ones to play
+ * Doinua keeps the track patch in memory. Saved sounds identify their base preset
+ * and edits separately. The eight EDIT values are the ones to play
  * with (E0 CUT, E1 EMPH, E2 CNTR the contour's amount, E3 F.ATK, E4 F.DEC, E5 F.SUS, E6 MOD, E7 SLOT 1..100 / OWN).
  * The patch holds the rest (ranges, waves, tuning, mixer, switches, keyboard tracking, TUNE). Edited with the FMINI
  * pages (ui_fmini.c). State per voice: s[0..3] the ladder, s[4] the feedback's lag pole (all Q8), s[7] the contour (stage << 24 |
  * level, Q23); the noise is the part's (fmini_nbuf: one source, made once a block). */
-#define FG_SIZE 32u
+/* D-435. Drop the upstream slot padding and the two preset tempo bytes.
+ * The song supplies tempo. Keep FGP inputs in the original order for the generator. */
+#define FG_SIZE FG_NUM
 
 enum {                           /* the patch's bytes */
     FG_R1, FG_R2, FG_R3,         /* range: 0 LO, 1 32', 2 16', 3 8', 4 4', 5 2' */
@@ -41,7 +43,6 @@ enum {                           /* the patch's bytes */
     FG_GLID,                     /* glide time kept while the GLIDE switch is off */
     FG_DC2L, FG_DC2H,            /* DET 2 in cents: a signed 16-bit (low, high byte), -700 .. +700 */
     FG_DC3L, FG_DC3H,            /* DET 3 in cents, the same */
-    FG_BPML, FG_BPMH,            /* TEMPO in BPM (not used here: the song's tempo stays) */
     FG_NUM
 };
 enum { FS_O1 = 1, FS_O2 = 2, FS_O3 = 4, FS_NZ = 8, FS_PINK = 16, FS_MOSC = 32, FS_MFLT = 64 };   /* FG_SW1 */
@@ -71,7 +72,7 @@ static inline int32_t fm_charge(int32_t a, int32_t step)
 }
 
 #define FGP(r1, r2, r3, w1, w2, w3, f2, f3, l1, l2, l3, ln, s1, s2, tn, mm, kb, gl, d2l, d2h, d3l, d3h, bl, bh) \
-    {r1, r2, r3, w1, w2, w3, f2, f3, l1, l2, l3, ln, s1, s2, tn, mm, kb, gl, d2l, d2h, d3l, d3h, bl, bh}
+    {r1, r2, r3, w1, w2, w3, f2, f3, l1, l2, l3, ln, s1, s2, tn, mm, kb, gl, d2l, d2h, d3l, d3h}
 typedef struct {                 /* a patch's extras: arpeggiator, LFO {RATE WAVE FADE SYNC}, FX, LEVEL, mod {LFO>PITCH LFO>AMP CONTOUR>PITCH}, octave */
     uint8_t arp_i, lfo[4], fx[12], level;   /* arp_i: its row of FMB_ARP (D-406) */
     int8_t mod[3], oct;

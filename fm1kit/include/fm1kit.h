@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 106
+#define FM1KIT_API 107
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -27,7 +27,7 @@ void app_frame(uint32_t now_ms);
  * kit renders on one (a weak default of 1): the second core is started at power-on, before app_init, so it is the
  * build's choice, not a setting */
 extern const int app_cores;
-/* API 106 (D-436, #418): an app may also define `const int app_cache_ways = n;` (1..7): at power-on, before the second
+/* API 107 (D-436, #418): an app may also define `const int app_cache_ways = n;` (1..7): at power-on, before the second
  * core, n of the data cache's eight 4 KiB ways become RAM (felucca-bsp fm1_cache_ram.h, from Optimist), tested and
  * zeroed; nothing uses that RAM yet. Without it (a weak default of 0) the cache stays as the boot loader left it.
  * kit_cache_ram() says what came of it: the bytes now RAM, 0 none asked, or -1 .. -3 the test refused it (the cache
@@ -71,7 +71,7 @@ struct kit_event {
     int8_t delta;
 };
 int kit_key_held(int key);      /* 1 while piano key is down */
-/* API 106 (D-440): while app_event handles an event, the kit_ms() it happened at: a piano key's press as the kit first
+/* API 107 (D-440): while app_event handles an event, the kit_ms() it happened at: a piano key's press as the kit first
  * saw it (before the wait for its velocity and the frame in between), anything else when it is handed over */
 uint32_t kit_event_ms(void);
 int kit_btn_held(int btn);
@@ -157,6 +157,7 @@ enum {
 #define KIT_ENGINE_FMINI 8              /* API 32 (D-086): fmini-1's Minimoog engine, the owner's 66 picks */
 #define KIT_ENGINE_OBERVAVE 11          /* API 38: OberVave (ST-72) */
 #define KIT_ENGINE_CF_VA 12             /* API 40: CoralFlower VA (ST-73) */
+#define KIT_ENGINE_TINE 14              /* API 106 (D-441): four-voice Tine FM and hybrid keys, Studio */
 #define KIT_ENGINE_GRAIN 13             /* API 84 (D-300, #142): grains read from a sample; Studio only */
 #define KIT_ENGINE_BS2 10               /* API 37: Bass Something 2 (ST-92) */
 #define KIT_ENGINE_JUNO 9               /* API 34 (D-090): FM-106's Juno-106 engine, the owner's 28 picks */

@@ -836,7 +836,7 @@ int kit__core2_wait(void) { return fm1_cpu1_wait(); }
 int kit_cores(void) { return fm1_cpu1_on ? 2 : 1; }
 __attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */
 __attribute__((weak)) const int app_cache_ways = 0;   /* an app without its own: the cache as it is (D-436) */
-int kit_cache_ram(void)                         /* API 106 (D-436) */
+int kit_cache_ram(void)                         /* API 107 (D-436) */
 {
     switch (fm1_cr.status) {
     case FM1_CR_OK: return (int)fm1_cache_ram_bytes();
