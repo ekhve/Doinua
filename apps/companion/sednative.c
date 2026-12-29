@@ -485,6 +485,8 @@ static void sn_grain_peaks(void)
 static void grain_sync(void);                   /* app.c: tells the engine of a change (D-303) */
 static int gr_source_kit(int t, int *key);      /* app.c: the MY KIT and key track t's Grain reads (D-303) */
 static int gr_kit_key(int m, int want);
+static int gr_next(int m, int k);               /* app.c: #401, the key after k in the same take, -1 none */
+static int gr_span_to(int t, int m, int key);
 static void sn_key_name(char *s, int k)          /* a MY KIT key's name: G5 */
 { cat_int(cat(s, kit_note_name(KIT_DRUM_LO + k, KIT_NAMES_LETTERS)), kit_octave(KIT_DRUM_LO + k)); }
 static void sn_grain_forget(void) { sn_gkey = -1; }   /* a slice put to GRAIN: its outline read again */
@@ -622,8 +624,13 @@ static int sn_smp_ok(int r)                     /* a row that can be chosen */
 static void sed_adjust_grain_smp(int knob, int delta)
 {
     int key = GR_KEY, r = sn_smp_row(&key), d = delta > 0 ? 1 : -1, n = delta > 0 ? delta : -delta;
-    if (track >= 6 || knob > 1) return;
-    if (knob == 1) {                            /* K2: the next key holding a slice */
+    if (track >= 6 || knob > 2) return;
+    if (knob == 2) {                            /* #401 K3 TO: the span's last key, along the take from the key */
+        int m = r - kit_grain_factory_count() + 1, to = gr_span_to(track, m, key);
+        if (m < 1) return;
+        while (n--) { int j = d > 0 ? gr_next(m, to) : to > key ? to - 1 : -1; if (j < 0) break; to = j; }
+        gr_sel[12 + track] = (uint8_t)(to > key ? to + 1 : 0);
+    } else if (knob == 1) {                     /* K2: the next key holding a slice */
         int m = r - kit_grain_factory_count() + 1, k = key;
         if (m < 1) return;
         while (n--) {
@@ -633,6 +640,7 @@ static void sed_adjust_grain_smp(int knob, int delta)
             k = j;
         }
         gr_sel[6 + track] = (uint8_t)(k + 1);
+        gr_sel[12 + track] = 0;                 /* a new key: alone until K3 */
     } else {
         while (n--) {                           /* the next row that can be chosen, if any */
             int k = r + d;
@@ -646,6 +654,7 @@ static void sed_adjust_grain_smp(int knob, int delta)
         } else if (gr_sel[track] != r - kit_grain_factory_count() + 1) {
             gr_sel[track] = (uint8_t)(r - kit_grain_factory_count() + 1);
             gr_sel[6 + track] = 0;              /* G5, else its last slice */
+            gr_sel[12 + track] = 0;
         }
     }
     grain_sync();
@@ -682,7 +691,9 @@ static void sn_draw_grain_smp(void)
         if (i >= nf) {
             int m = i - nf + 1, k = on ? key : gr_kit_key(m, GR_KEY), w = kit_text_width(s, KIT_FONT_XSMALL);
             if (k >= 0) {
+                int to = on ? gr_span_to(track, m, k) : k;
                 s[0] = 0; sn_key_name(s, k);
+                if (to > k) { char *e = s; while (*e) e++; sn_key_name(cat(e, "-"), to); }
                 kit_rect(14 + w + 5, y + 7, 2, 2, on ? gold : c);
                 kit_text(14 + w + 10, y + 1, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, on ? gold : c);
             } else kit_text(230, y + 2, "empty", KIT_FONT_TINY, KIT_ALIGN_RIGHT, FX_GRID);
@@ -693,6 +704,12 @@ static void sn_draw_grain_smp(void)
     s[0] = 0;
     if (r >= nf) sn_key_name(s, key); else cat(s, "-");
     fx_dial(90, "KEY", s, r >= nf ? key * 100 / (KIT_DRUM_PADS - 1) : 0, r >= nf ? KIT_RGB(111, 183, 255) : FX_GRID);
+    {                                           /* #401 K3 TO: the span's last key; "-" alone, dimmed when no slice goes on */
+        int m = r - nf + 1, to = r >= nf ? gr_span_to(track, m, key) : -1, more = r >= nf && gr_next(m, key) >= 0;
+        s[0] = 0;
+        if (to > key) sn_key_name(s, to); else cat(s, "-");
+        fx_dial(150, "TO", s, to > key ? (to - key) * 100 / (KIT_DRUM_PADS - 1 - key) : 0, more ? KIT_RGB(255, 107, 107) : FX_GRID);
+    }
 }
 #else
 static void sn_grain_forget(void) {}

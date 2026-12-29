@@ -1,0 +1,54 @@
+{
+ "scenario": "Grain plays a span of MY KIT keys as one sample",
+ "name": "companion, #401: DRUMS: a take chopped in 4, PUT each from C4 (C4..D#4); MELODY on Init Grain, EDIT, SAMPLE: K1 MY KIT 1 (D#4, the last key), K2 back to C4, K3 TO three keys on: MY KIT 1 \u00b7 C4-D#4, the whole take's outline, and C4 plays its grains; after power-off the span is kept",
+ "app": "companion",
+ "ms": 32000,
+ "input": {
+  "kind": "break",
+  "bpm": 90,
+  "bars": 2,
+  "at": 4000
+ },
+ "keys": "900:e1:+2,1000:e6:+1,1250:e2:-2,1560:e6:+12,2300:HOME,2370:HOME^,2600:e1:+1,3200:LFO,3250:LFO^,3500:REC,3550:REC^,9400:REC,9450:REC^,9600:LFO,9650:LFO^,9800:e5:+2,10000:REC,10050:REC^,10200:e5:+1,10400:C4@100,10500:C4^,11000:C4@100,11100:C4^,11600:HOME,11650:HOME^,12000:e1:-1,12200:EDIT,12270:EDIT^,13000:e0:+2,13400:e2:+1,13800:e3:-30,14200:e4:+3,14600:C4@100,16600:C4^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 10300
+  },
+  {
+   "type": "screen",
+   "at": 11300
+  },
+  {
+   "type": "screen",
+   "at": 13300
+  },
+  {
+   "type": "screen",
+   "at": 13700
+  },
+  {
+   "type": "screen",
+   "at": 14100
+  },
+  {
+   "type": "screen",
+   "at": 14500
+  },
+  {
+   "type": "sound",
+   "from": 14700,
+   "to": 16500
+  }
+ ],
+ "reboot": {
+  "ms": 2600,
+  "keys": "900:e1:+2,1100:EDIT,1170:EDIT^,1500:e0:+2",
+  "checks": [
+   {
+    "type": "screen",
+    "at": 2300
+   }
+  ]
+ }
+}

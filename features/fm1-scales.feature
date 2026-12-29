@@ -2972,6 +2972,17 @@ Feature: The Grain engine (#142, D-300; drafts for the owner, from the Sound Edi
     Then it shows 2 s
     And C5 then starts silent and swells
 
+  @R-1035 @R-1036 @UC-07 @auto
+  Scenario: Grain plays a span of MY KIT keys as one sample
+    Given a take chopped in 4 and put on MY KIT 1 with PUT each from C4, so C4, C#4, D4 and D#4 hold its slices
+    And the MELODY track plays Init Grain, its SAMPLE page showing
+    When K1 turns to MY KIT 1 and K2 back to C4
+    Then the page reads MY KIT 1 · C4 and TO shows -
+    When K3 turns three on
+    Then the page reads MY KIT 1 · C4-D#4, TO shows D#4 and the outline is the whole take's
+    And C4 plays grains from the whole take
+    And after power-off the span is kept
+
   @D-303 @D-424 @UC-07 @auto
   Scenario: A slice put on G5 with PUT GRAIN is what Grain plays
     Given the MELODY track plays Init Grain
@@ -3563,3 +3574,12 @@ Feature: USER sounds in the preset workshop (#325)
     Given the workshop has sent a new USER sound with the song stopped
     When I confirm the copy with HOME and cancel a later replacement with EDIT
     Then reading the USER slot over USB returns the first sound unchanged
+
+  @R-1037 @R-1038 @R-1039 @D-434 @auto
+  Scenario: The TEST firmware plays a busy scene and counts the budget, and leaves the kept song alone
+    Given the firmware is Studio TEST, SETUP SYSTEM showing
+    Then SCENE shows -, Build says Studio TEST, and Voices, Notes lost, Late audio and Estimate count the own song
+    When K3 turns seven on
+    Then SCENE shows ALL, all six tracks play at once, Notes lost and Late audio stay 0
+    And the screen says Power off to get your song back
+    And after power-off SCENE shows - again
