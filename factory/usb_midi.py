@@ -4,7 +4,7 @@
 
   factory/usb_midi.py [APP]     (APP sends its keys out and plays and shows notes that come in, as hello does)
 
-  out: a key pressed at velocity 100 goes out as note-on 90 3C 64 within 20 ms, its release as 80 3C 00
+  out: on the drums track (ALGORITHM +3), a key pressed at velocity 100 goes out as note-on 90 3C 64 within 20 ms, its release as 80 3C 00
   in:  a note-on sent from the computer reaches the app: the screen changes (it doesn't without it)
   clock (companion, D-044): PLAY sends Start, then 24 clocks a beat at the song's tempo, and stopping sends Stop
 (The TRS jack's MIDI in is checked by the kit_midi_in scenario, with sound, on both targets.)"""
@@ -43,9 +43,11 @@ def shot(ms, send="", keys=""):
     return r.stdout + r.stderr, lcd
 
 
-log, _ = shot(2500, keys="1500:C4@100,1800:C4^")
-on = re.search(r"\[\s*(\d+) ms\] usb in:\s+90 3c 64", log)
-off = re.search(r"\[\s*(\d+) ms\] usb in:\s+80 3c 00", log)
+# ALGORITHM three clicks first: the DRUMS track (D-446), where a key goes out as itself on every variant (Learn opens its
+# CHORDS track on the pads, R-1041, where C4 is a chord at the pads' own velocities, and its MELODY on the white keys, R-1042)
+log, _ = shot(2500, keys="1100:e1:+3,1500:C4@100,1800:C4^")
+on = re.search(r"\[\s*(\d+) ms\] usb in:\s+9([0-9a-f]) 3c 64", log)   # the track's channel (the drums': 10 on the companion)
+off = re.search(r"\[\s*(\d+) ms\] usb in:\s+8" + (on.group(2) if on else "0") + r" 3c 00", log)
 gate(on is not None and 1500 <= int(on.group(1)) <= 1520, "a key at velocity 100 goes out as note-on 90 3C 64 within 20 ms")
 gate(off is not None and 1800 <= int(off.group(1)) <= 1820, "its release goes out as note-off 80 3C 00")
 _, quiet = shot(1900)
