@@ -92,6 +92,7 @@ API(play) int16_t *web_play(int note) {
 int kit__core2_on(void) { return 0; }
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { return 0; }
 int kit__core2_wait(void) { return 0; }
+void kit__core_sync(void) {}
 int kit__pot(void) { return 900; }
 static uint32_t elapsed, fraction;
 uint32_t kit_ms(void) { return elapsed; }
