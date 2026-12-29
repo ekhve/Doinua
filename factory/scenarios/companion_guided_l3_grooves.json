@@ -1,0 +1,22 @@
+{
+  "scenario": "Lesson 3 plays real grooves with PRESETS",
+  "name": "companion: Guided, lesson 3 step 6: PRESETS turns through the four grooves (Dilla, double hats, four on the floor, reggaeton), each with its own feel",
+  "app": "companion-learn",
+  "ms": 7000,
+  "keys": "900:HOME,1600:HOME^,1700:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^,2300:HOME,2350:HOME^,2500:e0:+1,2550:e0:+1,2700:HOME,2750:HOME^,2900:e0:+1,3000:e0:+1,3100:e0:+1,3200:e0:+1,3300:e0:+1,3500:PLAY,3550:PLAY^,4500:e6:+1,5200:e6:+1,5900:e6:+1",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 3700,
+      "to": 4400
+    },
+    {
+      "type": "screen",
+      "at": 4300
+    },
+    {
+      "type": "screen",
+      "at": 6800
+    }
+  ]
+}

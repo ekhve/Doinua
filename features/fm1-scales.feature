@@ -1166,6 +1166,60 @@ Feature: The guided mode
     When they go through lesson 1's 14 steps
     Then every step says clearly what to do, and they can do it without help
 
+Feature: Guided lessons 2 and 3 (#424)
+  Lesson 2, TEMPO, YOUR FIRST BEAT: the click, your tempo, a beat recorded on the three drum keys; lesson 3, GROOVE: K1-K4
+  shape the feel, PRESETS plays real grooves, rolls and the grid. As the beat-guide lab draws them (docs/labs/beat-guide-lab.html).
+
+  @D-444 @UC-19 @approved:owner @auto
+  Scenario: Lesson 2 taps with the click and shows how early or late each tap was
+    Given Guided on lesson 2, step 1, the click at 84 BPM
+    When C4 is tapped three times near the beats
+    Then each tap sounds a hat and shows on the EARLY-LATE line, and the taps in time are counted
+
+  @D-444 @UC-19 @approved:owner @auto
+  Scenario: Lesson 2 sets the band's tempo from four taps
+    Given Guided on lesson 2, step 3
+    When C4 is tapped four times 600 ms apart
+    Then the screen says 100 BPM and the band plays
+
+  @D-444 @UC-19 @approved:owner @auto
+  Scenario: Lesson 2 keeps the kick only on its outlined squares, and REC with OCT- shows them
+    Given Guided on lesson 2, step 5, the three drum keys lit
+    When REC is pressed and C4 played on step 3
+    Then the square flashes red and nothing is kept
+    When OCT- is pressed with REC held
+    Then the kick is on beats 1 and 3 and the step is done
+
+  @D-444 @UC-19 @approved:owner @auto
+  Scenario: Lesson 2 erases a drum's hits while EDIT and its key are held
+    Given Guided on lesson 2, step 8, playing, two kicks recorded
+    When EDIT and C4 are held for two bars
+    Then the kicks are gone and the step is done
+
+  @D-444 @UC-19 @approved:owner @auto
+  Scenario: Lesson 3 sets the swing with K3
+    Given Guided on lesson 3, playing the drums on a rigid grid
+    When SELECT goes to step 4 and K3 is turned to 60 %
+    Then every second hat moves right, off its line, and the step is done
+
+  @D-444 @UC-19 @approved:owner @auto
+  Scenario: Lesson 3 plays real grooves with PRESETS
+    Given Guided on lesson 3, step 6, playing
+    When PRESETS is turned three times
+    Then the grooves change (Dilla, double hats, four on the floor, reggaeton), each with its own knobs and tempo
+
+  @D-444 @UC-19 @approved:owner @manual
+  Scenario: Lesson 2, played through: the tempo and a first beat
+    Given a real FM-1 in Guided mode, and a grown-up who never made a beat, who reads only the screen
+    When they go through lesson 2's 9 steps
+    Then every step says clearly what to do, they can do it without help, and their beat plays at their tempo
+
+  @D-444 @UC-19 @approved:owner @manual
+  Scenario: Lesson 3, played through: the groove
+    Given a real FM-1 in Guided mode, and a grown-up who did lesson 2
+    When they go through lesson 3's 10 steps
+    Then they can hear what each knob does, and say which groove they like and why
+
 Feature: Glide and mono (ST-46)
   How a synth track plays its notes (API 27, D-073). The engine part: the screen that sets it is R-237, still open.
   Checked by the unit gate, which measures the pitch in the rendered sound, on the Basic synth and on the engines.

@@ -467,7 +467,7 @@ static void sed_adjust_voice(int knob, int delta)
         else kit_track_bend_range(track, kit_track_bend_range_of(track) + delta);
         return;
     }
-    if (kit_track_engine(track) == KIT_ENGINE_OBERVAVE) {
+    if (ENG_IN(KIT_ENGINE_OBERVAVE) && kit_track_engine(track) == KIT_ENGINE_OBERVAVE) {
         kit_obv_voice_t voice;
         int value;
         if (!kit_track_obv_voice_of(track, &voice)) return;
@@ -488,7 +488,7 @@ static void sed_adjust_voice(int knob, int delta)
         kit_track_obv_voice(track, &voice);
         return;
     }
-    if (kit_track_engine(track) == KIT_ENGINE_JUNO) {
+    if (ENG_IN(KIT_ENGINE_JUNO) && kit_track_engine(track) == KIT_ENGINE_JUNO) {
         if (knob == 0) {
             int mode = kit_track_juno_mode_of(track);
             wrap(&mode, delta, KIT_JUNO_NMODES);
@@ -601,8 +601,8 @@ static int sound_edit_event(const kit_event_t *e)
         else if (sed_page == SED_OSC) sed_adjust_osc(knob, e->delta);
         else if (sed_page == SED_BS2_OSC1 || sed_page == SED_BS2_OSC2) sed_adjust_bs2_osc(knob, e->delta);
         else if (sed_page == SED_BS2_LEVELS) sed_adjust_bs2_levels(knob, e->delta);
-        else if (sed_page == SED_JUNO_DCO || sed_page == SED_JUNO_SUB) sed_adjust_juno(knob, e->delta);
-        else if ((sed_page >= SED_OBV_OSC1 && sed_page <= SED_OBV_SYNC) || sed_page == SED_OBV_ANALOG) sed_adjust_obv(knob, e->delta);
+        else if (ENG_IN(KIT_ENGINE_JUNO) && (sed_page == SED_JUNO_DCO || sed_page == SED_JUNO_SUB)) sed_adjust_juno(knob, e->delta);
+        else if (ENG_IN(KIT_ENGINE_OBERVAVE) && ((sed_page >= SED_OBV_OSC1 && sed_page <= SED_OBV_SYNC) || sed_page == SED_OBV_ANALOG)) sed_adjust_obv(knob, e->delta);
         else if (sed_page >= SED_CF_OSC1 && sed_page <= SED_CF_MIX) sed_adjust_cf(knob, e->delta);
         else if (sed_page == SED_VOICE) sed_adjust_voice(knob, e->delta);
         else if (sed_page == SED_LFO) sed_adjust_lfo(knob, e->delta);
@@ -1285,7 +1285,7 @@ static void sound_edit_draw(void)
         }
         return;
     }
-    if (sed_page == SED_JUNO_DCO || sed_page == SED_JUNO_SUB) {
+    if (ENG_IN(KIT_ENGINE_JUNO) && (sed_page == SED_JUNO_DCO || sed_page == SED_JUNO_SUB)) {
         int base = (sed_page - SED_JUNO_DCO) * 4;
         if (kit_track_juno_mode_of(track) < 0) return;
         sed_draw_juno(sed_page == SED_JUNO_SUB, color);
@@ -1298,7 +1298,7 @@ static void sound_edit_draw(void)
         }
         return;
     }
-    if ((sed_page >= SED_OBV_OSC1 && sed_page <= SED_OBV_SYNC) || sed_page == SED_OBV_ANALOG) {
+    if (ENG_IN(KIT_ENGINE_OBERVAVE) && ((sed_page >= SED_OBV_OSC1 && sed_page <= SED_OBV_SYNC) || sed_page == SED_OBV_ANALOG)) {
         const uint8_t *row = sed_obv_param[sed_obv_row()];
         if (sed_obv(row[0]) < 0) return;
         sed_draw_obv(color);
