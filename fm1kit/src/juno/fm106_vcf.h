@@ -166,30 +166,10 @@ static inline __attribute__((always_inline)) float fm106_vcf_energy(float env, f
     return env > z_sum ? env : z_sum;
 }
 
-/* 4-pole TPT OTA ladder filter with BA662 feedback differential and saturation
- * Executed on the hardware single-precision FPU (matching KR106VCF_OPTIMIZED.h
- * continuous circuit equations with measured kV4Hz / FM106_VCF_G1 profile).
- * input: Q15, dac: 0..16383, res: 0..127 -> returns Q15 */
-static inline __attribute__((always_inline)) int32_t fm106_vcf_process(fm106_vcf_t *f, int32_t input, uint16_t dac, uint8_t res)
+/* The cutoff DAC updates every fourth sample, starting at sample zero.
+ * Resonance is fixed for the block. Only check the cache at DAC updates. */
+static inline __attribute__((always_inline)) void fm106_vcf_update(fm106_vcf_t *f, uint16_t dac, uint8_t res)
 {
-    float x = (float)input * (1.0f / 32768.0f);
-
-    /* Leaky input peak envelope follower with 22 ms decay (KR106VCF.h mEnvDecay = 0.998969f) */
-    float in_abs = x < 0.0f ? -x : x;
-    float decay = f->env_follow * 0.998969f;
-    f->env_follow = in_abs > decay ? in_abs : decay;
-
-    float z0 = f->z[0], z1 = f->z[1], z2 = f->z[2], z3 = f->z[3];
-
-    /* Adaptive thermal noise: seeds self-oscillation on quiet/pure-resonance patches (e.g. B66 Toy Rhodes).
-     * Only injects when resonance is near self-oscillation (res >= 120) and energy is decaying, preventing noise floor.
-     * (The energy is only looked at then: computed only then, the same samples.) */
-    f->noise_seed = f->noise_seed * 196314165u + 907633515u;
-    if (res >= 120u && fm106_vcf_energy(f->env_follow, z0, z1, z2, z3) < (5.0f / 32768.0f)) {
-        float white = ((float)(int32_t)(f->noise_seed >> 16) - 32768.0f) * (1.0f / 32768.0f);
-        x += white * (1.0f / 32768.0f);
-    }
-
     /* Recompute g1, k, G and 1/(1+k*G) only when 12-bit DAC code or resonance changes */
     uint32_t code = (uint32_t)dac >> 2;   /* 12-bit DAC code (0..4095) */
     if (code > 4095u) code = 4095u;
@@ -225,6 +205,31 @@ static inline __attribute__((always_inline)) int32_t fm106_vcf_process(fm106_vcf
         f->inv_den      = 1.0f / (1.0f + k * G);
         f->fb_scale     = (float)FM106_FB_SCALE[res] * (1.0f / 4096.0f);
         f->inv_fb_scale = (float)FM106_INV_FB_SCALE[res] * (1.0f / 4096.0f);
+    }
+}
+
+/* 4-pole TPT OTA ladder filter with BA662 feedback differential and saturation
+ * Executed on the hardware single-precision FPU (matching KR106VCF_OPTIMIZED.h
+ * continuous circuit equations with measured kV4Hz / FM106_VCF_G1 profile).
+ * input: Q15, res: 0..127 -> returns Q15 */
+static inline __attribute__((always_inline)) int32_t fm106_vcf_process(fm106_vcf_t *f, int32_t input, uint8_t res)
+{
+    float x = (float)input * (1.0f / 32768.0f);
+
+    /* Leaky input peak envelope follower with 22 ms decay (KR106VCF.h mEnvDecay = 0.998969f) */
+    float in_abs = x < 0.0f ? -x : x;
+    float decay = f->env_follow * 0.998969f;
+    f->env_follow = in_abs > decay ? in_abs : decay;
+
+    float z0 = f->z[0], z1 = f->z[1], z2 = f->z[2], z3 = f->z[3];
+
+    /* Adaptive thermal noise: seeds self-oscillation on quiet/pure-resonance patches (e.g. B66 Toy Rhodes).
+     * Only injects when resonance is near self-oscillation (res >= 120) and energy is decaying, preventing noise floor.
+     * (The energy is only looked at then: computed only then, the same samples.) */
+    f->noise_seed = f->noise_seed * 196314165u + 907633515u;
+    if (res >= 120u && fm106_vcf_energy(f->env_follow, z0, z1, z2, z3) < (5.0f / 32768.0f)) {
+        float white = ((float)(int32_t)(f->noise_seed >> 16) - 32768.0f) * (1.0f / 32768.0f);
+        x += white * (1.0f / 32768.0f);
     }
 
     /* Linear cascade predictor in single-precision float (register-held, zero 64-bit spills) */

@@ -45,7 +45,6 @@ static uint8_t jn_slot[JUNO_TRACKS];            /* the track's slot + 1; 0: none
 static uint8_t jn_on[JUNO_TRACKS];             /* the track plays a Juno */
 static uint16_t jn_quiet[JUNO_TRACKS];         /* samples since its last voice ended (the chorus's tail done: no work) */
 static uint8_t jn_preset[JUNO_TRACKS];          /* the preset it plays */
-static int32_t jn_tmp[256];
 
 static int okj(int t) { return t >= 0 && t < JUNO_TRACKS; }
 
@@ -393,26 +392,23 @@ static float jn_pitch_mul(int p)
     for (; o < 0; ++o) m *= 0.5f;
     return m;
 }
-/* the second core's share (D-247): the voices in jn_job.mask into jn_mix1, with their own scratch; it reads the
+/* the second core's share (D-247): the voices in jn_job.mask into jn_mix1; it reads the
  * engine's settings and the LFO block (set before it is handed over) and writes only those voices */
 static struct { fm106_engine_t *e; uint32_t mask, n; } jn_job;
-static int32_t jn_tmp1[KIT_BLOCK], jn_mix1[KIT_BLOCK];   /* (the render calls a block at a time: the RAM is full) */
+static int32_t jn_mix1[KIT_BLOCK];   /* (the render calls a block at a time: the RAM is full) */
 /* the voice render lives in RAM (FM106_VOICE_FUNC): out of reach of a direct call from flash, so through a pointer,
  * as the engine's own two-core build does (g_render_voice_fn) */
 static void (*const volatile jn_voice)(fm106_engine_t *, uint32_t, int32_t *, uint32_t, int) = fm106_render_voice_ex;
 static void jn_voices(uint32_t arg)
 {
     fm106_engine_t *e = jn_job.e;
-    uint32_t vi, i, n = jn_job.n, first = 1;
+    uint32_t vi, n = jn_job.n;
+    int any = 0;
     (void)arg;
     for (vi = 0; vi < FM106_NUM_VOICES; vi++)
         if (jn_job.mask >> vi & 1u) {
-            fm106_voice_t *v = &e->voice[vi];
-            int32_t vel = v->vel ? v->vel : 100;
-            jn_voice(e, vi, jn_tmp1, n, 0);
-            if (first) for (i = 0; i < n; i++) jn_mix1[i] = (jn_tmp1[i] >> 7) * vel;
-            else for (i = 0; i < n; i++) jn_mix1[i] += (jn_tmp1[i] >> 7) * vel;
-            first = 0;
+            jn_voice(e, vi, jn_mix1, n, any);
+            any = 1;
         }
 }
 static void jn_render(int t, int32_t *mix, int32_t *sd, int n)
@@ -452,15 +448,7 @@ static void jn_render(int t, int32_t *mix, int32_t *sd, int n)
         any = 0;
         for (vi = 0; vi < FM106_NUM_VOICES; vi++)
             if ((sounding & ~jn_job.mask) >> vi & 1u) {
-                fm106_voice_t *v = &e->voice[vi];
-                int32_t vel = v->vel ? v->vel : 100;
-                jn_voice(e, vi, jn_tmp, (uint32_t)n, 0);
-                if (any) {
-                    for (i = 0; i < (uint32_t)n; i++) g_mix0[i] += (jn_tmp[i] >> 7) * vel;
-                } else {
-                    /* The first voice initializes the mix. The post stage uses zero when no voice sounds. */
-                    for (i = 0; i < (uint32_t)n; i++) g_mix0[i] = (jn_tmp[i] >> 7) * vel;
-                }
+                jn_voice(e, vi, g_mix0, (uint32_t)n, any);
                 any = 1;
             }
         if (jn_job.mask) {
@@ -484,9 +472,9 @@ static void jn_render(int t, int32_t *mix, int32_t *sd, int n)
         if (o > JUNO_KNEE) o = JUNO_KNEE + ((o - JUNO_KNEE) >> 2);           /* FMini's 4:1 knee (D-086) */
         else if (o < -JUNO_KNEE) o = -JUNO_KNEE + ((o + JUNO_KNEE) >> 2);
         mix[i] += o;
-        if (capture) jn_tmp[i] = o;
+        if (capture) g_mix0[i] = o;   /* the post stage has consumed this sample */
     }
-    if (capture) kit__spectrum_capture(jn_tmp, n);
+    if (capture) kit__spectrum_capture(g_mix0, n);
 }
 
 /* adds n samples of track t's Juno into mix, in FM-106's blocks of at most 256 */

@@ -1367,6 +1367,11 @@ static FM106_VOICE_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t v
         return;   /* Voice silent */
     }
 
+#ifdef FM106_LEAN
+    /* Doinua mixes each voice at its own velocity. Round before scaling,
+     * just as in the former separate pass over the voice buffer. */
+    const int32_t velocity = v->vel ? v->vel : 100;
+#endif
     /* VCF base parameters for this voice (0x3F80 / 127 == 128, 254 / 127 == 2) */
     uint16_t vcfCutoff  = (uint16_t)((uint32_t)e->vcf_cutoff << 7);
     uint8_t lfoToVcf    = (uint8_t)(e->vcf_lfo_mod << 1);
@@ -1433,7 +1438,6 @@ static FM106_VOICE_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t v
     /* Keep the two slew accumulators local while rendering this voice. */
     int32_t vca_slew = v->vca_slew;
     int32_t vcf_slew = v->vcf_slew;
-    uint16_t dac_slewed = (uint16_t)vcf_slew;   /* held VCF CV, refreshed every 4th sample */
 
     for (uint32_t i = 0; i < n; i++) {
         int32_t lfo_s = (int32_t)g_lfo_buf[i];
@@ -1508,17 +1512,20 @@ static FM106_VOICE_FUNC void fm106_render_voice_ex(fm106_engine_t *e, uint32_t v
             } else {
                 vcf_slew += (((int32_t)dac - vcf_slew) * 5227) >> 15;
             }
-            dac_slewed = (uint16_t)vcf_slew;
+            fm106_vcf_update(&v->vcf, (uint16_t)vcf_slew, vcf_res);
         }
 
         /* 4-pole TPT ladder filter process (hardware single-precision FPU) */
-        int32_t vcf_s = fm106_vcf_process(&v->vcf, dco_s, dac_slewed, vcf_res);
+        int32_t vcf_s = fm106_vcf_process(&v->vcf, dco_s, vcf_res);
 
         /* Post-VCF DC blocker (1.59 Hz, models 1µF/100K coupling cap between VCF and VCA) */
         vcf_s = fm106_dc_block(vcf_s, &v->dc_post_vcf);
 
         /* VCA scaling via FPU (prevents 32-bit overflow on resonant VCF peaks without int64 math) */
         int32_t out_s = (int32_t)((float)vcf_s * ((float)vca_slew * vca_norm));
+#ifdef FM106_LEAN
+        out_s = (out_s >> 7) * velocity;
+#endif
         if (accumulate) sum[i] += out_s;
         else            sum[i]  = out_s;
     }
