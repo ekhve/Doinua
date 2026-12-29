@@ -738,6 +738,17 @@ static void sn_draw(int engine, int page)
     }
     sn_col = sn_page_color(engine, page);
     switch (engine) {
+#if !(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_TINE))
+    case KIT_ENGINE_TINE: {
+        int p = kit_track_preset(track), count = kit_preset_count(engine);
+        if (p < count) {
+            kit_text(120, 53, kit_preset_name(engine, (p+count-1)%count), KIT_FONT_SMALL, KIT_ALIGN_CENTER, FX_DIM);
+            kit_text(120, 112, kit_preset_name(engine, (p+1)%count), KIT_FONT_SMALL, KIT_ALIGN_CENTER, FX_DIM);
+        }
+        kit_text(120, 79, kit_preset_name(engine, p), KIT_FONT_MEDIUM, KIT_ALIGN_CENTER, sn_col);
+        break;
+    }
+#endif
     case SN_ANALOG: sn_draw_analog(page); break;
     case SN_PHASE: sn_draw_phase(page); break;
     case SN_LOFI: if (page) sn_draw_lofi_motion(); else sn_draw_lofi_chip(); break;

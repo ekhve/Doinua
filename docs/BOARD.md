@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#415](https://github.com/ekhve/Doinua/issues/415) Tine electric keys for Studio
+- **Who:** Owner (screens and sound), Codex (integration)
+- **Description:** Four-voice Tine on pitched tracks, with 14 patches across Keys, Bass and Pluck.
+- **Benefit:** Play warm electric keys, reeds and bass with controls for touch and movement.
+- **Acceptance:** Tone and Motion survive USER recall, prior sound IDs stay stable and Factory passes.
+- **What to do:** 1. Review the [screens](labs/tine-studio/README.md). 2. Compare Stage 73 and Reed 200. 3. Approve the Studio references if they look right.
+
 ### Grain: one sample that ships, SOFT CHORDS; PIANO CLOUDS and CHOIR HYMN (D-424)
 - **Who:** Owner (screens, play test), Claude (build)
 - **Description:** Grain's two ECHOFIELD samples leave the firmware; both Grain sounds play SOFT CHORDS, the intro chords of your Suno track Grain_Am_C (S2 on the [Grain audition](https://claude.ai/artifact/9SW3FQCKYhv1XEyAS5a1JS)). FELT CLOUDS is now PIANO CLOUDS and HYMN CHOIR HYMN, in their own GRAIN group before VOCODER; the manual says which samples of your own work best.
