@@ -71,6 +71,9 @@ struct kit_event {
     int8_t delta;
 };
 int kit_key_held(int key);      /* 1 while piano key is down */
+/* API 106 (D-440): while app_event handles an event, the kit_ms() it happened at: a piano key's press as the kit first
+ * saw it (before the wait for its velocity and the frame in between), anything else when it is handed over */
+uint32_t kit_event_ms(void);
 int kit_btn_held(int btn);
 int kit_pot(void);              /* MASTER pot, 0..1023 */
 

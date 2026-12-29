@@ -604,6 +604,7 @@ static void input_poll(uint32_t now)
             }
             if (touch_n[i] >= 2u || now - press_at[i] >= VEL_WAIT_MS) {
                 vel[i] = (uint8_t)key_velocity(i);
+                kit__key_at[i] = press_at[i] ? press_at[i] : 1u;   /* D-440: the press as first seen, not after its readings */
                 ready |= b;
                 pressing &= ~b;
             }
@@ -622,7 +623,7 @@ static void input_poll(uint32_t now)
     missed = pressed & ~buttons & ~kit__core_buttons();
     if (missed || tapped) {
         int8_t none[KIT_NENCS] = { 0 };
-        for (i = 0; i < 27u; i++) if (tapped >> i & 1u) vel[i] = (uint8_t)key_velocity(i);
+        for (i = 0; i < 27u; i++) if (tapped >> i & 1u) { vel[i] = (uint8_t)key_velocity(i); kit__key_at[i] = now ? now : 1u; }
         kit__core_poll(shown | tapped, kit__core_buttons() | missed, none, vel);
     }
     {
