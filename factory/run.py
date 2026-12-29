@@ -384,6 +384,10 @@ def onsets(x, thr=150.0):
         if e[i] > thr and e[i] > 2.5 * e[i - 1] + 30 and (i - last) * 2 >= 60:
             out.append(i * 2.0)
             last = i
+        elif (i >= 2 and e[i] > thr and e[i - 1] <= thr and e[i - 1] > 2.5 * e[i - 2] + 30
+              and (i - 1 - last) * 2 >= 60):   # D-450: an attack split over two bins (it began late in the first)
+            out.append((i - 1) * 2.0)
+            last = i - 1
     return out
 
 
