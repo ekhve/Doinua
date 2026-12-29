@@ -9,6 +9,9 @@
  * loop (kit__seq_main). */
 #include "kit_internal.h"
 
+static int at_n;
+static void at_poll(uint32_t now);
+
 static void kit_song_init_(kit_song_t *s, int bpm, int bars)
 {
     int t;
@@ -564,6 +567,7 @@ void kit__seq_poll(uint32_t now)
 {
     int len, tick;
     poll_now = now;
+    if (at_n) at_poll(now);
     if (playing && !follow) {
         if (kit__timing.last_poll && now - kit__timing.last_poll > kit__timing.gap_max)
             kit__timing.gap_max = now - kit__timing.last_poll;
@@ -768,6 +772,50 @@ void kit_seq_note_off(int track, int note)
 {
     KIT_MAIN_IN();
     kit_seq_note_off_(track, note);
+    KIT_MAIN_OUT();
+}
+
+/* API 108 (D-450): a live note at a set time. The main loop (an arpeggio) queues its next note a step ahead; the
+ * song player's poll in the audio interrupt plays it in the block it falls in, as kit_seq_note_on/off would then, so
+ * a slow screen frame no longer makes it late. Kept in the order queued; vel 0 lets go. */
+#define AT_MAX 24
+static struct { uint32_t ms; uint8_t track, note, vel; } at_q[AT_MAX];
+static void at_play(int i)
+{
+    if (at_q[i].vel) kit_seq_note_on_(at_q[i].track, at_q[i].note, at_q[i].vel);
+    else kit_seq_note_off_(at_q[i].track, at_q[i].note);
+}
+static void at_poll(uint32_t now)               /* the interrupt: what is due, in order */
+{
+    int i, n = 0;
+    for (i = 0; i < at_n; i++)
+        if ((int32_t)(now - at_q[i].ms) >= 0) at_play(i);
+        else at_q[n++] = at_q[i];
+    at_n = n;
+}
+int kit_seq_note_at(int track, int note, int vel, uint32_t ms)
+{
+    if (track < 0 || track >= KIT_NTRACKS || note < 0 || note > 127 || vel < 0 || vel > 255) return 0;
+    KIT_MAIN_IN();
+    int ok = at_n < AT_MAX;
+    if (ok) {
+        at_q[at_n].ms = ms;
+        at_q[at_n].track = (uint8_t)track;
+        at_q[at_n].note = (uint8_t)note;
+        at_q[at_n].vel = (uint8_t)vel;
+        at_n++;
+    }
+    KIT_MAIN_OUT();
+    return ok;
+}
+void kit_seq_note_at_flush(int track)
+{
+    int i, n = 0;
+    KIT_MAIN_IN();
+    for (i = 0; i < at_n; i++)
+        if (at_q[i].track != track) at_q[n++] = at_q[i];
+        else if (!at_q[i].vel) at_play(i);      /* a let-go: now; a note not started yet: never */
+    at_n = n;
     KIT_MAIN_OUT();
 }
 
