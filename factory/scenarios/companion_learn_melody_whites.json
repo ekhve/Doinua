@@ -1,0 +1,23 @@
+{
+  "scenario": "Learn starts with the melody on the white keys",
+  "name": "companion-learn, #425: the key set to E-flat major; MELODY PLAY opens on HELP Whites: the first white key (F3) plays E-flat, a black key is silent",
+  "app": "companion-learn",
+  "ms": 4200,
+  "keys": "900:GLO,933:GLO^,966:GLO,1000:GLO^,1016:SCL,1033:SCL^,1050:e2:+1,1070:e2:+1,1090:e2:+1,1110:e2:+1,1130:e2:+1,1150:e2:+1,1170:e2:+1,1250:HOME,1350:HOME^,1500:e1:+2,1800:F3@100,2300:F3^,3200:F#3@100,3700:F#3^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 1900,
+      "to": 2250
+    },
+    {
+      "type": "screen",
+      "at": 2100
+    },
+    {
+      "type": "silence",
+      "from": 3250,
+      "to": 3650
+    }
+  ]
+}

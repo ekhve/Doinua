@@ -27,7 +27,11 @@ typedef struct {
 
 static void mel_init(mel_t *m)
 {
-    m->page = MEL_PLAY; m->help = MHELP_KEY; m->scale_id = -1; m->outside = MOUT_PLAY; m->plus = MPLUS_OFF;
+#ifndef FM1_FEAT_EXPLAIN
+#define FM1_FEAT_EXPLAIN 0                      /* (app.c sets it first; the unit tests: Studio) */
+#endif
+    /* Learn (#425, the owner 2026-12-29): the white keys play the key's scale, so every key fits the chords */
+    m->page = MEL_PLAY; m->help = FM1_FEAT_EXPLAIN ? MHELP_WHITES : MHELP_KEY; m->scale_id = -1; m->outside = MOUT_PLAY; m->plus = MPLUS_OFF;
     m->style = 0; m->fig = 0; m->version = 1; m->speed = MEL_NSPEEDS - 1; m->hear = HEAR_LISTEN;
     m->astyle = 0; m->aphrase = 0; m->swing = 0; m->follow = 0;
 }
