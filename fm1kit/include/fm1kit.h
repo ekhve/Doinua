@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 105
+#define FM1KIT_API 106
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -27,6 +27,13 @@ void app_frame(uint32_t now_ms);
  * kit renders on one (a weak default of 1): the second core is started at power-on, before app_init, so it is the
  * build's choice, not a setting */
 extern const int app_cores;
+/* API 106 (D-436, #418): an app may also define `const int app_cache_ways = n;` (1..7): at power-on, before the second
+ * core, n of the data cache's eight 4 KiB ways become RAM (felucca-bsp fm1_cache_ram.h, from Optimist), tested and
+ * zeroed; nothing uses that RAM yet. Without it (a weak default of 0) the cache stays as the boot loader left it.
+ * kit_cache_ram() says what came of it: the bytes now RAM, 0 none asked, or -1 .. -3 the test refused it (the cache
+ * never idle, its masks not taken, the memory failing): the cache then put back as it was */
+extern const int app_cache_ways;
+int kit_cache_ram(void);
 
 /* ------------------------------------------------------------------------- input --- */
 #define KIT_NKEYS 27            /* piano keys: 0 = F3 .. 26 = G5 (before octave shift) */

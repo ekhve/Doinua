@@ -1,0 +1,19 @@
+{
+ "name": "companion-test (#418, D-436): SETUP SYSTEM on Studio TEST: Cores says two, 8 KB cache RAM (two data-cache ways lent as RAM at power-on)",
+ "app": "companion-test",
+ "ms": 2600,
+ "keys": "900:GLO,916:GLO^,932:GLO,950:GLO^,1000:SCL,1030:SCL^,1450:SCL,1480:SCL^,1500:SCL,1530:SCL^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 2400,
+   "volatile_rect": [
+    164,
+    75,
+    76,
+    16
+   ]
+  }
+ ],
+ "scenario": "The TEST firmware shows the cache it lent as RAM"
+}

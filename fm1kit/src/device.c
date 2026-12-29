@@ -45,6 +45,7 @@
 #include "fm1_sys.h"
 #include "fm1_irq.h"
 #include "fm1_cpu1.h"
+#include "fm1_cache_ram.h"                    /* D-436: the data cache's ways as RAM (the TEST firmware) */
 #if __has_include("build_version.h")              /* (the companion's: tools/build.py) */
 #include "build_version.h"
 #endif
@@ -680,6 +681,12 @@ static void app_main(void)
     kit__synth_init();
     kit__usb_sysex = usb_sysex;
     kit__smx_clock = kit_ms;                 /* API 94: the samples' replies, in the update's framing */
+    {                                           /* D-436: the app's cache ways as RAM, before the second core, the audio
+                                                 * and the interrupts (fm1_cache_ram.h asks that order); read through
+                                                 * volatile: the compiler would fold the weak default 0 below */
+        int w = *(const volatile int *)&app_cache_ways;
+        if (w > 0) fm1_cache_ram_init((uint32_t)(w > (int)FM1_CR_MAX ? (int)FM1_CR_MAX : w));
+    }
     fm1_cpu1_bar_build(build_id());             /* the second core: at power-on, before the audio and the timers, with
                                                  * the interrupts off (the start that works: Melodee's, X0X's) */
     if (*(const volatile int *)&app_cores > 1)  /* the app's choice (fm1kit.h, a variant's: D-248); read through
@@ -827,3 +834,14 @@ int kit__core2_run(kit_job_fn fn, uint32_t arg) { return fm1_cpu1_on && fm1_cpu1
 int kit__core2_wait(void) { return fm1_cpu1_wait(); }
 int kit_cores(void) { return fm1_cpu1_on ? 2 : 1; }
 __attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */
+__attribute__((weak)) const int app_cache_ways = 0;   /* an app without its own: the cache as it is (D-436) */
+int kit_cache_ram(void)                         /* API 106 (D-436) */
+{
+    switch (fm1_cr.status) {
+    case FM1_CR_OK: return (int)fm1_cache_ram_bytes();
+    case FM1_CR_BUSY: return -1;
+    case FM1_CR_REG: return -2;
+    case FM1_CR_BAD: return -3;
+    default: return 0;
+    }
+}
