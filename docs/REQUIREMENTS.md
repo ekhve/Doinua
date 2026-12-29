@@ -684,8 +684,8 @@ by the owner. A requirement stays **Draft** until then.
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
-| R-1041 | When a player opens Sound Edit on a Tine sound in Studio, the companion app shall show Tone and Motion as the first two pages. | Players can shape electric keys by ear with four knobs per page. | D-441, #415, UC-07 | A | Draft | Tine plays a chord and edits Tone and Motion |
-| R-1043 | When a player recalls a Tine USER preset in Studio after restart, the companion app shall restore the eight native controls. | A saved keyboard sound keeps its touch and movement. | D-441, #415, UC-07 | A | Draft | A USER Tine keeps both edit pages after restart |
+| R-1041 | When a player opens Sound Edit on a Tine sound in Studio, the companion app shall show Tone and Motion as the first two pages. | Players can shape electric keys by ear with four knobs per page. | D-441, #415, UC-07 | A | Approved (owner) | Tine plays a chord and edits Tone and Motion |
+| R-1043 | When a player recalls a Tine USER preset in Studio after restart, the companion app shall restore the eight native controls. | A saved keyboard sound keeps its touch and movement. | D-441, #415, UC-07 | A | Approved (owner) | A USER Tine keeps both edit pages after restart |
 | R-705 | While Sound Edit shows a supported pitched engine, the companion app shall offer LFO with rate, depth, target and wave. | An LFO on every engine that supports it. | D-272, #141 | A | Approved (owner) | The LFO and MOD pages travel with a saved Analog sound |
 | R-706 | While Sound Edit shows a supported pitched engine, the companion app shall offer two signed mod wheel routes. | Mod wheel routes for expression. | D-272, #141 | A | Approved (owner) | The LFO and MOD pages travel with a saved Analog sound |
 | R-707 | When a USER sound is recalled, the companion app shall restore the saved LFO and MOD settings. | USER sounds keep their LFO and MOD. | D-272, #141 | A | Approved (owner) | The LFO and MOD pages travel with a saved Analog sound |
