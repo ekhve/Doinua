@@ -17,6 +17,20 @@ static cf_va_filter_weights_t cf_va_filter_weights(uint32_t ty, int32_t ff)
     w.l = a[2] * 1024 + (b[2] - a[2]) * ff;
     return w;
 }
+/* Samples in the linear region are unchanged by both the clamp and the knee.
+ * Use unsigned arithmetic so the range test also covers negative samples. */
+static __attribute__((noinline)) int32_t cf_va_knee_tail(int32_t y)
+{
+    return soft_knee(clamp(y, -200000, 200000), 16000);
+}
+
+static inline int32_t cf_va_knee(int32_t y)
+{
+    if ((uint32_t)y + 16000u <= 32000u)
+        return y;
+    return cf_va_knee_tail(y);
+}
+
 /* one sample of the SVF c (state ic1, ic2) with the output weights w; the soft knee after it */
 static inline int32_t cf_va_filter_sample(const tsvf_t *c, int32_t x, int32_t *ic1, int32_t *ic2, int32_t kd, cf_va_filter_weights_t w)
 {
@@ -24,5 +38,5 @@ static inline int32_t cf_va_filter_sample(const tsvf_t *c, int32_t x, int32_t *i
     *ic1 = clamp(2 * v1 - *ic1, -150000, 150000);
     *ic2 = clamp(2 * v2 - *ic2, -150000, 150000);
     y = (w.x * x + w.b * ((kd * v1) >> 12) + w.l * v2) >> 10;
-    return soft_knee(clamp(y, -200000, 200000), 16000);
+    return cf_va_knee(y);
 }

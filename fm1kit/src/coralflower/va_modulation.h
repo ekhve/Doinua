@@ -36,12 +36,13 @@ static inline void cf_va_modulate(cf_va_modulation_t *mod,
                                   const int8_t routes[24], const int32_t envelopes[4],
                                   const cf_va_lfo_t lfo[4], const uint8_t depths[4],
                                   const uint8_t fades[4], uint16_t ticks,
-                                  const int32_t note_sources[4], int depth_modulation)
+                                  const int32_t note_sources[4], unsigned route_bytes, int depth_modulation)
 {
-    int32_t source[CF_VA_SRC_COUNT] = {0};
-    int32_t fade[4];
     *mod = (cf_va_modulation_t){.gain = 32767};
 
+    if (!route_bytes)
+        return;
+    int32_t source[CF_VA_SRC_COUNT], fade[4];
     for (unsigned i = 0; i < 4; ++i) {
         fade[i] = fades[i] ? (int32_t)ticks * (int32_t)(cf_va_env_lin[fades[i] & 127] >> 9) : 32767;
         source[CF_VA_SRC_ENV1 + i] = envelopes[i];
@@ -52,7 +53,7 @@ static inline void cf_va_modulate(cf_va_modulation_t *mod,
     /* Resolve LFO depth routes using the initial sources before applying other routes. */
     if (depth_modulation) {
         int32_t depth_offset[4] = {0};
-        for (unsigned i = 0; i < 24; i += 3) {
+        for (unsigned i = 0; i < route_bytes; i += 3) {
             unsigned src = (uint8_t)routes[i];
             unsigned dst = (uint8_t)routes[i + 1];
             if (src && src < CF_VA_SRC_COUNT && dst >= CF_VA_DST_LFO_DEPTH1 && dst < CF_VA_DST_COUNT)
@@ -67,7 +68,7 @@ static inline void cf_va_modulate(cf_va_modulation_t *mod,
         }
     }
 
-    for (unsigned i = 0; i < 24; i += 3) {
+    for (unsigned i = 0; i < route_bytes; i += 3) {
         unsigned src = (uint8_t)routes[i];
         unsigned dst = (uint8_t)routes[i + 1];
         int32_t amount = routes[i + 2];
