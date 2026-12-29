@@ -18,7 +18,7 @@ static int preset_voice_supported(int engine)
 
 static int preset_has_filter_and_envelope(int engine)
 {
-    return engine == KIT_ENGINE_FMINI || engine == KIT_ENGINE_JUNO;
+    return engine == KIT_ENGINE_FMINI || (ENG_IN(KIT_ENGINE_JUNO) && engine == KIT_ENGINE_JUNO);
 }
 
 static unsigned preset_mask_bytes(unsigned mask)
@@ -163,7 +163,7 @@ static void preset_cf_restore(int t, const uint8_t *p)
 
 static int preset_native_tail(int engine)
 {
-    return engine == KIT_ENGINE_CF_VA || engine == KIT_ENGINE_BS2 || engine == KIT_ENGINE_OBERVAVE;
+    return engine == KIT_ENGINE_CF_VA || engine == KIT_ENGINE_BS2 || (ENG_IN(KIT_ENGINE_OBERVAVE) && engine == KIT_ENGINE_OBERVAVE);
 }
 
 static int preset_voice_read(const uint8_t **at, const uint8_t *end, preset_patch_view_t *view)
@@ -272,7 +272,7 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
             }
         }
     }
-    if (engine == KIT_ENGINE_OBERVAVE && view->filter) {
+    if ((ENG_IN(KIT_ENGINE_OBERVAVE) && engine == KIT_ENGINE_OBERVAVE) && view->filter) {
         view->obv_voice = preset_patch_take(&p, end, 4);
         const uint8_t *v = view->obv_voice;
         if (!preset_patch_range(v, 4, 127) || v[0] > KIT_OBV_MONO || v[2] < 1 || v[2] > 6) return 0;
@@ -292,7 +292,7 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
             if (!view->env || !(*view->env) || !preset_env_validate(engine, view->env, view->env_len)) return 0;
         }
     }
-    if (engine == KIT_ENGINE_JUNO && p != end) {
+    if ((ENG_IN(KIT_ENGINE_JUNO) && engine == KIT_ENGINE_JUNO) && p != end) {
         view->juno_glide = preset_patch_take(&p, end, 2);
         if (!view->juno_glide || view->juno_glide[0] + 256 * view->juno_glide[1] > 2000) return 0;
         if (p != end) {
@@ -366,7 +366,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         if (kit_track_bs2_mode_of(t) < 0) return 0;
         *p++ = (uint8_t)(kit_track_bs2_mode_of(t) | kit_track_bs2_slide_of(t) << 1 | kit_track_bend_range_of(t) << 2);
     }
-    if (engine == KIT_ENGINE_OBERVAVE) {
+    if ((ENG_IN(KIT_ENGINE_OBERVAVE) && engine == KIT_ENGINE_OBERVAVE)) {
         kit_obv_voice_t voice;
         if (!kit_track_obv_voice_of(t, &voice)) return 0;
         *p++ = voice.mode; *p++ = voice.glide; *p++ = voice.unison; *p++ = voice.detune;
@@ -384,7 +384,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
             p += n;
         }
     }
-    if (engine == KIT_ENGINE_JUNO) {
+    if ((ENG_IN(KIT_ENGINE_JUNO) && engine == KIT_ENGINE_JUNO)) {
         unsigned glide = kit_track_glide_ms(t);
         *p++ = (uint8_t)glide; *p++ = (uint8_t)(glide >> 8);
         *p++ = kit_track_juno_mode_of(t);

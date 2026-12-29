@@ -133,6 +133,7 @@ static int snd[KIT_NTRACKS];        /* each track's sound: an index over every e
 #ifndef FM1_ENGINE_OFF_MASK
 #define FM1_ENGINE_OFF_MASK 0u              /* the engines this build leaves out (D-251; variants/features.json) */
 #endif
+#define ENG_IN(e) (!((FM1_ENGINE_OFF_MASK >> (e)) & 1u))   /* an engine this build has, known when compiling */
 static int engine_on(int e) { return e < 0 || e > 31 || !((FM1_ENGINE_OFF_MASK >> e) & 1u); }
 static uint16_t snd_gone[KIT_NTRACKS];      /* a loaded song's sound whose engine this build lacks: engine << 8 | preset (R-656) */
 #define SND_LACKS sound_index(KIT_ENGINE_BASIC, KIT_INST_PIANO)   /* what such a track plays */
