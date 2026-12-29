@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 106
+#define FM1KIT_API 108
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -558,6 +558,12 @@ void kit_seq_hold(int on);
 int kit_cores(void);
 void kit_seq_note_on(int track, int note, int vel);          /* play a note, and record it when armed */
 void kit_seq_note_off(int track, int note);
+/* API 108 (D-450): kit_seq_note_on (vel 1..255, KIT_VEL_ENV allowed) or kit_seq_note_off (vel 0) at kit_ms() == ms,
+ * played by the audio interrupt in the block it falls in, so it keeps time however slow the main loop is; queued
+ * in order (24 at most: 0 when full, then play it yourself). kit_seq_note_at_flush: a track's queued notes dropped,
+ * its queued let-gos done now */
+int kit_seq_note_at(int track, int note, int vel, uint32_t ms);
+void kit_seq_note_at_flush(int track);
 /* GRID and FEEL (API 22, D-051): how a track's notes are placed as the song plays; what is recorded is not changed, so
  * GRID 0 plays it as played again. GRID: a grid in ticks (6 a sixteenth, 12 an eighth, 4 and 8 their triplets), each
  * note played at the nearest grid place. FEEL, by pitch class (a drums track's groups are its pitch classes), with a
