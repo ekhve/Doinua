@@ -1,0 +1,17 @@
+{
+  "scenario": "Lesson 2 erases a drum's hits while EDIT and its key are held",
+  "name": "companion: Guided, lesson 2 step 8: PLAY, REC; two hits recorded on C4, then EDIT and C4 held erase them as the line passes",
+  "app": "companion-learn",
+  "ms": 9000,
+  "keys": "900:HOME,1600:HOME^,1700:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^,2300:HOME,2350:HOME^,2500:e0:+1,2700:HOME,2750:HOME^,2900:e0:+1,3000:e0:+1,3100:e0:+1,3200:e0:+1,3300:e0:+1,3400:e0:+1,3500:e0:+1,3800:PLAY,3850:PLAY^,4000:REC,4050:REC^,4300:C4@100,4350:C4^,4800:C4@100,4850:C4^,5400:REC,5450:REC^,6000:EDIT,6050:C4@100,8200:C4^,8250:EDIT^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 5600
+    },
+    {
+      "type": "screen",
+      "at": 8600
+    }
+  ]
+}

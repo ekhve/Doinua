@@ -1,0 +1,37 @@
+{
+  "scenario": "Lesson 2 keeps the kick only on its outlined squares, and REC with OCT- shows them",
+  "name": "companion: Guided, lesson 2 step 5 (the kick): REC records; C4 on step 3 flashes red and is not kept; REC held with OCT- puts the kick on beats 1 and 3, and the step is done",
+  "app": "companion-learn",
+  "ms": 6200,
+  "keys": "900:HOME,1600:HOME^,1700:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^,2300:HOME,2350:HOME^,2500:e0:+1,2700:HOME,2750:HOME^,2900:e0:+1,3000:e0:+1,3100:e0:+1,3200:e0:+1,3600:REC,3650:REC^,4025:C4@100,4075:C4^,4400:REC,4500:OCT-,4550:OCT-^,4700:REC^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 3400
+    },
+    {
+      "type": "lights",
+      "from": 3300,
+      "to": 3550,
+      "keys": {
+        "C4": "on",
+        "D4": "on",
+        "E4": "on",
+        "F4": "off"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 4150
+    },
+    {
+      "type": "sound",
+      "from": 4600,
+      "to": 5400
+    },
+    {
+      "type": "screen",
+      "at": 6000
+    }
+  ]
+}
