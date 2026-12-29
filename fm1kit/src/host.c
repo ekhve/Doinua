@@ -483,3 +483,4 @@ int kit__core2_run(kit_job_fn fn, uint32_t arg) { (void)fn; (void)arg; return 0;
 int kit__core2_wait(void) { return 0; }
 int kit_cores(void) { return *(const volatile int *)&app_cores < 2 || host_one_core ? 1 : 2; }
 __attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */
+uint32_t kit_audio_late(void) { return 0; }   /* API 105: the host never plays late */

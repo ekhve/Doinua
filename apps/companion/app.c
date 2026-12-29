@@ -67,6 +67,12 @@ static void app_seq_note_on(int t, int n, int v) { sq_tk_note(t); (kit_seq_note_
 #ifndef FM1_FEAT_STRESS6
 #define FM1_FEAT_STRESS6 0                      /* the factory-only six-track stress song (#166, D-296) */
 #endif
+#ifndef FM1_FEAT_TEST
+#define FM1_FEAT_TEST 0                         /* the TEST firmware (#407, D-434): the stress scenes on SETUP SYSTEM, the budget counted */
+#endif
+#if !FM1_FEAT_TEST
+#define test_on() 0
+#endif
 #if FM1_FEAT_SECOND_CORE
 const int app_cores = 2;                        /* the sound on both cores (D-247): Studio */
 #endif
@@ -1088,6 +1094,12 @@ static void stress6_start(void);
 static void stress6_scene(int n);
 static void stress6_frame(uint32_t now_ms);
 static int stress_scene;
+#if FM1_FEAT_TEST
+static int test_scene = -1;                     /* -1: the owner's own song; 0..6 the scene playing (until power-off) */
+#define test_on() (test_scene >= 0)
+static void test_scene_knob(int d);
+static void test_draw(void);
+#endif
 #endif
 void app_init(void)
 {
@@ -1152,7 +1164,7 @@ void app_init(void)
     startup_at = kit_ms();
     startup_visible = 1;
     dirty = 1;
-#if FM1_FEAT_STRESS6
+#if FM1_FEAT_STRESS6 && !FM1_FEAT_TEST
     stress6_start();                            /* the factory's six-track stress song (#166) */
 #endif
 }
@@ -1252,6 +1264,9 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM 
     } else if (song_sub == SUB_SYSTEM) {
         if (id == KIT_ENC_KNOB1) { v = set.scr_off; clampi(&v, d, 0, 5); set.scr_off = (uint8_t)v; }
         if (id == KIT_ENC_KNOB2) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~2) | v << 1); }   /* VIBE (R-607, D-199) */
+#if FM1_FEAT_TEST
+        if (id == KIT_ENC_KNOB3) test_scene_knob(d);   /* SCENE (#407) */
+#endif
         if (id == KIT_ENC_KNOB3 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~1) | v); }   /* EXPLAIN (the owner, 2026-12-11) */
         if (id == KIT_ENC_KNOB4) { v = !(set.explain & 4); clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~4) | (!v) << 2); kit_out_limit(v); }   /* LIMIT (D-398): bit 2 set is off, so a kept record is on */
     } else if (song_sub == SUB_USB) {          /* K1 MONITOR; K2 IN LEVEL (R-404); K3 SPEAKER */
@@ -1362,7 +1377,7 @@ static int panel_held(void)
 void app_event(const kit_event_t *e)
 {
     int panel;
-#if FM1_FEAT_STRESS6
+#if FM1_FEAT_STRESS6 && !FM1_FEAT_TEST
     if (e->type == KIT_EV_ENC && e->id == KIT_ENC_PRESETS) { stress6_scene(stress_scene + e->delta); return; }   /* the scene */
 #endif
     panel = panel_event(e);
@@ -2131,6 +2146,9 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
         kit_text(166, 76, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
                                                 /* new hash never moves the name (volatile_rect 164..239) */
         if (FM1_FEAT_SECOND_CORE) row(98, "Cores", kit_cores() == 2 ? "two, the sound on both" : "one: the second stopped", kit_cores() != 2);   /* D-247 */
+#if FM1_FEAT_TEST
+        test_draw();                            /* SCENE and the budget's counters (#407) */
+#endif
     }
     sub_tabs();
 }
@@ -2951,7 +2969,7 @@ static void app_frame_page(uint32_t now_ms)
     if (mode == MODE_GAME && !picker && !help) { game_frame(now_ms); return; }   /* the game draws every frame */
     if (G.on && (mode != MODE_GUIDED || picker)) g_leave();   /* the guided mode closes: the tracks' sounds and levels back */
     if (mode == MODE_GUIDED && !picker && !help) { guided_frame(now_ms); return; }   /* the guided mode draws every frame */
-    if (mode == MODE_PRODUCER && !G.on && !game_on()) { ns_frame(now_ms); song_keep(now_ms); }   /* the song kept over power-off (ST-89); NEW SONG (ST-105) */
+    if (mode == MODE_PRODUCER && !G.on && !game_on() && !(FM1_FEAT_TEST && test_on())) { ns_frame(now_ms); song_keep(now_ms); }   /* the song kept over power-off (ST-89); NEW SONG (ST-105) */
     if (picker || mode != MODE_PRODUCER) {
         if (!dirty) return;
         dirty = 0;

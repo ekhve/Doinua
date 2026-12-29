@@ -584,7 +584,7 @@ static const uint8_t PART_COST[]  = {  6, 41, 12, 25, 48, 57, 41, 30, 91, 186, 0
 #define BASE_COST 125                           /* the FM-1 idle: 17.3 M (D-382: quiet tracks skip their FX and adds; 20.1 M before) */
 int kit__bg;
 static uint8_t tr_live[KIT_NTRACKS];            /* the track's last note was played live (not by the song) */
-static uint32_t stolen;
+static uint32_t stolen, lost;                    /* voices taken or notes dropped; notes really lost (API 105) */
 static int vcost(int t) { int e = tr_engine[t]; return VOICE_COST[e >= 0 && e < (int)(sizeof VOICE_COST / sizeof VOICE_COST[0]) ? e : 0]; }
 /* #351 (D-356): a Juno track whose BBD chorus is off, the heaviest such preset (Frontier Organ: 15.1 M a track, against
  * Synth Pad's 25 M with the chorus, which PART_COST holds); the chorus is the difference */
@@ -671,24 +671,33 @@ static int fx_cost(int t)                       /* with track t sounding too */
 #define MIX_REST 15                             /* % of the other tracks' costs */
 #define MIX_FX 5                                /* % of the effects' */
 static int tcost(int u, int te, int ne) { int n = voices_on(u) + (u == te ? ne : 0); return n ? pcost(u) + n * vcost(u) : 0; }
-static int fits(int t, int sample)
+static int samples_now(void)                    /* the sounding samples' edits (pitch, reverse, ...) */
 {
-    int u, c, hi = 0, sum = 0, fx, smp = 0;
-    if (total_now() >= KIT_NVOICES) return 0;
+    int u, smp = 0;
     for (u = 0; u < KIT_NVOICES; u++)
         if (vs[u].active && vs[u].drum) smp += sample_extra(&se_voice[u].edit);
-    smp += sample;
-    if (BASE_COST + tcost(t, t, slots(t)) + sfx_cost() + smp > KIT_CPU_LIMIT * 10) return 0;
+    return smp;
+}
+static int mix_est(int t, int smp)              /* the mix as the FM-1 measures it, with a note more on track t (t < 0: as it is) */
+{
+    int u, c, hi = 0, sum = 0, ne = t >= 0 ? slots(t) : 0;
     for (u = 0; u < KIT_NTRACKS; u++) {         /* the heaviest engine: its tracks share a core and its code */
         int k;
-        sum += tcost(u, t, slots(t));
+        sum += tcost(u, t, ne);
         for (k = 0; k < u; k++) if (tr_engine[k] == tr_engine[u]) break;
         if (k < u) continue;
-        for (c = 0, k = u; k < KIT_NTRACKS; k++) if (tr_engine[k] == tr_engine[u]) c += tcost(k, t, slots(t));
+        for (c = 0, k = u; k < KIT_NTRACKS; k++) if (tr_engine[k] == tr_engine[u]) c += tcost(k, t, ne);
         if (c > hi) hi = c;
     }
-    fx = fx_cost(t);
-    return MIX_BASE + hi + (sum - hi) * MIX_REST / 100 + fx * MIX_FX / 100 + smp <= KIT_CPU_LIMIT * 10;
+    return MIX_BASE + hi + (sum - hi) * MIX_REST / 100 + fx_cost(t) * MIX_FX / 100 + smp;
+}
+static int fits(int t, int sample)
+{
+    int smp;
+    if (total_now() >= KIT_NVOICES) return 0;
+    smp = samples_now() + sample;
+    if (BASE_COST + tcost(t, t, slots(t)) + sfx_cost() + smp > KIT_CPU_LIMIT * 10) return 0;
+    return mix_est(t, smp) <= KIT_CPU_LIMIT * 10;
 }
 static int steal_one(int t)                     /* take one voice for a note on track t; 0: none may be taken */
 {
@@ -715,6 +724,7 @@ static int make_room(int t, int sample)
         if (!steal_one(t)) {
             if (slots(t) > 1) { uni_cap = slots(t) - 1; continue; }   /* #343: fewer unison voices, not none */
             stolen++;
+            lost++;
             return 0;
         }
     return fits(t, sample);
@@ -722,6 +732,8 @@ static int make_room(int t, int sample)
 int kit_voices_used(void) { uint32_t k = kit__lock(); int n = total_now(); kit__unlock(k); return n; }
 int kit_voices_load(void) { uint32_t k = kit__lock(); int l = load_now(); kit__unlock(k); return (l + 5) / 10; }
 uint32_t kit_voices_stolen(void) { return stolen; }
+uint32_t kit_notes_lost(void) { return lost; }   /* API 105 (#407) */
+int kit_budget_mix(void) { uint32_t k = kit__lock(); int l = mix_est(-1, samples_now()); kit__unlock(k); return l; }
 
 /* ---- a MIDI keyboard's controls (API 17, D-044): bend, vibrato, sustain ---- */
 static int16_t bend16[KIT_NTRACKS], bend_raw[KIT_NTRACKS];

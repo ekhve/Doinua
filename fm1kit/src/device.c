@@ -147,6 +147,7 @@ extern void isr_timer5(void);
 #define HALF_WORDS (HALF_FRAMES * 2u)
 static int32_t abuf[2u * HALF_WORDS];
 static int16_t st[2u * HALF_FRAMES];              /* L R, from the synth (API 58) */
+static uint32_t audio_late;                       /* how often a half came late (read only, #407) */
 
 void fm1_alnk0_irq(void)
 {
@@ -194,10 +195,12 @@ void fm1_alnk0_irq(void)
             { static int z; z = kit__hush && !sg && !to ? z + 1 : 0; kit__hushed = z >= 2; }   /* D-203 */
             sg = to;
         }
+        if (fm1_audio_free_half() != half) audio_late++;     /* the DMA reached this half before it was ready (#407) */
         fm1_audio_ack_half();
     }
 }
 extern void isr_alnk0(void);
+uint32_t kit_audio_late(void) { return audio_late; }   /* API 105 (#407, D-434) */
 
 /* ---- screen: ST7789 240x240, RGB565 sent high byte first ---- */
 static uint16_t fb[KIT_W * KIT_H] __attribute__((section(".pool")));
