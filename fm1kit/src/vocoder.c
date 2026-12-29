@@ -200,12 +200,8 @@ int kit__voc_track(void) { return vc_track; }
 #define VC_COST 300
 int kit__voc_cost(void) { return vc_track >= 0 ? VC_COST : 0; }
 
-static uint8_t vc_rev8(uint8_t i)
-{
-    i = (uint8_t)((i & 0xF0u) >> 4 | (i & 0x0Fu) << 4);
-    i = (uint8_t)((i & 0xCCu) >> 2 | (i & 0x33u) << 2);
-    return (uint8_t)((i & 0xAAu) >> 1 | (i & 0x55u) << 1);
-}
+/* Reverse one nibble at a time for the 256-point analysis window. */
+static const uint8_t vc_rev4[16] = {0,8,4,12,2,10,6,14,1,9,5,13,3,11,7,15};
 
 static KIT_HOT void vc_fft_stage(int s)         /* one radix-2 stage, halved so nothing overflows */
 {
@@ -276,8 +272,46 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
             vc_g[b] = (int16_t)((e * inv) >> 12);   /* at most 4096 (1.0) */
         }
     }
+    /* The carrier and gains are fixed for the block. Store a carrier / sum pair
+     * in place of each input pair until synthesis consumes it. Each filter now
+     * loads and saves its integrators once. Band summation order is unchanged. */
     for (j = 0; j < KIT_BLOCK; j += 2) {
-        int32_t m = 0, c = (x[j] + x[j + 1]) >> 3, y = 0, hp, o;
+        x[j] = (x[j] + x[j + 1]) >> 3;
+        x[j + 1] = 0;
+    }
+    for (b = 0; b < KIT_VOC_BANDS; b++) {
+        int32_t lo = vc_lo[b], bp = vc_bp[b], f = vc_f[b], gain = vc_g[b];
+#if VC_ORDER4
+        int32_t lo2 = vc_lo2[b], bp2 = vc_bp2[b];
+#endif
+        for (j = 0; j < KIT_BLOCK; j += 2) {
+            int32_t h, y;
+            lo += (f * bp) >> 14;
+            h = x[j] - lo - ((bp * VC_DAMP) >> 14);
+            bp += (f * h) >> 14;
+            if (bp > 32767) bp = 32767;
+            if (bp < -32768) bp = -32768;
+#if VC_ORDER4
+            lo2 += (f * bp2) >> 14;
+            h = bp - lo2 - ((bp2 * VC_DAMP) >> 14);
+            bp2 += (f * h) >> 14;
+            if (bp2 > 32767) bp2 = 32767;
+            if (bp2 < -32768) bp2 = -32768;
+            y = (bp2 * VC_DAMP) >> 14;
+#else
+            y = bp;
+#endif
+            x[j + 1] += (y * gain) >> 12;
+        }
+        vc_lo[b] = lo;
+        vc_bp[b] = bp;
+#if VC_ORDER4
+        vc_lo2[b] = lo2;
+        vc_bp2[b] = bp2;
+#endif
+    }
+    for (j = 0; j < KIT_BLOCK; j += 2) {
+        int32_t m = 0, c = x[j], y = x[j + 1], hp, o;
         if (vc_run) {
             int32_t a = vc_from + vc_pos;
             m = vc_data ? kit__ima_decode(&vc_st, (vc_data[a >> 1] >> ((a & 1) * 4)) & 15) : kit__ahhh(a);
@@ -294,37 +328,17 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
         if (vc_nin == 256) {                    /* a frame: windowed (Hann) into the FFT, in bit-reversed order */
             int i;
             if (vc_stage < 0) {
-                for (i = 0; i < 256; i++) {
-                    int r = vc_rev8((uint8_t)i);
+                /* i and i+128 differ only in the lowest reversed bit. */
+                for (i = 0; i < 128; i++) {
+                    int r = (vc_rev4[i & 15] << 4) + vc_rev4[i >> 4];
                     vc_re[r] = (int16_t)((vc_in[i] * ((32767 - VC_COS[i]) >> 1)) >> 15);
-                    vc_im[r] = 0;
+                    vc_re[r+1] = (int16_t)((vc_in[i+128] * ((32767 - VC_COS[i+128]) >> 1)) >> 15);
+                    vc_im[r] = vc_im[r+1] = 0;
                 }
                 vc_stage = 0;
             }
             for (i = VC_HOP; i < 256; i++) vc_in[i - VC_HOP] = vc_in[i];
             vc_nin = (int16_t)(256 - VC_HOP);
-        }
-        for (b = 0; b < KIT_VOC_BANDS; b++) {   /* the carrier's band b, at the voice's band b's level */
-            int32_t lo = vc_lo[b], bp = vc_bp[b], f = vc_f[b], h;
-            lo += (f * bp) >> 14;
-            h = c - lo - ((bp * VC_DAMP) >> 14);
-            bp += (f * h) >> 14;
-            if (bp > 32767) bp = 32767;
-            if (bp < -32768) bp = -32768;
-            vc_lo[b] = lo;
-            vc_bp[b] = bp;
-#if VC_ORDER4
-            {   /* a second filter on the band: sharper bands */
-                int32_t lo2 = vc_lo2[b], bp2 = vc_bp2[b], h2;
-                lo2 += (f * bp2) >> 14;
-                h2 = bp - lo2 - ((bp2 * VC_DAMP) >> 14);
-                bp2 += (f * h2) >> 14;
-                if (bp2 > 32767) bp2 = 32767;
-                if (bp2 < -32768) bp2 = -32768;
-                vc_lo2[b] = lo2; vc_bp2[b] = bp2; bp = (bp2 * VC_DAMP) >> 14;
-            }
-#endif
-            y += (bp * vc_g[b]) >> 12;
         }
         vc_lp += ((m - vc_lp) * VC_AIR_K) >> 14;
         hp = m - vc_lp;
