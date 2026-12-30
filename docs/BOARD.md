@@ -6,6 +6,15 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### PUT: PRESETS picks the MY KIT, K1 stays START (D-470)
+- **Description:** Putting slices on a kit, PRESETS chooses MY KIT 1 or 2, and K1 to K3 still move the slice's start and end and zoom. The kit's name is bright.
+- **Benefit:** Trim a slice right before storing it, and never change the beat's kit by accident.
+- **Acceptance:** On PUT, PRESETS changes only the MY KIT the slice goes to, and K1 moves the start.
+- **What to do:**
+  1. Look at the changed screens in the conversation.
+  2. Say you approve them, or what to change.
+- **Who:** Claude
+
 ### Grain: one sample that ships, SOFT CHORDS; PIANO CLOUDS and CHOIR HYMN (D-424)
 - **Who:** Owner (screens, play test), Claude (build)
 - **Description:** Grain's two ECHOFIELD samples leave the firmware; both Grain sounds play SOFT CHORDS, the intro chords of your Suno track Grain_Am_C (S2 on the [Grain audition](https://claude.ai/artifact/9SW3FQCKYhv1XEyAS5a1JS)). FELT CLOUDS is now PIANO CLOUDS and HYMN CHOIR HYMN, in their own GRAIN group before VOCODER; the manual says which samples of your own work best.

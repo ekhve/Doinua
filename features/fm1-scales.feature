@@ -2235,8 +2235,8 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
   @ST-99 @UC-21 @D-132 @D-133 @D-214 @approved:owner @auto @smoke
   Scenario: A slice goes on a key of MY KIT 1 or 2 with two presses
-    Given CHOP with one slice, K1 on MY KIT 2
-    When REC is tapped and F3 is pressed
+    Given CHOP with one slice
+    When REC is tapped, PRESETS turns to MY KIT 2 and F3 is pressed
     Then F3 of MY KIT 2 sounds as it is now and the screen says F3 · KICK: press again to store
     When F3 is pressed again
     Then F3 of MY KIT 2 plays the slice and the screen says Stored on F3; the SAMPLE kit is unchanged
@@ -2252,6 +2252,14 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then F3 plays the kit sound it has now, and nothing is stored
     When F4 is pressed
     Then F4 plays its slice, and the screen says press F4 again to store
+
+  @ST-99 @UC-21 @D-470 @approved:owner @auto
+  Scenario: PUT takes the MY KIT from PRESETS, and K1 still moves the slice's start
+    Given a take that starts with half a second of silence, and CHOP's put mode on
+    When PRESETS turns once
+    Then the screen says MY KIT 2, and the kit the track plays stays as it was
+    When K1 moves the start past the silence and F4 is pressed twice
+    Then F4 of MY KIT 2 sounds at once
 
   @ST-99 @UC-21 @D-469 @approved:owner @auto
   Scenario: Leaving the sampler gives the drums their MY KIT again

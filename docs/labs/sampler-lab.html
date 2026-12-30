@@ -246,7 +246,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
     </ol><h3>From v6</h3><ol>
       <li><b>SOUND</b>: TUNE (a note, or semitones for a drum), ATTACK, HOLD (fine steps, full, key), DECAY (v13: ATTACK and DECAY on TRIM, HOLD gone).</li>
       <li><b>FX</b> for the whole kit, always there: PUNCH (COMP, SPEED, CLIP, SHAPE), COLOR (TAPE, LOFI, DRIVE, CRUSH, they add up), SPACE (DELAY time, FEEDBACK, REVERB type, SIZE). <b>PAD FX</b>: each pad's sends to PUNCH, COLOR, DELAY, REVERB (10, 10, 0, 0 at first); each effect runs once (as the effects bus does, D-093). KIT: sounds grouped by kit (K3).</li>
-      <li><b>CHOP put mode</b>: a key plays what it has now (#114), a dot marks your slices; SELECT plays the slice; K4 PUT one or each.</li>
+      <li><b>CHOP put mode</b>: a key plays what it has now (#114), a dot marks your slices; SELECT plays the slice; PRESETS picks the MY KIT, K1–K3 still move the edges and zoom; K4 PUT one or each.</li>
     </ol></div>
 
     <div class="card"><h3>The drum map</h3>
@@ -646,6 +646,11 @@ function drawList() {             // the drum sound list over the page, drawn as
 function presets(d) {
   startAudio(); if (st.save || st.pick || st.layer) return;
   if (editing() && st.tab === 0) { chooseSound(st.sel, d); return; }
+  if (st.page === "chop" && st.place) {   // PUT: the MY KIT slices go to (R-1057)
+    const my = kits.map((q, i) => i).filter(i => !kits[i].built), at = my.indexOf(st.kit);
+    if (my.length) st.kit = my[at < 0 ? 0 : clampI(at + d, 0, my.length - 1)];
+    st.place.key = -1; st.place.done = -1; return;
+  }
   if (st.page !== "play") return;
   const hk = [...st.held.keys()].pop();
   if (hk !== undefined) { chooseSound(hk, d); return; }
@@ -1236,7 +1241,7 @@ function draw() {
       g.restore();
       if (st.place) {
         const pk = st.place.key, dn = st.place.done;
-        T("● " + (all ? "ALL " + c.sl.length + " SLICES" : "SLICE " + (c.cur + 1)) + " → KEY", 6, 139, 10, C.rec, 700);
+        T("● " + (all ? "ALL " + c.sl.length + " SLICES" : "SLICE " + (c.cur + 1)) + " → KEY", 6, 139, 10, C.rec, 700); if (!kit().built) T(kit().name, 234, 139, 8.5, C.fg, 700, "right");
         strip(148, 26, i => pk >= 0 ? (all ? i >= pk && i < pk + c.sl.length : i === pk) : dn === i);
         T(dn >= 0 ? "Stored on " + keyNote(dn) + (isAuto(dn) ? " · " + ROLE[dn] : "") : pk < 0 ? "Press a key" : keyNote(pk) + (isAuto(pk) ? " · " + ROLE[pk] : "") + ": press again to store", 120, 186, 8.5, dn >= 0 ? C.ok : C.fg, 700, "center");
         knobRow(["START", "END", "ZOOM", "PUT"], [sec(s[0]), sec(s[1]), "×" + Math.pow(2, c.zoom), all ? "each" : "one"]);
@@ -1281,7 +1286,7 @@ const HINT = {
   "PAD FX": "EDIT · PAD FX: K1 PUNCH, K2 COLOR, K3 DELAY, K4 REVERB: this key's sends. SELECT: ALL KEYS (every key moves by the same amount).",
   fx: "FX: the track's effects. PUNCH (COMP, CLIP), DIRT (type, amount), SPACE (DELAY, FEEDBACK, REVERB). FX again: next. HOME: back.",
   take: "LFO · TAKE: K1 IN LEVEL, K2 START (on sound, at once, next bar), K3 FIT, K4 FROM (the USB input or Doinua's own sound with its effects). REC: arm, REC: stop. PLAY: hear it. LFO: CHOP.",
-  chop: "LFO · CHOP: keys play the slices. K4 SLICES, K1/K2 edges, K3 ZOOM. OCT+ split, OCT− merge. SELECT: the next slice (it plays). REC: put it on a key (press a key, press again: stored; K4 PUT one or each).",
+  chop: "LFO · CHOP: keys play the slices. K4 SLICES, K1/K2 edges, K3 ZOOM. OCT+ split, OCT− merge. SELECT: the next slice (it plays). REC: put it on a key (press a key, press again: stored; PRESETS which MY KIT, K1 to K3 as before, K4 PUT one or each).",
   usb: "GLO · USB AUDIO: K1 OUT, K2 MONITOR, K3 IN LEVEL. GLO again: back.",
   save: "SAVE: K1 picks MY KIT 1-3. SAVE held keeps it. HOME cancels.",
   layer: "REC LAYER: K1 GRID, K2 FEEL (CLICK and COUNT-IN as built). OCT+: clear the track (asks). REC: close. SAVE held: undo."
