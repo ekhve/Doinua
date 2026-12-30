@@ -209,8 +209,17 @@ KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix, fx_in_t *in)
     int i, p0 = pan_glide(t), p1 = pan_now[t];
     int32_t m0, s0, m1, s1, ma, sa;
     m0 = (pan_gl(p0) + pan_gr(p0)) >> 1; s0 = (pan_gl(p0) - pan_gr(p0)) >> 1;
+    /* D-463: once the glide settles, both Q10 gains hold for the block. */
+    if (p0 == p1) {
+        for (i = 0; i < KIT_BLOCK; i++) {
+            mix[i] += (x[i] * m0) >> 10;
+            in->side[i] += (x[i] * s0) >> 10;
+        }
+        in->side_used = 1;
+        return;
+    }
     m1 = (pan_gl(p1) + pan_gr(p1)) >> 1; s1 = (pan_gl(p1) - pan_gr(p1)) >> 1;
-    ma = m0 << 5; sa = s0 << 5;                 /* Q10 << 5: a straight line across the 32 samples */
+    ma = m0 << 5; sa = s0 * 32;                 /* Q10 << 5: a straight line across the 32 samples */
     for (i = 0; i < KIT_BLOCK; i++) {
         ma += m1 - m0; sa += s1 - s0;
         mix[i] += (x[i] * (ma >> 5)) >> 10;     /* |x| < 2^20: stays in 32 bits (rule 8) */
@@ -241,6 +250,12 @@ static void side_add(int t, const int32_t *diff, fx_in_t *in)
     int j, p = pan_now[t], gain, step;
     int balance = p > 0 ? pan_gl(p) : pan_gr(p);
     fader_ramp(t, &gain, &step);
+    if (!step) {
+        int scaled = ((gain >> 9) * balance) >> 10;
+        for (j = 0; j < KIT_BLOCK; j++) in->side[j] += (diff[j] * scaled) >> 10;
+        in->side_used = 1;
+        return;
+    }
     for (j = 0; j < KIT_BLOCK; j++) {
         gain += step;
         int scaled = ((gain >> 9) * balance) >> 10;
@@ -635,6 +650,14 @@ static void fx_wobble_block(int32_t *x)
 
 /* track t's block x (Q15, KIT_BLOCK samples): its DRIVE (fmini-1's DIST: a soft clip, its tone darker as it drives
  * harder), into the mix, and its sends into the buses */
+static int any(const int32_t *b)
+{
+    int i;
+    for (i = 0; i < KIT_BLOCK; i += 4)
+        if (b[i] | b[i + 1] | b[i + 2] | b[i + 3]) return 1;
+    return 0;
+}
+
 KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
 {
     int i;
@@ -648,9 +671,7 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
         /* #418: a silent block on a track whose effects hold nothing (a track resting or empty) adds only zeros: the
          * filter, DRIVE, CRUSH, the fader and the sends all keep 0 at 0. Only the glides move on, as below, so the
          * samples are the same as before */
-        int32_t z = 0;
-        for (i = 0; i < KIT_BLOCK; i += 4) z |= x[i] | x[i + 1] | x[i + 2] | x[i + 3];
-        if (!z) {
+        if (!any(x)) {
             if (mf_cut[t] != KIT_MIX_FILTER_OPEN) mf_now[t] += (mf_table(MF_COEF, mf_cut[t]) - mf_now[t]) / 4;
             else sf_low[t] = sf_band[t] = 0;
             sd_q[t] = 0;
@@ -739,14 +760,6 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
 int32_t *kit__fx_rev_in(void) { return rev_in; }
 int32_t *kit__fx_dly_in(void) { return dly_in; }   /* API 47: the drums' delay sends */
 
-static int any(const int32_t *b)
-{
-    int i;
-    for (i = 0; i < KIT_BLOCK; i += 4)
-        if (b[i] | b[i + 1] | b[i + 2] | b[i + 3]) return 1;
-    return 0;
-}
-
 static inline __attribute__((always_inline)) int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two */
 {
     uint32_t ri = (uint32_t)r >> 8;
@@ -781,11 +794,15 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
             else if (ty == 1u) {                /* JUNO: two sides in opposite phase about 3.4 ms */
                 int32_t a = tri(phase) + 32768;
                 y = (cho_tap(wp, (150 << 8) + ((a * d) >> 8)) + cho_tap(wp, (150 << 8) + (((65535 - a) * d) >> 8))) >> 1;
-            } else                              /* MULTI: four voices 9.5 .. 17 ms in quadrature */
-                y = (cho_tap(wp, (500 << 8) + (((tri(phase) + 32768) * d) >> 8))
-                     + cho_tap(wp, (640 << 8) + (((tri(phase + 0x40000000u) + 32768) * d) >> 8))
-                     + cho_tap(wp, (420 << 8) + (((tri(phase + 0x80000000u) + 32768) * d) >> 8))
-                     + cho_tap(wp, (760 << 8) + (((tri(phase + 0xC0000000u) + 32768) * d) >> 8))) >> 2;
+            } else {                            /* MULTI: four voices 9.5 .. 17 ms in quadrature */
+                /* tri + 32768 is twice the distance from the midpoint of
+                 * a 16-bit phase. A half-turn complements it to 65536. */
+                int32_t a = tri(phase) + 32768, b = tri(phase + 0x40000000u) + 32768;
+                y = (cho_tap(wp, (500 << 8) + ((a * d) >> 8))
+                     + cho_tap(wp, (640 << 8) + ((b * d) >> 8))
+                     + cho_tap(wp, (420 << 8) + (((65536 - a) * d) >> 8))
+                     + cho_tap(wp, (760 << 8) + (((65536 - b) * d) >> 8))) >> 2;
+            }
             low += mulq15(y - low, kc);
             mix[i] += low;
             loud |= (uint32_t)low + 8u > 16u;  /* outside [-8, 8] */
@@ -930,7 +947,7 @@ KIT_HOT void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk)
             *w1++ = sl_sat(sl_q15(p1 * g) - a);
             *w2++ = sl_sat(sl_q15(p2 * g) + a);
             *w3++ = sl_sat(sl_q15(p3 * g) - a);
-            *x++ = o0 + o2 + o1 - o3;
+            *x++ = s0 + d1;
         }
         if (c0 == sl_mem + SL_AP0 + 556) c0 = sl_mem + SL_AP0;
         if (c1 == sl_mem + SL_AP0 + 556 + 441) c1 = sl_mem + SL_AP0 + 556;
