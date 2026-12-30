@@ -3,7 +3,8 @@
  *   - every pick sounds (a held C4 is heard; the three slow swells excepted), stays below full scale, and ends after its
  *     release
  *   - its pitch follows the key (Flutes: C4 within 15 cents; an octave up, twice the frequency)
- *   - five voices a track (the Juno has six: D-090); a voice can be taken; each track has its own Juno */
+ *   - five voices a track (the Juno has six: D-090); a voice can be taken; each track has its own Juno
+ *   - the same key twice while held takes one voice, and one note-off ends it (D-468) */
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
@@ -230,6 +231,19 @@ int main(void)
     CHECK(kit__eng_has(0, 72) && kit__eng_has(0, 76) && kit__eng_nactive(0) == 2, "two keys, two voices");
     kit__eng_note_on(0, 60, 30);
     render(300, &r, 0);
+    kit__eng_all_off(0);
+    for (i = 0; i < 40 && kit__eng_nactive(0); i++) render(500, 0, 0);
+    /* D-468 (FM-106 d6190b8): the same key again while it holds retriggers its voice, not a second one, and its one
+     * note-off ends it */
+    kit__eng_note_on(0, 64, 100);
+    render(100, 0, 0);
+    kit__eng_note_on(0, 64, 100);
+    render(100, 0, 0);
+    n0 = kit__eng_nactive(0);
+    CHECK(n0 == 1, "the same key twice while held: one voice (%d)", n0);
+    kit__eng_note_off(0, 64);
+    for (i = 0; i < 40 && kit__eng_nactive(0); i++) render(500, 0, 0);
+    CHECK(!kit__eng_nactive(0), "and its one note-off ends it");
     kit__eng_all_off(0);
     for (i = 0; i < 40 && kit__eng_nactive(0); i++) render(500, 0, 0);
     CHECK(!kit__eng_nactive(0), "all off ends every voice");
