@@ -3491,6 +3491,13 @@ Feature: Whole tracks on the second core (D-362)
     Then it takes a chord voice, the heaviest of the song's, not a drum hit nor the lighter bass
     And the drums keep all four hits
 
+  @D-458 @R-1054 @UC-07 @approved:owner @gate:unit @auto
+  Scenario: After a late audio half a note takes a voice first
+    Given the song playing chords and two drum hits, and the player's melody, with room for more voices
+    When an audio half comes late and the player plays another key
+    Then that key takes a chord voice first, not a drum hit
+    And a second later on time, a new key takes no voice
+
   @D-454 @R-1053 @UC-07 @approved:owner @gate:unit @auto
   Scenario: TRACKS shows the CPU the FM-1 measures, the busiest block of the last second
     Given the FM-1 timing each audio block against the time it has
