@@ -2253,6 +2253,14 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When F4 is pressed
     Then F4 plays its slice, and the screen says press F4 again to store
 
+  @ST-99 @UC-21 @D-469 @approved:owner @auto
+  Scenario: Leaving the sampler gives the drums their MY KIT again
+    Given a drums track on MY KIT 2, with a slice put on F4
+    When the sampler is opened, a take is played, chopped or recorded, no slice is put, and HOME is tapped
+    Then the drums play MY KIT 2 again, and PRESETS reaches the take in SAMPLE
+    When a kit is chosen with PRESETS while CHOP shows, and HOME is tapped
+    Then the drums play the kit chosen
+
   @ST-99 @UC-14 @D-132 @D-133 @approved:owner @auto
   Scenario: A kit is saved as MY KIT 1 or 2, and SAMPLE follows them
     Given Dusty with the snare's sound changed

@@ -1,0 +1,45 @@
+{
+  "scenario": "Leaving the sampler gives the drums their MY KIT again",
+  "name": "companion (R-1056): a slice put on MY KIT 2, HOME: the drums play MY KIT 2. The sampler again, four ways, and HOME each time gives the same DRUMS page on MY KIT 2: the old take played on TAKE; CHOP opened; a new take recorded; HOME while a take records. PRESETS on once: SAMPLE holds the last take, on F3",
+  "app": "companion",
+  "ms": 25500,
+  "input": {
+    "kind": "break",
+    "bpm": 90,
+    "bars": 8,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e2:+1,8400:F4@100,8500:F4^,9000:F4@100,9100:F4^,9500:HOME,9550:HOME^,9900:F4@100,10000:F4^,10600:LFO,10650:LFO^,10900:F3@100,11000:F3^,11300:HOME,11350:HOME^,11600:F4@100,11700:F4^,12200:LFO,12250:LFO^,12400:LFO,12450:LFO^,12900:HOME,12950:HOME^,13100:F4@100,13200:F4^,13800:LFO,13850:LFO^,14000:REC,14050:REC^,14200:REC,14250:REC^,16500:REC,16550:REC^,18000:HOME,18050:HOME^,18300:F4@100,18400:F4^,19000:LFO,19050:LFO^,19200:REC,19250:REC^,21000:HOME,21050:HOME^,22500:F4@100,22600:F4^,23500:e6:+1,24500:F3@100,24600:F3^",
+  "checks": [
+    {
+      "type": "same_screen",
+      "a": 10400,
+      "b": 12000
+    },
+    {
+      "type": "same_screen",
+      "a": 10400,
+      "b": 13500
+    },
+    {
+      "type": "same_screen",
+      "a": 10400,
+      "b": 18800
+    },
+    {
+      "type": "same_screen",
+      "a": 10400,
+      "b": 23000
+    },
+    {
+      "type": "silence",
+      "from": 24200,
+      "to": 24490
+    },
+    {
+      "type": "sound",
+      "from": 24505,
+      "to": 24700
+    }
+  ]
+}
