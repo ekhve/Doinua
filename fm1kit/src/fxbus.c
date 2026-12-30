@@ -814,7 +814,7 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
     }
     if (fx.dly_left || any(dly_in)) {             /* DELAY: ANALOG, DIGITAL, TAPE, SLAP (fmini-1's, mono) */
         uint32_t ty = bus.dly_type;
-        int32_t tgt, fb = (bus.dly_fb > 120 ? 120 : bus.dly_fb) * 230, dmix = bus.dly_mix * 258, kc, loud = 0;
+        int32_t tgt, fb = (bus.dly_fb > 120 ? 120 : bus.dly_fb) * 230, dmix = bus.dly_mix * 129, kc, loud = 0;
         int time = bus.dly_time;
         int edited_tone = delay_tone < 127;
         if (perform.dub) {
@@ -841,12 +841,17 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
             uint32_t dd = dq >> 8, available = w - start;
             int32_t a = dly_at(w, available, dd), b = dly_at(w, available, dd + 1u);
             int32_t x = a + (((b - a) * (int32_t)(dq & 255u)) >> 8), source = dly_in[i];
-            low += mulq15(x - low, kc);
-            int32_t in = (source >> 1) + mulq15(low, fb);
+            /* D-461: interpolation stays between signed 16-bit taps.
+             * The low pass starts at zero and moves toward x (kc <= 27478),
+             * so |x-low| <= 65535. Both rounded products fit int32_t. */
+            low += ((x - low) * kc + 16384) >> 15;
+            int32_t in = (source >> 1) + ((low * fb + 16384) >> 15);
             if (ty == 2u) { high += (in - high) >> 6; in -= high; }   /* TAPE's low cut */
             if (ty != 1u) in = in > 24000 ? 24000 + ((in - 24000) >> 2) : in < -24000 ? -24000 + ((in + 24000) >> 2) : in;
             dly_buf[w & (DLY_LEN - 1u)] = (int16_t)clamp32(in, -32768, 32767);
-            mix[i] += mulq15((edited_tone ? low : x) * 2, dmix);
+            /* Factor four out of 2 * sample * (mix * 258), including
+             * the rounding bias. Even mix 255 fits with a signed 16-bit tap. */
+            mix[i] += ((edited_tone ? low : x) * dmix + 4096) >> 13;
             loud |= ((uint32_t)x + 8u > 16u) | (source != 0);
         }
         fx.dly_w = w;
