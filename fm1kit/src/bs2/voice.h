@@ -85,7 +85,7 @@ static inline void voice_run(voice_t *voice, float *out, uint32_t m, vstep_t *k)
         if (k->dist)
             s = overdrive(&voice->dist, s * k->dg) * k->dm;
         else                                 /* (off: from 0 when it comes on, no step) */
-            voice->dist.x1 = voice->dist.F1 = 0.0f;
+            voice->dist.x1 = voice->dist.F1 = 0.0f, voice->dist.stale = 0;
         s *= adsr_step(&voice->amp, k->aenv) * voice->vel_now;
         voice->sag_f += (vm_fabsf(s) - voice->sag_f) * (vm_fabsf(s) > voice->sag_f ? 0.01f : 0.0003f);
         voice->sag_g += (k->sg - voice->sag_g) * 0.02f;
