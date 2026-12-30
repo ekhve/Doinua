@@ -17,7 +17,7 @@ typedef struct {
     int32_t wow, wow_target;
     uint16_t wow_ticks;
     int8_t rate_offset[4], pan_offset;
-    uint8_t depth_modulation;
+    uint8_t route_bytes : 7, depth_modulation : 1;
 } cf_va_part_t;
 
 typedef struct {
@@ -40,12 +40,18 @@ static inline void cf_va_part_tick(cf_va_part_t *part, const int8_t p[VA_NP], in
         uint32_t increment = cf_va_lfo_increment(rate, p[VA_LFO(k, VL_SYNC)], bpm);
         cf_va_lfo_tick(&part->lfo[k], k, increment, p[VA_LFO(k, VL_WAVE)], p[VA_LFO(k, VL_DEPTH)]);
     }
-    part->depth_modulation = 0;
+    /* Scan once per part. Keep holes and route order, skip the unused tail on every voice. */
+    unsigned end = 0, depth = 0;
     for (unsigned k = 0; k < 8; ++k) {
         unsigned dst = (uint8_t)p[VA_MOD(k, VM_DST)];
-        if (dst >= VD_DEP1 && dst < VD_N && p[VA_MOD(k, VM_SRC)] && p[VA_MOD(k, VM_AMT)])
-            part->depth_modulation = 1;
+        if (dst && p[VA_MOD(k, VM_SRC)] && p[VA_MOD(k, VM_AMT)]) {
+            end = (k + 1) * VM_N;
+            if (dst >= VD_DEP1 && dst < VD_N)
+                depth = 1;
+        }
     }
+    part->route_bytes = end;
+    part->depth_modulation = depth;
     part->pwm += cf_va_lfo_free_increment[60];
     if (!part->wow_ticks--) {
         part->wow_random = cf_va_lfo_random(part->wow_random + 7u);
@@ -99,7 +105,8 @@ static inline int cf_va_render(cf_va_part_t *part, cf_va_voice_t *voice, const i
     int32_t sources[4] = {note->velocity * 258, clamp(((int32_t)note->key - 60) * 512, -32767, 32767),
                           note->random, note->wheel * 258};
     cf_va_modulation_t mod;
-    cf_va_modulate(&mod, &p[VA_MOD0], env, part->lfo, depths, fades, voice->ticks, sources, part->depth_modulation);
+    cf_va_modulate(&mod, &p[VA_MOD0], env, part->lfo, depths, fades, voice->ticks, sources,
+                   part->route_bytes, part->depth_modulation);
     if (note->latest) {
         part->pan_offset = (int8_t)clamp(mod.destination[CF_VA_DST_PAN] >> 15, -64, 63);
         for (unsigned k = 0; k < 4; ++k)

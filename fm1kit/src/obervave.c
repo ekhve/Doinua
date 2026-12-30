@@ -39,6 +39,7 @@ typedef struct {
     int32_t last_pitch;
     int32_t samples[OBV_CONTROL_FRAMES], sides[OBV_CONTROL_FRAMES];
     unsigned cursor;
+    uint8_t quiet;                              /* #418: the last control frame had no voice: its samples are 0 */
 } obv_track_t;
 
 static slot_t voices[OBV_VOICES];
@@ -377,7 +378,8 @@ void kit__obv_render(int track, int32_t *mix, int count)
     if (!kit__obv_on(track)) return;
     obv_track_t *state = &tracks[track];
     int32_t *side = kit__side_dst[track];
-    while (count-- > 0) {
+    while (count > 0) {
+        unsigned k;
         if (state->cursor == OBV_CONTROL_FRAMES) {
             int32_t stereo[2 * OBV_CONTROL_FRAMES] = {0};
             int bend = kit__track_bend_raw(track);
@@ -414,9 +416,21 @@ void kit__obv_render(int track, int32_t *mix, int count)
                 state->sides[i] = stereo[2 * i] - stereo[2 * i + 1];
             }
             state->cursor = 0;
+            state->quiet = nr == 0;
         }
-        if (side) { *side++ += state->sides[state->cursor]; kit__side_got[track] = 1; }
-        *mix++ += state->samples[state->cursor++];
+        k = OBV_CONTROL_FRAMES - state->cursor;
+        if (k > (unsigned)count) k = (unsigned)count;
+        count -= (int)k;
+        if (state->quiet) {                     /* #418: no voice on the track: zeros, not added (the part still ticks) */
+            mix += k;
+            if (side) side += k;
+            state->cursor += k;
+            continue;
+        }
+        for (; k; k--) {
+            if (side) { *side++ += state->sides[state->cursor]; kit__side_got[track] = 1; }
+            *mix++ += state->samples[state->cursor++];
+        }
     }
 }
 
