@@ -451,7 +451,12 @@ static int basic_n(int t)               /* Basic or drum voices sounding on trac
         n += vs[i].active && (t < 0 || vs[i].track == t);
     return n;
 }
-static int voices_on(int t) { return is_part(t) ? kit__eng_nactive(t) : basic_n(t); }
+static int voices_count(int t) { return is_part(t) ? kit__eng_nactive(t) : basic_n(t); }
+/* D-456: the voices' budget reads each track's count tens of times a note (fits, mix_est, fx_cost, steal_one); while
+ * make_room decides (the lock held) it reads them from vc_n, counted once and again after each voice it takes */
+static int8_t vc_n[KIT_NTRACKS];
+static uint8_t vc_on;
+static int voices_on(int t) { return vc_on ? vc_n[t] : voices_count(t); }
 
 int kit__synth_active(void) { return basic_n(-1) || kit__eng_active(); }
 int kit__track_voices(int t) { return okt(t) ? voices_on(t) : 0; }
@@ -600,11 +605,33 @@ static int pcost(int t)
  * make_room settles on, which the engine reads as the note starts (kit__obv_cap), 0 none */
 __attribute__((weak)) uint8_t kit__obv_cap[KIT_NTRACKS];   /* (weak: obervave.c has it too, for builds without this file) */
 static int uni_cap;
-static int slots(int t)                         /* the voices one new note takes: an OberVave UNISON note, its count */
+static int slots_of(int t)                      /* the voices one new note takes: an OberVave UNISON note, its count */
 {
     kit_obv_voice_t v;
     if (tr_engine[t] != KIT_ENGINE_OBERVAVE || !kit_track_obv_voice_of(t, &v)) return 1;
-    int n = v.mode == KIT_OBV_UNISON ? (v.unison < 1 ? 1 : v.unison) : v.mode == KIT_OBV_DUAL ? 2 : 1;
+    return v.mode == KIT_OBV_UNISON ? (v.unison < 1 ? 1 : v.unison) : v.mode == KIT_OBV_DUAL ? 2 : 1;
+}
+/* D-456: what the budget reads of each track while make_room decides, taken once: the costs, the sends and the unison
+ * count do not change while it holds the lock (the counts do, as it takes voices: vc_count again) */
+static int16_t vc_pc[KIT_NTRACKS], vc_vc[KIT_NTRACKS];
+static uint8_t vc_snd[KIT_NTRACKS], vc_sl[KIT_NTRACKS];
+static void vc_count(void) { int u; for (u = 0; u < KIT_NTRACKS; u++) vc_n[u] = (int8_t)voices_count(u); }
+static void vc_fill(void)
+{
+    int u, w;
+    vc_count();
+    for (u = 0; u < KIT_NTRACKS; u++) {
+        vc_pc[u] = (int16_t)pcost(u);
+        vc_vc[u] = (int16_t)vcost(u);
+        vc_sl[u] = (uint8_t)slots_of(u);
+        vc_snd[u] = (uint8_t)(kit_track_send_of(u, KIT_SEND_DRIVE) ? 8 : 0);
+        for (w = 0; w < 3; w++) if (kit_track_send_of(u, KIT_SEND_CHORUS + w)) vc_snd[u] |= (uint8_t)(1 << w);
+    }
+    vc_on = 1;
+}
+static int slots(int t)
+{
+    int n = vc_on ? vc_sl[t] : slots_of(t);
     return uni_cap && n > uni_cap ? uni_cap : n;
 }
 static int basic_rel(int t)
@@ -653,6 +680,7 @@ static int fx_cost(int t)                       /* with track t sounding too */
     int u, w, l = 0, bus = 0;
     for (u = 0; u < KIT_NTRACKS; u++) {
         if (u != t && !voices_on(u)) continue;
+        if (vc_on) { if (vc_snd[u] & 8) l += FX_DRIVE_COST; bus |= vc_snd[u] & 7; continue; }
         if (kit_track_send_of(u, KIT_SEND_DRIVE)) l += FX_DRIVE_COST;
         for (w = 0; w < 3; w++) if (kit_track_send_of(u, KIT_SEND_CHORUS + w)) bus |= 1 << w;
     }
@@ -670,7 +698,11 @@ static int fx_cost(int t)                       /* with track t sounding too */
 #define MIX_BASE 325
 #define MIX_REST 15                             /* % of the other tracks' costs */
 #define MIX_FX 5                                /* % of the effects' */
-static int tcost(int u, int te, int ne) { int n = voices_on(u) + (u == te ? ne : 0); return n ? pcost(u) + n * vcost(u) : 0; }
+static int tcost(int u, int te, int ne)
+{
+    int n = voices_on(u) + (u == te ? ne : 0);
+    return !n ? 0 : vc_on ? vc_pc[u] + n * vc_vc[u] : pcost(u) + n * vcost(u);
+}
 static int samples_now(void)                    /* the sounding samples' edits (pitch, reverse, ...) */
 {
     int u, smp = 0;
@@ -699,16 +731,22 @@ static int fits(int t, int sample)
     if (BASE_COST + tcost(t, t, slots(t)) + sfx_cost() + smp > KIT_CPU_LIMIT * 10) return 0;
     return mix_est(t, smp) <= KIT_CPU_LIMIT * 10;
 }
+/* R-1052: which track's voice goes first: a song track's before a live one's, any before the drums', then the heaviest
+ * voice (the voices' budget's own table), so the dropped voice frees the most time and the beat holds */
+static int steal_rank(int u)
+{
+    return (!tr_live[u] ? 4096 : 0) + (tr_engine[u] != KIT_ENGINE_DRUMS ? 2048 : 0) + vcost(u);
+}
 static int steal_one(int t)                     /* take one voice for a note on track t; 0: none may be taken */
 {
     int u, best = -1;
     for (u = 0; u < KIT_NTRACKS; u++)           /* (1) a releasing voice: the track with most of them */
         if (releasing(u) && (best < 0 || releasing(u) > releasing(best))) best = u;
     if (best < 0)
-        for (u = 0; u < KIT_NTRACKS; u++) {     /* (2) another track with two or more: the song's before the live ones */
-            int nu = voices_on(u);
+        for (u = 0; u < KIT_NTRACKS; u++) {     /* (2) another track with two or more: the song's before the live ones, */
+            int nu = voices_on(u);              /* the drums last, then the heaviest voice (R-1052: the owner's song ladder) */
             if (u == t || nu < 2) continue;
-            if (best < 0 || tr_live[u] < tr_live[best] || (tr_live[u] == tr_live[best] && nu > voices_on(best))) best = u;
+            if (best < 0 || steal_rank(u) > steal_rank(best) || (steal_rank(u) == steal_rank(best) && nu > voices_on(best))) best = u;
         }
     if (best < 0 && voices_on(t)) best = t;     /* (3) its own oldest */
     if (best < 0) return 0;                     /* a track never loses its last note */
@@ -718,16 +756,22 @@ static int steal_one(int t)                     /* take one voice for a note on 
 /* room for one more voice on track t: 1, or 0 when the note must be dropped (the caller holds the lock) */
 static int make_room(int t, int sample)
 {
-    int guard = 2 * KIT_NVOICES;
+    int guard = 2 * KIT_NVOICES, ok;
     uni_cap = 0;
-    while (!fits(t, sample) && guard--)
+    vc_fill();                                  /* D-456: the tracks read once */
+    while (!fits(t, sample) && guard--) {
         if (!steal_one(t)) {
             if (slots(t) > 1) { uni_cap = slots(t) - 1; continue; }   /* #343: fewer unison voices, not none */
             stolen++;
             lost++;
+            vc_on = 0;
             return 0;
         }
-    return fits(t, sample);
+        vc_count();                             /* a voice taken: the counts again */
+    }
+    ok = fits(t, sample);
+    vc_on = 0;
+    return ok;
 }
 int kit_voices_used(void) { uint32_t k = kit__lock(); int n = total_now(); kit__unlock(k); return n; }
 int kit_voices_load(void) { uint32_t k = kit__lock(); int l = load_now(); kit__unlock(k); return (l + 5) / 10; }
@@ -1758,6 +1802,7 @@ static int tk_splits(int e)
  * note to come (ne more voices on track te; -1 none). One core with the voices split inside each track ("legacy"),
  * or whole tracks on two (a splitting engine's voice then at twice its split cost, as D-297 measured one note alone),
  * whichever is less; test (the host's FM1_TRACKS_SPLIT) 2: every track the second core may take */
+static int tc_cost[KIT_NTRACKS], tc_grp[KIT_NTRACKS];   /* #418: the last plan's track costs and groups */
 static int tracks_cost(int te, int ne, int test, unsigned *maskp)
 {
     int load[2], g, t, legacy = 0, cost[KIT_NTRACKS], grp[KIT_NTRACKS], gcost[KIT_NTRACKS];
@@ -1788,18 +1833,74 @@ static int tracks_cost(int te, int ne, int test, unsigned *maskp)
         else load[0] += gcost[best];
         gmask[best] = 0;
     }
+    for (t = 0; t < KIT_NTRACKS; t++) { tc_cost[t] = cost[t]; tc_grp[t] = grp[t]; }
     g = load[0] > load[1] ? load[0] : load[1];
     if (mask && (test == 2 || g < legacy)) { *maskp = mask; return g; }
     *maskp = 0;
     return legacy;
 }
+/* #418 (LOOM-8's prior art, app/engine.c ws_take0/ws_take1): the second core's tracks are not fixed ahead. The movable
+ * groups (as tracks_cost makes them) wait in a list, heaviest first; the second core takes from the top, the first from
+ * the bottom once its own tracks are done, until they meet. No atomics: each writes its own count, syncs, then reads the
+ * other's (one of two that took the same group sees it and gives it back; a group both gave back the first core does
+ * after the wait). Used when no group carries more than half the work (else the voices split inside it, as before). */
+static uint8_t tq_m[KIT_NTRACKS];
+static int32_t tq_n;
+static volatile int32_t tq_a, tq_b;
+static int tq_take1(void)
+{
+    int32_t a = tq_a + 1;
+    tq_a = a;
+    kit__core_sync();
+    if (a + tq_b > tq_n || a > KIT_NTRACKS) { tq_a = a - 1; kit__core_sync(); return -1; }
+    return (int)a - 1;
+}
+static int tq_take0(void)
+{
+    int32_t b = tq_b + 1;
+    tq_b = b;
+    kit__core_sync();
+    if (tq_a + b > tq_n) { tq_b = b - 1; kit__core_sync(); return -1; }
+    return (int)(tq_n - b);
+}
+static void tracks_q1(uint32_t arg)             /* the second core's job: groups from the top, into its own sums */
+{
+    int g, i, j;
+    (void)arg;
+    for (j = 0; j < KIT_BLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
+    while ((g = tq_take1()) >= 0)
+        for (i = 0; i < KIT_NTRACKS; i++)
+            if (tq_m[g] >> i & 1u) track_work(i, tk_mix1, tk_gbuf1, tk_tb1, 1);
+}
 static unsigned tracks_plan(void)
 {
-    unsigned mask;
+    unsigned mask, all = 0;
     int test = kit__tracks_test();              /* (the host: plan as if the second core ran; 2: all it may take) */
+    int g, t, k, gc[KIT_NTRACKS], total = 0, heavy = 0, pinned = 0;
+    tq_n = 0;
     if (!test && !kit__core2_on()) return 0;
-    tracks_cost(-1, 0, test, &mask);
-    return mask;
+    if (test) { tracks_cost(-1, 0, test, &mask); return mask; }
+    tracks_cost(-1, 0, 0, &mask);            /* (fills tc_cost, tc_grp: the tracks' costs and groups) */
+    for (t = 0; t < KIT_NTRACKS; t++) total += tc_cost[t];
+    for (t = 0; t < KIT_NTRACKS; t++) {         /* the groups, each once, by its first track */
+        unsigned m = 0;
+        int c = 0;
+        if (tc_grp[t] < 0 || !tc_cost[t]) continue;
+        for (k = 0; k < t; k++) if (tc_grp[k] == tc_grp[t] && tc_cost[k]) break;
+        if (k < t) continue;
+        for (k = t; k < KIT_NTRACKS; k++) if (tc_grp[k] == tc_grp[t] && tc_cost[k]) { m |= 1u << k; c += tc_cost[k]; }
+        for (g = tq_n; g > 0 && gc[g - 1] < c; g--) { gc[g] = gc[g - 1]; tq_m[g] = tq_m[g - 1]; }
+        gc[g] = c; tq_m[g] = (uint8_t)m; tq_n++;
+        all |= m;
+        if (c > heavy) heavy = c;
+    }
+    for (t = 0; t < KIT_NTRACKS; t++) if (tc_grp[t] < 0) pinned += tc_cost[t];   /* what the first core must keep */
+    if (tq_n < 2 || 2 * heavy > total || 2 * pinned > total || tk_vt >= 0) {   /* one part carries most (the vocoder's own
+                                                 * work is not in the table): as before */
+        tq_n = 0;
+        return mask;
+    }
+    return all;
 }
 static uint8_t lim_on = 1;                       /* LIMIT (API 99, D-398): on at every start */
 static int32_t lim_g = 16384;                    /* the limiter's gain now, Q14 (16384: none) */
@@ -1910,13 +2011,34 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         tk_mix0 = mix; tk_gbuf0 = gbuf; tk_tb0 = tb;
         if (tk_mask1) {                             /* D-362: the second core's tracks, beside the first's */
             kit__c2_tracks = 1;
-            handed = kit__core2_run(tracks_c1, tk_mask1);
+            tq_a = tq_b = 0;
+            kit__core_sync();
+            handed = kit__core2_run(tq_n ? tracks_q1 : tracks_c1, tk_mask1);
         }
         for (i = 0; i < KIT_NTRACKS; i++)
             if (!(tk_mask1 >> i & 1u)) track_work(i, mix, gbuf, tb, 0);
+        if (tq_n && handed) {                       /* #418: then groups from the bottom, until the cores meet */
+            int g;
+            while ((g = tq_take0()) >= 0)
+                for (i = 0; i < KIT_NTRACKS; i++)
+                    if (tq_m[g] >> i & 1u) track_work(i, mix, gbuf, tb, 0);
+        }
         if (tk_mask1) {
-            if (!handed || kit__core2_wait() != 0)
-                tracks_c1(tk_mask1);                /* not handed over, or dropped (one core from now on): here */
+            if (!handed || kit__core2_wait() != 0) {
+                if (tq_n) {                         /* not handed over, or dropped: what the first did not take, here */
+                    int g;
+                    for (j = 0; j < KIT_BLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
+                    for (g = 0; g < tq_n - tq_b; g++)
+                        for (i = 0; i < KIT_NTRACKS; i++)
+                            if (tq_m[g] >> i & 1u) track_work(i, mix, gbuf, tb, 0);
+                } else tracks_c1(tk_mask1);         /* not handed over, or dropped (one core from now on): here */
+            } else if (tq_n) {                      /* a group both gave back: here */
+                int g;
+                kit__core_sync();
+                for (g = tq_a; g < tq_n - tq_b; g++)
+                    for (i = 0; i < KIT_NTRACKS; i++)
+                        if (tq_m[g] >> i & 1u) track_work(i, mix, gbuf, tb, 0);
+            }
             kit__c2_tracks = 0;
             for (j = 0; j < KIT_BLOCK; j++) mix[j] += tk_mix1[j];
             if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] += tk_gbuf1[j];

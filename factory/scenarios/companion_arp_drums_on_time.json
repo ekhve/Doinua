@@ -1,0 +1,19 @@
+{
+  "scenario": "ARP on the drums repeats a hat at the rate",
+  "name": "companion, D-450: DRUMS, ARP on, the song playing, the pad at C4 held 4 s, with the panel's real time (a frame up to 80 ms here, 150 ms in a busy song): each repeat starts on the song's 16ths (166.7 ms at 90 BPM) within 8 ms of the song's 16ths 10 ms after PLAY (the emulator's audio drifts about 9 ms from its clock over the window; the repeats follow the clock). Before D-450 the ARP played each step at the frame that found it due, about 10 ms late here and up to a step late in a busy song (the owner's FM-1, 2026-12-29: the hats broke when a song was playing)",
+  "app": "companion",
+  "ms": 6500,
+  "lcd_timed": true,
+  "keys": "900:e1:+3,1000:ARP,1600:ARP^,1800:PLAY,1850:PLAY^,2000:C4@100,6000:C4^",
+  "checks": [
+    {
+      "type": "grid",
+      "from": 2300,
+      "to": 5950,
+      "step_ms": 166.667,
+      "origin": 1810,
+      "tol_ms": 8,
+      "min": 20
+    }
+  ]
+}

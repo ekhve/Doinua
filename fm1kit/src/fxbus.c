@@ -196,13 +196,18 @@ static void fx_mix_filter(int t, int32_t *x)
 }
 static int32_t pan_gl(int p) { return p > 0 ? ((KIT_PAN_MAX - p) << 10) / KIT_PAN_MAX : 1024; }   /* Q10 */
 static int32_t pan_gr(int p) { return p < 0 ? ((KIT_PAN_MAX + p) << 10) / KIT_PAN_MAX : 1024; }
-KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix, fx_in_t *in)
+static int pan_glide(int t)                     /* the pan a block on, towards its target: where it was */
 {
-    int i, p0 = pan_now[t], p1 = pan_tgt[t];
-    int32_t m0, s0, m1, s1, ma, sa;
+    int p0 = pan_now[t], p1 = pan_tgt[t];
     if (p1 > p0 + PAN_STEP) p1 = p0 + PAN_STEP;
     if (p1 < p0 - PAN_STEP) p1 = p0 - PAN_STEP;
     pan_now[t] = (int8_t)p1;
+    return p0;
+}
+KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix, fx_in_t *in)
+{
+    int i, p0 = pan_glide(t), p1 = pan_now[t];
+    int32_t m0, s0, m1, s1, ma, sa;
     m0 = (pan_gl(p0) + pan_gr(p0)) >> 1; s0 = (pan_gl(p0) - pan_gr(p0)) >> 1;
     m1 = (pan_gl(p1) + pan_gr(p1)) >> 1; s1 = (pan_gl(p1) - pan_gr(p1)) >> 1;
     ma = m0 << 5; sa = s0 << 5;                 /* Q10 << 5: a straight line across the 32 samples */
@@ -287,17 +292,23 @@ int kit_track_meter(int t)                      /* the loudest since the last ca
     return v > 32767 ? 32767 : (int)v;
 }
 
-KIT_HOT static void fx_volume(int t, int32_t *x)   /* the fader (and the meter) on a track's block */
+static int32_t fader_next(int t, int32_t g, int32_t tg)   /* the gain at the end of this block (a new target: its glide) */
 {
-    int i;
-    int32_t g = vol_now[t], tg = vol_tgt[t];
+    int32_t s;
     if (tg != vol_from[t]) {                    /* a new target: the glide to it takes VOL_BLOCKS blocks, any size */
         int32_t d = tg > g ? tg - g : g - tg;
         vol_from[t] = (uint16_t)tg;
         vol_step[t] = (uint16_t)(d / VOL_BLOCKS + 1);
     }
+    s = vol_step[t];
+    return g < tg ? (tg - g > s ? g + s : tg) : (g - tg > s ? g - s : tg);
+}
+static void fx_volume_glide(int t) { vol_now[t] = (uint16_t)fader_next(t, vol_now[t], vol_tgt[t]); }   /* a silent block: the glide alone */
+KIT_HOT static void fx_volume(int t, int32_t *x)   /* the fader (and the meter) on a track's block */
+{
+    int i;
+    int32_t g = vol_now[t], tg = vol_tgt[t], g1 = fader_next(t, g, tg);
     if (g != tg) {                              /* gliding: a straight line across the block, sample by sample */
-        int32_t s = vol_step[t], g1 = g < tg ? (tg - g > s ? g + s : tg) : (g - tg > s ? g - s : tg);
         int32_t acc = g << 5, dd = g1 - g;      /* Q14 << 5, KIT_BLOCK = 32 samples */
         for (i = 0; i < KIT_BLOCK; i++) { acc += dd; x[i] = (x[i] * (acc >> 9)) >> 10; }
         vol_now[t] = (uint16_t)g1;
@@ -633,6 +644,21 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
     const int32_t *held = 0;
     int32_t pre = 0, sb[KIT_BLOCK];
     int coloured = 0;
+    if (side_hold_t[core & 1] != t && perform.track != t && !mf_low[t] && !mf_band[t] && !dirt[t].lp) {
+        /* #418: a silent block on a track whose effects hold nothing (a track resting or empty) adds only zeros: the
+         * filter, DRIVE, CRUSH, the fader and the sends all keep 0 at 0. Only the glides move on, as below, so the
+         * samples are the same as before */
+        int32_t z = 0;
+        for (i = 0; i < KIT_BLOCK; i += 4) z |= x[i] | x[i + 1] | x[i + 2] | x[i + 3];
+        if (!z) {
+            if (mf_cut[t] != KIT_MIX_FILTER_OPEN) mf_now[t] += (mf_table(MF_COEF, mf_cut[t]) - mf_now[t]) / 4;
+            else sf_low[t] = sf_band[t] = 0;
+            sd_q[t] = 0;
+            fx_volume_glide(t);
+            if (pan_tgt[t] | pan_now[t]) { pan_glide(t); in->side_used = 1; }
+            return;
+        }
+    }
     if (side_hold_t[core & 1] == t) {           /* D-428: this track's side, held for its FX */
         held = side_hold[core & 1];
         side_hold_t[core & 1] = -1;

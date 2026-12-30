@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 107
+#define FM1KIT_API 110
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -27,7 +27,7 @@ void app_frame(uint32_t now_ms);
  * kit renders on one (a weak default of 1): the second core is started at power-on, before app_init, so it is the
  * build's choice, not a setting */
 extern const int app_cores;
-/* API 107 (D-436, #418): an app may also define `const int app_cache_ways = n;` (1..7): at power-on, before the second
+/* API 110 (D-436, #418): an app may also define `const int app_cache_ways = n;` (1..7): at power-on, before the second
  * core, n of the data cache's eight 4 KiB ways become RAM (felucca-bsp fm1_cache_ram.h, from Optimist), tested and
  * zeroed; nothing uses that RAM yet. Without it (a weak default of 0) the cache stays as the boot loader left it.
  * kit_cache_ram() says what came of it: the bytes now RAM, 0 none asked, or -1 .. -3 the test refused it (the cache
@@ -71,7 +71,7 @@ struct kit_event {
     int8_t delta;
 };
 int kit_key_held(int key);      /* 1 while piano key is down */
-/* API 107 (D-440): while app_event handles an event, the kit_ms() it happened at: a piano key's press as the kit first
+/* API 110 (D-440): while app_event handles an event, the kit_ms() it happened at: a piano key's press as the kit first
  * saw it (before the wait for its velocity and the frame in between), anything else when it is handed over */
 uint32_t kit_event_ms(void);
 int kit_btn_held(int btn);
@@ -245,6 +245,8 @@ int kit_voices_load(void);      /* API 20: the estimated CPU the voices take, % 
 uint32_t kit_voices_stolen(void);   /* API 20: how many voices were taken or notes dropped since start */
 uint32_t kit_notes_lost(void);      /* API 105 (#407, D-434): notes the budget could not play at all, since start */
 int kit_budget_mix(void);           /* API 105: the budget's estimate of the mix sounding now, tenths of % (D-432) */
+int kit_cpu_load(void);        /* API 109 (D-454): the busiest audio block of the last second, measured, % of its time
+                                 * (at 100 it is late and heard); the host, which has no real time: kit_voices_load() */
 uint32_t kit_audio_late(void);      /* API 105: audio halves finished after the FM-1 had started playing them (0 on the host) */
 int kit_track_engine(int track);
 int kit_track_preset(int track);
@@ -568,6 +570,12 @@ void kit_seq_hold(int on);
 int kit_cores(void);
 void kit_seq_note_on(int track, int note, int vel);          /* play a note, and record it when armed */
 void kit_seq_note_off(int track, int note);
+/* API 108 (D-450): kit_seq_note_on (vel 1..255, KIT_VEL_ENV allowed) or kit_seq_note_off (vel 0) at kit_ms() == ms,
+ * played by the audio interrupt in the block it falls in, so it keeps time however slow the main loop is; queued
+ * in order (24 at most: 0 when full, then play it yourself). kit_seq_note_at_flush: a track's queued notes dropped,
+ * its queued let-gos done now */
+int kit_seq_note_at(int track, int note, int vel, uint32_t ms);
+void kit_seq_note_at_flush(int track);
 /* GRID and FEEL (API 22, D-051): how a track's notes are placed as the song plays; what is recorded is not changed, so
  * GRID 0 plays it as played again. GRID: a grid in ticks (6 a sixteenth, 12 an eighth, 4 and 8 their triplets), each
  * note played at the nearest grid place. FEEL, by pitch class (a drums track's groups are its pitch classes), with a

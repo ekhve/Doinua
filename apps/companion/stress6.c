@@ -48,10 +48,12 @@ static void stress_chord(int t, int start, int len, int root, int n, int vel)
  * that cost most); 6 everything at once: scene 2's vocoder, 1's samples and Grain, 4's FX chain and 5's GLITCH */
 
 static void stress6_song(void);
+static void stress6_ladder(int r, int k);
+static void stress6_report(void);
 static void stress6_scene(int n)
 {
     if (n < 0) n = 0;
-    if (n > 13) n = 13;
+    if (n > 59) n = 59;
     kit_seq_stop();
     {                                           /* what another scene turned on, off (a turn of n clicks comes as a few) */
         static const kit_dirt_t clean = { 0, 0, 0 };
@@ -66,8 +68,134 @@ static void stress6_scene(int n)
         }
     }
     stress_scene = n;
-    stress_mask = n >= 13 ? 0u : n >= 7 ? 1u << (n - 7) : STRESS6_MASK;
+    if (n >= 20 && (n - 20) % 10 < 9) { stress_mask = STRESS6_MASK; stress6_ladder((n - 20) / 10, (n - 20) % 10); return; }
+    stress_mask = n >= 13 ? 0u : n >= 7 ? 1u << (n - 7) : STRESS6_MASK;   /* 13 and on (between the ladder's): none */
     stress6_song();
+}
+
+/* The cost ladder (#418; the owner, 2026-12-29: "create a track in isolation and measure, and then add stuff on top",
+ * and "tests more based on the song building patterns ... either being able to run it, or telling the user that that
+ * is way too much load"): scene 20 + 10 r + k plays recipe r's first k + 1 layers (k 0..8), so factory/ladder.py can
+ * measure what each layer adds. r 0 samples first (USER drums, a long sample held, a second kit, then bass, chords,
+ * lead, the sends, the FX chain, GLITCH); r 1 synths first (chords, bass, lead, a hat in 32nds as an arp plays it, the
+ * drums, a pad, the sends, the FX chain, GLITCH); r 2 a lighter song as a child might make it (drums in 8ths, a bass,
+ * chords, a melody, a sample, the reverb); r 3 the owner's song on their FM-1 (2026-12-29, the CHORDS template at
+ * 85 BPM: ENSEMBLE STR chords, the Latin kit with a hat in 16ths from the ARP, TAURUS PEDAL, CLAV SOFT stabs in 16ths,
+ * Station Bass, SYNTH BRASS; then the sends, the FX chain, GLITCH). Two bars, looping. */
+static void ladder_fx_chain(int on6)
+{
+    static const kit_fx_t bus = { 2, 90, 70, 2, 60, 90, 90 };
+    static const kit_dirt_t dirt = { 60, 60, 90 };
+    static const kit_drum_fx_t dfx = { 70, 1, 60, 1, 50, 40, 50, 40 };
+    int k;
+    for (k = 0; k < KIT_NTRACKS; k++) { kit_track_dirt(k, &dirt); kit_track_mix_filter(k, 70, 60); kit_track_pan(k, k & 1 ? 30 : -30); }
+    kit_drum_fx(KIT_TRACK_DRUMS, &dfx);
+    if (on6) kit_drum_fx(KIT_TRACK_6, &dfx);
+    kit_track_duck(KIT_TRACK_CHORDS, 70, KIT_TRACK_DRUMS, KIT_DRUM_LO);
+    kit_track_duck(KIT_TRACK_BASS, 70, KIT_TRACK_DRUMS, KIT_DRUM_LO);
+    kit_fx_bus(&bus);
+    for (k = 0; k < KIT_NTRACKS; k++) kit_track_sends(k, 60, 80, 80, 80);
+}
+static void ladder_glitch(void)
+{
+    static const uint8_t MV[16] = { KIT_GL_X8, KIT_GL_GRAIN, KIT_GL_REVERSE, KIT_GL_MP3, KIT_GL_CRUSH, KIT_GL_BAND,
+                                    KIT_GL_LOWPASS, KIT_GL_SHUFFLE, KIT_GL_X4, KIT_GL_OCT_UP, KIT_GL_GATE, KIT_GL_STOP,
+                                    KIT_GL_X3, KIT_GL_DOWN, KIT_GL_OCT_DOWN, KIT_GL_X2 };
+    int k;
+    for (k = 0; k < 16; k++) { gp_pat[k].move = MV[k]; gp_pat[k].arg = (uint8_t)(MV[k] == KIT_GL_BAND ? 1 : k); }
+    gp_tracks = (1u << KIT_NTRACKS) - 1u;
+    gp_apply_pattern();
+    gp_sync();
+}
+static void ladder_owner(int bar, const int *L)  /* r 3: the owner's song, in E minor (Em, C, D, Em over two bars) */
+{
+    static const int8_t ROOT[4] = { 52, 48, 50, 52 };
+    const int SB = KIT_TICKS_PER_BAR, SS = KIT_TICKS_PER_BEAT / 4;
+    int b0 = bar * SB, h, i;
+    for (h = 0; h < 2; h++) {
+        int r = ROOT[bar * 2 + h], c0 = b0 + h * SB / 2, minor = r == 52;
+        if (L[0]) { stress_add(KIT_TRACK_CHORDS, c0, SB / 2, r + 12, 85); stress_add(KIT_TRACK_CHORDS, c0, SB / 2, r + 15 + !minor, 85);
+                    stress_add(KIT_TRACK_CHORDS, c0, SB / 2, r + 19, 85); }
+        if (L[2]) { stress_add(KIT_TRACK_BASS, c0, SB / 4, r - 24, 100); stress_add(KIT_TRACK_BASS, c0 + SB / 4 + SS * 2, SB / 8, r - 24, 90); }
+        if (L[3]) for (i = 0; i < 8; i++) if (i != 3 && i != 7) {        /* the clav's stabs: two notes, in 16ths */
+            stress_add(KIT_TRACK_MELODY, c0 + i * SS, SS, r + 15 + !minor, 80); stress_add(KIT_TRACK_MELODY, c0 + i * SS, SS, r + 19, 80); }
+        if (L[4]) for (i = 0; i < 3; i++) stress_add(KIT_TRACK_5, c0 + i * SS * 3, SS * 2, r + (i == 1 ? 7 : 12), 95);
+        if (L[5] && h == 1) stress_add(KIT_TRACK_6, c0, SB / 2, r + 24, 90);
+    }
+    if (L[1]) for (i = 0; i < 16; i++) {             /* the Latin kit: a hat in 16ths as the ARP plays it, kick and snare */
+        stress_add(KIT_TRACK_DRUMS, b0 + i * SS, SS, KIT_DRUM_LO + 1, 70 + (i & 1 ? 0 : 20));
+        if (i % 4 == 0) stress_add(KIT_TRACK_DRUMS, b0 + i * SS, SS, KIT_DRUM_LO, 110);
+        if (i % 8 == 4) stress_add(KIT_TRACK_DRUMS, b0 + i * SS, SS, KIT_DRUM_LO + 2, 100);
+    }
+}
+static void stress6_ladder(int r, int k)
+{
+    const int SB = KIT_TICKS_PER_BAR, SS = KIT_TICKS_PER_BEAT / 4;
+    int bar, i, L[9], j, sends = 0, chain = 0, glitch = 0, rev = 0;
+    for (j = 0; j < 9; j++) L[j] = j <= k;
+    kit_song_init(&stress_song, r == 3 ? 85 : 120, 2);
+    stress_song.key_auto = 0;
+    for (j = 0; j < KIT_NTRACKS; j++) kit_track_sends(j, 0, 0, 0, 0);
+    kit_reverb(0);
+    kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, KIT_DRUM_USER);
+    kit_track_sound(KIT_TRACK_CHORDS, KIT_ENGINE_JUNO, 0);
+    kit_track_sound(KIT_TRACK_BASS, KIT_ENGINE_BS2, 0);
+    kit_track_sound(KIT_TRACK_MELODY, KIT_ENGINE_OBERVAVE, stress_find(KIT_ENGINE_OBERVAVE, "UNISON LD"));
+    if (r == 0) {
+        kit_track_sound(KIT_TRACK_5, KIT_ENGINE_GRAIN, 0); kit_track_grain_factory(KIT_TRACK_5, 0);
+        kit_track_sound(KIT_TRACK_6, KIT_ENGINE_DRUMS, KIT_DRUM_TRAP);
+        sends = L[6]; chain = L[7]; glitch = L[8];
+    } else if (r == 1) {
+        kit_track_sound(KIT_TRACK_6, KIT_ENGINE_DRUMS, KIT_DRUM_TRAP);
+        kit_track_sound(KIT_TRACK_5, KIT_ENGINE_FMINI, stress_find(KIT_ENGINE_FMINI, "SPACE DRONE"));
+        sends = L[6]; chain = L[7]; glitch = L[8];
+    } else if (r == 2) {
+        kit_track_sound(KIT_TRACK_CHORDS, 1, 0);
+        kit_track_sound(KIT_TRACK_BASS, KIT_ENGINE_BASIC, 0);
+        kit_track_sound(KIT_TRACK_MELODY, 1, 1);
+        kit_track_sound(KIT_TRACK_5, KIT_ENGINE_GRAIN, 0); kit_track_grain_factory(KIT_TRACK_5, 0);
+        rev = L[5];
+    } else {
+        kit_track_sound(KIT_TRACK_CHORDS, KIT_ENGINE_CF_VA, stress_find(KIT_ENGINE_CF_VA, "ENSEMBLE STR"));
+        kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, 3);   /* Latin */
+        kit_track_sound(KIT_TRACK_BASS, KIT_ENGINE_FMINI, stress_find(KIT_ENGINE_FMINI, "TAURUS PEDAL"));
+        kit_track_sound(KIT_TRACK_MELODY, KIT_ENGINE_FMINI, stress_find(KIT_ENGINE_FMINI, "CLAV SOFT"));
+        kit_track_sound(KIT_TRACK_5, KIT_ENGINE_BS2, stress_find(KIT_ENGINE_BS2, "Station Bass"));
+        kit_track_sound(KIT_TRACK_6, KIT_ENGINE_CF_VA, stress_find(KIT_ENGINE_CF_VA, "SYNTH BRASS"));
+        sends = L[6]; chain = L[7]; glitch = L[8];
+    }
+    if (sends) for (j = 0; j < KIT_NTRACKS; j++) kit_track_sends(j, 20, 40, 40, 60);
+    if (sends || rev) kit_reverb(60);
+    if (chain) ladder_fx_chain(r == 0);
+    if (glitch) ladder_glitch();
+    for (bar = 0; bar < 2; bar++) {
+        int b0 = bar * SB, root = bar ? 45 : 48;
+        if (r == 3) { ladder_owner(bar, L); continue; }
+        int drums = r == 0 ? L[0] : r == 1 ? L[4] : L[0];
+        if (drums) for (i = 0; i < 16; i++) {
+            if (r < 2 || i % 2 == 0) stress_add(KIT_TRACK_DRUMS, b0 + i * SS, SS, KIT_DRUM_LO + 1, 80);
+            if (i % 4 == 0) stress_add(KIT_TRACK_DRUMS, b0 + i * SS, SS, KIT_DRUM_LO, 110);
+            if (i % 8 == 4) stress_add(KIT_TRACK_DRUMS, b0 + i * SS, SS, KIT_DRUM_LO + 2, 100);
+        }
+        if (r == 0) {
+            if (L[1]) stress_chord(KIT_TRACK_5, b0, SB, root, 2, 80);                      /* the long sample, held */
+            if (L[2]) for (i = 0; i < 16; i++) stress_add(KIT_TRACK_6, b0 + i * SS, SS, KIT_DRUM_LO + (i % 4 ? 1 : 0), 100);
+        }
+        if (r == 1 && L[3]) for (i = 0; i < 32; i++) stress_add(KIT_TRACK_6, b0 + i * SS / 2, SS / 2, KIT_DRUM_LO + 1, 70 + (i & 3) * 10);
+        if (r == 1 && L[5]) stress_chord(KIT_TRACK_5, b0, SB, root, 2, 80);
+        {
+            int ch = r == 0 ? L[4] : r == 1 ? L[0] : L[2], bs = L[r == 0 ? 3 : 1], ld = r == 0 ? L[5] : r == 1 ? L[2] : L[3];
+            if (ch) { stress_chord(KIT_TRACK_CHORDS, b0, SB / 2, root + 12, 3, 90); stress_chord(KIT_TRACK_CHORDS, b0 + SB / 2, SB / 2, root + 12, 3, 90); }
+            if (bs) for (i = 0; i < 16; i += r == 2 ? 2 : 1) stress_add(KIT_TRACK_BASS, b0 + i * SS, SS, root - 12 + (i % 4 == 3 ? 7 : 0), 100);
+            if (ld) for (i = 0; i < 8; i++) {
+                if (r == 2) stress_add(KIT_TRACK_MELODY, b0 + i * 2 * SS, 2 * SS, root + 24 + (i & 3) * 2, 95);
+                else stress_chord(KIT_TRACK_MELODY, b0 + i * 2 * SS, 2 * SS, root + 24 + (i & 3) * 2, 2, 95);
+            }
+        }
+        if (r == 2 && L[4]) stress_add(KIT_TRACK_5, b0, SB, root + 12, 80);                  /* a sample, a bar long */
+    }
+    kit_seq_play(&stress_song);
+    stress6_report();
 }
 static void stress6_start(void) { stress6_song(); }
 static void stress6_extras(void)
@@ -123,7 +251,8 @@ static void stress6_report(void)                /* what the scene turned on, in 
     int i = 0, t;
     const char *h = "stress scene ";
     while (*h) b[i++] = *h++;
-    b[i++] = (char)('0' + stress_scene);
+    if (stress_scene >= 10) b[i++] = (char)('0' + stress_scene / 10);
+    b[i++] = (char)('0' + stress_scene % 10);
     b[i++] = ' '; b[i++] = 'v'; b[i++] = (char)('0' + kit_vocoder_track_of() + 1);
     b[i++] = ' '; b[i++] = 's'; b[i++] = (char)('0' + kit_scratch_track_of() + 1);
     b[i++] = ' '; b[i++] = 'g';
@@ -222,7 +351,10 @@ static void stress6_frame(uint32_t now_ms)      /* each second, in the log: the 
     d = cat_int(cat(d, " est "), kit_budget_mix());
     cat_int(cat(d, " cores "), kit_cores());
 #else
-    (void)d;
+    d = cat_int(cat(d, " voices "), kit_voices_used());
+    d = cat_int(cat(d, " lost "), (int)kit_notes_lost());
+    d = cat_int(cat(d, " load "), kit_cpu_load());
+    cat_int(cat(d, " est "), kit_budget_mix());   /* the ladder (factory/ladder.py) reads these */
 #endif
     kit_log(b);
 }

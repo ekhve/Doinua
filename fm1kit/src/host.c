@@ -481,12 +481,14 @@ int kit__tracks_test(void)                      /* D-362: FM1_TRACKS_SPLIT=1 pla
 int kit__core2_on(void) { return 0; }
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { (void)fn; (void)arg; return 0; }
 int kit__core2_wait(void) { return 0; }
+void kit__core_sync(void) {}
 int kit_cores(void) { return *(const volatile int *)&app_cores < 2 || host_one_core ? 1 : 2; }
 __attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */
 __attribute__((weak)) const int app_cache_ways = 0;   /* D-436: the host has no cache to lend */
-int kit_cache_ram(void)                         /* API 107: as an FM-1 that takes it reports it (the screens match) */
+int kit_cache_ram(void)                         /* API 110: as an FM-1 that takes it reports it (the screens match) */
 {
     int w = *(const volatile int *)&app_cache_ways;
     return w <= 0 ? 0 : (w > 7 ? 7 : w) * 4096;
 }
+int kit_cpu_load(void) { return kit_voices_load(); }   /* API 109: the host has no real time: the estimate */
 uint32_t kit_audio_late(void) { return 0; }   /* API 105: the host never plays late */

@@ -87,13 +87,12 @@ static inline int cf_va_output(cf_va_output_t *s, const int8_t p[VA_NP], const c
                 case VF_NOTCH: y = x - ((kd * v1) >> 12); break;
                 default: y = v2; break;
                 }
-                y = soft_knee(clamp(y, -200000, 200000), 16000);
+                y = cf_va_knee(y);
                 a += dA;
                 out[i] += (mulq15(y, a) * (VOICE_FS / 4)) >> 11;
             }
         } else {                                 /* between types, SPREAD (two SVFs: mid + side), USPREAD (the pan) */
             int32_t jc1 = 0, jc2 = 0;
-            cf_va_filter_weights_t fw = cf_va_filter_weights(ty, (int32_t)(fpos & 8191u) >> 3);
             if (spr) {
                 if (!s->spread) {                   /* SPREAD came on: the right SVF starts from the left one's state */
                     s->right[0] = ic1;
@@ -105,35 +104,40 @@ static inline int cf_va_output(cf_va_output_t *s, const int8_t p[VA_NP], const c
             } else {
                 s->spread = 0;
             }
-            /* A stereo low-pass with no drive or unison pan needs only the two low taps.
+            /* A stereo low-pass with no unison pan needs only the two low taps.
              * Keep both integrators, the knee and the mid/side rounding exactly as below. */
-            if (spr && side && !fpos && !drv && !up) {
+            if (spr && side && !fpos && !up) {
                 const cf_va_filter_weights_t lp = {0, 0, 1024};
                 for (uint32_t i = 0; i < n; i++) {
                     int32_t x = acc[i] >> 1;
+                    if (drv)
+                        x = softclip((x * (g >> 4)) >> 8);
                     int32_t y = cf_va_filter_sample(&c, x, &ic1, &ic2, kd, lp);
                     int32_t yr = cf_va_filter_sample(&cr, x, &jc1, &jc2, kd, lp);
                     a += dA;
                     out[i] += (mulq15((y + yr) >> 1, a) * (VOICE_FS / 4)) >> 11;
                     side[i] += (mulq15((yr - y) >> 1, a) * (VOICE_FS / 4)) >> 11;
                 }
-            } else for (uint32_t i = 0; i < n; i++) {
-                int32_t x = acc[i] >> 1, y, o;
-                if (drv)
-                    x = softclip((x * (g >> 4)) >> 8);
-                y = cf_va_filter_sample(&c, x, &ic1, &ic2, kd, fw);
-                a += dA;
-                if (spr) {
-                    int32_t yr = cf_va_filter_sample(&cr, x, &jc1, &jc2, kd, fw);
-                    o = (mulq15((y + yr) >> 1, a) * (VOICE_FS / 4)) >> 11;
-                    if (side)
-                        side[i] += ((mulq15((yr - y) >> 1, a) * (VOICE_FS / 4)) >> 11) + ((o * up) >> 11);
-                } else {
-                    o = (mulq15(y, a) * (VOICE_FS / 4)) >> 11;
-                    if (up)
-                        side[i] += (o * up) >> 11;
+            } else {
+                cf_va_filter_weights_t fw = cf_va_filter_weights(ty, (int32_t)(fpos & 8191u) >> 3);
+                for (uint32_t i = 0; i < n; i++) {
+                    int32_t x = acc[i] >> 1, y, o;
+                    if (drv)
+                        x = softclip((x * (g >> 4)) >> 8);
+                    y = cf_va_filter_sample(&c, x, &ic1, &ic2, kd, fw);
+                    a += dA;
+                    if (spr) {
+                        int32_t yr = cf_va_filter_sample(&cr, x, &jc1, &jc2, kd, fw);
+                        o = (mulq15((y + yr) >> 1, a) * (VOICE_FS / 4)) >> 11;
+                        if (side)
+                            side[i] += ((mulq15((yr - y) >> 1, a) * (VOICE_FS / 4)) >> 11) + ((o * up) >> 11);
+                    } else {
+                        o = (mulq15(y, a) * (VOICE_FS / 4)) >> 11;
+                        if (up)
+                            side[i] += (o * up) >> 11;
+                    }
+                    out[i] += o;
                 }
-                out[i] += o;
             }
             if (spr) {
                 s->right[0] = jc1;

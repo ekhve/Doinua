@@ -17,6 +17,8 @@
 #define KIT__INIT_PRESET 255
 
 #define KIT_FS 44100            /* audio sample rate */
+void kit__load_note(uint32_t per, uint32_t used, uint32_t per_max, uint32_t n);   /* API 109 (D-454): synth.c */
+int kit__load_shown(void);
 #define KIT_BLOCK 32            /* synth control block, samples */
 
 /* screen: native RGB565, row-major; the backend flushes rows [dirty_y0, dirty_y1] */
@@ -80,6 +82,7 @@ int kit__core2_on(void);                          /* it runs: worth splitting a 
 extern uint8_t kit__obv_cap[];                  /* #343 (synth.c): an OberVave unison note's voices that fit, 0 all */
 int kit__core2_run(kit_job_fn fn, uint32_t arg);
 int kit__core2_wait(void);
+void kit__core_sync(void);                      /* #418: a barrier between the cores' reads and writes */
 void kit__render_at(uint32_t ms);                 /* the backend: the time (kit_ms) of the render that follows */
 void kit__seq_main(void);                         /* the main loop, every pass: the player's bar events to the app */
 /* timing, read from RAM by factory/page_timing.py (D-246): the song player's notes against their exact times, the

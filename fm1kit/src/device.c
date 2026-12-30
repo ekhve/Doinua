@@ -149,13 +149,17 @@ extern void isr_timer5(void);
 static int32_t abuf[2u * HALF_WORDS];
 static int16_t st[2u * HALF_FRAMES];              /* L R, from the synth (API 58) */
 static uint32_t audio_late;                       /* how often a half came late (read only, #407) */
+/* API 109 (D-454, the owner 2026-12-30: "Yes, 1"): each half's render timed by TIMER4 against the time since the
+ * last half began; synth.c keeps the busiest of each second (kit__load_note) */
+static uint32_t ld_t0;
+int kit_cpu_load(void) { return kit__load_shown(); }
 
 void fm1_alnk0_irq(void)
 {
     uint8_t p = fm1_audio_pending();
     fm1_audio_ack_aux(p);
     if (p & FM1_AUDIO_HALF) {
-        uint32_t half = fm1_audio_free_half(), i;
+        uint32_t t0 = fm1_ticks(), half = fm1_audio_free_half(), i;
         int32_t *o = &abuf[half * HALF_WORDS];
         uac_render_start();                     /* USB audio (API 48): the computer's half of the exchange */
         kit__render_at(kit_ms());               /* (the song player's time: D-246) */
@@ -197,6 +201,9 @@ void fm1_alnk0_irq(void)
             sg = to;
         }
         if (fm1_audio_free_half() != half) audio_late++;     /* the DMA reached this half before it was ready (#407) */
+        {   uint32_t now = fm1_ticks();
+            kit__load_note(t0 - ld_t0, now - t0, 4000u * FM1_TICKS_PER_US, KIT_FS / HALF_FRAMES);
+            ld_t0 = t0; }
         fm1_audio_ack_half();
     }
 }
@@ -833,10 +840,11 @@ int kit__tracks_test(void) { return 0; }
 int kit__core2_on(void) { return fm1_cpu1_on && !kit__c2_tracks; }   /* (D-362: busy with tracks, no splits) */
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { return fm1_cpu1_on && fm1_cpu1_run(fn, arg); }
 int kit__core2_wait(void) { return fm1_cpu1_wait(); }
+void kit__core_sync(void) { fm1_cpu1_sync(); }   /* #418: a barrier between the cores (the track list) */
 int kit_cores(void) { return fm1_cpu1_on ? 2 : 1; }
 __attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */
 __attribute__((weak)) const int app_cache_ways = 0;   /* an app without its own: the cache as it is (D-436) */
-int kit_cache_ram(void)                         /* API 107 (D-436) */
+int kit_cache_ram(void)                         /* API 110 (D-436) */
 {
     switch (fm1_cr.status) {
     case FM1_CR_OK: return (int)fm1_cache_ram_bytes();

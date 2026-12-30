@@ -2,7 +2,7 @@
 /* synth.c's tracks (D-029, API 8), with a model of the engine parts:
  *   - four tracks sound at once, within KIT_NVOICES voices and the CPU budget (D-047)
  *   - with no room, a note takes a releasing voice, else the oldest of another track with two or more (the song's
- *     before the live ones), else its own oldest; a track never loses its last note; each counts as stolen
+ *     before the live ones, the drums last, then the heaviest voice: R-1052), else its own oldest; a track never loses its last note; each counts as stolen
  *   - a note sounding again takes no new voice; changing one track's sound leaves the others sounding
  *   - the drum kit sounds, rings out after note-off and falls silent by itself */
 #include <stdio.h>
@@ -18,6 +18,7 @@ int kit__tracks_test(void) { return 0; }   /* D-362: one core here */
 int kit__core2_on(void) { return 0; }
 int kit__core2_run(kit_job_fn fn, uint32_t arg) { (void)fn; (void)arg; return 0; }
 int kit__core2_wait(void) { return 0; }
+void kit__core_sync(void) {}
 int kit__pot(void) { return 1023; }
 
 /* a model of engines.c: 8 slots a part, note numbers, gates and ages */
@@ -130,6 +131,23 @@ int main(void)
     kit_track_note_on(KIT_TRACK_DRUMS, 44, 100);
     kit_track_note_on(KIT_TRACK_BASS, 36, 100);
     CHECK(total() == 12 && V(0) == 3 && V(2) == 6, "a bass note takes one of the song's chord notes, not a live melody key (%d %d)", V(0), V(2));
+    kit_all_notes_off();
+    for (i = 0; i < 300 && kit__synth_active(); i++) energy(8);
+    for (i = 0; i < 8; i++) ev[1][i].on = 0;
+
+    /* R-1052: of the song's tracks, the drums give way last and the heaviest voice first */
+    kit__bg = 1;
+    for (i = 0; i < 3; i++) kit_track_note_on(KIT_TRACK_CHORDS, 60 + i, 100);   /* the song: chords (Basic: 31 a voice), */
+    for (i = 0; i < 4; i++) kit_track_note_on(KIT_TRACK_BASS, 36 + i, 100);     /* a bass part (Analog: 18 a voice), */
+    for (i = 0; i < 4; i++) kit_track_note_on(KIT_TRACK_DRUMS, 36 + i, 100);    /* and four drum hits */
+    kit__bg = 0;
+    kit_track_note_on(KIT_TRACK_MELODY, 72, 100);                                /* you play: the twelfth */
+    CHECK(total() == 12 && V(0) == 3 && V(1) == 4 && V(3) == 4, "twelve at once, nothing taken (%d %d %d)", V(0), V(1), V(3));
+    kit_track_note_on(KIT_TRACK_MELODY, 73, 100);
+    CHECK(total() == 12 && V(0) == 2 && V(1) == 4 && V(3) == 4, "a live key takes the heaviest song voice, a chord note, not a drum hit or the lighter bass (%d %d %d)", V(0), V(1), V(3));
+    kit_track_note_on(KIT_TRACK_MELODY, 74, 100);
+    CHECK(V(0) == 1 && V(1) == 4, "the next takes the chords' again (two left: still the heaviest) (%d %d %d)", V(0), V(1), V(3));
+    CHECK(V(3) == 4, "and the drums keep all four (%d)", V(3));
     kit_all_notes_off();
     for (i = 0; i < 300 && kit__synth_active(); i++) energy(8);
     for (i = 0; i < 8; i++) ev[1][i].on = 0;
