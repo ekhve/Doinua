@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* VOCODER (API 90, D-319, #310): one track's sound sings a voice, a MY KIT slice. Included by synth.c (an engine source: it
  * gets the variant's FM1_FEAT_VOCODER, variants.py); Studio only. Design C of the measure on #310: the voice's 16 band
- * levels come from a 256-point FFT of each 256 voice samples (22.05 kHz, 11.6 ms), one FFT stage a block so no block
+ * levels come from a 256-point FFT of each 256 voice samples (22.05 kHz, 11.6 ms), work spread across blocks so no block
  * carries it all; the carrier (the track's own synth) is filtered by 16 state-variable bands at 22.05 kHz, each scaled by
  * its voice level. AIR adds the voice's own top as it is and DRY the voice itself: the sample's harmonics stay. The voice
  * runs while the track sounds; a note starts it at START (ONCE: every note; LOOP: a note after silence). 32-bit
@@ -49,7 +49,7 @@ static struct { struct { int16_t in[256], re[256], im[256]; } voc; } sfx_mem;
 #define vc_re sfx_mem.voc.re
 #define vc_im sfx_mem.voc.im
 static int16_t vc_nin;                          /* voice samples in vc_in */
-static int8_t vc_stage = -1;                    /* the FFT's next stage (0..7), 8: the levels, -1: idle */
+static int8_t vc_stage = -1;                    /* 0: wait, 1..6: FFT, 7: final stage and levels, -1: idle */
 static int32_t vc_target[KIT_VOC_BANDS], vc_env[KIT_VOC_BANDS], vc_lo[KIT_VOC_BANDS], vc_bp[KIT_VOC_BANDS];
 static int16_t vc_f[KIT_VOC_BANDS] = { 0 };     /* the carrier's bands, 2 sin(pi fc / 22050), Q14 */
 static int32_t vc_pre, vc_ylp;
@@ -205,7 +205,7 @@ static const uint8_t vc_rev4[16] = {0,8,4,12,2,10,6,14,1,9,5,13,3,11,7,15};
 
 static KIT_HOT void vc_fft_stage(int s)         /* one radix-2 stage, halved so nothing overflows */
 {
-    int half = 1 << s, span = half << 1, step = 256 / span, kk, g;
+    int half = 1 << s, span = half << 1, step = 128 >> s, kk, g;
     for (kk = 0; kk < half; kk++) {
         int32_t wr = VC_COS[(kk * step) & 255], wi = -VC_COS[(kk * step - 64) & 255];
         for (g = kk; g < 256; g += span) {
@@ -227,7 +227,14 @@ static KIT_HOT void vc_levels(void)             /* each band's level: the mean o
     for (b = 0; b < KIT_VOC_BANDS; b++) {
         int32_t s = 0, n = VC_EDGE[b + 1] - VC_EDGE[b];
         for (i = VC_EDGE[b]; i < VC_EDGE[b + 1]; i++) {
-            int32_t r = vc_re[i], m = vc_im[i];
+            /* Last stage: only the lower output feeds these bands (bins
+             * 2..83). Keep each product's shift before the add/subtract. */
+            int32_t wr = VC_COS[i], wi = -VC_COS[(i - 64) & 255];
+            int32_t re = vc_re[i + 128], im = vc_im[i + 128];
+            int32_t tr = ((wr * re) >> 15) - ((wi * im) >> 15);
+            int32_t ti = ((wr * im) >> 15) + ((wi * re) >> 15);
+            int32_t r = (int16_t)((vc_re[i] + tr) >> 1);
+            int32_t m = (int16_t)((vc_im[i] + ti) >> 1);
             s += (r < 0 ? -r : r) + (m < 0 ? -m : m);
         }
         vc_target[b] = (s << 2) / n;
@@ -247,9 +254,9 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
         if ((!vc_loop || !vc_run) && vc_len > 0) { vc_pos = vc_s0; vc_st = vc_st0; vc_run = 1; vc_gate = VC_GATE; vc_fast = 138; }
     }
     if (!vc_gate) vc_run = 0;
-    if (vc_stage >= 0) {                        /* the analysis, a stage a block */
-        vc_fft_stage(vc_stage);
+    if (vc_stage >= 0) {                        /* keep the original eight-block cadence */
         if (vc_stage == 7) vc_levels();
+        else if (vc_stage) vc_fft_stage(vc_stage);   /* stage zero was folded into the window */
         vc_stage = (int8_t)(vc_stage == 7 ? -1 : vc_stage + 1);
     }
     {
@@ -328,11 +335,17 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
         if (vc_nin == 256) {                    /* a frame: windowed (Hann) into the FFT, in bit-reversed order */
             int i;
             if (vc_stage < 0) {
-                /* i and i+128 differ only in the lowest reversed bit. */
+                /* i and i+128 differ only in the lowest reversed bit.
+                 * Their cosines are exact opposites in VC_COS. */
                 for (i = 0; i < 128; i++) {
                     int r = (vc_rev4[i & 15] << 4) + vc_rev4[i >> 4];
-                    vc_re[r] = (int16_t)((vc_in[i] * ((32767 - VC_COS[i]) >> 1)) >> 15);
-                    vc_re[r+1] = (int16_t)((vc_in[i+128] * ((32767 - VC_COS[i+128]) >> 1)) >> 15);
+                    /* Stage zero has real inputs. Fold its butterfly into
+                     * the window but retain both Q15 shifts, even at unity. */
+                    int32_t ar = (vc_in[i] * ((32767 - VC_COS[i]) >> 1)) >> 15;
+                    int32_t br = (vc_in[i+128] * ((32767 + VC_COS[i]) >> 1)) >> 15;
+                    int32_t tr = (32767 * br) >> 15;
+                    vc_re[r] = (int16_t)((ar + tr) >> 1);
+                    vc_re[r+1] = (int16_t)((ar - tr) >> 1);
                     vc_im[r] = vc_im[r+1] = 0;
                 }
                 vc_stage = 0;
