@@ -54,6 +54,7 @@ static int dr_all;                              /* EDIT PAD FX shows the track's
 /* MY KIT 1-3 (R-388..R-391): a kit's keys as saved, each its own kit's sound (never -1), kept with the song (songsave.c) */
 #define DR_NMY 2                                /* MY KIT 1 and 2; dr_my 3 is the SAMPLE kit (D-132) */
 #define DR_SAMPLE 3
+static int sm_was, sm_was_t;                    /* the MY KIT the track played when the sampler opened (0: another kit), its track (R-1056) */
 static struct { uint8_t used, base; dr_pad_t pads[KIT_DRUM_PADS]; } dr_mykit[DR_NMY];
 static uint8_t dr_my[KIT_NTRACKS];              /* the track plays MY KIT n (1..3), or 0 */
 static uint8_t dr_feelg[KIT_NTRACKS][KIT_DRUM_PADS];   /* #117, D-205: a key's feel group kept over a kit change (its
@@ -384,6 +385,7 @@ static int dr_has_notes(int t)                  /* any section has notes on the 
 static void dr_kit_to(int t, int i)             /* PRESETS's kit: the built-in kits, then MY KIT 1, 2, SAMPLE (R-391, R-454) */
 {
     int n = kit_preset_count(KIT_ENGINE_DRUMS), p;
+    sm_was = 0;                                 /* a kit chosen over CHOP stays when the sampler closes (R-1056) */
     for (p = 0; p < KIT_DRUM_PADS; p++)         /* #117, D-205: the laid notes keep the feel they have; with none, */
         dr_feelg[t][p] = dr_has_notes(t) ? (uint8_t)(dr_feel_group(t, p) + 1) : 0;   /* the feel follows the sounds */
     if (i >= n) dr_load_kit(t, i - n + 1);
