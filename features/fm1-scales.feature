@@ -1289,6 +1289,15 @@ Feature: The sequencer: SONG (ST-85)
     Then sequence 3 and its block are gone
 
 Feature: The sequencer: SEQUENCE (ST-86)
+  @ST-86 @UC-20 @D-471 @approved:agent @auto
+  Scenario: EDIT and REC clear the track and stay on the page
+    Given a track with a take, on SEQUENCE
+    When EDIT and REC are pressed
+    Then the track is empty and SEQUENCE still shows
+    Given SONG with a sequence twice
+    When EDIT and REC are pressed, and SAVE is held
+    Then SONG shows both blocks, with the notes back
+
   @D-082 @ST-86 @approved:owner @auto
   Scenario: A take is undone with SAVE held, and quantize keeps what was played
     Given sequence 1 playing, MELODY recorded with one take

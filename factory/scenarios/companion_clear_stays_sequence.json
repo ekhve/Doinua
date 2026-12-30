@@ -1,0 +1,19 @@
+{
+  "scenario": "EDIT and REC clear the track and stay on the page",
+  "name": "companion (R-286, R-1059): DRUMS; SEQ held: SEQUENCE, empty; a take of one kick; EDIT + REC clears it and SEQUENCE stays, as it was when empty (not the REC layer)",
+  "app": "companion",
+  "ms": 14000,
+  "keys": "900:e1:+3,1100:SEQ,1800:SEQ^,2500:REC,2560:REC^,2700:PLAY,2760:PLAY^,6500:F3@100,6600:F3^,8500:PLAY,8560:PLAY^,9000:REC,9060:REC^,10300:EDIT,10400:REC,10500:REC^,10600:EDIT^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 6505,
+      "to": 6600
+    },
+    {
+      "type": "same_screen",
+      "a": 2300,
+      "b": 13500
+    }
+  ]
+}
