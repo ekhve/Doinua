@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "kit_internal.h"
+uint32_t kit_audio_late(void) { return 0; }   /* (device.c's count of late halves, API 105: none here) */
 void kit__seq_poll(uint32_t now) { (void)now; }   /* (seq.c's: the song player in the render, D-246) */
 
 /* the backend */

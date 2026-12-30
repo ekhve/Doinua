@@ -613,6 +613,10 @@ static int slots_of(int t)                      /* the voices one new note takes
 }
 /* D-456: what the budget reads of each track while make_room decides, taken once: the costs, the sends and the unison
  * count do not change while it holds the lock (the counts do, as it takes voices: vc_count again) */
+static uint32_t synth_now;                       /* (the samples rendered: below) */
+/* R-1054 (D-458): when the FM-1 last played an audio half late (kit_audio_late counts them; the render looks each
+ * time), in synth_now's samples; 0: never since the start */
+static uint32_t late_seen, late_at;
 static int16_t vc_pc[KIT_NTRACKS], vc_vc[KIT_NTRACKS];
 static uint8_t vc_snd[KIT_NTRACKS], vc_sl[KIT_NTRACKS];
 static void vc_count(void) { int u; for (u = 0; u < KIT_NTRACKS; u++) vc_n[u] = (int8_t)voices_count(u); }
@@ -759,6 +763,10 @@ static int make_room(int t, int sample)
     int guard = 2 * KIT_NVOICES, ok;
     uni_cap = 0;
     vc_fill();                                  /* D-456: the tracks read once */
+    if (late_at && synth_now - late_at < KIT_FS && steal_one(t))   /* R-1054 (D-458): a block came late in the last
+                                                 * second: the FM-1 is full whatever the estimate says, so the note takes
+                                                 * a voice first */
+        vc_count();
     while (!fits(t, sample) && guard--) {
         if (!steal_one(t)) {
             if (slots(t) > 1) { uni_cap = slots(t) - 1; continue; }   /* #343: fewer unison voices, not none */
@@ -1944,6 +1952,8 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         color[i] = (uint8_t)dfx_color_on(i);
     }
     tk_mask1 = tracks_plan();                    /* D-362: which tracks the second core renders this time */
+    {   uint32_t l = kit_audio_late();           /* R-1054: a half came late: the budget treats the FM-1 as full */
+        if (l != late_seen) { late_seen = l; late_at = synth_now ? synth_now : 1u; } }
     for (b = 0; b < n; b += KIT_BLOCK) {
         kit__duck_block();                      /* DUCK (D-340): before the tracks, so the faders follow */
         if (!kit__main_busy)                     /* the song player (D-246): its notes start in this block */

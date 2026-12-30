@@ -4,7 +4,8 @@
  *   - with no room, a note takes a releasing voice, else the oldest of another track with two or more (the song's
  *     before the live ones, the drums last, then the heaviest voice: R-1052), else its own oldest; a track never loses its last note; each counts as stolen
  *   - a note sounding again takes no new voice; changing one track's sound leaves the others sounding
- *   - the drum kit sounds, rings out after note-off and falls silent by itself */
+ *   - the drum kit sounds, rings out after note-off and falls silent by itself
+ *   - for a second after an audio half came late, a note takes a voice first, by the same order (R-1054) */
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -74,6 +75,9 @@ int kit__eng_steal(int pt)
     ev[pt][b].on = 0;
     return 1;
 }
+
+static uint32_t late_n;                     /* the halves played late (device.c's count, API 105): what a test sets */
+uint32_t kit_audio_late(void) { return late_n; }
 
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while (0)
@@ -148,6 +152,29 @@ int main(void)
     kit_track_note_on(KIT_TRACK_MELODY, 74, 100);
     CHECK(V(0) == 1 && V(1) == 4, "the next takes the chords' again (two left: still the heaviest) (%d %d %d)", V(0), V(1), V(3));
     CHECK(V(3) == 4, "and the drums keep all four (%d)", V(3));
+    kit_all_notes_off();
+    for (i = 0; i < 300 && kit__synth_active(); i++) energy(8);
+    for (i = 0; i < 8; i++) ev[1][i].on = 0;
+
+    /* R-1054: an audio half came late, so the FM-1 is full whatever the estimate says: a note takes a voice first */
+    kit__bg = 1;
+    for (i = 0; i < 3; i++) kit_track_note_on(KIT_TRACK_CHORDS, 60 + i, 100);
+    for (i = 0; i < 2; i++) kit_track_note_on(KIT_TRACK_DRUMS, 36 + i, 100);
+    kit__bg = 0;
+    kit_track_note_on(KIT_TRACK_MELODY, 72, 100);
+    CHECK(total() == 6 && V(0) == 3, "six voices, room for more (%d %d)", total(), V(0));
+    late_n++;
+    kit_track_note_on(KIT_TRACK_MELODY, 73, 100);
+    CHECK(total() == 7 && V(0) == 3, "before the render has seen it, a note still finds room (%d %d)", total(), V(0));
+    energy(1);
+    kit_track_note_on(KIT_TRACK_MELODY, 74, 100);
+    CHECK(total() == 7 && V(0) == 2 && V(3) == 2, "after a late half it takes a voice first: a song chord note, not the drums (%d %d %d)", total(), V(0), V(3));
+    kit_track_note_on(KIT_TRACK_MELODY, 74, 100);
+    CHECK(total() == 7 && V(0) == 2, "the same note again takes nothing (%d %d)", total(), V(0));
+    for (i = 0; i < KIT_FS / 256 + 2; i++) energy(8);         /* a second on time (256 samples a call) */
+    {   uint32_t st0 = kit_voices_stolen();
+        kit_track_note_on(KIT_TRACK_MELODY, 75, 100);
+        CHECK(kit_voices_stolen() == st0, "and a second later a note takes no voice (%u taken)", (unsigned)(kit_voices_stolen() - st0)); }
     kit_all_notes_off();
     for (i = 0; i < 300 && kit__synth_active(); i++) energy(8);
     for (i = 0; i < 8; i++) ev[1][i].on = 0;
