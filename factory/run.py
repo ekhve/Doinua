@@ -442,7 +442,7 @@ def check(c, res, target, sc, out):
             sl, ic = np.polyfit(k, t, 1)
             pct = (sl / step - 1) * 100
             worst = float(np.abs(np.array(on) - (ic + sl * k[1:])).max())
-            ok = n_ok and worst <= tol and abs(pct) <= c.get("step_pct", 0.5)
+            ok = bool(n_ok and worst <= tol and abs(pct) <= c.get("step_pct", 0.5))
             return ok, (f"{len(on)} starts, the furthest {worst:.1f} ms off the song's grid as it plays (at most {tol}); "
                         f"its 16th {sl:.1f} ms, {pct:+.2f} % of {step:.0f} (at most {c.get('step_pct', 0.5)} %)")
         org = c["origin"]
