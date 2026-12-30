@@ -5,7 +5,8 @@
  *     before the live ones, the drums last, then the heaviest voice: R-1052), else its own oldest; a track never loses its last note; each counts as stolen
  *   - a note sounding again takes no new voice; changing one track's sound leaves the others sounding
  *   - the drum kit sounds, rings out after note-off and falls silent by itself
- *   - for a second after an audio half came late, a note takes a voice first, by the same order (R-1054) */
+ *   - for a second after an audio half came late, a note takes a voice first, by the same order (R-1054)
+ *   - and the budget then lets in less than it did when the half came late, coming back slowly on time (R-1055) */
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -156,25 +157,41 @@ int main(void)
     for (i = 0; i < 300 && kit__synth_active(); i++) energy(8);
     for (i = 0; i < 8; i++) ev[1][i].on = 0;
 
-    /* R-1054: an audio half came late, so the FM-1 is full whatever the estimate says: a note takes a voice first */
+    /* R-1054: an audio half came late, so the FM-1 is full whatever the estimate says: a note takes a voice first,
+     * the song's before the drums; R-1055: and the budget then lets in less, coming back after a while on time */
     kit__bg = 1;
-    for (i = 0; i < 3; i++) kit_track_note_on(KIT_TRACK_CHORDS, 60 + i, 100);
+    for (i = 0; i < 6; i++) kit_track_note_on(KIT_TRACK_CHORDS, 60 + i, 100);
     for (i = 0; i < 2; i++) kit_track_note_on(KIT_TRACK_DRUMS, 36 + i, 100);
     kit__bg = 0;
     kit_track_note_on(KIT_TRACK_MELODY, 72, 100);
-    CHECK(total() == 6 && V(0) == 3, "six voices, room for more (%d %d)", total(), V(0));
+    CHECK(total() == 9 && V(0) == 6, "nine voices, room for more (%d %d)", total(), V(0));
     late_n++;
     kit_track_note_on(KIT_TRACK_MELODY, 73, 100);
-    CHECK(total() == 7 && V(0) == 3, "before the render has seen it, a note still finds room (%d %d)", total(), V(0));
+    CHECK(total() == 10 && V(0) == 6, "before the render has seen it, a note still finds room (%d %d)", total(), V(0));
     energy(1);
-    kit_track_note_on(KIT_TRACK_MELODY, 74, 100);
-    CHECK(total() == 7 && V(0) == 2 && V(3) == 2, "after a late half it takes a voice first: a song chord note, not the drums (%d %d %d)", total(), V(0), V(3));
-    kit_track_note_on(KIT_TRACK_MELODY, 74, 100);
-    CHECK(total() == 7 && V(0) == 2, "the same note again takes nothing (%d %d)", total(), V(0));
-    for (i = 0; i < KIT_FS / 256 + 2; i++) energy(8);         /* a second on time (256 samples a call) */
     {   uint32_t st0 = kit_voices_stolen();
-        kit_track_note_on(KIT_TRACK_MELODY, 75, 100);
-        CHECK(kit_voices_stolen() == st0, "and a second later a note takes no voice (%u taken)", (unsigned)(kit_voices_stolen() - st0)); }
+        kit_track_note_on(KIT_TRACK_MELODY, 74, 100);
+        CHECK(kit_voices_stolen() > st0 && V(0) < 6 && V(3) == 2 && kit__track_sounding(KIT_TRACK_MELODY, 74),
+              "after a late half it takes voices first: song chord notes, not the drums (%d %d %d)", total(), V(0), V(3));
+        st0 = kit_voices_stolen();
+        kit_track_note_on(KIT_TRACK_MELODY, 74, 100);
+        CHECK(kit_voices_stolen() == st0, "the same note again takes nothing (%d %d)", total(), V(0)); }
+    {   int late_room, room;
+        for (i = 0; i < KIT_FS / 256 + 2; i++) energy(8);     /* a second on time (256 samples a call) */
+        {   uint32_t st0 = kit_voices_stolen();
+            kit_track_note_on(KIT_TRACK_MELODY, 75, 100);
+            CHECK(kit_voices_stolen() > st0, "a second later the budget still lets in less: a new note takes a voice (R-1055)"); }
+        late_room = total();
+        kit_all_notes_off();
+        for (i = 0; i < 40 * KIT_FS / 256; i++) energy(8);    /* forty seconds on time: the budget as it was */
+        kit__bg = 1;
+        for (i = 0; i < 6; i++) kit_track_note_on(KIT_TRACK_CHORDS, 60 + i, 100);
+        for (i = 0; i < 2; i++) kit_track_note_on(KIT_TRACK_DRUMS, 36 + i, 100);
+        kit__bg = 0;
+        for (i = 0; i < 3; i++) kit_track_note_on(KIT_TRACK_MELODY, 72 + i, 100);
+        room = total();
+        CHECK(room == 11 && late_room < room, "a second after a late half fewer voices sound than forty seconds on (%d, %d)", late_room, room);
+    }
     kit_all_notes_off();
     for (i = 0; i < 300 && kit__synth_active(); i++) energy(8);
     for (i = 0; i < 8; i++) ev[1][i].on = 0;

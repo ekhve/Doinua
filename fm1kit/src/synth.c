@@ -617,6 +617,13 @@ static uint32_t synth_now;                       /* (the samples rendered: below
 /* R-1054 (D-458): when the FM-1 last played an audio half late (kit_audio_late counts them; the render looks each
  * time), in synth_now's samples; 0: never since the start */
 static uint32_t late_seen, late_at;
+/* D-464: the mix the budget lets in, learnt from the late halves: it starts at KIT_CPU_LIMIT; a half late while voices
+ * sound brings it to 9/10 of the mix as the estimate sees it then (never under CAP_MIN; a tenth of the voices' part
+ * alone converged half as fast: twice the late halves on the emulator's ladder), and each quarter second on time
+ * gives back 5 (2 % a second), so each song finds where this FM-1 plays it in time, and tries again above */
+#define CAP_MIN 300
+static int mix_cap = KIT_CPU_LIMIT * 10;
+static uint32_t cap_at;
 static int16_t vc_pc[KIT_NTRACKS], vc_vc[KIT_NTRACKS];
 static uint8_t vc_snd[KIT_NTRACKS], vc_sl[KIT_NTRACKS];
 static void vc_count(void) { int u; for (u = 0; u < KIT_NTRACKS; u++) vc_n[u] = (int8_t)voices_count(u); }
@@ -733,7 +740,7 @@ static int fits(int t, int sample)
     if (total_now() >= KIT_NVOICES) return 0;
     smp = samples_now() + sample;
     if (BASE_COST + tcost(t, t, slots(t)) + sfx_cost() + smp > KIT_CPU_LIMIT * 10) return 0;
-    return mix_est(t, smp) <= KIT_CPU_LIMIT * 10;
+    return mix_est(t, smp) <= (mix_cap < KIT_CPU_LIMIT * 10 ? mix_cap : KIT_CPU_LIMIT * 10);
 }
 /* R-1052: which track's voice goes first: a song track's before a live one's, any before the drums', then the heaviest
  * voice (the voices' budget's own table), so the dropped voice frees the most time and the beat holds */
@@ -1953,7 +1960,17 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
     }
     tk_mask1 = tracks_plan();                    /* D-362: which tracks the second core renders this time */
     {   uint32_t l = kit_audio_late();           /* R-1054: a half came late: the budget treats the FM-1 as full */
-        if (l != late_seen) { late_seen = l; late_at = synth_now ? synth_now : 1u; } }
+        if (l != late_seen) {
+            late_seen = l; late_at = synth_now ? synth_now : 1u;
+            if (total_now()) {                   /* D-464: the cap comes down to under what was too much */
+                int e = mix_est(-1, samples_now()) * 9 / 10;
+                if (e < mix_cap) mix_cap = e < CAP_MIN ? CAP_MIN : e;
+            }
+            cap_at = synth_now;
+        } else if (synth_now - cap_at >= KIT_FS / 4) {   /* on time for a quarter second: a little back */
+            cap_at = synth_now;
+            if (mix_cap < KIT_CPU_LIMIT * 10) mix_cap += 5;
+        } }
     for (b = 0; b < n; b += KIT_BLOCK) {
         kit__duck_block();                      /* DUCK (D-340): before the tracks, so the faders follow */
         if (!kit__main_busy)                     /* the song player (D-246): its notes start in this block */
