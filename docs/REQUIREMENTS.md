@@ -246,8 +246,9 @@ by the owner. A requirement stays **Draft** until then.
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
-| R-700 | While the smoothed FM-1 battery divider reading is between 1 and 560 inclusive, the companion app shall show a low battery icon in the top line. | A low battery is shown before the FM-1 stops. | D-270 | A | Approved (owner) | The top line warns only while the battery reading is low |
+| R-700 | While the smoothed FM-1 battery divider reading is between 1 and 560 inclusive, the companion app shall show a low battery icon in the top line where the line has room. | A low battery is shown before the FM-1 stops. | D-270 | A | Approved (owner) | The top line warns only while the battery reading is low |
 | R-701 | While the FM-1 battery reading is unavailable or at least 561 after smoothing, the companion app shall hide the low battery icon. | No icon when the battery is fine or cannot be read. | D-270 | A | Approved (owner) | The top line warns only while the battery reading is low |
+| R-1063 | While the battery reading is low and the top line has no room, the companion app shall show the low battery icon in the place of the line's last word for 2 s, 6 s apart. | On a busy page the icon hung under the line, over the page. | D-474, R-700, the owner 2026-12-30 ("Could easily show up on top of oct or bpm sometimes") | A | Approved (owner) | On a full top line the low battery icon takes turns with the octave |
 
 **Changing a track's template (#86)**
 
@@ -447,6 +448,8 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-702 | While EDIT shows a sampled key, the companion app shall offer FILTER after TRIM with type (off, low pass, high pass, band pass), cutoff, resonance and signed amplitude envelope depth. | FILTER on a sampled key shapes its tone, as on an MPC. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
 | R-703 | While EDIT shows a sampled key, the companion app shall offer EQ after FILTER with low, mid and high gains of ±12 dB and a mid frequency from 200 Hz to 8 kHz. | EQ on a sampled key fixes its tone. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
+| R-1061 | When an EQ band of a sampled key is set to a cut, the firmware shall play the inverse of the frequency curve of the same boost. | At -12 dB, LOW took 4 dB off at 100 Hz, and a bump stayed between LOW and MID. | D-473, R-703, the owner 2026-12-30 ("between them there was still a bump") | A | Approved (owner) | An EQ cut takes off what the same boost adds |
+| R-1062 | While EDIT shows EQ, the companion app shall draw the frequency curve that the key plays. | The drawing was a sketch that did not match the sound. | D-473, R-703, the owner 2026-12-30 ("at least more elegant") | A | Approved (owner) | An EQ cut takes off what the same boost adds |
 | R-704 | While EDIT shows a sampled key, the companion app shall offer STEREO before PAD FX with width, delay, detune and mix and keep the three pages with the song, defaulting to bypass for older songs. | STEREO widens a sampled key; older songs stay as they were. | D-271, #189 | A | Approved (owner) | A sample key keeps its filter, EQ and stereo double |
 
 **The DRUMS track's PLAY knobs and EDIT pages (ST-96)**
