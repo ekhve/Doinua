@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The cost ladder (#418): each recipe of companion-stress's scenes 20.. built up a layer at a time. For each layer:
 the audio interrupt's load on the emulator (cycle-modelled, core 0, % of the budget), and from the host the voices
-sounding, the voices taken from notes still sounding (stolen) and the estimate the firmware limits new notes by
+sounding, the stolen and lost counters over four seconds and the estimate the firmware limits new notes by
 (kit_budget_mix, % of the budget; new notes are refused or steal above KIT_CPU_LIMIT). Usage: factory/ladder.py [r ...]"""
 import os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -33,19 +33,25 @@ def emu(scene, shot=6000):
                 _, n, tot, cyc, hz = ln.split()[:5]
                 return 100.0 * int(n) * int(hz) / int(cyc) / BUDGET
     return float("nan")
-def host(scene, ms=6000):
+def host(scene):
+    # Include the 6000 ms report. A run ending exactly there stops before that frame.
+    ms = 6050
     with tempfile.TemporaryDirectory() as d:
-        subprocess.run([str(APP / "app-host"), "--ms", str(ms), "--keys", f"800:e6:+{scene}", "--out", d], capture_output=True)
-        rows = [tuple(map(int, m.groups())) for m in
-                (re.match(r"(\d+) stolen (\d+) voices (\d+) lost (\d+) est (\d+)", l) for l in open(Path(d) / "log.txt")) if m]
-    after = [r for r in rows if r[0] >= 3000]
-    if not after: return (0, 0, 0)
-    stolen = after[-1][1] - next(r[1] for r in rows if r[0] >= 2000)
-    return (max(r[2] for r in after), stolen, max(r[4] for r in after) / 10.0)
+        subprocess.run([str(APP / "app-host"), "--ms", str(ms), "--keys", f"800:e6:+{scene}", "--out", d], capture_output=True, check=True)
+        log = (Path(d) / "log.txt").read_text()
+    # D-454 added load between lost and est. Older builds omit it.
+    pattern = r"^(\d+) stolen (\d+) voices (\d+) lost (\d+)(?: load \d+)? est (\d+)"
+    rows = {int(m[1]): tuple(map(int, m.groups()[1:])) for m in re.finditer(pattern, log, re.M)}
+    if not all(t in rows for t in range(2000, 6001, 1000)):
+        raise RuntimeError(f"scene {scene}: missing voice counters in companion-stress log")
+    after = [rows[t] for t in range(3000, 6001, 1000)]
+    stolen = rows[6000][0] - rows[2000][0]
+    lost = rows[6000][2] - rows[2000][2]
+    return max(r[1] for r in after), stolen, lost, max(r[3] for r in after) / 10.0
 for r in [int(a) for a in sys.argv[1:]] or sorted(RECIPES):
     print(f"recipe {r}"); sys.stdout.flush()
     for k, name in enumerate(RECIPES[r]):
         if name == "(same)": continue
         sc = 20 + 10 * r + k
-        peak, mean = emu_peak(sc, r); v, st, est = host(sc)
-        print(f"  {k + 1}  {name:28s} peak {peak:5.1f} %  mean {mean:5.1f} %   estimate {est:5.1f} %   voices {v:2d}   stolen in 4 s {st:3d}"); sys.stdout.flush()
+        peak, mean = emu_peak(sc, r); v, st, lost, est = host(sc)
+        print(f"  {k + 1}  {name:28s} peak {peak:5.1f} %  mean {mean:5.1f} %   estimate {est:5.1f} %   voices {v:2d}   stolen in 4 s {st:3d}   lost in 4 s {lost:3d}"); sys.stdout.flush()
