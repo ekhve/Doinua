@@ -451,7 +451,12 @@ static int basic_n(int t)               /* Basic or drum voices sounding on trac
         n += vs[i].active && (t < 0 || vs[i].track == t);
     return n;
 }
-static int voices_on(int t) { return is_part(t) ? kit__eng_nactive(t) : basic_n(t); }
+static int voices_count(int t) { return is_part(t) ? kit__eng_nactive(t) : basic_n(t); }
+/* D-456: the voices' budget reads each track's count tens of times a note (fits, mix_est, fx_cost, steal_one); while
+ * make_room decides (the lock held) it reads them from vc_n, counted once and again after each voice it takes */
+static int8_t vc_n[KIT_NTRACKS];
+static uint8_t vc_on;
+static int voices_on(int t) { return vc_on ? vc_n[t] : voices_count(t); }
 
 int kit__synth_active(void) { return basic_n(-1) || kit__eng_active(); }
 int kit__track_voices(int t) { return okt(t) ? voices_on(t) : 0; }
@@ -600,11 +605,33 @@ static int pcost(int t)
  * make_room settles on, which the engine reads as the note starts (kit__obv_cap), 0 none */
 __attribute__((weak)) uint8_t kit__obv_cap[KIT_NTRACKS];   /* (weak: obervave.c has it too, for builds without this file) */
 static int uni_cap;
-static int slots(int t)                         /* the voices one new note takes: an OberVave UNISON note, its count */
+static int slots_of(int t)                      /* the voices one new note takes: an OberVave UNISON note, its count */
 {
     kit_obv_voice_t v;
     if (tr_engine[t] != KIT_ENGINE_OBERVAVE || !kit_track_obv_voice_of(t, &v)) return 1;
-    int n = v.mode == KIT_OBV_UNISON ? (v.unison < 1 ? 1 : v.unison) : v.mode == KIT_OBV_DUAL ? 2 : 1;
+    return v.mode == KIT_OBV_UNISON ? (v.unison < 1 ? 1 : v.unison) : v.mode == KIT_OBV_DUAL ? 2 : 1;
+}
+/* D-456: what the budget reads of each track while make_room decides, taken once: the costs, the sends and the unison
+ * count do not change while it holds the lock (the counts do, as it takes voices: vc_count again) */
+static int16_t vc_pc[KIT_NTRACKS], vc_vc[KIT_NTRACKS];
+static uint8_t vc_snd[KIT_NTRACKS], vc_sl[KIT_NTRACKS];
+static void vc_count(void) { int u; for (u = 0; u < KIT_NTRACKS; u++) vc_n[u] = (int8_t)voices_count(u); }
+static void vc_fill(void)
+{
+    int u, w;
+    vc_count();
+    for (u = 0; u < KIT_NTRACKS; u++) {
+        vc_pc[u] = (int16_t)pcost(u);
+        vc_vc[u] = (int16_t)vcost(u);
+        vc_sl[u] = (uint8_t)slots_of(u);
+        vc_snd[u] = (uint8_t)(kit_track_send_of(u, KIT_SEND_DRIVE) ? 8 : 0);
+        for (w = 0; w < 3; w++) if (kit_track_send_of(u, KIT_SEND_CHORUS + w)) vc_snd[u] |= (uint8_t)(1 << w);
+    }
+    vc_on = 1;
+}
+static int slots(int t)
+{
+    int n = vc_on ? vc_sl[t] : slots_of(t);
     return uni_cap && n > uni_cap ? uni_cap : n;
 }
 static int basic_rel(int t)
@@ -653,6 +680,7 @@ static int fx_cost(int t)                       /* with track t sounding too */
     int u, w, l = 0, bus = 0;
     for (u = 0; u < KIT_NTRACKS; u++) {
         if (u != t && !voices_on(u)) continue;
+        if (vc_on) { if (vc_snd[u] & 8) l += FX_DRIVE_COST; bus |= vc_snd[u] & 7; continue; }
         if (kit_track_send_of(u, KIT_SEND_DRIVE)) l += FX_DRIVE_COST;
         for (w = 0; w < 3; w++) if (kit_track_send_of(u, KIT_SEND_CHORUS + w)) bus |= 1 << w;
     }
@@ -670,7 +698,11 @@ static int fx_cost(int t)                       /* with track t sounding too */
 #define MIX_BASE 325
 #define MIX_REST 15                             /* % of the other tracks' costs */
 #define MIX_FX 5                                /* % of the effects' */
-static int tcost(int u, int te, int ne) { int n = voices_on(u) + (u == te ? ne : 0); return n ? pcost(u) + n * vcost(u) : 0; }
+static int tcost(int u, int te, int ne)
+{
+    int n = voices_on(u) + (u == te ? ne : 0);
+    return !n ? 0 : vc_on ? vc_pc[u] + n * vc_vc[u] : pcost(u) + n * vcost(u);
+}
 static int samples_now(void)                    /* the sounding samples' edits (pitch, reverse, ...) */
 {
     int u, smp = 0;
@@ -724,16 +756,22 @@ static int steal_one(int t)                     /* take one voice for a note on 
 /* room for one more voice on track t: 1, or 0 when the note must be dropped (the caller holds the lock) */
 static int make_room(int t, int sample)
 {
-    int guard = 2 * KIT_NVOICES;
+    int guard = 2 * KIT_NVOICES, ok;
     uni_cap = 0;
-    while (!fits(t, sample) && guard--)
+    vc_fill();                                  /* D-456: the tracks read once */
+    while (!fits(t, sample) && guard--) {
         if (!steal_one(t)) {
             if (slots(t) > 1) { uni_cap = slots(t) - 1; continue; }   /* #343: fewer unison voices, not none */
             stolen++;
             lost++;
+            vc_on = 0;
             return 0;
         }
-    return fits(t, sample);
+        vc_count();                             /* a voice taken: the counts again */
+    }
+    ok = fits(t, sample);
+    vc_on = 0;
+    return ok;
 }
 int kit_voices_used(void) { uint32_t k = kit__lock(); int n = total_now(); kit__unlock(k); return n; }
 int kit_voices_load(void) { uint32_t k = kit__lock(); int l = load_now(); kit__unlock(k); return (l + 5) / 10; }
