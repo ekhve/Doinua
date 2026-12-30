@@ -37,7 +37,7 @@ typedef struct {
     uint32_t random;
     uint8_t held[128], velocity[128], count;
     int32_t last_pitch;
-    int32_t samples[OBV_CONTROL_FRAMES], sides[OBV_CONTROL_FRAMES];
+    int32_t stereo[2 * OBV_CONTROL_FRAMES];
     unsigned cursor;
     uint8_t quiet;                              /* #418: the last control frame had no voice: its samples are 0 */
 } obv_track_t;
@@ -381,7 +381,7 @@ void kit__obv_render(int track, int32_t *mix, int count)
     while (count > 0) {
         unsigned k;
         if (state->cursor == OBV_CONTROL_FRAMES) {
-            int32_t stereo[2 * OBV_CONTROL_FRAMES] = {0};
+            int32_t *stereo = state->stereo;
             int bend = kit__track_bend_raw(track);
             int modulation = kit__eng_edit_pitch(track);
             if (modulation) {
@@ -394,6 +394,7 @@ void kit__obv_render(int track, int32_t *mix, int count)
             uint32_t nr = 0, half = 0, handed = 0;
             for (unsigned i = 0; i < OBV_VOICES; ++i)
                 if (voices[i].track == track && alive(&voices[i])) obv_k[nr++] = (uint8_t)i;
+            if (nr) memset(stereo, 0, sizeof state->stereo);
             if (nr >= 2u && kit__core2_on()) {
                 half = nr / 2u;
                 obv_job.state = state;
@@ -410,11 +411,6 @@ void kit__obv_render(int track, int32_t *mix, int count)
                 if (!handed || kit__core2_wait() != 0) obv_voices(0);   /* not handed over, or dropped: here */
                 for (unsigned i = 0; i < 2 * OBV_CONTROL_FRAMES; ++i) stereo[i] += obv_st1[i];
             }
-            for (unsigned i = 0; i < OBV_CONTROL_FRAMES; ++i) {
-                /* Sum the stereo pair to match the kit's mono playback level; the difference is its stereo (D-408) */
-                state->samples[i] = stereo[2 * i] + stereo[2 * i + 1];
-                state->sides[i] = stereo[2 * i] - stereo[2 * i + 1];
-            }
             state->cursor = 0;
             state->quiet = nr == 0;
         }
@@ -427,9 +423,14 @@ void kit__obv_render(int track, int32_t *mix, int count)
             state->cursor += k;
             continue;
         }
-        for (; k; k--) {
-            if (side) { *side++ += state->sides[state->cursor]; kit__side_got[track] = 1; }
-            *mix++ += state->samples[state->cursor++];
+        /* D-465: retain the interleaved sum for partial reads. Fold each
+         * pair once as the caller consumes it, after the two cores join. */
+        const int32_t *pair = state->stereo + 2 * state->cursor;
+        state->cursor += k;
+        if (side) kit__side_got[track] = 1;
+        for (; k; k--, pair += 2) {
+            if (side) *side++ += pair[0] - pair[1];
+            *mix++ += pair[0] + pair[1];
         }
     }
 }
