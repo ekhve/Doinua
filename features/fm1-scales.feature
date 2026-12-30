@@ -3498,6 +3498,13 @@ Feature: Whole tracks on the second core (D-362)
     Then that key takes a chord voice first, not a drum hit
     And a second later on time, a new key takes no voice
 
+  @D-464 @R-1055 @UC-07 @gate:unit @auto
+  Scenario: After a late audio half the budget lets in less for a while
+    Given the song playing six chord notes and two drum hits, and the player's melody
+    When an audio half comes late and the player keeps playing keys
+    Then a second later a new key still takes a voice
+    And after forty seconds on time all the keys sound again
+
   @D-454 @R-1053 @UC-07 @approved:owner @gate:unit @auto
   Scenario: TRACKS shows the CPU the FM-1 measures, the busiest block of the last second
     Given the FM-1 timing each audio block against the time it has
