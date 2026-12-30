@@ -212,6 +212,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Backlog
 
+### [#453](https://github.com/ekhve/Doinua/issues/453) A busy track uses the note room the others leave
+- **Description:** A track holds up to 240 notes instead of 120, from the 480 a sequence's tracks already share. Undo keeps only the notes each step needs, to free the RAM for it.
+- **Benefit:** An 8-bar arpeggio or busy drums fit next to a track with a couple of effects.
+- **Acceptance:** A 2-bar 16th-note arpeggio with LENGTH turned to 8 plays all 8 bars, and SAVE held brings the 2 bars back.
+
 ### Web page 3: Doinua on RemoteFM1
 - **Description:** RemoteFM1 (Quixotic7) runs FM-1 firmwares built for the host as `.rfm1` on iOS (AUv3), Android, a browser and the Move. Build Doinua that way and test it there; being listed in their catalog publishes Doinua outside our repo, so that step is yours.
 - **Benefit:** Doinua on the phone and in a DAW without an FM-1.
