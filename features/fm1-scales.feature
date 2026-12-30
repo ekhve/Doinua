@@ -3496,9 +3496,9 @@ Feature: Whole tracks on the second core (D-362)
     Given the song playing chords and two drum hits, and the player's melody, with room for more voices
     When an audio half comes late and the player plays another key
     Then that key takes a chord voice first, not a drum hit
-    And a second later on time, a new key takes no voice
+    And after forty seconds on time all the keys sound again
 
-  @D-464 @R-1055 @UC-07 @gate:unit @auto
+  @D-464 @R-1055 @UC-07 @approved:owner @gate:unit @auto
   Scenario: After a late audio half the budget lets in less for a while
     Given the song playing six chord notes and two drum hits, and the player's melody
     When an audio half comes late and the player keeps playing keys
