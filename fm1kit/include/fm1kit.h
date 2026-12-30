@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 108
+#define FM1KIT_API 109
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -235,6 +235,8 @@ int kit_voices_load(void);      /* API 20: the estimated CPU the voices take, % 
 uint32_t kit_voices_stolen(void);   /* API 20: how many voices were taken or notes dropped since start */
 uint32_t kit_notes_lost(void);      /* API 105 (#407, D-434): notes the budget could not play at all, since start */
 int kit_budget_mix(void);           /* API 105: the budget's estimate of the mix sounding now, tenths of % (D-432) */
+int kit_cpu_load(void);        /* API 109 (D-454): the busiest audio block of the last second, measured, % of its time
+                                 * (at 100 it is late and heard); the host, which has no real time: kit_voices_load() */
 uint32_t kit_audio_late(void);      /* API 105: audio halves finished after the FM-1 had started playing them (0 on the host) */
 int kit_track_engine(int track);
 int kit_track_preset(int track);

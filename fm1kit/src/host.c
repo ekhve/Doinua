@@ -484,4 +484,5 @@ int kit__core2_wait(void) { return 0; }
 void kit__core_sync(void) {}
 int kit_cores(void) { return *(const volatile int *)&app_cores < 2 || host_one_core ? 1 : 2; }
 __attribute__((weak)) const int app_cores = 1;  /* an app without its own: one core (fm1kit.h) */
+int kit_cpu_load(void) { return kit_voices_load(); }   /* API 109: the host has no real time: the estimate */
 uint32_t kit_audio_late(void) { return 0; }   /* API 105: the host never plays late */

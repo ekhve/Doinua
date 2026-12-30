@@ -353,6 +353,7 @@ static void stress6_frame(uint32_t now_ms)      /* each second, in the log: the 
 #else
     d = cat_int(cat(d, " voices "), kit_voices_used());
     d = cat_int(cat(d, " lost "), (int)kit_notes_lost());
+    d = cat_int(cat(d, " load "), kit_cpu_load());
     cat_int(cat(d, " est "), kit_budget_mix());   /* the ladder (factory/ladder.py) reads these */
 #endif
     kit_log(b);

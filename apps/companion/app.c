@@ -2061,7 +2061,7 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             kit_round_rect(4, 192, 232, 18, 6, ACC_D);
             ctext(120, 201, ns_undo ? "New song. SAVE held: the old one back" : "The song is back", KIT_FONT_TINY, FG);
         } else {
-            int vu = kit_voices_used(), ld = kit_voices_load();
+            int vu = kit_voices_used(), ld = kit_cpu_load();
             d = cat_int(cat(s, "Voices "), vu);
             d = cat_int(cat(d, " of "), KIT_NVOICES);
             cat(cat_int(cat(d, "   CPU "), ld), " %");
@@ -2103,7 +2103,7 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             if (ns_undo) kit_text(8, 182, "Leave TRACKS to keep the new song", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
         }
         {                                       /* the voices and the CPU they take (D-047) */
-            int vu = kit_voices_used(), ld = kit_voices_load();
+            int vu = kit_voices_used(), ld = kit_cpu_load();
             d = cat_int(cat(s, "Voices "), vu);
             d = cat_int(cat(d, " of "), KIT_NVOICES);
             cat(cat_int(cat(d, "   CPU "), ld), " %");
@@ -2998,7 +2998,7 @@ static void app_frame_page(uint32_t now_ms)
         steal_until = 0;
         dirty = 1;
     }
-    if (song_page && song_sub == SUB_TRACKS && kit_voices_used() * 1000 + kit_voices_load() != voices_shown) dirty = 1;
+    if (song_page && song_sub == SUB_TRACKS && kit_voices_used() * 1000 + kit_cpu_load() != voices_shown) dirty = 1;
     if (song_page && song_sub == SUB_USB && kit_usb_audio_connected() + 2 * kit_usb_recording() != usb_shown) dirty = 1;   /* the cable (ST-98) */          /* everything let go: the panel plays again */
     if (!asleep && set.scr_off && !kit_seq_counting() && now_ms - last_input >= (uint32_t)SCR_MIN[set.scr_off] * 60000u) {
         asleep = 1;                             /* nothing played for a while: the screen goes dark, the lights stay */

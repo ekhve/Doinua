@@ -17,6 +17,8 @@
 #define KIT__INIT_PRESET 255
 
 #define KIT_FS 44100            /* audio sample rate */
+void kit__load_note(uint32_t per, uint32_t used, uint32_t per_max, uint32_t n);   /* API 109 (D-454): synth.c */
+int kit__load_shown(void);
 #define KIT_BLOCK 32            /* synth control block, samples */
 
 /* screen: native RGB565, row-major; the backend flushes rows [dirty_y0, dirty_y1] */
