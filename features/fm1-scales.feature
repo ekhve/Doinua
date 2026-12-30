@@ -2080,6 +2080,16 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K4 PLAY on SOUND is NOTE ON and SELECT sets MUTE GROUP A, and the crash is held for 500 ms
     Then it sounds while held and is silent soon after it is let go
 
+  @D-472 @ST-96 @UC-21 @approved:owner @auto
+  Scenario: DECAY FROM END grows from the sound's end as K4 turns left
+    Given EDIT TRIM on a slice with DECAY at FULL
+    When K4 turns four clicks left
+    Then DECAY shows 20 ms, and the slice is as loud near its end as at its start
+    When K4 turns far left
+    Then the fade covers the whole slice, and K4 goes no further
+    When K4 turns back right
+    Then DECAY shows FULL
+
   @D-242 @ST-96 @UC-21 @approved:owner @auto
   Scenario: DECAY FROM END fades a key out where it ends, START from its ATTACK
     Given EDIT TRIM on the crash, a sound that rings on, with K4 DECAY at 300 ms

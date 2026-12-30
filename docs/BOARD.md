@@ -6,6 +6,15 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### DECAY grows from the slice's end (D-472)
+- **Description:** On a slice, DECAY goes left from FULL to a 5 ms fade at the end, and grows to the left until it covers the slice.
+- **Benefit:** Clean a slice's end with a few clicks instead of about 58.
+- **Acceptance:** Four clicks left give a 20 ms fade at the end; saved songs sound the same.
+- **What to do:**
+  1. Look at the screens in the conversation.
+  2. Say you approve them, or what to change.
+- **Who:** Claude
+
 ### PUT: PRESETS picks the MY KIT, K1 stays START (D-470)
 - **Description:** Putting slices on a kit, PRESETS chooses MY KIT 1 or 2, and K1 to K3 still move the slice's start and end and zoom. The kit's name is bright.
 - **Benefit:** Trim a slice right before storing it, and never change the beat's kit by accident.

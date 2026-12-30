@@ -146,7 +146,7 @@ h1 { font: 700 1.6rem/1.2 var(--display); margin: 0; text-wrap: balance; }
         <li>Hold <b>Backspace</b>: the save panel; <b>1</b> picks MY KIT 1–3; hold again: saved.</li>
       </ol>
       <h4>4. Shape a sound (EDIT → SOUND, TRIM)</h4><ol>
-        <li><b>TRIM</b>: K1 START and K2 END (a sample's), K3 ATTACK, K4 DECAY: a straight fade to silence, 5 ms to 3 s, up to FULL (no fade). SELECT: DECAY FROM END (the fade ends where the sound ends, as an MPC: the default) or START (it begins after ATTACK).</li>
+        <li><b>TRIM</b>: K1 START and K2 END (a sample's), K3 ATTACK, K4 DECAY: a straight fade to silence, 5 ms to 3 s, up to FULL (no fade). SELECT: DECAY FROM END (the fade ends where the sound ends, as an MPC: the default; K4 left from FULL: a short fade at the end that grows to the left) or START (it begins after ATTACK).</li>
         <li><b>SOUND</b>: K1 TUNE (a note: the first turn snaps it in tune; a drum: semitones), K2 GAIN up to MAX and K3 REVERSE (a sample's),
         K4 PLAY: <i>ONE SHOT</i> or <i>NOTE ON</i>. SELECT: MUTE GROUP (keys of one group cut each other).</li>
         <li><b>NOTE ON</b>: the sound lasts while you hold the key (up to its END), then fades with DECAY: play only part of a long sample.
@@ -873,7 +873,12 @@ function knob(k, d) {
     }
     if (tab === "TRIM") {   // #121 (R-628): START and END of a sample; ATTACK and DECAY of every sound
       if (k === 2) x.att = clampI(x.att + d, 0, ATTS.length - 1);
-      if (k === 3) x.dec = clampI(x.dec + d, 0, DECS.length - 1);
+      if (k === 3) {
+        if (x.from === 0 && x.play !== 1) {   // DECAY FROM END (R-1060): left from FULL, 5 ms at the end and longer, until it covers the sound
+          const ms = render(x).length / SR / Math.pow(2, x.tune / 12) * 1000 - ATTS[x.att]; let most = 0; while (most < DFULL - 1 && DECS[most] < ms) most++;
+          const p = clampI((x.dec === DFULL ? 0 : Math.min(x.dec, most) + 1) - d, 0, most + 1); x.dec = p ? p - 1 : DFULL;
+        } else x.dec = clampI(x.dec + d, 0, DECS.length - 1);
+      }
       if (k < 2 && x.smp) {
         const m = x.smp, step = Math.max(16, Math.round((m.hi - m.lo) / 200)), o0 = m.a0, o1 = m.a1;
         if (k === 0) m.a0 = clampI(m.a0 + d * step, m.lo, m.a1 - 256);
