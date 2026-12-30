@@ -203,6 +203,7 @@ static void sm_play_whole(void)                  /* PLAY on TAKE (#98): the whol
 static void sm_open(int page)
 {
     int t = track;
+    if (sm_page < 0) { sm_was = dr_my[t] <= DR_NMY ? dr_my[t] : 0; sm_was_t = t; }   /* where closing goes back to (R-1056) */
     sm_page = page;
     dr_ed = -1; dr_fxp = -1;
     kit_usb_audio_sampling(1);                  /* MONITOR when sampling (R-402) */
@@ -215,8 +216,10 @@ static void sm_close(void)
     kit_usb_audio_sampling(0);
     if (sm_put_kit) { if (is_drums() && dr_my[track] != sm_put_kit) dr_load_kit(track, sm_put_kit); }   /* the owner (#98): "I want
                                                     my kit with the samples i PUT on it" */
+    else if (sm_was && sm_was_t == track && is_drums()) { if (dr_my[track] == DR_SAMPLE || sm_heard) dr_load_kit(track, sm_was); }   /* nothing
+                                                    stored: the MY KIT it had; the take stays in SAMPLE (R-1056) */
     else if (sm_heard && is_drums() && dr_my[track] != sm_heard - 1) dr_load_kit(track, sm_heard - 1);   /* only heard: as it was */
-    sm_put_kit = 0; sm_heard = 0;
+    sm_put_kit = 0; sm_heard = 0; sm_was = 0;
     if (kit_take_state() == KIT_TAKE_ARMED || kit_take_state() == KIT_TAKE_RECORDING) kit_take_stop();
     dirty = 1;
 }
@@ -592,7 +595,8 @@ static void sm_frame(void)
         sm_root = -2;                           /* its note: found when TAKE next shows it */
         sm.mode = 0; sm.cur = 0; sm.used = 0; sm.zoom = 0;
         sm_slices();
-        if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE);
+        if (sm_page >= 0 ? dr_my[track] != DR_SAMPLE : is_drums() && !dr_my[track]) dr_load_kit(track, DR_SAMPLE);   /* closed
+                                                    while it recorded: a MY KIT stays (R-1056) */
         sm_refresh();
     }
     if (sm_page >= 0 && (s == KIT_TAKE_ARMED || s == KIT_TAKE_RECORDING)) dirty = 1;   /* the meter and the time */

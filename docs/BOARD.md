@@ -331,6 +331,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Done
 
+### Leaving the sampler keeps your drum kit (D-469)
+- **Description:** HOME from TAKE or CHOP gives the drums the MY KIT they had, instead of leaving them on SAMPLE. The take stays in SAMPLE on PRESETS.
+- **Benefit:** Record or hear a new sample without losing the kit your beat uses.
+- **Acceptance:** On MY KIT 2, play, chop or record a take and tap HOME: the drums play MY KIT 2.
+- **Who:** Claude
+
 ### [#415](https://github.com/ekhve/Doinua/issues/415) Tine electric keys for Studio
 - **Who:** Codex
 - **Description:** Four-voice Tine on pitched tracks, with 14 patches across Keys, Bass and Pluck.

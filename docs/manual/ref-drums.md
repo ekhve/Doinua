@@ -44,6 +44,8 @@ is off.
 | **Put** (REC on CHOP) | **K1** MY KIT 1 or 2, **K4 PUT** one or each. Press a key: it shows which (nothing plays); press it again: the slice is copied onto that key of that MY KIT (with PUT each: every slice, from that key up). A MY KIT holds 7 s of sound; past that it says it is full |
 
 PRESETS reaches **MY KIT 1**, **MY KIT 2** and **SAMPLE** after the built-in kits. HOME closes the sampler.
+If the track played MY KIT 1 or 2, HOME gives you that kit back (or the MY KIT you just put a slice on). Your take stays in
+**SAMPLE**.
 
 ### IDEAS: learn a style's beat
 
