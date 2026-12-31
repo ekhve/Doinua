@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en" data-feed="">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b141a">
+<title>Doinua · Screen mirror</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#76e7ce;--soft:#a5b8c0;--line:#354750}
+body{margin:0;background:#0b141a;color:#f6f3e8;font:16px/1.45 system-ui,sans-serif}
+header,main{width:min(100% - 40px,1020px);margin:auto}
+header{height:80px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{font-size:23px;font-weight:800;letter-spacing:-.9px;display:flex;align-items:center;gap:12px}
+svg{width:37px;color:var(--a)}
+small,#status,.counter{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.4px;color:var(--soft)}
+#status{color:#ffbc77}#status.live{color:var(--a)}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);align-items:center;gap:7%;padding:5vh 0}
+#stage{background:#02070a;border:1px solid var(--line);border-radius:24px;padding:14px;cursor:zoom-in;display:grid;place-items:center;position:relative}
+canvas{display:block;width:100%;image-rendering:pixelated}
+h1{font-size:clamp(32px,4vw,48px);letter-spacing:-.045em;line-height:1.05;margin:12px 0 16px}
+p{color:var(--soft);margin:0 0 24px;max-width:38ch}
+button,select{cursor:pointer;min-height:46px;color:inherit;background:#16242d;border:1px solid var(--line);border-radius:11px;font:inherit;font-weight:600;padding:9px 14px}
+button:hover,select:hover{border-color:var(--a)}
+:focus-visible{outline:3px solid #ffbc77;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.primary{color:#091d20;background:var(--a);border-color:transparent}
+select{width:100%;margin:7px 0 12px}
+.row{display:flex;gap:9px;align-items:center}
+.row button{flex:1}
+.counter{min-width:57px;text-align:center}
+#tools{margin-top:24px;border-top:1px solid var(--line);padding-top:22px}
+#stage:fullscreen,#stage.focus{position:fixed;inset:0;width:100%;height:100%;z-index:2;background:black;cursor:zoom-out;border:0;border-radius:0;padding:0}
+#stage:fullscreen canvas,#stage.focus canvas{width:min(100vw,100dvh);max-height:100dvh}
+body:has(.focus){overflow:hidden}
+@media(max-width:740px){
+ header,main{width:min(100% - 30px,470px)}header{height:60px}.brand{font-size:20px}
+ main{display:flex;flex-direction:column;gap:19px;padding:18px 0 28px}
+ #stage,section{width:100%}#stage{padding:9px;border-radius:17px}
+ h1{font-size:28px;margin:0 0 6px}section>small{display:none}p{font-size:14px;margin-bottom:12px}
+ #tools{padding-top:14px;margin-top:14px}
+ button,select{font-size:15px}
+}
+</style>
+<header><div class="brand"><svg viewBox="0 0 38 30" aria-hidden="true"><path d="M3 11v8M11 5v20M19 2v26M27 8v14M35 12v6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>Doinua</div><span id="status" role="status">Demo · Offline</span></header>
+<main>
+<div id="stage" tabindex="0" role="button" aria-label="Toggle fullscreen. Tap again to exit."><canvas width="240" height="240" aria-label="FM-1 display"></canvas></div>
+<section>
+<small>FM-1 &nbsp; / &nbsp; 240 × 240</small>
+<h1>Screen mirror</h1>
+<p id="info">Explore captured screens from Doinua. Tap the display to fill the screen. Tap again to return.</p>
+<div id="demo">
+<label for="scene"><small>Demo screens</small></label>
+<select id="scene"></select>
+<div class="row"><button id="back">Back</button><span class="counter" id="counter"></span><button id="next">Next</button><button id="play">Play</button></div>
+</div>
+<div class="row" id="tools"><button id="save">Save PNG</button><button id="expand" class="primary">Fullscreen</button></div>
+</section>
+</main>
+<script>
+'use strict';
+const captures=/*CAPTURES*/{};
+const $=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const feed=document.documentElement.dataset.feed, stage=$('stage'), scene=$('scene');
+let timer, index=0, ready=false;
+
+// Apply a complete message atomically. Each address is one of 6 strips per row.
+function paint(text,first){
+  const bytes=atob(text);
+  let i=0, last=-1;
+  function read(){
+    if(i>=bytes.length) throw Error('Truncated strip');
+    return bytes.charCodeAt(i++);
+  }
+  const word=()=>read()*256+read();
+  const image=first?ctx.createImageData(240,240):ctx.getImageData(0,0,240,240);
+  while(i<bytes.length){
+    const tag=word(), address=tag&32767;
+    if(address>=1440||address<=last||(first&&address!==last+1)) throw Error('Invalid address');
+    last=address;
+    let pos=address*160, end=pos+160;
+    while(pos<end){
+      let count=(tag&32768)?1:read();
+      const color=word();
+      if(!count||pos+4*count>end) throw Error('Invalid run');
+      while(count--){
+        image.data[pos++]=Math.floor((color>>11)*255/31);
+        image.data[pos++]=Math.floor(((color>>5)&63)*255/63);
+        image.data[pos++]=Math.floor((color&31)*255/31);
+        image.data[pos++]=255;
+      }
+    }
+  }
+  if(first&&last!==1439) throw Error('Incomplete display');
+  ctx.putImageData(image,0,0);
+}
+function show(n){
+  const frames=captures[scene.value];
+  index=(n+frames.length)%frames.length;
+  for(let i=0;i<=index;i++) paint(frames[i],i===0);
+  $('counter').textContent=(index+1)+' / '+frames.length;
+  canvas.setAttribute('aria-label',scene.value+' screen '+(index+1));
+}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+if(feed){
+  $('demo').hidden=true;
+  $('info').textContent='Read-only simulator display. Tap to fill the screen and tap again to return.';
+  function wait(){
+    ready=false;
+    $('save').disabled=true;
+    $('status').className='';
+    $('status').textContent='Waiting for LCD';
+    ctx.clearRect(0,0,240,240);
+  }
+  wait();
+  function connect(){
+    const source=new EventSource(feed);
+    source.onerror=wait;
+    source.addEventListener('missing',wait);
+    source.onmessage=e=>{
+      try{paint(e.data,!ready)}
+      catch{source.close();wait();setTimeout(connect,1000);return}
+      ready=true;
+      $('save').disabled=false;
+      $('status').className='live';
+      $('status').textContent='Simulator · Live';
+    };
+  }
+  connect();
+}else{
+  for(const name of Object.keys(captures)) scene.add(new Option(name,name));
+  scene.onchange=()=>{pause();show(0)};
+  $('back').onclick=()=>{pause();show(index-1)};
+  $('next').onclick=()=>{pause();show(index+1)};
+  $('play').onclick=()=>{
+    if(timer){pause();return}
+    $('play').textContent='Pause';
+    timer=setInterval(()=>show(index+1),1500);
+  };
+  show(0);
+}
+async function toggle(){
+  if(document.fullscreenElement){await document.exitFullscreen();return}
+  if(stage.classList.contains('focus')){stage.classList.remove('focus');return}
+  try{await stage.requestFullscreen()}catch{stage.classList.add('focus')}
+}
+stage.onclick=$('expand').onclick=toggle;
+stage.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')stage.classList.remove('focus')});
+$('save').onclick=()=>{
+  const link=document.createElement('a');
+  link.href=canvas.toDataURL('image/png');
+  link.download='Doinua-'+(feed?'LCD':scene.value.replaceAll(' ','-')+'-'+(index+1))+'.png';
+  link.click();
+};
+</script>
+</html>
