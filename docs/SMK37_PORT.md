@@ -1,0 +1,89 @@
+# Doinua on the SMK-37: the port
+
+The owner, 2026-12-31: Bluetooth MIDI first, then the most basic Doinua as a controller, then sounds in the room that is
+left. The owner's keyboard is an **SMK-37 Elite**. This page is the working plan; nothing here has run on an Elite yet.
+
+## What exists already (read 2026-12-31)
+
+| Part | Source | Licence | State |
+|---|---|---|---|
+| Board layer: keys, 18 buttons, 8 encoders, pads, faders, screen, flash map | felucca-bsp [PR #30](https://github.com/hugelton/felucca-bsp/pull/30), `boards/smk37/` | MPL-2.0 | Open. Keys, buttons, encoders, pads, faders and panel ran on an Elite; wheels, pedal, LEDs, battery and TRS out not yet checked by it |
+| Update loader for the SMK-37 | the same PR, `loader/ldr_smk37.h` | MPL-2.0 | Never writes the calibration, pairing or key areas |
+| Bluetooth radio driver | felucca-bsp main, `chip/fm1_ble.h`, `fm1_ble_rf.h` | GPL-3.0-only or MPL-2.0 | Already in the version we pin (78cf51b) |
+| Bluetooth MIDI stack | [Optimist](https://github.com/w0ts/optimist) `firmware/src/ble/`; [fm1-base](https://github.com/tidelands/fm1-base) `bt/` | GPL-3.0-only or MPL-2.0 | Ran on an FM-1 with a Mac and an iPhone (fm1-base's README) |
+| The two together on an Elite | [Saadet](https://github.com/keremimo/saadet) | MPL-2.0 | Released for the Elite with Bluetooth in the build; its notes do not record a Bluetooth test on an Elite |
+
+So we do not write a driver, a stack or a board layer: we take these, and give fixes back.
+
+**One link at a time.** The stack is a peripheral (a phone or computer connects to it) or, with its central part, connects
+out to another Bluetooth MIDI device; not both at once.
+
+## The room (measured, `tools/build.py`)
+
+| | Image | RAM | Pool |
+|---|---|---|---|
+| Studio | 573,556 B | 97,908 B | 343,704 B |
+| Learn | 573,180 B | 97,284 B | 320,828 B |
+| **Basic** (D-480) | **425,912 B** | **81,332 B** | **306,412 B** |
+| Room for an app, FM-1 | 581,564 B | 98,304 B | 344,064 B |
+| Room for an app, SMK-37 | 622,524 B | not measured | not measured |
+| Bluetooth MIDI (Optimist's measured cost) | 28,704 B | 6,332 B | 0 |
+| .. pairing | 3,752 B | 456 B | 0 |
+| .. connecting out to other devices | 19,684 B | 2,252 B | 0 |
+
+Basic with all three of the Bluetooth parts leaves about 144 KB of the SMK-37's app room, for sounds. Its board code is not
+counted yet. Basic is not small yet: the app's own pages are 220 KB of it, and the sampler and Sound Edit are still in.
+
+## What stands on what
+
+Checked by `tools/variants.py` ("requires" in `variants/features.json`): a variant with a feature but not what it needs does
+not build.
+
+| Feature | Needs | Why |
+|---|---|---|
+| Vocoder, EDIT SILENCE | the sampler | they work on a MY KIT key |
+| Grain | nothing for its built-in sample; the sampler for a sample of your own | `GRAIN_SRC0`, 19 KB |
+| Scratch | nothing for the built-in record; the sampler for a MY KIT key | `ahhh.h`; it shares its work memory with the vocoder |
+| Sound Edit | each engine's own pages | the engine switches reach Grain's and Tine's pages; the others' pages stay in the image when the engine is out |
+| Vibe | nothing, and nothing needs it | it listens |
+
+Next to untangle: a switch for the sampler (`drumpage.c`, `envpage.c`, `usbkit.c` call it), and Sound Edit's pages by engine.
+
+## The controls
+
+30 app files name FM-1 buttons and encoders directly, about 490 times, and `KIT_NKEYS` is 27. The change, in this order:
+
+1. **A layer of actions** between the kit's events and the app: "next chord", "value 1", "choose sound", "play". Each board has
+   one table from its controls to actions. On the FM-1 the table gives exactly today's behaviour, and every approved scenario
+   and screen must pass unchanged: that is the proof.
+2. **The board describes itself:** how many keys, value knobs, pads and faders, and whether the keys have lights. The Elite has
+   none under its keys, so what Doinua shows there needs the pads or the screen: a design for the owner, lab first.
+3. **The SMK-37's own table and pages**, from a lab the owner approves.
+
+## Order of work
+
+1. **Bluetooth on the Elite.** Pin a felucca-bsp with the board layer; build the smallest firmware that connects to an iPhone,
+   sends notes and plays a sound at once. Pass: MIDI both ways, no audio half late for 10 minutes, reconnects after power-off.
+2. **Basic**, measured (done here), then smaller: the sampler's switch, Sound Edit by engine.
+3. **The actions layer**, on the FM-1, with nothing changed for the player.
+4. **Basic on the Elite** with Bluetooth: chords, progressions, arps, sequencer, and a few sounds.
+5. **More sounds** until the room is full: the owner's favourites first.
+
+## Before anything is installed on the owner's Elite
+
+Needs the owner's say-so (CLAUDE.md rule 3: update path, loader). From fm1-to-smk37 `docs/02-update-and-recovery.md`:
+
+1. Back up the whole 1 MiB twice, before the first install, in the chip's own USB mode; the two must be the same, and hold
+   `trimdat` at 0xC1224. Its author verified the method on one unit.
+2. Have M-VAVE's own package for the Elite ready: the way back to stock.
+3. Never write 0x0000-0x3FFF, 0xC0000-0xC1FFF (pairing, calibration), 0xF4000-0xFDFFF or 0xFF000-0xFFFFF. The board's flash
+   map refuses them; our `safety.py` must check it too before a package leaves the factory.
+4. The first install clears the stock firmware's settings, not its calibration.
+5. Open: the USB key dongles that rescue an FM-1 have not been tried on an SMK-37 by that guide's author.
+
+## Open questions
+
+- Doinua's store, songs and MY KIT sit where the SMK-37 keeps its app and protected areas: it needs its own flash map, with less
+  room for samples.
+- The emulator: fm1-emu's project shows an [SMK-37 emulator](https://joakimeriksson.github.io/fm1-emu/smk37/); whether our gates
+  can use it, and whether it models Bluetooth, is not checked.

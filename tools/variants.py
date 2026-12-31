@@ -20,8 +20,27 @@ ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "variants" / "features.json"
 
 
+def problems(m):
+    """What is wrong with the model: a variant with a feature but not what it stands on ("requires", D-480)."""
+    out = []
+    for name, v in m["variants"].items():
+        have = set(v["features"])
+        for k in v["features"]:
+            if k not in m["features"]:
+                out.append(f"{name}: no feature {k}")
+                continue
+            f = m["features"][k]
+            out += [f"{name}: {k} needs {r}" for r in f.get("requires", []) if r not in have]
+        out += [f"{name}: {k} is mandatory" for k, f in m["features"].items() if f.get("mandatory") and k not in have]
+    return out
+
+
 def model():
-    return json.loads(MODEL.read_text())
+    m = json.loads(MODEL.read_text())
+    bad = problems(m)
+    if bad:
+        raise SystemExit("variants: " + "; ".join(bad))
+    return m
 
 
 def resolve(build):
@@ -160,6 +179,8 @@ def doc():
         out += [f"### {f['name']}", ""]
         out.append("- **Variation point:** " + ("none, in every variant" if f.get("mandatory")
                    else f"`FM1_FEAT_{f['switch']}` (0/1), switched at its boundary in `apps/companion/app.c`"))
+        if f.get("requires"):
+            out.append("- **Needs:** " + ", ".join(m["features"][r]["name"] for r in f["requires"]))
         out.append("- **In:** " + (", ".join(v["name"] for v in shipped.values() if k in v["features"]) or "no variant yet"))
         out.append("- **Files:** " + (", ".join(f"`{x}`" for x in f["files"]) or "none yet"))
         scen = sorted({Path(p).name for g in f.get("scenarios", []) for p in glob.glob(str(ROOT / "factory" / "scenarios" / g))})

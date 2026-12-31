@@ -58,7 +58,7 @@
   },
   "vibe": {
    "name": "The Vibe scene",
-   "mandatory": true,
+   "switch": "VIBE",
    "files": [
     "apps/companion/vibe.c",
     "apps/companion/kursaal_data.h"
@@ -89,7 +89,10 @@
    "scenarios": [
     "companion_vocoder*.json"
    ],
-   "kit": true
+   "kit": true,
+   "requires": [
+    "sampler"
+   ]
   },
   "scratch": {
    "name": "SCRATCH: a track is a turntable, its keys and the PLATTER the hand (D-321)",
@@ -111,7 +114,10 @@
    "scenarios": [
     "companion_drums_silence*.json"
    ],
-   "kit": true
+   "kit": true,
+   "requires": [
+    "sampler"
+   ]
   },
   "guided": {
    "name": "Guided play: the lessons",
@@ -175,7 +181,10 @@
     "apps/companion/stress6.c",
     "factory/cpu_six.py"
    ],
-   "scenarios": []
+   "scenarios": [],
+   "requires": [
+    "six_tracks"
+   ]
   },
   "test_build": {
    "name": "The TEST firmware (#407, D-434): Studio with the busy scenes of D-432 on SETUP SYSTEM's K3 SCENE and the voices' budget counted on screen",
@@ -184,7 +193,10 @@
     "apps/companion/stress6.c",
     "docs/labs/test-firmware-lab.html"
    ],
-   "scenarios": []
+   "scenarios": [],
+   "requires": [
+    "stress6"
+   ]
   }
  },
  "variants": {
@@ -280,6 +292,29 @@
     19,
     27
    ]
+  },
+  "basic": {
+   "name": "Basic",
+   "for": "the factory only, for now: the smallest Doinua the switches give, to measure what the SMK-37 port has to work with (D-480)",
+   "features": [
+    "core",
+    "sampler",
+    "sound_edit"
+   ],
+   "sample_slots": [
+    19,
+    19,
+    27
+   ],
+   "engines_off": [
+    "JUNO",
+    "OBERVAVE",
+    "GRAIN",
+    "TINE",
+    "BS2",
+    "CF_VA"
+   ],
+   "factory_only": true
   }
  }
 }

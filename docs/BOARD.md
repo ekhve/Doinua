@@ -170,6 +170,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### Doinua on the SMK-37 with Bluetooth MIDI
+- **Who:** Claude (build), Owner (the Elite)
+- **Description:** Bluetooth MIDI first, then the most basic Doinua as a controller (chords, progressions, arps), then sounds in the room left ([the plan](SMK37_PORT.md)). The board layer, the radio driver and the Bluetooth stack exist as open source. Now: a Basic version, measured (426 KB; Studio is 574 KB), so Bluetooth fits. Next: the smallest firmware that connects your Elite to an iPhone.
+- **Benefit:** Doinua's chords and arps play your iPhone and other instruments over Bluetooth.
+- **Acceptance:** Your Elite connects to an iPhone and plays it with no dropouts; then Basic Doinua on it. Nothing is installed before a full backup and your OK.
+
 ### [#386](https://github.com/ekhve/Doinua/pull/386) Stereo per sound
 - **Description:** A sound that spreads its voices plays them left and right, not summed to mono. First OberVave: its SPREAD (ANALOG page) is now stereo (D-408). Next: CoralFlower's SPREAD, then a WIDTH for the other engines (lab first), once flash room is found.
 - **Benefit:** Pads and unison leads sound wide in headphones, and the mono speaker plays as before.
@@ -290,11 +296,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Every screen and help page in the chosen language, and the choice kept.
 
 ## Later
-
-### Doinua on the SMK37 with Bluetooth MIDI: a feasibility study
-- **Description:** After the beta, a short note only: what the SMK37's hardware is, what of Doinua carries over, a new hardware layer, build, checks and update safety, and the risks. Then you decide.
-- **Benefit:** Knowing whether a second device is worth it before starting.
-- **Acceptance:** The note, read by you.
 
 ### [#143](https://github.com/ekhve/Doinua/issues/143) Reset a MY KIT directly
 - **Description:** A clear way to reset MY KIT 1 or 2 (sounds and samples) and to empty a key, instead of today's workarounds.

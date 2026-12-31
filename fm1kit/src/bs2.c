@@ -8,6 +8,11 @@
 /* C4 at velocity 100: match the kit Piano/Analog range while preserving patch dynamics. */
 #define BS2_MIX_GAIN 49152.f
 
+#ifndef FM1_ENGINE_OFF_MASK
+#define FM1_ENGINE_OFF_MASK 0u
+#endif
+#define BS2_IN (!(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_BS2)))   /* a variant without it (D-480): the calls below do nothing */
+
 static bs2_track_t tracks[KIT_NTRACKS] KIT_BIG;
 static uint8_t enabled[KIT_NTRACKS];
 static uint8_t slide_legato[KIT_NTRACKS];   /* D-258: MONO with SLIDE LEGATO, which the engine's triggering has not */
@@ -41,7 +46,10 @@ void kit__bs2_select(int t, int p)
     enabled[t] = 1;
 }
 
-int kit__bs2_on(int t) { return (unsigned)t < KIT_NTRACKS && enabled[t]; }
+int kit__bs2_on(int t) { return BS2_IN && (unsigned)t < KIT_NTRACKS && enabled[t]; }
+#if FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_BS2)
+#define kit__bs2_on(t) ((void)(t), 0)
+#endif
 
 static int dial7(int value)
 {

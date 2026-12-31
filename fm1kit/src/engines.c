@@ -138,6 +138,12 @@ static int okp(int pt) { return pt >= 0 && pt < NPART; }
 #if FM1_ENGINE_OFF_MASK
 #include "kit_engine_names.h"                  /* the names alone, here: juno.c's and obervave.c's would keep their tables */
 #endif
+#define CF_VA_OFF ((FM1_ENGINE_OFF_MASK >> KIT_ENGINE_CF_VA) & 1u)   /* D-480: its renderer is out; the names stay */
+#define is_cf_va(e) (!CF_VA_OFF && (e) == &ENG_CF_VA)
+#if FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_BS2)
+#define kit__bs2_on(t) 0                        /* D-480 (bs2.c keeps the names) */
+#define kit__bs2_select(t, p) ((void)(t), (void)(p))
+#endif
 #if FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_JUNO)
 static const char *jn_name(int p)               /* as juno.c names it: the bank's number and the spaces after it off */
 {
@@ -290,7 +296,7 @@ static void native_amp_apply(part_t *P)
 /* a Felucca engine's track (its native pages): not FMini, not the CoralFlower VA, nor the engines with their own code */
 static int native_amp_on(int pt)
 {
-    return okp(pt) && part[pt].cur && !part[pt].cur->ownenv && !fmx[pt] && part[pt].cur != &ENG_CF_VA && !kit__juno_on(pt) && !kit__bs2_on(pt) &&
+    return okp(pt) && part[pt].cur && !part[pt].cur->ownenv && !fmx[pt] && !is_cf_va(part[pt].cur) && !kit__juno_on(pt) && !kit__bs2_on(pt) &&
            !kit__obv_on(pt);
 }
 
@@ -300,7 +306,7 @@ int kit_track_envelope_of(int pt, int kind, uint8_t values[4])
     if (kit__juno_on(pt)) return kit__juno_envelope_of(pt, values);
     if (kit__bs2_on(pt)) return kit__bs2_envelope_of(pt, kind, values);
     if (kit__obv_on(pt)) return kit__obv_envelope_of(pt, kind, values);
-    if (okp(pt) && values && part[pt].cur == &ENG_CF_VA) {
+    if (okp(pt) && values && is_cf_va(part[pt].cur)) {
         const int8_t *env = kit_va[pt].patch + VA_ENV(kind == KIT_ENV_FILTER, 0);
         values[0] = env[VE_ATK]; values[1] = env[VE_DEC]; values[2] = env[VE_SUS]; values[3] = env[VE_REL];
         return 1;
@@ -323,7 +329,7 @@ int kit_track_envelope(int pt, int kind, int control, int value)
     if (kit__juno_on(pt)) return kit__juno_envelope(pt, control, clamp(value, 0, 127));
     if (kit__bs2_on(pt)) return kit__bs2_envelope(pt, kind, control, value);
     if (kit__obv_on(pt)) return kit__obv_envelope(pt, kind, control, value);
-    if (okp(pt) && part[pt].cur == &ENG_CF_VA) {
+    if (okp(pt) && is_cf_va(part[pt].cur)) {
         static const uint8_t va_controls[] = { VE_ATK, VE_DEC, VE_SUS, VE_REL };
         lock = kit__lock();
         kit_va[pt].patch[VA_ENV(kind == KIT_ENV_FILTER, va_controls[control])] = clamp(value, 0, 127);
@@ -357,7 +363,7 @@ int kit_track_envelope_stage_ms(int pt, int control, int time_dial)
     if (kit__juno_on(pt)) return kit__juno_envelope_ms(control, clamp(time_dial, 0, 127));
     if (kit__bs2_on(pt)) return kit__bs2_envelope_ms(control, clamp(time_dial, 0, 127));
     if (kit__obv_on(pt)) return kit__obv_envelope_ms(control, clamp(time_dial, 0, 127));
-    if (okp(pt) && part[pt].cur == &ENG_CF_VA) {
+    if (okp(pt) && is_cf_va(part[pt].cur)) {
         /* VA uses the same nominal time for a linear ramp and a 99% exponential transition. */
         uint32_t step = cf_va_env_lin[clamp(time_dial, 0, 127)];
         uint32_t ticks = ((1u << 24) + step - 1) / step;
@@ -376,7 +382,7 @@ _Static_assert(KIT_CF_OSC(0, KIT_CF_WAVE) == VA_OSC(0, VO_WAVE) && KIT_CF_OSC(3,
                KIT_CF_MODE0 == VA_OMODE0 && KIT_CF_SPREAD == VA_FSPREAD && KIT_CF_NOISE == VOM_NOISE, "fm1kit.h's CoralFlower numbers are the engine's");
 static int cf_param_ok(int pt, int param)
 {
-    if (!okp(pt) || part[pt].cur != &ENG_CF_VA) return 0;
+    if (!okp(pt) || !is_cf_va(part[pt].cur)) return 0;
     return (param >= 0 && param < VA_SYNC2 && param % VO_N != VO_KTRK) || param == VA_SYNC2 || param == VA_RING4 ||
            param == VA_DETUNE || (param >= VA_OMODE0 && param < VA_OMODE0 + 4) || param == VA_FSPREAD;
 }
@@ -402,7 +408,7 @@ int kit_track_filter_of(int pt, kit_sound_filter_t *filter)
     if (kit__juno_on(pt)) return kit__juno_filter_of(pt, filter);
     if (kit__bs2_on(pt)) return kit__bs2_filter_of(pt, filter);
     if (kit__obv_on(pt)) return kit__obv_filter_of(pt, filter);
-    if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
+    if (okp(pt) && filter && is_cf_va(part[pt].cur)) {
         const int8_t *patch = kit_va[pt].patch;
         *filter = (kit_sound_filter_t){patch[VA_CUT], patch[VA_RES], patch[VA_FENV] + 64, patch[VA_FKTRK]};
         return 1;
@@ -420,7 +426,7 @@ int kit_track_filter(int pt, const kit_sound_filter_t *filter)
     if (kit__juno_on(pt)) return kit__juno_filter(pt, filter);
     if (kit__bs2_on(pt)) return kit__bs2_filter(pt, filter);
     if (kit__obv_on(pt)) return kit__obv_filter(pt, filter);
-    if (okp(pt) && filter && part[pt].cur == &ENG_CF_VA) {
+    if (okp(pt) && filter && is_cf_va(part[pt].cur)) {
         int8_t *patch = kit_va[pt].patch;
         k = kit__lock();
         patch[VA_CUT] = cf_va_clamp_value(VA_CUT, filter->cutoff);
@@ -589,7 +595,7 @@ static const engine_t *engine_of(int i)
 #if !TINE_OFF
     if (i == ENG_I_TINE) return &ENG_TINE;
 #endif
-    if (i == ENG_I_CF_VA) return &ENG_CF_VA;
+    if (i == ENG_I_CF_VA) return CF_VA_OFF ? 0 : &ENG_CF_VA;
 #if !GRAIN_OFF_PP
     if (i == ENG_I_GRAIN) return &ENG_GRAIN;
 #else
@@ -622,7 +628,7 @@ int kit_track_native_of(int t, int control, kit_native_control_t *out)
 {
     if (!okp(t) || !out || (unsigned)control >= 8) return 0;
     const engine_t *engine = part[t].cur;
-    if (!engine || fmx[t] || engine == &ENG_CF_VA) return 0;
+    if (!engine || fmx[t] || is_cf_va(engine)) return 0;
     const param_desc_t *d = engine->desc ? engine->desc(&trk[t], control) : 0;
     if (!d) d = &engine->edit[control];
     int format = d->fmt == F_ENUM ? KIT_NATIVE_ENUM : d->fmt == F_PCT ? KIT_NATIVE_PERCENT :
@@ -694,7 +700,7 @@ int kit__eng_preset_mono(int i, int p)
 
 const char *kit__eng_name(int i)
 {
-    if (i == ENG_I_CF_VA) return ENG_CF_VA.name;
+    if (i == ENG_I_CF_VA) return CF_VA_OFF ? "VA" : ENG_CF_VA.name;
     if (i == ENG_I_TINE) return "Tine";
     if (i == ENG_I_GRAIN) return "Grain";
     if (i == ENG_I_OBV) return "OberVave";
@@ -709,6 +715,7 @@ int kit__eng_npresets(int i)
     if (i == ENG_I_BS2) return kit__bs2_npresets();
     if (i == ENG_I_JUNO) return kit__juno_npresets();
     if (i == ENG_I_TINE && TINE_OFF) return (int)NELEM(TINE_PRESETS);
+    if (i == ENG_I_CF_VA && CF_VA_OFF) return CF_VA_PRESET_COUNT;
     if (i == ENG_I_GRAIN && GRAIN_OFF) return (int)NELEM(GRAIN_PRESETS);
     const engine_t *engine = engine_of(i);
     int nown;
@@ -722,6 +729,7 @@ const char *kit__eng_preset_name(int i, int p)
     if (i == ENG_I_BS2) return kit__bs2_preset_name(p);
     if (i == ENG_I_JUNO) return kit__juno_preset_name(p);
     if (i == ENG_I_TINE && TINE_OFF) return p == KIT__INIT_PRESET ? tine_init.name : (unsigned)p < NELEM(TINE_PRESETS) ? TINE_PRESETS[p].name : "?";
+    if (i == ENG_I_CF_VA && CF_VA_OFF) return p == KIT__INIT_PRESET ? va_init_preset.name : (unsigned)p < CF_VA_PRESET_COUNT ? VA_PRESETS[p].name : "?";
     if (i == ENG_I_GRAIN && GRAIN_OFF) return p == KIT__INIT_PRESET ? grain_init_preset.name : p >= 0 && p < (int)NELEM(GRAIN_PRESETS) ? GRAIN_PRESETS[p].name : "?";
     const preset_t *preset = engine_preset(i, p);
     return preset ? preset->name : "?";
@@ -770,7 +778,7 @@ void kit__eng_select(int pt, int i, int p)          /* i < 0: the part plays no 
     P->pre = engine_preset(i, p);
     if (!P->pre) return;
     P->cur = engine_of(i);
-    if (i == ENG_I_CF_VA) kit_va_select((unsigned)pt, (unsigned)p);
+    if (!CF_VA_OFF && i == ENG_I_CF_VA) kit_va_select((unsigned)pt, (unsigned)p);
 #if !GRAIN_OFF_PP
     if (P->cur == &ENG_GRAIN) kit__grain_preset(pt, p >= 0 && p < (int)NELEM(GRAIN_PRESET_SRC) ? GRAIN_PRESET_SRC[p] : -1);
 #endif
@@ -1088,7 +1096,7 @@ static int splits(const engine_t *e)
     if (e == &ENG_TINE) return 1;
 #endif
     return e == &ENG_FMINI || e == &ENG_WHEEL || e == &ENG_ANALOG || e == &ENG_TRIO || e == &ENG_LOFI || e == &ENG_NOISE
-        || e == &ENG_CF_VA;
+        || is_cf_va(e);
 }
 
 /* adds n samples (n a multiple of CTL) of part pt into mix (Q15) */
@@ -1134,8 +1142,8 @@ static void render_part(int pt, int32_t *mix, int n)
         }
         uint32_t nr = 0, j;
         int split = splits(cur) && kit__core2_on(), live = 0;
-        int32_t *const sdb = cur == &ENG_CF_VA && kit__side_dst[pt] ? kit__side_dst[pt] + b : 0;   /* D-414 */
-        const int w = cur != &ENG_CF_VA && kit__side_dst[pt] ? eng_width[pt] : 0;               /* D-416: WIDTH */
+        int32_t *const sdb = is_cf_va(cur) && kit__side_dst[pt] ? kit__side_dst[pt] + b : 0;   /* D-414 */
+        const int w = !is_cf_va(cur) && kit__side_dst[pt] ? eng_width[pt] : 0;               /* D-416: WIDTH */
         int32_t *const wsd = w ? kit__side_dst[pt] + b : 0;
         if (w) kit__side_got[pt] = 1;
         if (cur->block)
@@ -1181,7 +1189,7 @@ static void render_part(int pt, int32_t *mix, int n)
             if (cur == &ENG_FMINI)
                 fmini_drift(t, v);
             live = 1;
-            if (cur == &ENG_CF_VA)
+            if (is_cf_va(cur))
                 kit_va[pt].side[k] = sdb;
             if (split) {
                 fm_m[nr] = m;
@@ -1227,7 +1235,7 @@ static void render_part(int pt, int32_t *mix, int n)
                 else if (o < -FM_KNEE) o = -FM_KNEE + ((o + FM_KNEE) >> 2);
                 mix[b + i] += o;
             }
-        } else if (cur == &ENG_CF_VA) {
+        } else if (is_cf_va(cur)) {
             if (kit__spectrum_wants(pt)) kit__spectrum_capture(out, CTL);
             for (i = 0; i < CTL; i++) {
                 int32_t value = out[i];

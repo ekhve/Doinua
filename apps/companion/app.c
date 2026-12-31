@@ -61,6 +61,9 @@ static void app_seq_note_on(int t, int n, int v) { sq_tk_note(t); (kit_seq_note_
 #ifndef FM1_FEAT_EXPLAIN
 #define FM1_FEAT_EXPLAIN 1
 #endif
+#ifndef FM1_FEAT_VIBE
+#define FM1_FEAT_VIBE 1                         /* the Vibe scene (ST-107): it listens to the music, nothing needs it */
+#endif
 #ifndef FM1_FEAT_SECOND_CORE
 #define FM1_FEAT_SECOND_CORE 0
 #endif
@@ -1270,7 +1273,7 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM 
         if (id == KIT_ENC_KNOB4) { v = set.wake; clampi(&v, d, 0, 1); set.wake = (uint8_t)v; }
     } else if (song_sub == SUB_SYSTEM) {
         if (id == KIT_ENC_KNOB1) { v = set.scr_off; clampi(&v, d, 0, 5); set.scr_off = (uint8_t)v; }
-        if (id == KIT_ENC_KNOB2) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~2) | v << 1); }   /* VIBE (R-607, D-199) */
+        if (FM1_FEAT_VIBE && id == KIT_ENC_KNOB2) { v = set.explain >> 1 & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~2) | v << 1); }   /* VIBE (R-607, D-199) */
 #if FM1_FEAT_TEST
         if (id == KIT_ENC_KNOB3) test_scene_knob(d);   /* SCENE (#407) */
 #endif
@@ -2151,7 +2154,7 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
     } else {
         if (set.scr_off) cat(cat_int(v, SCR_MIN[set.scr_off]), " min"); else cat(v, "Never");
         card(0, "SCREEN OFF", v, set.scr_off != 0);
-        card(1, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
+        if (FM1_FEAT_VIBE) card(1, "VIBE", set.explain & 2 ? "SCENE" : "INFO", (set.explain & 2) != 0);   /* WITH INFO or SCENE ONLY (R-607) */
         if (FM1_FEAT_EXPLAIN) card(2, "EXPLAIN", set.explain & 1 ? "On" : "Off", set.explain & 1);   /* Learn only (D-248) */
         card(3, "LIMIT", set.explain & 4 ? "Off" : "On", !(set.explain & 4));   /* the output's limiter (D-398), on at first */
         row(76, "Build", "", 0);               /* the variant and version (R-657): the name at a fixed */
@@ -2826,7 +2829,13 @@ static void guided_frame(uint32_t now) { (void)now; }
 
 #include "help.h"
 #include "mixer.c"                              /* MIX (ST-102) */
+#if FM1_FEAT_VIBE
 #include "vibe.c"                               /* Vibe (ST-107) */
+#else
+enum { vb_on = 0 };                             /* never open: SCL held does nothing more */
+static int vibe_event(const kit_event_t *e) { (void)e; return 0; }
+static void vibe_frame(uint32_t now) { (void)now; }
+#endif
 #if FM1_FEAT_STRESS6
 #include "stress6.c"                            /* the six-track stress song (factory only, #166) */
 #endif
