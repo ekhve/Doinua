@@ -1289,6 +1289,15 @@ Feature: The sequencer: SONG (ST-85)
     Then sequence 3 and its block are gone
 
 Feature: The sequencer: SEQUENCE (ST-86)
+  @ST-86 @UC-20 @D-471 @approved:agent @auto
+  Scenario: EDIT and REC clear the track and stay on the page
+    Given a track with a take, on SEQUENCE
+    When EDIT and REC are pressed
+    Then the track is empty and SEQUENCE still shows
+    Given SONG with a sequence twice
+    When EDIT and REC are pressed, and SAVE is held
+    Then SONG shows both blocks, with the notes back
+
   @D-082 @ST-86 @approved:owner @auto
   Scenario: A take is undone with SAVE held, and quantize keeps what was played
     Given sequence 1 playing, MELODY recorded with one take
@@ -2071,6 +2080,16 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     When K4 PLAY on SOUND is NOTE ON and SELECT sets MUTE GROUP A, and the crash is held for 500 ms
     Then it sounds while held and is silent soon after it is let go
 
+  @D-472 @ST-96 @UC-21 @approved:owner @auto
+  Scenario: DECAY FROM END grows from the sound's end as K4 turns left
+    Given EDIT TRIM on a slice with DECAY at FULL
+    When K4 turns four clicks left
+    Then DECAY shows 20 ms, and the slice is as loud near its end as at its start
+    When K4 turns far left
+    Then the fade covers the whole slice, and K4 goes no further
+    When K4 turns back right
+    Then DECAY shows FULL
+
   @D-242 @ST-96 @UC-21 @approved:owner @auto
   Scenario: DECAY FROM END fades a key out where it ends, START from its ATTACK
     Given EDIT TRIM on the crash, a sound that rings on, with K4 DECAY at 300 ms
@@ -2235,8 +2254,8 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
   @ST-99 @UC-21 @D-132 @D-133 @D-214 @approved:owner @auto @smoke
   Scenario: A slice goes on a key of MY KIT 1 or 2 with two presses
-    Given CHOP with one slice, K1 on MY KIT 2
-    When REC is tapped and F3 is pressed
+    Given CHOP with one slice
+    When REC is tapped, PRESETS turns to MY KIT 2 and F3 is pressed
     Then F3 of MY KIT 2 sounds as it is now and the screen says F3 · KICK: press again to store
     When F3 is pressed again
     Then F3 of MY KIT 2 plays the slice and the screen says Stored on F3; the SAMPLE kit is unchanged
@@ -2252,6 +2271,14 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then F3 plays the kit sound it has now, and nothing is stored
     When F4 is pressed
     Then F4 plays its slice, and the screen says press F4 again to store
+
+  @ST-99 @UC-21 @D-470 @approved:owner @auto
+  Scenario: PUT takes the MY KIT from PRESETS, and K1 still moves the slice's start
+    Given a take that starts with half a second of silence, and CHOP's put mode on
+    When PRESETS turns once
+    Then the screen says MY KIT 2, and the kit the track plays stays as it was
+    When K1 moves the start past the silence and F4 is pressed twice
+    Then F4 of MY KIT 2 sounds at once
 
   @ST-99 @UC-21 @D-469 @approved:owner @auto
   Scenario: Leaving the sampler gives the drums their MY KIT again

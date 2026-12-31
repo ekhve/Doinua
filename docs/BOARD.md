@@ -203,6 +203,16 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Backlog
 
+### [#453](https://github.com/ekhve/Doinua/issues/453) A busy track uses the note room the others leave
+- **Description:** A track holds up to 240 notes instead of 120, from the 480 a sequence's tracks already share. Undo keeps only the notes each step needs, to free the RAM for it.
+- **Benefit:** An 8-bar arpeggio or busy drums fit next to a track with a couple of effects.
+- **Acceptance:** A 2-bar 16th-note arpeggio with LENGTH turned to 8 plays all 8 bars, and SAVE held brings the 2 bars back.
+
+### [#454](https://github.com/ekhve/Doinua/issues/454) LFO in time with the song
+- **Description:** LFO RATE starts with note lengths, 4 bars to 1/16T, then goes on in Hz. A sound's own wobble, as Rolling Wah's, gets its speed on the LFO page too.
+- **Benefit:** A wah or tremolo sits in the beat and follows the tempo.
+- **Acceptance:** Rolling Wah at 85 BPM set to 1/4 wobbles once a beat, and still does after the tempo changes.
+
 ### Web page 3: Doinua on RemoteFM1
 - **Description:** RemoteFM1 (Quixotic7) runs FM-1 firmwares built for the host as `.rfm1` on iOS (AUv3), Android, a browser and the Move. Build Doinua that way and test it there; being listed in their catalog publishes Doinua outside our repo, so that step is yours.
 - **Benefit:** Doinua on the phone and in a DAW without an FM-1.
@@ -330,6 +340,24 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### DECAY grows from the slice's end (D-472)
+- **Description:** On a slice, DECAY goes left from FULL to a 5 ms fade at the end, and grows to the left until it covers the slice.
+- **Benefit:** Clean a slice's end with a few clicks instead of about 58.
+- **Acceptance:** Four clicks left give a 20 ms fade at the end; saved songs sound the same.
+- **Who:** Claude
+
+### PUT: PRESETS picks the MY KIT, K1 stays START (D-470)
+- **Description:** Putting slices on a kit, PRESETS chooses MY KIT 1 or 2, and K1 to K3 still move the slice's start and end and zoom. The kit's name is bright.
+- **Benefit:** Trim a slice right before storing it, and never change the beat's kit by accident.
+- **Acceptance:** On PUT, PRESETS changes only the MY KIT the slice goes to, and K1 moves the start.
+- **Who:** Claude
+
+### EDIT + REC clears the track and stays put (D-471)
+- **Description:** On SEQUENCE and SONG, EDIT + REC clears the track without opening the REC LAYER page.
+- **Benefit:** Clear a track and keep working where you were.
+- **Acceptance:** EDIT + REC on SEQUENCE leaves SEQUENCE on the screen.
+- **Who:** Claude
 
 ### Leaving the sampler keeps your drum kit (D-469)
 - **Description:** HOME from TAKE or CHOP gives the drums the MY KIT they had, instead of leaving them on SAMPLE. The take stays in SAMPLE on PRESETS.
