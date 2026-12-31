@@ -10,7 +10,7 @@
  * to the bank, which writes it to flash once it has stayed the same for 3 s while the song is stopped and nothing is
  * held (bank.c). So a song is kept a few seconds after STOP; while it plays, it waits. */
 #define SG_VERSION 1
-enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_LOOP, SG_GRAIN, SG_CHAIN, SG_WIDTH };
+enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_LOOP, SG_GRAIN, SG_CHAIN, SG_WIDTH, SG_KEYS, SG_SOUNDS };
 /* Six tracks (#166, D-302): every chunk keeps tracks 1-4 exactly as before, so an older firmware and Learn read the
  * song as they always did; tracks 5 and 6 go in the same chunk's tag | SG_X, which they leave out (an unknown tag). */
 #define SG_X 0x80
@@ -73,18 +73,128 @@ static dr_pad_t *sg_ekey(int e)
     int b = e / KIT_DRUM_PADS, p = e % KIT_DRUM_PADS;
     return b < SG_T4 ? &dr_pads[b][p] : b < SG_T4 + DR_NMY ? &dr_mykit[b - SG_T4].pads[p] : &dr_pads[b - DR_NMY][p];
 }
-static void sg_keys(int my, int ext)
+/* The drum keys (D-480, #464): only those that differ from an untouched key, and of those only the bytes that differ:
+ * | 0x80 | a MY KIT's number, or the track | the key | a bit a byte, SG_KEY_MASK bytes | the bytes |. A MY KIT has a head
+ * first, | 0x80 | its number | 0xFF | its base kit |, which says that it is used. (Written whole, 44 B a key, they took 10.7 KB
+ * of the 16 KB; songs kept that way still load: SG_DRPADS, SG_MYKITS.) */
+#define SG_KEY_MASK ((SG_PAD_BYTES + 7) / 8)
+static void sg_key_flat(dr_pad_t *d, int my, int p)   /* the key it is compared with */
 {
-    int b, p, k;
-    int start = sg_open(my ? SG_MYKITS : ext ? SG_DRPADS | SG_X : SG_DRPADS);
-    for (b = ext ? SG_T4 : 0; b < (my ? DR_NMY : ext ? KIT_NTRACKS : SG_T4); b++) {
-        if (my) { sg_u8(dr_mykit[b].used); sg_u8(dr_mykit[b].base); sg_u16(0); }
+    uint8_t *b = (uint8_t *)d;
+    int k;
+    for (k = 0; k < (int)sizeof *d; k++) b[k] = 0;
+    d->src = (int8_t)p;
+    dr_reset(d, p);
+    d->kit = (int8_t)(my >= 0 ? dr_mykit[my].base : -1);
+}
+static void sg_keys(void)
+{
+    int b, p, k, c = sg_open(SG_KEYS);
+    for (b = 0; b < KIT_NTRACKS + DR_NMY; b++) {
+        int my = b - KIT_NTRACKS, who = my >= 0 ? 0x80 | my : b;
+        if (my >= 0) {
+            if (!dr_mykit[my].used) continue;
+            sg_u8(who); sg_u8(0xFF); sg_u8(dr_mykit[my].base);
+        }
         for (p = 0; p < KIT_DRUM_PADS; p++) {
-            const uint8_t *bytes = (const uint8_t *)sg_key(my ? KIT_NTRACKS+b : b, p);
-            for (k = 0; k < SG_PAD_BYTES; k++) sg_u8(bytes[k]);
+            const uint8_t *v = (const uint8_t *)sg_key(b, p);
+            uint8_t mask[SG_KEY_MASK] = { 0 };
+            dr_pad_t flat;
+            int any = 0;
+            sg_key_flat(&flat, my, p);
+            for (k = 0; k < SG_PAD_BYTES; k++)
+                if (v[k] != ((const uint8_t *)&flat)[k]) { mask[k >> 3] |= (uint8_t)(1u << (k & 7)); any = 1; }
+            if (!any) continue;
+            sg_u8(who); sg_u8(p);
+            for (k = 0; k < SG_KEY_MASK; k++) sg_u8(mask[k]);
+            for (k = 0; k < SG_PAD_BYTES; k++) if (mask[k >> 3] >> (k & 7) & 1) sg_u8(v[k]);
         }
     }
-    sg_close(start);
+    sg_close(c);
+}
+static void sg_keys_in(const uint8_t *d, const uint8_t *de)
+{
+    int b, p, k, i;
+    for (b = 0; b < KIT_NTRACKS; b++) for (p = 0; p < KIT_DRUM_PADS; p++) sg_key_flat(&dr_pads[b][p], -1, p);
+    for (b = 0; b < DR_NMY; b++) dr_mykit[b].used = 0;
+    while (de - d >= 3) {
+        int who = d[0], key = d[1], my = who & 0x80 ? who & 0x7F : -1;
+        const uint8_t *mask = d + 2;
+        dr_pad_t v;
+        if (my >= DR_NMY) return;
+        if (key == 0xFF) {                      /* a MY KIT's head: its keys start untouched */
+            if (my < 0) return;
+            dr_mykit[my].used = 1; dr_mykit[my].base = d[2];
+            for (p = 0; p < KIT_DRUM_PADS; p++) sg_key_flat(&dr_mykit[my].pads[p], my, p);
+            d += 3;
+            continue;
+        }
+        if (key >= KIT_DRUM_PADS || de - d < 2 + SG_KEY_MASK) return;
+        d += 2 + SG_KEY_MASK;
+        sg_key_flat(&v, my, key);
+        for (k = i = 0; k < SG_PAD_BYTES; k++) if (mask[k >> 3] >> (k & 7) & 1) i++;
+        if (de - d < i) return;
+        for (k = 0; k < SG_PAD_BYTES; k++) if (mask[k >> 3] >> (k & 7) & 1) ((uint8_t *)&v)[k] = *d++;
+        if (!dr_is_sample(&v) || v.fine < -50 || v.fine > 50) v.fine = 0;
+        dr_norm(&v);
+        if (my >= 0) dr_mykit[my].pads[key] = v;
+        else if (who < KIT_NTRACKS) dr_pads[who][key] = v;   /* (Learn: tracks 5 and 6's are left out) */
+    }
+}
+
+/* The sounds as edited (D-480, R-1074): what Sound Edit, FX and the vocoder changed on a track, as a USER sound keeps it
+ * (presetpatch.c): | track | USER slot or 0 | engine | preset | length | bytes |. A track as its preset left it has none, so
+ * a song without edits costs nothing and still follows a preset the next firmware improves. */
+static inline int preset_patch_capture(int t, preset_record_t *item);
+static inline int preset_patch_recall(int t, const preset_record_t *item);
+static uint16_t sg_sound_sum[KIT_NTRACKS];      /* each track's sound when it was picked: another sum is an edit */
+static const uint8_t *sg_sounds_at;             /* the chunk just read, for song_restore; 0: none */
+static int sg_sounds_len;
+static int sg_sound_get(int t, preset_record_t *r) { return !snd_lacks(t) && preset_patch_capture(t, r); }
+static uint16_t sg_sum_of(const preset_record_t *r)
+{
+    uint32_t h = 2166136261u;
+    int i;
+    h = (h ^ r->engine) * 16777619u; h = (h ^ r->base) * 16777619u;
+    for (i = 0; i < r->data_len; i++) h = (h ^ r->data[i]) * 16777619u;
+    return (uint16_t)(h ^ h >> 16);
+}
+static void sg_sound_picked(int t)              /* pick_sound: the sound as its preset has it */
+{
+    preset_record_t r;
+    sg_sound_sum[t] = sg_sound_get(t, &r) ? sg_sum_of(&r) : 0;
+}
+static void sg_sounds(void)
+{
+    int t, i, c = 0;
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        preset_record_t r;
+        if (!sg_sound_get(t, &r) || (!preset_track_slot[t] && sg_sum_of(&r) == sg_sound_sum[t])) continue;
+        if (!c) c = sg_open(SG_SOUNDS);
+        sg_u8(t); sg_u8(preset_track_slot[t]); sg_u8(r.engine); sg_u8(r.base); sg_u8(r.data_len);
+        for (i = 0; i < r.data_len; i++) sg_u8(r.data[i]);
+    }
+    if (c) sg_close(c);
+}
+static void sg_sounds_restore(void)             /* after the presets are picked, before MIX */
+{
+    const uint8_t *d = sg_sounds_at, *de = d + sg_sounds_len;
+    int i;
+    if (!d) return;
+    while (de - d >= 5 && de - d >= 5 + d[4]) {
+        int t = d[0], slot = d[1];
+        preset_record_t r = {0}, user;
+        r.engine = d[2]; r.base = d[3]; r.data_len = d[4];
+        if (r.data_len <= PRESET_DATA_MAX && t < KIT_NTRACKS && !snd_lacks(t) &&
+            r.engine == kit_track_engine(t) && r.base == kit_track_preset(t)) {   /* else: this build plays another sound there */
+            for (i = 0; i < r.data_len; i++) r.data[i] = d[5 + i];
+            if (preset_patch_recall(t, &r) && slot &&
+                companion_preset_find(sizeof set, slot, &user) == PRESET_VALID && user.engine == r.engine && user.base == r.base)
+                preset_track_slot[t] = (uint8_t)slot;
+        }
+        d += 5 + d[4];
+    }
+    sg_sounds_at = 0;
 }
 static void sg_edits(void)
 {
@@ -160,8 +270,7 @@ static int sg_build(int dry)                    /* the song into sg_buf (dry: on
     sg_raw_t(SG_MANS, mans, (int)sizeof mans);
     sg_raw_t(SG_BASSES, basses, (int)sizeof basses);
     sg_raw_t(SG_MELS, mels, (int)sizeof mels);
-    sg_keys(0, 0);
-    if (KIT_NTRACKS > SG_T4) sg_keys(0, 1);
+    sg_keys();                                  /* the drum keys and MY KIT 1-3, kept with the song (R-390, D-127, D-480) */
     sg_raw_t(SG_DRTRACKS, drt, (int)sizeof drt);
     {
         int v[KIT_NTRACKS * 8];
@@ -173,7 +282,6 @@ static int sg_build(int dry)                    /* the song into sg_buf (dry: on
     }
     sg_raw_t(SG_PAGES, pages, (int)sizeof pages);
     sg_raw_t(SG_ARPS, arps, (int)sizeof arps);  /* each track's ARP (ST-77) */
-    sg_keys(1, 0);   /* MY KIT 1-3, kept with the song (R-390, D-127) */
     sg_raw_t(SG_DRMY, dr_my, (int)sizeof dr_my);
     sg_raw_t(SG_DRFEEL, dr_feelg, (int)sizeof dr_feelg);   /* the feel kept over a kit change (#117) */
     sg_raw_t(SG_DRFX, dr_kfx, (int)sizeof dr_kfx);   /* the kit's FX (ST-97) */
@@ -199,6 +307,7 @@ static int sg_build(int dry)                    /* the song into sg_buf (dry: on
         }
         sg_raw(SG_WIDTH, m.width, KIT_NTRACKS);  /* each track's WIDTH (D-416): a tag older firmwares leave out */
     }
+    sg_sounds();
     sg_edits();
     c = 0;
     for (i = 0; i < (KIT_NTRACKS+DR_NMY)*KIT_DRUM_PADS; i++) {
@@ -350,6 +459,8 @@ static int sg_parse_(const uint8_t *b, int n)
                 for (q = 0; q < KIT_DRUM_PADS; q++) { if (!dr_is_sample(&dr_mykit[m].pads[q]) || dr_mykit[m].pads[q].fine < -50 || dr_mykit[m].pads[q].fine > 50) dr_mykit[m].pads[q].fine = 0;
                                                     dr_norm(&dr_mykit[m].pads[q]); }
         }
+        else if (tag == SG_KEYS) sg_keys_in(d, de);
+        else if (tag == SG_SOUNDS) { sg_sounds_at = d; sg_sounds_len = len; }
         else if (tag == SG_LOOP && len % 5 == 0) {
             for (; d < de; d += 5)
                 if (*d < (KIT_NTRACKS+DR_NMY)*KIT_DRUM_PADS && d[1] <= KIT_LOOP_PING &&
@@ -421,11 +532,14 @@ static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from 
 }
 
 /* the song as it is now, when it differs from what was queued last and fits: built into the bank's buffer and queued */
+#define SG_BIG_MS 4000
+static uint32_t sg_big_until;                   /* the card that says so, over any page */
 static void sg_queue(void)
 {
     uint32_t h;
     sg_len = sg_build(1);
-    if (!sg_len) return;                        /* too big for the bank: the last kept song stays (D-085) */
+    if ((sg_len == 0) != sg_big) { sg_big = !sg_len; sg_big_until = sg_big ? kit_ms() + SG_BIG_MS : 0; dirty = 1; }
+    if (!sg_len) return;                        /* too big for the bank: the last kept song stays (D-085), and it is said (R-1076) */
     h = sg_h;
     if (h == sg_crc) return;
     sg_buf = kit_bank_buf();                    /* taking it drops what waited in it unwritten: this song replaces it */
@@ -439,12 +553,17 @@ static void sg_queue(void)
 static void song_restore(void)
 {
     int n, t, p;
+    arp_t kept[KIT_NTRACKS];
+    sg_sounds_at = 0;
     sg_buf = kit_bank_buf();
     n = kit_bank_load(sg_buf, KIT_BANK_MAX);
     if (n <= 0 || !sg_parse(sg_buf, n))
         return;
+    for (t = 0; t < KIT_NTRACKS; t++) kept[t] = arps[t];
+    for (t = 0; t < KIT_NTRACKS; t++) pick_sound(t);
+    sg_sounds_restore();
     for (t = 0; t < KIT_NTRACKS; t++) {
-        pick_sound(t);
+        ar_kept(t, &kept[t]);                   /* (a preset with an ARP brings its own: the song's stands) */
         rl_apply(t);
         if (t == KIT_TRACK_DRUMS || set.role[t] == ROLE_DRUMS) {
             for (p = 0; p < KIT_DRUM_PADS; p++) dr_send(t, p);   /* as kept: nothing new to keep */
@@ -462,9 +581,25 @@ static void song_restore(void)
     kit_log("companion: song kept, loaded");
 }
 
+/* TRACKS' last line (R-1075): 0 kept, 1 not yet (queued, or its write failed), 2 too big */
+static int song_kept_state(void) { return sg_big ? 2 : ns_undo || kit_bank_pending() || kit_bank_status() < 0 ? 1 : 0; }
+static void song_big_draw(void)                 /* over any page, 4 s: when it grows too big, and at each STOP (R-1076) */
+{
+    if (!sg_big_until) return;
+    kit_round_rect(12, 88, 216, 52, 8, REC);
+    ctext(120, 105, "Song too big to save", KIT_FONT_SMALL, FG);
+    ctext(120, 125, "Remove notes or a sequence", KIT_FONT_XSMALL, FG);
+}
+
 /* every frame in the producer mode: the record queued when the song has changed */
 static void song_keep(uint32_t now)
 {
+    static uint8_t shown, played;
+    int st = song_kept_state();
+    if (st != shown) { shown = (uint8_t)st; if (song_page && song_sub == SUB_TRACKS) dirty = 1; }
+    if (kit_seq_playing()) played = 1;
+    else if (played) { played = 0; if (sg_big) { sg_big_until = now + SG_BIG_MS; dirty = 1; } }   /* STOP: said again (R-1076) */
+    if (sg_big_until && (int32_t)(now - sg_big_until) >= 0) { sg_big_until = 0; dirty = 1; }
     if (ns_undo) return;                        /* NEW SONG can still be undone: the song before it stays kept */
     if ((int32_t)(now - sg_at) < 500) return;
     sg_at = now;

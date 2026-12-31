@@ -331,6 +331,7 @@ static int sound_index(int engine, int preset)
 static void ar_load_preset(int t, int engine, int preset);
 static void sound_mod_reset(int t);
 static void mo_sound_changed(int t);           /* motion.c (D-281) */
+static void sg_sound_picked(int t);            /* songsave.c (D-480) */
 
 static void pick_sound(int t)
 {
@@ -341,6 +342,7 @@ static void pick_sound(int t)
     kit_track_sound(t, e, p);
     sound_mod_reset(t);
     mo_sound_changed(t);                        /* MOTION: what the new sound provides (D-281) */
+    sg_sound_picked(t);                         /* what the song compares it with, to keep its edits (D-480) */
     /* the sound now on the track, for the CPU gate to check it measures what it names (D-245) */
     cat(cat(cat(cat(cat_int(cat(line, "companion: sound "), t), "\t"), kit_engine_name(e)), "\t"), kit_preset_name(e, p));
     kit_log(line);
@@ -1193,6 +1195,9 @@ static int mix_have_loaded;
 /* NEW SONG on GLO TRACKS (ST-105, D-189, D-216): songsave.c; the page draws its state */
 static int ns_undo;                             /* 1: the song before it is in sg_buf; SAVE held brings it back */
 static uint32_t ns_msg_until;                   /* "The song is back" */
+static int sg_big;                              /* the song does not fit its place in the flash: nothing new is kept (#464) */
+static int song_kept_state(void);
+static void draw_kept(void);
 static int ns_event(const kit_event_t *e);
 static void mix_record(mix_rec_t *r);
 #define CH_REC (KIT_NTRACKS * 14)               /* FX CHAIN in the song (D-340) */
@@ -2076,6 +2081,7 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             d = cat_int(cat(d, " of "), KIT_NVOICES);
             cat(cat_int(cat(d, "   CPU "), ld), " %");
             kit_text(8, 198, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, steal_until ? WARN : MUTED);
+            draw_kept();
             voices_shown = vu * 1000 + ld;
         }
     } else if (0) {
@@ -2118,6 +2124,7 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             d = cat_int(cat(d, " of "), KIT_NVOICES);
             cat(cat_int(cat(d, "   CPU "), ld), " %");
             kit_text(8, 198, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, steal_until ? WARN : MUTED);
+            draw_kept();
             voices_shown = vu * 1000 + ld;
         }
     } else if (song_sub == SUB_MIDI) {
@@ -2179,6 +2186,13 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
 
 /* GLO: the song page. The four knobs, the key big (AUTO's, or the locked one with what the notes suggest), the loop's
  * time (GLO tidy: the tracks are SEQ's, the click the REC layer's; K4 TUNE) */
+static void draw_kept(void)                     /* TRACKS: is the song kept yet? (R-1075) */
+{
+    static const char *const W[] = { "Saved", "Not saved yet", "Too big to save" };
+    int k = song_kept_state();
+    kit_text(232, 198, W[k], KIT_FONT_TINY, KIT_ALIGN_RIGHT, k == 2 ? REC : k ? WARN : MUTED);
+}
+
 static void draw_song(void)
 {
     char s[40], v[12], *d;
@@ -3135,6 +3149,7 @@ static void app_frame_page(uint32_t now_ms)
         if (!asleep && !help && !song_page && !mix_open && !ar_page() && !sound_fx_open() && !sound_edit_open() && !(is_drums() && sm_page >= 0)) draw_rec_layer();
         if (!asleep && !help && is_drums() && dr_ask >= 0) draw_drums_ask();   /* #117 */
         if (!asleep && !help) draw_count();
+        if (!asleep) song_big_draw();
         if (!asleep && !help && !mix_open && !sound_fx_open() && !sound_edit_open()) exp_draw(now_ms);
         if (!asleep && !help && !song_page && !mix_open) preset_panel_draw();
         if (sb_open && !asleep && !help && !song_page && !mix_open) sb_draw();   /* the Sound Browser over the page (ST-68) */

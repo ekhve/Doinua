@@ -1,0 +1,40 @@
+{
+  "scenario": "A song keeps the changes made to its sounds",
+  "name": "companion, #464: Rolling Wah with its LFOs and its first EDIT page changed, not saved in USER; after power-off the pages show the same values",
+  "app": "companion",
+  "ms": 9500,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1500:e6:+29,2100:HOME,2170:HOME^,2300:LFO,2370:LFO^,2700:e2:-15,2900:e3:+11,3000:e4:-10,3100:e5:+19,3600:LFO,3670:LFO^,3900:e2:-18,4050:e3:+16,4300:HOME,4350:HOME^,4500:EDIT,4570:EDIT^,4800:e2:-20,4900:e3:+10",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 3400
+    },
+    {
+      "type": "screen",
+      "at": 5200
+    }
+  ],
+  "reboot": {
+    "ms": 4600,
+    "keys": "900:e1:+2,1100:LFO,1170:LFO^,1700:LFO,1770:LFO^,2200:HOME,2250:HOME^,2400:EDIT,2470:EDIT^,3000:C4@100,4300:C4^",
+    "checks": [
+      {
+        "type": "screen",
+        "at": 1500
+      },
+      {
+        "type": "screen",
+        "at": 2100
+      },
+      {
+        "type": "screen",
+        "at": 2900
+      },
+      {
+        "type": "sound",
+        "from": 3400,
+        "to": 4200
+      }
+    ]
+  }
+}

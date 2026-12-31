@@ -1,0 +1,17 @@
+{
+  "scenario": "TRACKS says whether the song is saved",
+  "name": "companion, #464: two notes recorded and stopped: TRACKS says Not saved yet, and Saved once it is written",
+  "app": "companion",
+  "ms": 7000,
+  "keys": "900:REC,950:REC^,1000:PLAY,1050:PLAY^,1200:C4@100,1400:C4^,1500:E4@100,1700:E4^,1800:REC,1850:REC^,1900:PLAY,1950:PLAY^,2100:GLO,2116:GLO^,2132:GLO,2150:GLO^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 3000
+    },
+    {
+      "type": "screen",
+      "at": 6700
+    }
+  ]
+}
