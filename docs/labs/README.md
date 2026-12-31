@@ -31,6 +31,7 @@ owner approved in D-072). Older drafts were not kept.
 | `sampler-lab.html` | the sampler | v11: the DRUMS track as a mini MPC: sampler, kit and pad FX, ENV (16 levels, notes, chords pads), HOLD key; D-121, issue #22 |
 | `beat-guide-lab.html`, `guide-lab.html`, `guide-screens.html` | guided lessons | D-07x guided mode, lesson 1 built |
 | `controls-map.html` | every screen, button and way out | audit |
+| `kiriki-lab.html` | Kiriki's flute (v1, 2026-12-31): a hedgehog with a clay flute and a firefly that sits on the next note; a song is taught with its rhythm, PLAY sings it, the child follows; two wrong in a row bring a joke | a proposal for a fifth game, nothing built |
 | `unicorn-lab.html`, `train-*.html`, `damatxo-lab.html`, `aldapa-lab.html` | the games | built (the owner found the unicorn and train sounds too strident) |
 | `visual-lab.html`, `stillworlds-lab.html`, `stillworlds-studies.html` | the "just play" visual mode | later (Donostia bay; the Kursaal from the María Cristina bridge) |
 
