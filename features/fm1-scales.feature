@@ -1910,7 +1910,7 @@ Feature: FMini factory arpeggios (ST-77)
     Then it sounds C3
     And EDIT shows RANGE 16', CHORUS I+II and BEND 5 st
 
-  @D-475 @UC-07 @auto
+  @D-475 @UC-07 @approved:owner @auto
   Scenario: Rolling Wah's own LFO follows the song's tempo
     Given Rolling Wah on the melody track at 90 BPM
     When I press LFO and turn RATE to 1/4
@@ -1919,7 +1919,7 @@ Feature: FMini factory arpeggios (ST-77)
     When I turn the tempo to 120 BPM and play again
     Then its filter closes once a beat, half way between the beats
 
-  @D-475 @ST-46 @auto
+  @D-475 @ST-46 @approved:owner @auto
   Scenario: A Juno saved in USER keeps its own LFO
     Given Rolling Wah with RATE 1/2, PITCH, CUTOFF and DELAY set, and LFO 2 at 1/8, saved in USER
     When the FM-1 starts again and I choose the USER sound
