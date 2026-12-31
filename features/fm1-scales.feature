@@ -825,11 +825,14 @@ Feature: The drums
   Scenario: AUTO and IDEAS name each part's key and sound
     Given a drums track on MY KIT 2 with a slice on F3 and on G3
     When IDEAS shows Boom bap
-    Then a row says F3, KICK and SLICE with a pink dot, and a row says F#3, HAT and hat1 without one
+    Then only the keys its beat plays are coloured, with a pink dot on F3 and G3
+    And a list says F3 KICK, G3 SNARE, F#3 HAT and C#4 GHOST
+    When I press PLAY
+    Then the hits fall onto the coloured keys, without the list
     When I hold GLO
     Then the help lists the key of each of the 12 parts
     When I hold a pad on AUTO
-    Then each part of its beat has its row, and the beat plays the slice on F3 as its kick
+    Then the list and the coloured keys are those of its beat, and the slice on F3 plays as its kick
 
   @D-054 @ST-31 @UC-10 @approved:owner @auto
   Scenario: The screen draws where the feel puts each hit

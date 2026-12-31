@@ -1,6 +1,6 @@
 {
   "scenario": "AUTO and IDEAS name each part's key and sound",
-  "name": "companion, DRUMS IDEAS and AUTO on a MY KIT with a slice on F3 and on G3: each part of the beat has a row with its key, its part and its sound, a pink dot by a slice, also in Dilla's fill of seven parts; the beat plays the slice on F3 as its kick; GLO held shows the key of each of the 12 parts",
+  "name": "companion, DRUMS IDEAS and AUTO on a MY KIT with a slice on F3 and on G3: the keyboard colours only the keys the beat plays, a pink dot on a slice; a list names each part and its key (on IDEAS until PLAY: then the hits fall), also in Dilla's fill of seven parts; the beat plays the slice on F3 as its kick; GLO held shows the key of each of the 12 parts",
   "app": "companion",
   "ms": 20600,
   "input": {

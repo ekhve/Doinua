@@ -776,21 +776,21 @@ breathes. Play each as it lands.
 | **K3 SPEED** | 50 to 100 %: the whole song slows while you learn (the top line shows, say, **63 of 90**) |
 | **K4 HEAR** | **listen/play** (once round, then your turn), **on**, **off** |
 
-Each row is a part of the beat: its key, its part, the sound on that key and its hits. A **pink dot** marks a sound you
-recorded. **To use your own sound in a beat**, choose MY KIT and put the sound on that part's key: hold the key on PLAY and
+The coloured keys are the ones the beat plays, and before PLAY a list names each one's part. A **pink dot** marks a sound
+you recorded. **To use your own sound in a beat**, choose MY KIT and put the sound on that part's key: hold the key on PLAY and
 turn **PRESETS**, or put a slice there from the sampler. **GLO** held shows the key of all 12 parts.
 
 ### AUTO: hold a pad, a whole beat
 
 **SCL** again to AUTO. Five keys are the beats: **F3 main**, **G3 busy**, **A3 fill**, **B3 break**, **C4 drop**. Hold
 one: the song starts and the beat plays on your kit; let go and it stops. REC records it.
-The rows name each part's key and sound, as on IDEAS.
+The coloured keys and the list are the beat's, as on IDEAS.
 
 | Knob | Does |
 |---|---|
 | **K1 STYLE** (or SELECT) | The style |
 | **K2 FILLS** | **off**, **4 bars**, **8 bars**: holding main, the last bar of each 4 or 8 is a fill |
-| **K3 FEEL** | The track's feel, as on the REC layer: where each drum sits against the beat. The graph shows it |
+| **K3 FEEL** | The track's feel, as on the REC layer: where each drum sits against the beat. Once recorded, PLAY draws it |
 | **K4 GHOSTS** | **off**, **soft**, **more**: the quiet snares between the beats |
 
 A MIDI keyboard on channel 10 plays the drums too: its notes F3 to G5 are the 27 keys, and General MIDI's drum notes

@@ -281,7 +281,6 @@ function synNote(m, sec, k) {
 // ---------------------------------------------------------------- toy 5: AUTO and IDEAS say which key each part plays, and what is on it
 // (the owner, 2026-12-31: "i can simply change the sample in that key, if i know which one they are")
 const PARTS = ["kick", "snare", "hat", "open hat", "clap", "shaker", "rim", "ghost", "perc", "tom 1", "tom 2", "tom 3"], MINE = { kick: "door 1", snare: "door 3", "open hat": "slice 4", clap: "my clap", perc: "slice 7" };
-const DUSTY = { hat: "hat1", shaker: "shaker1", rim: "rim1", ghost: "snare2", "tom 1": "tom1", "tom 2": "tom2", "tom 3": "tom3" };
 const partKey = (r) => noteName(53 + ROLE.indexOf(r)).replace("Ab", "G#").replace("Bb", "A#").replace("Eb", "D#"), autoParts = () => PARTS.filter((r) => styleSteps(r).length);
 
 // ---------------------------------------------------------------- playing
@@ -342,7 +341,7 @@ const WHAT = ["One sound becomes a kick, a snare, hats, toms and a bass. Tap a p
   "<b>Shuffle</b> plays the slices in a new order. <b>New beat</b> makes up a pattern, and picks slices that sound like a kick, a snare or a hat. Tap a step to keep it while you shuffle the rest.",
   "Beatbox a bar or two, and it becomes a beat. If a hit went to the wrong drum, tap it to change it.",
   "Hum, and it becomes notes a synth plays. The pink line is your voice; the blocks are the notes it found. <b>Drag a note up or down</b> to move it, or pick it and press Note up or Note down. It stays in the key.",
-  "AUTO and IDEAS would say which key each part of the beat plays, and what is on that key in your MY KIT. A pink dot is a sound you recorded. To change one, put another sound on that key, as today. (The names here are examples; you hear the kit from tab 1.)"];
+  "AUTO and IDEAS colour the keys the beat plays and name their parts. A pink dot is a sound you recorded. To change one, put another sound on that key, as today. (The dots here are an example; you hear the kit from tab 1.)"];
 function acts() {
   const st = Object.keys(STYLES), next = () => { style = st[(st.indexOf(style) + 1) % st.length]; };
   return [[["Another one: " + ROLE[K.sel], () => { another(K.sel); hit(K.sel); }], ["All new", () => makeKit("new")], ["Undo", () => { if (K.old.length) { K.seeds = K.old.pop(); makeKit(); } }], ["Beat: " + style, next]],
@@ -412,9 +411,8 @@ function draw() {
   if (tab === 4) {
     const P = autoParts(); tiles([["STYLE", style], ["FILLS", "off"], ["FEEL", "Straight"], ["GHOSTS", "soft"]]); T("MY KIT 1", 200, 16, 11, "#98a0b6", "right");
     ["F3 main", "G3 busy", "A3 fill", "B3 break", "C4 drop"].forEach((n, i) => { Bx(4 + i * 47, 62, 44, 18, i ? "#161a24" : "#5b9bff", 4); T(n, 26 + i * 47, 74, 8, i ? "#e9ecf2" : "#07101f", "center"); });
-    const h = Math.min(14, 98 / P.length); P.forEach((r, i) => { const y = 86 + i * h, on = styleSteps(r).includes(now); T(partKey(r), 5, y + h * .65, 9, on ? "#fff" : colOf(r), "left", 1); T(r, 28, y + h * .65, 9, "#98a0b6"); if (MINE[r]) { g.fillStyle = "#ff7ab6"; g.beginPath(); g.arc(74, y + h * .45, 2.4, 0, 7); g.fill(); } T(MINE[r] || DUSTY[r], 80, y + h * .65, 9, on ? "#fff" : "#e9ecf2"); styleSteps(r).forEach((q) => { g.fillStyle = q === now ? "#fff" : colOf(r); g.beginPath(); g.arc(124 + q * 7.4, y + h * .45, 2.6, 0, 7); g.fill(); }); });
-    let wi = 0; const bl = []; for (let k = 0; k < 27; k++) { const r = ROLE[k], used = P.includes(r), on = used && styleSteps(r).includes(now); if ([1, 3, 6, 8, 10].includes((53 + k) % 12)) { bl.push([wi * 15 - 5, r, used, on]); continue; } Bx(wi * 15, 188, 14, 52, on ? colOf(r) : "#d5d9e4"); if (used) { g.fillStyle = colOf(r); g.fillRect(wi * 15, 234, 14, 6); if (MINE[r]) { g.fillStyle = "#e0408c"; g.beginPath(); g.arc(wi * 15 + 7, 228, 2.4, 0, 7); g.fill(); } } wi++; }
-    bl.forEach(([x, r, used, on]) => { Bx(x, 188, 9, 30, on ? colOf(r) : "#191c25"); if (used) { g.fillStyle = colOf(r); g.fillRect(x + 2, 213, 5, 4); if (MINE[r]) { g.fillStyle = "#ff7ab6"; g.beginPath(); g.arc(x + 4.5, 207, 2.2, 0, 7); g.fill(); } } });
+    P.forEach((r, i) => { const x = 8 + i % 2 * 118, y = 104 + (i / 2 | 0) * 18; T(partKey(r), x, y, 11, colOf(r)); T(r.toUpperCase(), x + 30, y, 11); if (MINE[r]) { g.fillStyle = "#ff7ab6"; g.beginPath(); g.arc(x + 102, y - 4, 3, 0, 7); g.fill(); } });
+    for (const pass of [0, 1]) { let wi = 0; for (let k = 0; k < 27; k++) { const bl = [1, 3, 6, 8, 10].includes((53 + k) % 12), r = ROLE[k], used = P.includes(r), on = used && styleSteps(r).includes(now), x = bl ? wi * 15 - 5 : wi * 15; if (!bl) wi++; if (bl !== !!pass) continue; const w = bl ? 9 : 14, h = bl ? 40 : 70; Bx(x, 170, w, h, on ? "#eaeef5" : used ? colOf(r) : bl ? "#191c25" : "#787d89"); if (used && MINE[r]) { g.fillStyle = "#07090e"; g.beginPath(); g.arc(x + w / 2, 170 + h - 9, 4, 0, 7); g.fill(); g.fillStyle = "#ff7ab6"; g.beginPath(); g.arc(x + w / 2, 170 + h - 9, 3, 0, 7); g.fill(); } } }
   }
 }
 const at240 = (e) => { const r = $("lcd").getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 240, (e.clientY - r.top) / r.height * 240]; };
