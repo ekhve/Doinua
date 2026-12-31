@@ -1568,15 +1568,41 @@ Feature: The song kept over power-off (ST-89)
 
   @R-1076 @D-480 @UC-04 @approved:owner @auto
   Scenario: A song too big for the FM-1 says so
-    Given a song of 180 notes copied to all 16 sequences
-    When it no longer fits the place for the song
+    Given a kept song that fills 95% of the room
+    When a sequence is copied and it no longer fits the place for the song
     Then a card says Song full: not saved, again at each STOP, and TRACKS says so too
+    And after a power-off the song kept before is there
 
   @R-1077 @D-480 @UC-04 @approved:owner @auto
   Scenario: A song of 1,800 notes is there after a power-off
     Given a song of ten sequences of 180 notes
     When the FM-1 is switched off and on
     Then SONG shows the ten sequences, and the song plays
+
+  @R-1078 @D-481 @UC-04 @auto
+  Scenario: A full song is there after a power-off
+    Given 80 notes on each of six tracks, copied to all 16 sequences (7,680 notes)
+    When the FM-1 is switched off and on
+    Then SONG shows the 16 sequences, and the song plays
+    And every note is as it was, also when all of them were played by hand
+
+  @R-1079 @D-481 @UC-04 @gate:unit @auto
+  Scenario: A power cut while the song is saved breaks no sequence
+    Given a kept song of 16 full sequences, six of them changed
+    When the power goes at any step of the save
+    Then each sequence is as it was or as it is now, and the next save works
+
+  @R-1080 @D-481 @UC-04 @gate:unit @auto
+  Scenario: A song kept by the firmware before still loads
+    Given a song kept by the firmware before API 112
+    When the FM-1 is switched on with this firmware
+    Then its sequences and their order are there, and stay there once it is saved the new way
+
+  @R-1081 @D-481 @gate:unit @auto
+  Scenario: The song is kept over what another firmware left
+    Given another firmware's data in the place for the song
+    When a song is saved
+    Then it is kept, and nothing of the other data is read as a song
 
 Feature: fmini-1's Minimoog engine (ST-70)
   @D-086 @ST-70 @auto

@@ -30,17 +30,20 @@
  * Everything else is read-only to us (felucca-bsp fm1_flash_policy.h). */
 #define KIT_STORE_LO 0x00093000u
 #define KIT_STORE_HI 0x00097000u
-/* and the song (kit_bank_*, bank.c, API 31, D-085): Felucca's project area 0x97000..0x9EFFF, the owner's choice B in
- * Decision #115; the bank, as the store, writes only sectors that are blank or its own */
+/* and the song (kit_bank_*, bank.c, API 112, D-085, D-481): Felucca's project area 0x97000..0x9EFFF, the owner's choice B in
+ * Decision #115, then two sectors more at 0xFC000 (#465), Felucca's settings: outside the stock firmware's areas and above
+ * the update's record sweep (0xE0000..0xFBFFF). What another custom firmware left there is written over (the owner) */
 #define KIT_BANK_LO 0x00097000u
-#define KIT_BANK_HI 0x0009F000u           /* KIT_BANK_SECTORS (8) sectors: checked below */
+#define KIT_BANK_HI 0x0009F000u
+#define KIT_BANK2_LO 0x000FC000u
+#define KIT_BANK2_HI 0x000FE000u          /* KIT_BANK_SECTORS (10) sectors in all: checked below */
 /* and the samples (API 49, D-132): MY KIT 1, MY KIT 2, SAMPLE, Felucca's sample area 0x9F000..0xDFFFF (the owner: no
  * compatibility with Felucca needed); below the update records (0xE0000), above the app window the updater erases */
 #define KIT_SMP_LO 0x0009F000u
 #define KIT_SMP_HI 0x000E0000u
 #define FM1_FLASH_PLAIN_LO KIT_SMP_LO           /* read as written through XIP: the sample slots alone (the store and bank use fl_read) */
 #define FM1_FLASH_PLAIN_HI KIT_SMP_HI
-#define FM1_FLASH_WRITE_REGIONS(X) X(0x000E0000u, 0x000E5000u) X(KIT_STORE_LO, KIT_STORE_HI) X(KIT_BANK_LO, KIT_BANK_HI) X(KIT_SMP_LO, KIT_SMP_HI)
+#define FM1_FLASH_WRITE_REGIONS(X) X(0x000E0000u, 0x000E5000u) X(KIT_STORE_LO, KIT_STORE_HI) X(KIT_BANK_LO, KIT_BANK_HI) X(KIT_SMP_LO, KIT_SMP_HI) X(KIT_BANK2_LO, KIT_BANK2_HI)
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_irq.h"
@@ -466,25 +469,27 @@ int kit__smp_write(int off, const void *src, int n)
 }
 int kit__smp_save(int off, const void *src, int n) { return kit__smp_write(off, src, n); }   /* a take, after it ends */
 
-/* ---- bank: KIT_BANK_SECTORS sectors from KIT_BANK_LO (API 31) ---- */
-typedef char kit_bank_fits[(KIT_BANK_HI - KIT_BANK_LO == KIT_BANK_SECTORS * 0x1000u) ? 1 : -1];
+/* ---- bank: KIT_BANK_SECTORS sectors, from KIT_BANK_LO, then from KIT_BANK2_LO (API 112) ---- */
+#define BANK_N1 ((int)((KIT_BANK_HI - KIT_BANK_LO) / 0x1000u))
+typedef char kit_bank_fits[(KIT_BANK_HI - KIT_BANK_LO + KIT_BANK2_HI - KIT_BANK2_LO == KIT_BANK_SECTORS * 0x1000u) ? 1 : -1];
+static uint32_t bank_at(int s) { return s < BANK_N1 ? KIT_BANK_LO + (uint32_t)s * 0x1000u : KIT_BANK2_LO + (uint32_t)(s - BANK_N1) * 0x1000u; }
 int kit__bank_read(int sector, int off, uint8_t *dst, int n)
 {
     if (sector < 0 || sector >= KIT_BANK_SECTORS) return -1;
-    return fl_read(KIT_BANK_LO + (uint32_t)sector * 0x1000u + (uint32_t)off, dst, (uint32_t)n) ? -1 : 0;
+    return fl_read(bank_at(sector) + (uint32_t)off, dst, (uint32_t)n) ? -1 : 0;
 }
 int kit__bank_erase(int sector)
 {
     uint32_t took;
     if (sector < 0 || sector >= KIT_BANK_SECTORS) return -1;
     audio_silence();
-    return fl_erase4k(KIT_BANK_LO + (uint32_t)sector * 0x1000u, &took) ? -1 : 0;
+    return fl_erase4k(bank_at(sector), &took) ? -1 : 0;
 }
 int kit__bank_write_at(int sector, int off, const uint8_t *src, int n)
 {
     if (sector < 0 || sector >= KIT_BANK_SECTORS) return -1;
     audio_silence();
-    return fl_write(KIT_BANK_LO + (uint32_t)sector * 0x1000u + (uint32_t)off, src, (uint32_t)n) ? -1 : 0;
+    return fl_write(bank_at(sector) + (uint32_t)off, src, (uint32_t)n) ? -1 : 0;
 }
 
 /* ---- the update (ota.c): the installer's M-UPGRADE session over USB-MIDI ---- */
@@ -774,7 +779,6 @@ static void app_main(void)
         kit__player_poll(kit_ms());             /* the player's next note (player.c) */
         kit__seq_main();                        /* the song player's bar events (it plays in the interrupt: D-246) */
         kit__store_poll(now);                   /* a queued record, written when it is due (store.c) */
-        kit__bank_poll(now);                    /* and the song (bank.c) */
         kit__smp_poll();                        /* a take's ADPCM to the flash (smp.c) */
 #ifdef FM1KIT_TEST_FAULT_MS
         /* factory/safety.py only (tools/build.py --test-fault MS, never a release package): a write to the NULL page

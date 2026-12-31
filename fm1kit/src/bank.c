@@ -1,32 +1,36 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* fm1kit bank: one big record (up to KIT_BANK_MAX bytes, the companion's song) that survives power-off (API 31, D-085).
- * Portable: the backend gives three primitives over KIT_BANK_SECTORS 4 KiB sectors (kit__bank_*); the format is here,
- * the same on the FM-1 and the host (kit__bank_read, kit__bank_erase, kit__bank_write_at). The settings store (store.c) is its small sibling and works the same way.
+/* fm1kit bank: the song's pieces, kept over power-off (API 112, #465; before it one record of 16 KB: API 31, D-085).
+ * Portable: the backend gives three primitives over KIT_BANK_SECTORS 4 KiB sectors (kit__bank_*); the format is here.
  *
- *   two slots of KIT_BANK_SECTORS / 2 sectors; a record is written to the slot the newest record is not in, in as many
- *   sectors (parts) as it needs, each sector: [header 16 B][up to PART bytes of the record]
- *   header: magic "FKSG" | sequence | part | parts | record length (2) | CRC-16 of the part | CRC-16 of bytes 0..13
+ * A log, as Optimist's sec_log.c (w0ts/optimist): records by id, one after another; the newest whole one of an id counts.
+ * So only what changed is written, and the whole area holds one song instead of two copies.
  *
- * Other firmwares' data (D-022, D-085, Decision #115). The bank's flash (0x97000..0x9EFFF on the FM-1) is shared with
- * other FM-1 firmwares' project areas. As the store does (Optimist's "keep what you cannot read"), the bank writes a
- * sector only if it is blank (all 0xFF) or starts with our magic; if the slot it needs holds anything else, the save
- * fails with KIT_BANK_ERR_FULL and nothing is touched.
+ *   sector: magic "FKS2" | order (4) | CRC-16 of those 8 | done (1, 0 = done) | 0xFF, then records
+ *   record: id | flags | length (2) | batch (2) | CRC-16 of the data | CRC-16 of those 8 | 0xFF 0xFF | the data
+ *   length 0: the id is empty
  *
- * Power cuts. The newest record's slot is never written, so it stays whole until the new one is complete. Each part is
- * written magic first, then its data, then the rest of its header, so a cut leaves sectors that are ours (and
- * reclaimable) and a record that does not load (a part missing or failing its CRC); the previous record loads.
- * factory/unit/test_bank.c cuts the power at every step of a save and puts foreign data in the way.
+ * Power cuts. Records are written in batches (a sequence's tracks together): a batch counts once its last record
+ * (LAST) is whole, so a cut leaves all of it as it was. A record whose head is broken closes its sector; one whose data is
+ * broken is passed over.
  *
- * Pacing. kit_bank_save only queues the record; the main loop's kit__bank_poll writes it once it has stayed the same
- * for KIT_BANK_SETTLE_MS, at least KIT_BANK_GAP_MS after the last write, while nothing plays or is held (erasing stops
- * the CPU, and the sound, for a moment), and not at all if it equals the newest record. */
+ * Room. One sector is always kept free. Opening it makes the oldest sector's live records be copied in (COPY: each
+ * counts alone), then the new sector is marked done, then the oldest is let go. A cut before "done": the new sector holds
+ * only copies, and is dropped at the next start; after it: the oldest holds nothing that is not in the new one, and is let
+ * go then. factory/unit/test_bank.c cuts the power at every step.
+ *
+ * The old record ("FKSG", two slots of four sectors) is read (kit_bank_old) until the song is wholly in the log
+ * (kit_bank_moved, a record of its own); its sectors are not touched before that.
+ *
+ * Other firmwares' data here is written over (the owner, 2026-12-31: "if we install doinua i dont expect to keep
+ * felucca or other firmware data in flash"; before, a sector that was not ours was never written, D-022, D-085). */
 #include "kit_internal.h"
 
-#define MAGIC 0x47534B46u           /* "FKSG" */
+#define MAGIC 0x47534B46u           /* "FKSG": the old record */
+#define LOGM 0x32534B46u            /* "FKS2": a sector of the log */
 #define HDR 16
 #define SECTOR 4096
 #define PART (SECTOR - HDR)
-#define SLOT (KIT_BANK_SECTORS / 2)
+#define SLOT 4                      /* the old record: two slots of four sectors, the first eight */
 
 static uint16_t crc16_upd(uint16_t c, const uint8_t *d, int n)
 {
@@ -43,48 +47,38 @@ static uint32_t rd32(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 8 | (ui
 static void wr32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24); }
 
 static uint8_t tmp[256];            /* (in RAM: the flash driver reads and writes RAM only) */
-static uint8_t pend[KIT_BANK_MAX] KIT_BIG;   /* the record queued, in the RAM pool */
-
-enum { OTHER = 0, BLANK, OURS };    /* what a sector holds: not ours, all 0xFF, starts with our magic */
-
-static int kind(int sector)
+static int rd16(const uint8_t *p) { return p[0] | p[1] << 8; }
+static void wr16(uint8_t *p, int v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
+static uint16_t crc_of(const uint8_t *h, int n) { return crc16_upd(0xFFFF, h, n); }
+static int crc_flash(int s, int off, int len)   /* the CRC-16 of len bytes there; -1: not read */
 {
-    int off, i;
-    if (kit__bank_read(sector, 0, tmp, 4))
-        return OTHER;
-    if (rd32(tmp) == MAGIC)
-        return OURS;
-    for (i = 0; i < 4; i++)         /* blank but for part of our magic: a cut while the magic was written (ours) */
-        if (tmp[i] != 0xFF && tmp[i] != (uint8_t)(MAGIC >> (8 * i)))
-            return OTHER;
-    for (off = 0; off < SECTOR; off += (int)sizeof tmp) {
-        if (kit__bank_read(sector, off, tmp, (int)sizeof tmp))
-            return OTHER;
-        for (i = off ? 0 : 4; i < (int)sizeof tmp; i++)
-            if (tmp[i] != 0xFF)
-                return OTHER;
+    uint16_t c = 0xFFFF;
+    int m;
+    for (; len > 0; off += m, len -= m) {
+        m = len < (int)sizeof tmp ? len : (int)sizeof tmp;
+        if (kit__bank_read(s, off, tmp, m)) return -1;
+        c = crc16_upd(c, tmp, m);
     }
-    return BLANK;
+    return c;
 }
 
+/* ---- the old record (before API 112), read only ---- */
 static int parts_of(int len) { return len <= 0 ? 1 : (len + PART - 1) / PART; }
 
 /* the header of a slot's part p, checked: its sequence, parts and length; 0 when it is not a valid header */
 static int header(int slot, int p, uint32_t *seq, int *parts, int *len, uint16_t *crc)
 {
     uint8_t h[HDR];
-    int i;
     if (kit__bank_read(slot * SLOT + p, 0, h, HDR) || rd32(h) != MAGIC)
         return 0;
-    if ((h[14] | h[15] << 8) != crc16_upd(0xFFFF, h, 14) || h[8] != p)
+    if (rd16(h + 14) != crc_of(h, 14) || h[8] != p)
         return 0;
     *seq = rd32(h + 4);
     *parts = h[9];
-    *len = h[10] | h[11] << 8;
-    *crc = (uint16_t)(h[12] | h[13] << 8);
-    if (*parts < 1 || *parts > SLOT || *len > KIT_BANK_MAX || parts_of(*len) != *parts)
+    *len = rd16(h + 10);
+    *crc = (uint16_t)rd16(h + 12);
+    if (*parts < 1 || *parts > SLOT || *len > SLOT * PART || parts_of(*len) != *parts)
         return 0;
-    (void)i;
     return 1;
 }
 
@@ -92,25 +86,15 @@ static int header(int slot, int p, uint32_t *seq, int *parts, int *len, uint16_t
 static int valid(int slot, uint32_t *seq, int *len)
 {
     uint32_t s0, s;
-    int n0, parts0, p, parts, n, off, k;
-    uint16_t crc, c;
+    int n0, parts0, p, parts, n, k;
+    uint16_t crc;
     if (!header(slot, 0, &s0, &parts0, &n0, &crc))
         return 0;
     for (p = 0; p < parts0; p++) {
-        if (p && (!header(slot, p, &s, &parts, &n, &crc) || s != s0 || parts != parts0 || n != n0))
-            return 0;
-        if (!p && !header(slot, 0, &s, &parts, &n, &crc))
+        if (!header(slot, p, &s, &parts, &n, &crc) || s != s0 || parts != parts0 || n != n0)
             return 0;
         k = n0 - p * PART;
-        if (k > PART) k = PART;
-        c = 0xFFFF;
-        for (off = 0; off < k; off += (int)sizeof tmp) {
-            int m = k - off < (int)sizeof tmp ? k - off : (int)sizeof tmp;
-            if (kit__bank_read(slot * SLOT + p, HDR + off, tmp, m))
-                return 0;
-            c = crc16_upd(c, tmp, m);
-        }
-        if (c != crc)
+        if (crc_flash(slot * SLOT + p, HDR, k > PART ? PART : k) != crc)
             return 0;
     }
     *seq = s0;
@@ -118,7 +102,7 @@ static int valid(int slot, uint32_t *seq, int *len)
     return 1;
 }
 
-static int newest(uint32_t *seq, int *len)  /* the slot of the newest whole record, or -1 */
+static int newest(uint32_t *seq, int *len)   /* the slot of the newest whole record, or -1 */
 {
     int k, best = -1;
     for (k = 0; k < 2; k++) {
@@ -133,137 +117,215 @@ static int newest(uint32_t *seq, int *len)  /* the slot of the newest whole reco
     return best;
 }
 
-int kit_bank_load(void *dst, int len)
+
+/* ---- the log ---- */
+#define NS KIT_BANK_SECTORS
+#define NID KIT_BANK_IDS
+#define MOVED (NID - 1)             /* the old record is not needed any more */
+#define HEAD 12                     /* a sector's head, and a record's */
+enum { LAST = 1, COPY = 2 };
+static uint16_t at[NID] KIT_BIG, pn[NID] KIT_BIG;   /* where an id's record is: sector << 12 | offset (0: none); this batch's */
+static uint32_t ord[NS];            /* a sector's order in the log, 0: not in it */
+static int8_t head_s;               /* the sector being filled, -1: none */
+static uint8_t ready, batch_open, keep, old_slot;    /* keep: the old record's sectors, a bit each */
+static uint16_t fill, batch;
+static int old_n;
+
+static void batch_done(int counts)              /* the open batch: it counts from now on, or it is forgotten */
 {
-    uint32_t seq = 0;
-    int n = 0, s = newest(&seq, &n), p, k;
-    uint8_t *d = dst;
-    if (s < 0 || len <= 0)
-        return 0;
-    if (n > len)
-        n = len;
-    for (p = 0; p * PART < n; p++) {
-        k = n - p * PART;
-        if (k > PART) k = PART;
-        if (kit__bank_read(s * SLOT + p, HDR, d + p * PART, k))
-            return 0;
-    }
+    int i;
+    for (i = 0; i < NID; i++) { if (pn[i] && counts) at[i] = pn[i]; pn[i] = 0; }
+    batch_open = 0;
+}
+static int nfree(void)
+{
+    int s, n = 0;
+    for (s = 0; s < NS; s++) n += !ord[s] && !(keep >> s & 1);
     return n;
 }
-
-int kit__bank_write(const void *src, int len)
+static int oldest(void)
 {
-    uint32_t seq = 0;
-    int n = 0, s, slot, parts = parts_of(len), p, k;
-    const uint8_t *d = src;
-    uint8_t h[HDR];
-    uint16_t c;
-    if (len < 0 || len > KIT_BANK_MAX)
-        return KIT_BANK_ERR_SIZE;
-    s = newest(&seq, &n);
-    slot = s < 0 ? -1 : 1 - s;                  /* never the slot of the newest record */
-    if (slot < 0) {                             /* none yet: the first slot we can use */
-        for (k = 0; k < 2 && slot < 0; k++) {
-            for (p = 0; p < parts && kind(k * SLOT + p) != OTHER; p++) ;
-            if (p == parts) slot = k;
+    int s, b = -1;
+    for (s = 0; s < NS; s++) if (ord[s] && (b < 0 || ord[s] < ord[b])) b = s;
+    return b;
+}
+static int let_go(int s)            /* out of the log: its magic to 0 (it is erased when it is needed) */
+{
+    ord[s] = 0;
+    if (head_s == s) head_s = -1;
+    tmp[0] = tmp[1] = tmp[2] = tmp[3] = 0;
+    return kit__bank_write_at(s, 0, tmp, 4);
+}
+
+/* a record at the end of the open sector, which has room: h has its id, flags, length and CRC; the data from RAM (src) or, a
+ * copy, from the flash (from) */
+static int append(uint8_t *h, const uint8_t *src, int from)
+{
+    int off = fill, len = rd16(h + 2), m, o, p = head_s << 12 | off;
+    wr16(h + 4, batch);
+    wr16(h + 8, crc_of(h, 8));
+    h[10] = h[11] = 0xFF;
+    fill = SECTOR;                  /* closed, should the write fail */
+    if (kit__bank_write_at(head_s, off, h, HEAD)) return -1;
+    for (o = 0; o < len; o += m) {
+        m = len - o < (int)sizeof tmp ? len - o : (int)sizeof tmp;
+        if (src ? kit__bank_write_at(head_s, off + HEAD + o, src + o, m) :
+            kit__bank_read(from >> 12, (from & 0xFFF) + HEAD + o, tmp, m) || kit__bank_write_at(head_s, off + HEAD + o, tmp, m)) return -1;
+    }
+    fill = (uint16_t)(off + HEAD + len);
+    return p;
+}
+
+/* the oldest sector's live records into the open one, then it is let go */
+static int empty_oldest(int mark)
+{
+    int s = oldest(), i, p;
+    uint8_t h[HEAD];
+    if (s < 0 || s == head_s) return KIT_BANK_ERR_FULL;
+    for (i = 0; i < NID; i++) if (pn[i] && pn[i] >> 12 == s) return KIT_BANK_ERR_FULL;   /* (a batch as big as the log) */
+    for (i = 0; i < NID; i++) {
+        int len;
+        if (!at[i] || at[i] >> 12 != s) continue;
+        if (kit__bank_read(s, at[i] & 0xFFF, h, HEAD)) return KIT_BANK_ERR_FLASH;
+        len = rd16(h + 2);
+        if (!len) { at[i] = 0; continue; }      /* empty, and nothing older is left: forgotten */
+        if (fill + HEAD + len > SECTOR) return KIT_BANK_ERR_FULL;
+        h[1] = COPY;
+        p = append(h, 0, at[i]);
+        if (p < 0) return KIT_BANK_ERR_FLASH;
+        at[i] = (uint16_t)p;
+    }
+    tmp[0] = 0;
+    if (mark && kit__bank_write_at(head_s, 10, tmp, 1)) return KIT_BANK_ERR_FLASH;
+    return let_go(s) ? KIT_BANK_ERR_FLASH : 0;
+}
+
+static int open_sector(void)
+{
+    uint32_t top = 0;
+    uint8_t h[HEAD];
+    int s, k = -1, spare;
+    for (s = 0; s < NS; s++) if (ord[s] > top) top = ord[s];
+    for (s = 1; s <= NS && k < 0; s++) {        /* the next free one round the ring: they wear alike */
+        int q = ((head_s < 0 ? NS - 1 : head_s) + s) % NS;
+        if (!ord[q] && !(keep >> q & 1)) k = q;
+    }
+    if (k < 0) return KIT_BANK_ERR_FULL;
+    if (kit__bank_erase(k)) return KIT_BANK_ERR_FLASH;
+    ord[k] = top + 1; head_s = (int8_t)k; fill = HEAD;
+    spare = keep || nfree() > 0;                /* (while the old record is kept there is nothing to tidy: written once) */
+    wr32(h, LOGM); wr32(h + 4, ord[k]);
+    wr16(h + 8, crc_of(h, 8));
+    h[10] = spare ? 0 : 0xFF; h[11] = 0xFF;
+    if (kit__bank_write_at(k, 0, h, HEAD)) { fill = SECTOR; return KIT_BANK_ERR_FLASH; }
+    s = spare ? 0 : empty_oldest(1);
+    if (s) ready = 0;                           /* cut short: as at the next power-on, from what the flash holds */
+    return s;
+}
+
+/* at the start: the log's sectors in their order, each record that counts */
+static void boot(void)
+{
+    uint8_t h[HEAD];
+    uint32_t seq = 0, last = 0;
+    int s, i, n;
+    ready = 1;
+    head_s = -1; keep = 0; old_n = 0; batch = 0; batch_open = 0;
+    for (i = 0; i < NID; i++) at[i] = pn[i] = 0;
+    for (s = 0; s < NS; s++)
+        ord[s] = !kit__bank_read(s, 0, h, HEAD) && rd32(h) == LOGM && rd16(h + 8) == crc_of(h, 8) ? rd32(h + 4) : 0;
+    for (;;) {
+        int k = -1;
+        for (s = 0; s < NS; s++) if (ord[s] > last && (k < 0 || ord[s] < ord[k])) k = s;
+        if (k < 0) break;
+        last = ord[k];
+        kit__bank_read(k, 0, h, HEAD);
+        if (h[10]) { let_go(k); continue; }     /* a tidying that was cut: only copies, the originals are there */
+        head_s = (int8_t)k; fill = HEAD;
+        while (fill + HEAD <= SECTOR) {
+            int len, p = k << 12 | fill;
+            if (kit__bank_read(k, fill, h, HEAD)) break;
+            for (i = 0; i < HEAD && h[i] == 0xFF; i++) {}
+            if (i == HEAD) break;               /* the end */
+            len = rd16(h + 2);
+            if (rd16(h + 8) != crc_of(h, 8) || fill + HEAD + len > SECTOR) { fill = SECTOR; break; }
+            fill = (uint16_t)(fill + HEAD + len);
+            if (crc_flash(k, (p & 0xFFF) + HEAD, len) != rd16(h + 6) || h[0] >= NID) continue;   /* (an id of a later firmware: left out) */
+            if (h[1] & COPY) { at[h[0]] = (uint16_t)p; continue; }
+            if (rd16(h + 4) != batch) batch_done(0);    /* another batch: the one before was cut */
+            batch = (uint16_t)rd16(h + 4);
+            pn[h[0]] = (uint16_t)p;
+            if (h[1] & LAST) batch_done(1);
         }
-        if (slot < 0)
-            return KIT_BANK_ERR_FULL;
     }
-    for (p = 0; p < parts; p++)                 /* every sector it needs: blank or ours, or nothing is touched */
-        if (kind(slot * SLOT + p) == OTHER)
-            return KIT_BANK_ERR_FULL;
-    for (p = 0; p < parts; p++) {
-        int sec = slot * SLOT + p;
-        k = len - p * PART;
-        if (k > PART) k = PART;
-        if (k < 0) k = 0;
-        if (kit__bank_erase(sec))
-            return KIT_BANK_ERR_FLASH;
-        for (c = 0; c < HDR; c++)
-            h[c] = 0xFF;
-        wr32(h, MAGIC);
-        if (kit__bank_write_at(sec, 0, h, 4))      /* the magic first: from here on the sector is recognisably ours */
-            return KIT_BANK_ERR_FLASH;
-        if (k && kit__bank_write_at(sec, HDR, d + p * PART, k))
-            return KIT_BANK_ERR_FLASH;
-        wr32(h + 4, s < 0 ? 1u : seq + 1u);
-        h[8] = (uint8_t)p;
-        h[9] = (uint8_t)parts;
-        h[10] = (uint8_t)len; h[11] = (uint8_t)(len >> 8);
-        c = crc16_upd(0xFFFF, d + p * PART, k);
-        h[12] = (uint8_t)c; h[13] = (uint8_t)(c >> 8);
-        c = crc16_upd(0xFFFF, h, 14);
-        h[14] = (uint8_t)c; h[15] = (uint8_t)(c >> 8);
-        if (kit__bank_write_at(sec, 4, h + 4, HDR - 4))   /* the rest of the header last: until then it doesn't load */
-            return KIT_BANK_ERR_FLASH;
+    batch_done(0);
+    n = 0;
+    if (!at[MOVED] && (s = newest(&seq, &n)) >= 0) {   /* an older firmware's song, not wholly moved: from the start again */
+        old_slot = (uint8_t)s; old_n = n;
+        for (i = 0; i < parts_of(n); i++) keep |= (uint8_t)(1u << (s * SLOT + i));
+        for (i = 0; i < NS; i++) if (ord[i]) let_go(i);
+        for (i = 0; i < NID; i++) at[i] = 0;
     }
-    return 0;
+    if (head_s >= 0 && !nfree()) empty_oldest(0);
+}
+static void need(void) { if (!ready) boot(); }
+void kit__bank_restart(void) { ready = 0; }    /* (the tests: a power-on) */
+
+int kit_bank_get(int id, void *dst, int max)
+{
+    uint8_t h[HEAD];
+    int len;
+    need();
+    if (id < 0 || id >= NID || !at[id] || kit__bank_read(at[id] >> 12, at[id] & 0xFFF, h, HEAD)) return 0;
+    len = rd16(h + 2);
+    return len <= max && (!len || !kit__bank_read(at[id] >> 12, (at[id] & 0xFFF) + HEAD, dst, len)) ? len : 0;
 }
 
-/* ---- pacing ---- */
-static int pend_len = -1;               /* -1: nothing queued */
-static uint32_t pend_ms, last_ms;
-static int wrote_once, last_rc;
-
-int kit_bank_save(const void *src, int len)
+int kit_bank_put(int id, const void *src, int len, int last)
 {
-    const uint8_t *p = src;
-    int i;
-    if (len < 0 || len > KIT_BANK_MAX)
-        return KIT_BANK_ERR_SIZE;
-    if (p != pend)                      /* built in kit_bank_buf: already there */
-        for (i = 0; i < len; i++)
-            pend[i] = p[i];
-    pend_len = len;
-    pend_ms = kit_ms();
-    return 0;
-}
-
-uint8_t *kit_bank_buf(void)             /* #298: the one buffer; taking it drops a record queued and not yet written */
-{
-    pend_len = -1;
-    return pend;
-}
-
-int kit_bank_pending(void) { return pend_len >= 0; }
-int kit_bank_status(void) { return last_rc; }
-
-static int same_as_newest(void)
-{
-    uint32_t seq = 0;
-    int n = 0, s = newest(&seq, &n), off, m, i;
-    if (s < 0 || n != pend_len)
-        return 0;
-    for (off = 0; off < n; off += m) {
-        int p = off / PART, in = off % PART;
-        m = PART - in;
-        if (m > (int)sizeof tmp) m = (int)sizeof tmp;
-        if (m > n - off) m = n - off;
-        if (kit__bank_read(s * SLOT + p, HDR + in, tmp, m))
-            return 0;
-        for (i = 0; i < m; i++)
-            if (tmp[i] != pend[off + i])
-                return 0;
+    uint8_t h[HEAD];
+    int p, rc = 0, tries;
+    need();
+    if (id < 0 || id >= NID || len < 0 || len > KIT_BANK_PIECE) return KIT_BANK_ERR_SIZE;
+    if (!batch_open) { batch++; batch_open = 1; }
+    for (tries = 0; !rc && (head_s < 0 || fill + HEAD + len > SECTOR); tries++)
+        rc = tries > NS ? KIT_BANK_ERR_FULL : open_sector();
+    if (!rc) {
+        h[0] = (uint8_t)id; h[1] = last ? LAST : 0;
+        wr16(h + 2, len); wr16(h + 6, crc_of(src, len));
+        p = append(h, src, 0);
+        if (p < 0) rc = KIT_BANK_ERR_FLASH; else pn[id] = (uint16_t)p;
     }
-    return 1;
+    if (rc || last) batch_done(!rc);
+    if (rc && keep) ready = 0;                  /* moving the old song: from the start again */
+    return rc;
 }
 
-/* the main loop, every pass: write the queued record when it is due (backends call it; never from an interrupt) */
-void kit__bank_poll(uint32_t now)
+int kit_bank_old(int off, void *dst, int n)
 {
-    if (pend_len < 0 || (int32_t)(now - pend_ms) < (int32_t)KIT_BANK_SETTLE_MS)
-        return;
-    if (wrote_once && (int32_t)(now - last_ms) < (int32_t)KIT_BANK_GAP_MS)
-        return;
-    if (kit__core_busy() || kit_playing() || kit_seq_playing() || kit__synth_active())
-        return;                         /* something plays or is held: the erase would be heard */
-    if (!same_as_newest()) {
-        last_rc = kit__bank_write(pend, pend_len);
-        last_ms = now;
-        wrote_once = 1;
-        if (last_rc == KIT_BANK_ERR_FLASH)
-            return;                     /* keep it queued: the next try is a gap later */
+    uint8_t *d = dst;
+    int got = 0;
+    need();
+    if (off + n > old_n) n = old_n - off;
+    while (got < n) {
+        int in = (off + got) % PART, m = PART - in;
+        if (m > n - got) m = n - got;
+        if (kit__bank_read(old_slot * SLOT + (off + got) / PART, HDR + in, d + got, m)) return 0;
+        got += m;
     }
-    pend_len = -1;
+    return got;
 }
+
+int kit_bank_moved(void)
+{
+    uint8_t v = 1;
+    int rc;
+    need();
+    if (at[MOVED]) return 0;
+    rc = kit_bank_put(MOVED, &v, 1, 1);
+    if (!rc) { keep = 0; old_n = 0; }
+    return rc;
+}
+
+/* writing is heard (an erase stops the CPU a moment): only while nothing plays or is held */
+int kit_bank_quiet(void) { return !(kit__core_busy() || kit_playing() || kit_seq_playing() || kit__synth_active()); }

@@ -1167,7 +1167,12 @@ void app_init(void)
     kit_preset_usb_register(pu_request);
     ux_init();                                  /* MY KIT over USB (#324) */
     kit_log("companion: up");
+#if FM1_FEAT_TEST
+    kit_clear(KIT_BLACK);                       /* the TEST firmware starts without the picture: 9 KB for its scenes (D-481) */
+    kit_text(KIT_W / 2, 110, "Studio TEST", KIT_FONT_MEDIUM, KIT_ALIGN_CENTER, KIT_RGB(255, 230, 175));
+#else
     a_background(IMG_STARTUP_compact, IMG_STARTUP_pal);   /* D-330: compact, 1.7 KB smaller */
+#endif
     kit_text(KIT_W / 2, 185, "BUILD " DOINUA_BUILD_VERSION,
              KIT_FONT_XSMALL, KIT_ALIGN_CENTER, KIT_RGB(255, 230, 175));
     startup_at = kit_ms();
@@ -1193,7 +1198,7 @@ typedef struct { int8_t vol[KIT_NTRACKS]; uint8_t sends[KIT_NTRACKS][4]; uint8_t
 static mix_rec_t mix_loaded;
 static int mix_have_loaded;
 /* NEW SONG on GLO TRACKS (ST-105, D-189, D-216): songsave.c; the page draws its state */
-static int ns_undo;                             /* 1: the song before it is in sg_buf; SAVE held brings it back */
+static int ns_undo;                             /* 1: the song before it is in the bank; SAVE held brings it back */
 static uint32_t ns_msg_until;                   /* "The song is back" */
 static int sg_big;                              /* the song does not fit its place in the flash: nothing new is kept (#464) */
 static int song_kept_state(void);

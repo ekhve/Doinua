@@ -6,12 +6,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### [#464](https://github.com/ekhve/Doinua/issues/464) Your song comes back whole, with your sound changes (D-480)
-- **Who:** Owner (screens), Claude (build)
-- **What to do:** 1. Look at the screens in the conversation. 2. Say "approve" or what to change. 3. After the merge, install, change a sound inside a song, wait for Saved on TRACKS, switch off and on.
-- **Description:** A bigger song was no longer saved, and nothing said so; changes made to a sound in EDIT were never kept with the song. Now both are kept, about three times as many notes fit, and TRACKS says Saved or Not saved yet.
-- **Benefit:** What you made yesterday is there today.
-- **Acceptance:** A song of 1,800 notes and its changed sounds come back after a power-off; one that is too big says so.
+### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
+- **Who:** Owner (screens, OK for the flash), Claude (build)
+- **What to do:** 1. Look at the screens in the conversation. 2. Say "approve" or what to change. 3. Say if the song may use 8 KB more of the flash that the original firmware leaves free (0xFC000), which leaves 12 KB for the drum kit. 4. After the merge, install, check that your song is there, change something, wait for Saved on TRACKS, switch off and on.
+- **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.
+- **Benefit:** You can fill the FM-1 and never lose a song because it grew.
+- **Acceptance:** A full song comes back after a power-off, also one played by hand; a song kept before still loads.
 
 ### Sample toys: a kit from one sound, shuffle, beatbox, hum
 - **Who:** Owner (try it), Claude (lab)
@@ -224,6 +224,18 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Backlog
 
+### [#467](https://github.com/ekhve/Doinua/issues/467) A drum kit of your own that is always there
+- **Who:** Owner (the sounds), Claude (build)
+- **Description:** A few more sampled kicks, snares and hats in their own place in the flash, picked with PRESETS in any song, loaded once from the Samples page. About 4 sounds in the 12 KB left after #465.
+- **Benefit:** Your drums in every song, without using MY KIT or SAMPLE.
+- **Acceptance:** The kit survives a new song, a cleared MY KIT and an update.
+
+### [#468](https://github.com/ekhve/Doinua/issues/468) Can the original firmware's 72 KB hold samples?
+- **Who:** Claude (study), owner (decides)
+- **Description:** Find out, and test on a real FM-1, whether going back to the original firmware puts that part back. Nothing of ours is written there before your yes.
+- **Benefit:** Room for about 26 more drum sounds, if it is safe.
+- **Acceptance:** A written answer with a test, and your decision.
+
 ### [#453](https://github.com/ekhve/Doinua/issues/453) A busy track uses the note room the others leave
 - **Description:** A track holds up to 240 notes instead of 120, from the 480 a sequence's tracks already share. Undo keeps only the notes each step needs, to free the RAM for it.
 - **Benefit:** An 8-bar arpeggio or busy drums fit next to a track with a couple of effects.
@@ -356,6 +368,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#464](https://github.com/ekhve/Doinua/issues/464) Your song comes back whole, with your sound changes (D-480)
+- **Who:** Claude (build), owner (screens approved, 2026-12-31)
+- **Description:** A bigger song was no longer saved, and nothing said so; changes made to a sound in EDIT were never kept with the song. Now both are kept, and TRACKS says Saved or Not saved yet.
+- **Benefit:** What you made yesterday is there today.
+- **Acceptance:** A song of 1,800 notes and its changed sounds come back after a power-off; one that is too big says so.
 
 ### [#462](https://github.com/ekhve/Doinua/issues/462) AUTO and IDEAS light the keys the beat plays (D-479)
 - **Description:** On DRUMS, IDEAS and AUTO light the keys the beat plays, on the screen and on the FM-1, with a pink dot on a sound you recorded. IDEAS names their parts; the help lists the key of all 12.

@@ -44,8 +44,8 @@ APP_APP = [f if f != "-Os" else "-Oz" for f in APP_CFLAGS] + ["-mllvm", "-inline
 FPU_FLAGS = {src: ["-mcpu=r3", "-mfprev1", "-ffp-contract=off"] for src in ("juno.c", "bs2.c", "device.c", "engines.c")}   # device.c: usb.c's audio input resampler (D-130)
 FPU_FLAGS["bs2.c"] = FPU_FLAGS["bs2.c"] + ["-fno-inline-functions"]   # D-422: BS2 is one voice a track, far under the CPU budget; its helpers once each save 6 KB of flash
 ENGINE_SRCS = ("engines.c", "juno.c", "obervave.c", "synth.c")   # the files a variant's "engines_off" reaches (D-252; synth.c: Grain's samples, D-300)
-SIZE_SRCS = ("app.c", "store.c", "bank.c")   # D-330: never on the audio path or in a frame; built as the app is
-PORTABLE = ["core.c", "gfx.c", "synth.c", "music.c", "engines.c", "store.c", "bank.c", "bs2.c", "obervave.c", "juno.c", "fxbus.c", "midi.c", "player.c", "image.c", "seq.c", "smp.c", "load.c"]
+SIZE_SRCS = ("app.c", "store.c", "bank.c", "notepack.c", "music.c", "core.c", "midi.c", "player.c", "load.c")   # D-330: never on the audio path or in a frame; built as the app is
+PORTABLE = ["core.c", "gfx.c", "synth.c", "music.c", "engines.c", "store.c", "bank.c", "notepack.c", "bs2.c", "obervave.c", "juno.c", "fxbus.c", "midi.c", "player.c", "image.c", "seq.c", "smp.c", "load.c"]
 ENGINES = ROOT / "third_party" / "felucca-engines"
 APP_BASE = 0x02000120
 APP_SLOT = 0x8DFBC                        # the app area's size (fm1pkg.py APP_SLOT)
