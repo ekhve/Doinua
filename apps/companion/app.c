@@ -75,6 +75,10 @@ static void app_seq_note_on(int t, int n, int v) { sq_tk_note(t); (kit_seq_note_
 #endif
 #if FM1_FEAT_SECOND_CORE
 const int app_cores = 2;                        /* the sound on both cores (D-247): Studio */
+#if FM1_FEAT_TEST
+const int app_cache_ways = 2;                   /* D-436: the TEST firmware lends 2 of the data cache's ways as RAM (8 KiB,
+                                                 * as Optimist runs daily) to see an FM-1 take it; nothing uses it yet */
+#endif
 #endif
 #ifndef FM1_VARIANT_NAME
 #define FM1_VARIANT_NAME "Learn"
@@ -2154,7 +2158,18 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
         kit_text(160, 76, FM1_VARIANT_NAME, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);  /* edge, the hash in */
         kit_text(166, 76, DOINUA_BUILD_VERSION, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG); /* its own slot, so a */
                                                 /* new hash never moves the name (volatile_rect 164..239) */
+#if FM1_FEAT_TEST
+        if (FM1_FEAT_SECOND_CORE) {             /* D-436: and what came of the cache ways lent as RAM */
+            int cr = kit_cache_ram();
+            char cs[32], *cd = cat(cs, kit_cores() == 2 ? "two, " : "one, ");
+            if (cr > 0) cat(cat_int(cd, cr / 1024), " KB cache RAM");
+            else if (cr < 0) cat_int(cat(cd, "cache RAM failed "), -cr);
+            else cat(cd, "no cache RAM");
+            row(98, "Cores", cs, kit_cores() != 2 || cr <= 0);
+        }
+#else
         if (FM1_FEAT_SECOND_CORE) row(98, "Cores", kit_cores() == 2 ? "two, the sound on both" : "one: the second stopped", kit_cores() != 2);   /* D-247 */
+#endif
 #if FM1_FEAT_TEST
         test_draw();                            /* SCENE and the budget's counters (#407) */
 #endif

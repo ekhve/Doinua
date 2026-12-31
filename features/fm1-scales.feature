@@ -3672,3 +3672,8 @@ Feature: USER sounds in the preset workshop (#325)
     Then SCENE shows ALL, all six tracks play at once, Notes lost and Late audio stay 0
     And the screen says Power off to get your song back
     And after power-off SCENE shows - again
+
+  @R-1040 @D-436 @auto
+  Scenario: The TEST firmware shows the cache it lent as RAM
+    Given the firmware is Studio TEST, SETUP SYSTEM showing
+    Then the Cores row says two, 8 KB cache RAM

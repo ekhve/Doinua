@@ -34,7 +34,13 @@ A scenario (JSON):
                                            levels: off, dim, half (API 28), on, breath
       {"type": "grid", "from": 4000, "to": 9000, "step_ms": 166.7, "origin": 1400, "tol_ms": 15, "min": 4}
                                            every sound that starts in the window starts within tol_ms of the
-                                           grid origin + k step_ms (journeys: the song played back in time)
+                                           grid origin + k step_ms (journeys: the song played back in time);
+                                           "origin_onset": [a, b] in place of "origin": the grid is the song's as it
+                                           plays (D-460): from the first sound that starts between a and b ms, at the
+                                           tempo the starts themselves keep (fitted), which must be within
+                                           "step_pct" (default 0.5) % of step_ms; each start within tol_ms of it.
+                                           A check of keeping time with the song, not of the emulator's audio, which
+                                           runs 0.25 % slower than its clock (9 ms over 3.6 s, song and ARP alike)
       {"type": "same_screen", "a": 1500, "b": 2600}   the screen at b is the screen at a, on every target
                                            (#95: GLO's help over a page, and the page again when GLO is let go)
       {"type": "region", "at": 3000, "rect": [x, y, w, h], "stat": "mean", "min": 90, "max": 200}   (ST-107) a part of
@@ -422,10 +428,26 @@ def check(c, res, target, sc, out):
     if t == "grid":                     # every sound that starts in the window starts on the grid (D-140, journeys)
         x = window(res["audio"], c["from"], c["to"])
         on = [c["from"] + o for o in onsets(x)]
-        step, org, tol = c["step_ms"], c["origin"], c.get("tol_ms", 15)
+        step, tol = c["step_ms"], c.get("tol_ms", 15)
+        n_ok = len(on) >= c.get("min", 4)
+        if "origin_onset" in c:         # D-460: the song's grid as it plays: its first beat, the tempo kept
+            a0, b0 = c["origin_onset"]
+            first = [a0 + o for o in onsets(window(res["audio"], a0, b0))]
+            if not first or len(on) < 2:
+                return False, f"no sound starts at {a0}-{b0} ms to take the grid from" if not first else "too few starts"
+            org = first[0]
+            k = np.round((np.array(on) - org) / step)
+            k = np.concatenate(([0.0], k))
+            t = np.concatenate(([org], np.array(on, dtype=np.float64)))
+            sl, ic = np.polyfit(k, t, 1)
+            pct = (sl / step - 1) * 100
+            worst = float(np.abs(np.array(on) - (ic + sl * k[1:])).max())
+            ok = bool(n_ok and worst <= tol and abs(pct) <= c.get("step_pct", 0.5))
+            return ok, (f"{len(on)} starts, the furthest {worst:.1f} ms off the song's grid as it plays (at most {tol}); "
+                        f"its 16th {sl:.1f} ms, {pct:+.2f} % of {step:.0f} (at most {c.get('step_pct', 0.5)} %)")
+        org = c["origin"]
         dev = [((o - org + step / 2) % step) - step / 2 for o in on]
         worst = max((abs(d) for d in dev), default=0.0)
-        n_ok = len(on) >= c.get("min", 4)
         return n_ok and worst <= tol, f"{len(on)} starts, the furthest {worst:.0f} ms off the {step:.0f} ms grid (at most {tol})"
     if t == "balance":     # API 58 (D-190): rms(left) / rms(right) in the window, within tol of ratio
         lx, rx = window(res["audio"], c["from"], c["to"]), window(res["right"], c["from"], c["to"])
