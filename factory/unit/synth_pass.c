@@ -8,6 +8,11 @@
 #include <math.h>
 #include "kit_internal.h"
 void kit__seq_poll(uint32_t now) { (void)now; }   /* (seq.c's: the song player in the render, D-246) */
+int kit__seq_fine(int *bpm, int *L) { *bpm = 120; *L = 0; return -1; }
+/* the song LFO clock (D-475), modelled: a step a block, kept for each block of the pass as engines.c keeps it */
+static uint32_t lc_n, lc_k[KIT_RBLOCK / KIT_BLOCK];
+uint8_t kit__lfo_k[KIT_NTRACKS];
+void kit__lfo_clock(int f, int bpm, int L, int k) { (void)f; (void)bpm; (void)L; lc_k[k] = ++lc_n * 2654435761u; }
 
 /* the backend */
 uint32_t kit__lock(void) { return 0; }
@@ -20,8 +25,8 @@ void kit__core_sync(void) {}
 int kit__pot(void) { return 1023; }
 
 /* a model of engines.c: 8 slots a part, note numbers, gates and ages */
-static struct { int note, gate, age, on; } ev[4][8];
-static int engsel[4] = { -1, -1, -1, -1 }, eage;
+static struct { int note, gate, age, on; } ev[KIT_NTRACKS][8];
+static int engsel[KIT_NTRACKS] = { -1, -1, -1, -1, -1, -1 }, eage;
 int kit__eng_count(void) { return 6; }
 const char *kit__eng_name(int i) { (void)i; return "E"; }
 int kit__eng_npresets(int i) { (void)i; return 4; }
@@ -62,15 +67,16 @@ int kit__eng_fx(int p, uint8_t s[4], uint8_t b[12])
     return 1;
 }
 /* the model part sounds: a saw a note, at the track's pitch (bend and vibrato) at the block it renders */
-static uint32_t eph[4][8];
+static uint32_t eph[KIT_NTRACKS][8];
 void kit__eng_render_part(int p, int32_t *b, int n)
 {
     int i, j;
     int pb = kit__track_pitch(p);
     for (i = 0; i < 8; i++) {
         uint32_t inc;
-        if (p < 0 || p > 3 || !ev[p][i].on) continue;
+        if (p < 0 || p >= KIT_NTRACKS || !ev[p][i].on) continue;
         inc = (uint32_t)(ev[p][i].note * 2000 + pb * 7) << 12;
+        inc += (lc_k[kit__lfo_k[p]] >> 20) << 8;   /* the clock the part reads: its own block's */
         for (j = 0; j < n; j++) { eph[p][i] += inc; b[j] += ((int32_t)(eph[p][i] >> 16) - 32768) >> 2; }
     }
 }

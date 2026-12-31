@@ -267,7 +267,9 @@ static int rec_poll(rec_t *r, uint32_t now)
 /* the main loop, every pass: write a queued record when it is due (backends call it; never from an interrupt) */
 void kit__store_poll(uint32_t now)
 {
-    if (kit__core_busy() || kit__synth_active() || kit_playing() || kit_seq_playing())
+    if (rec_store.pend_len < 0 && rec_sounds.pend_len < 0)
+        return;                         /* nothing queued (the checks below count every voice, every pass) */
+    if (kit__core_busy() || kit_playing() || kit_seq_playing() || kit__synth_active())
         return;                         /* something plays or is held: the erase would be heard */
     if (!rec_poll(&rec_store, now))
         rec_poll(&rec_sounds, now);

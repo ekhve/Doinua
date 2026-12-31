@@ -26,7 +26,7 @@ int kit__load_shown(void);
  * sample). Only the song player's poll and DUCK's targets move to the pass (1.45 ms at 64). */
 #ifndef KIT_RBLOCK
 #ifdef __PI32V2__
-#define KIT_RBLOCK KIT_BLOCK
+#define KIT_RBLOCK 64
 #else
 #define KIT_RBLOCK KIT_BLOCK
 #endif
@@ -178,6 +178,11 @@ int kit__scr_track(void);
 int kit__scr_cost(void);                         /* #347 */
 void kit__scr_yield(void);                  /* VOCODER took the shared memory: the turntable lets go */
 int kit__seq_fine(int *bpm, int *L);
+/* API 111 (D-475): the song's clock for the LFOs, moved on a block at a time before the tracks render (f, bpm, L as
+ * kit__seq_fine gives them); a note length's phase j samples into this block, and how far it goes a sample */
+void kit__lfo_clock(int f, int bpm, int L, int k);   /* k: the block of the render pass (D-478) */
+extern uint8_t kit__lfo_k[];
+uint32_t kit__lfo_sync(int t, int rate, int mod, uint32_t *step);   /* t: the track (its block of the pass, D-478) */
 int kit__pot(void);
 /* samples (API 49, smp.c): the backend's flash for the three slots, 65 sectors from 0x9F000; the input */
 const uint8_t *kit__smp_base(void);

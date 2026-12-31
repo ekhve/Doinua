@@ -38,6 +38,10 @@ Two semitones is the default. The track's current wheel position is scaled immed
 `kit_track_lfo` and `kit_track_lfo_of` access FMini's rate, wave and added modulation depth and target. The target is
 pitch, cutoff or volume. `kit_track_lfo_centihz` reads the rate's nominal frequency in hundredths of a Hz.
 
+A rate of `KIT_LFO_SYNC` + 0..8 is a note length, 4 bars to 1/16T: the LFO runs in time with the song, from its grid while it
+plays and at the tempo given to `kit_lfo_tempo` while it is stopped. The Juno's own LFO is `kit_track_juno_param`'s
+`KIT_JUNO_LFO_RATE`, `_PITCH`, `_CUT` and `_DELAY`; `kit_juno_lfo_phase` reads where it is.
+
 `kit_track_mod_shape` applies temporary signed offsets to FMini's cutoff, resonance and LFO rate and to the track's
 drive, delay and reverb sends. The offsets leave the patch values available to the editors.
 

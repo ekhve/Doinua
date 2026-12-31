@@ -174,6 +174,43 @@ int kit_track_obv_param(int t, int param, int value) { (void)t; (void)param; (vo
 
 #include "fmini/spectrum.c"
 
+/* API 111 (D-475): one phase of 16 beats, which every note length divides, so a length's own phase is that times a
+ * whole number (32 bits, round and round). While the song plays it is pulled onto the song's place, counting the loops
+ * so far; a jump (PLAY, another place) sets it at once. */
+#define LC_CYCLE 6144                           /* 16 beats in fine places (24 ticks of 16) */
+#define LC_FINE 699051u                         /* a fine place of phase: 2^32 / 6144 */
+static uint32_t lc_ph, lc_at[KIT_RBLOCK / KIT_BLOCK];   /* D-478: the clock at each block of the pass */
+uint8_t kit__lfo_k[KIT_NTRACKS];                 /* the block of the pass each track renders */
+static int16_t lc_base, lc_was = -1;            /* the loops played before this one, in the cycle; the last place seen */
+static uint8_t lc_bpm = 90;
+static const uint8_t LC_MUL[KIT_LFO_NSYNC] = { 1, 2, 4, 8, 16, 32, 48, 64, 96 };
+
+void kit_lfo_tempo(int bpm) { if (bpm > 0 && bpm < 256) lc_bpm = (uint8_t)bpm; }
+static uint32_t lc_step(void) { return (uint32_t)lc_bpm * 25970u >> 8; }   /* a sample: 2^32 * bpm / (60 * 44100 * 16) */
+
+void kit__lfo_clock(int f, int bpm, int L, int k)
+{
+    lc_ph += lc_step() * KIT_BLOCK;
+    if (f < 0) { lc_was = -1; lc_at[k] = lc_ph; return; }         /* stopped: on from here */
+    kit_lfo_tempo(bpm);
+    if (lc_was < 0) lc_base = 0;
+    else if (f < lc_was && L > 0) lc_base = (int16_t)((lc_base + L) % LC_CYCLE);
+    {
+        int32_t off = (int32_t)((uint32_t)((lc_base + f) % LC_CYCLE) * LC_FINE - lc_ph);
+        if (lc_was < 0 || off > (int32_t)(12 * LC_FINE) || off < -(int32_t)(12 * LC_FINE)) lc_ph += (uint32_t)off;
+        else lc_ph += (uint32_t)(off / 64);     /* the places come in whole ms: a slow pull, no steps to hear */
+    }
+    lc_was = (int16_t)f;
+    lc_at[k] = lc_ph;
+}
+
+uint32_t kit__lfo_sync(int t, int rate, int mod, uint32_t *step)   /* mod: the wheel's LFO RATE, -127..127: up to 7 lengths */
+{
+    uint32_t mul = LC_MUL[clamp(rate - KIT_LFO_SYNC + mod / 16, 0, KIT_LFO_NSYNC - 1)];
+    *step = lc_step() * mul;
+    return lc_at[kit__lfo_k[t]] * mul;
+}
+
 int kit_track_motion_of(int pt, kit_sound_motion_t *motion)
 {
     const voice_t *latest = 0;
@@ -231,7 +268,7 @@ int kit_track_lfo(int pt, const kit_sound_lfo_t *lfo)
     uint32_t lock;
     if (!okp(pt) || (!fmx[pt] && !edit_motion[pt].enabled) || !lfo) return 0;
     lock = kit__lock();
-    part[pt].fmini_lfo = (kit_sound_lfo_t){clamp(lfo->rate, 0, 127), clamp(lfo->depth, 0, 127),
+    part[pt].fmini_lfo = (kit_sound_lfo_t){clamp(lfo->rate, 0, KIT_LFO_SYNC + KIT_LFO_NSYNC - 1), clamp(lfo->depth, 0, 127),
                                           clamp(lfo->target, 0, KIT_LFO_NTARGETS - 1),
                                           clamp(lfo->wave, 0, KIT_LFO_NWAVES - 1)};
     kit__unlock(lock);
@@ -1057,6 +1094,14 @@ static int splits(const engine_t *e)
 }
 
 /* adds n samples (n a multiple of CTL) of part pt into mix (Q15) */
+static uint32_t lfo_next(const track_t *t, int rate, int b)   /* the track's LFO, b samples into the block: a note length's place, or on by a CTL */
+{
+    uint32_t step, ph;
+    if (rate < KIT_LFO_SYNC) return t->lfo_ph + FM_LFO_INC[clamp(rate + t->mod_rate, 0, 127)];
+    ph = kit__lfo_sync((int)(t - trk), rate, t->mod_rate, &step);
+    return ph + step * (uint32_t)b;
+}
+
 static void render_part(int pt, int32_t *mix, int n)
 {
     track_t *t = &trk[pt];
@@ -1073,9 +1118,7 @@ static void render_part(int pt, int32_t *mix, int n)
         if (x) {                                    /* FMINI: the part's LFO, a block at a time (fmini-1 voice.c) */
             uint32_t ph;
             kit_sound_lfo_t setting = P->fmini_lfo;
-            int rate = t->mod_rate ? clamp(setting.rate + t->mod_rate, 0, 127) : setting.rate;
-            t->lfo_ph += FM_LFO_INC[rate];
-            ph = t->lfo_ph;
+            t->lfo_ph = ph = lfo_next(t, setting.rate, b);
             t->lfo_val = setting.wave == KIT_LFO_TRI ? osc_tri(ph) : setting.wave == KIT_LFO_SAW ? (int32_t)(ph >> 16) - 32768
                        : setting.wave == KIT_LFO_SQUARE ? (ph < 0x80000000u ? 32767 : -32767) : osc_sine(ph);
             if (t->lfo_fade < 32767) {
@@ -1216,11 +1259,10 @@ static void render_edited_part(int pt, int32_t *buf, int n)
     int b, j;
     for (b = 0; b < n; b += CTL) {
         int32_t wet[CTL] = {0};
-        int rate = clamp(setting.rate + t->mod_rate, 0, 127);
         int cutoff = t->mod_cutoff, resonance = t->mod_resonance;
         int gain = 32767, signal = 0, pitch = 0;
         if (setting.depth) {
-            uint32_t ph = (t->lfo_ph += FM_LFO_INC[rate]);
+            uint32_t ph = t->lfo_ph = lfo_next(t, setting.rate, b);
             int wave = setting.wave == KIT_LFO_TRI ? osc_tri(ph)
                      : setting.wave == KIT_LFO_SAW ? (int32_t)(ph >> 16) - 32768
                      : setting.wave == KIT_LFO_SQUARE ? (ph < 0x80000000u ? 32767 : -32767) : osc_sine(ph);

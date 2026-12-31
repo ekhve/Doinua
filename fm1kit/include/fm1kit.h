@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 110
+#define FM1KIT_API 111
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -279,12 +279,15 @@ int kit_track_juno_mode(int track, int mode);
 int kit_track_juno_glide(int track, int ms);
 /* The Juno panel's own parameters, by their FM-106 preset index (D-243). The getter returns -1 on other engines or for
  * an index not listed; the setter clamps to the parameter's range: levels 0..127, HPF 0..3 (0 bass boost, 1 flat,
- * 2 and 3 cut), RANGE 0..2 (16', 8', 4'), the rest switches 0..1 (PWM_MANUAL 0: the LFO moves the width). */
-enum { KIT_JUNO_BEND_CUT = 1, KIT_JUNO_PWM = 6, KIT_JUNO_SUB = 7, KIT_JUNO_NOISE = 8, KIT_JUNO_HPF = 9,
+ * 2 and 3 cut), RANGE 0..2 (16', 8', 4'), the rest switches 0..1 (PWM_MANUAL 0: the LFO moves the width).
+ * API 111 (D-475): the Juno's own LFO: LFO_RATE 1..127 (0.12 Hz a step; 0 stands still) or KIT_LFO_SYNC + a length, LFO_DELAY,
+ * and how far it moves the pitch and the cutoff. kit_juno_lfo_phase: where it is, 0..255 (0 its top); 0 on other engines. */
+enum { KIT_JUNO_BEND_CUT = 1, KIT_JUNO_LFO_RATE = 3, KIT_JUNO_LFO_DELAY = 4, KIT_JUNO_LFO_PITCH = 5, KIT_JUNO_PWM = 6, KIT_JUNO_SUB = 7, KIT_JUNO_NOISE = 8, KIT_JUNO_HPF = 9, KIT_JUNO_LFO_CUT = 13,
        KIT_JUNO_PULSE = 23, KIT_JUNO_SAW = 24, KIT_JUNO_SUB_ON = 25, KIT_JUNO_CHORUS_I = 27, KIT_JUNO_CHORUS_II = 28,
        KIT_JUNO_RANGE = 29, KIT_JUNO_PWM_MANUAL = 33 };
 int kit_track_juno_param_of(int track, int param);
 int kit_track_juno_param(int track, int param, int value);
+int kit_juno_lfo_phase(int track);
 /* OberVave's native voice stacking and portamento dial. Times indicate 99% of the transition. */
 enum { KIT_OBV_POLY, KIT_OBV_DUAL, KIT_OBV_UNISON, KIT_OBV_MONO };
 typedef struct { uint8_t mode, glide, unison, detune; } kit_obv_voice_t;
@@ -352,7 +355,11 @@ int kit_track_envelope_of(int track, int kind, uint8_t values[4]);
 int kit_track_envelope(int track, int kind, int control, int value);
 int kit_track_envelope_ms(int track, int time_dial);      /* FMini's common time dial */
 int kit_track_envelope_stage_ms(int track, int control, int time_dial);
-/* Sound Edit LFO rate and depth use 0..127. The editable route has zero depth in factory presets. */
+/* Sound Edit LFO rate and depth use 0..127. The editable route has zero depth in factory presets.
+ * API 111 (D-475): a rate of KIT_LFO_SYNC + 0..8 is a note length in time with the song: 4 bars, 2 bars, 1 bar, 1/2, 1/4, 1/8,
+ * 1/8T, 1/16, 1/16T. While the song plays its cycle starts on the song's grid; stopped, it runs at kit_lfo_tempo's BPM. */
+enum { KIT_LFO_SYNC = 128, KIT_LFO_NSYNC = 9 };
+void kit_lfo_tempo(int bpm);
 enum { KIT_LFO_SINE, KIT_LFO_TRI, KIT_LFO_SAW, KIT_LFO_SQUARE, KIT_LFO_NWAVES };
 enum { KIT_LFO_PITCH, KIT_LFO_CUTOFF, KIT_LFO_VOLUME, KIT_LFO_NTARGETS };
 typedef struct { uint8_t rate, depth, target, wave; } kit_sound_lfo_t;
