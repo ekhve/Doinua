@@ -4,10 +4,11 @@
 #include "presetosc.c"
 
 /* the pages in the order they come (D-255: OberVave's OSC 1, OSC 2, SYNC before FILTER, ANALOG after VOICE, as the lab;
- * D-257: the CoralFlower VA's OSC 1..4 and MIX before FILTER; D-258: the Bass Something 2's OSC MIX, OSC 1, OSC 2 too) */
+ * D-257: the CoralFlower VA's OSC 1..4 and MIX before FILTER; D-258: the Bass Something 2's OSC MIX, OSC 1, OSC 2 too; D-475: the Juno's own LFO before
+ * the added one, LFO 2 there) */
 enum { SED_NATIVE1, SED_NATIVE2, SED_GRAIN_SMP, SED_OSC, SED_JUNO_DCO, SED_JUNO_SUB, SED_OBV_OSC1, SED_OBV_OSC2, SED_OBV_SYNC,
        SED_CF_OSC1, SED_CF_OSC2, SED_CF_OSC3, SED_CF_OSC4, SED_CF_MIX, SED_BS2_LEVELS, SED_BS2_OSC1, SED_BS2_OSC2, SED_FILTER,
-       SED_FENV, SED_AENV, SED_VOICE, SED_OBV_ANALOG, SED_LFO, SED_MOD, SED_VOC_VOICE, SED_VOC_WORDS, SED_VOC_TONE, SED_NPAGES };
+       SED_FENV, SED_AENV, SED_VOICE, SED_OBV_ANALOG, SED_OWN_LFO, SED_LFO, SED_MOD, SED_VOC_VOICE, SED_VOC_WORDS, SED_VOC_TONE, SED_NPAGES };
 /* the pages in SELECT's order: VOCODER's two first (#355, D-360), then the rest as numbered */
 static int sed_order(int k) { return k < 3 ? SED_VOC_VOICE + k : k - 3; }   /* VOCODER VOICE, WORDS, TONE first */
 enum { SED_VIBRATO, SED_CUTOFF, SED_RESO, SED_RATE, SED_DRIVE, SED_DELAY, SED_REVERB, SED_NMOD };
@@ -51,7 +52,7 @@ static unsigned sed_base_pages(void)
     case KIT_ENGINE_FMINI: return (1u << SED_OSC) | (1u << SED_FILTER) | (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE) |
                                   (1u << SED_LFO) | (1u << SED_MOD);
     case KIT_ENGINE_JUNO: return (1u << SED_JUNO_DCO) | (1u << SED_JUNO_SUB) | (1u << SED_FILTER) | (1u << SED_AENV) |
-                                 (1u << SED_VOICE);
+                                 (1u << SED_VOICE) | (1u << SED_OWN_LFO);
     case KIT_ENGINE_OBERVAVE: return (1u << SED_OBV_OSC1) | (1u << SED_OBV_OSC2) | (1u << SED_OBV_SYNC) | (1u << SED_FILTER) |
                                      (1u << SED_FENV) | (1u << SED_AENV) | (1u << SED_VOICE) | (1u << SED_OBV_ANALOG);
     case KIT_ENGINE_CF_VA: return (1u << SED_CF_OSC1) | (1u << SED_CF_OSC2) | (1u << SED_CF_OSC3) | (1u << SED_CF_OSC4) |
@@ -167,7 +168,7 @@ static void sed_update_motion(uint32_t now, int visible)
     int page = sed_page;
     kit_sound_motion_t next;
     int live, changed;
-    if (!visible || (page != SED_FENV && page != SED_AENV && page != SED_LFO)) {
+    if (!visible || (page != SED_FENV && page != SED_AENV && page != SED_LFO && page != SED_OWN_LFO)) {
         sed_motion_page = -1;
         sed_motion_live = 0;
         return;
@@ -177,6 +178,7 @@ static void sed_update_motion(uint32_t now, int visible)
     sed_motion_track = track;
     sed_motion_at = now;
     live = kit_track_motion_of(track, &next);
+    if (page == SED_OWN_LFO) next.lfo_phase = (uint8_t)kit_juno_lfo_phase(track);
     changed = live != sed_motion_live;
     if (live) {
         if (page == SED_FENV) changed |= next.filter_stage != sed_motion.filter_stage || next.filter_level != sed_motion.filter_level;
@@ -202,7 +204,7 @@ static void sound_edit_frame(uint32_t now)
     visible = !asleep && !sb_open;
     engine = kit_track_engine(track);
     sed_update_motion(now, visible && (sed_page == SED_LFO || engine == KIT_ENGINE_FMINI ||
-                      (engine == KIT_ENGINE_JUNO && sed_page == SED_AENV)));
+                      (engine == KIT_ENGINE_JUNO && (sed_page == SED_AENV || sed_page == SED_OWN_LFO))));
     if (!(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_GRAIN)) && visible && engine == KIT_ENGINE_GRAIN &&
         (sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2) &&
         now - sed_grain_at >= 40u) {           /* the grains move (D-300) */
@@ -528,6 +530,44 @@ static void sed_adjust_voice(int knob, int delta)
     kit_track_voice(track, voice_mode, glide, slide);
 }
 
+/* RATE (D-475), as the lab's: the note lengths on the left of the dial, 4 bars first, then the speeds in Hz from lo up */
+static const char *const sed_lengths[] = { "4 BARS", "2 BARS", "1 BAR", "1/2", "1/4", "1/8", "1/8T", "1/16", "1/16T" };
+static int sed_rate_turn(int rate, int delta, int lo)
+{
+    for (; delta; delta += delta < 0 ? 1 : -1) {   /* a click at a time: a length each, or four steps of Hz */
+        if (rate >= KIT_LFO_SYNC) {
+            rate += delta < 0 ? -1 : 1;
+            if (rate < KIT_LFO_SYNC) rate = KIT_LFO_SYNC;
+            if (rate >= KIT_LFO_SYNC + KIT_LFO_NSYNC) rate = lo;
+        } else if (delta < 0 && rate <= lo) rate = KIT_LFO_SYNC + KIT_LFO_NSYNC - 1;
+        else {
+            rate += delta < 0 ? -4 : 4;
+            rate = rate < lo ? lo : rate > 127 ? 127 : rate;
+        }
+    }
+    return rate;
+}
+static int sed_rate_dial(int rate) { return rate >= KIT_LFO_SYNC ? (rate - KIT_LFO_SYNC) * 22 / (KIT_LFO_NSYNC - 1) : 25 + rate * 75 / 127; }
+static void sed_rate_text(char *value, int rate, int centihz)
+{
+    char *out;
+    if (rate >= KIT_LFO_SYNC) { cat(value, sed_lengths[rate - KIT_LFO_SYNC]); return; }
+    out = cat(cat_int(value, centihz / 100), ".");
+    if (centihz % 100 < 10) out = cat(out, "0");
+    cat(cat_int(out, centihz % 100), " Hz");
+}
+
+/* The Juno's own LFO (D-475): RATE, PITCH, CUTOFF, DELAY */
+#define sed_own_param preset_juno_lfo            /* (the knobs' order is the record's) */
+static void sed_adjust_own_lfo(int knob, int delta)
+{
+    int v = kit_track_juno_param_of(track, sed_own_param[knob]);
+    if (v < 0) return;
+    if (!knob) v = sed_rate_turn(v, delta, 1);
+    else clampi(&v, delta * 4, 0, 127);
+    kit_track_juno_param(track, sed_own_param[knob], v);
+}
+
 static void sed_adjust_lfo(int knob, int delta)
 {
     kit_sound_lfo_t lfo;
@@ -541,11 +581,11 @@ static void sed_adjust_lfo(int knob, int delta)
         value = lfo.wave;
         wrap(&value, delta, KIT_LFO_NWAVES);
         lfo.wave = (uint8_t)value;
-    } else {
-        uint8_t *control = knob == 0 ? &lfo.rate : &lfo.depth;
-        value = *control;
+    } else if (knob == 0) lfo.rate = (uint8_t)sed_rate_turn(lfo.rate, delta, 0);
+    else {
+        value = lfo.depth;
         clampi(&value, delta * 4, 0, 127);
-        *control = (uint8_t)value;
+        lfo.depth = (uint8_t)value;
     }
     kit_track_lfo(track, &lfo);
 }
@@ -570,7 +610,7 @@ static int sound_edit_event(const kit_event_t *e)
 {
     int knob;
     if (e->type == KIT_EV_BTN_DOWN && (e->id == KIT_BTN_ENV || e->id == KIT_BTN_LFO) && sound_fx_available()) {
-        int target = SED_LFO;
+        int target = kit_track_engine(track) == KIT_ENGINE_JUNO && sed_page != SED_OWN_LFO ? SED_OWN_LFO : SED_LFO;   /* the sound's own, then the added */
         if (e->id == KIT_BTN_ENV)
             target = kit_track_engine(track) == KIT_ENGINE_JUNO || sed_page == SED_FENV ? SED_AENV : SED_FENV;
         if (target == SED_FENV && !(sed_pages() & (1u << SED_FENV))) target = SED_AENV;   /* the Felucca engines: A.ENV only */
@@ -606,6 +646,7 @@ static int sound_edit_event(const kit_event_t *e)
         else if ((sed_page >= SED_OBV_OSC1 && sed_page <= SED_OBV_SYNC) || sed_page == SED_OBV_ANALOG) sed_adjust_obv(knob, e->delta);
         else if (sed_page >= SED_CF_OSC1 && sed_page <= SED_CF_MIX) sed_adjust_cf(knob, e->delta);
         else if (sed_page == SED_VOICE) sed_adjust_voice(knob, e->delta);
+        else if (sed_page == SED_OWN_LFO) sed_adjust_own_lfo(knob, e->delta);
         else if (sed_page == SED_LFO) sed_adjust_lfo(knob, e->delta);
         else if (sed_page == SED_MOD) sed_adjust_mod(knob, e->delta);
         else sed_adjust_env(knob, e->delta);
@@ -967,6 +1008,37 @@ static void sed_draw_lfo(const kit_sound_lfo_t *lfo, kit_color_t color)
     }
 }
 
+/* the Juno's own LFO (D-475), no words, as the lab's drawOwnLfo: its triangle from the key press, flat while DELAY waits, then
+ * fading in; PITCH and CUTOFF in their knobs' colours, as tall as their depths, over RATE's in grey. The dot: where it is */
+static int sed_own_at(int i, int wait, int fade, int d)   /* the curve's height i pixels in, for a depth of 0..127 */
+{
+    int p = ((i - wait) * 256 / 48 + 64) & 255, tri = p < 128 ? 2 * p - 128 : 384 - 2 * p;
+    int amp = i < wait ? 0 : i < wait + fade ? i - wait : 26;
+    return 94 - tri * amp / 26 * d * 52 / (128 * 127);
+}
+static void sed_draw_own_lfo(const int v[4], kit_color_t pitch, kit_color_t cutoff)
+{
+    int i, k, wait = 72 * v[3] / 127, fade = v[3] ? 26 : 0;
+    for (k = 0; k < 3; k++) {
+        int d = k ? v[k] : 127, last = 94;
+        if (!d) continue;
+        if (d < 6) d = 6;
+        for (i = 0; i <= 224; i++) {
+            int y = sed_own_at(i, wait, fade, d);
+            if (i) {
+                kit_line(7 + i, last, 8 + i, y, !k ? KIT_RGB(57, 65, 90) : k == 1 ? pitch : cutoff);
+                if (k) kit_line(7 + i, last + 1, 8 + i, y + 1, k == 1 ? pitch : cutoff);
+            }
+            last = y;
+        }
+    }
+    if (sed_motion_live) {
+        i = wait + 60 + sed_motion.lfo_phase * 48 / 256;
+        k = v[1] > v[2] ? v[1] : v[2];
+        kit_circle(8 + i, sed_own_at(i, wait, fade, k ? k < 6 ? 6 : k : 127), 3, FX_INK);
+    }
+}
+
 /* MOD (D-244): no words. Left, the mod wheel as on PERFORM; right, one picture a route of what it does at wheel x amount
  * (bright), over what it does with the wheel full (faint); a negative amount moves it the other way. As the lab's
  * modCurve: u 0..100 across, d -100..100, the answer -100..100 up. */
@@ -1161,7 +1233,7 @@ static const char *sed_native_title(const char *t)   /* the lab's page names */
 
 static void sound_edit_draw(void)
 {
-    static const char *const names[] = { "", "", "SAMPLE", "OSC", "DCO", "SUB", "OSC 1", "OSC 2", "SYNC", "OSC 1", "OSC 2", "OSC 3", "OSC 4", "MIX", "OSC MIX", "OSC 1", "OSC 2", "FILTER", "F.ENV", "A.ENV", "VOICE", "ANALOG", "LFO", "MOD", "VOCODER  VOICE", "VOCODER  WORDS", "VOCODER  TONE" };
+    static const char *const names[] = { "", "", "SAMPLE", "OSC", "DCO", "SUB", "OSC 1", "OSC 2", "SYNC", "OSC 1", "OSC 2", "OSC 3", "OSC 4", "MIX", "OSC MIX", "OSC 1", "OSC 2", "FILTER", "F.ENV", "A.ENV", "VOICE", "ANALOG", "LFO", "LFO", "MOD", "VOCODER  VOICE", "VOCODER  WORDS", "VOCODER  TONE" };
     static const char *const bs2_tune_labels[] = { "WAVE", "RANGE", "TUNE", "FINE" };
     static const char *const bs2_waves[] = { "SAW", "SQR", "SIN", "TRI", "PULSE" };
     static const char *const bs2_ranges[] = { "16'", "8'", "4'", "2'" };
@@ -1174,13 +1246,14 @@ static void sound_edit_draw(void)
     static const char *const obv_modes[] = { "POLY", "DUAL", "UNISON", "MONO" };
     static const char *const obv_labels[] = { "MODE", "GLIDE", "UNISON", "DETUNE" };
     static const char *const voice_labels[] = { "MODE", "GLIDE", "SLIDE", "BEND RANGE" };
+    static const char *const own_lfo_labels[] = { "RATE", "PITCH", "CUTOFF", "DELAY" };
     static const char *const lfo_labels[] = { "RATE", "DEPTH", "TARGET", "WAVE" };
     static const char *const mod_labels[] = { "MOD > 1", "AMOUNT 1", "MOD > 2", "AMOUNT 2" };
     static const kit_color_t knob_colors[] = { KIT_RGB(255, 107, 107), KIT_RGB(255, 209, 102), FX_CYAN, KIT_RGB(199, 155, 255) };
     static const kit_color_t page_colors[] = { FX_CYAN, KIT_RGB(255, 179, 71), KIT_RGB(245, 215, 110), KIT_RGB(111, 183, 255), KIT_RGB(111, 183, 255), FX_ROOM,
         KIT_RGB(111, 183, 255), FX_ROOM, KIT_RGB(127, 227, 208), KIT_RGB(111, 183, 255), KIT_RGB(154, 208, 255), KIT_RGB(127, 227, 208),
         KIT_RGB(182, 240, 138), KIT_RGB(255, 158, 203), FX_CYAN, FX_CYAN, KIT_RGB(199, 155, 255), KIT_RGB(255, 179, 71),
-        KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138), KIT_RGB(199, 155, 255), KIT_RGB(255, 158, 203), FX_CYAN, KIT_RGB(255, 158, 203),
+        KIT_RGB(255, 209, 102), KIT_RGB(126, 224, 138), KIT_RGB(199, 155, 255), KIT_RGB(255, 158, 203), KIT_RGB(127, 227, 208), FX_CYAN, KIT_RGB(255, 158, 203),
         KIT_RGB(199, 155, 255), KIT_RGB(199, 155, 255), KIT_RGB(199, 155, 255) };
     kit_sound_osc_t osc;
     kit_sound_filter_t filter;
@@ -1199,12 +1272,13 @@ static void sound_edit_draw(void)
     char title[32], value[16];
     static const char *const *const page_labels[] = { 0, 0, 0, osc_labels, sed_juno_labels, sed_juno_labels + 4, sed_obv_labels, sed_obv_labels + 4,
         sed_obv_labels + 8, 0, 0, 0, 0, 0, bs2_labels, bs2_tune_labels, bs2_tune_labels, filter_labels, env_labels, env_labels, voice_labels,
-        sed_obv_labels + 12, lfo_labels, mod_labels, 0, 0, 0 };
+        sed_obv_labels + 12, own_lfo_labels, lfo_labels, mod_labels, 0, 0, 0 };
     static const char *const juno_voice_labels[] = { "MODE", "GLIDE", "BEND", "BEND CUT" };
     const char *const *labels = obv_voice ? obv_labels : juno_voice ? juno_voice_labels : page_labels[sed_page];
     int native = sed_page == SED_NATIVE1 || sed_page == SED_NATIVE2;
     const char *page = native ? sed_native_title(kit_native_page(engine, sed_page)) :
-                       sed_page == SED_AENV && engine == KIT_ENGINE_JUNO ? "ENV" : names[sed_page];
+                       sed_page == SED_AENV && engine == KIT_ENGINE_JUNO ? "ENV" :
+                       sed_page == SED_LFO && engine == KIT_ENGINE_JUNO ? "LFO 2" : names[sed_page];
     kit_color_t color = native ? sn_page_color(engine, sed_page) : page_colors[sed_page];
     char user_name[PRESET_NAME_MAX + 1];
     const char *preset = preset_track_name(track, user_name);
@@ -1286,6 +1360,20 @@ static void sound_edit_draw(void)
         }
         return;
     }
+    if (sed_page == SED_OWN_LFO) {
+        int v[4];
+        for (i = 0; i < 4; ++i)
+            if ((v[i] = kit_track_juno_param_of(track, sed_own_param[i])) < 0) return;
+        sed_draw_own_lfo(v, knob_colors[1], knob_colors[2]);
+        for (i = 0; i < 4; ++i) {
+            if (!i) sed_rate_text(value, v[0], (v[0] * 12321 + 500) / 1000);   /* 12000 x 44100 / 2^32 Hz a step */
+            else if (!v[i]) cat(value, "OFF");
+            else if (i == 3) sed_time_text(value, v[3] * 5200 / 441);
+            else cat(cat_int(value, fx_percent(v[i], 127)), "%");
+            fx_dial(30 + i * 60, labels[i], value, i ? fx_percent(v[i], 127) : sed_rate_dial(v[0]), knob_colors[i]);
+        }
+        return;
+    }
     if (sed_page == SED_JUNO_DCO || sed_page == SED_JUNO_SUB) {
         int base = (sed_page - SED_JUNO_DCO) * 4;
         if (kit_track_juno_mode_of(track) < 0) return;
@@ -1357,7 +1445,7 @@ static void sound_edit_draw(void)
     } else if (sed_page == SED_LFO) {
         supported = kit_track_lfo_of(track, &lfo);
         if (supported) {
-            values[0] = fx_percent(lfo.rate, 127);
+            values[0] = sed_rate_dial(lfo.rate);
             values[1] = fx_percent(lfo.depth, 127);
             values[2] = fx_percent(lfo.target, KIT_LFO_NTARGETS - 1);
             values[3] = fx_percent(lfo.wave, KIT_LFO_NWAVES - 1);
@@ -1450,12 +1538,8 @@ static void sound_edit_draw(void)
             char *out = percent > 0 ? cat(value, "+") : value;
             cat(cat_int(out, percent), "%");
         }
-        else if (sed_page == SED_LFO && i == 0) {
-            int hz = kit_track_lfo_centihz(track, lfo.rate);
-            char *out = cat(cat_int(value, hz / 100), ".");
-            if (hz % 100 < 10) out = cat(out, "0");
-            cat(cat_int(out, hz % 100), " Hz");
-        } else if (sed_page == SED_LFO && i == 2) cat(value, sed_lfo_targets[lfo.target]);
+        else if (sed_page == SED_LFO && i == 0) sed_rate_text(value, lfo.rate, kit_track_lfo_centihz(track, lfo.rate));
+        else if (sed_page == SED_LFO && i == 2) cat(value, sed_lfo_targets[lfo.target]);
         else if (sed_page == SED_LFO && i == 3) cat(value, sed_lfo_waves[lfo.wave]);
         else if (sed_page == SED_MOD) {
             const sed_mod_t *mod = &sed_mod[track];

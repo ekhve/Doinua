@@ -321,6 +321,9 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
 19. **Stacked branches that change the same screens become one PR before approval**, so the owner approves the final
     screens once, not each step. (#134)
 20. **The Approve screens workflow takes scenario names separated by spaces.** (#90, #91)
+    Run it on the pushed branch before opening the PR, so CI runs once on the final screens. (Proposed, #456)
+27. **Build the firmware for the FM-1, not only the simulator, before showing screens**: the device build has no
+    floating point for the apps, and it is where size and RAM run out. (Proposed, #456)
 
 ### 9.5 Branches and merging
 

@@ -114,8 +114,13 @@ On Juno-106, open **VOICE** and use **K1** to choose MONO, POLY I or POLY II. Us
 New polyphonic notes glide from the previous chord. In Mono, releasing the latest note glides back to a key
 still held. Use **SAVE → Save As** to keep edited mode, glide and envelopes in a USER preset.
 
-On FMini, press **LFO** to edit rate, depth, target and wave. Pitch, cutoff and volume are available as targets on
-the mono FM-1. At zero depth only the preset's original modulation routes apply.
+Press **LFO** for a sound's wobble. **K1 RATE** starts with note lengths, 4 bars to 1/16T, in time with the song; turn on
+for a speed in Hz. On most sounds **K2** to **K4** set depth, target (pitch, cutoff or volume) and wave. At zero depth
+only the sound's own movement is heard.
+
+On Juno-106 sounds **LFO** opens the sound's own wobble first: RATE, how far it moves the PITCH and the CUTOFF, and
+the DELAY before it starts. Press **LFO** again for **LFO 2**, the one added on top. For *Rolling Wah* once a beat, turn
+RATE left to 1/4.
 
 On FMini's **MOD** page, choose two destinations and their signed amounts. PERFORM MOD and MIDI CC1 apply the
 same routes. Bringing MOD to zero returns the sound to its base settings. Reselecting the sound restores the

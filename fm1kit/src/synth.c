@@ -1958,6 +1958,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         kit__duck_block();                      /* DUCK (D-340): before the tracks, so the faders follow */
         if (!kit__main_busy)                     /* the song player (D-246): its notes start in this block */
             kit__seq_poll(render_ms + (uint32_t)b * 1000u / KIT_FS);
+        {   int bpm = 0, len = 0, fine = kit__seq_fine(&bpm, &len); kit__lfo_clock(fine, bpm, len); }   /* D-475 */
         synth_now += KIT_BLOCK;
         for (j = 0; j < KIT_NTRACKS; j++)
             if (mod_depth[j]) lfo_ph[j] = (uint16_t)(lfo_ph[j] + LFO_INC);
