@@ -753,6 +753,15 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
         }
     } else if (!(c | r | l)) {
         for (i = 0; i < KIT_BLOCK; i++) mix[i] += x[i];
+    } else if (c && l && r) {
+        /* All buses active. Test the routing once per control block. */
+        for (i = 0; i < KIT_BLOCK; i++) {
+            int32_t sample = x[i];
+            mix[i] += sample;
+            cho[i] += send_gain(sample, c);
+            dly[i] += send_gain(sample, l);
+            rev[i] += send_gain(sample, r);
+        }
     } else if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
         for (i = 0; i < KIT_BLOCK; i++) {
             int32_t sample = x[i];
@@ -804,7 +813,7 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
         int32_t low = fx.cho_lp;
         for (i = 0; i < KIT_BLOCK; i++, wp++) {
             int32_t y;
-            cho_buf[wp & (CHO_LEN - 1u)] = (int16_t)clamp32(cho_in[i] >> 1, -32768, 32767);
+            cho_buf[wp & (CHO_LEN - 1u)] = (int16_t)kit__sat16(cho_in[i] >> 1);
             phase += cinc;
             if (ty == 0u)                       /* STEREO (Boss CE-2): one line ~6.8 ms, the right a quarter later */
                 y = (cho_tap(wp, (300 << 8) + (((tri(phase) + 32768) * d) >> 8))
@@ -876,7 +885,7 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
             int32_t in = (source >> 1) + ((low * fb + 16384) >> 15);
             if (ty == 2u) { high += (in - high) >> 6; in -= high; }   /* TAPE's low cut */
             if (ty != 1u) in = in > 24000 ? 24000 + ((in - 24000) >> 2) : in < -24000 ? -24000 + ((in + 24000) >> 2) : in;
-            dly_buf[w & (DLY_LEN - 1u)] = (int16_t)clamp32(in, -32768, 32767);
+            dly_buf[w & (DLY_LEN - 1u)] = (int16_t)kit__sat16(in);
             /* Factor four out of 2 * sample * (mix * 258), including
              * the rounding bias. Even mix 255 fits with a signed 16-bit tap. */
             mix[i] += ((edited_tone ? low : x) * dmix + 4096) >> 13;
