@@ -2942,6 +2942,11 @@ static void draw_help(void)                     /* GLO held: the help of the scr
     kit_text(8, 10, h->title, KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, FG);
     kit_text(232, 18, "GLO", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, ACC);
     kit_rect(8, 42, 224, 1, LINE);
+    if (help_id() == HP_DR_IDEAS || help_id() == HP_DR_AUTO) {   /* and the key of each part (R-1071) */
+        for (i = 0; i < HELP_LINES && h->lines[i]; i++) kit_text(8, 50 + i * 17, h->lines[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
+        dr_help_map(128);
+        return;
+    }
     for (i = 0; i < HELP_LINES && h->lines[i]; i++)
         kit_text(8, 52 + i * 18, h->lines[i], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
 }
