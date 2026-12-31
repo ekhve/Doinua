@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#464](https://github.com/ekhve/Doinua/issues/464) Your song comes back whole, with your sound changes (D-480)
+- **Who:** Owner (screens), Claude (build)
+- **What to do:** 1. Look at the screens in the conversation. 2. Say "approve" or what to change. 3. After the merge, install, change a sound inside a song, wait for Saved on TRACKS, switch off and on.
+- **Description:** A bigger song was no longer saved, and nothing said so; changes made to a sound in EDIT were never kept with the song. Now both are kept, about three times as many notes fit, and TRACKS says Saved or Not saved yet.
+- **Benefit:** What you made yesterday is there today.
+- **Acceptance:** A song of 1,800 notes and its changed sounds come back after a power-off; one that is too big says so.
+
 ### Sample toys: a kit from one sound, shuffle, beatbox, hum
 - **Who:** Owner (try it), Claude (lab)
 - **What to do:** 1. Open the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi). 2. Try the toys with your own sounds. 3. Say which one to build first.

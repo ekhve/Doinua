@@ -1554,6 +1554,30 @@ Feature: The song kept over power-off (ST-89)
     When the FM-1 is switched off and on
     Then the same song plays
 
+  @R-1074 @D-480 @UC-04 @approved:owner @auto
+  Scenario: A song keeps the changes made to its sounds
+    Given Rolling Wah on CHORDS with its LFOs and its DCO page changed, not saved in USER
+    When the FM-1 is switched off and on
+    Then its pages show the changed values, and it plays
+
+  @R-1075 @D-480 @UC-04 @approved:owner @auto
+  Scenario: TRACKS says whether the song is saved
+    Given notes just recorded and the song stopped
+    When TRACKS shows
+    Then it says Not saved yet, and a few seconds later Saved and how full the song is
+
+  @R-1076 @D-480 @UC-04 @approved:owner @auto
+  Scenario: A song too big for the FM-1 says so
+    Given a song of 180 notes copied to all 16 sequences
+    When it no longer fits the place for the song
+    Then a card says Song full: not saved, again at each STOP, and TRACKS says so too
+
+  @R-1077 @D-480 @UC-04 @approved:owner @auto
+  Scenario: A song of 1,800 notes is there after a power-off
+    Given a song of ten sequences of 180 notes
+    When the FM-1 is switched off and on
+    Then SONG shows the ten sequences, and the song plays
+
 Feature: fmini-1's Minimoog engine (ST-70)
   @D-086 @ST-70 @auto
   Scenario: An FMini sound plays its note in tune and stops when released

@@ -120,7 +120,8 @@ void kit_log(const char *s)
 
 /* ---- the script ---- */
 typedef struct { uint32_t t; int kind, id, down, vel, delta; uint8_t bytes[8]; } act_t;   /* kind 0 key/button, 1 enc, 2 pot, 3 MIDI */
-static act_t acts[512];
+#define HOST_ACTS 1024
+static act_t acts[HOST_ACTS];
 static int nacts;
 
 static const char *BTN[KIT_NBTNS] = { "OCTDN", "OCTUP", "FX", "SCL", "ENV", "LFO", "EDIT", "GLO",
@@ -161,10 +162,10 @@ static int enc_id(const char *n)
 
 static void parse_script(const char *s)
 {
-    char buf[4096], *tok, *save;
+    static char buf[16384]; char *tok, *save;
     strncpy(buf, s, sizeof buf - 1);
     buf[sizeof buf - 1] = 0;
-    for (tok = strtok_r(buf, ",", &save); tok && nacts < 512; tok = strtok_r(0, ",", &save)) {
+    for (tok = strtok_r(buf, ",", &save); tok && nacts < HOST_ACTS; tok = strtok_r(0, ",", &save)) {
         act_t a = { 0, 0, -1, 1, 100, 0 };
         char *c1 = strchr(tok, ':'), *name, *c2, *at;
         if (!c1) continue;
