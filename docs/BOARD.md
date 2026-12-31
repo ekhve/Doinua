@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### Bluetooth on your SMK-37 Elite: the chad37 trial
+- **Who:** Owner (the Elite and an iPhone)
+- **What to do:** 1. Follow [the Windows guide](SMK37_TRIAL.md): the backup first, then chad37. 2. Play it from an iPhone app over Bluetooth for 10 minutes. 3. Say how it felt: late notes, dropouts, reconnecting.
+- **Description:** chad37 is another maker's controller firmware whose Bluetooth works on an Elite. It shows what your keyboard and iPhone can do before Doinua's own version is built.
+- **Benefit:** We know early if Bluetooth feels good enough to play, and you get a full backup of your keyboard.
+- **Acceptance:** A backup that passes its check, in two places; your notes on the five tests.
+
 ### [#454](https://github.com/ekhve/Doinua/issues/454) LFO in time with the song
 - **Who:** Owner (play test), Claude (build)
 - **What to do:** 1. Install the next build. 2. Choose Rolling Wah, press LFO and turn RATE left to 1/4. 3. Say if the wah sits right in your 85 BPM song. (Screens approved by you, 2026-12-31.)
