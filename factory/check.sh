@@ -62,7 +62,7 @@ fi
 if want safety; then
 echo "== safety"
 for a in $APPS; do python3 "$ROOT/factory/safety.py" "$a"; done
-case " $APPS $IMPACT_TESTS " in *" companion-smk37 "*) echo "== safety, SMK-37 (D-491)"; python3 "$ROOT/factory/smk37.py" ;; esac
+case " $APPS $IMPACT_TESTS " in *" companion-smk37 "*) echo "== safety, SMK-37 (D-491)"; python3 "$ROOT/factory/smk37.py"; echo "== updates, SMK-37 (D-494)"; python3 "$ROOT/factory/update.py" ;; esac
 fi
 if want usb; then
 echo "== usb midi (out and in, emulated USB cable)"

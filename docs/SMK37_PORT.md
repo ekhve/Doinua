@@ -119,7 +119,10 @@ Needs the owner's say-so (CLAUDE.md rule 3: update path, loader). From fm1-to-sm
 3. Never write 0x0000-0x3FFF, 0xC0000-0xC1FFF (pairing, calibration), 0xF4000-0xFDFFF or 0xFF000-0xFFFFF. The board's flash
    map refuses them; `factory/smk37.py` checks it (D-491).
 4. The first install clears the stock firmware's settings (and another port's songs), not its calibration.
-   Still to do before one: the update from chad37 and from stock to Doinua and back, and the boot guard's test build.
+   Checked in the emulator with the real packages (D-494, `factory/update.py`): chad37 to Doinua and back, Doinua to Doinua,
+   power cuts in the middle, the boot guard. **Not checkable there:** M-VAVE's own firmware taking the package to the end, and
+   its loader writing itself back. chad37's package has the same layout and went both ways on its author's Elite.
+   **The safest order on the Elite: stock to chad37 (the trial), then chad37 to Doinua,** the step that was run whole here.
 5. Open: the USB key dongles that rescue an FM-1 have not been tried on an SMK-37 by that guide's author.
 
 ## Open questions

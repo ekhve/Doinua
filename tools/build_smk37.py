@@ -6,6 +6,7 @@ the M-VAVE SMK-37 Elite (D-491, docs/SMK37_PORT.md). tools/build.py hands such a
   tools/build_smk37.py [BUILD]            default: companion-smk37
   tools/build_smk37.py BUILD --host-only
   tools/build_smk37.py BUILD --test-radio     (factory/smk37.py's: never for a keyboard)
+  tools/build_smk37.py BUILD --test-fault MS  (the same: a firmware that crashes MS after boot, for the boot guard)
 
 The FM-1's build is not touched: its felucca-bsp pin, its update loader (factory/loader.sha256) and its checks stay in
 tools/build.py. This one takes felucca-bsp's SMK-37 board layer, a later commit of the same repository, laid out in
@@ -66,7 +67,7 @@ def board_dir(out):
     return d
 
 
-def build_app(app, out, gen, tc, test_radio=False):
+def build_app(app, out, gen, tc, test_radio=False, test_fault=0):
     obj = out / "obj"
     obj.mkdir(parents=True, exist_ok=True)
     inc = [f"-I{p}" for p in (out / "gen", board_dir(out), BSP / "chip", B.KIT / "include", B.KIT / "src", gen, B.ENGINES / "src")]
@@ -83,7 +84,7 @@ def build_app(app, out, gen, tc, test_radio=False):
         o = obj / (src.stem + ".o")
         fl = B.APP_APP if src.name in B.SIZE_SRCS else B.APP_CFLAGS
         var = (variants.defines(app) if src.name == "app.c" else variants.engine_defines(app) if src.name in B.ENGINE_SRCS else [])
-        test = ["-DKIT_BLE_TEST_START=1"] if test_radio else []
+        test = ["-DKIT_BLE_TEST_START=1"] if test_radio else [f"-DFM1KIT_TEST_FAULT_MS={test_fault}u"] if test_fault else []
         board = ["-DKIT_SOUND_SWITCH=1"] if src.name == "synth.c" else ["-DKIT_BOARD_SMK37=1", '-DFELUCCA_USB_PRODUCT="Doinua SMK-37"', *test] if src.name == "device.c" else []
         B.cc(tc, *fl, *B.FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{B.product(app)}"', *board, *var, *inc, "-c", src, "-o", o)
         objs.append(o)
@@ -200,19 +201,22 @@ def main(argv=None):
     ap.add_argument("app", nargs="?", default="companion-smk37")
     ap.add_argument("--host-only", action="store_true")
     ap.add_argument("--test-radio", action="store_true", help="factory/smk37.py only: the radio's start without M-VAVE's clock, in build/BUILD-testradio")
+    ap.add_argument("--test-fault", type=int, default=0, metavar="MS", help="factory/smk37.py only: a firmware that faults MS ms after boot, in build/BUILD-testfault")
     a = ap.parse_args(argv)
+    if a.test_radio and a.test_fault:
+        raise SystemExit("build_smk37: one test build at a time")
     if variants.board(a.app) != "smk37":
         raise SystemExit(f"build_smk37: {a.app} is not an SMK-37 build")
-    out, gen = ROOT / "build" / (a.app + "-testradio" * a.test_radio), ROOT / "build" / "gen"
+    out, gen = ROOT / "build" / (a.app + "-testradio" * a.test_radio + "-testfault" * bool(a.test_fault)), ROOT / "build" / "gen"
     out.mkdir(parents=True, exist_ok=True)
     B.prepare(a.app, out, gen)
-    if not a.test_radio:
+    if not a.test_radio and not a.test_fault:
         B.build_host(a.app, out, gen)
     if a.host_only:
         return
     tc = B.toolchain()
     bsp()
-    binp = build_app(a.app, out, gen, tc, a.test_radio)
+    binp = build_app(a.app, out, gen, tc, a.test_radio, a.test_fault)
     package(a.app, out, binp, build_loader(out, tc))
 
 

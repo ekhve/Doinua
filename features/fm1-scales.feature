@@ -3792,3 +3792,17 @@ Feature: Doinua on the SMK-37 (D-491)
     Given a test build whose radio starts in the emulator
     When it is a controller with the radio on
     Then it does not reset, and the handshake, the UBOOT soft key and OCTAVE- with OCTAVE+ held 5 s lead to update mode
+
+  @R-1100 @R-1101 @D-494 @gate:update @auto
+  Scenario: An SMK-37 always ends an update with a firmware that starts
+    Given Doinua's package for the SMK-37 and another one
+    When the installer updates from one to the other, and the power goes in the middle of it, at several points
+    Then the old firmware starts, or the update finishes when the power is back
+    And the boot area, the calibration, the pairing and M-VAVE's presets are as before
+    And a package for an FM-1 is refused
+
+  @R-1102 @D-494 @gate:smk37 @auto
+  Scenario: A firmware that crashes at boot leads an SMK-37 to update mode
+    Given a test build for the SMK-37 that crashes one second after boot
+    When it is powered on
+    Then it asks for the chip's update mode on its third boot

@@ -13,7 +13,8 @@ FM-1, for the other keyboard; safety.py itself is the FM-1's and does not change
      this board's windows (fm1kit/src/board_smk37.h): not the calibration, the pairing, the stock presets nor the boot head
   5. the first boot over another firmware's data empties Doinua's windows once, and the next boot keeps them
   6. with the Bluetooth radio started (a test build, D-493): no reset, and every way into update mode still works
-Not covered: the boot guard's test build (no --test-fault for this board yet) and the chip's own ROM update mode."""
+  7. the boot guard: a test build that crashes 1 s after boot asks for the chip's update mode on its third boot (R-036)
+Updates between firmwares: factory/update.py. Not covered: the chip's own ROM update mode."""
 import hashlib
 import os
 import re
@@ -120,5 +121,18 @@ if r.returncode == 0:
     gate(at is not None and 5500 <= at <= 5800, f"with it on: the UBOOT soft key ({at} ms)")
     at = detached(emu("--usb", "--shot", 11500, pkg=radio, keys=on + "5000:octave-,5000:octave+"))
     gate(at is not None and 9900 <= at <= 10400, f"with it on: OCTAVE- + OCTAVE+ held 5 s ({at} ms)")
+
+# the boot guard, as factory/safety.py checks it on the FM-1: the crash is device.c's own (FM1KIT_TEST_FAULT_MS)
+r = subprocess.run([sys.executable, str(ROOT / "tools" / "build_smk37.py"), app, "--test-fault", "1000"], capture_output=True, text=True, cwd=ROOT)
+gate(r.returncode == 0, "the boot guard's test build builds" + ("" if r.returncode == 0 else r.stderr[-400:]))
+for pkg, crash in ((ROOT / "build" / (app + "-testfault") / f"{app}.fwsc", True), (fwsc, False)):
+    log = emu("--shot", 9000, pkg=pkg, FM1_RESET_TRACE="1", FM1_DUMP="01c7fd80")
+    resets = len(re.findall(r"chip reset at \d+ ms", log))
+    m = re.search(r"dump 0x1c7fd80: ((?:[0-9a-f]{8} ?){4})", log)
+    box = b"".join(int(w, 16).to_bytes(4, "little") for w in m.group(1).split()).split(b"\0")[0].decode(errors="replace") if m else "?"
+    if crash:
+        gate(box == "usb_update_mode" and resets >= 3, f"a firmware that crashes at boot asks for update mode on its third boot ({resets} resets, mailbox '{box}')")
+    else:
+        gate(box == "" and resets == 0, f"the normal one does neither ({resets} resets, mailbox '{box}')")
 print(f"{'PASS' if not fails else 'FAIL'}: smk37, {len(fails)} failed")
 sys.exit(1 if fails else 0)

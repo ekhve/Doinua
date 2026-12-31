@@ -1,0 +1,17 @@
+# factory/update.py's driver: real update packages through the emulator's chip (D-494). A workspace of its own: it uses the
+# pinned emulator's crates as they are and needs nothing from the network.
+[package]
+name = "fm1-update"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+fm1-core = { path = "../../third_party/fm1-emu/crates/fm1-core" }
+fm1-soc = { path = "../../third_party/fm1-emu/crates/fm1-soc" }
+
+[profile.release]
+opt-level = 3
+
+[workspace]

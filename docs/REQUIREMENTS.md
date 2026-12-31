@@ -1806,6 +1806,9 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 | R-1097 | When K1 is turned on SETUP's BLUETOOTH page, the companion app shall turn Bluetooth on or off and keep the choice over power-off. | Not everyone wants a radio on. | D-493, the owner 2026-12-31 ("start with bluetooth") | A | Draft | SETUP shows where the SMK-37's MIDI goes and whether Bluetooth is on |
 | R-1098 | If the firmware resets within 10 s of starting the radio, then the firmware shall leave the radio off until the player turns it on. | A radio that crashes must not lock the keyboard in a loop. | D-493, the owner 2026-12-31 ("start with bluetooth") | A | Draft | A phone plays with the SMK-37 over Bluetooth MIDI |
 | R-1099 | When an update or update mode begins, the firmware shall stop the radio before it leaves. | The radio writes to memory the updater uses. | D-493, the owner 2026-12-31 ("start with bluetooth") | A | Draft | The SMK-37 can still be updated with its radio running |
+| R-1100 | If the power goes during an update of an SMK-37, then the firmware shall start or finish the update at the next power-on. | A keyboard with no firmware needs a rescue dongle nobody has tried on an SMK-37. | D-494, the owner 2026-12-31 ("Yes :)" to the install checks) | A | Draft | An SMK-37 always ends an update with a firmware that starts |
+| R-1101 | If a package given to an SMK-37 is not laid out for the SMK-37, then the firmware shall refuse the package. | An FM-1 package would erase the calibration. | D-494, the owner 2026-12-31 ("Yes :)" to the install checks) | A | Draft | An SMK-37 always ends an update with a firmware that starts |
+| R-1102 | If the firmware on an SMK-37 fails to start twice, then the firmware shall enter update mode. | The same guard as on the FM-1 (R-036). | D-494, the owner 2026-12-31 ("Yes :)" to the install checks) | A | Draft | A firmware that crashes at boot leads an SMK-37 to update mode |
 
 ## Glossary
 
