@@ -494,16 +494,21 @@ static __attribute__((noinline)) void fm106_note_on(fm106_engine_t *e, uint32_t 
         int restart_pos = -1;
         int first_free_pos = -1;
 
-        /* Walk back-to-front */
+        /* fm1-scales (D-468, FM-106 d6190b8): prefer retriggering the voice that last played this note, even when
+         * that voice is still gated. The old single walk stopped at the first gated voice, so every repeated
+         * note-on allocated another free voice; the copies then stacked, and one note-off released only one. */
         for (int pos = (int)FM106_NUM_VOICES - 1; pos >= 0; pos--) {
             uint8_t vi = e->voice_tbl[pos];
-            if (e->voice[vi].gate) {
-                first_free_pos = pos + 1;
-                break;
-            }
             if (e->ever_played[vi] && e->last_note[vi] == (uint8_t)note) {
                 restart_pos = pos;
                 break; /* FIRST match from the back wins */
+            }
+        }
+        /* First free slot is just after the last gated voice from the back. */
+        for (int pos = (int)FM106_NUM_VOICES - 1; pos >= 0; pos--) {
+            if (e->voice[e->voice_tbl[pos]].gate) {
+                first_free_pos = pos + 1;
+                break;
             }
         }
         if (first_free_pos < 0) first_free_pos = 0;

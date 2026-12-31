@@ -55,6 +55,7 @@ int kit__eng_steal(int part);
 void kit__light_set(int led_id, int level);   /* led_id: 0..13 buttons, 14..40 piano keys */
 
 /* input: the backend reports raw state; core.c turns it into events */
+extern uint32_t kit__key_at[KIT_NKEYS];        /* D-440: set by the backend before kit__core_poll */
 void kit__core_poll(uint32_t notes, uint32_t buttons, const int8_t enc_steps[KIT_NENCS], const uint8_t vel[KIT_NKEYS]);
 uint32_t kit__core_buttons(void);
 
@@ -165,7 +166,7 @@ int kit__scr_track(void);
 int kit__scr_cost(void);                         /* #347 */
 void kit__scr_yield(void);                  /* VOCODER took the shared memory: the turntable lets go */
 int kit__seq_fine(int *bpm, int *L);
-/* API 110 (D-475): the song's clock for the LFOs, moved on a block at a time before the tracks render (f, bpm, L as
+/* API 111 (D-475): the song's clock for the LFOs, moved on a block at a time before the tracks render (f, bpm, L as
  * kit__seq_fine gives them); a note length's phase j samples into this block, and how far it goes a sample */
 void kit__lfo_clock(int f, int bpm, int L);
 uint32_t kit__lfo_sync(int rate, int mod, uint32_t *step);

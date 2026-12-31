@@ -5,6 +5,9 @@
 
 static uint32_t shown_notes, shown_buttons;
 static uint32_t rng = 0x2545F491u;
+uint32_t kit__key_at[KIT_NKEYS];                 /* D-440: when the backend first saw each key's press (0: not known) */
+static uint32_t ev_ms;
+uint32_t kit_event_ms(void) { return ev_ms; }    /* API 110 (D-440) */
 
 void kit__core_poll(uint32_t notes, uint32_t buttons, const int8_t enc_steps[KIT_NENCS], const uint8_t vel[KIT_NKEYS])
 {
@@ -15,6 +18,7 @@ void kit__core_poll(uint32_t notes, uint32_t buttons, const int8_t enc_steps[KIT
         if (!(d & (1u << i)))
             continue;
         e.type = (notes >> i) & 1u ? KIT_EV_KEY_DOWN : KIT_EV_KEY_UP;
+        ev_ms = e.type == KIT_EV_KEY_DOWN && kit__key_at[i] ? kit__key_at[i] : kit_ms();
         e.id = (uint8_t)i;
         e.vel = vel ? vel[i] : 100;
         e.delta = 0;
@@ -26,6 +30,7 @@ void kit__core_poll(uint32_t notes, uint32_t buttons, const int8_t enc_steps[KIT
         if (!(d & (1u << i)))
             continue;
         e.type = (buttons >> i) & 1u ? KIT_EV_BTN_DOWN : KIT_EV_BTN_UP;
+        ev_ms = kit_ms();
         e.id = (uint8_t)i;
         e.vel = 0;
         e.delta = 0;
@@ -36,6 +41,7 @@ void kit__core_poll(uint32_t notes, uint32_t buttons, const int8_t enc_steps[KIT
         if (!enc_steps[i])
             continue;
         e.type = KIT_EV_ENC;
+        ev_ms = kit_ms();
         e.id = (uint8_t)i;
         e.vel = 0;
         e.delta = enc_steps[i];

@@ -174,7 +174,7 @@ int kit_track_obv_param(int t, int param, int value) { (void)t; (void)param; (vo
 
 #include "fmini/spectrum.c"
 
-/* API 110 (D-475): one phase of 16 beats, which every note length divides, so a length's own phase is that times a
+/* API 111 (D-475): one phase of 16 beats, which every note length divides, so a length's own phase is that times a
  * whole number (32 bits, round and round). While the song plays it is pulled onto the song's place, counting the loops
  * so far; a jump (PLAY, another place) sets it at once. */
 #define LC_CYCLE 6144                           /* 16 beats in fine places (24 ticks of 16) */

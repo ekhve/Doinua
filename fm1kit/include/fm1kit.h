@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 110
+#define FM1KIT_API 111
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -27,6 +27,13 @@ void app_frame(uint32_t now_ms);
  * kit renders on one (a weak default of 1): the second core is started at power-on, before app_init, so it is the
  * build's choice, not a setting */
 extern const int app_cores;
+/* API 110 (D-436, #418): an app may also define `const int app_cache_ways = n;` (1..7): at power-on, before the second
+ * core, n of the data cache's eight 4 KiB ways become RAM (felucca-bsp fm1_cache_ram.h, from Optimist), tested and
+ * zeroed; nothing uses that RAM yet. Without it (a weak default of 0) the cache stays as the boot loader left it.
+ * kit_cache_ram() says what came of it: the bytes now RAM, 0 none asked, or -1 .. -3 the test refused it (the cache
+ * never idle, its masks not taken, the memory failing): the cache then put back as it was */
+extern const int app_cache_ways;
+int kit_cache_ram(void);
 
 /* ------------------------------------------------------------------------- input --- */
 #define KIT_NKEYS 27            /* piano keys: 0 = F3 .. 26 = G5 (before octave shift) */
@@ -64,6 +71,9 @@ struct kit_event {
     int8_t delta;
 };
 int kit_key_held(int key);      /* 1 while piano key is down */
+/* API 110 (D-440): while app_event handles an event, the kit_ms() it happened at: a piano key's press as the kit first
+ * saw it (before the wait for its velocity and the frame in between), anything else when it is handed over */
+uint32_t kit_event_ms(void);
 int kit_btn_held(int btn);
 int kit_pot(void);              /* MASTER pot, 0..1023 */
 
@@ -270,7 +280,7 @@ int kit_track_juno_glide(int track, int ms);
 /* The Juno panel's own parameters, by their FM-106 preset index (D-243). The getter returns -1 on other engines or for
  * an index not listed; the setter clamps to the parameter's range: levels 0..127, HPF 0..3 (0 bass boost, 1 flat,
  * 2 and 3 cut), RANGE 0..2 (16', 8', 4'), the rest switches 0..1 (PWM_MANUAL 0: the LFO moves the width).
- * API 110 (D-475): the Juno's own LFO: LFO_RATE 1..127 (0.12 Hz a step; 0 stands still) or KIT_LFO_SYNC + a length, LFO_DELAY,
+ * API 111 (D-475): the Juno's own LFO: LFO_RATE 1..127 (0.12 Hz a step; 0 stands still) or KIT_LFO_SYNC + a length, LFO_DELAY,
  * and how far it moves the pitch and the cutoff. kit_juno_lfo_phase: where it is, 0..255 (0 its top); 0 on other engines. */
 enum { KIT_JUNO_BEND_CUT = 1, KIT_JUNO_LFO_RATE = 3, KIT_JUNO_LFO_DELAY = 4, KIT_JUNO_LFO_PITCH = 5, KIT_JUNO_PWM = 6, KIT_JUNO_SUB = 7, KIT_JUNO_NOISE = 8, KIT_JUNO_HPF = 9, KIT_JUNO_LFO_CUT = 13,
        KIT_JUNO_PULSE = 23, KIT_JUNO_SAW = 24, KIT_JUNO_SUB_ON = 25, KIT_JUNO_CHORUS_I = 27, KIT_JUNO_CHORUS_II = 28,
@@ -346,7 +356,7 @@ int kit_track_envelope(int track, int kind, int control, int value);
 int kit_track_envelope_ms(int track, int time_dial);      /* FMini's common time dial */
 int kit_track_envelope_stage_ms(int track, int control, int time_dial);
 /* Sound Edit LFO rate and depth use 0..127. The editable route has zero depth in factory presets.
- * API 110 (D-475): a rate of KIT_LFO_SYNC + 0..8 is a note length in time with the song: 4 bars, 2 bars, 1 bar, 1/2, 1/4, 1/8,
+ * API 111 (D-475): a rate of KIT_LFO_SYNC + 0..8 is a note length in time with the song: 4 bars, 2 bars, 1 bar, 1/2, 1/4, 1/8,
  * 1/8T, 1/16, 1/16T. While the song plays its cycle starts on the song's grid; stopped, it runs at kit_lfo_tempo's BPM. */
 enum { KIT_LFO_SYNC = 128, KIT_LFO_NSYNC = 9 };
 void kit_lfo_tempo(int bpm);
