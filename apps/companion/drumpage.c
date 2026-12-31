@@ -1618,14 +1618,18 @@ static void draw_drums_fx(void)
 }
 
 static void dr_ideas_lights(void);
+static uint32_t dr_beat_keys(int style, int variant, int ghosts, uint32_t *lit);
 static void drums_lights(void)
 {
     int k;
     if (ev_page >= 0) { ev_lights(); return; }   /* ENV (ST-100) */
     if (drt[track].page == DR_IDEAS) { dr_ideas_lights(); return; }
-    if (drt[track].page == DR_AUTO) {           /* the five pads, the one held lit */
-        for (k = 0; k < KIT_NKEYS; k++) kit_key_light(k, KIT_LIGHT_OFF);
-        for (k = 0; k < DV_N; k++) kit_key_light(DR_VAR_KEY[k], k == dr_pad_var ? KIT_LIGHT_ON : KIT_LIGHT_DIM);
+    if (drt[track].page == DR_AUTO) {           /* the beat's keys lit (R-1073); the other pads dim, held: breathing */
+        dr_track_t *d = &drt[track];
+        uint32_t lit, used = dr_beat_keys(d->astyle, dr_pad_var >= 0 ? ds_variant_at(dr_pad_var, d->fills, dr_bars) : DV_MAIN, d->ghosts, &lit);
+        for (k = 0; k < KIT_NKEYS; k++) kit_key_light(k, used >> k & 1 ? KIT_LIGHT_ON : KIT_LIGHT_OFF);
+        for (k = 0; k < DV_N; k++)
+            if (!(used >> DR_VAR_KEY[k] & 1)) kit_key_light(DR_VAR_KEY[k], k == dr_pad_var ? KIT_LIGHT_BREATH : KIT_LIGHT_DIM);
         return;
     }
     for (k = 0; k < KIT_NKEYS; k++)
@@ -1703,6 +1707,69 @@ static void dr_feel_graph(int y, int style, int variant, int ghosts)
     }
 }
 
+/* IDEAS and AUTO say which keys the beat plays (R-1069, R-1070; the owner: "putting light in the keys that we use") */
+static const uint8_t DR_ROWS[12] = { 0, 2, 1, 3, 4, 5, 6, 8, 10, 7, 9, 11 };   /* kick, snare, hats, ... the toms last */
+#define DR_MINE KIT_RGB(255, 122, 182)          /* a sound you recorded */
+static kit_color_t dr_part_col(int p) { return DR_GROUP_COL[kit_drum_group(0, p)]; }
+static void dr_key_text(int x, int y, int p)
+{
+    char v[6];
+    int note = KIT_DRUM_LO + p;
+    cat_int(cat(v, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
+    kit_text(x, y, v, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, dr_part_col(p));
+}
+static uint32_t dr_beat_keys(int style, int variant, int ghosts, uint32_t *lit)   /* a bit a key; lit: those sounding now */
+{
+    ds_hit_t h[96];
+    int n = ds_hits(style, variant, ghosts, h, 96), i, step = kit_seq_playing() ? kit_seq_tick() % KIT_TICKS_PER_BAR / 6 : -1;
+    uint32_t used = 0;
+    *lit = 0;
+    for (i = 0; i < n; i++) {
+        used |= 1u << h[i].pad;
+        if (h[i].tick / 6 == step) *lit |= 1u << h[i].pad;
+    }
+    return used;
+}
+static void dr_beat_list(int y, uint32_t used)  /* the parts: key and name, a pink dot by a sound you recorded */
+{
+    int r, i = 0;
+    for (r = 0; r < 12; r++) {
+        int p = DR_ROWS[r], x = 8 + i % 2 * 118, yy = y + i / 2 * 18;
+        if (!(used >> p & 1)) continue;
+        dr_key_text(x, yy, p);
+        kit_text(x + 30, yy, DR_ROLE[p], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
+        if (dr_is_sample(&dr_pads[track][p])) kit_circle(x + 102, yy + 6, 3, DR_MINE);
+        i++;
+    }
+}
+static void dr_beat_keyboard(int y, int h, uint32_t used, uint32_t lit)   /* the beat's keys in colour, bright as they sound */
+{
+    int k, pass, wi, bh = h * 58 / 100;
+    for (pass = 0; pass < 2; pass++)
+        for (k = 0, wi = 0; k < KIT_NKEYS; k++) {
+            int white = kit_is_white(KIT_DRUM_LO + k), x = white ? wi * 15 : wi * 15 - 5, on = used >> k & 1, w = white ? 14 : 9, kh = white ? h : bh;
+            kit_color_t c = white ? KIT_RGB(120, 125, 137) : KEY_B;
+            if (white) wi++;
+            if (white == pass) continue;        /* the white keys first */
+            if (on) c = dr_part_col(k);
+            if (lit >> k & 1 || (drt[track].page == DR_IDEAS && kit_key_held(k))) c = FG;   /* (AUTO's keys are its pads) */
+            kit_rect(x, y, w, kh, c);
+            if (on && dr_is_sample(&dr_pads[track][k])) { kit_circle(x + w / 2, y + kh - 9, 4, BG); kit_circle(x + w / 2, y + kh - 9, 3, DR_MINE); }
+        }
+}
+
+/* GLO held on IDEAS and AUTO: which key plays which part, for the kit to build (R-1071) */
+static void dr_help_map(int y)
+{
+    int p;
+    kit_rect(8, y, 224, 1, LINE);
+    for (p = 0; p < 12; p++) {
+        int x = 8 + p / 6 * 118, yy = y + 8 + p % 6 * 16;
+        dr_key_text(x, yy, p);
+        kit_text(x + 30, yy, DR_ROLE[p], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
+    }
+}
+
 static void dr_falling(int y0, int y1, int style, int variant)   /* IDEAS: the next hits falling onto their keys */
 {
     ds_hit_t h[96];
@@ -1724,6 +1791,7 @@ static void dr_falling(int y0, int y1, int style, int variant)   /* IDEAS: the n
 static void draw_drums_ideas(void)
 {
     dr_track_t *d = &drt[track];
+    uint32_t used, lit;
     char v[12];
     kit_clear(BG);
     top("IDEAS");
@@ -1734,15 +1802,17 @@ static void draw_drums_ideas(void)
     card(3, "HEAR", BASS_HEAR[d->hear], d->hear != HEAR_ON);
     kit_text(8, 68, kit_seq_playing() ? (d->hear == HEAR_LISTEN ? (dr_loops % 2 == 0 ? "Listen" : "Your turn") : d->hear == HEAR_ON ? "Play along" : "On your own") : "PLAY: the beat falls onto its keys",
              KIT_FONT_XSMALL, KIT_ALIGN_LEFT, kit_seq_playing() ? ACC : MUTED);
-    dr_feel_graph(84, d->istyle, d->ivar, 1);
-    dr_falling(134, 168, d->istyle, d->ivar);
-    dr_keyboard(170, 70, 0);
+    used = dr_beat_keys(d->istyle, d->ivar, 1, &lit);
+    if (kit_seq_playing()) dr_falling(94, 168, d->istyle, d->ivar);
+    else dr_beat_list(92, used);
+    dr_beat_keyboard(170, 70, used, lit);
 }
 
 static void draw_drums_auto(void)
 {
     dr_track_t *d = &drt[track];
     int v, now = dr_pad_var >= 0 ? ds_variant_at(dr_pad_var, d->fills, dr_bars) : -1;
+    uint32_t used, lit;
     kit_clear(BG);
     top("AUTO");
     card(0, "STYLE", DS_STYLES[d->astyle].name, 0);
@@ -1755,24 +1825,27 @@ static void draw_drums_auto(void)
         ctext(x + 22, 78, DV_NAMES[v], KIT_FONT_TINY, v == now ? BG : FG);
     }
     dr_feel_graph(98, d->astyle, now >= 0 ? now : DV_MAIN, d->ghosts);
-    kit_text(8, 152, dr_pad_var >= 0 ? "" : "hold a pad: F3 main, G3 busy, A3 fill, B3 break, C4 drop", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
-    dr_keyboard(170, 70, 0);
+    kit_text(8, 152, dr_pad_var >= 0 ? "" : "hold  F3 main  G3 busy  A3 fill  B3 break  C4 drop", KIT_FONT_TINY, KIT_ALIGN_LEFT, MUTED);
+    used = dr_beat_keys(d->astyle, now >= 0 ? now : DV_MAIN, d->ghosts, &lit);
+    dr_beat_keyboard(170, 70, used, lit);
 }
 
-static void dr_ideas_lights(void)               /* IDEAS: the key of the next hit breathes, a hit now is lit */
+static void dr_ideas_lights(void)               /* IDEAS: the beat's keys lit (R-1073), the key of the next hit breathing until it lands */
 {
     ds_hit_t h[96];
     int n, i, k, tick = kit_seq_playing() ? kit_seq_tick() : -1, best = 9999, next = -1;
     uint8_t lv[KIT_NKEYS];
+    n = ds_hits(drt[track].istyle, drt[track].ivar, 1, h, 96);
     for (k = 0; k < KIT_NKEYS; k++) lv[k] = KIT_LIGHT_OFF;
+    for (i = 0; i < n; i++) lv[h[i].pad] = KIT_LIGHT_ON;
     if (tick >= 0) {
-        n = ds_hits(drt[track].istyle, drt[track].ivar, 1, h, 96);
+        int landing = 0;
         for (i = 0; i < n; i++) {
             int d = (h[i].tick - tick % KIT_TICKS_PER_BAR + KIT_TICKS_PER_BAR) % KIT_TICKS_PER_BAR;
-            if (d <= 2 || d >= KIT_TICKS_PER_BAR - 3) lv[h[i].pad] = KIT_LIGHT_ON;   /* landing, and just landed */
+            if (d <= 2 || d >= KIT_TICKS_PER_BAR - 3) landing |= 1 << h[i].pad;   /* landing, and just landed */
             else if (d < best) { best = d; next = h[i].pad; }
         }
-        if (next >= 0 && lv[next] != KIT_LIGHT_ON) lv[next] = KIT_LIGHT_BREATH;
+        if (next >= 0 && !(landing >> next & 1)) lv[next] = KIT_LIGHT_BREATH;
     }
     for (k = 0; k < KIT_NKEYS; k++) kit_key_light(k, kit_key_held(k) ? KIT_LIGHT_ON : lv[k]);
 }

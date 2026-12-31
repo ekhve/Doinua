@@ -333,12 +333,14 @@
   },
   "smk37": {
    "name": "SMK-37",
-   "for": "the SMK-37 Elite, a prototype for the emulator only (D-491): Basic with the pads, faders and wheels",
+   "for": "the SMK-37 Elite, a prototype for the emulator only (D-491): Basic with the pads, faders and wheels, six tracks and the sound on both cores as Studio",
    "features": [
     "core",
     "sampler",
     "sound_edit",
-    "pads"
+    "pads",
+    "second_core",
+    "six_tracks"
    ],
    "sample_slots": [
     19,

@@ -34,7 +34,7 @@ Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251, D-252)
 | Studio stress (factory test build) (`companion-stress`) | the factory only: Studio playing the six-track stress song at power-on (factory/cpu_six.py) | none |
 | Studio TEST (`companion-test`) | the owner testing on the FM-1 (#407): Studio, its songs kept, with the busy scenes on SETUP SYSTEM K3 SCENE and the budget counted below Cores | none |
 | Basic (factory test build) (`companion-basic`) | the factory only, for now: the smallest Doinua the switches give, to measure what the SMK-37 port has to work with (D-490) | JUNO, OBERVAVE, GRAIN, TINE, BS2, CF_VA |
-| SMK-37 (factory test build) (`companion-smk37`) | the SMK-37 Elite, a prototype for the emulator only (D-491): Basic with the pads, faders and wheels | JUNO, OBERVAVE, GRAIN, TINE, BS2, CF_VA |
+| SMK-37 (factory test build) (`companion-smk37`) | the SMK-37 Elite, a prototype for the emulator only (D-491): Basic with the pads, faders and wheels, six tracks and the sound on both cores as Studio | JUNO, OBERVAVE, GRAIN, TINE, BS2, CF_VA |
 
 ## The features
 

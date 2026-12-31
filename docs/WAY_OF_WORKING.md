@@ -314,6 +314,9 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
     build with readouts for the owner's FM-1. Measure lateness against the deadline, not only missed blocks. (#101,
     #115)
 
+28. **Look at every new screen before counting a scenario as passed**, above all after a power-off: a screen without a
+    reference only counts as new. (Proposed, #459)
+
 ### 9.4 Screens and approval
 
 17. **When a new dial or label lands on approved screens, list every affected screen in the PR up front.** (#79)
