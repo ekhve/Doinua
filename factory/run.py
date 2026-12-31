@@ -711,9 +711,11 @@ def main():
         for k, rb in enumerate(reboots if isinstance(reboots, list) else [reboots]):
             phases.append(dict(rb, app=rb.get("app", sc["app"]), file=sc["file"], name=sc["name"], suffix="_reboot" + (str(k + 1) if k else ""),
                                **({"on": sc["on"]} if "on" in sc else {})))
+        if sc.get("host_ble") and "emu" in targets:
+            print("  note: scripted Bluetooth states are a host fixture: no build has the radio yet (D-492)")
         if sc.get("host_battery") and "emu" in targets:
             print("  note: scripted battery divider is a host fixture")
-        sc_targets = ["host"] if sc.get("input") or sc.get("usb_rec") or sc.get("host_battery") else targets   # USB audio: not in the emulator (D-130)
+        sc_targets = ["host"] if sc.get("input") or sc.get("usb_rec") or sc.get("host_battery") or sc.get("host_ble") else targets   # USB audio: not in the emulator (D-130)
         if sc.get("input") and "emu" in targets:
             print("  note: the input (USB audio in) is not modelled by the emulator: host only")
         if sc.get("usb_rec") and "emu" in targets:

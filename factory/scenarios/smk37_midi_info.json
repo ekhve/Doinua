@@ -1,0 +1,17 @@
+{
+ "scenario": "SETUP shows where the SMK-37's MIDI goes and that this build has no Bluetooth yet",
+ "name": "SMK-37 prototype: as a controller GLO opens SETUP's MIDI INFO, with the last message out; SCL: BLUETOOTH",
+ "app": "companion-smk37",
+ "ms": 5200,
+ "keys": "2500:HOME,3200:HOME^,3400:C4@90,3600:C4^,3900:GLO,3950:GLO^,4500:SCL,4550:SCL^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 4300
+  },
+  {
+   "type": "screen",
+   "at": 4900
+  }
+ ]
+}

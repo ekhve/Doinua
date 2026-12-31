@@ -67,10 +67,10 @@ Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251, D-252)
 
 - **Variation point:** `FM1_FEAT_PADS` (0/1), switched at its boundary in `apps/companion/app.c`
 - **In:** no variant yet
-- **Files:** `apps/companion/smkpads.c`, `fm1kit/src/pads.c`, `fm1kit/src/board_smk37.h`, `fm1kit/src/board_smk37_io.h`, `tools/build_smk37.py`
-- **Scenarios:** 6 (`smk37_*.json`)
-- **Requirements:** R-1080, R-1081, R-1082, R-1083, R-1084, R-1085, R-1086, R-1087
-- **Decisions:** D-491
+- **Files:** `apps/companion/smkpads.c`, `apps/companion/smkctl.c`, `fm1kit/src/pads.c`, `fm1kit/src/board_smk37.h`, `fm1kit/src/board_smk37_io.h`, `tools/build_smk37.py`
+- **Scenarios:** 9 (`smk37_*.json`)
+- **Requirements:** R-1080, R-1081, R-1082, R-1083, R-1084, R-1085, R-1086, R-1087, R-1089, R-1090, R-1091, R-1092, R-1093
+- **Decisions:** D-491, D-492
 
 ### The Vibe scene
 

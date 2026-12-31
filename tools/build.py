@@ -109,6 +109,8 @@ def build_host(app, out, gen):
     exe = out / "app-host"
     flags = ["-O2", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-std=gnu11", f"-I{out / 'gen'}",
              f"-I{KIT / 'include'}", f"-I{KIT / 'src'}", f"-I{gen}", f"-I{ENGINES / 'src'}"]
+    if variants.board(app) == "smk37":          # a controller too: the sound switch (D-492)
+        flags.append("-DKIT_SOUND_SWITCH=1")
     appo = out / "app-host-app.o"               # the variant's switches reach the app's code only (D-249)
     run(cc, *flags, *variants.defines(app), "-c", ROOT / "apps" / src_app(app) / "app.c", "-o", appo)
     engo = []                                   # the kit's engines, with those the variant leaves out (D-252)

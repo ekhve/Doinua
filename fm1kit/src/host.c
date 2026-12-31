@@ -123,15 +123,21 @@ int kit__pads_write(int s, int off, const uint8_t *src, int n)
     return 0;
 }
 
+static uint8_t mo_last[3];
+static int mo_n, ble_sim;                        /* (T:BLE:0..3 in a script: what the radio would say) */
+int kit_midi_last_out(uint8_t m[3]) { m[0] = mo_last[0]; m[1] = mo_last[1]; m[2] = mo_last[2]; return kit_has_pads() ? mo_n : 0; }
+int kit_ble_state(void) { return ble_sim; }
 void kit__midi_send(uint8_t st, uint8_t d1, uint8_t d2)
 {
+    mo_last[0] = st; mo_last[1] = d1; mo_last[2] = d2; mo_n++;
     if (midif) fprintf(midif, "%u %02x%02x%02x\n", now_ms_, st, d1, d2);
 }
 void kit__midi_send_rt(uint8_t b)
 {
     if (midif) fprintf(midif, "%u %02x\n", now_ms_, b);
 }
-int kit_midi_connected(void) { return 1; }
+static int usb_sim;                             /* an SMK-37's cable: T:USB:1 in a script; out at first, as in the emulator */
+int kit_midi_connected(void) { return kit_has_pads() ? usb_sim : 1; }
 uint32_t kit__lock(void) { return 0; }
 void kit__unlock(uint32_t k) { (void)k; }
 int kit__pot(void) { return pot; }
@@ -216,6 +222,8 @@ static void parse_script(const char *s)
         if (c2) {                                   /* T:pot:V or T:eN:+K */
             *c2 = 0;
             if (!strcasecmp(name, "batt")) { a.kind = 4; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
+            if (!strcasecmp(name, "ble")) { a.kind = 7; a.delta = atoi(c2 + 1) & 3; acts[nacts++] = a; continue; }
+            if (!strcasecmp(name, "usb")) { a.kind = 8; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
             if (!strcasecmp(name, "pot")) { a.kind = 2; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
             if (kit_has_pads() && (toupper((unsigned char)name[0]) == 'F' || toupper((unsigned char)name[0]) == 'W') && isdigit((unsigned char)name[1])) {
                 a.kind = toupper((unsigned char)name[0]) == 'F' ? 5 : 6; a.id = atoi(name + 1); a.delta = atoi(c2 + 1); acts[nacts++] = a; continue;
@@ -249,6 +257,8 @@ static void parse_script(const char *s)
 static void apply(const act_t *a)
 {
     if (a->kind == 4) { battery_raw = a->delta; return; }
+    if (a->kind == 8) { usb_sim = a->delta; return; }
+    if (a->kind == 7) { ble_sim = a->delta; return; }
     if (a->kind == 2) { pot = a->delta; return; }
     if (a->kind == 3) {
         int k;

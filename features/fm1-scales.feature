@@ -3742,3 +3742,24 @@ Feature: Doinua on the SMK-37 (D-491)
     When it plays, saves chords and is powered on again
     Then nothing outside Doinua's own flash windows and the update's staging has changed
     And the installer's handshake, the UBOOT soft key and OCTAVE- with OCTAVE+ held 5 s lead to update mode
+
+  @R-1089 @R-1090 @R-1091 @D-492 @auto
+  Scenario: PATCH held makes the SMK-37 a controller that sends and stays silent, and a synth again
+    Given Doinua on an SMK-37
+    When PATCH is held for half a second
+    Then it is a CONTROLLER: pads, keys and K1 go out as MIDI and nothing sounds
+    And it still is after power-off, until PATCH held makes it a synth that sounds
+
+  @R-1092 @D-492 @auto
+  Scenario: SETUP shows where the SMK-37's MIDI goes and that this build has no Bluetooth yet
+    Given Doinua on an SMK-37 as a controller
+    When GLOBE is pressed
+    Then SETUP's MIDI INFO shows the mode, USB, Bluetooth, the jack, the channel and the last messages
+    And SCALE shows BLUETOOTH, which says this build has no radio yet
+
+  @R-1093 @D-492 @auto
+  Scenario: The SMK-37's Bluetooth icon shows off, waiting and connected
+    Given Doinua on an SMK-37 with the radio's states simulated
+    When it waits for a device
+    Then the icon on the top line blinks
+    And when a device connects it is blue, and SETUP's BLUETOOTH says Connected

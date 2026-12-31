@@ -1,0 +1,26 @@
+{
+ "scenario": "The SMK-37's Bluetooth icon shows off, waiting and connected",
+ "name": "SMK-37 prototype: the radio's states, simulated: grey, blinking, blue, and the BLUETOOTH page connected",
+ "app": "companion-smk37",
+ "ms": 6200,
+ "keys": "2200:USB:1,2300:BLE:2,3600:BLE:3,4200:HOME,4900:HOME^,5000:GLO,5050:GLO^,5300:SCL,5350:SCL^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 2600
+  },
+  {
+   "type": "screen",
+   "at": 3100
+  },
+  {
+   "type": "screen",
+   "at": 4000
+  },
+  {
+   "type": "screen",
+   "at": 5700
+  }
+ ],
+ "host_ble": true
+}

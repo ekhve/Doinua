@@ -1,0 +1,99 @@
+{
+ "scenario": "PATCH held makes the SMK-37 a controller that sends and stays silent, and a synth again",
+ "name": "SMK-37 prototype: PATCH (HOME) held: a pad, a key and K1 go out as MIDI and nothing sounds; the mode is kept over power-off; PATCH held again: sound",
+ "app": "companion-smk37",
+ "ms": 12000,
+ "keys": "2500:HOME,3200:HOME^,4000:P8@100,4500:P8^,4800:C5@90,5100:C5^,5300:e2:+3",
+ "checks": [
+  {
+   "type": "midi_out",
+   "from": 3950,
+   "to": 4490,
+   "messages": [
+    "90 30 *",
+    "90 34 *",
+    "90 37 *"
+   ]
+  },
+  {
+   "type": "midi_out",
+   "from": 4495,
+   "to": 4600,
+   "messages": [
+    "80 30 *",
+    "80 34 *",
+    "80 37 *"
+   ]
+  },
+  {
+   "type": "midi_out",
+   "from": 4750,
+   "to": 5050,
+   "messages": [
+    "90 48 *"
+   ]
+  },
+  {
+   "type": "midi_out",
+   "from": 5250,
+   "to": 5700,
+   "messages": [
+    "b0 18 43"
+   ],
+   "last": true
+  },
+  {
+   "type": "silence",
+   "from": 4050,
+   "to": 5250
+  },
+  {
+   "type": "screen",
+   "at": 4300
+  },
+  {
+   "type": "screen",
+   "at": 5800
+  }
+ ],
+ "reboot": {
+  "ms": 7000,
+  "keys": "2500:P8@100,2900:P8^,3300:HOME,4000:HOME^,5000:P8@100,5400:P8^",
+  "checks": [
+   {
+    "type": "midi_out",
+    "from": 2450,
+    "to": 2890,
+    "messages": [
+     "90 30 *",
+     "90 34 *",
+     "90 37 *"
+    ]
+   },
+   {
+    "type": "silence",
+    "from": 2550,
+    "to": 2850
+   },
+   {
+    "type": "midi_out",
+    "from": 4950,
+    "to": 5390,
+    "messages": [
+     "90 30 *",
+     "90 34 *",
+     "90 37 *"
+    ]
+   },
+   {
+    "type": "sound",
+    "from": 5050,
+    "to": 5350
+   },
+   {
+    "type": "screen",
+    "at": 5200
+   }
+  ]
+ }
+}

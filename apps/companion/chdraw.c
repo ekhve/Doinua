@@ -131,8 +131,19 @@ static void ch_top(const char *mode_name)
     d = cat(d, octave > 0 ? "Oct +" : "Oct ");   /* the keys' octave: every page whose keys play notes (the owner, 2026-11-21) */
     d = cat_int(d, octave);
     if (kit_seq_playing()) { d[0] = ' '; d[1] = 3; d[2] = 0; end -= ch_text_w(d, KIT_FONT_XSMALL); }
+#if FM1_FEAT_PADS
+    if (234 - ch_text_w(s, KIT_FONT_XSMALL) - left < 13 + (armed ? 10 : 0) + (steal_until ? 10 : 0)) {   /* room for the icon: "Oct" goes */
+        char *t = word;
+        while (t[4]) { *t = t[4]; t++; }
+        *t = 0;
+    }
+#endif
     w = ch_text_w(s, KIT_FONT_XSMALL);
     ch_text(234, 12, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, SQ_MUTE);
+#if FM1_FEAT_PADS
+    w += 12;
+    bt_icon(234 - w, 7);                        /* Bluetooth (D-492) */
+#endif
     if (armed) kit_circle(234 - w - 7, 12, 3, REC);
     if (steal_until) kit_circle(234 - w - (armed ? 17 : 7), 12, 3, WARN);   /* a voice was taken: the FM-1 is full (ST-37, kept from the track pages) */
     timeline_at(1);                             /* the divider is the loop's line: the chords played, the playhead (D-390) */

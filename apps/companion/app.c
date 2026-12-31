@@ -226,7 +226,11 @@ static settings_t set = { SETTINGS_VERSION, 2, 6, 0, { 1, 2, 3, 10, 4, 11 }, 0, 
 #define SETTINGS_V4 (SETTINGS_V5 - 1)              /* a version 4 record: no stars */
 #define SETTINGS_V3 (SETTINGS_V4 - MY_SONGS - MY_SONGS * MY_SONG_MAX)   /* a version 3 record: no songs */
 static const uint8_t SCR_MIN[6] = { 0, 1, 5, 15, 30, 60 };
+#if FM1_FEAT_PADS
+enum { SUB_TRACKS = 0, SUB_SONG, SUB_MIDI, SUB_INFO, SUB_BT, SUB_SYSTEM, SUB_USB, NSUBS };   /* the SMK-37's too (D-492) */
+#else
 enum { SUB_TRACKS = 0, SUB_SONG, SUB_MIDI, SUB_SYSTEM, SUB_USB, NSUBS };   /* MIDI, SYSTEM, USB: SETUP's groups (GLO tidy) */
+#endif
 /* GLO USB AUDIO (ST-98, R-400..R-404, D-130): OUT, MONITOR, IN LEVEL; kept with the song (songsave.c) */
 static struct { uint8_t mon; int8_t lvl; } usb_set = { KIT_USB_MON_SAMPLING, 0 };
 static const char *const USB_MON[3] = { "off", "sampling", "on" };
@@ -1120,6 +1124,11 @@ static void test_draw(void);
 #if FM1_FEAT_PADS
 static void sk_event(const kit_event_t *e);
 static int sk_key(const kit_event_t *e);
+static int ctl_event(const kit_event_t *e);
+static void ctl_midi_in(const kit_event_t *e);
+static void ctl_frame(uint32_t now);
+static int ctl_page(void);
+static void ctl_draw(void);
 static void sk_frame(void);
 static void sk_init(void);
 #endif
@@ -1439,6 +1448,11 @@ void app_event(const kit_event_t *e)
 #endif
     if (preset_panel_event(e))
         return;
+#if FM1_FEAT_PADS
+    ctl_midi_in(e);
+    if (ctl_event(e))                           /* the SMK-37 as a controller */
+        return;
+#endif
     if (sb_event(e))                            /* the Sound Browser: PRESETS, and K1 and HOME while it shows (ST-68) */
         return;
     if (mode_event(e))
@@ -1756,6 +1770,11 @@ static void battery_draw(int left, int right, int word, int end)   /* word..end:
     kit_rect(x + 13, 11, 2, 4, color);
 }
 
+#if FM1_FEAT_PADS
+static void bt_icon(int x, int y);              /* smkctl.c (D-492) */
+static void info_draw(void);
+static void bt_draw(void);
+#endif
 static void top(const char *page_name)
 {
     char s[40], *d, *word;
@@ -1780,7 +1799,17 @@ static void top(const char *page_name)
         if (octave > 0) d = cat(d, "+");
         cat_int(d, octave);
     }
+#if FM1_FEAT_PADS
+    {                                           /* the Bluetooth icon left of it (D-492); no room: "Oct" goes, its number stays */
+        int need = 13 + (armed ? 10 : 0) + (steal_until ? 10 : 0);
+        if (232 - kit_text_width(s, KIT_FONT_XSMALL) - left < need && word[0] == 'O') { char *t = word; while (t[4]) { *t = t[4]; t++; } *t = 0; }
+    }
+#endif
     w = kit_text(232, 5, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
+#if FM1_FEAT_PADS
+    w += 13;
+    bt_icon(232 - w, 7);
+#endif
     if (armed) kit_circle(232 - w - 9, 12, 3, REC);
     if (steal_until) kit_circle(232 - w - (armed ? 19 : 9), 12, 3, WARN);   /* a voice was taken: the FM-1 is full */
     timeline_at(0);
@@ -2052,7 +2081,7 @@ static void sub_tabs(void)                      /* TRACKS SONG SETUP, the one on
         ctext(42 + i * 78, 224, N[i], KIT_FONT_TINY, i == cur ? FG : MUTED);
     }
     if (cur == 2)                               /* SETUP: which of its three groups */
-        for (i = 0; i < 3; i++) kit_circle(108 + i * 12, 204, 3, SUB_MIDI + i == song_sub ? FG : LINE);
+        for (i = 0; i < NSUBS - SUB_MIDI; i++) kit_circle(120 - 6 * (NSUBS - SUB_MIDI - 1) + i * 12, 204, 3, SUB_MIDI + i == song_sub ? FG : LINE);
 }
 
 static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYSTEM, USB AUDIO (D-045, GLO tidy) */
@@ -2061,7 +2090,11 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
     int i;
     kit_clear(BG);
     top_title = song_sub == SUB_TRACKS ? "TRACKS" : "SETUP";
-    top(song_sub == SUB_TRACKS ? 0 : song_sub == SUB_MIDI ? "MIDI" : song_sub == SUB_USB ? "USB AUDIO" : "SYSTEM");
+    top(song_sub == SUB_TRACKS ? 0 : song_sub == SUB_MIDI ? "MIDI" :
+#if FM1_FEAT_PADS
+        song_sub == SUB_INFO ? "MIDI INFO" : song_sub == SUB_BT ? "BLUETOOTH" :
+#endif
+        song_sub == SUB_USB ? "USB AUDIO" : "SYSTEM");
     top_title = 0;
     if (song_sub == SUB_TRACKS) {               /* each track's template (D-046) */
 #if KIT_NTRACKS == 6
@@ -2164,6 +2197,12 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
             cat_int(d, set.ch[i]);
             kit_text(228, y, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, i == set_track ? FG : MUTED);
         }
+#if FM1_FEAT_PADS
+    } else if (song_sub == SUB_INFO) {
+        info_draw();
+    } else if (song_sub == SUB_BT) {
+        bt_draw();
+#endif
     } else if (song_sub == SUB_USB) {           /* as the lab draws it (D-084): what each setting does, the cable */
         int c = kit_usb_audio_connected();
         card(0, "MONITOR", USB_MON[usb_set.mon], usb_set.mon != KIT_USB_MON_SAMPLING);
@@ -2851,6 +2890,7 @@ static void guided_frame(uint32_t now) { (void)now; }
 #include "arp.c"
 #if FM1_FEAT_PADS
 #include "smkpads.c"                            /* the SMK-37 (D-491) */
+#include "smkctl.c"                             /* a synth or a controller, Bluetooth, MIDI INFO (D-492) */
 #endif
 #include "songsave.c"
 #include "sbrowse.c"
@@ -2941,8 +2981,14 @@ static int help_id(void)                        /* the screen on show, as app_fr
 {
     if (song_page)
         return song_sub == SUB_TRACKS ? HP_TRACKS : song_sub == SUB_MIDI ? HP_MIDI
+#if FM1_FEAT_PADS
+             : song_sub == SUB_INFO ? HP_INFO : song_sub == SUB_BT ? HP_BT
+#endif
              : song_sub == SUB_SYSTEM ? HP_SYSTEM : song_sub == SUB_USB ? HP_USB : HP_SONG;
     if (mix_open) return HP_MIX;                /* R-492 */
+#if FM1_FEAT_PADS
+    if (ctl_on() && !(arps[track].on && ar_open[track])) return HP_CTL;
+#endif
     if (rl_open || rl_ask) return HP_REC;       /* the REC layer, over any page */
     if (sq_view == SQV_SONG) return HP_SQ_SONG;
     if (sq_view == SQV_SEQ) return HP_SQ_SEQ;
@@ -2999,6 +3045,7 @@ static void app_frame_page(uint32_t now_ms)
 {
 #if FM1_FEAT_PADS
     sk_frame();
+    ctl_frame(now_ms);
 #endif
     battery_poll(now_ms);
     preset_workflow_poll();
@@ -3152,6 +3199,9 @@ static void app_frame_page(uint32_t now_ms)
         else if (sq_view == SQV_TRACK && mode == MODE_PRODUCER) { if (is_drums()) draw_drums_seq(); else sq_track_draw(); }   /* D-266 */
         else if (sound_fx_open()) sound_fx_draw();
         else if (sound_edit_open()) sound_edit_draw();
+#if FM1_FEAT_PADS
+        else if (ctl_page()) ctl_draw();
+#endif
         else if (ar_page()) ar_draw();              /* ARP on: its page (ST-77) */
 #if FM1_FEAT_SCRATCH
         else if (is_scratch()) sp_draw();           /* SCRATCH: SET UP or PERFORM (D-370) */

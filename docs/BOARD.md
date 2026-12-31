@@ -179,7 +179,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ### Doinua on the SMK-37 with Bluetooth MIDI
 - **Who:** Claude (build), Owner (the Elite)
-- **Description:** Bluetooth MIDI first, then the most basic Doinua as a controller (chords, progressions, arps), then sounds in the room left ([the plan](SMK37_PORT.md)). The board layer, the radio driver and the Bluetooth stack exist as open source. Now: a prototype for the SMK-37 runs in the emulator, not on a keyboard yet: sounds, pads that play the key's chords or your own, Easy Chord, arps, faders and wheels as MIDI over USB. Next: Bluetooth to an iPhone.
+- **Description:** Bluetooth MIDI first, then the most basic Doinua as a controller (chords, progressions, arps), then sounds in the room left ([the plan](SMK37_PORT.md)). The board layer, the radio driver and the Bluetooth stack exist as open source. Now: a prototype for the SMK-37 runs in the emulator, not on a keyboard yet: sounds, pads that play the key's chords or your own, Easy Chord, arps, faders and wheels as MIDI over USB. PATCH held changes between Synth and Controller; GLO shows MIDI and Bluetooth info. Next: Bluetooth to an iPhone.
 - **Benefit:** Doinua's chords and arps play your iPhone and other instruments over Bluetooth.
 - **Acceptance:** Your Elite connects to an iPhone and plays it with no dropouts; then Basic Doinua on it. Nothing is installed before a full backup and your OK.
 

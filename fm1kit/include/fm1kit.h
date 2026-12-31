@@ -146,6 +146,14 @@ void kit_btn_light(int btn, int level);   /* the LED of a button */
 void kit_lights_off(void);
 /* API 112 (D-491): the SMK-37's pads. On an FM-1 kit_has_pads is 0 and the rest do nothing */
 int kit_has_pads(void);
+/* API 112 (D-492): 0: no note starts a voice (notes, recording and MIDI go on), what sounds is let go: a controller. An
+ * FM-1 has no such mode and keeps sounding */
+void kit_sound_on(int on);
+int kit_midi_last_out(uint8_t m[3]);           /* the last note, control or bend sent; returns how many so far (an FM-1: 0) */
+/* Bluetooth MIDI (API 112): what the radio does. NONE: this build or keyboard has none */
+enum { KIT_BLE_NONE = 0, KIT_BLE_OFF, KIT_BLE_WAITING, KIT_BLE_CONNECTED };
+#define KIT_BLE_NAME "Doinua SMK-37"
+int kit_ble_state(void);
 extern const int app_board_smk37;             /* the PC simulator has them when the app defines this as 1 */
 void kit_pad_light(int pad, kit_color_t c);   /* a pad's own colour, 0 = off */
 void kit_xbtn_light(int btn, int level);      /* KIT_XBTN_*'s light, KIT_LIGHT_* */

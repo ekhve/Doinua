@@ -144,6 +144,10 @@ static void sq_top(const char *page)
         cat_int(d, octave);
     }
     wr = kit_text(x, 5, r, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, armed ? REC : SQ_MUTE);
+#if FM1_FEAT_PADS
+    wr += 12;
+    bt_icon(x - wr, 7);                         /* Bluetooth (D-492) */
+#endif
     if (armed) { kit_circle(x - wr - 7, 12, 3, REC); wr += 12; }
     if (sq_view != SQV_SONG) {                  /* the sequence and track; the track's name shortened when it would touch the right side */
         xl = 6 + w + 10 > 72 ? 6 + w + 10 : 72;

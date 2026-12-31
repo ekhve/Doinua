@@ -17,12 +17,13 @@
 
 #define SK_BANKS 16
 #define SK_NOTES 6
-#define SK_VERSION 1
+#define SK_VERSION 2                            /* 2: ctl (D-492) */
 typedef struct { uint8_t n, note[SK_NOTES]; } sk_chord_t;
-static struct { uint8_t version, bank, hold, easy; sk_chord_t c[SK_BANKS][KIT_NPADS]; } sk KIT_BIG;   /* bank 0: KEY, 1..16 own */
+static struct { uint8_t version, bank, hold, easy, ctl; sk_chord_t c[SK_BANKS][KIT_NPADS]; } sk KIT_BIG;   /* bank 0: KEY, 1..16 own */
 _Static_assert(sizeof sk <= KIT_PADS_MAX, "the pads' record");
 
 static uint8_t sk_ref[128], sk_vel[128];        /* how many pads, keys and chords hold a note; its last velocity */
+static uint8_t ck_fader[4];
 static int sk_track, sk_ar;                     /* the track and the way (1: the ARP) those notes went */
 static sk_chord_t sk_on[KIT_NPADS];             /* what each pad started (n 0: nothing) */
 static uint16_t sk_down;                        /* the pads a finger is on */
@@ -218,7 +219,7 @@ static void sk_event(const kit_event_t *e)      /* the SMK-37's own events */
         if (down && note >= 0 && note < 127) { sk_note_on(note, e->vel); sk_xnote[k] = (uint8_t)(note + 1); }
         break;
     }
-    case KIT_EV_FADER: kit_midi_cc(ch, 20 + e->id, e->vel); break;
+    case KIT_EV_FADER: ck_fader[e->id & 3] = e->vel; kit_midi_cc(ch, 20 + e->id, e->vel); break;
     case KIT_EV_WHEEL:
         if (e->id) { sound_fx_mod(track, e->vel); kit_midi_cc(ch, 1, e->vel); }
         else { i = e->vel << 7 | (e->delta & 127); sound_fx_bend(track, i - 8192); kit_midi_bend(ch, i); }
@@ -277,4 +278,6 @@ static void sk_init(void)
         for (i = 0; i < SK_NOTES; i++) sk.c[b][p].note[i] &= 127;
     }
     sk_track = track;
+    sk.ctl = sk.ctl == 1;
+    kit_sound_on(!sk.ctl);                      /* as it was left: a synth or a controller (D-492) */
 }

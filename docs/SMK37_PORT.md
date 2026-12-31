@@ -81,6 +81,7 @@ factory/scenarios/smk37_*.json` check it. 432 KB of 622 KB, RAM 83,028 of 98,304
 
 | On the keyboard | Does |
 |---|---|
+| PATCH held | Synth or Controller (D-492). Controller: no sound here; K1-K4 send CC 24 to 27, SELECT the channel, GLOBE the MIDI and Bluetooth info |
 | Pads, bank KEY | the key's chords: triads on the bottom row, sevenths on the top. Blue home, green away, orange wants to go back |
 | `<` `>` | KEY, then 16 banks of your own chords |
 | CHORD held + a pad | puts the held keys on it; no key held: the last chord on an empty pad, a full pad is emptied |

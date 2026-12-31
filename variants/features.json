@@ -61,6 +61,7 @@
    "switch": "PADS",
    "files": [
     "apps/companion/smkpads.c",
+    "apps/companion/smkctl.c",
     "fm1kit/src/pads.c",
     "fm1kit/src/board_smk37.h",
     "fm1kit/src/board_smk37_io.h",

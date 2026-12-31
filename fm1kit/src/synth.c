@@ -1314,6 +1314,12 @@ static voice_t *basic_mono(int t)                 /* the track's sounding Basic 
     return v;
 }
 
+#ifdef KIT_SOUND_SWITCH                         /* the SMK-37's builds: the FM-1's code stays as it was */
+static uint8_t snd_off;
+void kit_sound_on(int on) { snd_off = !on; if (!on) kit_all_notes_off(); }
+#else
+void kit_sound_on(int on) { (void)on; }
+#endif
 static void kit_track_note_on_(int t, int note, int vel)
 {
     int from = -1, mono = 0, legato = 0;
@@ -1324,6 +1330,9 @@ static void kit_track_note_on_(int t, int note, int vel)
     vel &= 127;
     if (!okt(t) || note < 0 || note > 127)
         return;
+#ifdef KIT_SOUND_SWITCH
+    if (snd_off) return;                        /* API 112: a controller */
+#endif
     kit__duck_hit(t, note);                     /* DUCK (D-340): the tracks listening to this one dip */
     if (!tr_level[t]) return;                        /* API 26: the fader down, nothing starts */
     vel = vel * tr_level[t] / 10;

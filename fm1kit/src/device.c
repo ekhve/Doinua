@@ -436,12 +436,21 @@ static void midi_poll(void)
     }
 }
 
+#ifdef KIT_BOARD_SMK37
+static uint8_t mo_last[3];
+static int mo_n;
+int kit_midi_last_out(uint8_t m[3]) { m[0] = mo_last[0]; m[1] = mo_last[1]; m[2] = mo_last[2]; return mo_n; }
+#else
+int kit_midi_last_out(uint8_t m[3]) { m[0] = m[1] = m[2] = 0; return 0; }
+#endif
+int kit_ble_state(void) { return KIT_BLE_NONE; }   /* API 112: no radio in any build yet */
 void kit__midi_send(uint8_t st, uint8_t d1, uint8_t d2)
 {
     uint32_t k = irq_save();
     (void)midi_out_try((uint32_t)(st >> 4) | (uint32_t)st << 8 | (uint32_t)d1 << 16 | (uint32_t)d2 << 24);
 #ifdef KIT_BOARD_SMK37
     smk_midi_out(st, d1, d2);
+    mo_last[0] = st; mo_last[1] = d1; mo_last[2] = d2; mo_n++;
 #endif
     irq_restore(k);
 }

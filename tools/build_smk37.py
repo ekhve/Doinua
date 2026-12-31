@@ -81,7 +81,7 @@ def build_app(app, out, gen, tc):
         o = obj / (src.stem + ".o")
         fl = B.APP_APP if src.name in B.SIZE_SRCS else B.APP_CFLAGS
         var = (variants.defines(app) if src.name == "app.c" else variants.engine_defines(app) if src.name in B.ENGINE_SRCS else [])
-        board = ["-DKIT_BOARD_SMK37=1", '-DFELUCCA_USB_PRODUCT="Doinua SMK-37"'] if src.name == "device.c" else []
+        board = ["-DKIT_SOUND_SWITCH=1"] if src.name == "synth.c" else ["-DKIT_BOARD_SMK37=1", '-DFELUCCA_USB_PRODUCT="Doinua SMK-37"'] if src.name == "device.c" else []
         B.cc(tc, *fl, *B.FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{B.product(app)}"', *board, *var, *inc, "-c", src, "-o", o)
         objs.append(o)
     elf = out / f"{app}.elf"

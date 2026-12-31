@@ -10,7 +10,11 @@
 typedef struct { const char *title; const char *lines[HELP_LINES]; } help_t;
 
 enum {
-    HP_KEYS = 0, HP_SONG, HP_TRACKS, HP_MIDI, HP_SYSTEM, HP_USB,
+    HP_KEYS = 0, HP_SONG, HP_TRACKS, HP_MIDI,
+#if FM1_FEAT_PADS
+    HP_INFO, HP_BT, HP_CTL,
+#endif
+    HP_SYSTEM, HP_USB,
     HP_SQ_SONG, HP_SQ_SEQ, HP_SQ_STEPS, HP_SQ_TRACK, HP_REC, HP_FX, HP_EDIT, HP_ARP, HP_ARP_DRUMS,
     HP_CH_FREE, HP_CH_KEY, HP_CH_SHAPES, HP_CH_PADS, HP_CH_IDEAS, HP_CH_AUTO,
     HP_BASS_PLAY, HP_BASS_IDEAS, HP_BASS_AUTO, HP_MEL_PLAY, HP_MEL_IDEAS, HP_MEL_AUTO,
@@ -34,6 +38,11 @@ static const help_t HELPS[HP_N] = {
         "SAVE held: a new song, the notes", "  cleared; again: the old one back", "Below: the voices in use, the CPU" } },
     [HP_MIDI] = { "MIDI", { "K1 TRACK   K2 its CHANNEL", "K3 IN: channels, this track,", "  or follow the track played",
         "K4 WAKE: the panel, or +MIDI", "In: each channel plays its track", "Out (USB): these channels, the clock", "SCL: the next page   GLO: back" } },
+#if FM1_FEAT_PADS
+    [HP_INFO] = { "MIDI info", { "Where your MIDI goes, and the", "  last message out and in", "PATCH held: synth or controller", "SCL: the next page   GLO: back" } },
+    [HP_BT] = { "Bluetooth", { "MIDI to a phone or computer", "The icon at the top: grey off,", "  blinking waits, blue connected", "SCL: the next page   GLO: back" } },
+    [HP_CTL] = { "Controller", { "No sound here: MIDI only", "Keys, pads: the track's channel", "K1..K4: CC 24..27   faders 20..23", "SELECT: channel", "ALGORITHM: the track", "CHORD, REPEAT, ARP as ever", "GLO: setup, MIDI info first", "PATCH held: the synth" } },
+#endif
     [HP_SYSTEM] = { "System", { "K1 SCREEN OFF: never to 60 min",
         "K2 VIBE: info, or the scene only",
 #if FM1_FEAT_EXPLAIN
