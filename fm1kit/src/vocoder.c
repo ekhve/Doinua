@@ -28,7 +28,17 @@
 #define VC_PRE 28180                               /* the voice's pre-emphasis before the analysis, Q15 (0: none) */
 #endif
 #define VC_GATE 413                             /* blocks the voice runs on after the carrier falls silent (0.3 s) */
-static const int16_t VC_COS[256] = {32767, 32757, 32728, 32678, 32609, 32521, 32412, 32285, 32137, 31971, 31785, 31580, 31356, 31113, 30852, 30571, 30273, 29956, 29621, 29268, 28898, 28510, 28105, 27683, 27245, 26790, 26319, 25832, 25329, 24811, 24279, 23731, 23170, 22594, 22005, 21403, 20787, 20159, 19519, 18868, 18204, 17530, 16846, 16151, 15446, 14732, 14010, 13279, 12539, 11793, 11039, 10278, 9512, 8739, 7962, 7179, 6393, 5602, 4808, 4011, 3212, 2410, 1608, 804, 0, -804, -1608, -2410, -3212, -4011, -4808, -5602, -6393, -7179, -7962, -8739, -9512, -10278, -11039, -11793, -12539, -13279, -14010, -14732, -15446, -16151, -16846, -17530, -18204, -18868, -19519, -20159, -20787, -21403, -22005, -22594, -23170, -23731, -24279, -24811, -25329, -25832, -26319, -26790, -27245, -27683, -28105, -28510, -28898, -29268, -29621, -29956, -30273, -30571, -30852, -31113, -31356, -31580, -31785, -31971, -32137, -32285, -32412, -32521, -32609, -32678, -32728, -32757, -32767, -32757, -32728, -32678, -32609, -32521, -32412, -32285, -32137, -31971, -31785, -31580, -31356, -31113, -30852, -30571, -30273, -29956, -29621, -29268, -28898, -28510, -28105, -27683, -27245, -26790, -26319, -25832, -25329, -24811, -24279, -23731, -23170, -22594, -22005, -21403, -20787, -20159, -19519, -18868, -18204, -17530, -16846, -16151, -15446, -14732, -14010, -13279, -12539, -11793, -11039, -10278, -9512, -8739, -7962, -7179, -6393, -5602, -4808, -4011, -3212, -2410, -1608, -804, 0, 804, 1608, 2410, 3212, 4011, 4808, 5602, 6393, 7179, 7962, 8739, 9512, 10278, 11039, 11793, 12539, 13279, 14010, 14732, 15446, 16151, 16846, 17530, 18204, 18868, 19519, 20159, 20787, 21403, 22005, 22594, 23170, 23731, 24279, 24811, 25329, 25832, 26319, 26790, 27245, 27683, 28105, 28510, 28898, 29268, 29621, 29956, 30273, 30571, 30852, 31113, 31356, 31580, 31785, 31971, 32137, 32285, 32412, 32521, 32609, 32678, 32728, 32757};
+/* Half a turn covers the Hann window and every FFT cosine. */
+static const int16_t VC_COS[128] = {
+    32767, 32757, 32728, 32678, 32609, 32521, 32412, 32285, 32137, 31971, 31785, 31580, 31356, 31113, 30852, 30571,
+    30273, 29956, 29621, 29268, 28898, 28510, 28105, 27683, 27245, 26790, 26319, 25832, 25329, 24811, 24279, 23731,
+    23170, 22594, 22005, 21403, 20787, 20159, 19519, 18868, 18204, 17530, 16846, 16151, 15446, 14732, 14010, 13279,
+    12539, 11793, 11039, 10278, 9512, 8739, 7962, 7179, 6393, 5602, 4808, 4011, 3212, 2410, 1608, 804,
+    0, -804, -1608, -2410, -3212, -4011, -4808, -5602, -6393, -7179, -7962, -8739, -9512, -10278, -11039, -11793,
+    -12539, -13279, -14010, -14732, -15446, -16151, -16846, -17530, -18204, -18868, -19519, -20159, -20787, -21403, -22005, -22594,
+    -23170, -23731, -24279, -24811, -25329, -25832, -26319, -26790, -27245, -27683, -28105, -28510, -28898, -29268, -29621, -29956,
+    -30273, -30571, -30852, -31113, -31356, -31580, -31785, -31971, -32137, -32285, -32412, -32521, -32609, -32678, -32728, -32757
+};
 static const uint16_t VC_HZ[KIT_VOC_BANDS] = {160, 205, 262, 335, 428, 547, 700, 895, 1144, 1463, 1871, 2393, 3060, 3914, 5005, 6400};
 static const uint8_t VC_EDGE[KIT_VOC_BANDS + 1] = {2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 19, 25, 31, 40, 51, 66, 84};
 static const uint16_t VC_SEMI[25] = {2048, 2170, 2299, 2435, 2580, 2734, 2896, 3069, 3251, 3444, 3649, 3866, 4096, 4340, 4598, 4871, 5161, 5468, 5793, 6137, 6502, 6889, 7298, 7732, 8192};
@@ -66,12 +76,18 @@ static int32_t vc_peak = VC_FLOOR;              /* the voice's recent loudest (t
 static int16_t vc_g[KIT_VOC_BANDS];             /* each band's gain, Q12: its share of the voice's recent loudest */
 static uint8_t vc_air = 40, vc_dry, vc_loop = 1, vc_tuned;
 
-static int vc_sin(uint32_t ph)                  /* sin of ph (65536 a turn), Q15, from the cosine table */
+/* Tuning is bounded at 6000 Hz, below a quarter turn at 44100 Hz.
+ * Mirror the two table indices before interpolation to keep its rounding. */
+static int vc_sin(uint32_t ph)
 {
-    uint32_t p = (ph - 16384u) & 65535u;
-    int i = (int)(p >> 8), fr = (int)(p & 255u);
-    int a = VC_COS[i], b = VC_COS[(i + 1) & 255];
+    int i = 64 - (int)(ph >> 8), fr = (int)(ph & 255u);
+    int a = VC_COS[i], b = VC_COS[i - 1];
     return a + (((b - a) * fr) >> 8);
+}
+
+static inline int32_t vc_neg_sin(int i)         /* FFT indices 0..127 */
+{
+    return -VC_COS[i < 64 ? 64 - i : i - 64];
 }
 
 static void vc_tune(void)                       /* the main loop: FORMANT and RELEASE into coefficients */
@@ -206,8 +222,25 @@ static const uint8_t vc_rev4[16] = {0,8,4,12,2,10,6,14,1,9,5,13,3,11,7,15};
 static KIT_HOT void vc_fft_stage(int s)         /* one radix-2 stage, halved so nothing overflows */
 {
     int half = 1 << s, span = half << 1, step = 128 >> s, kk, g;
+    /* The window produced real pairs. The next two twiddles are
+     * (32767, 0) and (0, -32767). Retain the signed Q15 shifts:
+     * even a nominal unity factor can change a sample by one. */
+    if (s == 1) {
+        for (g = 0; g < 256; g += 4) {
+            int32_t a = vc_re[g], b = vc_re[g + 1];
+            int32_t tr = (32767 * vc_re[g + 2]) >> 15;
+            int32_t ti = (-32767 * vc_re[g + 3]) >> 15;
+            vc_re[g] = (int16_t)((a + tr) >> 1);
+            vc_re[g + 2] = (int16_t)((a - tr) >> 1);
+            vc_re[g + 1] = vc_re[g + 3] = (int16_t)(b >> 1);
+            vc_im[g] = vc_im[g + 2] = 0;
+            vc_im[g + 1] = (int16_t)(ti >> 1);
+            vc_im[g + 3] = (int16_t)((-ti) >> 1);
+        }
+        return;
+    }
     for (kk = 0; kk < half; kk++) {
-        int32_t wr = VC_COS[(kk * step) & 255], wi = -VC_COS[(kk * step - 64) & 255];
+        int32_t wr = VC_COS[kk * step], wi = vc_neg_sin(kk * step);
         for (g = kk; g < 256; g += span) {
             int l = g + half;
             int32_t tr = ((wr * vc_re[l]) >> 15) - ((wi * vc_im[l]) >> 15);
@@ -229,7 +262,7 @@ static KIT_HOT void vc_levels(void)             /* each band's level: the mean o
         for (i = VC_EDGE[b]; i < VC_EDGE[b + 1]; i++) {
             /* Last stage: only the lower output feeds these bands (bins
              * 2..83). Keep each product's shift before the add/subtract. */
-            int32_t wr = VC_COS[i], wi = -VC_COS[(i - 64) & 255];
+            int32_t wr = VC_COS[i], wi = vc_neg_sin(i);
             int32_t re = vc_re[i + 128], im = vc_im[i + 128];
             int32_t tr = ((wr * re) >> 15) - ((wi * im) >> 15);
             int32_t ti = ((wr * im) >> 15) + ((wi * re) >> 15);
@@ -239,6 +272,32 @@ static KIT_HOT void vc_levels(void)             /* each band's level: the mean o
         }
         vc_target[b] = (s << 2) / n;
     }
+}
+
+/* Keep one band's state in registers while advancing four sample pairs. */
+typedef struct {
+    int32_t lo, bp;
+#if VC_ORDER4
+    int32_t lo2, bp2, damp2;
+#endif
+} vc_band_t;
+
+static inline __attribute__((always_inline)) void vc_pair(vc_band_t *v, int32_t *pair, int32_t f, int32_t gain)
+{
+    int32_t h, y;
+    v->lo += (f * v->bp) >> 14;
+    h = pair[0] - v->lo - ((v->bp * VC_DAMP) >> 14);
+    v->bp = kit__sat16(v->bp + ((f * h) >> 14));
+#if VC_ORDER4
+    v->lo2 += (f * v->bp2) >> 14;
+    h = v->bp - v->lo2 - v->damp2;
+    v->bp2 = kit__sat16(v->bp2 + ((f * h) >> 14));
+    v->damp2 = (v->bp2 * VC_DAMP) >> 14;
+    y = v->damp2;
+#else
+    y = v->bp;
+#endif
+    pair[1] += (y * gain) >> 12;
 }
 
 KIT_HOT void kit__voc_block(int t, int32_t *x)
@@ -287,34 +346,25 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
         x[j + 1] = 0;
     }
     for (b = 0; b < KIT_VOC_BANDS; b++) {
-        int32_t lo = vc_lo[b], bp = vc_bp[b], f = vc_f[b], gain = vc_g[b];
+        int32_t f = vc_f[b], gain = vc_g[b];
+        vc_band_t v;
+        v.lo = vc_lo[b]; v.bp = vc_bp[b];
 #if VC_ORDER4
-        int32_t lo2 = vc_lo2[b], bp2 = vc_bp2[b];
+        v.lo2 = vc_lo2[b]; v.bp2 = vc_bp2[b];
+        /* The second filter's output is the damping term on the next step. */
+        v.damp2 = (v.bp2 * VC_DAMP) >> 14;
 #endif
-        for (j = 0; j < KIT_BLOCK; j += 2) {
-            int32_t h, y;
-            lo += (f * bp) >> 14;
-            h = x[j] - lo - ((bp * VC_DAMP) >> 14);
-            bp += (f * h) >> 14;
-            if (bp > 32767) bp = 32767;
-            if (bp < -32768) bp = -32768;
-#if VC_ORDER4
-            lo2 += (f * bp2) >> 14;
-            h = bp - lo2 - ((bp2 * VC_DAMP) >> 14);
-            bp2 += (f * h) >> 14;
-            if (bp2 > 32767) bp2 = 32767;
-            if (bp2 < -32768) bp2 = -32768;
-            y = (bp2 * VC_DAMP) >> 14;
-#else
-            y = bp;
-#endif
-            x[j + 1] += (y * gain) >> 12;
+        for (int32_t *pair = x; pair < x + KIT_BLOCK; pair += 8) {
+            vc_pair(&v, pair, f, gain);
+            vc_pair(&v, pair + 2, f, gain);
+            vc_pair(&v, pair + 4, f, gain);
+            vc_pair(&v, pair + 6, f, gain);
         }
-        vc_lo[b] = lo;
-        vc_bp[b] = bp;
+        vc_lo[b] = v.lo;
+        vc_bp[b] = v.bp;
 #if VC_ORDER4
-        vc_lo2[b] = lo2;
-        vc_bp2[b] = bp2;
+        vc_lo2[b] = v.lo2;
+        vc_bp2[b] = v.bp2;
 #endif
     }
     for (j = 0; j < KIT_BLOCK; j += 2) {
@@ -346,7 +396,6 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
                     int32_t tr = (32767 * br) >> 15;
                     vc_re[r] = (int16_t)((ar + tr) >> 1);
                     vc_re[r+1] = (int16_t)((ar - tr) >> 1);
-                    vc_im[r] = vc_im[r+1] = 0;
                 }
                 vc_stage = 0;
             }
