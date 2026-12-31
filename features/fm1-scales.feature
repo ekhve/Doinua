@@ -1598,7 +1598,7 @@ Feature: The song kept over power-off (ST-89)
     When the FM-1 is switched on with this firmware
     Then its sequences and their order are there, and stay there once it is saved the new way
 
-  @R-1081 @D-481 @gate:unit @auto
+  @R-1081 @D-481 @gate:unit @approved:owner @auto
   Scenario: The song is kept over what another firmware left
     Given another firmware's data in the place for the song
     When a song is saved
