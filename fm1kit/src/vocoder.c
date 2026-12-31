@@ -206,8 +206,27 @@ static const uint8_t vc_rev4[16] = {0,8,4,12,2,10,6,14,1,9,5,13,3,11,7,15};
 static KIT_HOT void vc_fft_stage(int s)         /* one radix-2 stage, halved so nothing overflows */
 {
     int half = 1 << s, span = half << 1, step = 128 >> s, kk, g;
+    /* The window produced real pairs. The next two twiddles are
+     * (32767, 0) and (0, -32767). Retain the signed Q15 shifts:
+     * even a nominal unity factor can change a sample by one. */
+    if (s == 1) {
+        for (g = 0; g < 256; g += 4) {
+            int32_t a = vc_re[g], b = vc_re[g + 1];
+            int32_t tr = (32767 * vc_re[g + 2]) >> 15;
+            int32_t ti = (-32767 * vc_re[g + 3]) >> 15;
+            vc_re[g] = (int16_t)((a + tr) >> 1);
+            vc_re[g + 2] = (int16_t)((a - tr) >> 1);
+            vc_re[g + 1] = vc_re[g + 3] = (int16_t)(b >> 1);
+            vc_im[g] = vc_im[g + 2] = 0;
+            vc_im[g + 1] = (int16_t)(ti >> 1);
+            vc_im[g + 3] = (int16_t)((-ti) >> 1);
+        }
+        return;
+    }
+    /* Angles stay in the first half turn. The cosine a quarter turn
+     * ahead is the negative sine, including the table's rounding. */
     for (kk = 0; kk < half; kk++) {
-        int32_t wr = VC_COS[(kk * step) & 255], wi = -VC_COS[(kk * step - 64) & 255];
+        int32_t wr = VC_COS[kk * step], wi = VC_COS[kk * step + 64];
         for (g = kk; g < 256; g += span) {
             int l = g + half;
             int32_t tr = ((wr * vc_re[l]) >> 15) - ((wi * vc_im[l]) >> 15);
@@ -229,7 +248,7 @@ static KIT_HOT void vc_levels(void)             /* each band's level: the mean o
         for (i = VC_EDGE[b]; i < VC_EDGE[b + 1]; i++) {
             /* Last stage: only the lower output feeds these bands (bins
              * 2..83). Keep each product's shift before the add/subtract. */
-            int32_t wr = VC_COS[i], wi = -VC_COS[(i - 64) & 255];
+            int32_t wr = VC_COS[i], wi = VC_COS[i + 64];
             int32_t re = vc_re[i + 128], im = vc_im[i + 128];
             int32_t tr = ((wr * re) >> 15) - ((wi * im) >> 15);
             int32_t ti = ((wr * im) >> 15) + ((wi * re) >> 15);
@@ -239,6 +258,32 @@ static KIT_HOT void vc_levels(void)             /* each band's level: the mean o
         }
         vc_target[b] = (s << 2) / n;
     }
+}
+
+/* Keep one band's state in registers while advancing four sample pairs. */
+typedef struct {
+    int32_t lo, bp;
+#if VC_ORDER4
+    int32_t lo2, bp2, damp2;
+#endif
+} vc_band_t;
+
+static inline __attribute__((always_inline)) void vc_pair(vc_band_t *v, int32_t *pair, int32_t f, int32_t gain)
+{
+    int32_t h, y;
+    v->lo += (f * v->bp) >> 14;
+    h = pair[0] - v->lo - ((v->bp * VC_DAMP) >> 14);
+    v->bp = kit__sat16(v->bp + ((f * h) >> 14));
+#if VC_ORDER4
+    v->lo2 += (f * v->bp2) >> 14;
+    h = v->bp - v->lo2 - v->damp2;
+    v->bp2 = kit__sat16(v->bp2 + ((f * h) >> 14));
+    v->damp2 = (v->bp2 * VC_DAMP) >> 14;
+    y = v->damp2;
+#else
+    y = v->bp;
+#endif
+    pair[1] += (y * gain) >> 12;
 }
 
 KIT_HOT void kit__voc_block(int t, int32_t *x)
@@ -287,34 +332,25 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
         x[j + 1] = 0;
     }
     for (b = 0; b < KIT_VOC_BANDS; b++) {
-        int32_t lo = vc_lo[b], bp = vc_bp[b], f = vc_f[b], gain = vc_g[b];
+        int32_t f = vc_f[b], gain = vc_g[b];
+        vc_band_t v;
+        v.lo = vc_lo[b]; v.bp = vc_bp[b];
 #if VC_ORDER4
-        int32_t lo2 = vc_lo2[b], bp2 = vc_bp2[b];
+        v.lo2 = vc_lo2[b]; v.bp2 = vc_bp2[b];
+        /* The second filter's output is the damping term on the next step. */
+        v.damp2 = (v.bp2 * VC_DAMP) >> 14;
 #endif
-        for (j = 0; j < KIT_BLOCK; j += 2) {
-            int32_t h, y;
-            lo += (f * bp) >> 14;
-            h = x[j] - lo - ((bp * VC_DAMP) >> 14);
-            bp += (f * h) >> 14;
-            if (bp > 32767) bp = 32767;
-            if (bp < -32768) bp = -32768;
-#if VC_ORDER4
-            lo2 += (f * bp2) >> 14;
-            h = bp - lo2 - ((bp2 * VC_DAMP) >> 14);
-            bp2 += (f * h) >> 14;
-            if (bp2 > 32767) bp2 = 32767;
-            if (bp2 < -32768) bp2 = -32768;
-            y = (bp2 * VC_DAMP) >> 14;
-#else
-            y = bp;
-#endif
-            x[j + 1] += (y * gain) >> 12;
+        for (int32_t *pair = x; pair < x + KIT_BLOCK; pair += 8) {
+            vc_pair(&v, pair, f, gain);
+            vc_pair(&v, pair + 2, f, gain);
+            vc_pair(&v, pair + 4, f, gain);
+            vc_pair(&v, pair + 6, f, gain);
         }
-        vc_lo[b] = lo;
-        vc_bp[b] = bp;
+        vc_lo[b] = v.lo;
+        vc_bp[b] = v.bp;
 #if VC_ORDER4
-        vc_lo2[b] = lo2;
-        vc_bp2[b] = bp2;
+        vc_lo2[b] = v.lo2;
+        vc_bp2[b] = v.bp2;
 #endif
     }
     for (j = 0; j < KIT_BLOCK; j += 2) {
@@ -346,7 +382,6 @@ KIT_HOT void kit__voc_block(int t, int32_t *x)
                     int32_t tr = (32767 * br) >> 15;
                     vc_re[r] = (int16_t)((ar + tr) >> 1);
                     vc_re[r+1] = (int16_t)((ar - tr) >> 1);
-                    vc_im[r] = vc_im[r+1] = 0;
                 }
                 vc_stage = 0;
             }

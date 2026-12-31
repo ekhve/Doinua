@@ -889,7 +889,6 @@ static struct { uint16_t li[4], ai[2]; int32_t lp[4]; uint32_t ph; uint8_t ok; }
  * with a divide for each half they cost the FULL ORGAN twelve voices 2.7 M instructions a second, D-289) */
 static inline __attribute__((always_inline)) int32_t sl_q15(int32_t x) { return (x + ((x >> 31) & 32767)) >> 15; }
 static inline __attribute__((always_inline)) int32_t sl_half(int32_t x) { return (x + (int32_t)((uint32_t)x >> 31)) >> 1; }
-static inline __attribute__((always_inline)) int16_t sl_sat(int32_t x) { x = x < -32768 ? -32768 : x; return (int16_t)(x > 32767 ? 32767 : x); }
 
 void kit__sloop_clear(void)
 {
@@ -938,9 +937,9 @@ KIT_HOT void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk)
             int32_t a = *x, b, v, o0, o1, o2, o3, s0, s1, d0, d1;
             unsigned tri, off, ri, rj;
             b = *c0, v = a + sl_half(b);            /* (halves towards zero: no -1 left going round) */
-            *c0++ = sl_sat(v); a = b - sl_half(v);
+            *c0++ = (int16_t)kit__sat16(v); a = b - sl_half(v);
             b = *c1, v = a + sl_half(b);
-            *c1++ = sl_sat(v); a = b - sl_half(v);
+            *c1++ = (int16_t)kit__sat16(v); a = b - sl_half(v);
             ph += 48690u;                           /* a triangle at 0.5 Hz: line 0 shortened by 0 .. 2 SL_MOD */
             tri = ph >> 16; tri = tri < 32768u ? tri : 65535u - tri;
             off = (tri * SL_MOD) >> 6;              /* Q8 samples */
@@ -953,10 +952,10 @@ KIT_HOT void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk)
             p1 += sl_q15((sl_half(d0 + d1) - p1) * lpk);
             p2 += sl_q15((sl_half(s0 - s1) - p2) * lpk);
             p3 += sl_q15((sl_half(d0 - d1) - p3) * lpk);
-            *w0++ = sl_sat(sl_q15(p0 * g) + a);
-            *w1++ = sl_sat(sl_q15(p1 * g) - a);
-            *w2++ = sl_sat(sl_q15(p2 * g) + a);
-            *w3++ = sl_sat(sl_q15(p3 * g) - a);
+            *w0++ = (int16_t)kit__sat16(sl_q15(p0 * g) + a);
+            *w1++ = (int16_t)kit__sat16(sl_q15(p1 * g) - a);
+            *w2++ = (int16_t)kit__sat16(sl_q15(p2 * g) + a);
+            *w3++ = (int16_t)kit__sat16(sl_q15(p3 * g) - a);
             *x++ = s0 + d1;
         }
         if (c0 == sl_mem + SL_AP0 + 556) c0 = sl_mem + SL_AP0;

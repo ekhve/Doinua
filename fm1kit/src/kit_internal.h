@@ -13,6 +13,19 @@
 #endif
 #include "fm1kit.h"
 
+/* Signed 16-bit saturation. Keep the result sign extended for the next
+ * filter step. The device instruction also frees both clamp registers. */
+static inline __attribute__((always_inline)) int32_t kit__sat16(int32_t x)
+{
+#ifdef __PI32V2__
+    int32_t y;
+    __asm__("%0 = sat16(%1) (s)" : "=r"(y) : "r"(x));
+    return y;
+#else
+    return x > 32767 ? 32767 : x < -32768 ? -32768 : x;
+#endif
+}
+
 /* An INIT base ID lives outside the factory bank enumeration. */
 #define KIT__INIT_PRESET 255
 
