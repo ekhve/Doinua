@@ -1145,6 +1145,29 @@ static int de_heard(int ms, const dr_pad_t *d)  /* a slice's ms as heard at its 
     m = (uint32_t)ms * (m >> 4) >> 12;
     return (int)(o >= 0 ? m >> o : m << -o);
 }
+/* EQ's gain at oct (octaves above 50 Hz, x 256), in 1/256 dB: LOW's shelf at 100 Hz, MID's bell (Q 1), HIGH's shelf at
+ * 8 kHz, as sample_edit.c plays them; a cut is its boost upside down (D-473). With W = (f / f0)^2 each is a power of
+ * (T + 10^(dB/10)) / (T + 1): T is W for LOW, 1 / W for HIGH and W + 1 / W - 2 for MID. Integers: the apps have no float. */
+static int sed_log2_q8(uint32_t x);
+static uint32_t sed_exp2_q16(int oct_q8);
+static int de_eq(const kit_sample_edit_t *a, int oct)
+{
+    static const uint16_t UP[13] = { 1024, 1289, 1623, 2043, 2572, 3238, 4077, 5132, 6461, 8134, 10240, 12891, 16230 };   /* 10^(dB/10), x 1024 */
+    const int g[3] = { a->low, a->mid, a->high };
+    int i, v, db = 0;
+    for (i = 0; i < 3; i++) {
+        int w = 2 * (oct - (i == 0 ? 256 : i == 1 ? 512 + a->freq * 6812 / 100 : 1874));
+        uint32_t t;
+        if (!g[i]) continue;
+        if (w > 3584) w = 3584;
+        if (w < -3584) w = -3584;
+        t = sed_exp2_q16(i == 2 ? -w : w) >> 6;
+        if (i == 1) { t += sed_exp2_q16(-w) >> 6; t = t > 2048 ? t - 2048 : 0; }
+        v = (sed_log2_q8(t + UP[g[i] < 0 ? -g[i] : g[i]]) - sed_log2_q8(t + 1024)) * 3;   /* 10 log10 = 3.01 log2 */
+        db += g[i] < 0 ? -v : v;
+    }
+    return db;
+}
 static int de_nat(int t, int len)               /* the sound's own fall: 80 dB over len ms, 0..1000 */
 {
     int e = len > 0 ? t * 1329 / len : 0, v = 1000 >> (e / 100);
@@ -1421,25 +1444,26 @@ static void draw_drums_edit(void)
     } else if (dr_ed == DE_EQ) {
         const kit_sample_edit_t *a = &d->edit;
         int gains[3] = { a->low, a->mid, a->high };
-        int x, last = 0, center = 82 + a->freq * 112 / 20;
+        int x, y, last = 0, center = 63 + a->freq * 137 / 20;   /* 50 Hz .. 16 kHz (log) on x 12..226: the curve as it sounds (D-473) */
         for (i = 0; i < 3; i++) {
             cat(cat_int(cat(val[i], gains[i] > 0 ? "+" : ""), gains[i]), "dB");
             pct[i] = (gains[i] + 12) * 100 / 24;
         }
         cat(cat_int(val[3], kit_mid_hz[a->freq]), "Hz"); pct[3] = a->freq * 5;
-        kit_text(12, 40, "100 Hz", KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_DIM);
-        kit_text(226, 40, "8 kHz", KIT_FONT_TINY, KIT_ALIGN_RIGHT, DE_DIM);
-        kit_line(12, 100, 226, 100, DE_GRID); kit_line(center, 55, center, 145, DE_GRID);
+        kit_text(38, 40, "100 Hz", KIT_FONT_TINY, KIT_ALIGN_CENTER, DE_DIM);
+        kit_text(200, 40, "8 kHz", KIT_FONT_TINY, KIT_ALIGN_CENTER, DE_DIM);
+        kit_line(center, 55, center, 145, DE_GRID);
         for (x = 12; x <= 226; x++) {
-            int dx = x-center;
-            int y = 100 - 3*a->mid*400/(400+dx*dx)
-                - 3*a->low*(x < 40 ? 44 : x < 84 ? 84-x : 0)/44
-                - 3*a->high*(x > 214 ? 44 : x > 170 ? x-170 : 0)/44;
+            y = 100 - de_eq(a, (x - 12) * 9955 / 1000) / 128;       /* 2 px a dB */
             if (y < 55) y = 55;
             if (y > 145) y = 145;
-            if (x > 12) kit_line(x-1, last, x, y, col);
+            kit_line(x, 100, x, y, KIT_RGB(48, 39, 64));
+            if (x > 12) { kit_line(x-1, last, x, y, col); kit_line(x-1, last+1, x, y+1, col); }
+            if (x == center) i = y;
             last = y;
         }
+        kit_line(12, 100, 226, 100, DE_GRID);
+        kit_circle(center, i, 3, DE_KNOB_COL[1]);
     } else if (dr_ed == DE_STEREO) {
         const kit_sample_edit_t *a = &d->edit;
         int w = a->width * a->mix / 100;

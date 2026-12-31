@@ -2943,6 +2943,22 @@ Feature: Moog Bass, a preset from the owner's recording (#170)
     When the divider reports a low reading then recovers to 561
     Then the amber icon appears while the reading is low and disappears on recovery
 
+  @UC-20 @D-474 @approved:owner @auto
+  Scenario: On a full top line the low battery icon takes turns with the octave
+    Given MELODY with REC on, a full top line
+    When the battery reading turns low
+    Then the icon shows in the octave's place for 2 s, and the octave comes back for 6 s
+    When the octave changes
+    Then the octave shows at once
+
+  @UC-21 @D-473 @approved:owner @auto
+  Scenario: An EQ cut takes off what the same boost adds
+    Given a 147 Hz tone on a key, and EDIT EQ with MID FREQ at 200 Hz
+    When LOW turns to -12 dB
+    Then the tone is 7.5 dB quieter
+    When MID turns to -12 dB too
+    Then the tone is about 18 dB quieter, and the curve has no bump between the two bands
+
 Feature: The trap kit: the TRAP drum kit and Trap 808
 
   @D-328 @UC-07 @approved:agent @auto
