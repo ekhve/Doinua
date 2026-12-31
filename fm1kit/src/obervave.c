@@ -251,7 +251,7 @@ int kit__obv_steal(int track)
 
 __attribute__((weak)) uint8_t kit__obv_cap[KIT_NTRACKS];   /* #343 (synth.c sets it; weak: one copy whichever file links) */
 
-static void trigger(int track, int note, int velocity)
+KIT_SMALL static void trigger(int track, int note, int velocity)
 {
     static const int8_t pan_card[OBV_VOICES] = {-40, 40, -24, 24, -56, 56, -10, 10};
     obv_track_t *state = &tracks[track];

@@ -497,7 +497,7 @@ static void sound_fx(int t, int shared_fx)
     kit_track_sends(t, sends[0], sends[1], sends[2], sends[3]);
 }
 
-static void track_sound_(int t, int e, int p, int shared_fx)
+static __attribute__((noinline)) void track_sound_(int t, int e, int p, int shared_fx)
 {
     uint32_t k;
     int i;
@@ -545,7 +545,7 @@ const char *kit_instrument_name(int inst)
 void kit_volume(int pct) { volume = pct < 0 ? 0 : pct > 100 ? 100 : pct; }
 void kit_volume_limit(int pct) { vol_limit = pct < 0 ? 0 : pct > 100 ? 100 : pct; }
 
-static int basic_steal(int t)           /* silence one of track t's Basic or drum voices: releasing first, then oldest */
+static __attribute__((noinline)) int basic_steal(int t)           /* silence one of track t's Basic or drum voices: releasing first, then oldest */
 {
     voice_t *best = 0;
     int i;
@@ -656,7 +656,7 @@ static int sample_extra(const kit_sample_edit_t *a)
 static int tracks_cost(int te, int ne, int test, unsigned *maskp);
 /* tenths of %, as the voices sound now and with ne more on track te (-1: none): with the second core on, the tracks as
  * the render shares them out between the cores (D-362, tracks_cost) */
-static int load_with(int te, int ne)
+static __attribute__((noinline)) int load_with(int te, int ne)
 {
     int u, l = BASE_COST;
     if (kit__core2_on()) {
@@ -679,7 +679,7 @@ static int total_now(void) { int u, n = 0; for (u = 0; u < KIT_NTRACKS; u++) n +
  * with drums and a bass ran the FM-1 over its time and the sound broke up) */
 static int sfx_cost(void) { return kit__voc_cost() + kit__scr_cost() + kit__gl_cost(); }
 static const uint8_t FX_BUS_COST[3] = { 42, 47, 77 };   /* CHORUS, DELAY, REVERB */
-static int fx_cost(int t)                       /* with track t sounding too */
+static __attribute__((noinline)) int fx_cost(int t)                       /* with track t sounding too */
 {
     int u, w, l = 0, bus = 0;
     for (u = 0; u < KIT_NTRACKS; u++) {
@@ -1314,7 +1314,7 @@ static voice_t *basic_mono(int t)                 /* the track's sounding Basic 
     return v;
 }
 
-static void kit_track_note_on_(int t, int note, int vel)
+KIT_SMALL static void kit_track_note_on_(int t, int note, int vel)
 {
     int from = -1, mono = 0, legato = 0;
     voice_t *v = 0;
