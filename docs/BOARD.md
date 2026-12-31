@@ -265,11 +265,26 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Requirements and scenarios approved by you; a play test.
 - **Who:** Claude
 
+### [#402](https://github.com/ekhve/Doinua/issues/402) New engines · Basque instruments and hip-hop keys
+- **Description:** Start with Trikitixa and Alboka, then explore acoustic and electric piano. Compare playable USER presets with small simulator prototypes before choosing an engine.
+- **Benefit:** More ways to sketch a song on the FM-1 while keeping the sounds people already use.
+- **Acceptance:** Audition each option over a beat and compare flash, RAM, pool, CPU and polyphony. Bring any engine trade-offs back for review.
+
+### [#403](https://github.com/ekhve/Doinua/issues/403) Trikitixa and Alboka
+- **Description:** First in the New engines epic. Try the shimmer and quick attack of two slightly detuned accordion reeds, then the continuous buzz of the Alboka. Compare existing patches with a small reed model.
+- **Benefit:** Play short dance chords and connected lead lines with a Basque sound.
+- **Acceptance:** Compare low, middle and high notes at matched levels. Listen for attack, beating, legato and clean releases. Record the preferred sound and its measured cost.
+
 ### [#169](https://github.com/ekhve/Doinua/issues/169) A sampled piano on Studio (later)
 - **Description:** A space study first (notes, length, rate), after the engines, the drum kits and both cores.
-- **Benefit:** A real piano "for the fun of it".
+- **Benefit:** Play hip-hop chord stabs, sparse hooks and loops over drums. Compare the sampled sound with the Basic piano.
 - **Acceptance:** The study, then requirements approved by you.
 - **Who:** Claude
+
+### [#404](https://github.com/ekhve/Doinua/issues/404) Rhodes-style electric piano
+- **Description:** Try soft, warm chords and a brighter tine attack on accented hits, with optional tremolo.
+- **Benefit:** Sketch hip-hop, funk and soul parts that sit well with bass and drums.
+- **Acceptance:** Compare soft and hard hits, short stabs and sustained seventh chords over a beat. Check voice stealing and tails, then decide by ear whether a new engine is worth the cost.
 
 ### [#124](https://github.com/ekhve/Doinua/issues/124) A quick drums page
 - **Description:** The drums track shows its pads with short names and a progress bar. Its sequencer opens on request.
