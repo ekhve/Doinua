@@ -256,7 +256,7 @@ void kit__bank_poll(uint32_t now)
         return;
     if (wrote_once && (int32_t)(now - last_ms) < (int32_t)KIT_BANK_GAP_MS)
         return;
-    if (kit__core_busy() || kit__synth_active() || kit_playing() || kit_seq_playing())
+    if (kit__core_busy() || kit_playing() || kit_seq_playing() || kit__synth_active())
         return;                         /* something plays or is held: the erase would be heard */
     if (!same_as_newest()) {
         last_rc = kit__bank_write(pend, pend_len);
