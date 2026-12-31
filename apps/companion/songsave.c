@@ -18,6 +18,7 @@ enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG
 static void mo_save(int ext);
 static void mo_load(const uint8_t *d, int len, int ext);
 static void mo_clear_all(void);
+static void sg_copy(void *o, int size, const uint8_t *d, int len);
 static uint8_t *sg_buf;                         /* the bank's own record buffer (kit_bank_buf, #298): no copy of its own */
 static int sg_len, sg_over;
 static uint32_t sg_crc, sg_at;
@@ -28,6 +29,7 @@ static int sg_loaded;                           /* the song came back at power-o
  * FNV-1a sum, every half second; then, when it differs and fits, into the bank's buffer, which queues it. A song too
  * big for the bank never touches the buffer, so what was queued or kept stays (D-085). */
 static int sg_n, sg_dry;
+static int sg_used;                              /* of the record: the notes, motion, changed keys and sounds */
 static uint32_t sg_h;
 static int sg_room(int n) { return sg_n + n <= KIT_BANK_MAX; }
 static void sg_u8(int v)
@@ -112,6 +114,21 @@ static void sg_keys(void)
     }
     sg_close(c);
 }
+static __attribute__((noinline)) void sg_key_fix(dr_pad_t *v)   /* a key as read: older songs' FINE (D-149) and DECAY (D-242) */
+{
+    if (!dr_is_sample(v) || v->fine < -50 || v->fine > 50) v->fine = 0;
+    dr_norm(v);
+}
+static __attribute__((noinline)) const uint8_t *sg_bank_old(dr_pad_t *v, const uint8_t *d)   /* a bank's keys kept whole (before D-480) */
+{
+    int q;
+    for (q = 0; q < KIT_DRUM_PADS; q++, v++, d += SG_PAD_BYTES) {
+        dr_reset(v, q);                         /* (no loop, a flat edit: their own chunks follow) */
+        sg_copy(v, SG_PAD_BYTES, d, SG_PAD_BYTES);
+        sg_key_fix(v);
+    }
+    return d;
+}
 static void sg_keys_in(const uint8_t *d, const uint8_t *de)
 {
     int b, p, k, i;
@@ -135,8 +152,7 @@ static void sg_keys_in(const uint8_t *d, const uint8_t *de)
         for (k = i = 0; k < SG_PAD_BYTES; k++) if (mask[k >> 3] >> (k & 7) & 1) i++;
         if (de - d < i) return;
         for (k = 0; k < SG_PAD_BYTES; k++) if (mask[k >> 3] >> (k & 7) & 1) ((uint8_t *)&v)[k] = *d++;
-        if (!dr_is_sample(&v) || v.fine < -50 || v.fine > 50) v.fine = 0;
-        dr_norm(&v);
+        sg_key_fix(&v);
         if (my >= 0) dr_mykit[my].pads[key] = v;
         else if (who < KIT_NTRACKS) dr_pads[who][key] = v;   /* (Learn: tracks 5 and 6's are left out) */
     }
@@ -215,6 +231,41 @@ static void sg_edits(void)
     }
     if (start) sg_close(start);
 }
+static __attribute__((noinline)) void sg_notes(const kit_song_t *q, int t0, int t1)   /* tracks t0..t1-1: their counts, their notes */
+{
+    int t, k;
+    for (t = t0; t < t1; t++) sg_u8(q->count[t]);
+    for (t = t0; t < t1; t++)
+        for (k = 0; k < q->count[t]; k++) {
+            const kit_song_note_t *v = &kit_song_notes(q, t)[k];
+            sg_u16(v->start); sg_u16(v->len); sg_u8(v->note); sg_u8(v->vel);
+        }
+}
+/* SG_CHORDS' eight a track, in the order songs keep them (0: ph_lock, a byte) */
+static int *const SG_CHORD_SET[8] = { play_helps, play_prog, 0, play_feel, play_trans, play_colour, man_arps, lights_offs };
+/* the chunks that are a variable as it lies in memory: an array a track (tracks: 1-4, then 5 and 6 in tag | SG_X), or whole.
+ * The pages' settings (ST-89), each track's ARP (ST-77), the kit, its feel kept over a kit change (#117) and its FX (ST-97),
+ * ENV's key and note (ST-100, R-440); GLO USB AUDIO (ST-98) and its SPEAKER (#63), the take and its slices (ST-99, R-451),
+ * each track's Grain sample (D-303) */
+static const struct { void *at; uint16_t size; uint8_t tag, tracks; } SG_PLAIN[] = {
+    { pads, sizeof pads, SG_PADS, 1 },
+    { mans, sizeof mans, SG_MANS, 1 },
+    { basses, sizeof basses, SG_BASSES, 1 },
+    { mels, sizeof mels, SG_MELS, 1 },
+    { drt, sizeof drt, SG_DRTRACKS, 1 },
+    { pages, sizeof pages, SG_PAGES, 1 },
+    { arps, sizeof arps, SG_ARPS, 1 },
+    { dr_my, sizeof dr_my, SG_DRMY, 1 },
+    { dr_feelg, sizeof dr_feelg, SG_DRFEEL, 1 },
+    { dr_kfx, sizeof dr_kfx, SG_DRFX, 1 },
+    { ev_t, sizeof ev_t, SG_ENV, 1 },
+    { &usb_set, sizeof usb_set, SG_USB, 0 },
+    { &usb_spk, sizeof usb_spk, SG_SPK, 0 },
+    { &sm, sizeof sm, SG_SMP, 0 },
+    { gr_sel, sizeof gr_sel, SG_GRAIN, 0 },
+};
+#define SG_NPLAIN ((int)(sizeof SG_PLAIN / sizeof SG_PLAIN[0]))
+static int sg_plain_of(int tag) { int i = SG_NPLAIN; while (--i >= 0 && SG_PLAIN[i].tag != tag) {} return i; }
 static int sg_build(int dry)                    /* the song into sg_buf (dry: only its sum, sg_h); its length (0: it does not fit) */
 {
     int i, t, k;
@@ -231,27 +282,18 @@ static int sg_build(int dry)                    /* the song into sg_buf (dry: on
         if (!used && q->bpm == seqs[0].bpm && q->bars == SONG_BARS && q->key_auto) continue;   /* untouched: left out */
         c = sg_open(SG_SEQ);
         sg_u8(i); sg_u8(q->key_auto); sg_u8(q->key_tonic); sg_u8(q->key_minor); sg_u8(q->bpm); sg_u8(q->bars); sg_u8(q->unpitched);
-        for (t = 0; t < SG_T4; t++) sg_u8(q->count[t]);
-        for (t = 0; t < SG_T4; t++)
-            for (k = 0; k < q->count[t]; k++) {
-                const kit_song_note_t *v = &kit_song_notes(q, t)[k];
-                sg_u16(v->start); sg_u16(v->len); sg_u8(v->note); sg_u8(v->vel);
-            }
+        sg_notes(q, 0, SG_T4);
         sg_close(c);
         for (used = 0, t = SG_T4; t < KIT_NTRACKS; t++) used += q->count[t];
         if (!used) continue;
         c = sg_open(SG_SEQ | SG_X);             /* tracks 5 and 6: the sequence, their counts, their notes (D-302) */
         sg_u8(i);
-        for (t = SG_T4; t < KIT_NTRACKS; t++) sg_u8(q->count[t]);
-        for (t = SG_T4; t < KIT_NTRACKS; t++)
-            for (k = 0; k < q->count[t]; k++) {
-                const kit_song_note_t *v = &kit_song_notes(q, t)[k];
-                sg_u16(v->start); sg_u16(v->len); sg_u8(v->note); sg_u8(v->vel);
-            }
+        sg_notes(q, SG_T4, KIT_NTRACKS);
         sg_close(c);
     }
     mo_save(0);                                 /* MOTION (#222) */
     if (KIT_NTRACKS > SG_T4) mo_save(1);
+    sg_used = sg_n;
     c = sg_open(SG_ORDER);
     sg_u8(cur_seq); sg_u8(sq_nb); sg_u8(sq_cur);
     for (i = 0; i < sq_nb; i++) { sg_u8(sq_blocks[i].seq); sg_u8(sq_blocks[i].reps); }
@@ -266,31 +308,21 @@ static int sg_build(int dry)                    /* the song into sg_buf (dry: on
         }
         sg_close(c);
     }
-    sg_raw_t(SG_PADS, pads, (int)sizeof pads);
-    sg_raw_t(SG_MANS, mans, (int)sizeof mans);
-    sg_raw_t(SG_BASSES, basses, (int)sizeof basses);
-    sg_raw_t(SG_MELS, mels, (int)sizeof mels);
+    for (i = 0; i < SG_NPLAIN; i++) {
+        if (SG_PLAIN[i].tracks) sg_raw_t(SG_PLAIN[i].tag, SG_PLAIN[i].at, SG_PLAIN[i].size);
+        else sg_raw(SG_PLAIN[i].tag, SG_PLAIN[i].at, SG_PLAIN[i].size);
+    }
+    i = sg_n;
     sg_keys();                                  /* the drum keys and MY KIT 1-3, kept with the song (R-390, D-127, D-480) */
-    sg_raw_t(SG_DRTRACKS, drt, (int)sizeof drt);
+    sg_used += sg_n - i;
     {
         int v[KIT_NTRACKS * 8];
         for (t = 0; t < KIT_NTRACKS; t++) {
-            v[t * 8 + 0] = play_helps[t]; v[t * 8 + 1] = play_prog[t]; v[t * 8 + 2] = ph_lock[t]; v[t * 8 + 3] = play_feel[t];
-            v[t * 8 + 4] = play_trans[t]; v[t * 8 + 5] = play_colour[t]; v[t * 8 + 6] = man_arps[t]; v[t * 8 + 7] = lights_offs[t];
+            for (k = 0; k < 8; k++) v[t * 8 + k] = SG_CHORD_SET[k] ? SG_CHORD_SET[k][t] : ph_lock[t];
         }
         sg_raw_t(SG_CHORDS, v, (int)sizeof v);
     }
-    sg_raw_t(SG_PAGES, pages, (int)sizeof pages);
-    sg_raw_t(SG_ARPS, arps, (int)sizeof arps);  /* each track's ARP (ST-77) */
-    sg_raw_t(SG_DRMY, dr_my, (int)sizeof dr_my);
-    sg_raw_t(SG_DRFEEL, dr_feelg, (int)sizeof dr_feelg);   /* the feel kept over a kit change (#117) */
-    sg_raw_t(SG_DRFX, dr_kfx, (int)sizeof dr_kfx);   /* the kit's FX (ST-97) */
-    sg_raw(SG_USB, &usb_set, (int)sizeof usb_set);   /* GLO USB AUDIO (ST-98) */
-    sg_raw(SG_SPK, &usb_spk, (int)sizeof usb_spk);   /* its SPEAKER (#63) */
-    sg_raw(SG_SMP, &sm, (int)sizeof sm);         /* the take and its slices, MY KIT's sample space (ST-99, R-451) */
-    sg_raw(SG_GRAIN, gr_sel, (int)sizeof gr_sel);   /* each track's Grain sample (D-303; Studio, six tracks) */
     { uint8_t cr[CH_REC]; ch_rec(cr); sg_raw(SG_CHAIN, cr, CH_REC); }   /* MIX FX CHAIN: pedals off, DUCK (D-340, R-950) */
-    sg_raw_t(SG_ENV, ev_t, (int)sizeof ev_t);   /* each drums track's ENV key and its note (ST-100, R-440) */
     {
         mix_rec_t m;
         mix_record(&m);
@@ -307,6 +339,7 @@ static int sg_build(int dry)                    /* the song into sg_buf (dry: on
         }
         sg_raw(SG_WIDTH, m.width, KIT_NTRACKS);  /* each track's WIDTH (D-416): a tag older firmwares leave out */
     }
+    k = sg_n;
     sg_sounds();
     sg_edits();
     c = 0;
@@ -317,6 +350,7 @@ static int sg_build(int dry)                    /* the song into sg_buf (dry: on
         sg_u8(i); sg_u8(key->loop.mode); sg_u8(key->loop.start); sg_u8(key->loop.end); sg_u8(key->loop.fade);
     }
     if (c) sg_close(c);
+    sg_used += sg_n - k;
     return sg_over ? 0 : sg_n;
 }
 
@@ -364,36 +398,25 @@ static void sg_track_in(int t, const uint8_t **q)   /* a track's sound, level, G
     if (g < RL_NGRIDS) rl_grid[t] = (uint8_t)g;
     if (f < RL_NFEELS) rl_feel[t] = (uint8_t)f;
 }
-static void sg_banks_in(int t0, int t1, const uint8_t *d)   /* drums tracks t0..t1-1's keys */
+static void sg_chords_in(const uint8_t *d, int t0, int len)   /* tracks t0..'s chord pages, as SG_CHORD_SET has them */
 {
-    int t, q;
-    for (t = t0; t < t1; t++)
-        for (q = 0; q < KIT_DRUM_PADS; q++, d += SG_PAD_BYTES) {
-            sg_copy(&dr_pads[t][q], SG_PAD_BYTES, d, SG_PAD_BYTES);
-            dr_pads[t][q].loop = (kit_sample_loop_t){0};
-            dr_pads[t][q].edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
-        }
-    for (t = t0; t < t1; t++)                   /* fine (D-149) was padding in older songs */
-        for (q = 0; q < KIT_DRUM_PADS; q++) { if (!dr_is_sample(&dr_pads[t][q]) || dr_pads[t][q].fine < -50 || dr_pads[t][q].fine > 50) dr_pads[t][q].fine = 0;
-                                            dr_norm(&dr_pads[t][q]); }   /* D-242: DECAY's old steps */
-}
-static void sg_chords_in(const int *v, int t0, int t1)
-{
-    int t;
-    for (t = t0; t < t1; t++, v += 8) {
+    int t, k, v[8];
+    if (len != (t0 ? KIT_NTRACKS - SG_T4 : SG_T4) * (int)sizeof v) return;
+    for (t = t0; len; t++, d += sizeof v, len -= (int)sizeof v) {
+        sg_copy(v, (int)sizeof v, d, (int)sizeof v);
         /* HELP must keep the selection restored from either track bank. */
         ph_chosen[t] = 1;
         play_step[t] = v[0] == PH_PADS ? -1 : 0;
         ph_source[t] = ph_now_on[t] = ph_pad_oct[t] = 0;
-        play_helps[t] = v[0]; play_prog[t] = v[1]; ph_lock[t] = v[2]; play_feel[t] = v[3];
-        play_trans[t] = v[4]; play_colour[t] = v[5]; man_arps[t] = v[6]; lights_offs[t] = v[7];
+        ph_lock[t] = v[2];
+        for (k = 0; k < 8; k++) if (SG_CHORD_SET[k]) SG_CHORD_SET[k][t] = v[k];
     }
 }
 
 static int sg_parse_(const uint8_t *b, int n)
 {
     const uint8_t *p = b + 5, *end = b + n;
-    int t;
+    int t, i;
     if (n < 5 || b[0] != 'F' || b[1] != 'M' || b[2] != 'S' || b[3] != 'G' || b[4] != SG_VERSION)
         return 0;
     if (!sg_notes_only) for (t = 0; t < (int)sizeof gr_sel; t++) gr_sel[t] = 0;   /* a song without them: the sounds' own */
@@ -434,30 +457,19 @@ static int sg_parse_(const uint8_t *b, int n)
             for (t = 0; t < SG_T4; t++) sg_track_in(t, &q);
         } else if (tag == (SG_TRACKS | SG_X) && len >= (KIT_NTRACKS - SG_T4) * 5) {
             for (t = SG_T4; t < KIT_NTRACKS; t++) sg_track_in(t, &q);
-        } else if ((tag & ~SG_X) == SG_PADS) sg_copy_t(pads, (int)sizeof pads, tag, d, len);
-        else if ((tag & ~SG_X) == SG_MANS) sg_copy_t(mans, (int)sizeof mans, tag, d, len);
-        else if ((tag & ~SG_X) == SG_BASSES) sg_copy_t(basses, (int)sizeof basses, tag, d, len);
-        else if ((tag & ~SG_X) == SG_MELS) sg_copy_t(mels, (int)sizeof mels, tag, d, len);
-        else if (tag == SG_DRPADS && len == SG_T4 * KIT_DRUM_PADS * SG_PAD_BYTES) sg_banks_in(0, SG_T4, d);
+        } else if ((i = sg_plain_of(tag & ~SG_X)) >= 0 && (SG_PLAIN[i].tracks || !(tag & SG_X))) {
+            if (SG_PLAIN[i].tracks) sg_copy_t(SG_PLAIN[i].at, SG_PLAIN[i].size, tag, d, len);
+            else sg_copy(SG_PLAIN[i].at, SG_PLAIN[i].size, d, len);
+        } else if (tag == SG_DRPADS && len == SG_T4 * KIT_DRUM_PADS * SG_PAD_BYTES) { for (t = 0; t < SG_T4; t++) d = sg_bank_old(dr_pads[t], d); }
         else if (tag == (SG_DRPADS | SG_X) && KIT_NTRACKS > SG_T4 && len == (KIT_NTRACKS - SG_T4) * KIT_DRUM_PADS * SG_PAD_BYTES)
-            sg_banks_in(SG_T4, KIT_NTRACKS, d);
-        else if ((tag & ~SG_X) == SG_DRTRACKS) sg_copy_t(drt, (int)sizeof drt, tag, d, len);
-        else if ((tag & ~SG_X) == SG_PAGES) sg_copy_t(pages, (int)sizeof pages, tag, d, len);
-        else if ((tag & ~SG_X) == SG_ARPS) sg_copy_t(arps, (int)sizeof arps, tag, d, len);
+            { for (t = SG_T4; t < KIT_NTRACKS; t++) d = sg_bank_old(dr_pads[t], d); }
         else if (tag == SG_MYKITS) {            /* MY KIT 1-3 (R-390) */
-            int m, q;
+            int m;
             if (len != DR_NMY * (4 + KIT_DRUM_PADS * SG_PAD_BYTES)) goto next;
             for (m = 0; m < DR_NMY; m++) {
-                dr_mykit[m].used = d[0]; dr_mykit[m].base = d[1]; d += 4;
-                for (q = 0; q < KIT_DRUM_PADS; q++, d += SG_PAD_BYTES) {
-                    sg_copy(&dr_mykit[m].pads[q], SG_PAD_BYTES, d, SG_PAD_BYTES);
-                    dr_mykit[m].pads[q].loop = (kit_sample_loop_t){0};
-                    dr_mykit[m].pads[q].edit = (kit_sample_edit_t)KIT_SAMPLE_DEFAULT;
-                }
+                dr_mykit[m].used = d[0]; dr_mykit[m].base = d[1];
+                d = sg_bank_old(dr_mykit[m].pads, d + 4);
             }
-            for (m = 0; m < DR_NMY; m++)
-                for (q = 0; q < KIT_DRUM_PADS; q++) { if (!dr_is_sample(&dr_mykit[m].pads[q]) || dr_mykit[m].pads[q].fine < -50 || dr_mykit[m].pads[q].fine > 50) dr_mykit[m].pads[q].fine = 0;
-                                                    dr_norm(&dr_mykit[m].pads[q]); }
         }
         else if (tag == SG_KEYS) sg_keys_in(d, de);
         else if (tag == SG_SOUNDS) { sg_sounds_at = d; sg_sounds_len = len; }
@@ -478,16 +490,8 @@ static int sg_parse_(const uint8_t *b, int n)
                     sg_ekey(*d)->edit = a;
             }
         }
-        else if ((tag & ~SG_X) == SG_DRMY) sg_copy_t(dr_my, (int)sizeof dr_my, tag, d, len);
-        else if ((tag & ~SG_X) == SG_DRFEEL) sg_copy_t(dr_feelg, (int)sizeof dr_feelg, tag, d, len);
-        else if ((tag & ~SG_X) == SG_DRFX) sg_copy_t(dr_kfx, (int)sizeof dr_kfx, tag, d, len);
-        else if (tag == SG_USB) sg_copy(&usb_set, (int)sizeof usb_set, d, len);
-        else if (tag == SG_SPK) sg_copy(&usb_spk, (int)sizeof usb_spk, d, len);
-        else if (tag == SG_GRAIN) sg_copy(gr_sel, (int)sizeof gr_sel, d, len);
         else if (tag == SG_CHAIN && len == CH_REC && !sg_notes_only) ch_unrec(d);
         else if (tag == SG_WIDTH && len == KIT_NTRACKS && mix_have_loaded) sg_copy(mix_loaded.width, KIT_NTRACKS, d, len);
-        else if (tag == SG_SMP) sg_copy(&sm, (int)sizeof sm, d, len);
-        else if ((tag & ~SG_X) == SG_ENV) sg_copy_t(ev_t, (int)sizeof ev_t, tag, d, len);
         else if (tag == SG_MIX && (len == MIX_REC_V2 || len == MIX_REC_V1)) {   /* ST-102's, or with the pans; tracks 1-4 */
             int k;
             if (!mix_have_loaded) mix_record(&mix_loaded);   /* tracks 5 and 6 as they are, unless their chunk follows */
@@ -506,16 +510,7 @@ static int sg_parse_(const uint8_t *b, int n)
                 mix_loaded.pan[t] = (int8_t)sg_rd8(&q);
             }
         }
-        else if (tag == SG_CHORDS && len == SG_T4 * 8 * (int)sizeof(int)) {
-            int v[SG_T4 * 8];
-            sg_copy(v, (int)sizeof v, d, len);
-            sg_chords_in(v, 0, SG_T4);
-        }
-        else if (tag == (SG_CHORDS | SG_X) && KIT_NTRACKS > SG_T4 && len == (KIT_NTRACKS - SG_T4) * 8 * (int)sizeof(int)) {
-            int v[(KIT_NTRACKS - SG_T4) * 8 + 1];
-            sg_copy(v, len, d, len);
-            sg_chords_in(v, SG_T4, KIT_NTRACKS);
-        }
+        else if ((tag & ~SG_X) == SG_CHORDS) sg_chords_in(d, tag & SG_X ? SG_T4 : 0, len);
     next:
         (void)sg_get;
         p = de;
@@ -583,11 +578,9 @@ static void song_restore(void)
 
 /* TRACKS' last line (R-1075): 0 kept, 1 not yet (queued, or its write failed), 2 too big */
 static int song_kept_state(void) { return sg_big ? 2 : ns_undo || kit_bank_pending() || kit_bank_status() < 0 ? 1 : 0; }
-#define SG_EMPTY 2265                           /* an empty song's record: 0 % full */
-static int song_full_pct(void)                  /* how much of the room for notes the song takes, rounded up */
+static int song_full_pct(void)                  /* how much of the room the notes, motion, changed keys and sounds take */
 {
-    int n = sg_len > SG_EMPTY ? sg_len - SG_EMPTY : 0, room = KIT_BANK_MAX - SG_EMPTY;
-    return (n * 100 + room - 1) / room;
+    return sg_used * 100 / (KIT_BANK_MAX - (sg_len - sg_used));
 }
 static void song_big_draw(void)                 /* over any page, 4 s: when it grows too big, and at each STOP (R-1076) */
 {
