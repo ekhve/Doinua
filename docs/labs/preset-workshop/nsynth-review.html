@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doinua · NSynth listening test</title>
+<style>
+:root{color-scheme:dark;--cyan:#4fd8ff;--muted:#b3bdda;--line:#35446e}
+*{box-sizing:border-box}
+body{margin:0 auto;min-height:100vh;max-width:790px;padding:4vw 18px;font:16px/1.5 system-ui;background:radial-gradient(ellipse at 75% 0%,#1b285b,transparent 64%),#0a0f22;color:#eef0fa}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+strong{font-size:26px;color:var(--cyan);letter-spacing:-1px}
+h1{font-size:clamp(28px,6vw,46px);margin:28px 0 0;letter-spacing:-.05em}
+p,small{color:var(--muted)}
+small,label{font:600 12px monospace;text-transform:uppercase;letter-spacing:1px}
+section{margin:22px 0;border:1px solid var(--line);border-radius:18px;padding:clamp(14px,4vw,25px);background:#101939}
+button,select{font:600 15px system-ui;color:#eef0fa;background:#21315b;border:1px solid #425482;cursor:pointer;padding:13px;border-radius:10px;min-width:0}
+button:hover,select:hover{border-color:var(--cyan)}
+select{display:block;width:100%;margin:8px 0 16px}
+.row button{flex:1}
+#reference{background:#ffb54a;color:#0a0f22}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.pair button{font-size:17px;color:var(--cyan);padding:22px 4px}
+#status{color:#86eace;min-height:1.6em}
+#reveal{color:var(--cyan);background:transparent}
+#details{padding-top:12px;border-top:1px solid var(--line);margin-top:16px}
+a{color:var(--cyan)}
+input{max-width:100%}
+#keys{margin:0 0 16px}
+#keys button{padding:10px 4px;font-size:14px}
+#keys button[aria-pressed=true]{background:var(--cyan);color:var(--night)}
+#keys small{display:block;color:inherit}
+#status{font-size:14px}
+@media(max-width:410px){.pair button{font-size:14px}}
+</style>
+<header><strong>Doinua</strong><small>FM-1 / Listening lab</small></header>
+<h1>Which patch sounds closer?</h1>
+<p>Six instruments from Google NSynth. Start with the middle note used for matching, then try the lower and higher notes the search never heard.</p>
+<section>
+<label for="case">Instrument</label><select id="case"></select>
+<div id="keys" class="row" role="group" aria-label="Test pitch"></div>
+<div class="row"><button id="reference">Reference</button><button id="stop">Stop</button></div>
+<div class="pair"><button id="a">Reference → A</button><button id="b">Reference → B</button></div>
+<div role="status" id="status">Choose A or B to hear a pair.</div>
+<p>Listen for the attack, sustain and release. A and B stay in the same order across notes for each instrument.</p>
+<div class="row"><button id="reveal">Reveal patches</button><button id="next">Next sound</button></div>
+<div id="details" hidden></div></section>
+<p>First play downloads one four-second WAV from the <a href="https://huggingface.co/datasets/DaveLoay/Nsynth_Test_Split_Tango_Format">Hugging Face mirror</a>. <a href="https://magenta.tensorflow.org/datasets/nsynth">NSynth</a> by Google Inc. · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Playback is resampled, peak-matched and faded at the edges. No uploads.</p>
+<details><summary>Use a local NSynth test WAV</summary><p id="fileName"></p><input type="file" id="local" accept=".wav,audio/wav"></details>
+<script>
+/*STUDIO*/
+const review=/*RESULTS*/;
+const el=id=>document.getElementById(id);
+const source='https://huggingface.co/datasets/DaveLoay/Nsynth_Test_Split_Tango_Format/resolve/95783153b559f5de41331cb28a358f3acb0ecdb3/audio/';
+const active=()=>review[Number(el('case').value)];
+const message=s=>el('status').textContent=s;
+let ctx,player,revisionId=0,pitchIndex=1;
+const cache=new Map();
+const swap=review.map(()=>Math.random()<0.5);
+const choices=()=>swap[+el('case').value]?['factory','tuned']:['tuned','factory'];
+function stopAudio(){
+  revisionId++;
+  if(player) { player.stop(); player=null; }
+  message('Ready');
+}
+function choose(i){
+  stopAudio();
+  pitchIndex=i;
+  el('local').value='';
+  el('fileName').textContent=active().files[i];
+  Array.from(el('keys').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+}
+function change(){
+  el('keys').replaceChildren();
+  active().notes.forEach((n,i)=>{
+    const b=document.createElement('button');
+    const label=document.createElement('small');
+    label.textContent=['Low','Matched','High'][i];
+    b.append(label,['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1));
+    b.onclick=()=>choose(i);
+    el('keys').append(b);
+  });
+  choose(1);
+  el('details').hidden=true;
+  el('local').value='';
+  el('reveal').textContent='Reveal patches';
+}
+review.forEach((f,i)=>el('case').add(new Option((i+1)+' / 6   ·   '+f.name,i)));
+el('case').onchange=change;
+change();
+el('next').onclick=()=>{
+  el('case').selectedIndex=(el('case').selectedIndex+1)%review.length;
+  change();
+};
+el('stop').onclick=stopAudio;
+document.addEventListener('visibilitychange',()=>{if(document.hidden) stopAudio()});
+async function loadClip(file){
+  if(cache.has(file)) return cache.get(file);
+  const local=el('local').files[0];
+  if(local && local.name!==file) throw Error('Select '+file);
+  const bytes=local?await local.arrayBuffer():await fetch(source+file,{credentials:'omit'}).then(r=>{
+    if(!r.ok) throw Error('Could not load the reference.');
+    return r.arrayBuffer();
+  });
+  const decoded=await new OfflineAudioContext(1,1,44100).decodeAudioData(bytes);
+  const pcm=decoded.getChannelData(0);
+  if(pcm.length!==176400) throw Error('Incomplete clip.');
+  cache.set(file,pcm);
+  return pcm;
+}
+async function listen(index){
+  stopAudio();
+  const ticket=revisionId, f=active();
+  try {
+    ctx??=new AudioContext();
+    message('Loading '+f.name+'…');
+    await ctx.resume();
+    if(ticket!==revisionId) return;
+    const pcm=await loadClip(f.files[pitchIndex]);
+    if(ticket!==revisionId) return;
+    const clips=[pcm];
+    if(index!==null) {
+      const patch=f[choices()[index]].patch;
+      clips.push(nsNote(patch,f.notes[pitchIndex]));
+    }
+    const gap=i=>i===0 && clips.length>1?17640:0;
+    const frames=clips.reduce((n,x,i)=>n+x.length+gap(i),0);
+    const buffer=ctx.createBuffer(1,frames,44100), out=buffer.getChannelData(0);
+    let pos=0;
+    for(const [i,x] of clips.entries()){
+      const peak=x.reduce((p,v)=>Math.max(p,Math.abs(v)),0.00001);
+      for(let j=0;j<x.length;j++) out[pos+j]=x[j]*0.38/peak*Math.min(1,j/44,(x.length-j-1)/441);
+      pos+=x.length+gap(i);
+    }
+    player=ctx.createBufferSource();
+    player.buffer=buffer;
+    player.connect(ctx.destination);
+    player.onended=()=>{if(ticket===revisionId){ player=null; message('Ready'); }};
+    player.start();
+    message(index===null?'Playing reference':'Playing reference → '+['A','B'][index]);
+  } catch(err) {
+    if(ticket===revisionId) message('Try Chrome or load '+f.files[pitchIndex]+' below. '+err.message);
+  }
+}
+el('reference').onclick=()=>listen(null);
+el('a').onclick=()=>listen(0);
+el('b').onclick=()=>listen(1);
+el('local').onchange=()=>{cache.delete(active().files[pitchIndex]);listen(null)};
+el('reveal').onclick=()=>{
+  const box=el('details');
+  box.hidden=!box.hidden;
+  el('reveal').textContent=box.hidden?'Reveal patches':'Hide patches';
+  box.replaceChildren();
+  choices().forEach((kind,i)=>{
+    const {patch,scores}=active()[kind];
+    const label=['A','B'][i];
+    const p=document.createElement('p');
+    p.textContent=label+' · '+patch.engine+' / '+patch.name+' · '+(kind==='factory'?'factory':'tuned on the middle note')+' · '+scores.map(x=>x.toFixed(2)).join(' / ');
+    const button=document.createElement('button');
+    button.textContent='Download '+label+' preset';
+    button.onclick=()=>{
+      const a=document.createElement('a');
+      a.download=patch.name+'-'+kind+'.json';
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(patch)],{type:'application/json'}));
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    };
+    box.append(p,button);
+  });
+  box.append(Object.assign(document.createElement('p'),{textContent:'Distances are low / middle / high. Smaller is closer over the first 1.49 seconds. The full four seconds are for listening. ARP is off for these tests. Import either JSON into the preset workshop.'}));
+};
+</script></html>

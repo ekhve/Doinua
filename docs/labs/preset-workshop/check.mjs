@@ -5,8 +5,8 @@ import {strict as assert} from 'node:assert';
 import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('Doinua.html',import.meta.url),'utf8');
 const core=html.split('<script>')[1].split('// Browser controls')[0];
-const {api,engines,base,checked,applyPatch,render,text,studio,sequencer,fingerprint,distance}=runInNewContext(
-  core+';({api,engines,base,checked,applyPatch,render,text,studio,sequencer,fingerprint,distance})',{atob,TextDecoder});
+const {api,engines,base,checked,applyPatch,render,text,studio,sequencer,fingerprint,distance,detectNote,matchScore,probe}=runInNewContext(
+  core+';({api,engines,base,checked,applyPatch,render,text,studio,sequencer,fingerprint,distance,detectNote,matchScore,probe})',{atob,TextDecoder});
 assert.equal(engines.length,13);
 let total=0;
 for (const e of engines) {
@@ -61,8 +61,37 @@ for (const e of engines) {
 console.log(total,'factory and INIT sounds');
 
 assert.equal(fingerprint(new Float32Array(20)),null);
+for(const midi of [24,36,45,57,60,69,82,96]) {
+  const hz=440*2**((midi-69)/12);
+  const sine=Float32Array.from({length:22050},(_,i)=>Math.sin(i*2*Math.PI*hz/44100));
+  assert.equal(detectNote(sine,0),midi);
+  assert.ok(matchScore(fingerprint(sine),fingerprint(sine.map(v=>v*0.25)))<0.0001);
+}
+assert.equal(detectNote(new Float32Array(20000),0),null);
+
+// Adjacent upper partials can fall into the same broad band. Prefer a
+// slightly detuned, quieter copy to an in-tune but different harmonic.
+function tone(note,partial,cents=0,gain=1) {
+  const hz=440*2**((note-69)/12+cents/1200);
+  return Float32Array.from({length:32768},(_,i)=>{
+    const phase=i*2*Math.PI*hz/44100;
+    return gain*(Math.sin(phase)+0.75*Math.sin(partial*phase));
+  });
+}
+for(const note of [24,33,45,57,60,69]) {
+  for(const h of [8,14,16]) {
+    const target=fingerprint(tone(note,h),note);
+    const close=fingerprint(tone(note,h,14,0.25),note);
+    const wrong=fingerprint(tone(note,h-1),note);
+    assert.ok(target.partials.amplitudes[h]>0.55);
+    assert.ok(matchScore(target,close)<matchScore(target,wrong),'note '+note+', harmonic '+h);
+  }
+}
+assert.equal(fingerprint(tone(24,2).slice(0,2000),24).partials,null);
+assert.ok(matchScore(fingerprint(tone(33,3),33),fingerprint(tone(33,3,0,0.25),33))<0.0001);
 const brass=base(engines.find(e=>e.name==='Juno-106'),0);
 const pcm=render(brass,60,false);
+assert.notDeepEqual(probe(brass,60,11008),probe(brass,60,55136));
 const x=new Float32Array(pcm.length/2+512);
 for(let i=0;i<pcm.length/2;i++) x[i+512]=(pcm[2*i]+pcm[2*i+1])/131072;
 const ref=fingerprint(x);
