@@ -352,10 +352,10 @@ static void u_press_now(int note)
     else u_bump();
 }
 
-static void u_press(int note)                   /* a key: taken at its step (the same on every FM-1) */
+static void u_press(int note, uint32_t at)      /* a key: taken at its step (the same on every FM-1) */
 {
     if (!U.running && !U.teach) { u_press_now(note); return; }
-    if (U.npq < 8) { U.pq_n[U.npq] = (uint8_t)note; U.pq_q[U.npq] = kit_ms() / U_STEP; U.npq++; }
+    if (U.npq < 8) { U.pq_n[U.npq] = (uint8_t)note; U.pq_q[U.npq] = at / U_STEP; U.npq++; }   /* D-440: when it was played */
 }
 
 static int32_t u_fly_p(void)                    /* how far through the flight, 0..1024 */
@@ -683,8 +683,8 @@ static void u_lights(void)                      /* Key modes: the next fence's k
 /* the game's events: keys, K1..K3; 1 when taken */
 static int u_event(const kit_event_t *e)
 {
-    if (e->type == KIT_EV_KEY_DOWN) { u_press(KIT_DRUM_LO + e->id); return 1; }
-    if (e->type == KIT_EV_MIDI_NOTE_ON) { u_press(e->id); return 1; }
+    if (e->type == KIT_EV_KEY_DOWN) { u_press(KIT_DRUM_LO + e->id, kit_event_ms()); return 1; }
+    if (e->type == KIT_EV_MIDI_NOTE_ON) { u_press(e->id, kit_ms()); return 1; }
     if (e->type == KIT_EV_BTN_DOWN && (e->id == KIT_BTN_REC || e->id == KIT_BTN_SAVE)) {   /* teach a MY SONG, and keep it */
         if (U.teach) u_teach_save();
         else if (e->id == KIT_BTN_REC && u_my() >= 0) u_teach_start();
@@ -698,7 +698,7 @@ static int u_event(const kit_event_t *e)
         return 1;
     }
     if (U.teach && e->type == KIT_EV_ENC) {     /* teaching: K1 back takes back the last note; K2, K4 as ever */
-        if (e->id == KIT_ENC_KNOB1 && e->delta < 0) u_press(U_UNDO);
+        if (e->id == KIT_ENC_KNOB1 && e->delta < 0) u_press(U_UNDO, kit_ms());
         if (e->id != KIT_ENC_KNOB2 && e->id != KIT_ENC_KNOB4) return 1;
     }
     if (e->type == KIT_EV_ENC) {

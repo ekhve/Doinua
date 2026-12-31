@@ -296,6 +296,7 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
 
 9. **One full check at a time**, in the background with a 2-hour limit. **Delete `work/` in every worktree after
    each check** and look at the free disk before starting one: a full disk has killed three runs. (#70, #74, #97)
+    The USB gates also run one after another: they share `work/usb_audio`. (#452)
 10. **Rebuild the emulator in every worktree when `factory/patches/` changes** (`tools/setup.sh`): an old emulator
     reads every sound as "missing measurement". (#42, #112)
 11. **Keep each stage's log** and note where the run got to before the CPU sweeps, so a reset does not lose the

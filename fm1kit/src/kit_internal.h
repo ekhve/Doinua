@@ -55,6 +55,7 @@ int kit__eng_steal(int part);
 void kit__light_set(int led_id, int level);   /* led_id: 0..13 buttons, 14..40 piano keys */
 
 /* input: the backend reports raw state; core.c turns it into events */
+extern uint32_t kit__key_at[KIT_NKEYS];        /* D-440: set by the backend before kit__core_poll */
 void kit__core_poll(uint32_t notes, uint32_t buttons, const int8_t enc_steps[KIT_NENCS], const uint8_t vel[KIT_NKEYS]);
 uint32_t kit__core_buttons(void);
 

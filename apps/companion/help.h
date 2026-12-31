@@ -130,7 +130,7 @@ static const help_t HELPS[HP_N] = {
         "SELECT: key to song     LFO: CHOP" } },
     [HP_DR_CHOP] = { "Sampler: chop", { "K4 SLICES: 1 to 16, or the hits", "The keys from F3: the slices",
         "SELECT: the next slice", "K1 START  K2 END  K3 zoom", "OCT+: split it where it plays",
-        "OCT-: join it to the one before", "REC: put slices on MY KIT", "  K1 which kit, K4 one or all",
+        "OCT-: join it to the one before", "REC: put slices on MY KIT", "  PRESETS which kit, K4 one or all",
         "  a key, then again: put there", "LFO: TAKE   HOME: close" } },
     [HP_ENV_NOTES] = { "ENV: notes", { "The last drum key you played,", "  across the keys, at their notes",
         "K1 MODE: 16 LEVELS, FREE, KEY,", "  WHITES (the scale on the whites)", "16 LEVELS: K2 velocity or tune",
