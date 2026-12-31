@@ -3,7 +3,7 @@
  "name": "SMK-37 prototype: PATCH (HOME) held: a pad, a key and K1 go out as MIDI and nothing sounds; the mode is kept over power-off; PATCH held again: sound",
  "app": "companion-smk37",
  "ms": 12000,
- "keys": "2500:HOME,3200:HOME^,4000:P8@100,4500:P8^,4800:C5@90,5100:C5^,5300:e2:+3",
+ "keys": "500:BLE:4,2500:HOME,3200:HOME^,4000:P8@100,4500:P8^,4800:C5@90,5100:C5^,5300:e2:+3",
  "checks": [
   {
    "type": "midi_out",
@@ -58,7 +58,7 @@
  ],
  "reboot": {
   "ms": 7000,
-  "keys": "2500:P8@100,2900:P8^,3300:HOME,4000:HOME^,5000:P8@100,5400:P8^",
+  "keys": "500:BLE:4,2500:P8@100,2900:P8^,3300:HOME,4000:HOME^,5000:P8@100,5400:P8^",
   "checks": [
    {
     "type": "midi_out",

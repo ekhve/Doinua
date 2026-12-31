@@ -12,6 +12,7 @@ FM-1, for the other keyboard; safety.py itself is the FM-1's and does not change
   4. flash: from a chip where every byte outside the app is known, a run that plays, saves chords and a song writes only
      this board's windows (fm1kit/src/board_smk37.h): not the calibration, the pairing, the stock presets nor the boot head
   5. the first boot over another firmware's data empties Doinua's windows once, and the next boot keeps them
+  6. with the Bluetooth radio started (a test build, D-493): no reset, and every way into update mode still works
 Not covered: the boot guard's test build (no --test-fault for this board yet) and the chip's own ROM update mode."""
 import hashlib
 import os
@@ -39,13 +40,13 @@ def gate(ok, what):
         fails.append(what)
 
 
-def emu(*args, keys="", send="", **more):
+def emu(*args, keys="", send="", pkg=None, **more):
     env = dict(os.environ, FM1_NO_PLAY="1", **more)
     if keys:
         env["FM1_BENCH_KEYS"] = keys
     if send:
         env["FM1_USB_SEND"] = send
-    r = subprocess.run([str(EMU), "--fwsc", str(fwsc), *map(str, args)], env=env, capture_output=True, text=True, cwd=work)
+    r = subprocess.run([str(EMU), "--fwsc", str(pkg or fwsc), *map(str, args)], env=env, capture_output=True, text=True, cwd=work)
     return r.stdout + r.stderr
 
 
@@ -101,5 +102,23 @@ pads = slice(define["KIT_PADS_LO"], define["KIT_PADS_HI"])
 gate(b"FKPD" in after[pads], "the chord put on a pad is in the pads' record")
 emu("--bench", 4000, "--flash", chip, FM1_FACTORY="1", keys="2500:k5@90,2600:k5^")
 gate(chip.read_bytes()[pads] == after[pads], "the next boot keeps them")
+
+# Bluetooth (D-493): the emulator has no radio and not M-VAVE's clock, so the normal build must refuse to start it (the
+# scenarios show "did not start"). A build of its own skips that one check, and everything after it runs: the radio's
+# whole start, its interrupts attached, and the ways out of it
+r = subprocess.run([sys.executable, str(ROOT / "tools" / "build_smk37.py"), app, "--test-radio"], capture_output=True, text=True, cwd=ROOT)
+radio = ROOT / "build" / (app + "-testradio") / f"{app}.fwsc"
+gate(r.returncode == 0 and radio.exists(), "the radio's test build builds" + ("" if r.returncode == 0 else r.stderr[-400:]))
+gate((ROOT / "build" / (app + "-testradio") / "obj" / "device.o").read_bytes() != (out / "obj" / "device.o").read_bytes(), "it is not the normal build: that one checks the supplies and the clock")
+if r.returncode == 0:
+    on = "2600:patch,3300:patch^,"                                # a controller: the radio starts
+    log = emu("--shot", 9000, pkg=radio, keys=on + "5000:k5@90,5400:k5^", FM1_RESET_TRACE="1")
+    gate("chip reset at" not in log and "panel.ppm at 9000 ms" in log, "the radio starts, and the keyboard goes on without a reset")
+    log = emu("--usb", "--shot", 6500, pkg=radio, keys=on, send="5500:F0003245000000407FF7")
+    gate(re.search(r"usb in:\s+f0 00 32 45", log) is not None, "with it on: the installer's handshake is answered")
+    at = detached(emu("--usb", "--shot", 6500, pkg=radio, keys=on, send="5500:F02224357DF7"))
+    gate(at is not None and 5500 <= at <= 5800, f"with it on: the UBOOT soft key ({at} ms)")
+    at = detached(emu("--usb", "--shot", 11500, pkg=radio, keys=on + "5000:octave-,5000:octave+"))
+    gate(at is not None and 9900 <= at <= 10400, f"with it on: OCTAVE- + OCTAVE+ held 5 s ({at} ms)")
 print(f"{'PASS' if not fails else 'FAIL'}: smk37, {len(fails)} failed")
 sys.exit(1 if fails else 0)

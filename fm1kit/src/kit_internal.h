@@ -121,8 +121,18 @@ int kit__pads_erase(int sector);
 int kit__pads_write(int sector, int off, const uint8_t *src, int n);
 void kit__pads_poll(uint32_t now_ms);
 
+/* Bluetooth MIDI (ble_radio.c, D-493; the SMK-37's build only) */
+extern volatile uint8_t kit__ble_quiet;            /* the radio is measuring itself: no render, no flash writes */
+void kit__ble_send(uint32_t pkt);                  /* a USB-MIDI event packet, with the interrupts off */
+int kit__ble_take(uint32_t *pkt);
+void kit__ble_poll(uint32_t now_ms);
+void kit__ble_stop_now(void);
+int kit__ble_power(void);                          /* the board: the supplies and the clock as the radio needs them */
+const uint8_t *kit__ble_id(void);                  /* .. 16 bytes of this keyboard's own */
+void kit__ble_wait(void);                          /* .. a turn of a wait */
+
 /* midi: the backend feeds bytes in from the main loop, and sends packets out */
-#define KIT_MIDI_SOURCES 2      /* 0 USB, 1 TRS */
+#define KIT_MIDI_SOURCES 2      /* 0 USB, 1 TRS (an SMK-37 has no MIDI in jack: Bluetooth) */
 void kit__midi_byte(int source, uint8_t b);
 void kit__midi_send(uint8_t status, uint8_t d1, uint8_t d2);
 void kit__midi_send_rt(uint8_t b);                 /* one real-time byte out (USB) */

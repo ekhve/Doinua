@@ -17,9 +17,9 @@
 
 #define SK_BANKS 16
 #define SK_NOTES 6
-#define SK_VERSION 2                            /* 2: ctl (D-492) */
+#define SK_VERSION 3                            /* 2: ctl (D-492); 3: ble_off (D-493) */
 typedef struct { uint8_t n, note[SK_NOTES]; } sk_chord_t;
-static struct { uint8_t version, bank, hold, easy, ctl; sk_chord_t c[SK_BANKS][KIT_NPADS]; } sk KIT_BIG;   /* bank 0: KEY, 1..16 own */
+static struct { uint8_t version, bank, hold, easy, ctl, ble_off; sk_chord_t c[SK_BANKS][KIT_NPADS]; } sk KIT_BIG;   /* bank 0: KEY, 1..16 own */
 _Static_assert(sizeof sk <= KIT_PADS_MAX, "the pads' record");
 
 static uint8_t sk_ref[128], sk_vel[128];        /* how many pads, keys and chords hold a note; its last velocity */
@@ -279,5 +279,7 @@ static void sk_init(void)
     }
     sk_track = track;
     sk.ctl = sk.ctl == 1;
+    sk.ble_off = sk.ble_off == 1;
     kit_sound_on(!sk.ctl);                      /* as it was left: a synth or a controller (D-492) */
+    kit_ble_enable(sk.ctl && !sk.ble_off);
 }

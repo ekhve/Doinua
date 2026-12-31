@@ -61,6 +61,7 @@
 #ifdef KIT_BOARD_SMK37
 #include "kit_internal.h"
 #include "board_smk37_io.h"                     /* the keyboard in the FM-1's shape */
+#include "board_smk37_ble.h"                    /* what the radio needs of the board (D-493) */
 #else
 /* velocity: the keys' carbon pills, read by the scan (felucca-bsp fm1_input.h "Analog rows", as fm1-velocity, CS-1
  * and fm1-ctl read them). A held key on rows PA7 / PA8 (keys 0..19) is read with its row driven: lower = pressed
@@ -169,6 +170,14 @@ void fm1_alnk0_irq(void)
 {
     uint8_t p = fm1_audio_pending();
     fm1_audio_ack_aux(p);
+#ifdef KIT_BOARD_SMK37
+    if ((p & FM1_AUDIO_HALF) && kit__ble_quiet) {   /* the radio starts (D-493): silence, and nothing read for it */
+        uint32_t half = fm1_audio_free_half(), i;
+        for (i = 0; i < HALF_WORDS; i++) abuf[half * HALF_WORDS + i] = 0;
+        fm1_audio_ack_half();
+        return;
+    }
+#endif
     if (p & FM1_AUDIO_HALF) {
         uint32_t t0 = fm1_ticks(), half = fm1_audio_free_half(), i;
         int32_t *o = &abuf[half * HALF_WORDS];
@@ -434,6 +443,13 @@ static void midi_poll(void)
         for (k = 0; k < nb; k++)
             kit__midi_byte(0, (uint8_t)(pkt >> (8u * (k + 1u))));
     }
+#ifdef KIT_BOARD_SMK37
+    {   uint32_t pkt;                           /* Bluetooth, where the FM-1 has its TRS jack */
+        while (kit__ble_take(&pkt)) {
+            uint32_t cin = pkt & 15u, nb = cin == 0xCu || cin == 0xDu ? 2u : cin >= 8u && cin < 0xFu ? 3u : 1u, k;
+            for (k = 0; k < nb; k++) kit__midi_byte(1, (uint8_t)(pkt >> (8u * (k + 1u))));
+        } }
+#endif
 }
 
 #ifdef KIT_BOARD_SMK37
@@ -443,13 +459,17 @@ int kit_midi_last_out(uint8_t m[3]) { m[0] = mo_last[0]; m[1] = mo_last[1]; m[2]
 #else
 int kit_midi_last_out(uint8_t m[3]) { m[0] = m[1] = m[2] = 0; return 0; }
 #endif
-int kit_ble_state(void) { return KIT_BLE_NONE; }   /* API 112: no radio in any build yet */
+#ifndef KIT_BOARD_SMK37                          /* (the SMK-37's: ble_radio.c) */
+int kit_ble_state(void) { return KIT_BLE_NONE; }   /* no radio in an FM-1's build */
+void kit_ble_enable(int on) { (void)on; }
+#endif
 void kit__midi_send(uint8_t st, uint8_t d1, uint8_t d2)
 {
     uint32_t k = irq_save();
     (void)midi_out_try((uint32_t)(st >> 4) | (uint32_t)st << 8 | (uint32_t)d1 << 16 | (uint32_t)d2 << 24);
 #ifdef KIT_BOARD_SMK37
     smk_midi_out(st, d1, d2);
+    kit__ble_send((uint32_t)(st >> 4) | (uint32_t)st << 8 | (uint32_t)d1 << 16 | (uint32_t)d2 << 24);
     mo_last[0] = st; mo_last[1] = d1; mo_last[2] = d2; mo_n++;
 #endif
     irq_restore(k);
@@ -461,6 +481,7 @@ void kit__midi_send_rt(uint8_t b)               /* a single-byte USB-MIDI event:
     (void)midi_out_try(0x0Fu | (uint32_t)b << 8);
 #ifdef KIT_BOARD_SMK37
     smk_midi_out(b, 0, 0);
+    kit__ble_send(0x0Fu | (uint32_t)b << 8);
 #endif
     irq_restore(k);
 }
@@ -824,9 +845,15 @@ static void app_main(void)
             ((int32_t)(now - input_active_ms) >= (int32_t)USB_RETRY_IDLE_MS &&
              !kit__synth_active() && !kit_playing() && !kit_seq_playing()))
             usb_retry(now);
+#ifdef KIT_BOARD_SMK37
+        smk_ble_leave(usb.uboot_req || (oct_held && now - oct_held_since >= 3000u));   /* the radio off first (D-493) */
+#endif
         if (usb.uboot_req)                      /* the SysEx soft key */
             enter_uboot();
         { uint32_t d = ota_service(); if (d) kit__smx_frame(ota_dec, d); }   /* the installer's handshake; API 94: MY KIT over USB (owner OK, #324) */
+#ifdef KIT_BOARD_SMK37
+        smk_ble_leave(usb.ota_req);
+#endif
         if (usb.ota_req) {                      /* and its update: commits and resets, or comes back */
             usb.ota_req = 0;
             kit_all_notes_off();
@@ -867,10 +894,15 @@ static void app_main(void)
         midi_poll();
         kit__player_poll(kit_ms());             /* the player's next note (player.c) */
         kit__seq_main();                        /* the song player's bar events (it plays in the interrupt: D-246) */
+#ifdef KIT_BOARD_SMK37
+        kit__ble_poll(now);                     /* Bluetooth: starts and stops the radio (ble_radio.c, D-493) */
+        if (!kit__ble_quiet) {                  /* (no flash writes while it measures itself) */
+#endif
         kit__store_poll(now);                   /* a queued record, written when it is due (store.c) */
         kit__bank_poll(now);                    /* and the song (bank.c) */
 #ifdef KIT_BOARD_SMK37
         kit__pads_poll(now);                    /* and the pads' chords (pads.c, API 112) */
+        }
 #endif
         kit__smp_poll();                        /* a take's ADPCM to the flash (smp.c) */
 #ifdef FM1KIT_TEST_FAULT_MS

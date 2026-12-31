@@ -3764,16 +3764,31 @@ Feature: Doinua on the SMK-37 (D-491)
     Then it is a CONTROLLER: pads, keys and K1 go out as MIDI and nothing sounds
     And it still is after power-off, until PATCH held makes it a synth that sounds
 
-  @R-1092 @D-492 @auto
-  Scenario: SETUP shows where the SMK-37's MIDI goes and that this build has no Bluetooth yet
+  @R-1092 @R-1097 @D-492 @D-493 @auto
+  Scenario: SETUP shows where the SMK-37's MIDI goes and whether Bluetooth is on
     Given Doinua on an SMK-37 as a controller
     When GLOBE is pressed
     Then SETUP's MIDI INFO shows the mode, USB, Bluetooth, the jack, the channel and the last messages
-    And SCALE shows BLUETOOTH, which says this build has no radio yet
+    And SCALE shows BLUETOOTH, where K1 turns the radio off and on, and a radio that did not start says so
 
-  @R-1093 @D-492 @auto
+  @R-1093 @D-492 @D-493 @auto
   Scenario: The SMK-37's Bluetooth icon shows off, waiting and connected
-    Given Doinua on an SMK-37 with the radio's states simulated
+    Given Doinua on an SMK-37 as a controller, with the radio's states simulated
     When it waits for a device
     Then the icon on the top line blinks
     And when a device connects it is blue, and SETUP's BLUETOOTH says Connected
+    And as a synth it is grey: Bluetooth is off
+
+  @R-1094 @R-1095 @R-1096 @R-1097 @R-1098 @R-1099 @D-493 @gate:unit @auto
+  Scenario: A phone plays with the SMK-37 over Bluetooth MIDI
+    Given Doinua's Bluetooth on a simulated phone
+    When the phone finds Doinua SMK-37, connects and listens
+    Then it gets every note, note-off, control, bend and clock in order, and Doinua gets the phone's notes
+    And when the player goes back to the synth, the last note-off arrives before the goodbye
+    And when the phone walks away or an update begins, the link ends and nothing hangs
+
+  @R-1098 @R-1099 @D-493 @gate:smk37 @auto
+  Scenario: The SMK-37 can still be updated with its radio running
+    Given a test build whose radio starts in the emulator
+    When it is a controller with the radio on
+    Then it does not reset, and the handshake, the UBOOT soft key and OCTAVE- with OCTAVE+ held 5 s lead to update mode

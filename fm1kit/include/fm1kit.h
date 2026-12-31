@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 112
+#define FM1KIT_API 113
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -150,10 +150,14 @@ int kit_has_pads(void);
  * FM-1 has no such mode and keeps sounding */
 void kit_sound_on(int on);
 int kit_midi_last_out(uint8_t m[3]);           /* the last note, control or bend sent; returns how many so far (an FM-1: 0) */
-/* Bluetooth MIDI (API 112): what the radio does. NONE: this build or keyboard has none */
-enum { KIT_BLE_NONE = 0, KIT_BLE_OFF, KIT_BLE_WAITING, KIT_BLE_CONNECTED };
+/* Bluetooth MIDI (API 112): what the radio does. NONE: this build or keyboard has none. FAILED (API 113): it did not
+ * start, or a run with it just started ended in a reset; switched off and on again it tries once more */
+enum { KIT_BLE_NONE = 0, KIT_BLE_OFF, KIT_BLE_WAITING, KIT_BLE_CONNECTED, KIT_BLE_FAILED };
 #define KIT_BLE_NAME "Doinua SMK-37"
 int kit_ble_state(void);
+/* API 113 (D-493): the radio on (a phone may connect; every message kit_midi_* sends goes there too) or off, from the
+ * main loop. Off: what is queued, note-offs first of all, still goes out. Starting it silences the sound for a second */
+void kit_ble_enable(int on);
 extern const int app_board_smk37;             /* the PC simulator has them when the app defines this as 1 */
 void kit_pad_light(int pad, kit_color_t c);   /* a pad's own colour, 0 = off */
 void kit_xbtn_light(int btn, int level);      /* KIT_XBTN_*'s light, KIT_LIGHT_* */

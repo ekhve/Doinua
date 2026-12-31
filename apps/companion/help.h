@@ -40,7 +40,7 @@ static const help_t HELPS[HP_N] = {
         "K4 WAKE: the panel, or +MIDI", "In: each channel plays its track", "Out (USB): these channels, the clock", "SCL: the next page   GLO: back" } },
 #if FM1_FEAT_PADS
     [HP_INFO] = { "MIDI info", { "Where your MIDI goes, and the", "  last message out and in", "PATCH held: synth or controller", "SCL: the next page   GLO: back" } },
-    [HP_BT] = { "Bluetooth", { "MIDI to a phone or computer", "The icon at the top: grey off,", "  blinking waits, blue connected", "SCL: the next page   GLO: back" } },
+    [HP_BT] = { "Bluetooth", { "MIDI to a phone or computer,", "  while this is a controller", "K1: on, off", "The icon at the top: grey off,", "  blinking waits, blue connected", "SCL: the next page   GLO: back" } },
     [HP_CTL] = { "Controller", { "No sound here: MIDI only", "Keys, pads: the track's channel", "K1..K4: CC 24..27   faders 20..23", "SELECT: channel", "ALGORITHM: the track", "CHORD, REPEAT, ARP as ever", "GLO: setup, MIDI info first", "PATCH held: the synth" } },
 #endif
     [HP_SYSTEM] = { "System", { "K1 SCREEN OFF: never to 60 min",

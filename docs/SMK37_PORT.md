@@ -77,11 +77,12 @@ Next to untangle: a switch for the sampler (`drumpage.c`, `envpage.c`, `usbkit.c
 ## The prototype (D-491, 2026-12-31): the emulator only
 
 `python3 tools/build.py companion-smk37` builds it; `python3 factory/smk37.py` and `python3 factory/run.py
-factory/scenarios/smk37_*.json` check it. 432 KB of 622 KB, RAM 83,028 of 98,304 B.
+factory/scenarios/smk37_*.json` check it. 469 KB of 622 KB, RAM 89,916 of 98,304 B, with six tracks,
+both cores and Bluetooth.
 
 | On the keyboard | Does |
 |---|---|
-| PATCH held | Synth or Controller (D-492). Controller: no sound here; K1-K4 send CC 24 to 27, SELECT the channel, GLOBE the MIDI and Bluetooth info |
+| PATCH held | Synth or Controller (D-492). Controller: no sound here; K1-K4 send CC 24 to 27, SELECT the channel, GLOBE the MIDI and Bluetooth info. Bluetooth is on (D-493) |
 | Pads, bank KEY | the key's chords: triads on the bottom row, sevenths on the top. Blue home, green away, orange wants to go back |
 | `<` `>` | KEY, then 16 banks of your own chords |
 | CHORD held + a pad | puts the held keys on it; no key held: the last chord on an empty pad, a full pad is emptied |
@@ -96,8 +97,8 @@ factory/scenarios/smk37_*.json` check it. 432 KB of 622 KB, RAM 83,028 of 98,304
 
 All of these places are a first proposal, for the owner to change after trying it.
 
-**Not in it:** Bluetooth, your own samples, the sustain pedal, page help for the pads. **Not known until a keyboard runs it:** the
-CPU load and late audio, the feel of the pads and wheels, the pads' lights and colours, the TRS MIDI out.
+**Not in it:** Bluetooth while it is a synth, pairing, connecting out to another Bluetooth keyboard, your own samples, the sustain pedal, page help for the pads. **Not known until a keyboard runs it:** the
+CPU load and late audio, the feel of the pads and wheels, the pads' lights and colours, the TRS MIDI out, **and the radio itself**: the emulator has none.
 
 ## Order of work
 
@@ -124,4 +125,5 @@ Needs the owner's say-so (CLAUDE.md rule 3: update path, loader). From fm1-to-sm
 ## Open questions
 
 - Room for samples of your own: the prototype has none (`board_smk37.h`).
-- Whether the emulator models Bluetooth is not checked.
+- Our emulator does not model the radio. The stack and what Doinua does with it are tested against a simulated phone; the
+  radio's start runs in the emulator as code, not as radio.

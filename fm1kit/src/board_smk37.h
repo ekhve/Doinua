@@ -32,6 +32,7 @@
 #define OTA_BOARD_USR_LO 0x000F4000u
 #define OTA_BOARD_USR_LEN 0x0000A000u
 #define OTA_REC_NAME "ota-SMK-37 Elite_016"
+#define FL_UID 1                                /* fl_uid_ram: the flash part's own number, for the Bluetooth address */
 #include "fm1_flash.h"                          /* boards/smk37's: before every other BSP header */
 _Static_assert(FL_OTA_LO == 0xBB000u && FL_OTA_HI == 0xC0000u && FL_OWNER == KIT_OWNER_LO && FL_APP_HI == OTA_BOARD_FL_LEN &&
                KIT_STORE_LO >= FL_FREE_LO && KIT_PADS_HI <= FL_FREE_HI && KIT_BANK_LO >= FL_XDATA1_LO &&

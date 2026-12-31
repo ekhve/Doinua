@@ -124,9 +124,10 @@ int kit__pads_write(int s, int off, const uint8_t *src, int n)
 }
 
 static uint8_t mo_last[3];
-static int mo_n, ble_sim;                        /* (T:BLE:0..3 in a script: what the radio would say) */
+static int mo_n, ble_sim = -1, ble_want;         /* (T:BLE:0..4 in a script: what the radio would say) */
 int kit_midi_last_out(uint8_t m[3]) { m[0] = mo_last[0]; m[1] = mo_last[1]; m[2] = mo_last[2]; return kit_has_pads() ? mo_n : 0; }
-int kit_ble_state(void) { return ble_sim; }
+int kit_ble_state(void) { return !kit_has_pads() ? KIT_BLE_NONE : !ble_want ? KIT_BLE_OFF : ble_sim >= 0 ? ble_sim : KIT_BLE_WAITING; }
+void kit_ble_enable(int on) { ble_want = on != 0; }
 void kit__midi_send(uint8_t st, uint8_t d1, uint8_t d2)
 {
     mo_last[0] = st; mo_last[1] = d1; mo_last[2] = d2; mo_n++;
@@ -222,7 +223,7 @@ static void parse_script(const char *s)
         if (c2) {                                   /* T:pot:V or T:eN:+K */
             *c2 = 0;
             if (!strcasecmp(name, "batt")) { a.kind = 4; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
-            if (!strcasecmp(name, "ble")) { a.kind = 7; a.delta = atoi(c2 + 1) & 3; acts[nacts++] = a; continue; }
+            if (!strcasecmp(name, "ble")) { a.kind = 7; a.delta = atoi(c2 + 1) & 7; acts[nacts++] = a; continue; }
             if (!strcasecmp(name, "usb")) { a.kind = 8; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
             if (!strcasecmp(name, "pot")) { a.kind = 2; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
             if (kit_has_pads() && (toupper((unsigned char)name[0]) == 'F' || toupper((unsigned char)name[0]) == 'W') && isdigit((unsigned char)name[1])) {

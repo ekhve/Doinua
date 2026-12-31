@@ -1271,6 +1271,9 @@ static void clampi(int *v, int d, int lo, int hi) { *v += d; if (*v < lo) *v = l
  * click as the emulator does (8 ms a click), so that both play a script alike */
 static void knob_turn(int *v, int d, int lo, int hi) { clampi(v, d, lo, hi); }
 
+#if FM1_FEAT_PADS
+static void ble_knob(int d);                    /* smkctl.c */
+#endif
 static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM (D-045), USB AUDIO */
 {
     int v;
@@ -1303,6 +1306,11 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM 
 #endif
         if (id == KIT_ENC_KNOB3 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~1) | v); }   /* EXPLAIN (the owner, 2026-12-11) */
         if (id == KIT_ENC_KNOB4) { v = !(set.explain & 4); clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~4) | (!v) << 2); kit_out_limit(v); }   /* LIMIT (D-398): bit 2 set is off, so a kept record is on */
+#if FM1_FEAT_PADS
+    } else if (song_sub == SUB_BT) {
+        if (id == KIT_ENC_KNOB1) ble_knob(d);
+        return;
+#endif
     } else if (song_sub == SUB_USB) {          /* K1 MONITOR; K2 IN LEVEL (R-404); K3 SPEAKER */
         if (id == KIT_ENC_KNOB1) { v = usb_set.mon; clampi(&v, d, 0, 2); usb_set.mon = (uint8_t)v; }
         if (id == KIT_ENC_KNOB2) { v = usb_set.lvl; clampi(&v, d, -12, 24); usb_set.lvl = (int8_t)v; }

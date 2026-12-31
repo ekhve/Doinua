@@ -311,6 +311,8 @@ def smk_keys(text):
     out = []
     for ev in filter(None, (e.strip() for e in text.split(","))):
         t, name, *arg = ev.split(":")
+        if name == "BLE":                                       # what the simulator's radio says; the emulator has none, so
+            continue                                            # Doinua there says "did not start" (4) by itself (D-493)
         up = name.endswith("^")
         base, _, vel = name.rstrip("^").partition("@")
         tail = "^" if up else f"@{vel}" if vel else ""

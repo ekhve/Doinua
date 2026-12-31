@@ -5,6 +5,7 @@ the M-VAVE SMK-37 Elite (D-491, docs/SMK37_PORT.md). tools/build.py hands such a
 
   tools/build_smk37.py [BUILD]            default: companion-smk37
   tools/build_smk37.py BUILD --host-only
+  tools/build_smk37.py BUILD --test-radio     (factory/smk37.py's: never for a keyboard)
 
 The FM-1's build is not touched: its felucca-bsp pin, its update loader (factory/loader.sha256) and its checks stay in
 tools/build.py. This one takes felucca-bsp's SMK-37 board layer, a later commit of the same repository, laid out in
@@ -26,6 +27,7 @@ ROOT = B.ROOT
 BSP_REV = "7d48fa9"                       # felucca-bsp, branch smk37-inhouse: boards/smk37 and the loader's SMK-37 build
 BSP = ROOT / "work" / "bsp-smk37"
 MODEL = "SMK-37 Elite"
+BLE = ROOT / "third_party" / "fm1-base-ble"
 APP_SLOT = 0x97FBC                        # loader/ldr_smk37.h LDR_APP_SLOT: the loader refuses any other
 APP_END = 0x9D000                         # boards/smk37/fm1_flash.h FL_APP_HI
 # the region table every SMK-37 package carries, as M-VAVE's own (after app.bin and cfg_tool.bin): offset, size, flags,
@@ -64,7 +66,7 @@ def board_dir(out):
     return d
 
 
-def build_app(app, out, gen, tc):
+def build_app(app, out, gen, tc, test_radio=False):
     obj = out / "obj"
     obj.mkdir(parents=True, exist_ok=True)
     inc = [f"-I{p}" for p in (out / "gen", board_dir(out), BSP / "chip", B.KIT / "include", B.KIT / "src", gen, B.ENGINES / "src")]
@@ -81,9 +83,14 @@ def build_app(app, out, gen, tc):
         o = obj / (src.stem + ".o")
         fl = B.APP_APP if src.name in B.SIZE_SRCS else B.APP_CFLAGS
         var = (variants.defines(app) if src.name == "app.c" else variants.engine_defines(app) if src.name in B.ENGINE_SRCS else [])
-        board = ["-DKIT_SOUND_SWITCH=1"] if src.name == "synth.c" else ["-DKIT_BOARD_SMK37=1", '-DFELUCCA_USB_PRODUCT="Doinua SMK-37"'] if src.name == "device.c" else []
+        test = ["-DKIT_BLE_TEST_START=1"] if test_radio else []
+        board = ["-DKIT_SOUND_SWITCH=1"] if src.name == "synth.c" else ["-DKIT_BOARD_SMK37=1", '-DFELUCCA_USB_PRODUCT="Doinua SMK-37"', *test] if src.name == "device.c" else []
         B.cc(tc, *fl, *B.FPU_FLAGS.get(src.name, []), f'-DFM1KIT_PRODUCT="{B.product(app)}"', *board, *var, *inc, "-c", src, "-o", o)
         objs.append(o)
+    o = obj / "ble_radio.o"                   # Bluetooth MIDI (D-493): fm1-base's stack over felucca-bsp's radio
+    (out / "gen" / "ble_rf_tables.h").write_text('#include "ble_rf_tables_v15.h"\n')   # felucca-bsp's own copy of the start-up table
+    B.cc(tc, *B.APP_CFLAGS, "-DKIT_BLE_NOINIT=__attribute__((section(\".noinit\")))", f"-I{BLE}", *inc, "-c", B.KIT / "src" / "ble_radio.c", "-o", o)
+    objs.append(o)
     elf = out / f"{app}.elf"
     B.run(tc / "pi32v2" / "bin" / "ld", "--gc-sections", "-e", "_start", "-T", ld, *objs, "-o", elf)
     for sec, name in ((".text", "text.bin"), (".data", "data.bin"), (".ram_text", "rt.bin")):
@@ -192,18 +199,20 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("app", nargs="?", default="companion-smk37")
     ap.add_argument("--host-only", action="store_true")
+    ap.add_argument("--test-radio", action="store_true", help="factory/smk37.py only: the radio's start without M-VAVE's clock, in build/BUILD-testradio")
     a = ap.parse_args(argv)
     if variants.board(a.app) != "smk37":
         raise SystemExit(f"build_smk37: {a.app} is not an SMK-37 build")
-    out, gen = ROOT / "build" / a.app, ROOT / "build" / "gen"
+    out, gen = ROOT / "build" / (a.app + "-testradio" * a.test_radio), ROOT / "build" / "gen"
     out.mkdir(parents=True, exist_ok=True)
     B.prepare(a.app, out, gen)
-    B.build_host(a.app, out, gen)
+    if not a.test_radio:
+        B.build_host(a.app, out, gen)
     if a.host_only:
         return
     tc = B.toolchain()
     bsp()
-    binp = build_app(a.app, out, gen, tc)
+    binp = build_app(a.app, out, gen, tc, a.test_radio)
     package(a.app, out, binp, build_loader(out, tc))
 
 

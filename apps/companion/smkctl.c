@@ -3,7 +3,8 @@
  * app.c includes it after smkpads.c.
  *
  * PATCH (HOME) held changes the mode; it is kept over power-off. As a CONTROLLER nothing sounds here (kit_sound_on(0): no
- * voice starts, so the processor is free for the radio) and the home page is this one:
+ * voice starts, so the processor is free for the radio), Bluetooth is on unless SETUP's BLUETOOTH turned it off (D-493),
+ * and the home page is this one:
  *   the keys and pads    their notes and chords, on the track's channel; Easy Chord, HOLD and ARP as ever
  *   K1..K4               CC 24..27     faders CC 20..23     wheels bend and CC 1
  *   SELECT               the channel   ALGORITHM the track  GLOBE: SETUP, MIDI INFO first
@@ -30,9 +31,17 @@ static void ctl_set(int on)
     sk.ctl = (uint8_t)on;
     home_tap();                                 /* whatever was open closes */
     kit_sound_on(!on);
+    kit_ble_enable(on && !sk.ble_off);          /* the note-offs above still reach the phone (ble_radio.c) */
     toast(on ? "CONTROLLER: MIDI only" : "SYNTH: sound on");
     sk_keep();
     dirty = 1;
+}
+
+static void ble_knob(int d)                     /* SETUP, BLUETOOTH: K1 */
+{
+    sk.ble_off = d < 0;
+    kit_ble_enable(sk.ctl && !sk.ble_off);
+    sk_keep();
 }
 
 static int ctl_event(const kit_event_t *e)      /* before the pages' own; 1: taken */
@@ -121,8 +130,8 @@ static void midi_words(char *d, const uint8_t *m)   /* "C4 on, channel 1" */
 }
 static const char *bt_words(void)
 {
-    static const char *const W[] = { "not in this build yet", "off", "waiting for a device", "connected" };
-    return W[kit_ble_state()];
+    static const char *const W[] = { "not in this build", "off", "waiting for a device", "connected", "did not start" };
+    return kit_ble_state() == KIT_BLE_OFF && !sk.ctl && !sk.ble_off ? "off as a synth" : W[kit_ble_state()];
 }
 
 /* ---- the pages ---- */
@@ -147,19 +156,22 @@ static void info_draw(void)                     /* SETUP, MIDI INFO: where MIDI 
 static void bt_draw(void)                       /* SETUP, BLUETOOTH */
 {
     int b = kit_ble_state();
-    static const char *const T[] = { "Not ready", "Off", "Waiting", "Connected" };
-    kit_circle(28, 56, 15, b == KIT_BLE_CONNECTED ? KIT_RGB(20, 52, 104) : CARD);
-    bt_icon(25, 51);
-    kit_text(54, 45, T[b], KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, b >= KIT_BLE_WAITING ? FG : MUTED);
-    row(92, "Name", KIT_BLE_NAME, 0);
-    row(114, "Sends", "notes, controls, clock", 0);
-    if (b == KIT_BLE_NONE) {
-        kit_text(8, 144, "This build has no radio yet.", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-        kit_text(8, 162, "USB and the MIDI OUT jack work.", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-    } else {
-        kit_text(8, 144, "Pick it in your music app's", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-        kit_text(8, 162, "Bluetooth MIDI list.", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
-    }
+    static const char *const T[] = { "Not in this build", "Off", "Waiting", "Connected", "Did not start" };
+    static const char *const H[][2] = {
+        { "USB and the MIDI OUT jack work.", "" }, { "K1 turns it on.", "" },
+        { "Pick it in your music app's", "Bluetooth MIDI list." }, { "Your app gets what you play.", "" },
+        { "Turn K1 off and on to try again.", "" } };
+    const char *const *h = H[b];
+    static const char *const SYNTH[2] = { "It is on while this is a", "controller: hold PATCH." };
+    if (b == KIT_BLE_OFF && !sk.ctl && !sk.ble_off) h = SYNTH;
+    card(0, "RADIO", sk.ble_off ? "Off" : "On", !sk.ble_off);
+    kit_circle(28, 88, 15, b == KIT_BLE_CONNECTED ? KIT_RGB(20, 52, 104) : CARD);
+    bt_icon(25, 83);
+    kit_text(54, 77, T[b], KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, b == KIT_BLE_WAITING || b == KIT_BLE_CONNECTED ? FG : MUTED);
+    row(116, "Name", KIT_BLE_NAME, 0);
+    row(136, "Sends", "notes, controls, clock", 0);
+    kit_text(8, 162, h[0], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
+    kit_text(8, 178, h[1], KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
 }
 
 static void ctl_draw(void)                      /* the controller's page */
@@ -201,7 +213,8 @@ static void ctl_draw(void)                      /* the controller's page */
     kit_circle(14, 182, 4, kit_midi_connected() ? KIT_RGB(60, 207, 122) : LINE);
     kit_text(24, 175, "USB", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, kit_midi_connected() ? FG : MUTED);
     bt_icon(78, 177);
-    kit_text(92, 175, kit_ble_state() == KIT_BLE_CONNECTED ? "Bluetooth on" : kit_ble_state() == KIT_BLE_WAITING ? "Bluetooth waits" : "Bluetooth off",
+    kit_text(92, 175, kit_ble_state() == KIT_BLE_CONNECTED ? "Bluetooth on" : kit_ble_state() == KIT_BLE_WAITING ? "Bluetooth waits" :
+             kit_ble_state() == KIT_BLE_FAILED ? "No Bluetooth" : "Bluetooth off",
              KIT_FONT_XSMALL, KIT_ALIGN_LEFT, kit_ble_state() == KIT_BLE_CONNECTED ? FG : MUTED);
     kit_text(8, 216, "PATCH held: synth", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
 }
@@ -209,7 +222,7 @@ static void ctl_draw(void)                      /* the controller's page */
 static void ctl_frame(uint32_t now)
 {
     uint8_t m[3];
-    uint32_t c = (uint32_t)kit_ble_state() | (uint32_t)bt_lit() << 2 | (uint32_t)kit_midi_connected() << 3;
+    uint32_t c = (uint32_t)kit_ble_state() | (uint32_t)bt_lit() << 3 | (uint32_t)kit_midi_connected() << 4;
     if (song_page && song_sub == SUB_INFO) c = (c * 31u + (uint32_t)kit_midi_last_out(m)) * 31u + (ck_in[0] * 65536u + ck_in[1] * 256u + ck_in[2]);
     if (c != ck_seen) { ck_seen = c; dirty = 1; }
     if (!kit_btn_held(KIT_BTN_HOME)) ck_hold = 0;
