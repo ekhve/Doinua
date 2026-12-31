@@ -583,11 +583,17 @@ static void song_restore(void)
 
 /* TRACKS' last line (R-1075): 0 kept, 1 not yet (queued, or its write failed), 2 too big */
 static int song_kept_state(void) { return sg_big ? 2 : ns_undo || kit_bank_pending() || kit_bank_status() < 0 ? 1 : 0; }
+#define SG_EMPTY 2265                           /* an empty song's record: 0 % full */
+static int song_full_pct(void)                  /* how much of the room for notes the song takes, rounded up */
+{
+    int n = sg_len > SG_EMPTY ? sg_len - SG_EMPTY : 0, room = KIT_BANK_MAX - SG_EMPTY;
+    return (n * 100 + room - 1) / room;
+}
 static void song_big_draw(void)                 /* over any page, 4 s: when it grows too big, and at each STOP (R-1076) */
 {
     if (!sg_big_until) return;
     kit_round_rect(12, 88, 216, 52, 8, REC);
-    ctext(120, 105, "Song too big to save", KIT_FONT_SMALL, FG);
+    ctext(120, 105, "Song full: not saved", KIT_FONT_SMALL, FG);
     ctext(120, 125, "Remove notes or a sequence", KIT_FONT_XSMALL, FG);
 }
 

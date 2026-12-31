@@ -1197,6 +1197,7 @@ static int ns_undo;                             /* 1: the song before it is in s
 static uint32_t ns_msg_until;                   /* "The song is back" */
 static int sg_big;                              /* the song does not fit its place in the flash: nothing new is kept (#464) */
 static int song_kept_state(void);
+static int song_full_pct(void);
 static void draw_kept(void);
 static int ns_event(const kit_event_t *e);
 static void mix_record(mix_rec_t *r);
@@ -2188,9 +2189,11 @@ static void draw_sub(void)                      /* TRACKS, and SETUP: MIDI, SYST
  * time (GLO tidy: the tracks are SEQ's, the click the REC layer's; K4 TUNE) */
 static void draw_kept(void)                     /* TRACKS: is the song kept yet? (R-1075) */
 {
-    static const char *const W[] = { "Saved", "Not saved yet", "Too big to save" };
+    static const char *const W[] = { "", "Not saved yet", "Full: not saved" };
     int k = song_kept_state();
-    kit_text(232, 198, W[k], KIT_FONT_TINY, KIT_ALIGN_RIGHT, k == 2 ? REC : k ? WARN : MUTED);
+    char s[24];
+    if (!k) cat(cat_int(cat(s, "Saved, "), song_full_pct()), "% full"); else cat(s, W[k]);
+    kit_text(232, 198, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, k == 2 ? REC : k ? WARN : MUTED);
 }
 
 static void draw_song(void)
