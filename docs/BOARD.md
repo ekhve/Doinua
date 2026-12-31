@@ -341,6 +341,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Done
 
+### EQ cuts as much as it says, and the battery icon has its place (D-473, D-474)
+- **Description:** On a slice, an EQ cut is as wide and deep as the same boost, and the page draws the real curve. On a full top line the low battery icon takes turns with the octave.
+- **Benefit:** LOW and MID down together leave no bump, and nothing hangs over the page.
+- **Acceptance:** LOW and MID at -12 dB with MID FREQ at 200 Hz cut smoothly; the battery icon never sits over a page.
+- **Who:** Claude
+
 ### DECAY grows from the slice's end (D-472)
 - **Description:** On a slice, DECAY goes left from FULL to a 5 ms fade at the end, and grows to the left until it covers the slice.
 - **Benefit:** Clean a slice's end with a few clicks instead of about 58.

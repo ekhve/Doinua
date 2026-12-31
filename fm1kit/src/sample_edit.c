@@ -99,19 +99,27 @@ static void se_tone(const kit_sample_edit_t *e, se_tone_t *z, int32_t *buf, int 
 {
     int j, n = e->cutoff + e->env * env / 218450;
     se_coeff_t f = se_coeff(se_cut[n < 0 ? 0 : n > 30 ? 30 : n], 23170 - 197*e->resonance);
-    se_coeff_t bell = se_coeff(se_mid[e->freq], 16384);
+    /* A cut is its boost's mirror (D-473): the same curve upside down, so -12 dB takes off as wide a band as +12 dB adds.
+     * 1 + (A-1) x filter has its pole at the band's own frequency for a boost; for a cut the pole moves by the gain. */
     int32_t lo = se_gain[e->low + 12], hi = se_gain[e->high + 12], mid = se_gain[e->mid + 12];
+    int32_t lc = 117, hc = 10502, k = 16384;    /* tan(pi 100 / 44100), tan(pi 8000 / 44100), Q14; the bell's 1/Q */
+    if (e->low < 0) lc = (117 * (4096 + se_gain[12 - e->low])) >> 12;
+    if (e->high < 0) hc = (10502 * (4096 + hi)) >> 12;
+    if (e->mid < 0) { k = 16384 + 4*se_gain[12 - e->mid]; mid = -se_gain[12 - e->mid]; }
+    se_coeff_t bell = se_coeff(se_mid[e->freq], k);
+    lc = (lc * 16384 + 8192) / (16384 + lc);
+    hc = (hc * 16384 + 8192) / (16384 + hc);
     for (j = 0; j < KIT_BLOCK; j++) {
         int32_t x = buf[j] >> 2;
         if (e->type) x = se_limit(se_run(x, &z->filter, f, e->type));
         if (e->low) {
-            int32_t v = ((x*256 - z->low) * 116 + 8192) >> 14; /* 100 Hz, Q8 state */
+            int32_t v = se_mul(x*256 - z->low, lc); /* 100 Hz, Q8 state */
             x = se_limit(x + ((lo * ((z->low + v) >> 8)) >> 12));
             z->low += 2*v;
         }
         if (e->mid) x = se_limit(x + ((mid * se_run(x, &z->bell, bell, 3)) >> 12));
         if (e->high) {
-            int32_t v = ((x - z->high) * 6400 + 8192) >> 14; /* 8 kHz */
+            int32_t v = ((x - z->high) * hc + 8192) >> 14; /* 8 kHz */
             x += (hi * (x - z->high - v)) >> 12;
             z->high += 2*v;
         }

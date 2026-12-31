@@ -1682,7 +1682,10 @@ static void draw_timeline(void)
 static const char *top_title;                   /* instead of the track's name (the song page) */
 /* D-270: follow the divider at its native scan rate. Q8 keeps a slow
  * discharge moving even when the input only changes by one count. */
-static int battery_low;
+static uint8_t battery_low;
+static uint8_t battery_tick;                    /* fifths of a second, 0..39: on a full top line the icon has the last word's place
+                                                 * for the first 2 s of the 8 (D-474) */
+static int8_t battery_oct;
 
 static void battery_poll(uint32_t now)
 {
@@ -1699,24 +1702,25 @@ static void battery_poll(uint32_t now)
         smooth += delta > 0 ? (delta + 3) / 4 : (delta - 3) / 4;
     }
     battery_low = smooth > 0 && (smooth + 128) / 256 < 561;
-    if (was != battery_low) dirty = 1;
+    battery_tick = (uint8_t)(battery_tick < 39 ? battery_tick + 1 : 0);
+    if (was != battery_low) { dirty = 1; battery_tick = 0; }   /* seen at once */
+    if (battery_oct != octave) { battery_oct = (int8_t)octave; battery_tick = 10; }   /* the octave just turned: it stays in sight */
+    if (battery_low && (battery_tick == 0 || battery_tick == 10)) dirty = 1;
 }
 
-static void battery_draw(int left, int right)
+static void battery_draw(int left, int right, int word, int end)   /* word..end: the line's last word (the octave, or the tempo) */
 {
     int x = 111;
     kit_color_t color = KIT_RGB(255, 189, 82);
     if (!battery_low) return;
-    if (right - left < 15) {
-        /* A full header gets the warning just below its separator. */
-        x = right > 15 ? right - 15 : 0;
-        kit_rect_outline(x, 23, 13, 8, 1, color);
-        kit_rect(x + 2, 25, 2, 4, color);
-        kit_rect(x + 13, 25, 2, 4, color);
-        return;
+    if (right - left < 15) {                    /* no room: it takes turns with the last word */
+        if (battery_tick >= 10) return;
+        kit_rect(word, 4, end - word, 16, BG);
+        x = end - 15;
+    } else {
+        if (x + 15 > right) x = right - 15;
+        if (x < left) x = left;
     }
-    if (x + 15 > right) x = right - 15;
-    if (x < left) x = left;
     kit_rect_outline(x, 9, 13, 8, 1, color);
     kit_rect(x + 2, 11, 2, 4, color);
     kit_rect(x + 13, 11, 2, 4, color);
@@ -1724,7 +1728,7 @@ static void battery_draw(int left, int right)
 
 static void top(const char *page_name)
 {
-    char s[40], *d;
+    char s[40], *d, *word;
     int w, left;
     kit_rect(0, 0, KIT_W, 2, MODE_COL);         /* the mode: the top line's colour */
     w = kit_text(8, 5, top_title ? top_title : track_name(track), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
@@ -1734,13 +1738,15 @@ static void top(const char *page_name)
     else key_name(s);
     d = s + 0;
     while (*d) d++;
-    d = cat_int(cat(d, "   "), song.bpm);
+    word = d = cat(d, "   ");
+    d = cat_int(d, song.bpm);
     if (practice) {
         cat_int(cat(d, " of "), practice_bpm);  /* practising slower: of the song's own tempo (no room for the octave) */
     } else if (is_drums() && !top_title) {
         ;                                       /* the drums: no octave (the keys are the sounds) */
     } else {
-        d = cat(d, "   Oct ");
+        word = d = cat(d, "   ");
+        d = cat(d, "Oct ");
         if (octave > 0) d = cat(d, "+");
         cat_int(d, octave);
     }
@@ -1749,7 +1755,7 @@ static void top(const char *page_name)
     if (steal_until) kit_circle(232 - w - (armed ? 19 : 9), 12, 3, WARN);   /* a voice was taken: the FM-1 is full */
     timeline_at(0);
     draw_timeline();
-    battery_draw(left, 232 - w - (steal_until && armed ? 24 : steal_until || armed ? 14 : 2));
+    battery_draw(left, 232 - w - (steal_until && armed ? 24 : steal_until || armed ? 14 : 2), 232 - kit_text_width(word, KIT_FONT_XSMALL), 232);
 }
 
 #include "explain.c"
