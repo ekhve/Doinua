@@ -43,6 +43,7 @@ APP_APP = [f if f != "-Os" else "-Oz" for f in APP_CFLAGS] + ["-mllvm", "-inline
 # The FPU is used on the audio path alone, so no other code's float state can be disturbed.
 FPU_FLAGS = {src: ["-mcpu=r3", "-mfprev1", "-ffp-contract=off"] for src in ("juno.c", "bs2.c", "device.c", "engines.c")}   # device.c: usb.c's audio input resampler (D-130)
 FPU_FLAGS["bs2.c"] = FPU_FLAGS["bs2.c"] + ["-fno-inline-functions"]   # D-422: BS2 is one voice a track, far under the CPU budget; its helpers once each save 6 KB of flash
+FPU_FLAGS["engines.c"] = FPU_FLAGS["engines.c"] + ["-fno-inline-functions"]   # D-482: the same for the engines: 8.7 KB of flash, no slower
 ENGINE_SRCS = ("engines.c", "juno.c", "obervave.c", "synth.c")   # the files a variant's "engines_off" reaches (D-252; synth.c: Grain's samples, D-300)
 SIZE_SRCS = ("app.c", "store.c", "bank.c", "notepack.c", "music.c", "core.c", "midi.c", "player.c", "load.c")   # D-330: never on the audio path or in a frame; built as the app is
 PORTABLE = ["core.c", "gfx.c", "synth.c", "music.c", "engines.c", "store.c", "bank.c", "notepack.c", "bs2.c", "obervave.c", "juno.c", "fxbus.c", "midi.c", "player.c", "image.c", "seq.c", "smp.c", "load.c"]

@@ -1167,9 +1167,9 @@ void app_init(void)
     kit_preset_usb_register(pu_request);
     ux_init();                                  /* MY KIT over USB (#324) */
     kit_log("companion: up");
-#if FM1_FEAT_STRESS6
-    kit_clear(KIT_BLACK);                       /* the TEST and stress firmwares start without the picture: 9 KB for their scenes (D-481) */
-    kit_text(KIT_W / 2, 110, "Studio TEST", KIT_FONT_MEDIUM, KIT_ALIGN_CENTER, KIT_RGB(255, 230, 175));
+#if FM1_FEAT_STRESS6 && !FM1_FEAT_TEST
+    kit_clear(KIT_BLACK);                       /* the stress build starts without the picture (D-482) */
+    kit_text(KIT_W / 2, 110, "Studio stress", KIT_FONT_MEDIUM, KIT_ALIGN_CENTER, KIT_RGB(255, 230, 175));
 #else
     a_background(IMG_STARTUP_compact, IMG_STARTUP_pal);   /* D-330: compact, 1.7 KB smaller */
 #endif
