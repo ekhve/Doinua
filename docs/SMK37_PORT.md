@@ -13,6 +13,20 @@ left. The owner's keyboard is an **SMK-37 Elite**. This page is the working plan
 | Bluetooth MIDI stack | [Optimist](https://github.com/w0ts/optimist) `firmware/src/ble/`; [fm1-base](https://github.com/tidelands/fm1-base) `bt/` | GPL-3.0-only or MPL-2.0 | Ran on an FM-1 with a Mac and an iPhone (fm1-base's README) |
 | The two together on an Elite | [Saadet](https://github.com/keremimo/saadet) | MPL-2.0 | Released for the Elite with Bluetooth in the build; its notes do not record a Bluetooth test on an Elite |
 
+### Bluetooth MIDI on the SMK-37: who has it (read in their code and notes, 2026-12-31)
+
+| Firmware | Its Bluetooth | Reported on a keyboard | Use to us |
+|---|---|---|---|
+| [chad37](https://github.com/superqix/chad37) 0.3, MPL-2.0, on fm1-base and felucca-bsp | JieLi's closed libraries, through fm1-base: +124 KB of flash, +45 KB of RAM | Its owner's Elite, daily; Windows, macOS and iOS | The first trial on the Elite; the board code and the backup steps. Its radio is too big for us: Basic has about 17 KB of RAM left |
+| [Stage 37](https://github.com/williamteclado/stage37) 1.3 beta 10, GPL-3.0, on the same base | The open stack (Optimist's, by way of fm1-base), only in its controller mode | Fixes for the Pro and Elite in its notes; its README calls the Elite build new and still in test | **The nearest to our plan:** sounds, a controller and the open stack in one firmware. `app/radio/ble_own.c` shows how the radio starts on the SMK-37 |
+| [SMKSYNTH](https://github.com/4t59m4f784-creator/SMKSYNTH), GPL-3.0 | The same open stack | Its changelog says the Pro | Stage 37's radio start came from here |
+| [SMK37 OPEN](https://github.com/m-vave/smk37_open) V01, M-VAVE | In its closed library | M-VAVE's own | A trial; its drivers in `app/board/` (keys, pads, wheels, screen, audio pins) are GPL-3.0 source we may read and reuse |
+| Saadet | The open stack | Not measured, by its notes | - |
+| Snoop37 (SLOOP) | None: "never switches the radio on" | - | Its SMK-37 control layout |
+
+Stage 37 turns the radio on only while its sounds are quiet, because the two compete for the processor and RAM. Doinua's
+sounds and Bluetooth at the same time are therefore the thing to prove first.
+
 So we do not write a driver, a stack or a board layer: we take these, and give fixes back.
 
 **One link at a time.** The stack is a peripheral (a phone or computer connects to it) or, with its central part, connects
