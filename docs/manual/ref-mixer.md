@@ -3,7 +3,7 @@
 > **Scene.** The bass sounded great on its own. Now the kick covers it up. Leave the loop running and bring the drums down a little.
 
 <!-- studio -->
-![The outline shifts to tracks three through six when track five is selected](img/mix-six.png)
+![The outline shifts to tracks five and six when track five is selected](img/mix-six.png)
 <!-- /studio -->
 <!-- learn -->
 ![The four volume knobs with the drums turned down by 6 dB](img/mix-four.png)
@@ -15,8 +15,8 @@
 4. Turn **K4** down a little to lower track 4, the drums in a new song. Listen for the bass coming through.
 
 <!-- studio -->
-**Try this.** Turn **ALGORITHM** to track 5. The outline moves from tracks 1–4 to tracks 3–6.
-Now K1 controls track 3 and K4 controls track 6. Turn back to track 1 before repeating the first exercise.
+**Try this.** Turn **ALGORITHM** to track 5. The outline moves from tracks 1–4 to tracks 5–6.
+Now K1 controls track 5 and K2 controls track 6. Turn back to track 1 before repeating the first exercise.
 <!-- /studio -->
 
 ### Listen to one part
@@ -24,16 +24,16 @@ Now K1 controls track 3 and K4 controls track 6. Turn back to track 1 before rep
 > **Scene.** You hear a late note. Take the other players out for a moment and check whether it comes from the bass.
 
 <!-- studio -->
-![The second track is solo while C4 is held](img/mix-solo.png)
+![The second track is solo while B3 is held](img/mix-solo.png)
 <!-- /studio -->
 <!-- learn -->
-![The second track is solo while C4 is held](img/mix-solo-learn.png)
+![The second track is solo while B3 is held](img/mix-solo-learn.png)
 <!-- /learn -->
 
 1. Turn **SELECT** left for mixer keys.
-2. Hold **C4** for a beat or two. With the default tracks, you hear the bass on its own.
-3. Release **C4**. The rest of the band comes back.
-4. Tap **B3** briefly to hear the opposite, the whole band without bass. Tap it again to bring the bass back.
+2. Hold **B3** for a beat or two. With the default tracks, you hear the bass on its own.
+3. Release **B3**. The rest of the band comes back.
+4. Tap **A3** briefly to hear the opposite, the whole band without bass. Tap it again to bring the bass back.
 
 A tap flips a switch. Hold a key for at least 0.4 seconds and it returns to its old setting when you let go.
 You can solo several tracks together. Solo wins over mute.
@@ -41,12 +41,12 @@ You can solo several tracks together. Solo wins over mute.
 | Track | Mute | Solo |
 |---|---|---|
 | 1 | F3 | G3 |
-| 2 | B3 | C4 |
-| 3 | E4 | F4 |
-| 4 | A4 | B4 |
+| 2 | A3 | B3 |
+| 3 | C4 | D4 |
+| 4 | E4 | F4 |
 <!-- studio -->
-| 5 | C5 | D5 |
-| 6 | E5 | F5 |
+| 5 | G4 | A4 |
+| 6 | B4 | C5 |
 <!-- /studio -->
 
 **Try this.** Turn **SELECT** right to play notes again. **ALGORITHM** picks the track you play and record.

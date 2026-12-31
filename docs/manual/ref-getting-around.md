@@ -11,7 +11,7 @@
 | **SAVE (hold)** | Undoes the last recording, erase or clear (section 2.2). Tapped, it shows HOLD and undoes nothing |
 | **PRESETS** | The track's sound, from the whole list |
 | **OCT− / OCT+** | One octave down or up, two at most each way |
-| **GLO (tap)** | The mixer, **MIX**. **GLO** again: the song page, **SONG**: K1 the key (AUTO, or lock one of the 24), K2 the tempo (40–240 BPM), K3 the length (1–8 bars), K4 TUNE (±50 cents, to play along with other instruments). It shows the key big and the loop's time. Nothing you played changes. **SCL** steps to **TRACKS**, then **SETUP**'s three groups: **MIDI**, **SYSTEM**, **USB AUDIO** (section 2.1). GLO again: back to MIX |
+| **GLO (tap)** | The mixer, **MIX**. **GLO** again opens TRACKS. Tap **SCL** for **SONG**. K1 the key (AUTO, or lock one of the 24), K2 the tempo (40–240 BPM), K3 the length (1–8 bars), K4 TUNE (±50 cents, to play along with other instruments). It shows the key big and the loop's time. Nothing you played changes. Another **SCL** reaches **SETUP**'s three groups: **MIDI**, **SYSTEM**, **USB AUDIO** (section 2.1). GLO again: back to MIX |
 | **GLO (hold)** | Help for the page you are on. Let go to go back |
 | **HOME (tap)** | Back to the track page, closing whatever is open over it: the song page, the REC layer, a question |
 | **HOME (hold)** | The modes: Producer, Guided (the lessons, section 6g), Game (the games, section 6c); Guided and Game are in the Learn firmware only (Studio lists Producer alone). Turn SELECT to choose, press HOME, and HOME again to confirm (any other button: back). Your song is kept. The mode's colour is the line at the very top |
@@ -19,7 +19,7 @@
 
 ### 2.1 The settings behind the song page (GLO twice, then SCL)
 
-GLO twice opens the song itself; the rest waits a press of SCL away, on three tabs at the bottom: SONG, TRACKS and SETUP.
+Tap GLO twice for TRACKS. Tap SCL once for SONG and again for SETUP.
 SETUP holds three groups, each a press of SCL: MIDI, SYSTEM and USB AUDIO (a dot shows which). The FM-1 keeps these settings when it is switched off.
 
 | Page | Knobs |

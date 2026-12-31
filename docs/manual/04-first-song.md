@@ -17,7 +17,7 @@ You'll build this in layers. Stop after any lesson and play back what you have. 
 ![One bar of count-in with the click at 6](img/lesson-count-learn.png)
 <!-- /learn -->
 
-1. From a track, tap **GLO** twice. Set **K1 KEY** to C major, **K2 TEMPO** to 90 and **K3 LENGTH** to 2 bars.
+1. From a track, tap **GLO** twice and **SCL** once for SONG. Set **K1 KEY** to C major, **K2 TEMPO** to 90 and **K3 LENGTH** to 2 bars.
 2. Tap **HOME**. Turn **ALGORITHM** to track 4, **DRUMS**.
 3. From PLAY, tap **SCL** twice for **AUTO**. Choose **Boom bap** with **K1** and turn **K2 FILLS** off.
 4. Hold **REC** until the four cards change. Set **K3 CLICK** to 6 and **K4 COUNT-IN** to 1 bar.
@@ -150,4 +150,4 @@ C major has **C, E, G**. A minor has **A, C, E**. Sing an E across the change. I
 - **Which part am I playing?** Read the track and page at the top left. Hold **GLO** to see what the controls do here. Release it to go back.
 - **I see a piano roll instead of the two blocks.** Tap **HOME**. Hold **SEQ**, release, then tap **SEQ**.
 - **I'm hearing extra notes.** Check the red recording dot. Tap **REC** if it's on. Hold **SAVE** on the track to undo the most recent take.
-- **I want to start again.** The FM-1 has one song. Only if you're ready to clear its notes, tap **GLO** twice, tap **SCL** for **TRACKS** and hold **SAVE**. Changed your mind? Hold **SAVE** again **before leaving TRACKS**. The sounds, tempo, key and mix stay.
+- **I want to start again.** The FM-1 has one song. Only if you're ready to clear its notes, tap **GLO** twice for **TRACKS** and hold **SAVE**. Changed your mind? Hold **SAVE** again **before leaving TRACKS**. The sounds, tempo, key and mix stay.

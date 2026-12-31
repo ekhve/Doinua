@@ -1,7 +1,16 @@
-## Chord auto (CHORDS · AUTO): the song's parts
+## Chord auto (CHORDS · AUTO) · Bring the chorus in on time
 
-**SCL** to AUTO. The white keys are the parts of a song in the style: press one and it plays, a chord a bar, by the
-style's player. The low white keys play each part **calm**, the high ones with **energy** (busier, louder):
+> **Scene.** The verse is playing. Ask for the chorus a little early, take your hands away and count down to the change.
+
+![Trance playing a calm verse with an arrow pointing to the queued chorus and B4 lit](img/play-queue.png)
+
+1. From **CHORDS PLAY**, tap **SCL** twice for **AUTO**. From IDEAS it takes one tap. Start stopped with **REC** off.
+2. Turn **K1 STYLE** past Rock to **Trance**. Set **K2 DENSITY** to **normal**, **K3 SWING** to **straight** and **K4 FOLLOW** to **off**.
+3. Tap **G3** and let go. The verse starts. In C major, the first chord is Am(add9). Count **one, two, three, four**.
+4. During that count, tap **B4**. Watch for the arrow from VERSE to CHORUS. The music changes on the next **one**.
+5. Tap **B3**. You have asked for the same chorus with less energy. When it arrives, compare how many notes you can hear. Tap **PLAY** to stop.
+
+**What did your hand control?** The letter picked the part. Moving up an octave gave the player more energy. A tap lasts until you choose another part or stop.
 
 | Keys | F3 / F4 | G3 / G4 | A3 / A4 | B3 / B4 | C4 / C5 | D4 / D5 | E4 / E5 |
 |---|---|---|---|---|---|---|---|
@@ -21,15 +30,21 @@ and louder, up an octave after two seconds), **A#** half time, **C#** an octave 
 | **K3 SWING** | straight, light, medium, heavy |
 | **K4 FOLLOW** | **off**, or **bass** / **melody**: the parts play the key's chord on the bass or melody you recorded, at each moment. **Bass 7** and **Mel 7** use seventh chords |
 
-**Build a verse and a lift.** Turn K1 past Rock to **Trance**. Tap **G3** for a calm verse, let it cycle and tap **B4** to queue the chorus. Try **Ambient** with the same two keys. Listen for the space between attacks. For a dance groove, compare **Disco**, **House** and **E-Funk**. Try **Chill** with a sparse density to leave room for a melody. To keep your recorded bass as the guide while you change styles, turn **K4** to **Bass 7**.
+### Make space for a singer
 
-With **REC** armed, what AUTO plays is recorded on the track.
+> **Scene.** Keep the same tempo and the same two fingers. Change the player. Where would you take a breath?
 
-### Try this
+![Ambient verse starting on Csus2 with G3 highlighted](img/play-space.png)
 
-1. SCL to AUTO, Neo soul. Press **G3**: the verse starts. Press **B4**: the chorus comes in on the next bar, with energy.
-2. Hold **G#4** for a few seconds: the build. Let go on the bar and press **C4** for the bridge.
-3. Record a bass line, then K4 FOLLOW to bass: the parts play on your bass.
+1. With playback stopped, turn **K1** to **Ambient**. Tap **G3**. Let the verse run for two bars.
+2. Sing one long note. Listen for the gaps between the sounds. Tap **B4** to hear how much room the chorus leaves.
+3. Tap **PLAY** to stop. Turn **K1** back to **Trance**. Play the same verse and chorus and sing the same note.
+4. Try **K2 sparse** to leave longer gaps. Try **busy** to fill them. Change only this knob so you can hear what it does.
 
-The chord pad that was here (the key's chords twice over the white keys) is retired (#108): it is PLAY's HELP **Pads** now,
-with C = I in every key.
+**Try this.** Keep G3 and B4 as your two test keys. Compare **Disco**, **House** and **E-Funk** for a dance part. Try **Chill** with sparse density for a quieter ending.
+
+[Compare Trance and Ambient with the same two taps (WAV)](https://github.com/ekhve/Doinua/blob/ed6487e83516cc49b874f087d61d4bd0a8fd9be1/docs/labs/manual-listening/verse.wav)
+
+**Have a bassline already?** Choose **K4 bass** to build chords over it, then **Bass 7** to add a seventh. Use **melody** and **Mel 7** for a recorded tune. The chord strip disappears while FOLLOW is on. Turn K4 back to **off** to see the written changes again.
+
+**Keep a performance.** On an empty CHORDS track, arm **REC** before playing the parts. Tap REC again when you have the take. Stop with **PLAY**, return to CHORDS PLAY with **SCL** and play back with your hands off the keys. The notes you hear now are the ones you recorded.
