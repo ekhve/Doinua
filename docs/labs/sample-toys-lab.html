@@ -341,7 +341,7 @@ const WHAT = ["One sound becomes a kick, a snare, hats, toms and a bass. Tap a p
   "<b>Shuffle</b> plays the slices in a new order. <b>New beat</b> makes up a pattern, and picks slices that sound like a kick, a snare or a hat. Tap a step to keep it while you shuffle the rest.",
   "Beatbox a bar or two, and it becomes a beat. If a hit went to the wrong drum, tap it to change it.",
   "Hum, and it becomes notes a synth plays. The pink line is your voice; the blocks are the notes it found. <b>Drag a note up or down</b> to move it, or pick it and press Note up or Note down. It stays in the key.",
-  "AUTO and IDEAS colour the keys the beat plays and name their parts. A pink dot is a sound you recorded. To change one, put another sound on that key, as today. (The dots here are an example; you hear the kit from tab 1.)"];
+  "AUTO and IDEAS light the keys the beat plays, on the screen and on the FM-1. A pink dot is a sound you recorded. To change one, put another sound on that key, as today. (The dots here are an example; you hear the kit from tab 1.)"];
 function acts() {
   const st = Object.keys(STYLES), next = () => { style = st[(st.indexOf(style) + 1) % st.length]; };
   return [[["Another one: " + ROLE[K.sel], () => { another(K.sel); hit(K.sel); }], ["All new", () => makeKit("new")], ["Undo", () => { if (K.old.length) { K.seeds = K.old.pop(); makeKit(); } }], ["Beat: " + style, next]],
@@ -410,8 +410,9 @@ function draw() {
   }
   if (tab === 4) {
     const P = autoParts(); tiles([["STYLE", style], ["FILLS", "off"], ["FEEL", "Straight"], ["GHOSTS", "soft"]]); T("MY KIT 1", 200, 16, 11, "#98a0b6", "right");
-    ["F3 main", "G3 busy", "A3 fill", "B3 break", "C4 drop"].forEach((n, i) => { Bx(4 + i * 47, 62, 44, 18, i ? "#161a24" : "#5b9bff", 4); T(n, 26 + i * 47, 74, 8, i ? "#e9ecf2" : "#07101f", "center"); });
-    P.forEach((r, i) => { const x = 8 + i % 2 * 118, y = 104 + (i / 2 | 0) * 18; T(partKey(r), x, y, 11, colOf(r)); T(r.toUpperCase(), x + 30, y, 11); if (MINE[r]) { g.fillStyle = "#ff7ab6"; g.beginPath(); g.arc(x + 102, y - 4, 3, 0, 7); g.fill(); } });
+    ["main", "busy", "fill", "break", "drop"].forEach((n, i) => { Bx(4 + i * 47, 68, 44, 20, i ? "#161a24" : "#5b9bff", 4); T(n, 26 + i * 47, 81, 8, i ? "#e9ecf2" : "#07101f", "center"); });
+    for (let i = 0; i <= 16; i += 4) { g.fillStyle = "#1c212d"; g.fillRect(36 + i * 12.25, 98, 1, 46); }
+    [["kick", ["kick"]], ["snare", ["snare", "clap", "rim", "ghost"]], ["hats", ["hat", "open hat", "shaker"]], ["perc", ["tom 1", "tom 2", "tom 3", "perc"]]].forEach(([n, rs], i) => { const y = 103 + i * 12; T(n, 4, y + 3, 8, "#98a0b6"); Bx(36, y, 196, 1, "#1c212d", 0); P.filter((r) => rs.includes(r)).forEach((r) => styleSteps(r).forEach((q) => Bx(34 + q * 12.25, y - 3, 5, 7, colOf(r), 2))); });
     for (const pass of [0, 1]) { let wi = 0; for (let k = 0; k < 27; k++) { const bl = [1, 3, 6, 8, 10].includes((53 + k) % 12), r = ROLE[k], used = P.includes(r), on = used && styleSteps(r).includes(now), x = bl ? wi * 15 - 5 : wi * 15; if (!bl) wi++; if (bl !== !!pass) continue; const w = bl ? 9 : 14, h = bl ? 40 : 70; Bx(x, 170, w, h, on ? "#eaeef5" : used ? colOf(r) : bl ? "#191c25" : "#787d89"); if (used && MINE[r]) { g.fillStyle = "#07090e"; g.beginPath(); g.arc(x + w / 2, 170 + h - 9, 4, 0, 7); g.fill(); g.fillStyle = "#ff7ab6"; g.beginPath(); g.arc(x + w / 2, 170 + h - 9, 3, 0, 7); g.fill(); } } }
   }
 }

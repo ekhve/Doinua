@@ -6,10 +6,10 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### [#462](https://github.com/ekhve/Doinua/issues/462) AUTO and IDEAS name each part's key and sound
+### [#462](https://github.com/ekhve/Doinua/issues/462) AUTO and IDEAS light the keys the beat plays
 - **Who:** Owner (screens), Claude (build)
 - **What to do:** 1. Look at the screens in the conversation or on the PR. 2. Say "approve" or what to change.
-- **Description:** On DRUMS, IDEAS and AUTO colour the keys the beat plays and name their parts, with a pink dot on a sound you recorded. Their help lists the key of all 12 parts.
+- **Description:** On DRUMS, IDEAS and AUTO light the keys the beat plays, on the screen and on the FM-1, with a pink dot on a sound you recorded. IDEAS names their parts. Their help lists the key of all 12 parts.
 - **Benefit:** You know where to put your own sounds so a beat plays them.
 - **Acceptance:** A slice on F3 has its dot on both pages and plays as the kick.
 

@@ -1,6 +1,6 @@
 {
-  "scenario": "AUTO and IDEAS name each part's key and sound",
-  "name": "companion, DRUMS IDEAS and AUTO on a MY KIT with a slice on F3 and on G3: the keyboard colours only the keys the beat plays, a pink dot on a slice; a list names each part and its key (on IDEAS until PLAY: then the hits fall), also in Dilla's fill of seven parts; the beat plays the slice on F3 as its kick; GLO held shows the key of each of the 12 parts",
+  "scenario": "AUTO and IDEAS light the keys the beat plays",
+  "name": "companion, DRUMS IDEAS and AUTO on a MY KIT with a slice on F3 and on G3: the screen's keyboard colours only the keys the beat plays, a pink dot on a slice, and the FM-1's keys light fully; IDEAS lists the parts until PLAY, then the hits fall; AUTO's other pads are dim, breathing when held (Dilla's fill, seven parts); the beat plays the slice on F3 as its kick; GLO held shows the key of each of the 12 parts",
   "app": "companion",
   "ms": 20600,
   "input": {
@@ -43,6 +43,47 @@
       "type": "sound",
       "from": 16150,
       "to": 17700
+    },
+    {
+      "type": "lights",
+      "from": 10350,
+      "to": 10650,
+      "keys": {
+        "F3": "on",
+        "F#3": "on",
+        "G3": "on",
+        "C#4": "on",
+        "A3": "off",
+        "C4": "off"
+      }
+    },
+    {
+      "type": "lights",
+      "from": 14600,
+      "to": 14880,
+      "keys": {
+        "F3": "on",
+        "F#3": "on",
+        "G3": "on",
+        "C#4": "on",
+        "A3": "dim",
+        "C4": "dim",
+        "D4": "off"
+      }
+    },
+    {
+      "type": "lights",
+      "from": 18300,
+      "to": 19800,
+      "keys": {
+        "F3": "on",
+        "C4": "on",
+        "D4": "on",
+        "E4": "on",
+        "A3": "breath",
+        "B3": "dim",
+        "A#3": "off"
+      }
     }
   ]
 }
