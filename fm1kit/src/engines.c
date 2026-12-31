@@ -674,7 +674,8 @@ static const preset_t *own_presets(int i, int *n)     /* Doinua's own after the 
 static const preset_t *engine_preset(int i, int p)
 {
     if (p == KIT__INIT_PRESET && (unsigned)i < NELEM(legacy_init)) return &legacy_init[i];
-    if (i == ENG_I_FMINI && p == KIT__INIT_PRESET) return &fmini_init_preset;
+    if (i == ENG_I_FMINI && (p == KIT__INIT_PRESET || ((unsigned)p < FMB_N && fmb_row(p) < 0))) return &fmini_init_preset;   /* a
+                                                    dropped sound's slot plays Init (D-482) */
     if (i == ENG_I_CF_VA && p == KIT__INIT_PRESET) return &va_init_preset;
     if (i == ENG_I_TINE && p == KIT__INIT_PRESET) return &tine_init;
     if (i == ENG_I_GRAIN && p == KIT__INIT_PRESET) return &grain_init_preset;
@@ -721,6 +722,7 @@ const char *kit__eng_preset_name(int i, int p)
     if (i == ENG_I_OBV) return kit__obv_preset_name(p);
     if (i == ENG_I_BS2) return kit__bs2_preset_name(p);
     if (i == ENG_I_JUNO) return kit__juno_preset_name(p);
+    if (i == ENG_I_FMINI && (unsigned)p < FMB_N && fmb_row(p) < 0) return "";   /* a dropped sound's slot (D-482) */
     if (i == ENG_I_TINE && TINE_OFF) return p == KIT__INIT_PRESET ? tine_init.name : (unsigned)p < NELEM(TINE_PRESETS) ? TINE_PRESETS[p].name : "?";
     if (i == ENG_I_GRAIN && GRAIN_OFF) return p == KIT__INIT_PRESET ? grain_init_preset.name : p >= 0 && p < (int)NELEM(GRAIN_PRESETS) ? GRAIN_PRESETS[p].name : "?";
     const preset_t *preset = engine_preset(i, p);
@@ -735,8 +737,8 @@ int kit_preset_arp(int engine, int preset, kit_preset_arp_t *arp)
         KIT_PRESET_ARP_REPEAT, 255, KIT_PRESET_ARP_UP_OCTAVE, 255, KIT_PRESET_ARP_DIVERGE};
     static const uint8_t ticks[] = {24, 12, 6, 3, 8, 4, 48, 96, 192, 0, 32, 16};
     if (engine == KIT_ENGINE_OBERVAVE) return kit__obv_preset_arp(preset, arp);
-    if (engine != KIT_ENGINE_FMINI || (unsigned)preset >= FMB_N || !arp) return 0;
-    const uint8_t *p = FMB_ARP[FMB_X[preset].arp_i];
+    if (engine != KIT_ENGINE_FMINI || (unsigned)preset >= FMB_N || !arp || fmb_row(preset) < 0) return 0;
+    const uint8_t *p = FMB_ARP[FMB_X[fmb_row(preset)].arp_i];
     if (!p[0] || p[1] >= sizeof modes || modes[p[1]] == 255 ||
         p[2] >= sizeof ticks || !ticks[p[2]] || !p[3] || p[3] > 4)
         return 0;
@@ -775,12 +777,12 @@ void kit__eng_select(int pt, int i, int p)          /* i < 0: the part plays no 
     if (P->cur == &ENG_GRAIN) kit__grain_preset(pt, p >= 0 && p < (int)NELEM(GRAIN_PRESET_SRC) ? GRAIN_PRESET_SRC[p] : -1);
 #endif
     if (i == ENG_I_FMINI) {                         /* its patch and extras */
-        int init = p == KIT__INIT_PRESET;
-        memcpy(fmini_patch[pt], init ? fmini_init_patch : FMB_PATCH[p], FG_SIZE);
+        int row = p == KIT__INIT_PRESET ? -1 : fmb_row(p), init = row < 0;
+        memcpy(fmini_patch[pt], init ? fmini_init_patch : FMB_PATCH[row], FG_SIZE);
         memcpy(P->fmini_amp, P->pre->env, 3);
         P->fmini_amp[KIT_ENV_RELEASE] = FM_ENV_FOLLOW_DECAY;
         t->p[P_FREL] = FM_ENV_FOLLOW_DECAY;
-        fmx[pt] = init ? &fmini_init_extras : &FMB_X[p];
+        fmx[pt] = init ? &fmini_init_extras : &FMB_X[row];
         P->fmini_lfo.rate = fmx[pt]->lfo[0] & 127;
         P->fmini_lfo.wave = fmx[pt]->lfo[1] < KIT_LFO_NWAVES ? fmx[pt]->lfo[1] : KIT_LFO_SINE;
         t->lfo_fade = 32767;

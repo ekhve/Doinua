@@ -317,6 +317,13 @@ static void sound_of(int i, int *engine, int *preset)
     *engine = 0; *preset = 0;
 }
 
+static int sound_gone(int i)                    /* a sound the owner dropped keeps its slot, named "" (D-482): skipped */
+{
+    int e, p;
+    sound_of(i, &e, &p);
+    return !kit_preset_name(e, p)[0];
+}
+
 static int sound_index(int engine, int preset)
 {
     int e, n = 0;
@@ -1606,6 +1613,7 @@ void app_event(const kit_event_t *e)
             if (armed) { kit_seq_record(track); rec_snap_begin(); }
         } else if (e->id == KIT_ENC_PRESETS) {
             wrap(&snd[track], e->delta, sound_count());
+            while (sound_gone(snd[track])) wrap(&snd[track], e->delta > 0 ? 1 : -1, sound_count());   /* D-482 */
             pick_sound(track);
         } else if (is_chords() && pages[track] == PAGE_PLAY) {
             play_knob(e->id, e->delta);
