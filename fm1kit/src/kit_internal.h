@@ -20,6 +20,18 @@
 void kit__load_note(uint32_t per, uint32_t used, uint32_t per_max, uint32_t n);   /* API 109 (D-454): synth.c */
 int kit__load_shown(void);
 #define KIT_BLOCK 32            /* synth control block, samples */
+/* D-478: the render's pass, samples (a multiple of KIT_BLOCK): each track renders its control blocks one after another,
+ * so its code is fetched from flash once a pass, not once a block. The FM-1's flash cache (32 KB) is smaller than the
+ * audio code one block runs; the host, and better hardware, keep one block a pass (the sound as before, sample for
+ * sample). Only the song player's poll and DUCK's targets move to the pass (1.45 ms at 64). */
+#ifndef KIT_RBLOCK
+#ifdef __PI32V2__
+#define KIT_RBLOCK KIT_BLOCK
+#else
+#define KIT_RBLOCK KIT_BLOCK
+#endif
+#endif
+extern int kit__fx_off[2];      /* fxbus.c: where in the pass each core's tracks write their sends now (D-478) */
 
 /* screen: native RGB565, row-major; the backend flushes rows [dirty_y0, dirty_y1] */
 extern uint16_t *kit__fb;

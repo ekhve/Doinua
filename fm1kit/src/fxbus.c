@@ -39,11 +39,14 @@ static struct {
 /* the buses' inputs, one set for each core (D-362): a track rendered on the second core adds its sends, its side and its
  * panned dry into the second set, which kit__fx_merge adds into the first once both cores are done (integer sums: the
  * same samples as one core) */
-typedef struct { int32_t cho[KIT_BLOCK], dly[KIT_BLOCK], rev[KIT_BLOCK], side[KIT_BLOCK]; uint8_t side_used; } fx_in_t;
+/* D-478: a render pass of KIT_RBLOCK samples, its tracks a control block (KIT_BLOCK) at a time; each core's tracks
+ * write their sends from kit__fx_off[core] on, the buses read the first core's from kit__fx_off[0] */
+typedef struct { int32_t cho[KIT_RBLOCK], dly[KIT_RBLOCK], rev[KIT_RBLOCK], side[KIT_RBLOCK]; uint8_t side_used; } fx_in_t;
 static fx_in_t fx_in[2];
-#define cho_in fx_in[0].cho
-#define dly_in fx_in[0].dly
-#define rev_in fx_in[0].rev
+int kit__fx_off[2];
+#define IN_OFF(in) kit__fx_off[(in) - fx_in]
+#define cho_in (fx_in[0].cho + kit__fx_off[0])
+#define dly_in (fx_in[0].dly + kit__fx_off[0])
 
 static inline __attribute__((always_inline)) int32_t clamp32(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 static int32_t louder(int32_t a, int32_t b) { return a > b ? a : b; }
@@ -207,13 +210,13 @@ static int pan_glide(int t)                     /* the pan a block on, towards i
 KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix, fx_in_t *in)
 {
     int i, p0 = pan_glide(t), p1 = pan_now[t];
-    int32_t m0, s0, m1, s1, ma, sa;
+    int32_t m0, s0, m1, s1, ma, sa, *side = in->side + IN_OFF(in);
     m0 = (pan_gl(p0) + pan_gr(p0)) >> 1; s0 = (pan_gl(p0) - pan_gr(p0)) >> 1;
     /* D-463: once the glide settles, both Q10 gains hold for the block. */
     if (p0 == p1) {
         for (i = 0; i < KIT_BLOCK; i++) {
             mix[i] += (x[i] * m0) >> 10;
-            in->side[i] += (x[i] * s0) >> 10;
+            side[i] += (x[i] * s0) >> 10;
         }
         in->side_used = 1;
         return;
@@ -223,7 +226,7 @@ KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix, fx_in_t *in)
     for (i = 0; i < KIT_BLOCK; i++) {
         ma += m1 - m0; sa += s1 - s0;
         mix[i] += (x[i] * (ma >> 5)) >> 10;     /* |x| < 2^20: stays in 32 bits (rule 8) */
-        in->side[i] += (x[i] * (sa >> 5)) >> 10;
+        side[i] += (x[i] * (sa >> 5)) >> 10;
     }
     in->side_used = 1;
 }
@@ -249,17 +252,18 @@ static void side_add(int t, const int32_t *diff, fx_in_t *in)
 {
     int j, p = pan_now[t], gain, step;
     int balance = p > 0 ? pan_gl(p) : pan_gr(p);
+    int32_t *side = in->side + IN_OFF(in);
     fader_ramp(t, &gain, &step);
     if (!step) {
         int scaled = ((gain >> 9) * balance) >> 10;
-        for (j = 0; j < KIT_BLOCK; j++) in->side[j] += (diff[j] * scaled) >> 10;
+        for (j = 0; j < KIT_BLOCK; j++) side[j] += (diff[j] * scaled) >> 10;
         in->side_used = 1;
         return;
     }
     for (j = 0; j < KIT_BLOCK; j++) {
         gain += step;
         int scaled = ((gain >> 9) * balance) >> 10;
-        in->side[j] += (diff[j] * scaled) >> 10;
+        side[j] += (diff[j] * scaled) >> 10;
     }
     in->side_used = 1;
 }
@@ -292,7 +296,7 @@ static int32_t block_level(const int32_t *x)    /* the sum of |x| over a block: 
     return a;
 }
 void kit__sample_side(int t, const int32_t *diff) { kit__track_side(t, diff, -2); }   /* (the drums: the first core's) */
-int32_t *kit__fx_side(void) { return fx_in[0].side_used ? fx_in[0].side : 0; }
+int32_t *kit__fx_side(void) { return fx_in[0].side_used ? fx_in[0].side : 0; }   /* (the pass's: from 0) */
 int kit_track_volume_of(int t) { return t >= 0 && t < KIT_NTRACKS ? vol_db[t] : 0; }
 void kit_track_meters(int on) { int t; meters_on = (uint8_t)(on != 0); for (t = 0; t < KIT_NTRACKS; t++) meter_pk[t] = 0; }
 int kit_track_meter(int t)                      /* the loudest since the last call, 0..32767; then it starts again */
@@ -506,8 +510,8 @@ void kit__fx_begin(void)                        /* a block: the buses' inputs em
     int c;
     for (c = 0; c < 2; c++) {
         fx_in_t *in = &fx_in[c];
-        for (i = 0; i < KIT_BLOCK; i++) in->cho[i] = in->dly[i] = in->rev[i] = 0;
-        if (in->side_used) { for (i = 0; i < KIT_BLOCK; i++) in->side[i] = 0; in->side_used = 0; }
+        for (i = 0; i < KIT_RBLOCK; i++) in->cho[i] = in->dly[i] = in->rev[i] = 0;
+        if (in->side_used) { for (i = 0; i < KIT_RBLOCK; i++) in->side[i] = 0; in->side_used = 0; }
     }
 }
 
@@ -516,13 +520,13 @@ void kit__fx_merge(void)                        /* D-362: the second core's send
     fx_in_t *a = &fx_in[0];
     const fx_in_t *b = &fx_in[1];
     int i;
-    for (i = 0; i < KIT_BLOCK; i++) {
+    for (i = 0; i < KIT_RBLOCK; i++) {
         a->cho[i] += b->cho[i];
         a->dly[i] += b->dly[i];
         a->rev[i] += b->rev[i];
     }
     if (b->side_used) {
-        for (i = 0; i < KIT_BLOCK; i++) a->side[i] += b->side[i];
+        for (i = 0; i < KIT_RBLOCK; i++) a->side[i] += b->side[i];
         a->side_used = 1;
     }
 }
@@ -662,6 +666,7 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
 {
     int i;
     fx_in_t *in = &fx_in[core & 1];
+    int32_t *cho = in->cho + IN_OFF(in), *dly = in->dly + IN_OFF(in), *rev = in->rev + IN_OFF(in);
     int32_t d = snd[t][0], c = snd[t][1] * 258, l = snd[t][2], r = snd[t][3];
     int32_t crush = dirt[t].crush, darkness = dirt[t].darkness;
     const int32_t *held = 0;
@@ -730,25 +735,25 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
      * post-fader block, without a second mix into a discard buffer. */
     if (pan_tgt[t] | pan_now[t]) {
         fx_pan(t, x, mix, in);
-        if (c) for (i = 0; i < KIT_BLOCK; i++) in->cho[i] += mulq15(x[i], c);
-        if (l) for (i = 0; i < KIT_BLOCK; i++) in->dly[i] += mulq15(x[i], l);
-        if (r) for (i = 0; i < KIT_BLOCK; i++) in->rev[i] += mulq15(x[i], r);
+        if (c) for (i = 0; i < KIT_BLOCK; i++) cho[i] += mulq15(x[i], c);
+        if (l) for (i = 0; i < KIT_BLOCK; i++) dly[i] += mulq15(x[i], l);
+        if (r) for (i = 0; i < KIT_BLOCK; i++) rev[i] += mulq15(x[i], r);
     } else if (!(c | r | l)) {
         for (i = 0; i < KIT_BLOCK; i++) mix[i] += x[i];
     } else if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
         for (i = 0; i < KIT_BLOCK; i++) {
             int32_t sample = x[i];
             mix[i] += sample;
-            in->cho[i] += mulq15(sample, c);
-            in->rev[i] += mulq15(sample, r);
+            cho[i] += mulq15(sample, c);
+            rev[i] += mulq15(sample, r);
         }
     } else {
         for (i = 0; i < KIT_BLOCK; i++) {
             int32_t sample = x[i];
             mix[i] += sample;
-            if (c) in->cho[i] += mulq15(sample, c);
-            if (l) in->dly[i] += mulq15(sample, l);
-            if (r) in->rev[i] += mulq15(sample, r);
+            if (c) cho[i] += mulq15(sample, c);
+            if (l) dly[i] += mulq15(sample, l);
+            if (r) rev[i] += mulq15(sample, r);
         }
     }
     if (perform.track == t && !perform.wah_target && !perform.wah_mix &&
@@ -757,8 +762,8 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
         perform.track = -1;
 }
 
-int32_t *kit__fx_rev_in(void) { return rev_in; }
-int32_t *kit__fx_dly_in(void) { return dly_in; }   /* API 47: the drums' delay sends */
+int32_t *kit__fx_rev_in(void) { return fx_in[0].rev; }   /* (the pass's: from 0, D-478) */
+int32_t *kit__fx_dly_in(void) { return fx_in[0].dly; }   /* API 47: the drums' delay sends */
 
 static inline __attribute__((always_inline)) int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two */
 {

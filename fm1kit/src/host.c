@@ -301,7 +301,7 @@ int main(int argc, char **argv)
     const char *out = "work/host";
     char path[512];
     FILE *wav;
-    int16_t blk[2 * KIT_BLOCK];                 /* L R (API 58) */
+    int16_t blk[2 * KIT_RBLOCK];                 /* L R (API 58) */
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--ms") && i + 1 < argc) total_ms = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--keys") && i + 1 < argc) parse_script(argv[++i]);
@@ -412,42 +412,42 @@ int main(int argc, char **argv)
             }
         while ((uint64_t)samples * 1000u < (uint64_t)(now_ms_ + 1) * KIT_FS) {
             kit__render_at((uint32_t)((uint64_t)samples * 1000u / KIT_FS));
-            kit__synth_render_st(blk, KIT_BLOCK);
+            kit__synth_render_st(blk, KIT_RBLOCK);
             if (usbwav) {   /* the computer's copy, before the input joins it (device.c uac_tap), at the same ceiling */
-                int16_t ub[2 * KIT_BLOCK];
-                for (i = 0; i < 2 * KIT_BLOCK; i++) ub[i] = (int16_t)(kit_usb_recording() ? blk[i] / 2 : 0);
-                fwrite(ub, 2, 2 * KIT_BLOCK, usbwav);
+                int16_t ub[2 * KIT_RBLOCK];
+                for (i = 0; i < 2 * KIT_RBLOCK; i++) ub[i] = (int16_t)(kit_usb_recording() ? blk[i] / 2 : 0);
+                fwrite(ub, 2, 2 * KIT_RBLOCK, usbwav);
             }
             {   /* the input (--input): to the take and the meter, and heard at its level, as the FM-1 does with USB */
-                int16_t inb[KIT_BLOCK];
+                int16_t inb[KIT_RBLOCK];
                 uint32_t g = kit__usb_in_gain();
                 int32_t mg = kit__master_gain();   /* the monitor follows MASTER too (API 59, #63) */
-                for (i = 0; i < KIT_BLOCK; i++) {
+                for (i = 0; i < KIT_RBLOCK; i++) {
                     long k = (long)samples + i - in_at;
                     inb[i] = in_pcm && in_at >= 0 && k >= 0 && k < in_len ? in_pcm[k] : 0;
                     if (g) { int c; for (c = 0; c < 2; c++) { int32_t v = blk[2 * i + c] + (int32_t)((((inb[i] * 2 * (int32_t)g) >> 12) * mg) >> 10); blk[2 * i + c] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); } }
                 }
                 {   int32_t lv = (int32_t)kit__usb_in_level();   /* IN LEVEL on the take and the meter, as device.c (#98) */
-                    for (i = 0; i < KIT_BLOCK; i++) { int32_t v = (inb[i] * lv) >> 12; inb[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
+                    for (i = 0; i < KIT_RBLOCK; i++) { int32_t v = (inb[i] * lv) >> 12; inb[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
                 }
-                kit__audio_input(inb, KIT_BLOCK);
+                kit__audio_input(inb, KIT_RBLOCK);
             }
-            for (i = 0; i < 2 * KIT_BLOCK; i++) /* the device's -6 dBFS ceiling (device.c OUT_SHIFT 7 of 8) */
+            for (i = 0; i < 2 * KIT_RBLOCK; i++) /* the device's -6 dBFS ceiling (device.c OUT_SHIFT 7 of 8) */
                 blk[i] = (int16_t)(blk[i] / 2);
             {   /* SPEAKER off while the computer records (API 59): the FM-1's own output fades out, as device.c */
                 static int32_t sg = 256;
                 int32_t to = kit__hush || (!kit__usb_speaker() && kit_usb_recording()) ? 0 : 256;   /* D-203: a take saving */
                 if (sg != 256 || to != 256)
-                    for (i = 0; i < KIT_BLOCK; i++) {
-                        int32_t gi = sg + (to - sg) * i / KIT_BLOCK;
+                    for (i = 0; i < KIT_RBLOCK; i++) {
+                        int32_t gi = sg + (to - sg) * i / KIT_RBLOCK;
                         blk[2 * i] = (int16_t)(blk[2 * i] * gi >> 8);
                         blk[2 * i + 1] = (int16_t)(blk[2 * i + 1] * gi >> 8);
                     }
                 { static int z; z = kit__hush && !sg && !to ? z + 1 : 0; kit__hushed = z >= 2; }   /* D-203 */
                 sg = to;
             }
-            fwrite(blk, 2, 2 * KIT_BLOCK, wav);
-            samples += KIT_BLOCK;
+            fwrite(blk, 2, 2 * KIT_RBLOCK, wav);
+            samples += KIT_RBLOCK;
         }
         now_ms_++;
     }
