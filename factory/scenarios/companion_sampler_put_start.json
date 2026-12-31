@@ -1,0 +1,29 @@
+{
+  "scenario": "PUT takes the MY KIT from PRESETS, and K1 still moves the slice's start",
+  "name": "companion (R-1057, R-1058): a take at once, half a second of silence and then a tone; CHOP, REC: put mode; PRESETS on once: MY KIT 2 (bright); K1 moves the slice's start past the silence; F4 twice: stored; HOME: MY KIT 2, F4 sounds at once",
+  "app": "companion",
+  "ms": 9500,
+  "input": {
+    "kind": "tone",
+    "note": "A4",
+    "ms": 2600,
+    "at": 2500
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1400:e3:+1,1500:REC,1550:REC^,4500:REC,4550:REC^,5200:LFO,5250:LFO^,5500:REC,5550:REC^,5700:e6:+1,5900:e2:+45,6400:F4@100,6500:F4^,7000:F4@100,7100:F4^,7600:HOME,7650:HOME^,8400:F4@100,8500:F4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 6200
+    },
+    {
+      "type": "silence",
+      "from": 8200,
+      "to": 8390
+    },
+    {
+      "type": "sound",
+      "from": 8410,
+      "to": 8500
+    }
+  ]
+}
