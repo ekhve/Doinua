@@ -662,12 +662,22 @@ static int any(const int32_t *b)
     return 0;
 }
 
+/* D-477: mulq15(sample, gain * 258) rounds (129*v + 8192) >> 14.
+ * Split 129 into 128 + 1 and shift twice to avoid forming 129*v.
+ * With |sample| < 2^20 and gain in 0..127, |v| < 2^27. Both sums
+ * fit int32_t. Arithmetic shifts preserve rounding for negative v too. */
+static inline __attribute__((always_inline)) int32_t send_gain(int32_t sample, int32_t gain)
+{
+    int32_t v = sample * gain;
+    return (v + ((v + 8192) >> 7)) >> 7;
+}
+
 KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
 {
     int i;
     fx_in_t *in = &fx_in[core & 1];
     int32_t *cho = in->cho + IN_OFF(in), *dly = in->dly + IN_OFF(in), *rev = in->rev + IN_OFF(in);
-    int32_t d = snd[t][0], c = snd[t][1] * 258, l = snd[t][2], r = snd[t][3];
+    int32_t d = snd[t][0], c = snd[t][1], l = snd[t][2], r = snd[t][3];
     int32_t crush = dirt[t].crush, darkness = dirt[t].darkness;
     const int32_t *held = 0;
     int32_t pre = 0, sb[KIT_BLOCK];
@@ -703,8 +713,6 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
         r = louder(r, perform.reverb);
         crush = louder(crush, perform.crush);
     }
-    l *= 258;
-    r *= 258;
     if (crush || darkness || dirt[t].dry) {
         fx_dirt_block(t, x, d, crush, darkness);
         coloured = 1;
@@ -735,25 +743,30 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
      * post-fader block, without a second mix into a discard buffer. */
     if (pan_tgt[t] | pan_now[t]) {
         fx_pan(t, x, mix, in);
-        if (c) for (i = 0; i < KIT_BLOCK; i++) cho[i] += mulq15(x[i], c);
-        if (l) for (i = 0; i < KIT_BLOCK; i++) dly[i] += mulq15(x[i], l);
-        if (r) for (i = 0; i < KIT_BLOCK; i++) rev[i] += mulq15(x[i], r);
+        if (c | l | r) {
+            for (i = 0; i < KIT_BLOCK; i++) {
+                int32_t sample = x[i];
+                if (c) cho[i] += send_gain(sample, c);
+                if (l) dly[i] += send_gain(sample, l);
+                if (r) rev[i] += send_gain(sample, r);
+            }
+        }
     } else if (!(c | r | l)) {
         for (i = 0; i < KIT_BLOCK; i++) mix[i] += x[i];
     } else if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
         for (i = 0; i < KIT_BLOCK; i++) {
             int32_t sample = x[i];
             mix[i] += sample;
-            cho[i] += mulq15(sample, c);
-            rev[i] += mulq15(sample, r);
+            cho[i] += send_gain(sample, c);
+            rev[i] += send_gain(sample, r);
         }
     } else {
         for (i = 0; i < KIT_BLOCK; i++) {
             int32_t sample = x[i];
             mix[i] += sample;
-            if (c) cho[i] += mulq15(sample, c);
-            if (l) dly[i] += mulq15(sample, l);
-            if (r) rev[i] += mulq15(sample, r);
+            if (c) cho[i] += send_gain(sample, c);
+            if (l) dly[i] += send_gain(sample, l);
+            if (r) rev[i] += send_gain(sample, r);
         }
     }
     if (perform.track == t && !perform.wah_target && !perform.wah_mix &&
@@ -836,16 +849,26 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
         int32_t low = fx.dly_lp, high = fx.dly_hp;
         kc = ty == 1u ? 26000 : ty == 2u ? 14000 : 11500;  /* the loop's low-pass: DIGITAL ~11 kHz, TAPE ~3.4, ANALOG ~2.6 */
         if (edited_tone) kc = tone_coefficient(delay_tone);
+        /* D-467: a settled DIGITAL or SLAP tap is exactly on a sample
+         * (tgt is integral in Q8). Preserve the availability check at startup. */
+        int fixed = !slew && (ty & 1u);
+        uint32_t tap = (uint32_t)tgt >> 8;
         for (i = 0; i < KIT_BLOCK; i++, w++) {
-            delay_pos += slew;
-            uint32_t dq = (uint32_t)delay_pos / KIT_BLOCK;
-            if (ty == 0u || ty == 2u) {         /* ANALOG drifts, TAPE wows */
-                phase += ty == 2u ? 6400u : 10700u;
-                dq += (uint32_t)((tri(phase) * (ty == 2u ? 24 : 12)) >> 7);
+            uint32_t available = w - start;
+            int32_t x, source = dly_in[i];
+            if (fixed) {
+                x = dly_at(w, available, tap);
+            } else {
+                delay_pos += slew;
+                uint32_t dq = (uint32_t)delay_pos / KIT_BLOCK;
+                if (ty == 0u || ty == 2u) {         /* ANALOG drifts, TAPE wows */
+                    phase += ty == 2u ? 6400u : 10700u;
+                    dq += (uint32_t)((tri(phase) * (ty == 2u ? 24 : 12)) >> 7);
+                }
+                uint32_t dd = dq >> 8;
+                int32_t a = dly_at(w, available, dd), b = dly_at(w, available, dd + 1u);
+                x = a + (((b - a) * (int32_t)(dq & 255u)) >> 8);
             }
-            uint32_t dd = dq >> 8, available = w - start;
-            int32_t a = dly_at(w, available, dd), b = dly_at(w, available, dd + 1u);
-            int32_t x = a + (((b - a) * (int32_t)(dq & 255u)) >> 8), source = dly_in[i];
             /* D-461: interpolation stays between signed 16-bit taps.
              * The low pass starts at zero and moves toward x (kc <= 27478),
              * so |x-low| <= 65535. Both rounded products fit int32_t. */
