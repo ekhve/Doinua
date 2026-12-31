@@ -725,7 +725,9 @@ static int mix_est(int t, int smp)              /* the mix as the FM-1 measures 
         for (c = 0, k = u; k < KIT_NTRACKS; k++) if (tr_engine[k] == tr_engine[u]) c += tcost(k, t, ne);
         if (c > hi) hi = c;
     }
-    return MIX_BASE + hi + (sum - hi) * MIX_REST / 100 + fx_cost(t) * MIX_FX / 100 + smp;
+    /* the bus effects share the cache with the tracks (a part); VOCODER, SCRATCH and GLITCH run their own DSP every
+     * block whatever else plays: whole (D-480) */
+    return MIX_BASE + hi + (sum - hi) * MIX_REST / 100 + (fx_cost(t) - sfx_cost()) * MIX_FX / 100 + sfx_cost() + smp;
 }
 static int fits(int t, int sample)
 {
