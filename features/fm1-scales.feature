@@ -821,6 +821,16 @@ Feature: The drums
     When PLAY is pressed
     Then the song plays at 63 of 90 BPM and the hits fall onto the keys of their sounds
 
+  @D-479 @UC-10 @auto
+  Scenario: AUTO and IDEAS name each part's key and sound
+    Given a drums track on MY KIT 2 with a slice on F3 and on G3
+    When IDEAS shows Boom bap
+    Then a row says F3, KICK and SLICE with a pink dot, and a row says F#3, HAT and hat1 without one
+    When I hold GLO
+    Then the help lists the key of each of the 12 parts
+    When I hold a pad on AUTO
+    Then each part of its beat has its row, and the beat plays the slice on F3 as its kick
+
   @D-054 @ST-31 @UC-10 @approved:owner @auto
   Scenario: The screen draws where the feel puts each hit
     Given a drums track with a beat recorded, GRID 1/16, FEEL Dilla

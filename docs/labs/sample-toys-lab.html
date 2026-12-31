@@ -17,7 +17,7 @@ button.on { background:var(--acc); color:#07101f; border-color:var(--acc); } but
 button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 .file input { max-width:210px; font-size:13px; }
 .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
-#lcd { width:360px; height:360px; max-width:100%; border-radius:10px; border:1px solid var(--line); background:#07090e; touch-action:manipulation; }
+#lcd { width:360px; height:360px; max-width:100%; border-radius:10px; border:1px solid var(--line); background:#07090e; touch-action:pan-x; }
 .side { flex:1; min-width:290px; display:flex; flex-direction:column; gap:12px; }
 .box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
 .btns { display:flex; flex-wrap:wrap; gap:8px; }
@@ -32,7 +32,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline:2px so
 <body>
 <main>
 <h1>Sample toys lab</h1>
-<p class="dim">Version 1 (2026-12-31). An experiment in the browser, not in the firmware. Sounds you record or open stay on this page.</p>
+<p class="dim">Version 2 (2026-12-31): hum and beatbox tuned on real recordings; move the notes. An experiment in the browser, not in the firmware. Sounds you record or open stay on this page.</p>
 
 <div class="box">
   <b>1. Your sound</b> <span class="dim" id="srcinfo"></span>
@@ -200,22 +200,28 @@ function resetShuffle() { chopIt(); S.lock.clear(); S.old = []; S.steps = origin
 
 // ---------------------------------------------------------------- toy 3: beatbox to beat
 const B = { snd: 1, grid: 100, bars: 1, hits: [], at: 0, sel: -1, tempo: 0 }, BSND = ["your mouth", "808", "your kit"];
-function bestTempo(ts) {                          // the tempo whose 16ths the hits sit on best
-  if (ts.length < 3) return bpm; let best = [1e9, bpm];
-  for (let b = 70; b <= 140; b++) { const s = 15 / b; let e = 0; for (const t of ts) { const x = (t - ts[0]) / s, q = x - Math.round(x); e += q * q; const y = x / 2; e += .12 * (y - Math.round(y)) ** 2; } if (e < best[0] - 1e-9) best = [e, b]; }
+function bestTempo(ts, d) {                       // how the sound's attacks repeat, at a 16th, an 8th, a beat, two and four; then how well the hits sit on that grid
+  if (ts.length < 3) return bpm; const Hp = 110, n = Math.floor(d.length / Hp), e = new Float32Array(n), o = new Float32Array(n), fr = SR / Hp;
+  for (let f = 0; f < n; f++) e[f] = Math.log(1e-3 + rms(d, f * Hp, f * Hp + 256)); let m = 0; for (let f = 1; f < n; f++) { o[f] = Math.max(0, e[f] - e[f - 1]); m += o[f] / n; } for (let f = 0; f < n; f++) o[f] -= m;
+  const sm = o.map((_, f) => (o[f - 1] || 0) + 2 * o[f] + (o[f + 1] || 0)), ac = (l) => { const k = Math.round(l); let c = 0; for (let f = 0; f + k < n; f++) c += sm[f] * sm[f + k]; return k < n ? c / (n - k) * n : 0; }, z = ac(0) || 1; let best = [-1e9, bpm];
+  for (let b = 72; b <= 144; b++) { const l = 60 / b * fr; let v = 0; for (const k of [.25, .5, 1, 2, 4]) v += ac(l * k) / z; let q = 0; for (let i = 1; i < ts.length; i++) { const x = (ts[i] - ts[i - 1]) / (15 / b); if (x < 8) q += (x - Math.round(x)) ** 2 / ts.length; } v -= 2.5 * q; v -= .1 * Math.abs(Math.log2(b / 100)); if (v > best[0]) best = [v, b]; }
   return best[1];
 }
-function readBeat() {
-  const d = src, on = onsets(d, 2.5), pk = Math.max(...on.map((a) => rms(d, a, a + 1500)), 1e-6), ok = on.filter((a) => rms(d, a, a + 1500) > pk * .03);
-  const parts = ok.map((a, i) => d.slice(a, Math.min(ok[i + 1] || d.length, a + SR * .35 | 0))), k = parts.length ? kindsOf(parts.map((p) => p.slice(0, 2600))) : [];
-  const ts = ok.map((a) => a / SR); B.tempo = bestTempo(ts); setBpm(B.tempo);
-  B.hits = ok.map((a, i) => ({ t: (a - ok[0]) / SR / (15 / B.tempo), kind: k[i], d: parts[i], v: clamp(rms(d, a, a + 1500) / pk + .25, .3, 1) }));
-  const last = B.hits.length ? B.hits[B.hits.length - 1].t : 0; B.bars = last >= 31.5 ? 2 : last >= 15.5 ? 1 : 0; B.sel = -1;
+function follow(ts, b, g = 1) {                   // each hit's step, following the person as they speed up or slow down
+  const st = 15 / b * g; let t0 = ts[0], per = st, p = 0; return ts.map((t, i) => { if (!i) return 0; let x = (t - t0) / per, k = Math.round(x); const er = t - (t0 + k * per); p += k; t0 = t - er * .55; if (k) per = clamp(per + er / k * .12, st * .9, st * 1.1); return p * g; });
 }
-const beatPos = (h) => h.t + (Math.round(h.t) - h.t) * B.grid / 100;
+const TAPS = .4;                                  // s: at the end of a long recording, the tap on the stop button
+function readBeat() {
+  const d = src, on = onsets(d, 2.5), pk = Math.max(...on.map((a) => rms(d, a, a + 1500)), 1e-6), ok = on.filter((a) => rms(d, a, a + 1500) > pk * .03 && (d.length < 5 * SR || a < d.length - TAPS * SR));
+  const parts = ok.map((a, i) => d.slice(a, Math.min(ok[i + 1] || d.length, a + SR * .35 | 0))), k = parts.length ? kindsOf(parts.map((p) => p.slice(0, 2600))) : [];
+  const ts = ok.map((a) => a / SR); B.tempo = bestTempo(ts, d); setBpm(B.tempo); const g = ts.length ? follow(ts, B.tempo) : [];
+  B.hits = ok.map((a, i) => ({ g: g[i], t: (a - ok[0]) / SR / (15 / B.tempo), kind: k[i], d: parts[i], v: clamp(rms(d, a, a + 1500) / pk + .25, .3, 1) }));
+  B.hits = B.hits.filter((h, i) => !B.hits.some((o, j) => j < i && o.g === h.g && o.kind === h.kind)); const last = B.hits.length ? B.hits[B.hits.length - 1].g : 0; B.bars = last >= 31.5 ? 2 : last >= 15.5 ? 1 : 0; B.sel = -1;
+}
+const beatPos = (h) => h.t + (h.g - h.t) * B.grid / 100;
 
 // ---------------------------------------------------------------- toy 4: hum a melody
-const H = { key: -1, snap: 1, grid: 1, syn: 0, track: [], notes: [], bars: 1, off: 0, found: 0 }, SYN = ["soft lead", "square", "bells", "bass"], GR = ["off", "1/16", "1/8"], SNAP = ["nearest note", "the key"];
+const H = { key: -1, snap: 1, grid: 1, sel: -1, oct: 0, tempo: 90, syn: 0, track: [], notes: [], bars: 1, off: 0, found: 0 }, SYN = ["soft lead", "square", "bells", "bass"], GR = ["off", "1/16", "1/8"], SNAP = ["nearest note", "the key"];
 const MAJ = [0, 2, 4, 5, 7, 9, 11];
 const keyLabel = (k) => NN[k % 12] + (k < 12 ? " major" : " minor"), inKey = (m, k) => MAJ.includes((((m - (k < 12 ? k : k % 12 + 3)) % 12) + 12) % 12);
 function pitches(d) {                             // YIN every 10 ms, 70 to 900 Hz, on a 11 kHz copy
@@ -230,33 +236,41 @@ function pitches(d) {                             // YIN every 10 ms, 70 to 900 
   }
   return { p: out.map((v, i) => { const w = out.slice(Math.max(0, i - 3), i + 4).filter((u) => u !== null).sort((a, b) => a - b); return v === null || w.length < 3 ? null : w[w.length >> 1]; }), level };
 }
-function readHum() {
-  const { p, level } = pitches(src), hop = 220 / SR, seg = []; let cur = null, slid = false;
-  const med = (l) => { const s = [...l].sort((a, b) => a - b); return s[s.length >> 1]; };
-  const low = level.map((_, i) => Math.min(...level.slice(Math.max(0, i - 6), i + 1)));
-  for (let i = 0; i < p.length; i++) {            // a new note after a breath, or when the voice settles more than 0.7 of a semitone away
-    if (p[i] === null) { if (cur && i - cur.last > 3) { seg.push(cur); cur = null; slid = false; } continue; }
-    const next = p.slice(i, i + 8).filter((v) => v !== null), dip = cur && i - cur.a > 10 && low[i] < .4 * med(level.slice(cur.a, i)) && level[i] > 1.8 * low[i];
-    if (cur && next.length >= 6 && (dip || Math.abs(med(next) - med(cur.v.slice(-30))) > .7 && Math.max(...next) - Math.min(...next) < .8)) { seg.push(cur); cur = null; slid = !dip; }
-    if (!cur) { cur = { a: i, v: [], last: i, slid }; slid = false; } cur.v.push(p[i]); cur.last = i;
+const med = (l) => { const q = [...l].sort((a, b) => a - b); return q[q.length >> 1]; };
+function readHum() {                              // a note is a syllable ("da"), or a place where the voice settles on another pitch
+  const { p, level } = pitches(src), hop = 220 / SR, n = p.length, db = level.map((v) => 20 * Math.log10(v + 1e-6)), L = db.map((_, i) => { const w = db.slice(Math.max(0, i - 1), i + 2); return w.reduce((x, y) => x + y, 0) / w.length; });
+  const end = src.length > 5 * SR ? n - Math.round(TAPS / hop) : n, cut = new Set(), seg = []; let run = -1;
+  for (let i = 0; i <= n; i++) {                  // stretches of voice, cut where the loudness dips 3 dB between two peaks
+    const on = i < end && p[i] !== null; if (on && run < 0) run = i; const gap = !on && run >= 0 && p.slice(i, i + 4).every((v) => v === null || i >= end); if (!gap) continue;
+    let lo = run, hi = run, pk = L[run], dn = 1e9; for (let j = run; j < i; j++) { if (L[j] > pk && dn > pk - 3) { pk = L[j]; dn = 1e9; } if (L[j] < dn) { dn = L[j]; lo = j; } if (dn < pk - 3 && L[j] > dn + 3) { cut.add(lo); pk = L[j]; dn = 1e9; } }
+    let c = run; for (let j = run + 1; j <= i; j++) if (j === i || cut.has(j)) { seg.push([c, j]); c = j; } run = -1;
   }
-  if (cur) seg.push(cur);
-  for (let i = seg.length - 1; i > 0; i--) { const q = seg[i - 1]; if (seg[i].slid && q.last - q.a < 15 && seg[i].a - q.last < 4) { seg[i].a = q.a; seg[i].slid = q.slid; seg.splice(i - 1, 1); } }   // a short slide into a note belongs to it
-  for (let i = seg.length - 1; i > 0; i--) { const q = seg[i], o = seg[i - 1]; if (q.slid && q.last - q.a < 12) { o.last = q.last; seg.splice(i, 1); } }
-  const raw = seg.filter((s) => s.last - s.a >= 7).map((s) => { const n = s.v.length; return { slid: s.slid, t: s.a * hop, len: (s.last - s.a + 1) * hop, m: med(s.v.slice(Math.floor(n * .3), Math.max(Math.floor(n * .3) + 1, Math.ceil(n * .9)))) }; });
-  let x = 0, y = 0; raw.forEach((n) => { x += Math.cos(2 * Math.PI * n.m) * n.len; y += Math.sin(2 * Math.PI * n.m) * n.len; }); H.off = raw.length ? Math.atan2(y, x) / (2 * Math.PI) : 0;   // a singer flat or sharp all along is moved as a whole
-  const w = Array(12).fill(0); raw.forEach((n, i) => { w[((Math.round(n.m - H.off) % 12) + 12) % 12] += n.len * (i === raw.length - 1 || i === 0 ? 1.5 : 1); });
-  let best = -1; for (let k = 0; k < 24; k++) { let s = 0; for (let c = 0; c < 12; c++) s += w[c] * (inKey(c, k) ? 1 : -1); s += .35 * w[k % 12] + .15 * w[(k + 7) % 12]; if (s > best) { best = s; H.found = k; } }
-  H.track = p; H.raw = raw; H.t0 = raw.length ? raw[0].t : 0; snapHum();
+  const out = []; for (const [a, b] of seg) {     // inside a syllable: two settled pitches more than a semitone apart are two notes
+    const v = (x, y) => p.slice(x, y).filter((q) => q !== null); let parts = [[a, b]];
+    if (b - a >= 22) { let best = [1, 0]; for (let j = a + 9; j < b - 9; j++) { const l = v(a, j), r = v(j, b); if (l.length < 7 || r.length < 7) continue; const dl = Math.abs(med(l) - med(r)), sp = med(l.map((q) => Math.abs(q - med(l)))) + med(r.map((q) => Math.abs(q - med(r)))); if (dl > 1.1 && dl - 2.5 * sp > best[1]) best = [j, dl - 2.5 * sp]; } if (best[1] > .3) parts = [[a, best[0]], [best[0], b]]; }
+    for (const [x, y] of parts) { const top = Math.max(...L.slice(x, y)), loud = []; for (let j = x; j < y; j++) if (p[j] !== null && L[j] > top - 5) loud.push(p[j]); if (y - x >= 7 && loud.length >= 4) out.push({ t: x * hop, len: (y - x) * hop, m: med(loud), mv: 0 }); }
+  }
+  for (let i = 0; i < out.length; i++) {          // a splinter under 0.11 s joins the note it touches, when they are close
+    if (out[i].len >= .11) continue; const n = out[i], a = out[i - 1], b = out[i + 1], ok = (q, g) => q && g < .03 && Math.abs(q.m - n.m) < 1.5;
+    if (ok(a, a && n.t - a.t - a.len)) { a.len = n.t + n.len - a.t; out.splice(i--, 1); } else if (ok(b, b && b.t - n.t - n.len)) { b.len += b.t - n.t; b.t = n.t; out.splice(i--, 1); }
+  }
+  let x = 0, y = 0; out.forEach((n) => { x += Math.cos(2 * Math.PI * n.m) * n.len; y += Math.sin(2 * Math.PI * n.m) * n.len; }); H.off = out.length ? Math.atan2(y, x) / (2 * Math.PI) : 0;   // a singer flat or sharp all along is moved as a whole
+  const w = Array(12).fill(0); out.forEach((n, i) => { w[((Math.round(n.m - H.off) % 12) + 12) % 12] += n.len * (i === out.length - 1 || i === 0 ? 1.5 : 1); });
+  let best = -1; for (let k = 0; k < 24; k++) { let q = 0; for (let c = 0; c < 12; c++) q += w[c] * (inKey(c, k) ? 1 : -1); q += .35 * w[k % 12] + .15 * w[(k + 7) % 12]; if (q > best) { best = q; H.found = k; } }
+  H.track = p; H.raw = out; H.t0 = out.length ? out[0].t : 0; H.sel = -1; H.tempo = out.length > 2 && src.length > 2 * SR ? bestTempo(out.map((n) => n.t), src) : bpm; if (tab === 3) setBpm(H.tempo);
+  const c = out.length ? med(out.map((n) => n.m)) : 64; H.oct = 12 * Math.max(0, Math.round((66 - c) / 12)); snapHum();   // a low voice is played an octave or two up
 }
 const humKey = () => H.key < 0 ? H.found : H.key;
+function stepIn(m, d) { do m += d; while (H.snap === 1 && !inKey(m, humKey())); return m; }
 function snapHum() {
-  const s16 = 15 / bpm; H.notes = (H.raw || []).map((n) => {
-    const x = n.m - H.off; let m = Math.round(x); if (H.snap === 1 && !inKey(m, humKey())) m = [m - 1, m + 1].filter((c) => inKey(c, humKey())).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] ?? m;
-    const g = H.grid === 0 ? 0 : H.grid, q = (v) => g ? Math.round(v / g) * g : v; return { m, s: q((n.t - H.t0) / s16), l: Math.max(g || .5, q(n.len / s16)), raw: n.m };
-  }); const out = []; H.notes.forEach((n, i) => { const q = out[out.length - 1]; if (q && H.raw[i].slid && q.m === n.m) q.l = n.s + n.l - q.s; else out.push(n); }); H.notes = out;
+  const g = H.grid || 0, r = H.raw || [], pos = g && r.length ? follow(r.map((n) => n.t), H.tempo, g) : r.map((n) => (n.t - H.t0) / (15 / H.tempo)), out = [];
+  r.forEach((n, i) => { const x = n.m - H.off; let m = Math.round(x); if (H.snap === 1 && !inKey(m, humKey())) m = [m - 1, m + 1].filter((c) => inKey(c, humKey())).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] ?? m;
+    for (let k = 0; k < Math.abs(n.mv); k++) m = stepIn(m, Math.sign(n.mv)); if (n.gone) return; let l = n.len / (15 / H.tempo); if (g) l = Math.max(g, Math.round(l / g) * g); out.push({ r: n, m: m + H.oct, s: pos[i], l, raw: n.m + H.oct }); });
+  out.forEach((n, i) => { const q = out[i + 1]; if (q && q.s > n.s) n.l = Math.min(n.l, q.s - n.s); }); H.notes = out.filter((n, i) => !(out[i + 1] && out[i + 1].s === n.s));
   const e = H.notes.reduce((a, n) => Math.max(a, n.s + n.l), 1); H.bars = e > 32 ? 4 : e > 16 ? 2 : 1;
 }
+function moveNote(d) { const n = H.notes[H.sel]; if (!n) return; n.r.mv += d; const r = n.r; snapHum(); H.sel = H.notes.findIndex((q) => q.r === r); if (!timer) { audio(); sound(synNote(H.notes[H.sel].m, .35, H.syn), ctx.currentTime + .01); } }
+function pickNote(i) { if (!H.notes.length) return; H.sel = (i + H.notes.length) % H.notes.length; if (!timer) { audio(); sound(synNote(H.notes[H.sel].m, .35, H.syn), ctx.currentTime + .01); } }
 function synNote(m, sec, k) {
   if (k === 3) m -= 12; const f = 440 * Math.pow(2, (m - 69) / 12), o = new Float32Array((sec + .12) * SR | 0); let p = 0;
   for (let i = 0; i < o.length; i++) { const t = i / SR; p += f * (1 + (k === 0 && t > .2 ? .004 * Math.sin(2 * Math.PI * 5 * t) : 0)) / SR; const s = Math.sin(2 * Math.PI * p), a = Math.min(1, t / .008) * Math.min(1, (o.length - i) / (.1 * SR));
@@ -303,7 +317,7 @@ function setSource(d, name, forTab) {
   if (d.length > SR * 12) d = d.slice(0, SR * 12); src = norm(d); srcName = name; stop();
   if (forTab !== undefined) tab = forTab;
   const loop = src.length / SR; if (tab === 1 && loop > 1.2) { let b = 240 / loop; while (b < 70) b *= 2; while (b > 160) b /= 2; setBpm(b); }
-  makeKit("first"); K.old = []; resetShuffle(); readBeat(); if (tab !== 2) setBpm(tab === 1 && loop > 1.2 ? (() => { let b = 240 / loop; while (b < 70) b *= 2; while (b > 160) b /= 2; return b; })() : 90); S.steps = original(); readHum();
+  makeKit("first"); K.old = []; resetShuffle(); readBeat(); if (tab < 2 || tab === 4) setBpm(tab === 1 && loop > 1.2 ? (() => { let b = 240 / loop; while (b < 70) b *= 2; while (b > 160) b /= 2; return b; })() : 90); S.steps = original(); readHum();
   $("srcinfo").textContent = `${name}, ${loop.toFixed(1)} s`; $("status").textContent = ""; ui(); return true;
 }
 async function open(buf, name) { const o = new OfflineAudioContext(1, 1, SR), b = await o.decodeAudioData(buf), d = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / b.numberOfChannels; } return setSource(d, name); }
@@ -327,13 +341,13 @@ const TABS = ["Kit from one sound", "Shuffle and new beats", "Beatbox to beat", 
 const WHAT = ["One sound becomes a kick, a snare, hats, toms and a bass. Tap a pad on the screen or play the keys. <b>Another one</b> changes only that pad.",
   "<b>Shuffle</b> plays the slices in a new order. <b>New beat</b> makes up a pattern, and picks slices that sound like a kick, a snare or a hat. Tap a step to keep it while you shuffle the rest.",
   "Beatbox a bar or two, and it becomes a beat. If a hit went to the wrong drum, tap it to change it.",
-  "Hum, and it becomes notes a synth plays. The thin line is your voice; the blocks are the notes it found.",
+  "Hum, and it becomes notes a synth plays. The pink line is your voice; the blocks are the notes it found. <b>Drag a note up or down</b> to move it, or pick it and press Note up or Note down. It stays in the key.",
   "AUTO and IDEAS would say which key each part of the beat plays, and what is on that key in your MY KIT. A pink dot is a sound you recorded. To change one, put another sound on that key, as today. (The names here are examples; you hear the kit from tab 1.)"];
 function acts() {
   const st = Object.keys(STYLES), next = () => { style = st[(st.indexOf(style) + 1) % st.length]; };
   return [[["Another one: " + ROLE[K.sel], () => { another(K.sel); hit(K.sel); }], ["All new", () => makeKit("new")], ["Undo", () => { if (K.old.length) { K.seeds = K.old.pop(); makeKit(); } }], ["Beat: " + style, next]],
     [[S.mode ? "New beat" : "Shuffle", doShuffle], ["Undo", () => { if (S.old.length) S.steps = S.old.pop(); }], ["As it was", () => { S.old.push(S.steps); S.lock.clear(); S.steps = original(); }], ["Free the kept steps", () => S.lock.clear()]],
-    [["Read it again", readBeat]], [["Hear your humming", () => { audio(); stop(); sound(src, ctx.currentTime + .02); }]],
+    [["Read it again", readBeat]], [["SELECT: next note", () => pickNote(H.sel + 1)], ["Note up", () => moveNote(1)], ["Note down", () => moveNote(-1)], ["Remove note", () => { const n = H.notes[H.sel]; if (n) { n.r.gone = true; snapHum(); H.sel = Math.min(H.sel, H.notes.length - 1); } }], ["As I sang it", () => { H.raw.forEach((n) => { n.mv = 0; n.gone = false; }); snapHum(); }], ["Hear your humming", () => { audio(); stop(); sound(src, ctx.currentTime + .02); }]],
     [["Beat: " + style, next]]][tab];
 }
 const redo = () => { makeKit(); };
@@ -389,20 +403,26 @@ function draw() {
   }
   if (tab === 3) {
     tiles([["KEY", keyLabel(humKey())], ["SNAP", H.snap ? "key" : "note"], ["GRID", GR[H.grid]], ["SYNTH", SYN[H.syn]]]);
-    const n = lenSteps(), X = (s) => 4 + s / n * 232, ms = H.notes.flatMap((x) => [x.m, x.raw - H.off]), lo = Math.floor(Math.min(...ms, 60)) - 2, hi = Math.ceil(Math.max(...ms, 62)) + 2, Y = (m) => 200 - (m - lo) / (hi - lo) * 135, rh = Math.max(4, 135 / (hi - lo));
+    const n = lenSteps(), X = (s) => 4 + s / n * 232, ms = H.notes.flatMap((x) => [x.m, x.raw - H.off]), mid = ms.length ? (Math.min(...ms) + Math.max(...ms)) / 2 : 66, half = ms.length ? Math.max(6, (Math.max(...ms) - Math.min(...ms)) / 2) + 1.5 : 8, lo = Math.floor(mid - half), hi = Math.ceil(mid + half), Y = (m) => 200 - (m - lo) / (hi - lo) * 135, rh = Math.max(4, 135 / (hi - lo));
     for (let m = lo; m <= hi; m++) { if (inKey(m, humKey())) Bx(4, Y(m) - rh / 2, 232, rh - .6, m % 12 === humKey() % 12 ? "#1a2236" : "#10131c"); } for (let i = 0; i <= n; i += 4) { g.fillStyle = i % 16 ? "#1c212d" : "#39415a"; g.fillRect(X(i), 62, 1, 142); }
-    H.notes.forEach((x) => { const on = now >= x.s && now < x.s + x.l; Bx(X(x.s), Y(x.m) - rh / 2, Math.max(3, X(x.l) - 5), rh, on ? "#fff" : "#5b9bff", 2); if (rh > 7) T(noteName(x.m), X(x.s) + 2, Y(x.m) + 3, 7, "#07101f"); });
-    g.strokeStyle = "#ff7ab6"; g.lineWidth = 1; g.beginPath(); let pen = false; H.track.forEach((v, i) => { if (v === null) { pen = false; return; } const x = X((i * 220 / SR - H.t0) / (15 / bpm)), y = clamp(Y(v), 60, 205); g[pen ? "lineTo" : "moveTo"](x, y); pen = true; }); g.stroke();
-    const c = Math.round(H.off * 100); T(H.notes.length ? `${H.notes.length} notes` + (Math.abs(c) > 8 ? `, you sang ${Math.abs(c)} cents ${c > 0 ? "high" : "low"}: moved` : "") : "No notes found: hum a little louder", 5, 218, 9.5); T("pink: your voice   blue: the notes", 5, 232, 9, "#98a0b6");
+    H.notes.forEach((x) => { const on = now >= x.s && now < x.s + x.l; const sel = H.notes.indexOf(x) === H.sel, bw = Math.max(3, X(x.l) - 5); Bx(X(x.s), Y(x.m) - rh / 2, bw, rh, on ? "#fff" : sel ? "#ffd166" : "#5b9bff", 2); spots.push([X(x.s) - 2, Y(x.m) - 9, bw + 4, 18, () => {}, x]); if (rh > 7 && bw > 14) T(noteName(x.m), X(x.s) + 2, Y(x.m) + 3, 7, "#07101f"); });
+    g.strokeStyle = "#ff7ab6"; g.lineWidth = 1; g.beginPath(); let pen = false; H.track.forEach((v, i) => { if (v === null) { pen = false; return; } const x = X((i * 220 / SR - H.t0) / (15 / H.tempo)), y = clamp(Y(v - H.off + H.oct), 60, 205); if (x < 4 || x > 236) { pen = false; return; } g[pen ? "lineTo" : "moveTo"](x, y); pen = true; }); g.stroke();
+    const c = Math.round(H.off * 100); T(H.notes.length ? `${H.notes.length} notes` + (Math.abs(c) > 8 ? `, you sang ${Math.abs(c)} cents ${c > 0 ? "high" : "low"}: moved` : "") : "No notes found: hum a little louder", 5, 218, 9.5); const sn = H.notes[H.sel]; T(sn ? `SELECT: note ${H.sel + 1}, ${noteName(sn.m)}   PRESETS: up, down` : "SELECT: pick a note   PRESETS: move it", 5, 232, 9, sn ? "#ffd166" : "#98a0b6");
   }
   if (tab === 4) {
     const P = autoParts(); tiles([["STYLE", style], ["FILLS", "off"], ["FEEL", "Straight"], ["GHOSTS", "soft"]]); T("MY KIT 1", 200, 16, 11, "#98a0b6", "right");
-    const h = Math.min(20, 122 / P.length); P.forEach((r, i) => { const y = 60 + i * h, on = styleSteps(r).includes(now); T(partKey(r), 5, y + h * .65, 9, on ? "#fff" : colOf(r), "left", 1); T(r, 28, y + h * .65, 9, "#98a0b6"); if (MINE[r]) { g.fillStyle = "#ff7ab6"; g.beginPath(); g.arc(74, y + h * .45, 2.4, 0, 7); g.fill(); } T(MINE[r] || DUSTY[r], 80, y + h * .65, 9, on ? "#fff" : "#e9ecf2"); styleSteps(r).forEach((q) => { g.fillStyle = q === now ? "#fff" : colOf(r); g.beginPath(); g.arc(124 + q * 7.4, y + h * .45, 2.6, 0, 7); g.fill(); }); });
+    ["F3 main", "G3 busy", "A3 fill", "B3 break", "C4 drop"].forEach((n, i) => { Bx(4 + i * 47, 62, 44, 18, i ? "#161a24" : "#5b9bff", 4); T(n, 26 + i * 47, 74, 8, i ? "#e9ecf2" : "#07101f", "center"); });
+    const h = Math.min(14, 98 / P.length); P.forEach((r, i) => { const y = 86 + i * h, on = styleSteps(r).includes(now); T(partKey(r), 5, y + h * .65, 9, on ? "#fff" : colOf(r), "left", 1); T(r, 28, y + h * .65, 9, "#98a0b6"); if (MINE[r]) { g.fillStyle = "#ff7ab6"; g.beginPath(); g.arc(74, y + h * .45, 2.4, 0, 7); g.fill(); } T(MINE[r] || DUSTY[r], 80, y + h * .65, 9, on ? "#fff" : "#e9ecf2"); styleSteps(r).forEach((q) => { g.fillStyle = q === now ? "#fff" : colOf(r); g.beginPath(); g.arc(124 + q * 7.4, y + h * .45, 2.6, 0, 7); g.fill(); }); });
     let wi = 0; const bl = []; for (let k = 0; k < 27; k++) { const r = ROLE[k], used = P.includes(r), on = used && styleSteps(r).includes(now); if ([1, 3, 6, 8, 10].includes((53 + k) % 12)) { bl.push([wi * 15 - 5, r, used, on]); continue; } Bx(wi * 15, 188, 14, 52, on ? colOf(r) : "#d5d9e4"); if (used) { g.fillStyle = colOf(r); g.fillRect(wi * 15, 234, 14, 6); if (MINE[r]) { g.fillStyle = "#e0408c"; g.beginPath(); g.arc(wi * 15 + 7, 228, 2.4, 0, 7); g.fill(); } } wi++; }
     bl.forEach(([x, r, used, on]) => { Bx(x, 188, 9, 30, on ? colOf(r) : "#191c25"); if (used) { g.fillStyle = colOf(r); g.fillRect(x + 2, 213, 5, 4); if (MINE[r]) { g.fillStyle = "#ff7ab6"; g.beginPath(); g.arc(x + 4.5, 207, 2.2, 0, 7); g.fill(); } } });
   }
 }
-$("lcd").onclick = (e) => { const r = $("lcd").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 240, y = (e.clientY - r.top) / r.height * 240; for (const s of spots) if (x >= s[0] && x < s[0] + s[2] && y >= s[1] && y < s[1] + s[3]) { s[4](); drawActs(); break; } };
+const at240 = (e) => { const r = $("lcd").getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 240, (e.clientY - r.top) / r.height * 240]; };
+const spotAt = ([x, y]) => spots.find((q) => x >= q[0] && x < q[0] + q[2] && y >= q[1] && y < q[1] + q[3]);
+let drag = null;
+$("lcd").onpointerdown = (e) => { const p = at240(e), q = spotAt(p); if (!q) return; if (q[5]) { pickNote(H.notes.indexOf(q[5])); drag = p[1]; $("lcd").setPointerCapture(e.pointerId); } else q[4](); drawActs(); };
+$("lcd").onpointermove = (e) => { if (drag === null) return; const y = at240(e)[1]; if (Math.abs(y - drag) >= 7) { moveNote(y < drag ? 1 : -1); drag = y; } };
+$("lcd").onpointerup = $("lcd").onpointercancel = () => { drag = null; };
 setBpm(90); setSource(DEMO["a door knock"](), "a door knock (example)", 0);
 (function loop() { draw(); requestAnimationFrame(loop); })();
 </script>

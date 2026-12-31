@@ -6,6 +6,20 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#462](https://github.com/ekhve/Doinua/issues/462) AUTO and IDEAS name each part's key and sound
+- **Who:** Owner (screens), Claude (build)
+- **What to do:** 1. Look at the screens in the conversation or on the PR. 2. Say "approve" or what to change.
+- **Description:** On DRUMS, IDEAS and AUTO show a row a part: its key, its part and the sound on it, with a pink dot by a sound you recorded. Their help lists the key of all 12 parts.
+- **Benefit:** You know where to put your own sounds so a beat plays them.
+- **Acceptance:** A slice on F3 is named on both pages, with its dot, and plays as the kick.
+
+### Sample toys: a kit from one sound, shuffle, beatbox, hum
+- **Who:** Owner (try it), Claude (lab)
+- **What to do:** 1. Open the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi). 2. Try the toys with your own sounds. 3. Say which one to build first.
+- **Description:** A lab with four sampler ideas you picked. Hum and beatbox are tuned on your two recordings; notes can be moved.
+- **Benefit:** Hear the ideas before anything is built.
+- **Acceptance:** You choose one to build, or none.
+
 ### [#454](https://github.com/ekhve/Doinua/issues/454) LFO in time with the song
 - **Who:** Owner (play test), Claude (build)
 - **What to do:** 1. Install the next build. 2. Choose Rolling Wah, press LFO and turn RATE left to 1/4. 3. Say if the wah sits right in your 85 BPM song. (Screens approved by you, 2026-12-31.)
