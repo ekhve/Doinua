@@ -31,7 +31,7 @@ owner approved in D-072). Older drafts were not kept.
 | `sampler-lab.html` | the sampler | v11: the DRUMS track as a mini MPC: sampler, kit and pad FX, ENV (16 levels, notes, chords pads), HOLD key; D-121, issue #22 |
 | `beat-guide-lab.html`, `guide-lab.html`, `guide-screens.html` | guided lessons | D-07x guided mode, lesson 1 built |
 | `controls-map.html` | every screen, button and way out | audit |
-| `izar-lab.html` | Izar's flute (v2, 2026-12-31; v1 was Kiriki the hedgehog alone, in pixels): our own small wanderer in pencil and watercolour; a firefly sits on the next note, each right note paints more of a sketched valley; a song is taught with its rhythm, PLAY sings it, the child follows; two wrong in a row bring a joke | a proposal for a fifth game, nothing built |
+| `izar-lab.html` | Izar's flute (v3, 2026-12-31, a forest in ink and wash, the firefly a small light; v1 was Kiriki the hedgehog alone, in pixels): our own small wanderer in pencil and watercolour; a firefly sits on the next note, each right note paints more of a sketched forest; a song is taught with its rhythm, PLAY sings it, the child follows; two wrong in a row bring a joke | a proposal for a fifth game, nothing built |
 | `unicorn-lab.html`, `train-*.html`, `damatxo-lab.html`, `aldapa-lab.html` | the games | built (the owner found the unicorn and train sounds too strident) |
 | `visual-lab.html`, `stillworlds-lab.html`, `stillworlds-studies.html` | the "just play" visual mode | later (Donostia bay; the Kursaal from the María Cristina bridge) |
 
