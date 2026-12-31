@@ -1,0 +1,14 @@
+{
+  "scenario": "EDIT and REC clear the track and stay on the page",
+  "name": "companion (R-1059): SONG with sequence 1 twice; EDIT + REC clears the track, SAVE held brings the notes back: SONG as before, both blocks there",
+  "app": "companion",
+  "ms": 16500,
+  "keys": "900:e1:+3,1100:SEQ,1800:SEQ^,2500:REC,2560:REC^,2700:PLAY,2760:PLAY^,6500:F3@100,6600:F3^,8500:PLAY,8560:PLAY^,9000:REC,9060:REC^,9400:SEQ,9460:SEQ^,9900:F3,9960:F3^,12000:EDIT,12100:REC,12200:REC^,12300:EDIT^,13500:SAVE,14200:SAVE^",
+  "checks": [
+    {
+      "type": "same_screen",
+      "a": 11500,
+      "b": 16200
+    }
+  ]
+}

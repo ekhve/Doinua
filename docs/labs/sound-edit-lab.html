@@ -78,6 +78,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 14px var
       <button type="button" class="btn" id="b-next">PRESETS ›</button>
     </div>
     <div class="knobs" id="knobs"></div>
+    <label class="muted">Song tempo, for LFO RATE's note lengths: <input type="number" id="lab-bpm" min="40" max="240" value="85" style="width:4.5em"> BPM</label>
     <div class="strips">
       <div class="strip" id="bend" aria-label="Pitch bend (springs back)"><i></i><b>BEND</b></div>
       <div class="strip" id="mod" aria-label="Mod wheel"><i></i><b>MOD</b></div>
@@ -119,7 +120,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 14px var
       <h2>The pages</h2>
       <div class="pagelist" id="pagelist"></div>
       <ul class="muted" style="font-size:14px">
-        <li><b>EDIT</b>: OSC (the waves), FILTER (with the live spectrum), F.ENV, A.ENV, VOICE (poly or mono, glide, slide always or legato, bend range), LFO (rate, depth, target, wave), MOD (what the mod wheel moves: two targets, each with an amount).</li>
+        <li><b>EDIT</b>: OSC (the waves), FILTER (with the live spectrum), F.ENV, A.ENV, VOICE (poly or mono, glide, slide always or legato, bend range), LFO (rate: 4 bars to 1/16T in time with the song, then Hz; depth, target, wave), MOD (what the mod wheel moves: two targets, each with an amount).</li>
         <li><b>FX</b>: PERFORM (BEND, MOD, X, Y; <b>SELECT</b> picks what X and Y move: FILTER, WAH, DUB, SPACE, DIRT, WOBBLE), DELAY, REVERB, DIRT.</li>
         <li><b>ENV</b> jumps to F.ENV, again to A.ENV; <b>LFO</b> to the LFO page. Every setting lives on one page only.</li>
         <li>Glide works on chords: each note of a new chord slides from the nearest note of the last one.</li>
@@ -163,7 +164,7 @@ const P = {
   aa: { n: "ATTACK", f: (v) => fmtT(t5(v)) }, ad: { n: "DECAY", f: (v) => fmtT(t5(v)) }, as: { n: "SUSTAIN", f: pct }, ar: { n: "RELEASE", f: (v) => fmtT(t5(v)) },
   mode: { n: "MODE", f: (v) => pick(MODES, v) }, glide: { n: "GLIDE", f: (v) => v < 0.02 ? "OFF" : fmtT(glideS(v)) }, slide: { n: "SLIDE", f: (v) => pick(SLIDES, v) },
   brange: { n: "BEND RANGE", f: (v) => (1 + Math.round(v * 11)) + " st" },
-  lrate: { n: "RATE", f: (v) => (0.1 * Math.pow(200, v)).toFixed(1) + " Hz" }, ldep: { n: "DEPTH", f: pct }, ltgt: { n: "TARGET", f: (v) => pick(editLfoTargets(), v) }, lwave: { n: "WAVE", f: (v) => pick(WAVES, v) },
+  lrate: { n: "RATE", f: () => S.lsync ? LDIV[S.lsync - 1][0] : lfoHz(S.lrate).toFixed(2) + " Hz" }, ldep: { n: "DEPTH", f: pct }, ltgt: { n: "TARGET", f: (v) => pick(editLfoTargets(), v) }, lwave: { n: "WAVE", f: (v) => pick(WAVES, v) },
   m1t: { n: "MOD > 1", f: (v) => pick(MTGT, v) }, m1a: { n: "AMOUNT 1", f: bip }, m2t: { n: "MOD > 2", f: (v) => pick(MTGT, v) }, m2a: { n: "AMOUNT 2", f: bip },
   bend: { n: "BEND", f: (v) => { const x = Math.round((v - 0.5) * 2 * (1 + Math.round(S.brange * 11)) * 10) / 10; return (x > 0 ? "+" : "") + x + " st"; } },
   mod: { n: "MOD", f: pct }, x: { get n() { return PAIRS[pair].x; }, f: pct }, y: { get n() { return PAIRS[pair].y; }, f: pct },
@@ -224,6 +225,11 @@ const FX = [
   { id: "REVERB", k: ["rsize", "rsend", "rdamp", "rwidth"], col: "#9ad0ff", shared: [0, 2, 3] },
   { id: "DIRT", k: ["drive", "crush", "tone", "dmix"], col: "#ff7a59" },
 ];
+// RATE (the owner, 2026-12-30): the note lengths first, in time with the song, then the Hz for a speed set by hand. S.lsync: 0 Hz, 1..9 a length
+const LDIV = [["4 BARS", 16], ["2 BARS", 8], ["1 BAR", 4], ["1/2", 2], ["1/4", 1], ["1/8", .5], ["1/8T", 1 / 3], ["1/16", .25], ["1/16T", 1 / 6]];   // beats a wobble
+let labBpm = 85;
+const lfoHz = (v) => S.lsync ? labBpm / 60 / LDIV[S.lsync - 1][1] : 0.1 * Math.pow(200, v);
+const dialOf = (k) => k !== "lrate" ? S[k] : S.lsync ? (S.lsync - 1) * .22 / 8 : .25 + .75 * S.lrate;
 const PAIRS = [
   { n: "FILTER", x: "CUTOFF", y: "RESONANCE" }, { n: "WAH", x: "SWEEP", y: "SHARPNESS" }, { n: "DUB", x: "ECHO", y: "TIME" },
   { n: "SPACE", x: "REVERB", y: "DARK" }, { n: "DIRT", x: "DRIVE", y: "CRUSH" }, { n: "WOBBLE", x: "SPEED", y: "DEPTH" },
@@ -232,7 +238,7 @@ const KC = ["#ff6b6b", "#ffd166", "#6fd6ff", "#c79bff"];
 // a knob every track shares (the DELAY and REVERB bus) in one grey; this track's own knobs in their colours (D-244)
 const SHARED = "#b0b8cc", GHOST = "#2c425e";
 const BASE = { w1: .1, w2: .1, det: .3, mix: .5, kbd: .3, fa: .5, fd: .55, fs: .5, fr: .55, aa: .3, ad: .5, as: .85, ar: .55, mode: .1, glide: 0, slide: .1, brange: .1,
-  lrate: .45, ldep: 0, ltgt: .1, lwave: .9, m1t: .05, m1a: .75, m2t: .2, m2a: .5, bend: .5, mod: 0, x: .5, y: .3,
+  lrate: .45, lsync: 0, ldep: 0, ltgt: .1, lwave: .9, m1t: .05, m1a: .75, m2t: .2, m2a: .5, bend: .5, mod: 0, x: .5, y: .3,
   jrange: .5, jwave: .9, jpwm: .4, jpwmby: .25, jsub: .5, jnoise: 0, jhpf: .4, jchorus: .4, jmode: .5, jbend: .09, jbvcf: 0,
   ow1: .3, opw1: .5, ol1: .7, onz: 0, ow2: .3, opw2: .5, ol2: 0, osemi: .5, osync: 0, oxmod: 0, oenv2: .5, ofine: .5,
   omode: 0, ouni: .6, odet: .3, obend: .09, ovint: .2, ospread: .5, odrive: 0,
@@ -697,7 +703,7 @@ function eff() {                               // the settings as they sound now
   if (p === "DUB" && xOn) { e.dsend = Math.max(e.dsend, S.x * 0.8); e.dtime = S.y; e.dfb = Math.max(e.dfb, 0.55); }
   if (p === "SPACE" && xOn) { e.rsend = Math.max(e.rsend, S.x); e.tone = Math.min(e.tone, 1 - S.y * 0.85); }
   if (p === "DIRT") { e.drive = Math.max(e.drive, S.x); e.crush = Math.max(e.crush, S.y); }
-  if (p === "WOBBLE" && S.y > 0.01) { e.lrate = 0.25 + S.x * 0.6; e.ldep = S.y; e.ltgt = 0.3; }
+  if (p === "WOBBLE" && S.y > 0.01) { e.lsync = 0; e.lrate = 0.25 + S.x * 0.6; e.ldep = S.y; e.ltgt = 0.3; }
   return e;
 }
 const cutHz = (e, note) => Math.min(20000, 30 * Math.pow(2, (e.cut + (eng === "juno" ? ((S.bend - 0.5) * 2 + bendW) * S.jbvcf * 0.4 : 0)) * 9.2) * Math.pow(2, (note - 60) / 12 * e.kbd));
@@ -705,7 +711,7 @@ let lastSize = -1;
 function applyGlobal() {
   if (!ac) return;
   const t = ac.currentTime, e = eff(), ramp = (prm, v, tc) => prm.setTargetAtTime(v, t, tc || 0.02);
-  lfo.type = WT[Math.min(3, Math.floor(e.lwave * 4))]; ramp(lfo.frequency, 0.1 * Math.pow(200, e.lrate));
+  lfo.type = WT[Math.min(3, Math.floor(e.lwave * 4))]; ramp(lfo.frequency, e.lsync ? lfoHz(0) : 0.1 * Math.pow(200, e.lrate));
   const tg = pick(editLfoTargets(), e.ltgt), dep = e.ldep;
   ramp(toPitch.gain, (tg === "PITCH" ? dep * 80 : 0) + e.vib * 60); ramp(toCut.gain, tg === "CUTOFF" ? dep * 3600 : 0);
   ramp(toVol.gain, tg === "VOLUME" ? dep * 0.5 : 0); ramp(toPan.gain, tg === "PAN" ? dep : 0);
@@ -1247,7 +1253,7 @@ function drawBs2Osc(k, x, y, w, h, col) {
 let lfoPh = 0, lfoLast = performance.now();
 function drawLfo(x, y, w, h, col) {
   graphBox(x, y, w, h);
-  const e = eff(), tp = Math.min(3, Math.floor(e.lwave * 4)), hz = 0.1 * Math.pow(200, e.lrate), dep = e.ldep;
+  const e = eff(), tp = Math.min(3, Math.floor(e.lwave * 4)), hz = e.lsync ? lfoHz(0) : 0.1 * Math.pow(200, e.lrate), dep = e.ldep;
   const now = performance.now(); lfoPh = (lfoPh + (now - lfoLast) / 1000 * hz) % 1; lfoLast = now;
   g.beginPath(); for (let i = 0; i <= 200; i++) { const px = x + 4 + (w - 8) * i / 200, py = y + h / 2 - waveOf(tp, i / 200 * 3) * (h / 2 - 8) * Math.max(0.08, dep); i ? g.lineTo(px, py) : g.moveTo(px, py); }
   g.strokeStyle = col; g.lineWidth = 2; g.stroke();
@@ -1334,7 +1340,7 @@ function drawDirt(x, y, w, h, col) {
 function knobRow(keys, shared) {
   keys.forEach((k, i) => {
     if (P[k].hide && P[k].hide()) return;      // a knob that does nothing in this mode is not drawn (the FM-1: OberVave's UNISON, DETUNE)
-    const cx = 30 + i * 60, cy = 196, v = S[k];
+    const cx = 30 + i * 60, cy = 196, v = dialOf(k);
     const start = 0.75 * Math.PI, end = start + 1.5 * Math.PI, an = start + (end - start) * v;
     g.fillStyle = "#1f2736"; g.beginPath(); g.arc(cx, cy, 15, 0, 2 * Math.PI); g.fill();
     g.fillStyle = "#151a24"; g.beginPath(); g.arc(cx, cy, 14, 0, 2 * Math.PI); g.fill();
@@ -1709,11 +1715,11 @@ let knobsBuilt = false;
 function renderKnobs() {
   const p = curPage(), keys = p ? p.k : [];
   if (!knobsBuilt) { knobsBuilt = true; kn.innerHTML = [0, 1, 2, 3, 4].map((j) => '<div class="knob" tabindex="0" data-i="' + (j - 1) + '" style="--kc:' + (j ? KC[j - 1] : "#e8eaf0") + '"><div class="cap"></div><span></span></div>').join(""); }
-  kn.querySelectorAll(".knob").forEach((el) => { const i = +el.dataset.i, k = keys[i], v = k ? S[k] : 0.5;
+  kn.querySelectorAll(".knob").forEach((el) => { const i = +el.dataset.i, k = keys[i], v = k ? dialOf(k) : 0.5;
     el.style.setProperty("--rot", (-135 + 270 * v) + "deg"); el.querySelector("span").textContent = i < 0 ? (p && p.id === "PERFORM" ? "PAIR" : "SELECT") : (k ? P[k].n : "K" + (i + 1)); });
 }
 const STEPPED = new Set(["w1", "w2", "mode", "slide", "ltgt", "lwave", "m1t", "m2t", "jrange", "jwave", "jpwmby", "jhpf", "jchorus", "jmode"]);
-const stepped = (k) => STEPPED.has(k) || natSteps(k) > 0;
+const stepped = (k) => STEPPED.has(k) || natSteps(k) > 0 || (k === "lrate" && S.lsync > 0);
 function turn(i, d) {
   const p = curPage();
   if (i < 0) {                                 // SELECT: the page, or on PERFORM the pair
@@ -1723,7 +1729,9 @@ function turn(i, d) {
   }
   if (!p) return;
   const k = p.k[i];
-  if (stepped(k)) { const n = { w1: 4, w2: 4, mode: 3, slide: 2, ltgt: editLfoTargets().length, lwave: 4, m1t: MTGT.length, m2t: MTGT.length, jrange: 3, jwave: 3, jpwmby: 2, jhpf: 4, jchorus: 4, jmode: 3 }[k] || natSteps(k), cur = Math.min(n - 1, Math.floor(S[k] * n)); S[k] = (Math.max(0, Math.min(n - 1, cur + Math.sign(d))) + 0.5) / n; }
+  if (k === "lrate" && S.lsync) { S.lsync = Math.max(1, S.lsync + Math.sign(d)); if (S.lsync > LDIV.length) { S.lsync = 0; S.lrate = 0; } }
+  else if (k === "lrate" && d < 0 && S.lrate === 0) S.lsync = LDIV.length;
+  else if (stepped(k)) { const n = { w1: 4, w2: 4, mode: 3, slide: 2, ltgt: editLfoTargets().length, lwave: 4, m1t: MTGT.length, m2t: MTGT.length, jrange: 3, jwave: 3, jpwmby: 2, jhpf: 4, jchorus: 4, jmode: 3 }[k] || natSteps(k), cur = Math.min(n - 1, Math.floor(S[k] * n)); S[k] = (Math.max(0, Math.min(n - 1, cur + Math.sign(d))) + 0.5) / n; }
   else S[k] = clamp(S[k] + d);
   if (k === "bend") bendIdle = performance.now();
   if (PAIRS[pair].n === "FILTER") { if (k === "x") S.cut = S.x; if (k === "y") S.res = S.y; if (k === "cut") S.x = S.cut; if (k === "res") S.y = S.res; }
@@ -1744,6 +1752,7 @@ document.getElementById("b-edit").onclick = () => go("edit", view && view.g === 
 document.getElementById("b-fx").onclick = () => go("fx", view && view.g === "fx" ? (view.i + 1) % FX.length : 0);
 const pageAt = (id) => EDIT.findIndex((q) => q.id === id);
 document.getElementById("b-env").onclick = () => { if (eng === "juno") return go("edit", pageAt("ENV")); const f = pageAt("F.ENV"); if (f < 0) return go("edit", pageAt("A.ENV")); go("edit", view && view.g === "edit" && view.i === f ? f + 1 : f); };
+document.getElementById("lab-bpm").oninput = (e) => { const v = +e.target.value; if (v >= 40 && v <= 240) { labBpm = v; applyGlobal(); draw(); } };
 document.getElementById("b-lfo").onclick = () => { const i = pageAt("LFO"); if (i >= 0) go("edit", i); };  
 document.getElementById("b-home").onclick = () => { view = null; draw(); saveView(); };
 const setPreset = (d) => { pi = (pi + d + presets().length) % presets().length; loadPreset(); lastSize = -1; applyGlobal(); draw(); };

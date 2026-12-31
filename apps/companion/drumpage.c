@@ -54,6 +54,7 @@ static int dr_all;                              /* EDIT PAD FX shows the track's
 /* MY KIT 1-3 (R-388..R-391): a kit's keys as saved, each its own kit's sound (never -1), kept with the song (songsave.c) */
 #define DR_NMY 2                                /* MY KIT 1 and 2; dr_my 3 is the SAMPLE kit (D-132) */
 #define DR_SAMPLE 3
+static int sm_was, sm_was_t;                    /* the MY KIT the track played when the sampler opened (0: another kit), its track (R-1056) */
 static struct { uint8_t used, base; dr_pad_t pads[KIT_DRUM_PADS]; } dr_mykit[DR_NMY];
 static uint8_t dr_my[KIT_NTRACKS];              /* the track plays MY KIT n (1..3), or 0 */
 static uint8_t dr_feelg[KIT_NTRACKS][KIT_DRUM_PADS];   /* #117, D-205: a key's feel group kept over a kit change (its
@@ -212,6 +213,40 @@ static int dr_trim_max(const dr_pad_t *d)       /* GAIN's MAX, Q8 (R-426) */
     return top < 256 ? 256 : top > DR_GAIN[DR_NGAIN - 1] ? DR_GAIN[DR_NGAIN - 1] : top;
 }
 static int dr_gain_db(int gq) { int i = 0; while (i + 1 < DR_NGAIN && DR_GAIN[i + 1] <= gq) i++; return i; }
+/* D-472: DECAY FROM END of a ONE SHOT follows the fade's line: from FULL (no fade), left, 5 ms at the sound's end and
+ * longer from there, until it covers the sound. FROM START and NOTE ON's release: longer to the right, as before (R-643) */
+static int de_heard(int ms, const dr_pad_t *d);
+static int dr_dec_end(const dr_pad_t *d) { return d->hold != DR_NOTE_ON && d->dfrom != DR_FROM_START; }
+static int dr_dec_most(int t, int p)            /* the shortest step that covers the key's sound after its ATTACK */
+{
+    const dr_pad_t *d = &dr_pads[t][p];
+    int i = 0, len = dr_is_sample(d) ? de_heard((int)(d->slen * 10 / (KIT_SMP_RATE / 100)), d)
+                                     : kit_drum_len_ms(dr_src_kit(t, p), d->src) * DR_DECAYS[d->decay] / 64;
+    while (i < DR_DEC_FULL - 1 && DR_DECS[i] < len - DR_ATTS[d->att]) i++;
+    return i;
+}
+static void dr_dec_turn(int t, int p, int delta)
+{
+    dr_pad_t *d = &dr_pads[t][p];
+    int v = d->dec, most;
+    if (!dr_dec_end(d)) clampi(&v, delta, 0, DR_NDECS - 1);
+    else {
+        most = dr_dec_most(t, p);
+        v = v == DR_DEC_FULL ? 0 : (v > most ? most : v) + 1;   /* 0: FULL, 1: 5 ms, 2: 10 ms ... */
+        clampi(&v, -delta, 0, most + 1);
+        v = v ? v - 1 : DR_DEC_FULL;
+    }
+    d->dec = (uint8_t)v;
+}
+static int dr_dec_pct(int t, int p)             /* the dial: it falls as the knob turns left, either way */
+{
+    const dr_pad_t *d = &dr_pads[t][p];
+    int most;
+    if (!dr_dec_end(d)) return d->dec * 100 / (DR_NDECS - 1);
+    if (d->dec == DR_DEC_FULL) return 100;
+    most = dr_dec_most(t, p);
+    return d->dec >= most ? 0 : 100 - (d->dec + 1) * 100 / (most + 1);
+}
 static void dr_trim_knob(dr_pad_t *d, int k, int delta)
 {
     int32_t a0 = d->sstart, a1 = d->sstart + d->slen, step = (d->hi - d->lo) / 200;
@@ -384,6 +419,7 @@ static int dr_has_notes(int t)                  /* any section has notes on the 
 static void dr_kit_to(int t, int i)             /* PRESETS's kit: the built-in kits, then MY KIT 1, 2, SAMPLE (R-391, R-454) */
 {
     int n = kit_preset_count(KIT_ENGINE_DRUMS), p;
+    sm_was = 0;                                 /* a kit chosen over CHOP stays when the sampler closes (R-1056) */
     for (p = 0; p < KIT_DRUM_PADS; p++)         /* #117, D-205: the laid notes keep the feel they have; with none, */
         dr_feelg[t][p] = dr_has_notes(t) ? (uint8_t)(dr_feel_group(t, p) + 1) : 0;   /* the feel follows the sounds */
     if (i >= n) dr_load_kit(t, i - n + 1);
@@ -693,7 +729,7 @@ static int dr_edit_event(const kit_event_t *e)
     } else if (dr_ed == DE_TRIM && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* R-628: START, END (a sample's), ATTACK, DECAY */
         if (e->id <= KIT_ENC_KNOB2 && dr_is_sample(d)) dr_trim_knob(d, e->id - KIT_ENC_KNOB1, e->delta);
         if (e->id == KIT_ENC_KNOB3) { v = d->att; clampi(&v, e->delta, 0, DR_NATTS - 1); d->att = (uint8_t)v; }
-        if (e->id == KIT_ENC_KNOB4) { v = d->dec; clampi(&v, e->delta, 0, DR_NDECS - 1); d->dec = (uint8_t)v; }
+        if (e->id == KIT_ENC_KNOB4) dr_dec_turn(track, p, e->delta);
         dr_apply(track, p);
     } else if (dr_ed == DE_LOOP && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
         kit_sample_loop_t *l = &d->loop;
@@ -848,11 +884,11 @@ static int dr_event(const kit_event_t *e)
     }
     if (e->type == KIT_EV_ENC && e->id == KIT_ENC_KNOB1 && dl_key >= 0) { dl_group(e->delta); return 1; }   /* K1 GROUP (R-636) */
     if (e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {   /* PLAY: edit the last manual hit (#216) */
-        int p = dr_last[track], v;
+        int p = dr_last[track];
         dr_pad_t *d = &dr_pads[track][p];
         if (e->id == KIT_ENC_KNOB1) { dr_level_turn(d, e->delta); dr_apply(track, p); }
         if (e->id == KIT_ENC_KNOB2) { dr_tune_turn(d, e->delta); dr_apply(track, p); }   /* D-265: TUNE */
-        if (e->id == KIT_ENC_KNOB3) { v = d->dec; clampi(&v, e->delta, 0, DR_NDECS - 1); d->dec = (uint8_t)v; dr_apply(track, p); }
+        if (e->id == KIT_ENC_KNOB3) { dr_dec_turn(track, p, e->delta); dr_apply(track, p); }
         if (e->id == KIT_ENC_KNOB4) { dr_am_turn(&d->rvb, e->delta); dr_apply(track, p); }
         dirty = 1;
         return 1;
@@ -1445,7 +1481,7 @@ static void draw_drums_edit(void)
         if (DR_ATTS[d->att] >= 1000) cat(cat_int(val[2], DR_ATTS[d->att] / 1000), " s"); else cat(cat_int(val[2], DR_ATTS[d->att]), " ms");
         pct[2] = d->att * 100 / (DR_NATTS - 1);
         if (d->dec == DR_DEC_FULL) cat(val[3], "FULL"); else cat(cat_int(val[3], DR_DECS[d->dec]), " ms");
-        pct[3] = d->dec * 100 / (DR_NDECS - 1);
+        pct[3] = dr_dec_pct(track, p);
     }
     for (i = 0; i < 4; i++)
         if (LAB[dr_ed][i][0]) fx_dial(30 + i * 60, LAB[dr_ed][i], val[i], pct[i], on[i] ? DE_KNOB_COL[i] : DE_DIM);

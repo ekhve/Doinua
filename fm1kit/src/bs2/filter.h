@@ -13,7 +13,7 @@ static inline float bs2_tan(float radians)
 }
 typedef struct {
     float x1, F1;                        /* a tanh's last input, and its antiderivative there (ADAA) */
-    uint32_t stale;                      /* D-470: F1 not worked out yet (the last step took the midpoint's tanh) */
+    uint32_t stale;                      /* D-474: F1 not worked out yet (the last step took the midpoint's tanh) */
 } adaa_t;
 typedef struct {
     float s[4];                          /* the ladder's four stages (trapezoidal integrators) */
@@ -112,7 +112,7 @@ static inline float lncosh(float x)          /* ln(cosh x): tanh's antiderivativ
 }
 static inline float overdrive(adaa_t *f, float x)   /* tanh averaged over the sample (first-order ADAA) */
 {
-    /* D-470: the antiderivative only where it is used. A step under 0.01 takes the midpoint's tanh and leaves F(x)
+    /* D-474: the antiderivative only where it is used. A step under 0.01 takes the midpoint's tanh and leaves F(x)
      * for later: the next long step works it out from x1, the same value it would have stored, so every sample is the
      * same as before (most of a bass's steps are short: the lncosh was thrown away). */
     float d = x - f->x1, y;

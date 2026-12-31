@@ -203,6 +203,7 @@ static void sm_play_whole(void)                  /* PLAY on TAKE (#98): the whol
 static void sm_open(int page)
 {
     int t = track;
+    if (sm_page < 0) { sm_was = dr_my[t] <= DR_NMY ? dr_my[t] : 0; sm_was_t = t; }   /* where closing goes back to (R-1056) */
     sm_page = page;
     dr_ed = -1; dr_fxp = -1;
     kit_usb_audio_sampling(1);                  /* MONITOR when sampling (R-402) */
@@ -215,8 +216,10 @@ static void sm_close(void)
     kit_usb_audio_sampling(0);
     if (sm_put_kit) { if (is_drums() && dr_my[track] != sm_put_kit) dr_load_kit(track, sm_put_kit); }   /* the owner (#98): "I want
                                                     my kit with the samples i PUT on it" */
+    else if (sm_was && sm_was_t == track && is_drums()) { if (dr_my[track] == DR_SAMPLE || sm_heard) dr_load_kit(track, sm_was); }   /* nothing
+                                                    stored: the MY KIT it had; the take stays in SAMPLE (R-1056) */
     else if (sm_heard && is_drums() && dr_my[track] != sm_heard - 1) dr_load_kit(track, sm_heard - 1);   /* only heard: as it was */
-    sm_put_kit = 0; sm_heard = 0;
+    sm_put_kit = 0; sm_heard = 0; sm_was = 0;
     if (kit_take_state() == KIT_TAKE_ARMED || kit_take_state() == KIT_TAKE_RECORDING) kit_take_stop();
     dirty = 1;
 }
@@ -534,14 +537,20 @@ static int sm_event(const kit_event_t *e)
         sm_refresh();
         return 1;
     }
+    if (sm_put && e->type == KIT_EV_ENC && e->id == KIT_ENC_PRESETS) {   /* the MY KIT slices go to (R-1057); its key is heard first */
+        v = sm_put_to; clampi(&v, e->delta, 1, DR_NMY);
+        if (v != sm_put_to) { sm_put_to = v; sm_put_key = -1; sm_put_done = -1; }
+        dirty = 1;
+        return 1;
+    }
     if (e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
-        if (sm_put && e->id == KIT_ENC_KNOB1) { v = sm_put_to; clampi(&v, e->delta, 1, DR_NMY); sm_put_to = v; dirty = 1; return 1; }
         if (sm_put && e->id == KIT_ENC_KNOB4) { v = sm_put_each; clampi(&v, e->delta, 0, SM_PUT_LAST); sm_put_each = v; sm_put_key = -1; sm_put_done = -1; dirty = 1; return 1; }   /* one, each, GRAIN (D-303) */
         if (e->id == KIT_ENC_KNOB4) { v = sm.mode; clampi(&v, e->delta, 0, 5); sm.mode = (uint8_t)v; sm_slices(); }   /* R-412 */
         else if (e->id == KIT_ENC_KNOB3) { v = sm.zoom; clampi(&v, e->delta, 0, 5); sm.zoom = (uint8_t)v; }
         else {                                  /* K1 the start, K2 the end of the slice chosen */
             int32_t f, t2, step;
             int k = sm.cur;
+            sm_put_done = -1;                   /* PUT: what was stored is no longer this slice */
             sm_view(&f, &t2);
             step = (t2 - f) / 110 + 1;
             if (e->id == KIT_ENC_KNOB1) {
@@ -592,7 +601,8 @@ static void sm_frame(void)
         sm_root = -2;                           /* its note: found when TAKE next shows it */
         sm.mode = 0; sm.cur = 0; sm.used = 0; sm.zoom = 0;
         sm_slices();
-        if (dr_my[track] != DR_SAMPLE) dr_load_kit(track, DR_SAMPLE);
+        if (sm_page >= 0 ? dr_my[track] != DR_SAMPLE : is_drums() && !dr_my[track]) dr_load_kit(track, DR_SAMPLE);   /* closed
+                                                    while it recorded: a MY KIT stays (R-1056) */
         sm_refresh();
     }
     if (sm_page >= 0 && (s == KIT_TAKE_ARMED || s == KIT_TAKE_RECORDING)) dirty = 1;   /* the meter and the time */
@@ -671,7 +681,7 @@ static void draw_take_strip(int top, int st, kit_color_t col)   /* #102: while a
 static void draw_sampler(void)
 {
     static const char *const LB[2][4] = { { "IN LEVEL", "START", "FIT", "FROM" }, { "START", "END", "ZOOM", "SLICES" } };
-    static const char *const PUTLB[4] = { "MY KIT", "", "", "PUT" };
+    static const char *const PUTLB[4] = { "", "", "", "PUT" };
     kit_color_t col = sm_page == SMP_TAKE ? KIT_RGB(239, 91, 91) : KIT_RGB(255, 158, 203);
     char val[4][12], s[32];
     int i, pct[4] = { 0, 0, 0, 0 }, on[4] = { 0, 1, 1, 0 }, st = kit_take_state();
@@ -798,9 +808,11 @@ static void draw_sampler(void)
             }
             q = sm_put_each == 1 ? cat(cat_int(cat(s, "ALL "), sm.n), " SLICES") : cat(cat_int(cat(s, "SLICE "), sm.cur + 1), gr ? ": press G5" : ": press a key");
             kit_text(10, 158, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, DE_INK);
-            q = cat(cat_int(cat(s, "MY KIT "), sm_put_to), " - PUT: ");
-            cat(q, SM_PUT_NAME[sm_put_each]);
+            cat(cat(s, " - PUT: "), SM_PUT_NAME[sm_put_each]);
             kit_text(230, 158, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, gr ? SM_GOLD : DE_DIM);
+            i = 230 - kit_text_width(s, KIT_FONT_TINY);
+            cat_int(cat(s, "MY KIT "), sm_put_to);
+            kit_text(i, 158, s, KIT_FONT_TINY, KIT_ALIGN_RIGHT, DE_INK);   /* where it goes, lit: PRESETS picks it (R-1057) */
             sm_keys(172, 64, k, sm_put_each == 1 ? sm.n : 1);
             if (gr) sm_gold_key(172, 64);
         }
@@ -814,9 +826,9 @@ static void draw_sampler(void)
         cat_int(cat(val[2], "x"), 1 << sm.zoom); pct[2] = sm.zoom * 20;
         cat(val[3], SM_NAMES[sm.mode]); pct[3] = sm.mode * 20; on[3] = 1;
         if (sm_put) {
-            val[0][0] = 0; cat_int(val[0], sm_put_to); pct[0] = (sm_put_to - 1) * 100; on[0] = 1;
             val[3][0] = 0; cat(val[3], SM_PUT_NAME[sm_put_each]); pct[3] = sm_put_each * 100 / SM_PUT_LAST;
-        } else on[0] = 1;
+        }
+        on[0] = 1;
     }
     for (i = 0; i < 4 && !(sm_put && sm_page == SMP_CHOP && sm.len); i++) {   /* PUT: the keys instead (#98) */
         const char *lb = sm_put && sm_page == SMP_CHOP && PUTLB[i][0] ? PUTLB[i] : LB[sm_page][i];

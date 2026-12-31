@@ -7,7 +7,7 @@ text{font-family:system-ui}</style></head><body>
 <p><b>Studio TEST</b> is Studio with a busy-song test. It installs over Studio as Studio does (same identity), so your songs and samples stay.
 SETUP SYSTEM gains <b>K3 SCENE</b>: <b>-</b> (your own song, as Studio) or one of the seven busy scenes of D-432: SYNTHS, SAMPLES, VOCODER, SCRATCH, FX CHAIN, FX+GLITCH, ALL (everything at once).
 A scene plays at once on all six tracks and takes over the FM-1 until power-off. Nothing is saved while it plays, so the song you keep is never touched; power off and on to get it back.</p>
-<p>Below Build and Cores, four rows count what the voices' budget does, for your own song or a scene: <b>Voices</b> sounding now of 12; <b>Notes lost</b>, notes the budget could not play since power-on;
+<p>Cores also says how much of the data cache the FM-1 lent as RAM at power-on (D-436: 8 KB, or "cache RAM failed n"). Below Build and Cores, four rows count what the voices' budget does, for your own song or a scene: <b>Voices</b> sounding now of 12; <b>Notes lost</b>, notes the budget could not play since power-on;
 <b>Late audio</b>, sound blocks finished after the FM-1 started playing them (a click or a gap; it should stay 0); <b>Estimate</b>, the budget's reckoning of the mix now, % of the CPU (its limit is 75 %).
 A row turns orange once it counts a problem. The same numbers go to the log once a second (for the log page, #408).</p>
 <figure><svg viewBox="0 0 240 240">
@@ -17,7 +17,7 @@ A row turns orange once it counts a problem. The same numbers go to the log once
 <rect x="120" y="26" width="54" height="34" rx="5" fill="#1c2530"/><text x="147" y="38" fill="#9aa">SCENE</text><text x="147" y="52" fill="#fff" font-size="10">-</text>
 <rect x="178" y="26" width="54" height="34" rx="5" fill="#1c2530"/><text x="205" y="38" fill="#9aa">LIMIT</text><text x="205" y="52" fill="#6cf" font-size="10">On</text></g>
 <g font-size="9"><text x="8" y="84" fill="#9aa">Build</text><text x="160" y="84" fill="#fff" text-anchor="end">Studio TEST</text><text x="166" y="84" fill="#fff">657a445a</text>
-<text x="8" y="106" fill="#9aa">Cores</text><text x="232" y="106" fill="#fff" text-anchor="end">two, the sound on both</text>
+<text x="8" y="106" fill="#9aa">Cores</text><text x="232" y="106" fill="#fff" text-anchor="end">two, 8 KB cache RAM</text>
 <text x="8" y="120" fill="#9aa">Voices</text><text x="232" y="120" fill="#fff" text-anchor="end">0 of 12</text>
 <text x="8" y="138" fill="#9aa">Notes lost</text><text x="232" y="138" fill="#fff" text-anchor="end">0</text>
 <text x="8" y="156" fill="#9aa">Late audio</text><text x="232" y="156" fill="#fff" text-anchor="end">0</text>
@@ -31,7 +31,7 @@ A row turns orange once it counts a problem. The same numbers go to the log once
 <rect x="120" y="26" width="54" height="34" rx="5" fill="#1c2530"/><text x="147" y="38" fill="#9aa">SCENE</text><text x="147" y="52" fill="#6cf" font-size="9">ALL</text>
 <rect x="178" y="26" width="54" height="34" rx="5" fill="#1c2530"/><text x="205" y="38" fill="#9aa">LIMIT</text><text x="205" y="52" fill="#6cf" font-size="10">On</text></g>
 <g font-size="9"><text x="8" y="84" fill="#9aa">Build</text><text x="160" y="84" fill="#fff" text-anchor="end">Studio TEST</text><text x="166" y="84" fill="#fff">657a445a</text>
-<text x="8" y="106" fill="#9aa">Cores</text><text x="232" y="106" fill="#fff" text-anchor="end">two, the sound on both</text>
+<text x="8" y="106" fill="#9aa">Cores</text><text x="232" y="106" fill="#fff" text-anchor="end">two, 8 KB cache RAM</text>
 <text x="8" y="120" fill="#9aa">Voices</text><text x="232" y="120" fill="#fff" text-anchor="end">9 of 12</text>
 <text x="8" y="138" fill="#9aa">Notes lost</text><text x="232" y="138" fill="#fff" text-anchor="end">0</text>
 <text x="8" y="156" fill="#9aa">Late audio</text><text x="232" y="156" fill="#f90" text-anchor="end">2</text>
