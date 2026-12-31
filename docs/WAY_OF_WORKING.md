@@ -314,6 +314,12 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
     build with readouts for the owner's FM-1. Measure lateness against the deadline, not only missed blocks. (#101,
     #115)
 
+28. **Look at every new screen before counting a scenario as passed**, above all after a power-off: a screen without a
+    reference only counts as new. (Proposed, #459)
+
+29. **Before drawing a screen, write in one line what the player has to decide there**, draw only that, and show before
+    and after with the first proposal. (Proposed, #463)
+
 ### 9.4 Screens and approval
 
 17. **When a new dial or label lands on approved screens, list every affected screen in the PR up front.** (#79)
@@ -335,6 +341,8 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
     merging. (#92)
 24. **A PR whose CI fails at startup gets main merged in at once.** (#109)
 25. **A draft PR is marked ready for review before merging.** (#97)
+
+30. **Commit unrelated docs after the merge**: a push to a PR that waits on CI starts it again. (Proposed, #463)
 
 ### 9.6 The retrospective
 

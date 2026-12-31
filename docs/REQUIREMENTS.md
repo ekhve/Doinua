@@ -50,7 +50,7 @@ by the owner. A requirement stays **Draft** until then.
 | [F-13 Mixer](#f-13-mixer) | 35 | UC-23 | — (to write) |
 | [F-14 Recording, undo and ARP](#f-14-recording-undo-and-arp) | 31 | UC-12, UC-13 | [ref-getting-around.md](manual/ref-getting-around.md), [ref-arp.md](manual/ref-arp.md) |
 | [F-15 Sequencer: SONG, SEQUENCE, STEPS, MOTION](#f-15-sequencer-song-sequence-steps-motion) | 108 | UC-13, UC-20 | [ref-seq-song.md](manual/ref-seq-song.md), [ref-seq-sequence.md](manual/ref-seq-sequence.md), [ref-seq-steps.md](manual/ref-seq-steps.md) |
-| [F-16 The song kept: saving, songs and settings](#f-16-the-song-kept-saving-songs-and-settings) | 20 | UC-00, UC-04 | [ref-song-kept.md](manual/ref-song-kept.md) |
+| [F-16 The song kept: saving, songs and settings](#f-16-the-song-kept-saving-songs-and-settings) | 24 | UC-00, UC-04 | [ref-song-kept.md](manual/ref-song-kept.md) |
 | [F-17 Games](#f-17-games) | 64 | UC-06, UC-18 | [ref-game-unicorn.md](manual/ref-game-unicorn.md), [ref-game-damatxo.md](manual/ref-game-damatxo.md), [ref-game-aldapa.md](manual/ref-game-aldapa.md), [ref-game-train.md](manual/ref-game-train.md) |
 | [F-18 Guided lessons](#f-18-guided-lessons) | 15 | UC-05, UC-19 | [ref-guided.md](manual/ref-guided.md) |
 | [F-19 MIDI and USB](#f-19-midi-and-usb) | 17 | UC-09, UC-21 | [ref-midi.md](manual/ref-midi.md) |
@@ -487,6 +487,11 @@ by the owner. A requirement stays **Draft** until then.
 | R-364 | When a key from F3 to E4 is played on a drums track, the companion app shall show the key's drum map role. | The role name (kick, snare...) is what a beginner needs to know. | D-121, ST-95 | A | Approved (owner) | The drum map puts AUTO's sounds on the first octave |
 | R-365 | When a key from F4 to G5 is played on a drums track, the companion app shall show the name of its sound. | The upper keys hold extra sounds, named by what they are. | D-121, ST-95 | A | Approved (owner) | The drum map puts AUTO's sounds on the first octave |
 | R-366 | While a drums track plays AUTO or IDEAS, the companion app shall play each drum part on its drum map key. | Auto beats and ideas play through the drum map, so they work with any kit. | D-121, ST-95 | A | Approved (owner) | The drum map puts AUTO's sounds on the first octave |
+| R-1069 | While a drums track's IDEAS or AUTO page shows, the companion app shall colour on its keyboard the keys the beat plays. | A player who knows the key of a part can put the sound they want there. | D-479, #462, UC-10, the owner 2026-12-31 ("highlight the keys that are used") | A | Approved (owner) | AUTO and IDEAS light the keys the beat plays |
+| R-1070 | While a drums track's IDEAS page shows and the song is stopped, the companion app shall list the key and the name of each part of the beat. | The names say what each key is for; while IDEAS plays, its falling hits need the room. | D-479, #462, UC-10 | A | Approved (owner) | AUTO and IDEAS light the keys the beat plays |
+| R-1071 | While help shows on a drums track's IDEAS or AUTO page, the companion app shall list the key of each of the 12 drum parts. | Someone building a kit needs every part's key, also those this beat leaves out. | D-479, #462, UC-10, the owner 2026-12-31 ("And the help screen too") | A | Approved (owner) | AUTO and IDEAS light the keys the beat plays |
+| R-1072 | While a drums track's IDEAS or AUTO page shows, the companion app shall mark with a pink dot each key of the beat that holds a recorded sound. | The player sees which of their own sounds the beat uses. | D-479, #462, UC-10 | A | Approved (owner) | AUTO and IDEAS light the keys the beat plays |
+| R-1073 | While a drums track's IDEAS or AUTO page shows, the companion app shall light at the full level the keys the beat plays, except the key of the next hit on IDEAS. | The player finds on the keys themselves which sounds the beat uses, to change them on PLAY. | D-479, #462, UC-10, the owner 2026-12-31 ("putting light in the keys that we use is a good idea") | A | Approved (owner) | AUTO and IDEAS light the keys the beat plays |
 
 **Drum tuning (D-265)**
 
@@ -1487,6 +1492,10 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
 | R-297 | When the FM-1 is switched on, the companion app shall load the song it held when it was switched off. | Switching off and on brings the song back as it was. | D-085, ST-89 | A | Approved (owner) | The song is there after a power-off |
+| R-1074 | When the FM-1 is switched on, the companion app shall restore the changes made to each track's sound in the song it held when it was switched off. | A sound shaped inside a song belongs to the song; the player need not save it in USER first. | #464, D-480, UC-04, the owner 2026-12-31 ("we definitely need to store also the adjusted ... parameters for each part") | A | Approved (owner) | A song keeps the changes made to its sounds |
+| R-1075 | While the TRACKS page shows, the companion app shall show whether the song is saved and how full it is, not saved yet, or full and not saved. | The player sees when it is safe to switch off, and that the room runs out before it does. | #464, D-480, UC-04, the owner 2026-12-31 | A | Approved (owner) | TRACKS says whether the song is saved |
+| R-1076 | When the song grows too big to be kept or stops while it is, the companion app shall show for 4 s that the song is full and not saved. | Nothing new is kept from then on, and the player must know before switching off. | #464, D-480, UC-04, the owner 2026-12-31 | A | Approved (owner) | A song too big for the FM-1 says so |
+| R-1077 | The companion app shall keep over power-off a song of at least 1,800 notes whose drum keys are untouched. | 740 notes, the most before, was less than a song of a few full sequences. | #464, D-480, UC-04, the owner 2026-12-31 | A | Approved (owner) | A song of 1,800 notes is there after a power-off |
 
 **A new song (ST-105)**
 

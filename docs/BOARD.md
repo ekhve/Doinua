@@ -6,6 +6,20 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#464](https://github.com/ekhve/Doinua/issues/464) Your song comes back whole, with your sound changes (D-480)
+- **Who:** Owner (screens), Claude (build)
+- **What to do:** 1. Look at the screens in the conversation. 2. Say "approve" or what to change. 3. After the merge, install, change a sound inside a song, wait for Saved on TRACKS, switch off and on.
+- **Description:** A bigger song was no longer saved, and nothing said so; changes made to a sound in EDIT were never kept with the song. Now both are kept, about three times as many notes fit, and TRACKS says Saved or Not saved yet.
+- **Benefit:** What you made yesterday is there today.
+- **Acceptance:** A song of 1,800 notes and its changed sounds come back after a power-off; one that is too big says so.
+
+### Sample toys: a kit from one sound, shuffle, beatbox, hum
+- **Who:** Owner (try it), Claude (lab)
+- **What to do:** 1. Open the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi). 2. Try the toys with your own sounds. 3. Say which one to build first.
+- **Description:** A lab with four sampler ideas you picked. Hum and beatbox are tuned on your two recordings; notes can be moved.
+- **Benefit:** Hear the ideas before anything is built.
+- **Acceptance:** You choose one to build, or none.
+
 ### [#454](https://github.com/ekhve/Doinua/issues/454) LFO in time with the song
 - **Who:** Owner (play test), Claude (build)
 - **What to do:** 1. Install the next build. 2. Choose Rolling Wah, press LFO and turn RATE left to 1/4. 3. Say if the wah sits right in your 85 BPM song. (Screens approved by you, 2026-12-31.)
@@ -342,6 +356,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#462](https://github.com/ekhve/Doinua/issues/462) AUTO and IDEAS light the keys the beat plays (D-479)
+- **Description:** On DRUMS, IDEAS and AUTO light the keys the beat plays, on the screen and on the FM-1, with a pink dot on a sound you recorded. IDEAS names their parts; the help lists the key of all 12.
+- **Benefit:** You know which keys to change so a beat plays your own sounds.
+- **Acceptance:** A slice on F3 has its dot on both pages and plays as the kick.
+- **Who:** Claude
 
 ### EQ cuts as much as it says, and the battery icon has its place (D-473, D-474)
 - **Description:** On a slice, an EQ cut is as wide and deep as the same boost, and the page draws the real curve. On a full top line the low battery icon takes turns with the octave.

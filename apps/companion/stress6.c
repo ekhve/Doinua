@@ -68,7 +68,9 @@ static void stress6_scene(int n)
         }
     }
     stress_scene = n;
+#if !FM1_FEAT_TEST                              /* the ladder is factory/ladder.py's, on companion-stress: TEST's SCENE never asks */
     if (n >= 20 && (n - 20) % 10 < 9) { stress_mask = STRESS6_MASK; stress6_ladder((n - 20) / 10, (n - 20) % 10); return; }
+#endif
     stress_mask = n >= 13 ? 0u : n >= 7 ? 1u << (n - 7) : STRESS6_MASK;   /* 13 and on (between the ladder's): none */
     stress6_song();
 }

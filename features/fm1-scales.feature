@@ -821,6 +821,20 @@ Feature: The drums
     When PLAY is pressed
     Then the song plays at 63 of 90 BPM and the hits fall onto the keys of their sounds
 
+  @D-479 @UC-10 @approved:owner @auto
+  Scenario: AUTO and IDEAS light the keys the beat plays
+    Given a drums track on MY KIT 2 with a slice on F3 and on G3
+    When IDEAS shows Boom bap
+    Then only the keys its beat plays are coloured, with a pink dot on F3 and G3
+    And those keys are lit on the FM-1 itself
+    And a list says F3 KICK, G3 SNARE, F#3 HAT and C#4 GHOST
+    When I press PLAY
+    Then the hits fall onto the coloured keys, without the list
+    When I hold GLO
+    Then the help lists the key of each of the 12 parts
+    When I hold a pad on AUTO
+    Then the coloured and lit keys are those of its beat, and the slice on F3 plays as its kick
+
   @D-054 @ST-31 @UC-10 @approved:owner @auto
   Scenario: The screen draws where the feel puts each hit
     Given a drums track with a beat recorded, GRID 1/16, FEEL Dilla
@@ -1539,6 +1553,30 @@ Feature: The song kept over power-off (ST-89)
     Given a song of three sequences
     When the FM-1 is switched off and on
     Then the same song plays
+
+  @R-1074 @D-480 @UC-04 @approved:owner @auto
+  Scenario: A song keeps the changes made to its sounds
+    Given Rolling Wah on CHORDS with its LFOs and its DCO page changed, not saved in USER
+    When the FM-1 is switched off and on
+    Then its pages show the changed values, and it plays
+
+  @R-1075 @D-480 @UC-04 @approved:owner @auto
+  Scenario: TRACKS says whether the song is saved
+    Given notes just recorded and the song stopped
+    When TRACKS shows
+    Then it says Not saved yet, and a few seconds later Saved and how full the song is
+
+  @R-1076 @D-480 @UC-04 @approved:owner @auto
+  Scenario: A song too big for the FM-1 says so
+    Given a song of 180 notes copied to all 16 sequences
+    When it no longer fits the place for the song
+    Then a card says Song full: not saved, again at each STOP, and TRACKS says so too
+
+  @R-1077 @D-480 @UC-04 @approved:owner @auto
+  Scenario: A song of 1,800 notes is there after a power-off
+    Given a song of ten sequences of 180 notes
+    When the FM-1 is switched off and on
+    Then SONG shows the ten sequences, and the song plays
 
 Feature: fmini-1's Minimoog engine (ST-70)
   @D-086 @ST-70 @auto

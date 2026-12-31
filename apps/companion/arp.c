@@ -293,6 +293,11 @@ static void ar_load_preset(int t, int engine, int preset)
     ar_factory_fmini[t] = engine == KIT_ENGINE_FMINI;
 }
 
+static void ar_kept(int t, const arp_t *a)      /* power-on: the song's ARP over the one its preset brought (D-480) */
+{
+    if (ar_factory[t] && a->gate != arps[t].gate) ar_factory_gate[t] = 0;   /* (its exact gate, unless turned) */
+    arps[t] = *a;
+}
 
 static uint32_t ar_step_ms(void) { return 60000u * AR_RTICKS[arps[track].rate] / (24u * (uint32_t)(song.bpm ? song.bpm : 90)); }
 /* how far ahead a note is queued: 3/4 of a step, at most 150 ms (the slowest frame measured, D-450) */

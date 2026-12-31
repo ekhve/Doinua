@@ -877,10 +877,15 @@ breathes. Play each as it lands.
 | **K3 SPEED** | 50 to 100 %: the whole song slows while you learn (the top line shows, say, **63 of 90**) |
 | **K4 HEAR** | **listen/play** (once round, then your turn), **on**, **off** |
 
+The keys the beat plays are lit, and coloured on the screen; before PLAY a list names each one's part. A **pink dot** marks a sound
+you recorded. **To use your own sound in a beat**, choose MY KIT and put the sound on that part's key: hold the key on PLAY and
+turn **PRESETS**, or put a slice there from the sampler. **GLO** held shows the key of all 12 parts.
+
 ### AUTO: hold a pad, a whole beat
 
 **SCL** again to AUTO. Five keys are the beats: **F3 main**, **G3 busy**, **A3 fill**, **B3 break**, **C4 drop**. Hold
 one: the song starts and the beat plays on your kit; let go and it stops. REC records it.
+The lit keys are the ones the beat plays, as on IDEAS; the other pads are dim.
 
 | Knob | Does |
 |---|---|
@@ -1229,7 +1234,17 @@ Selecting a sound without a factory arpeggio restores the track's previous ARP s
 
 Switch the FM-1 off and on and your song is there: every sequence, the song's order, each track's sound, GRID and
 FEEL, the drums' pads and each track's settings (ST-89). The song is kept **about 3 seconds after you press STOP**, with
-no key held; while it plays, keeping waits. So stop the song and wait a moment before you switch off.
+no key held; while it plays, keeping waits, and two saves are at least 10 seconds apart. So stop the song and look at
+**TRACKS** (GLO twice, SCL): switch off when it says **Saved** (it also says how full the song is). **Not saved yet** means wait a moment.
+
+What you change in a sound (EDIT, LFO, FX) is kept with the song too, for each track. Save it in USER when you want the
+sound in another song.
+
+A song has room for about 2,300 notes in all its sequences, fewer with many changed drum keys. If it grows bigger, a red
+card says **Song full: not saved**, again each time you press STOP: nothing new is kept until you remove notes or a
+sequence. A repeat takes no room; a copied sequence counts again.
+
+Going back to a firmware from before 2027 loses the drum key settings and MY KITs of a song kept by this one.
 
 **A new song** (GLO twice, SCL to TRACKS): hold **SAVE** and the notes of every sequence are gone, the song stops and its
 order is sequence 1 alone. The sounds, templates, tempo, key and MIX stay. Changed your mind? Hold **SAVE** again before
