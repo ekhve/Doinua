@@ -1,0 +1,70 @@
+{
+  "scenario": "On a full top line the low battery icon takes turns with the octave",
+  "name": "companion (R-700, R-1063): MELODY with REC on and the reading low: no room on the top line, so the icon shows at once in the octave's place for 2 s, the octave comes back for 6 s, then the icon again; an octave change brings the octave back",
+  "app": "companion",
+  "ms": 13500,
+  "host_battery": true,
+  "keys": "900:e1:+2,1300:REC,1350:REC^,2000:batt:531,10900:OCTUP,10950:OCTUP^",
+  "checks": [
+    {
+      "type": "region",
+      "at": 3000,
+      "rect": [
+        217,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "min": 44
+    },
+    {
+      "type": "region",
+      "at": 6000,
+      "rect": [
+        217,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "max": 25
+    },
+    {
+      "type": "region",
+      "at": 10600,
+      "rect": [
+        217,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "min": 44
+    },
+    {
+      "type": "region",
+      "at": 11600,
+      "rect": [
+        217,
+        9,
+        15,
+        8
+      ],
+      "stat": "warm",
+      "max": 25
+    },
+    {
+      "type": "screen",
+      "at": 3000
+    },
+    {
+      "type": "screen",
+      "at": 6000
+    },
+    {
+      "type": "screen",
+      "at": 11600
+    }
+  ]
+}

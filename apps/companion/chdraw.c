@@ -118,8 +118,8 @@ static void ch_chord_name(const ph_chord_t *c, char *out, int len)
 /* the top line, the lab's: CHORDS, the mode, the key and tempo (a play triangle while playing; a red dot while REC is on) */
 static void ch_top(const char *mode_name)
 {
-    char s[32], *d;
-    int w, left;
+    char s[32], *d, *word;
+    int w, left, end = 234;
     kit_rect(0, 0, KIT_W, 2, trk_col(track));
     w = kit_text(6, 5, track_name(track), KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
     left = 6 + w + 8 > 56 ? 6 + w + 8 : 56;
@@ -127,16 +127,17 @@ static void ch_top(const char *mode_name)
     key_name(s);
     d = s; while (*d) d++;
     d = cat_int(cat(d, "   "), song.bpm);
-    d = cat(d, octave > 0 ? "   Oct +" : "   Oct ");   /* the keys' octave: every page whose keys play notes (the owner, 2026-11-21) */
+    word = d = cat(d, "   ");
+    d = cat(d, octave > 0 ? "Oct +" : "Oct ");   /* the keys' octave: every page whose keys play notes (the owner, 2026-11-21) */
     d = cat_int(d, octave);
-    if (kit_seq_playing()) { d[0] = ' '; d[1] = 3; d[2] = 0; }
+    if (kit_seq_playing()) { d[0] = ' '; d[1] = 3; d[2] = 0; end -= ch_text_w(d, KIT_FONT_XSMALL); }
     w = ch_text_w(s, KIT_FONT_XSMALL);
     ch_text(234, 12, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, SQ_MUTE);
     if (armed) kit_circle(234 - w - 7, 12, 3, REC);
     if (steal_until) kit_circle(234 - w - (armed ? 17 : 7), 12, 3, WARN);   /* a voice was taken: the FM-1 is full (ST-37, kept from the track pages) */
     timeline_at(1);                             /* the divider is the loop's line: the chords played, the playhead (D-390) */
     draw_timeline();
-    battery_draw(left, 234 - w - (steal_until && armed ? 22 : steal_until || armed ? 12 : 2));
+    battery_draw(left, 234 - w - (steal_until && armed ? 22 : steal_until || armed ? 12 : 2), 234 - ch_text_w(word, KIT_FONT_XSMALL), end);
 }
 
 /* the lab's smallest capitals (6.5 to 7 px): a 3 x 5 pixel font, upright or turned a quarter (CALM and ENERGY up the side) */

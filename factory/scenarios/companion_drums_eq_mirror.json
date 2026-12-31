@@ -1,0 +1,54 @@
+{
+  "scenario": "An EQ cut takes off what the same boost adds",
+  "name": "companion (R-1061, R-1062): a 147 Hz tone on F3 of MY KIT 1; EDIT EQ, MID FREQ far left (200 Hz): LOW -12 dB takes 7.5 dB off it, and MID -12 dB as well over 15 dB: no bump between the two bands; the screen draws the curve as it sounds",
+  "app": "companion",
+  "ms": 17800,
+  "input": {
+    "kind": "tone",
+    "note": "D3",
+    "ms": 3000,
+    "gain": 0.2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,4000:REC,4050:REC^,4300:LFO,4350:LFO^,4600:REC,4650:REC^,4800:F3@100,4900:F3^,5200:F3@100,5300:F3^,5600:HOME,5650:HOME^,6200:F3@100,6700:F3^,7000:EDIT,7050:EDIT^,7150:EDIT,7200:EDIT^,7300:EDIT,7350:EDIT^,7450:EDIT,7500:EDIT^,7600:EDIT,7650:EDIT^,7750:EDIT,7800:EDIT^,8200:F3@100,8300:F3^,10800:e5:-20,10900:e2:-12,11200:F3@100,11300:F3^,13800:e3:-12,14200:F3@100,14300:F3^,16900:e5:+5,17000:e4:-12",
+  "checks": [
+    {
+      "type": "level_ratio",
+      "a": [
+        8500,
+        9500
+      ],
+      "b": [
+        11500,
+        12500
+      ],
+      "ratio": 0.42,
+      "tol": 0.05
+    },
+    {
+      "type": "screen",
+      "at": 11100
+    },
+    {
+      "type": "level_ratio",
+      "a": [
+        8500,
+        9500
+      ],
+      "b": [
+        14500,
+        15500
+      ],
+      "ratio": 0.124,
+      "tol": 0.05
+    },
+    {
+      "type": "screen",
+      "at": 14100
+    },
+    {
+      "type": "screen",
+      "at": 17500
+    }
+  ]
+}
