@@ -332,6 +332,7 @@ static void ar_load_preset(int t, int engine, int preset);
 static void sound_mod_reset(int t);
 static void mo_sound_changed(int t);           /* motion.c (D-281) */
 static void sg_sound_picked(int t);            /* songsave.c (D-480) */
+static void sb_start_rev(int t);               /* sbrowse.c (D-482) */
 
 static void pick_sound(int t)
 {
@@ -340,6 +341,7 @@ static void pick_sound(int t)
     sound_of(snd[t], &e, &p);
     ar_load_preset(t, e, p);
     kit_track_sound(t, e, p);
+    sb_start_rev(t);                            /* a list sound starts with its own reverb (D-482) */
     sound_mod_reset(t);
     mo_sound_changed(t);                        /* MOTION: what the new sound provides (D-281) */
     sg_sound_picked(t);                         /* what the song compares it with, to keep its edits (D-480) */

@@ -63,14 +63,14 @@ static void own(int e, const char *before, const char *const *names, int n)     
 int main(void)
 {
     static const char *const ANALOG[] = { "SUNSET PLUCK", "TRAP ARP PLUCK", "SUNSET PAD", "COOL DUCKY LEAD" };
-    static const char *const LOFI[] = { "SHATTA LEAD" };
+    static const char *const LOFI[] = { "SHATTA LEAD", "CHIP TRI BASS", "CHIP PULSE BASS", "1BIT BUZZ", "CHIP VOICE", "CHIP ORGAN", "COIN BLIP", "LASER ZAP" };
     static const char *const OBV[] = { "JUMP BRASS", "DISCO POLY", "DUAL BRASS", "OB STRINGS", "FUNK SYNC", "WIDE UNISON", "BRIGHT SYNC" };
     static const char *const VA[] = { "VA BRASS STAB" };
     int e, obv = -1, va = -1;
     for (e = 0; e < kit__eng_count(); e++) { if (!strcmp(kit__eng_name(e), "OberVave")) obv = e; if (!strcmp(kit__eng_name(e), "VA")) va = e; }
     CHECK(!strcmp(kit__eng_name(0), "Analog") && !strcmp(kit__eng_name(2), "Lo-fi") && obv >= 0 && va >= 0, "the engines are where we look");
     own(0, LAST_ANALOG, ANALOG, 4);
-    own(2, LAST_LOFI, LOFI, 1);
+    own(2, LAST_LOFI, LOFI, 8);
     if (obv >= 0) own(obv, LAST_OBV, OBV, 7);
     if (va >= 0) own(va, LAST_VA, VA, 1);
     printf("%s: engines own, %d failed\n", fails ? "FAIL" : "PASS", fails);

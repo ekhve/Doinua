@@ -737,6 +737,7 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-321 | When a note is played with Punch Bass selected, the firmware shall sound CoralFlower Punch Bass. | A preset's name must bring the sound it names. | D-098, ST-73, UC-07 | A | Draft | CoralFlower Punch Bass sounds when played |
 | R-322 | When a CoralFlower VA sound is chosen, the companion app shall select its matching factory patch. | Each sound name plays the factory patch it names. | D-098, ST-73, UC-07 | A | Draft | The Sound Browser selects each picked CoralFlower VA patch |
+| R-1078 | When a sound is chosen in the Sound Browser, the companion app shall set the track's reverb send to the value the sound's list entry gives. | A sound starts dry or nearly so and the child adds reverb; basses start with none (the owner, 2026-12-31: "I can always add, but i prefer to start from dry"). | D-482, UC-07, the owner 2026-12-31 | A | Draft | A sound from the Sound Browser starts with its list's reverb |
 
 **FMini factory arpeggios (ST-77, Draft)**
 

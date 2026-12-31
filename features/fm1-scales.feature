@@ -1911,6 +1911,14 @@ Feature: CoralFlower VA (ST-73)
     When a selected sound is loaded
     Then the matching CoralFlower factory patch is used
 
+Feature: Sounds start dry (D-482)
+
+  @D-482 @auto @gate:unit
+  Scenario: A sound from the Sound Browser starts with its list's reverb
+    Given the Sound Browser's list, each sound with the reverb it starts with, every Bass none
+    When sounds of the Bass, Pad, Lead and Keys groups are chosen with PRESETS
+    Then each starts with its list's reverb send and keeps its drive, chorus and delay
+
 Feature: FMini factory arpeggios (ST-77)
 
   @D-099 @ST-77 @auto @gate:unit
