@@ -17,7 +17,7 @@ skip this to try it.
 2. Tap **REC**, say a sentence with short pauses ("baby, baby, listen to the music"), tap **REC** again.
 3. Tap **LFO** again for **CHOP**. Turn **K4 SLICES** to **hits**, or to 4: the keys from F3 up play the slices. Listen
    to them.
-4. Tap **REC** for **Put**. **K1**: **MY KIT 1**. **K4 PUT**: **each**. Press **A4** (it shows), press it again: the slices
+4. Tap **REC** for **Put**. **PRESETS**: **MY KIT 1**. **K4 PUT**: **each**. Press **A4** (it shows), press it again: the slices
    go on A4 and the keys above it (black ones too), in order.
 5. **HOME** closes the Sampler. Go back to a **CHORDS** track (a piano is best to start).
 

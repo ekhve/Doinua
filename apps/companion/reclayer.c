@@ -40,6 +40,7 @@ static uint8_t rl_grid[KIT_NTRACKS], rl_feel[KIT_NTRACKS];
 static int rl_ngrids(void) { return RL_NGRIDS; }
 static const char *rl_grid_name(int t) { return RL_GRIDS[rl_grid[t]]; }
 static const char *rl_feel_name(int t) { return RL_FEELS[rl_feel[t]].name; }
+static int sq_edit_used;                        /* seqsong.c */
 static int edit_used;                           /* EDIT: a key was held with it (no lights toggle) */
 static uint32_t erase_keys;                     /* keys held with EDIT: they erase, they do not play */
 static int erase_from = -1, erase_snap;         /* the playhead the erase has reached; snapshot taken this hold */
@@ -302,6 +303,8 @@ static int rl_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_REC && kit_btn_held(KIT_BTN_EDIT)) {   /* EDIT + REC: clear (ST-86) */
         edit_used = 1;
         rl_cleared = 1;
+        rl_long = 1;                            /* this REC is not a hold: the layer stays shut (R-1059) */
+        sq_edit_used = 1;                       /* nor this EDIT a tap: SONG keeps its block, STEPS its selection */
         rl_clear_track();
         undo_msg = "Track cleared: hold SAVE to undo";
         undo_until = kit_ms() + 2000;

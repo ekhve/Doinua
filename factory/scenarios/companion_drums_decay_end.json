@@ -1,0 +1,63 @@
+{
+  "scenario": "DECAY FROM END grows from the sound's end as K4 turns left",
+  "name": "companion (R-1060): a tone on F3 of MY KIT 1; EDIT TRIM, K4 four clicks left from FULL: 20 ms at the end, the tone as loud near its end as at its start; K4 far left: the fade covers it all, quiet near the end; K4 back right: FULL, loud to the end",
+  "app": "companion",
+  "ms": 19000,
+  "input": {
+    "kind": "tone",
+    "note": "A4",
+    "ms": 3000,
+    "gain": 0.2,
+    "at": 2000
+  },
+  "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,4000:REC,4050:REC^,4300:LFO,4350:LFO^,4600:REC,4650:REC^,4800:F3@100,4900:F3^,5200:F3@100,5300:F3^,5600:HOME,5650:HOME^,6200:F3@100,6700:F3^,7000:EDIT,7050:EDIT^,7150:EDIT,7200:EDIT^,7300:EDIT,7350:EDIT^,7600:e5:-4,8000:F3@100,8100:F3^,11000:e5:-60,11400:F3@100,11500:F3^,14500:e5:+60,15000:F3@100,15100:F3^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 7800
+    },
+    {
+      "type": "level_ratio",
+      "a": [
+        8300,
+        8500
+      ],
+      "b": [
+        9600,
+        9800
+      ],
+      "ratio": 1.0,
+      "tol": 0.1
+    },
+    {
+      "type": "screen",
+      "at": 11200
+    },
+    {
+      "type": "level_ratio",
+      "a": [
+        11700,
+        11900
+      ],
+      "b": [
+        13000,
+        13200
+      ],
+      "ratio": 0.19,
+      "tol": 0.1
+    },
+    {
+      "type": "level_ratio",
+      "a": [
+        15300,
+        15500
+      ],
+      "b": [
+        16600,
+        16800
+      ],
+      "ratio": 1.0,
+      "tol": 0.1
+    }
+  ]
+}
