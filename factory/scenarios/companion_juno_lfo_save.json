@@ -1,0 +1,36 @@
+{
+  "scenario": "A Juno saved in USER keeps its own LFO",
+  "name": "companion, #454: Rolling Wah with RATE 1/2, PITCH, CUTOFF and DELAY set and LFO 2 at 1/8, saved in USER; after power-off both pages show them",
+  "app": "companion",
+  "ms": 9000,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1500:e6:+29,2100:HOME,2170:HOME^,2300:LFO,2370:LFO^,2700:e2:-15,2900:e3:+11,3000:e4:-10,3100:e5:+19,3600:LFO,3670:LFO^,3900:e2:-18,4050:e3:+16,4800:LFO,4870:LFO^,5200:SAVE,5270:SAVE^,5500:e0:+1,5750:SAVE,5820:SAVE^,6300:SAVE,6370:SAVE^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 3400
+    },
+    {
+      "type": "screen",
+      "at": 4500
+    }
+  ],
+  "reboot": {
+    "ms": 5200,
+    "keys": "900:e1:+2,1100:e6:+1,1220:e2:+9,2100:HOME,2170:HOME^,2300:LFO,2370:LFO^,3000:LFO,3070:LFO^,3600:C4@100,4900:C4^",
+    "checks": [
+      {
+        "type": "screen",
+        "at": 2700
+      },
+      {
+        "type": "screen",
+        "at": 3400
+      },
+      {
+        "type": "sound",
+        "from": 4000,
+        "to": 4800
+      }
+    ]
+  }
+}

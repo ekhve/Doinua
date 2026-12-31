@@ -7,7 +7,7 @@ enum { PRESET_PATCH_VOCODER = 0x40, PRESET_VOC_BYTES = 6, PRESET_PATCH_WORDS = 0
 typedef struct {
     const uint8_t *voc;                         /* #355: the vocoder's 6 bytes, or 0 */
     const uint8_t *words;                       /* D-376: its words 2..4, or 0 */
-    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *bs2_levels, *bs2_osc, *bs2_voice, *cf_panel;
+    const uint8_t *fx, *filter, *voice, *lfo, *mod, *osc, *env, *bs2_glide, *obv_voice, *obv_panel, *native, *juno_glide, *juno_mode, *juno_panel, *juno_lfo, *bs2_levels, *bs2_osc, *bs2_voice, *cf_panel;
     unsigned osc_len, env_len;
 } preset_patch_view_t;
 
@@ -74,6 +74,17 @@ static void preset_juno_restore(int t, const uint8_t *p)
     for (i = 0; i < sizeof preset_juno_switches; ++i) kit_track_juno_param(t, preset_juno_switches[i], (p[0] >> i) & 1);
     for (i = 0; i < sizeof preset_juno_levels; ++i) kit_track_juno_param(t, preset_juno_levels[i], p[1 + i]);
     kit_track_bend_range(t, p[6]);
+}
+
+/* The Juno's own LFO (D-475), four bytes at the end of its record (records before end without them; an older firmware leaves
+ * a sound with them out, alone). A Juno's longest record, a vocoder sound with its words, is then PRESET_DATA_MAX exactly */
+enum { PRESET_JUNO_LFO = 4, PRESET_LFO_RATE_MAX = KIT_LFO_SYNC + KIT_LFO_NSYNC - 1 };
+typedef char preset_juno_fits[1 + PRESET_TRACK_FX_BYTES + 8 + 4 + 5 + 3 + PRESET_JUNO_PANEL + PRESET_JUNO_LFO + PRESET_VOC_BYTES +
+                              PRESET_WORD_BYTES <= PRESET_DATA_MAX ? 1 : -1];
+static const uint8_t preset_juno_lfo[] = { KIT_JUNO_LFO_RATE, KIT_JUNO_LFO_PITCH, KIT_JUNO_LFO_CUT, KIT_JUNO_LFO_DELAY };
+static int preset_lfo_valid(const uint8_t *p)
+{
+    return p && p[0] <= PRESET_LFO_RATE_MAX && p[1] <= 127 && p[2] < KIT_LFO_NTARGETS && p[3] < KIT_LFO_NWAVES;
 }
 
 /* OberVave's own pages (D-255), 14 bytes (a record holds 40): the two waves and SYNC in one byte (bits 0-1, 2-3, 4),
@@ -219,8 +230,7 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
     if (version == PRESET_PATCH_MODULATION) {
         view->lfo = preset_patch_take(&p, end, 4);
         view->mod = preset_patch_take(&p, end, 4);
-        if (!preset_patch_range(view->lfo, 2, 127) || view->lfo[2] >= KIT_LFO_NTARGETS ||
-            view->lfo[3] >= KIT_LFO_NWAVES || !view->mod || view->mod[0] >= SED_NMOD ||
+        if (!preset_lfo_valid(view->lfo) || !view->mod || view->mod[0] >= SED_NMOD ||
             view->mod[1] >= SED_NMOD || view->mod[2] == 255 || view->mod[3] == 255) return 0;
     }
     /* Older VA and BS2 records can leave native controls at factory settings. */
@@ -231,8 +241,7 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
     if (preset_voice_supported(engine) && !preset_voice_read(&p, end, view)) return 0;
     if (engine == KIT_ENGINE_FMINI) {
         view->lfo = preset_patch_take(&p, end, 4);
-        if (!preset_patch_range(view->lfo, 2, 127) || view->lfo[2] >= KIT_LFO_NTARGETS ||
-            view->lfo[3] >= KIT_LFO_NWAVES) return 0;
+        if (!preset_lfo_valid(view->lfo)) return 0;
         view->mod = preset_patch_take(&p, end, 4);
         if (!view->mod || view->mod[0] >= SED_NMOD || view->mod[1] >= SED_NMOD ||
             view->mod[2] == 255 || view->mod[3] == 255 || p == end) return 0;
@@ -302,6 +311,10 @@ static int preset_patch_open(const preset_record_t *item, preset_patch_view_t *v
         if (p != end) {
             view->juno_panel = preset_patch_take(&p, end, PRESET_JUNO_PANEL);
             if (!preset_juno_valid(view->juno_panel)) return 0;
+        }
+        if (p != end) {
+            view->juno_lfo = preset_patch_take(&p, end, PRESET_JUNO_LFO);
+            if (!view->juno_lfo || view->juno_lfo[0] > PRESET_LFO_RATE_MAX || !preset_patch_range(view->juno_lfo + 1, 3, 127)) return 0;
         }
     }
     return p == end;
@@ -389,6 +402,7 @@ static inline int preset_patch_capture(int t, preset_record_t *item)
         *p++ = (uint8_t)glide; *p++ = (uint8_t)(glide >> 8);
         *p++ = kit_track_juno_mode_of(t);
         p = preset_juno_write(t, p);
+        for (i = 0; i < PRESET_JUNO_LFO; ++i) *p++ = (uint8_t)kit_track_juno_param_of(t, preset_juno_lfo[i]);
     }
 #if FM1_FEAT_VOCODER
     if (vp_track == t) {                        /* #355: a vocoder sound keeps its vocoder */
@@ -428,6 +442,8 @@ static inline int preset_patch_recall(int t, const preset_record_t *item)
     if ((p = view.juno_glide)) kit_track_juno_glide(t, p[0] + 256 * p[1]);
     if (view.juno_mode) kit_track_juno_mode(t, *view.juno_mode);
     if (view.juno_panel) preset_juno_restore(t, view.juno_panel);
+    if (view.juno_lfo)
+        for (int i = 0; i < PRESET_JUNO_LFO; ++i) kit_track_juno_param(t, preset_juno_lfo[i], view.juno_lfo[i]);
     if (view.bs2_glide) kit_track_bs2_glide(t, *view.bs2_glide);
     if (view.bs2_levels) kit_track_bs2_levels(t, view.bs2_levels);
     if ((p = view.bs2_osc))

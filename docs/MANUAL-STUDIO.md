@@ -733,7 +733,7 @@ snares and claps, teal hats and shakers, purple toms and percussion). OCT− and
 | **K2 REVERB** | Of the key played last: how much of it goes to the reverb (0 to 10) |
 | **K3 GRID**, **K4 FEEL** | The track's, as on the REC layer (section 2.2) |
 | **FX** | The kit's effects, a page a tap: **PUNCH** (K1 COMP, a compressor: tighter, louder; K2 SPEED fast, medium, slow; K3 CLIP, rounds the peaks; K4 SHAPE soft or hard), **COLOR** (K1 TAPE, K2 LOFI, K3 DRIVE, K4 CRUSH: they add up), **SPACE** (K1 DELAY 1/16 to 1/4 dotted at the song's tempo, K2 FEEDBACK, K3 REVERB room, plate, hall, spring, K4 SIZE; the song's delay and reverb, shared with the other tracks). Each runs once for the whole kit; each key decides how much it sends (EDIT, PAD FX). HOME: back |
-| **EDIT** | Builds the kit, a page a tap: **KIT** (PRESETS opens the drum sound list for the key played last, as the sound browser: each MY KIT's slices and the kits as groups, PRESETS a sound at a time, K1 a whole kit while it shows; it closes 2 s after the last turn, or with HOME; K1 LEVEL, K2 VELOCITY: fixed to 10), **SOUND** (K1 TUNE, a pitched sound names its note; K2 GAIN up to MAX, where a sample's loudest point is full scale, and K3 REVERSE, both a sample's; K4 PLAY: *ONE SHOT* plays through, *NOTE ON* sounds while you hold the key, so you can play only part of a long sample; SELECT its MUTE GROUP: keys of one group cut each other, the hats at first), **TRIM** (K1 START and K2 END of the part a sample plays; K3 ATTACK; K4 DECAY, a straight fade, 5 ms to 3 s, or from letting go of a NOTE ON key; FULL: no fade; SELECT: DECAY FROM *END*, the fade ends where the sound ends, as an MPC, or *START*, it starts after ATTACK), **PAD FX** (the key's sends: K1 PUNCH, K2 COLOR, K3 DELAY, K4 REVERB; 10, 10, 0, 0 at first, so a new kick and snare go through PUNCH and COLOR, and you take the hats out of COLOR; an effect that is off on FX shows *off*). A new sound on a key starts from its defaults; turning a knob plays nothing. A kit sound shows START, END, GAIN and REVERSE as *-*. HOME: back. The ARP repeats a held drum (hi-hat rolls) |
+| **EDIT** | Builds the kit, a page a tap: **KIT** (PRESETS opens the drum sound list for the key played last, as the sound browser: each MY KIT's slices and the kits as groups, PRESETS a sound at a time, K1 a whole kit while it shows; it closes 2 s after the last turn, or with HOME; K1 LEVEL, K2 VELOCITY: fixed to 10), **SOUND** (K1 TUNE, a pitched sound names its note; K2 GAIN up to MAX, where a sample's loudest point is full scale, and K3 REVERSE, both a sample's; K4 PLAY: *ONE SHOT* plays through, *NOTE ON* sounds while you hold the key, so you can play only part of a long sample; SELECT its MUTE GROUP: keys of one group cut each other, the hats at first), **TRIM** (K1 START and K2 END of the part a sample plays; K3 ATTACK; K4 DECAY, a straight fade: from FULL, no fade, turn left for a short fade at the sound's end that grows to the left; on a NOTE ON key it is the fade after letting go, 5 ms to 3 s; SELECT: DECAY FROM *END*, the fade ends where the sound ends, as an MPC, or *START*, it starts after ATTACK), **PAD FX** (the key's sends: K1 PUNCH, K2 COLOR, K3 DELAY, K4 REVERB; 10, 10, 0, 0 at first, so a new kick and snare go through PUNCH and COLOR, and you take the hats out of COLOR; an effect that is off on FX shows *off*). A new sound on a key starts from its defaults; turning a knob plays nothing. A kit sound shows START, END, GAIN and REVERSE as *-*. HOME: back. The ARP repeats a held drum (hi-hat rolls) |
 | **ENV** | One key across the keyboard (the key played last): **NOTES**: K1 **16 LEVELS** (the white keys play it soft to loud, or with K2 a semitone a key), **FREE** (each key its own note), **KEY** (the song's scale lit, its tonic full), **WHITES** (the scale on the white keys); K2 the song's key, K3 the scale, K4 the note the sound makes (found by itself in a sample). **ENV** again: **CHORDS**: the white keys play the key's chords (C is I), hold a black key for a colour, F5 the next chord, G5 again, F#5 LOCK; K1 triads, 7ths or power, K2 the progression, K3 the voicing, K4 major or minor. REC keeps every note with its pitch. HOME: back |
 
 **Hold a recorded note.** On a sample key, set SOUND → PLAY to **NOTE ON**. Tap EDIT past TRIM to **LOOP**. Turn K1 once to **Auto**, then hold the key. The start of the recording plays once. The two markers show the part that repeats. Release the key to hear the tail. TRIM → DECAY sets the release time. If it was FULL, switching on a loop sets it to 150 ms.
@@ -758,9 +758,11 @@ is off.
 |---|---|
 | **TAKE** (LFO) | The input's level, with marks at -6 and -1 dB. **REC** arms it: **K2 START** *on sound* starts on the first sound, *at once* at once, *next bar* on the song's next bar line (at once when the song is stopped: start the song before you open TAKE, because PLAY on TAKE plays the take); **REC** again stops it, and it stops by itself at 10 s. It says GETTING READY for a second first (the FM-1 clears room for it). **K1** the input's level. **K4 FROM**: *USB in* (your phone or computer) or *Doinua* (**RESAMPLE**: Doinua's own sound with its effects, reverb and delay included, never the click or the USB input; it plays back as loud as it played). After a take the **SAMPLE kit** has the whole take on **F3**. Under the meter TAKE says what it found: a single sound's **note** and its cents (NOTE A3 +1c), or, for a loop of 1.5 s or more, its **key** and its **tempo** (KEY A minor, 95 BPM), or "no clear note or key". With a key shown, **SELECT** asks to make it the song's key (**PLAY**: yes, **HOME**: no). A new take over one you have played or chopped asks first (REC: yes) |
 | **CHOP** (LFO again) | **K4 SLICES**: 1 (the whole take), 2, 4, 8 or 16 equal slices, or **hits** (a slice at each hit). The keys from F3 up play the slices. **SELECT** the next slice; **K1** and **K2** its start and end; **K3** zoom. **OCT+** splits the slice you played where it is playing; **OCT-** joins it to the one before |
-| **Put** (REC on CHOP) | **K1** MY KIT 1 or 2, **K4 PUT** one or each. Press a key: it shows which (nothing plays); press it again: the slice is copied onto that key of that MY KIT (with PUT each: every slice, from that key up). A MY KIT holds 7 s of sound; past that it says it is full |
+| **Put** (REC on CHOP) | **PRESETS** MY KIT 1 or 2, **K4 PUT** one or each; **K1**, **K2** and **K3** still move the slice's start and end and zoom. Press a key: it shows which (nothing plays); press it again: the slice is copied onto that key of that MY KIT (with PUT each: every slice, from that key up). A MY KIT holds 7 s of sound; past that it says it is full |
 
 PRESETS reaches **MY KIT 1**, **MY KIT 2** and **SAMPLE** after the built-in kits. HOME closes the sampler.
+If the track played MY KIT 1 or 2, HOME gives you that kit back (or the MY KIT you just put a slice on). Your take stays in
+**SAMPLE**.
 
 ### IDEAS: learn a style's beat
 
@@ -896,7 +898,7 @@ skip this to try it.
 2. Tap **REC**, say a sentence with short pauses ("baby, baby, listen to the music"), tap **REC** again.
 3. Tap **LFO** again for **CHOP**. Turn **K4 SLICES** to **hits**, or to 4: the keys from F3 up play the slices. Listen
    to them.
-4. Tap **REC** for **Put**. **K1**: **MY KIT 1**. **K4 PUT**: **each**. Press **A4** (it shows), press it again: the slices
+4. Tap **REC** for **Put**. **PRESETS**: **MY KIT 1**. **K4 PUT**: **each**. Press **A4** (it shows), press it again: the slices
    go on A4 and the keys above it (black ones too), in order.
 5. **HOME** closes the Sampler. Go back to a **CHORDS** track (a piano is best to start).
 
@@ -1164,8 +1166,13 @@ On Juno-106, open **VOICE** and use **K1** to choose MONO, POLY I or POLY II. Us
 New polyphonic notes glide from the previous chord. In Mono, releasing the latest note glides back to a key
 still held. Use **SAVE → Save As** to keep edited mode, glide and envelopes in a USER preset.
 
-On FMini, press **LFO** to edit rate, depth, target and wave. Pitch, cutoff and volume are available as targets on
-the mono FM-1. At zero depth only the preset's original modulation routes apply.
+Press **LFO** for a sound's wobble. **K1 RATE** starts with note lengths, 4 bars to 1/16T, in time with the song; turn on
+for a speed in Hz. On most sounds **K2** to **K4** set depth, target (pitch, cutoff or volume) and wave. At zero depth
+only the sound's own movement is heard.
+
+On Juno-106 sounds **LFO** opens the sound's own wobble first: RATE, how far it moves the PITCH and the CUTOFF, and
+the DELAY before it starts. Press **LFO** again for **LFO 2**, the one added on top. For *Rolling Wah* once a beat, turn
+RATE left to 1/4.
 
 On FMini's **MOD** page, choose two destinations and their signed amounts. PERFORM MOD and MIDI CC1 apply the
 same routes. Bringing MOD to zero returns the sound to its base settings. Reselecting the sound restores the

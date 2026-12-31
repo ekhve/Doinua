@@ -191,6 +191,61 @@ static void check_basic_bass(void)
           "Meow Bass keeps its original factory filter");
 }
 
+/* D-475: the LFOs in time with the song: at 85 BPM a 1/4 is 60/85 s, whole through a tempo turned while stopped; while the
+ * song plays the cycle starts on its beats, over the end of a loop a length doesn't fit in too */
+static int ph_was;
+static int tops(int ms, int f0, int bpm, int loop, double *at)   /* the times (samples) the own LFO passes its top; f0 < 0: stopped */
+{
+    int i, n = ms * FS / 1000 / KIT_BLOCK, k = 0;
+    for (i = 0; i < n; i++) {
+        int f = f0 < 0 ? -1 : (int)((long long)(f0 / (bpm * 8.0 / 1250) + i * KIT_BLOCK * 1000LL / FS) * bpm * 8 / 1250) % loop, ph;
+        kit__lfo_clock(f, bpm, loop);
+        memset(mix, 0, KIT_BLOCK * sizeof mix[0]);
+        kit__eng_render(mix, KIT_BLOCK);
+        ph = kit_juno_lfo_phase(0);
+        if (ph < 64 && ph_was >= 192 && k < 64) at[k++] = (i + 1.0) * KIT_BLOCK;
+        ph_was = ph;
+    }
+    return k;
+}
+static void check_song_lfo(void)
+{
+    static const double BEATS[] = { 16, 8, 4, 2, 1, .5, 1.0 / 3, .25, 1.0 / 6 };
+    double at[64], beat = FS * 60.0 / 85, worst = 0;
+    int n, i, r;
+    kit__eng_select(0, E, find("Rolling Wah"));
+    CHECK(kit_track_juno_param_of(0, KIT_JUNO_LFO_RATE) == 36 && kit_track_juno_param_of(0, KIT_JUNO_LFO_CUT) == 127,
+          "Rolling Wah: its own LFO at 36 on the cutoff");
+    kit_lfo_tempo(85);
+    kit__eng_note_on(0, 60, 100);
+    for (r = 2; r < KIT_LFO_NSYNC; r++) {
+        CHECK(kit_track_juno_param(0, KIT_JUNO_LFO_RATE, KIT_LFO_SYNC + r), "the own LFO takes a note length");
+        n = tops(r < 3 ? 9000 : 5000, -1, 0, 0, at);
+        CHECK(n >= 3, "length %d: %d cycles", r, n);
+        if (n < 3) continue;
+        CHECK(fabs((at[n - 1] - at[0]) / (n - 1) / (beat * BEATS[r]) - 1) < 0.01, "85 BPM, length %d: a cycle of %.0f samples, want %.0f",
+              r, (at[n - 1] - at[0]) / (n - 1), beat * BEATS[r]);
+    }
+    kit_track_juno_param(0, KIT_JUNO_LFO_RATE, KIT_LFO_SYNC + 4);
+    kit_lfo_tempo(120);
+    n = tops(4000, -1, 0, 0, at);
+    CHECK(n >= 3 && fabs((at[n - 1] - at[0]) / (n - 1) / 22050 - 1) < 0.01, "120 BPM: 1/4 follows the tempo");
+    n = tops(12000, 0, 85, 1536, at);              /* playing one bar round and round, from its first beat */
+    CHECK(n >= 15, "playing: a cycle a beat (%d)", n);
+    for (i = 1; i < n; i++) { double b = at[i] / beat, d = fabs(b - floor(b + .5)); if (d > worst) worst = d; }
+    CHECK(worst < 0.03, "playing: each cycle starts on a beat (%.3f of a beat off)", worst);
+    kit_track_juno_param(0, KIT_JUNO_LFO_RATE, KIT_LFO_SYNC + 1);
+    tops(100, -1, 0, 0, at);                       /* STOP */
+    n = tops(24000, 0, 85, 1536 * 3, at);          /* two bars in a loop of three: every other bar, over the loop's end */
+    for (worst = 0, i = 0; i < n; i++) { double b = at[i] / beat / 8, d = fabs(b - floor(b + .5)); if (d > worst) worst = d; }
+    CHECK(n >= 3 && worst < 0.01, "2 BARS in a loop of 3 goes on over its end (%d, %.3f)", n, worst);
+    {
+        kit_sound_lfo_t lfo = { KIT_LFO_SYNC + 99, 100, KIT_LFO_VOLUME, KIT_LFO_SQUARE };
+        CHECK(kit_track_lfo(0, &lfo) && kit_track_lfo_of(0, &lfo) && lfo.rate == KIT_LFO_SYNC + KIT_LFO_NSYNC - 1, "the added LFO: the last length at most");
+    }
+    kit__eng_all_off(0);
+}
+
 int main(void)
 {
     int p, i, flute = find("Flutes"), pad = find("Synth Pad"), n0;
@@ -262,6 +317,7 @@ int main(void)
         CHECK(kit__juno_chorus_on(1), "Synth Pad: its chorus is on, so the guard counts it");
     }
     check_shared_envelope(flute);
+    check_song_lfo();
     check_init_juno();
     check_basic_bass();
     printf("engines juno: %s\n", fails ? "FAILED" : "ok");

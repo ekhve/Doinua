@@ -1,0 +1,77 @@
+{
+  "scenario": "Rolling Wah's own LFO follows the song's tempo",
+  "name": "companion, #454: Rolling Wah's LFO page with RATE at 1/4: the wah closes once a beat, half way between the beats, at 90 BPM and at 120 BPM",
+  "app": "companion",
+  "ms": 12800,
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1500:e6:+29,2100:HOME,2170:HOME^,2300:LFO,2370:LFO^,2800:e2:-14,3200:PLAY,3270:PLAY^,3250:C4@100,7300:C4^,7500:PLAY,7570:PLAY^,7800:GLO,7833:GLO^,7866:GLO,7900:GLO^,7966:SCL,8033:SCL^,8200:e3:+30,8600:HOME,8670:HOME^,9200:PLAY,9270:PLAY^,9250:C4@100,12500:C4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2650
+    },
+    {
+      "type": "screen",
+      "at": 3100
+    },
+    {
+      "type": "sound",
+      "from": 3847,
+      "to": 3897
+    },
+    {
+      "type": "silence",
+      "from": 4190,
+      "to": 4220
+    },
+    {
+      "type": "sound",
+      "from": 4513,
+      "to": 4563
+    },
+    {
+      "type": "silence",
+      "from": 4857,
+      "to": 4887
+    },
+    {
+      "type": "sound",
+      "from": 6513,
+      "to": 6563
+    },
+    {
+      "type": "silence",
+      "from": 6857,
+      "to": 6887
+    },
+    {
+      "type": "sound",
+      "from": 9680,
+      "to": 9730
+    },
+    {
+      "type": "silence",
+      "from": 9940,
+      "to": 9970
+    },
+    {
+      "type": "sound",
+      "from": 10180,
+      "to": 10230
+    },
+    {
+      "type": "silence",
+      "from": 10440,
+      "to": 10470
+    },
+    {
+      "type": "sound",
+      "from": 11680,
+      "to": 11730
+    },
+    {
+      "type": "silence",
+      "from": 11940,
+      "to": 11970
+    }
+  ]
+}

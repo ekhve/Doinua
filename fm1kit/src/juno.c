@@ -234,6 +234,8 @@ int kit_track_juno_glide(int t, int ms)
 static int jn_param_max(int param)
 {
     switch (param) {
+    case KIT_JUNO_LFO_RATE: return KIT_LFO_SYNC + KIT_LFO_NSYNC - 1;
+    case KIT_JUNO_LFO_DELAY: case KIT_JUNO_LFO_PITCH: case KIT_JUNO_LFO_CUT:
     case KIT_JUNO_BEND_CUT: case KIT_JUNO_PWM: case KIT_JUNO_SUB: case KIT_JUNO_NOISE: return 127;
     case KIT_JUNO_HPF: return 3;
     case KIT_JUNO_RANGE: return 2;
@@ -261,6 +263,8 @@ int kit_track_juno_param(int t, int param, int value)
     kit__unlock(lock);
     return 1;
 }
+
+int kit_juno_lfo_phase(int t) { return kit__juno_on(t) ? (int)(jn_eng[JS(t) - 1].lfo_ph >> 24) : 0; }
 
 void kit__juno_note_glide(int t, int note, int vel, int from16)
 {
@@ -352,6 +356,7 @@ static void jn_lfo(fm106_engine_t *e, uint32_t n)
     uint32_t i, vi, phase = e->lfo_ph, step = (uint32_t)e->lfo_rate * 12000u;
     uint32_t delay = (uint32_t)e->lfo_delay * 520u, timer = e->lfo_delay_timer;
     int keys = 0;
+    if (e->lfo_rate >= KIT_LFO_SYNC) phase = kit__lfo_sync(e->lfo_rate, 0, &step);   /* a note length (D-475) */
     if (delay) {
         keys = (e->keys_down[0] | e->keys_down[1] | e->keys_down[2] | e->keys_down[3]) != 0;
         for (vi = 0; vi < FM106_NUM_VOICES && !keys; vi++) if (e->voice[vi].gate) keys = 1;

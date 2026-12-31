@@ -165,6 +165,10 @@ int kit__scr_track(void);
 int kit__scr_cost(void);                         /* #347 */
 void kit__scr_yield(void);                  /* VOCODER took the shared memory: the turntable lets go */
 int kit__seq_fine(int *bpm, int *L);
+/* API 110 (D-475): the song's clock for the LFOs, moved on a block at a time before the tracks render (f, bpm, L as
+ * kit__seq_fine gives them); a note length's phase j samples into this block, and how far it goes a sample */
+void kit__lfo_clock(int f, int bpm, int L);
+uint32_t kit__lfo_sync(int rate, int mod, uint32_t *step);
 int kit__pot(void);
 /* samples (API 49, smp.c): the backend's flash for the three slots, 65 sectors from 0x9F000; the input */
 const uint8_t *kit__smp_base(void);
