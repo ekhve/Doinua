@@ -138,10 +138,10 @@ static int okp(int pt) { return pt >= 0 && pt < NPART; }
 #if FM1_ENGINE_OFF_MASK
 #include "kit_engine_names.h"                  /* the names alone, here: juno.c's and obervave.c's would keep their tables */
 #endif
-#define CF_VA_OFF ((FM1_ENGINE_OFF_MASK >> KIT_ENGINE_CF_VA) & 1u)   /* D-480: its renderer is out; the names stay */
+#define CF_VA_OFF ((FM1_ENGINE_OFF_MASK >> KIT_ENGINE_CF_VA) & 1u)   /* D-490: its renderer is out; the names stay */
 #define is_cf_va(e) (!CF_VA_OFF && (e) == &ENG_CF_VA)
 #if FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_BS2)
-#define kit__bs2_on(t) 0                        /* D-480 (bs2.c keeps the names) */
+#define kit__bs2_on(t) 0                        /* D-490 (bs2.c keeps the names) */
 #define kit__bs2_select(t, p) ((void)(t), (void)(p))
 #endif
 #if FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_JUNO)

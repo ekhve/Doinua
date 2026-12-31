@@ -33,6 +33,9 @@ static FILE *logf, *midif;
 static uint8_t flash[KIT_STORE_SECTORS + KIT_BANK_SECTORS][4096];  /* the store's sectors, then the bank's (--store FILE keeps them) */
 static const char *store_path;
 static int host_one_core;                      /* --one-core: kit_cores says 1 (D-247) */
+static uint8_t padsf[KIT_PADS_SECTORS][4096];   /* the pads' chords (API 112), last in --store FILE */
+static kit_color_t pad_rgb[KIT_NPADS];
+static uint8_t xbtn_lv[KIT_NXBTNS];
 static uint8_t smpf[65 * 4096];                 /* the sample slots (API 49), kept after the store and bank in --store FILE */
 static int16_t *in_pcm;                         /* --input FILE: raw s16le mono 44.1 kHz, the input (as USB audio in) */
 static long in_len, in_at = -1;
@@ -95,6 +98,31 @@ int kit__flash_write(int sector, int off, const uint8_t *src, int n)
     return 0;
 }
 
+/* API 112 (D-491): an SMK-37's pads, when the build has them (FM1_FEAT_PADS reaches the app only, so the app asks here) */
+int kit_has_pads(void) { return *(const volatile int *)&app_board_smk37; }
+__attribute__((weak)) const int app_board_smk37 = 0;
+void kit__pad_light(int pad, kit_color_t c) { pad_rgb[pad] = c; }
+void kit__xbtn_light(int b, int level) { xbtn_lv[b] = (uint8_t)level; }
+int kit__pads_read(int s, int off, uint8_t *dst, int n)
+{
+    if (!kit_has_pads() || s < 0 || s >= KIT_PADS_SECTORS || off < 0 || off + n > 4096) return -1;
+    memcpy(dst, &padsf[s][off], (size_t)n);
+    return 0;
+}
+int kit__pads_erase(int s)
+{
+    if (!kit_has_pads() || s < 0 || s >= KIT_PADS_SECTORS) return -1;
+    memset(padsf[s], 0xFF, 4096);
+    return 0;
+}
+int kit__pads_write(int s, int off, const uint8_t *src, int n)
+{
+    int i;
+    if (!kit_has_pads() || s < 0 || s >= KIT_PADS_SECTORS || off < 0 || off + n > 4096) return -1;
+    for (i = 0; i < n; i++) padsf[s][off + i] &= src[i];
+    return 0;
+}
+
 void kit__midi_send(uint8_t st, uint8_t d1, uint8_t d2)
 {
     if (midif) fprintf(midif, "%u %02x%02x%02x\n", now_ms_, st, d1, d2);
@@ -149,6 +177,19 @@ static int key_id(const char *n)      /* matrix id like the emulator: 0..13 butt
     return midi >= KIT_KEY0_NOTE && midi < KIT_KEY0_NOTE + 27 ? 14 + midi - KIT_KEY0_NOTE : -1;
 }
 
+/* API 112: an SMK-37's own controls, as ids from 100: P0..P15 the pads, CHORD REPEAT LEFT RIGHT, X48..X52 and X80..X84
+ * the outer keys by MIDI note; T:F0:64 a fader, T:W0:8192 the pitch wheel (0..16383), T:W1:64 the mod wheel */
+static int smk_id(const char *n)
+{
+    static const char *XB[KIT_NXBTNS] = { "CHORD", "REPEAT", "LEFT", "RIGHT" };
+    int i;
+    if (!kit_has_pads()) return -1;
+    for (i = 0; i < KIT_NXBTNS; i++) if (!strcasecmp(n, XB[i])) return 120 + i;
+    if ((n[0] == 'P' || n[0] == 'p') && isdigit((unsigned char)n[1])) { i = atoi(n + 1); return i < KIT_NPADS ? 100 + i : -1; }
+    if ((n[0] == 'X' || n[0] == 'x') && isdigit((unsigned char)n[1])) { i = atoi(n + 1); return (i >= 48 && i <= 52) || (i >= 80 && i <= 84) ? 200 + i : -1; }
+    return -1;
+}
+
 static int enc_id(const char *n)
 {
     if (!strcasecmp(n, "SELECT")) return 0;
@@ -176,6 +217,9 @@ static void parse_script(const char *s)
             *c2 = 0;
             if (!strcasecmp(name, "batt")) { a.kind = 4; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
             if (!strcasecmp(name, "pot")) { a.kind = 2; a.delta = atoi(c2 + 1); acts[nacts++] = a; continue; }
+            if (kit_has_pads() && (toupper((unsigned char)name[0]) == 'F' || toupper((unsigned char)name[0]) == 'W') && isdigit((unsigned char)name[1])) {
+                a.kind = toupper((unsigned char)name[0]) == 'F' ? 5 : 6; a.id = atoi(name + 1); a.delta = atoi(c2 + 1); acts[nacts++] = a; continue;
+            }
             a.kind = 1;
             a.id = enc_id(name);
             a.delta = atoi(c2 + 1);
@@ -195,7 +239,8 @@ static void parse_script(const char *s)
         }
         if (name[strlen(name) - 1] == '^') { a.down = 0; name[strlen(name) - 1] = 0; }
         if ((at = strchr(name, '@'))) { *at = 0; a.vel = atoi(at + 1); }
-        a.id = key_id(name);
+        a.id = smk_id(name);
+        if (a.id < 0) a.id = key_id(name);
         if (a.id >= 0) acts[nacts++] = a;
         else fprintf(stderr, "script: unknown key '%s'\n", name);
     }
@@ -211,6 +256,11 @@ static void apply(const act_t *a)
         return;
     }
     if (a->kind == 1) { in_enc[a->id] = (int8_t)(in_enc[a->id] + a->delta); return; }
+    if (a->kind == 5) { kit__core_ext(KIT_EV_FADER, a->id, a->delta & 127, 0); return; }
+    if (a->kind == 6) { kit__core_ext(KIT_EV_WHEEL, a->id, a->id ? a->delta & 127 : a->delta >> 7, a->id ? 0 : a->delta & 127); return; }
+    if (a->id >= 200) { kit__core_ext(a->down ? KIT_EV_XKEY_DOWN : KIT_EV_XKEY_UP, a->id - 200, a->vel, 0); return; }
+    if (a->id >= 120) { kit__core_ext(a->down ? KIT_EV_XBTN_DOWN : KIT_EV_XBTN_UP, a->id - 120, 0, 0); return; }
+    if (a->id >= 100) { kit__core_ext(a->down ? KIT_EV_PAD_DOWN : KIT_EV_PAD_UP, a->id - 100, a->down ? a->vel : 0, 0); return; }
     if (a->id < 14) {
         if (a->down) in_buttons |= 1u << a->id; else in_buttons &= ~(1u << a->id);
     } else {
@@ -248,6 +298,12 @@ static void write_leds(const char *path)
     for (i = 0; i < 14; i++) fprintf(f, "%s%d", i ? ", " : "", lights[i]);
     fprintf(f, "], \"keys\": [");
     for (i = 0; i < 27; i++) fprintf(f, "%s%d", i ? ", " : "", lights[14 + i]);
+    if (kit_has_pads()) {
+        fprintf(f, "], \"pads\": [");
+        for (i = 0; i < KIT_NPADS; i++) fprintf(f, "%s%u", i ? ", " : "", pad_rgb[i]);
+        fprintf(f, "], \"xbtns\": [");
+        for (i = 0; i < KIT_NXBTNS; i++) fprintf(f, "%s%d", i ? ", " : "", xbtn_lv[i]);
+    }
     fprintf(f, "]}\n");
     fclose(f);
 }
@@ -365,12 +421,14 @@ int main(int argc, char **argv)
 
     memset(flash, 0xFF, sizeof flash);
     memset(smpf, 0xFF, sizeof smpf);
+    memset(padsf, 0xFF, sizeof padsf);
     if (store_path) {                           /* the store as the last run left it */
         FILE *f = fopen(store_path, "rb");
         if (f) {
             size_t got = fread(flash, 1, sizeof flash, f);   /* a file from before the bank: the store alone */
             if (got != sizeof flash && got != (size_t)KIT_STORE_SECTORS * 4096u) memset(flash, 0xFF, sizeof flash);
             if (got == sizeof flash && fread(smpf, 1, sizeof smpf, f) != sizeof smpf) memset(smpf, 0xFF, sizeof smpf);   /* before the samples */
+            if (kit_has_pads() && fread(padsf, 1, sizeof padsf, f) != sizeof padsf) memset(padsf, 0xFF, sizeof padsf);   /* before the pads */
             fclose(f);
         }
     }
@@ -395,6 +453,7 @@ int main(int argc, char **argv)
         kit__store_poll(now_ms_);
         kit__bank_poll(now_ms_);
         host_sysex_in();
+        kit__pads_poll(now_ms_);
         kit__smp_poll();
         if (now_ms_ >= next_frame) {             /* the main loop: ~100 passes a second */
             kit__core_poll(in_notes, in_buttons, in_enc, in_vel);
@@ -464,7 +523,8 @@ int main(int argc, char **argv)
     if (midif) fclose(midif);
     if (store_path) {
         FILE *f = fopen(store_path, "wb");
-        if (!f || fwrite(flash, 1, sizeof flash, f) != sizeof flash || fwrite(smpf, 1, sizeof smpf, f) != sizeof smpf) { perror(store_path); return 1; }
+        if (!f || fwrite(flash, 1, sizeof flash, f) != sizeof flash || fwrite(smpf, 1, sizeof smpf, f) != sizeof smpf ||
+            (kit_has_pads() && fwrite(padsf, 1, sizeof padsf, f) != sizeof padsf)) { perror(store_path); return 1; }
         fclose(f);
     }
     return 0;

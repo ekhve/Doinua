@@ -3693,3 +3693,52 @@ Feature: USER sounds in the preset workshop (#325)
   Scenario: The TEST firmware shows the cache it lent as RAM
     Given the firmware is Studio TEST, SETUP SYSTEM showing
     Then the Cores row says two, 8 KB cache RAM
+
+Feature: Doinua on the SMK-37 (D-491)
+
+  @R-1080 @R-1081 @D-491 @auto
+  Scenario: The SMK-37's pads play the key's chords
+    Given Doinua on an SMK-37, on CHORDS in C major, the pads showing KEY
+    When the first pad of the bottom row is pressed
+    Then C, E and G sound and go out as MIDI, until it is let go
+    And the fifth pad of the top row plays G, B, D and F
+
+  @R-1082 @R-1083 @D-491 @auto
+  Scenario: A chord put on an SMK-37 pad is still there after power-off
+    Given Doinua on an SMK-37, with F, A and C held
+    When CHORD is held and a pad is pressed
+    Then the screen says it is saved, and the pad plays F, A and C
+    And it still does after power-off, until CHORD and the pad empty it
+
+  @R-1084 @D-491 @auto
+  Scenario: Easy Chord plays a chord from one key, and the keys below it choose which
+    Given Doinua on an SMK-37, on CHORDS, and CHORD tapped
+    When C is pressed
+    Then C major plays, and the black key just below makes it C minor
+    And after another tap of CHORD the key plays one note
+
+  @R-1085 @D-491 @auto
+  Scenario: NOTE REPEAT holds an SMK-37 pad's chord until the next
+    Given Doinua on an SMK-37, on CHORDS, and NOTE REPEAT tapped
+    When a pad is pressed and let go
+    Then its chord sounds on until another pad, or the same pad again
+
+  @R-1086 @D-491 @auto
+  Scenario: The ARP plays the chord of an SMK-37 pad
+    Given Doinua on an SMK-37, on CHORDS, with ARP on
+    When a pad is held
+    Then the notes of its chord play in turn, and stop when it is let go
+
+  @R-1087 @D-491 @auto
+  Scenario: The SMK-37's faders and wheels send MIDI controls and bends
+    Given Doinua on an SMK-37
+    When a fader, the modulation wheel and the pitch wheel move
+    Then they go out as CC 20 to 23, CC 1 and a pitch bend that returns to the middle
+    And the keys outside the FM-1's 27 play too
+
+  @R-1088 @D-491 @gate:smk37 @auto
+  Scenario: The SMK-37 can always be updated and keeps its own data
+    Given Doinua's package for the SMK-37, on a chip that holds another firmware's data
+    When it plays, saves chords and is powered on again
+    Then nothing outside Doinua's own flash windows and the update's staging has changed
+    And the installer's handshake, the UBOOT soft key and OCTAVE- with OCTAVE+ held 5 s lead to update mode

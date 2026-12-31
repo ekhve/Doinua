@@ -1,0 +1,31 @@
+{
+ "scenario": "The ARP plays the chord of an SMK-37 pad",
+ "name": "SMK-37 prototype: ARP on, pad I held: single notes of C major in turn",
+ "app": "companion-smk37",
+ "ms": 5200,
+ "keys": "2300:ARP,2350:ARP^,2800:P8@100,4600:P8^",
+ "checks": [
+  {
+   "type": "midi_out",
+   "from": 2750,
+   "to": 3210,
+   "messages": [
+    "90 30 *",
+    "80 30 *",
+    "90 34 *",
+    "80 34 *",
+    "90 37 *"
+   ]
+  },
+  {
+   "type": "sound",
+   "from": 2900,
+   "to": 4500
+  },
+  {
+   "type": "silence",
+   "from": 5000,
+   "to": 5180
+  }
+ ]
+}

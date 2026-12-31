@@ -44,8 +44,8 @@ APP_APP = [f if f != "-Os" else "-Oz" for f in APP_CFLAGS] + ["-mllvm", "-inline
 FPU_FLAGS = {src: ["-mcpu=r3", "-mfprev1", "-ffp-contract=off"] for src in ("juno.c", "bs2.c", "device.c", "engines.c")}   # device.c: usb.c's audio input resampler (D-130)
 FPU_FLAGS["bs2.c"] = FPU_FLAGS["bs2.c"] + ["-fno-inline-functions"]   # D-422: BS2 is one voice a track, far under the CPU budget; its helpers once each save 6 KB of flash
 ENGINE_SRCS = ("engines.c", "bs2.c", "juno.c", "obervave.c", "synth.c")   # the files a variant's "engines_off" reaches (D-252; synth.c: Grain's samples, D-300)
-SIZE_SRCS = ("app.c", "store.c", "bank.c")   # D-330: never on the audio path or in a frame; built as the app is
-PORTABLE = ["core.c", "gfx.c", "synth.c", "music.c", "engines.c", "store.c", "bank.c", "bs2.c", "obervave.c", "juno.c", "fxbus.c", "midi.c", "player.c", "image.c", "seq.c", "smp.c", "load.c"]
+SIZE_SRCS = ("app.c", "store.c", "bank.c", "pads.c")   # D-330: never on the audio path or in a frame; built as the app is
+PORTABLE = ["core.c", "gfx.c", "synth.c", "music.c", "engines.c", "store.c", "bank.c", "bs2.c", "obervave.c", "juno.c", "fxbus.c", "midi.c", "player.c", "image.c", "seq.c", "smp.c", "load.c", "pads.c"]
 ENGINES = ROOT / "third_party" / "felucca-engines"
 APP_BASE = 0x02000120
 APP_SLOT = 0x8DFBC                        # the app area's size (fm1pkg.py APP_SLOT)
@@ -257,6 +257,19 @@ def package(app, out, binp, ota):
     return fwsc
 
 
+def prepare(app, out, gen):
+    """what both boards' builds generate first: the tables, the fonts, the images, the revision"""
+    generate(gen)
+    app_font(app, out)
+    app_assets(app, out)
+    if src_app(app) == "companion":
+        revision = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=ROOT,
+                                  capture_output=True, text=True).stdout.strip()
+        if not re.fullmatch(r"[0-9a-f]{8,40}", revision):
+            revision = "unknown"
+        (out / "gen" / "build_version.h").write_text(f'#define DOINUA_BUILD_VERSION "{revision[:8]}"\n')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("app", nargs="?", default="hello")
@@ -266,20 +279,17 @@ def main():
     a = ap.parse_args()
     if not (ROOT / "apps" / src_app(a.app) / "app.c").exists():
         raise SystemExit(f"build: no apps/{a.app}/app.c (nor a variant of an app, variants/features.json)")
+    if variants.board(a.app) == "smk37":        # another keyboard, another flash map and package: never this script's (D-491)
+        if a.test_fault:
+            raise SystemExit("build: no --test-fault build for the SMK-37 yet")
+        raise SystemExit(subprocess.run([sys.executable, Path(__file__).with_name("build_smk37.py"), a.app,
+                                         *(["--host-only"] if a.host_only else [])]).returncode)
     if not (BSP / "chip").exists():
         raise SystemExit("build: third_party/felucca-bsp is empty (git submodule update --init)")
     out = ROOT / "build" / (a.app + ("-testfault" if a.test_fault else ""))
     gen = ROOT / "build" / "gen"
     out.mkdir(parents=True, exist_ok=True)
-    generate(gen)
-    app_font(a.app, out)
-    app_assets(a.app, out)
-    if src_app(a.app) == "companion":
-        revision = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=ROOT,
-                                  capture_output=True, text=True).stdout.strip()
-        if not re.fullmatch(r"[0-9a-f]{8,40}", revision):
-            revision = "unknown"
-        (out / "gen" / "build_version.h").write_text(f'#define DOINUA_BUILD_VERSION "{revision[:8]}"\n')
+    prepare(a.app, out, gen)
     build_host(a.app, out, gen)
     if a.host_only:
         return

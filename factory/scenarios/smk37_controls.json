@@ -1,0 +1,66 @@
+{
+ "scenario": "The SMK-37's faders and wheels send MIDI controls and bends",
+ "name": "SMK-37 prototype: fader 2 sends CC 21, the modulation wheel CC 1, the pitch wheel a bend and its return to the middle; the outer key C6 (84) plays",
+ "app": "companion-smk37",
+ "ms": 5200,
+ "keys": "2500:F1:64,3000:W1:100,3500:W0:16383,4000:W0:8192,4500:X84@100,4800:X84^",
+ "checks": [
+  {
+   "type": "midi_out",
+   "from": 2450,
+   "to": 2950,
+   "messages": [
+    "b0 15 *"
+   ],
+   "last": true
+  },
+  {
+   "type": "midi_out",
+   "from": 2950,
+   "to": 3450,
+   "messages": [
+    "b0 01 *"
+   ],
+   "last": true
+  },
+  {
+   "type": "midi_out",
+   "from": 3450,
+   "to": 3950,
+   "messages": [
+    "e0 * *"
+   ],
+   "last": true
+  },
+  {
+   "type": "midi_out",
+   "from": 3990,
+   "to": 4400,
+   "messages": [
+    "e0 00 40"
+   ],
+   "last": true
+  },
+  {
+   "type": "midi_out",
+   "from": 4450,
+   "to": 4790,
+   "messages": [
+    "90 54 *"
+   ]
+  },
+  {
+   "type": "midi_out",
+   "from": 4795,
+   "to": 4900,
+   "messages": [
+    "80 54 *"
+   ]
+  },
+  {
+   "type": "sound",
+   "from": 4550,
+   "to": 4780
+  }
+ ]
+}

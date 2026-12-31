@@ -11,7 +11,7 @@
 #ifndef FM1_ENGINE_OFF_MASK
 #define FM1_ENGINE_OFF_MASK 0u
 #endif
-#define BS2_IN (!(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_BS2)))   /* a variant without it (D-480): the calls below do nothing */
+#define BS2_IN (!(FM1_ENGINE_OFF_MASK & (1u << KIT_ENGINE_BS2)))   /* a variant without it (D-490): the calls below do nothing */
 
 static bs2_track_t tracks[KIT_NTRACKS] KIT_BIG;
 static uint8_t enabled[KIT_NTRACKS];

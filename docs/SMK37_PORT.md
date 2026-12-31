@@ -38,7 +38,7 @@ out to another Bluetooth MIDI device; not both at once.
 |---|---|---|---|
 | Studio | 573,556 B | 97,908 B | 343,704 B |
 | Learn | 573,180 B | 97,284 B | 320,828 B |
-| **Basic** (D-480) | **425,912 B** | **81,332 B** | **306,412 B** |
+| **Basic** (D-490) | **425,912 B** | **81,332 B** | **306,412 B** |
 | Room for an app, FM-1 | 581,564 B | 98,304 B | 344,064 B |
 | Room for an app, SMK-37 | 622,524 B | not measured | not measured |
 | Bluetooth MIDI (Optimist's measured cost) | 28,704 B | 6,332 B | 0 |
@@ -74,6 +74,30 @@ Next to untangle: a switch for the sampler (`drumpage.c`, `envpage.c`, `usbkit.c
    none under its keys, so what Doinua shows there needs the pads or the screen: a design for the owner, lab first.
 3. **The SMK-37's own table and pages**, from a lab the owner approves.
 
+## The prototype (D-491, 2026-12-31): the emulator only
+
+`python3 tools/build.py companion-smk37` builds it; `python3 factory/smk37.py` and `python3 factory/run.py
+factory/scenarios/smk37_*.json` check it. 432 KB of 622 KB, RAM 83,028 of 98,304 B.
+
+| On the keyboard | Does |
+|---|---|
+| Pads, bank KEY | the key's chords: triads on the bottom row, sevenths on the top. Blue home, green away, orange wants to go back |
+| `<` `>` | KEY, then 16 banks of your own chords |
+| CHORD held + a pad | puts the held keys on it; no key held: the last chord on an empty pad, a full pad is emptied |
+| CHORD tapped | Easy Chord: a key plays a chord, the keys just below it make it minor, 7, sus4, 9 ... |
+| NOTE REPEAT tapped | HOLD: a pad's chord goes on until the next pad |
+| ARP | arpeggiates the pads too |
+| Pads on DRUMS | the kit's first 16 sounds |
+| Faders, wheels | CC 20 to 23; pitch bend and CC 1, on Doinua's sound too |
+| PATCH, GLOBE, PARA, SCALE | HOME, GLO, EDIT, SCL |
+| BT, KNOB BANK, FADER BANK | SAVE, ENV, LFO |
+| K1-K4, K5, K6, K7, K8 | KNOB1-4, volume, SELECT, PRESETS, ALGORITHM |
+
+All of these places are a first proposal, for the owner to change after trying it.
+
+**Not in it:** Bluetooth, your own samples, the sustain pedal, page help for the pads. **Not known until a keyboard runs it:** the
+CPU load and late audio, the feel of the pads and wheels, the pads' lights and colours, the TRS MIDI out.
+
 ## Order of work
 
 1. **Bluetooth on the Elite.** Pin a felucca-bsp with the board layer; build the smallest firmware that connects to an iPhone,
@@ -91,13 +115,12 @@ Needs the owner's say-so (CLAUDE.md rule 3: update path, loader). From fm1-to-sm
    `trimdat` at 0xC1224. Its author verified the method on one unit.
 2. Have M-VAVE's own package for the Elite ready: the way back to stock.
 3. Never write 0x0000-0x3FFF, 0xC0000-0xC1FFF (pairing, calibration), 0xF4000-0xFDFFF or 0xFF000-0xFFFFF. The board's flash
-   map refuses them; our `safety.py` must check it too before a package leaves the factory.
-4. The first install clears the stock firmware's settings, not its calibration.
+   map refuses them; `factory/smk37.py` checks it (D-491).
+4. The first install clears the stock firmware's settings (and another port's songs), not its calibration.
+   Still to do before one: the update from chad37 and from stock to Doinua and back, and the boot guard's test build.
 5. Open: the USB key dongles that rescue an FM-1 have not been tried on an SMK-37 by that guide's author.
 
 ## Open questions
 
-- Doinua's store, songs and MY KIT sit where the SMK-37 keeps its app and protected areas: it needs its own flash map, with less
-  room for samples.
-- The emulator: fm1-emu's project shows an [SMK-37 emulator](https://joakimeriksson.github.io/fm1-emu/smk37/); whether our gates
-  can use it, and whether it models Bluetooth, is not checked.
+- Room for samples of your own: the prototype has none (`board_smk37.h`).
+- Whether the emulator models Bluetooth is not checked.

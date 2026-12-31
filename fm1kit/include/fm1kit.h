@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 111
+#define FM1KIT_API 112
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -65,7 +65,21 @@ enum {
                                  * song player, kit_seq_follow) */
     KIT_EV_MIDI_BEND,           /* API 17: pitch bend in: id = its low 7 bits, vel = its high 7 bits (64 0: the middle),
                                  * delta = channel */
+    /* API 112 (D-491): what an SMK-37 has and an FM-1 does not (kit_has_pads); an FM-1 never sends them */
+    KIT_EV_PAD_DOWN,            /* id = pad 0..15 (0..7 the top row, 8..15 the bottom, left to right), vel = 1..127 */
+    KIT_EV_PAD_UP,
+    KIT_EV_XBTN_DOWN,           /* id = KIT_XBTN_* */
+    KIT_EV_XBTN_UP,
+    KIT_EV_XKEY_DOWN,           /* the five keys either side of the FM-1's 27: id = MIDI note 48..52 or 80..84 (before the
+                                 * octave shift), vel = 1..127 */
+    KIT_EV_XKEY_UP,
+    KIT_EV_FADER,               /* id = fader 0..3, vel = 0..127 */
+    KIT_EV_WHEEL,               /* id 0 the pitch wheel: vel = its high 7 bits (64: the middle), delta = its low 7;
+                                 * id 1 the mod wheel: vel = 0..127 */
 };
+enum { KIT_XBTN_CHORD = 0, KIT_XBTN_REPEAT, KIT_XBTN_LEFT, KIT_XBTN_RIGHT, KIT_NXBTNS };
+#define KIT_NPADS 16
+#define KIT_NXKEYS 10
 struct kit_event {
     uint8_t type, id, vel;
     int8_t delta;
@@ -130,6 +144,17 @@ enum { KIT_LIGHT_OFF = 0, KIT_LIGHT_DIM, KIT_LIGHT_ON, KIT_LIGHT_BREATH,
 void kit_key_light(int key, int level);   /* the LED of piano key 0..26 */
 void kit_btn_light(int btn, int level);   /* the LED of a button */
 void kit_lights_off(void);
+/* API 112 (D-491): the SMK-37's pads. On an FM-1 kit_has_pads is 0 and the rest do nothing */
+int kit_has_pads(void);
+extern const int app_board_smk37;             /* the PC simulator has them when the app defines this as 1 */
+void kit_pad_light(int pad, kit_color_t c);   /* a pad's own colour, 0 = off */
+void kit_xbtn_light(int btn, int level);      /* KIT_XBTN_*'s light, KIT_LIGHT_* */
+/* their chords, a record that survives power-off as kit_store's (settled 3 s, never while playing). kit_pads_save does
+ * not copy: buf is the app's (static), and the app calls it again after each change */
+#define KIT_PADS_MAX 2048
+int kit_pads_load(void *buf, int len);        /* bytes loaded (at most len); 0 = nothing saved */
+int kit_pads_save(const void *buf, int len);  /* 0 = queued; KIT_STORE_ERR_SIZE = too big */
+int kit_pads_status(void);                    /* the last write: 0 or KIT_STORE_ERR_* */
 
 /* ------------------------------------------------------------------------- sound --- */
 /* A sound is an engine and one of its presets. Engine 0, "Basic", is the kit's own: clean tones for
@@ -739,6 +764,7 @@ int kit_playing(void);
 void kit_midi_note_on(int channel, int note, int vel);
 void kit_midi_note_off(int channel, int note);
 void kit_midi_cc(int channel, int controller, int value);
+void kit_midi_bend(int channel, int value);     /* API 112: pitch bend out, 0..16383, 8192 the middle */
 int kit_midi_connected(void);   /* 1 while a USB host has the MIDI port open */
 void kit_midi_realtime(int byte);   /* API 17: one real-time byte out over USB: 0xF8 clock, 0xFA Start, 0xFB Continue, 0xFC Stop */
 

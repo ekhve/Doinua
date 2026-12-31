@@ -1,0 +1,54 @@
+{
+ "scenario": "The SMK-37's pads play the key's chords",
+ "name": "SMK-37 prototype, CHORDS in C major: the bottom row plays the triads (I: C E G), the top row the sevenths (V7: G B D F)",
+ "app": "companion-smk37",
+ "ms": 4200,
+ "keys": "2500:P8@100,2900:P8^,3300:P4@100,3700:P4^",
+ "checks": [
+  {
+   "type": "midi_out",
+   "from": 2450,
+   "to": 2890,
+   "messages": [
+    "90 30 *",
+    "90 34 *",
+    "90 37 *"
+   ]
+  },
+  {
+   "type": "midi_out",
+   "from": 2895,
+   "to": 3000,
+   "messages": [
+    "80 30 *",
+    "80 34 *",
+    "80 37 *"
+   ]
+  },
+  {
+   "type": "midi_out",
+   "from": 3250,
+   "to": 3690,
+   "messages": [
+    "90 37 *",
+    "90 3b *",
+    "90 3e *",
+    "90 41 *"
+   ]
+  },
+  {
+   "type": "sound",
+   "from": 2550,
+   "to": 2850
+  },
+  {
+   "type": "silence",
+   "from": 3180,
+   "to": 3290
+  },
+  {
+   "type": "screen",
+   "at": 2800
+  }
+ ]
+}

@@ -81,6 +81,14 @@ A scenario (JSON):
       {"type": "usb_reply", "from": 1400, "to": 1600, "cmd": 64, "body": "0103"}   a reply from the FM-1 in the window,
                                            in the update's framing (8-to-7, [00 59 cmd len24 body ~sum]), with that command
                                            and a body starting with those bytes (hex; optional); "none": true wants none
+      {"type": "midi_out", "from": 2500, "to": 2900, "messages": ["90 30 *", "90 34 *"]}   (D-491) the notes, controls and
+                                           bends the keyboard sends in the window are these, in any order, and no others
+                                           (hex, "*" any byte; "last": true wants only the window's last message to be
+                                           this one, for a wheel or fader on its way). The host's midi_out.txt, and the
+                                           emulator's USB cable in a second run (--usb --shot)
+    A scenario on an SMK-37 build (D-491) uses the FM-1's names for what both keyboards have, and P0..P15@VEL (pads),
+    CHORD, REPEAT, LEFT, RIGHT, X48..X52 and X80..X84@VEL (the outer keys), F0..F3:V, W0:V (bend, 14 bits), W1:V for the
+    rest; smk_keys() writes them as the emulator's SMK-37 has them.
     "one_core": true                       optional (D-247): the second core fails: the emulator misreads every word
                                            it loads (--flaky-core1 1), so its first job is refused and the FM-1 goes on
                                            with one core; the host, which has no second core, says one (--one-core) }
@@ -99,6 +107,8 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import variants  # noqa: E402
 FS = 44100
 EMU = ROOT / "third_party" / "fm1-emu" / "target" / "release" / "fm1-live"
 NOTE_BASE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
@@ -199,6 +209,8 @@ def run_host(sc, out, store=None):
     usb = read_wav(out / "usb.wav")[1][:, 0] if (out / "usb.wav").exists() else None
     return {"audio": st[:, 0], "right": st[:, -1], "usb": usb,   # the left channel, as the emulator's (API 58: stereo)
             "usb_in": usb_replies(r.stdout) if env else [],
+            "midi": midi_lines(ln.split()[:2] for ln in (out / "midi_out.txt").read_text().splitlines() if ln.strip())
+                    if (out / "midi_out.txt").exists() else [],
             "lcd": lambda ms: np.asarray(Image.open(out / f"lcd_{ms}.ppm").convert("RGB"), dtype=np.int16),
             "lights": lambda a, b: host_lights(out, (a + b) // 2)}
 
@@ -288,6 +300,44 @@ def run_emu_usb(sc, out):
     return {"audio": None, "right": None, "lcd": lcd, "lights": None, "usb_in": usb_replies(shot(sc["ms"]))}
 
 
+SMK_BUTTONS = {"OCTDN": "OCTAVE-", "OCTUP": "OCTAVE+", "FX": "FX", "SCL": "SCALE", "ENV": "KNOB_BANK", "LFO": "FADER_BANK",
+               "EDIT": "PARA", "GLO": "GLOBE", "HOME": "PATCH", "SAVE": "BT", "ARP": "ARP", "SEQ": "SEQ", "PLAY": "SEQ_PLAY",
+               "REC": "SEQ_REC", "CHORD": "CHORD", "REPEAT": "NOTE_REPEAT", "LEFT": "<", "RIGHT": ">"}
+SMK_ENCODERS = [5, 7, 0, 1, 2, 3, 6]        # SELECT K6, ALGORITHM K8, KNOB1..4 K1..K4, PRESETS K7
+
+
+def smk_keys(text):
+    """A scenario's keys as the emulator's SMK-37 takes them (D-491: fm1kit/src/board_smk37_io.h has the same table)"""
+    out = []
+    for ev in filter(None, (e.strip() for e in text.split(","))):
+        t, name, *arg = ev.split(":")
+        up = name.endswith("^")
+        base, _, vel = name.rstrip("^").partition("@")
+        tail = "^" if up else f"@{vel}" if vel else ""
+        if re.fullmatch(r"P\d+", base):                         # a pad: its force, which the board reads as the velocity
+            out.append(f"{t}:a{base[1:]}:{0 if up else min(1023, int(vel or 100) * 8)}")
+        elif re.fullmatch(r"F\d", base) and arg:                 # a fader (F4 alone is the key)
+            out.append(f"{t}:a{16 + int(base[1:])}:{int(arg[0]) * 1023 // 127}")
+        elif base in ("W0", "W1"):
+            out.append(f"{t}:a{20 + int(base[1:])}:{int(arg[0]) * 1023 // (16383 if base == 'W0' else 127)}")
+        elif re.fullmatch(r"X\d+", base):                       # an outer key, by its MIDI note (k0 is C3, 48)
+            out.append(f"{t}:k{int(base[1:]) - 48}{tail}")
+        elif re.fullmatch(r"e\d", base):
+            out.append(f"{t}:e{SMK_ENCODERS[int(base[1:])]}:{arg[0]}")
+        elif base in SMK_BUTTONS:
+            out.append(f"{t}:{SMK_BUTTONS[base]}{tail}")
+        elif base.startswith("m") or base == "pot":
+            out.append(ev)
+        else:
+            out.append(f"{t}:k{midi_of(base) - 48}{tail}")
+    return ",".join(out)
+
+
+def midi_lines(text):                       # "MS HEX" lines -> (ms, "90 30 64"), without the clock and SysEx
+    rows = [(int(a), " ".join(b[i:i + 2] for i in range(0, len(b), 2)).lower()) for a, b in text]
+    return [(ms, m) for ms, m in rows if m[:1] in "89be"]
+
+
 def run_emu(sc, out, store=None):
     if not EMU.exists():
         raise SystemExit(f"no emulator at {EMU} (tools/setup.sh builds it)")
@@ -297,7 +347,9 @@ def run_emu(sc, out, store=None):
             f.unlink()
     if sc.get("usb_send"):
         return run_emu_usb(sc, out)
-    env = dict(os.environ, FM1_FACTORY="1", FM1_BENCH_KEYS=sc["keys"], FM1_BENCH_WAV=str(out / "bench.raw"),
+    smk = variants.board(sc["app"]) == "smk37"
+    keys = smk_keys(sc["keys"]) if smk else sc["keys"]
+    env = dict(os.environ, FM1_FACTORY="1", FM1_BENCH_KEYS=keys, FM1_BENCH_WAV=str(out / "bench.raw"),
                FM1_BENCH_FRAMES=f"{out},{FRAME_MS}")
     if sc.get("lcd_timed"):     # the panel takes its real time over SPI, as on an FM-1 (D-140)
         env["FM1_LCD_TIMED"] = "1"
@@ -309,6 +361,8 @@ def run_emu(sc, out, store=None):
             install(fwsc, store)
         tag.write_text(sc["app"])
         cmd += ["--flash", str(store)]
+        if store.exists():
+            shutil.copyfile(store, out / "flash_before.bin")   # (midi_out's own run starts from the same chip)
     if sc.get("one_core"):      # the second core misreads (D-247)
         cmd += ["--flaky-core1", "1", "--seed", "1"]
     r = subprocess.run(cmd, env=env, capture_output=True, text=True)
@@ -345,7 +399,16 @@ def run_emu(sc, out, store=None):
                 res.append("dim")
         return res
 
-    return {"audio": raw, "right": st[:, 1], "lcd": lcd, "lights": lights}
+    midi = None
+    if any(c["type"] == "midi_out" for c in sc["checks"]):     # what a computer gets: a run of its own, with the cable
+        chip = ["--flash", str(out / "flash_before.bin")] if (out / "flash_before.bin").exists() else []
+        u = subprocess.run([str(EMU), "--fwsc", str(fwsc), "--usb", "--shot", str(sc["ms"]), *chip], capture_output=True, text=True,
+                           cwd=out, env=dict(os.environ, FM1_FACTORY="1", FM1_BENCH_KEYS=keys))
+        if u.returncode:
+            sys.stderr.write(u.stdout + u.stderr)
+            raise SystemExit("emulator failed")
+        midi = midi_lines((m[0], m[1].replace(" ", "")) for m in re.findall(r"\[\s*(\d+) ms\] usb in:\s+((?:[0-9a-f]{2} ?)+)", u.stdout + u.stderr))
+    return {"audio": raw, "right": st[:, 1], "lcd": lcd, "lights": lights, "midi": midi}
 
 
 def read_wav(p):
@@ -419,6 +482,19 @@ def check(c, res, target, sc, out):
         if c.get("none"):
             return not hits, f"no reply {c['cmd']:#04x}" + (f" (one at {hits[0]} ms)" if hits else "")
         return bool(hits), f"reply {c['cmd']:#04x}" + (f" {c['body']}..." if c.get("body") else "") + (f" at {hits[0]} ms" if hits else ": none")
+    if t == "midi_out":                 # D-491: what the keyboard sends in the window
+        got = [m for ms, m in res["midi"] if c["from"] <= ms <= c["to"]]
+        show = ", ".join(got) or "nothing"
+        fits = lambda m, w: re.fullmatch(w.lower().replace("*", "[0-9a-f]{2}"), m) is not None
+        if c.get("last"):
+            return bool(got) and fits(got[-1], c["messages"][0]), f"last {got[-1] if got else 'nothing'}, want {c['messages'][0]}"
+        left = list(got)
+        for w in c["messages"]:
+            hit = next((m for m in left if fits(m, w)), None)
+            if hit is None:
+                return False, f"{show}: no {w}"
+            left.remove(hit)
+        return not left, show + (f": {', '.join(left)} not wanted" if left else "")
     if res.get("audio") is None and t not in ("screen", "same_screen", "region", "region_ratio"):
         return None, "no audio on this target (USB: the emulator's --shot)"
     if c.get("out") == "usb":           # API 59: what the computer records (usb_rec), not what the FM-1 plays

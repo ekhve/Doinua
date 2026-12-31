@@ -23,6 +23,9 @@
  * the FM-1 plays on one core until it is switched off (no restart) */
 #define FM1_CPU1 1
 #define FM1_CPU1_FALLBACK 1
+#ifdef KIT_BOARD_SMK37                           /* the SMK-37 (D-491): its own flash map, and the names below from it */
+#include "board_smk37.h"
+#else
 /* the only flash this firmware may write: the update's staging area (ota.c) and fm1kit's store (kit_store_*,
  * store.c: four candidate 4 KiB sectors in the BSP's extended data area XDATA0, 0x93000..0x96FFF, D-022). Never
  * the stock firmware's VM, BTIF and USR areas (0xE7000..0xFBFFF) or key_mac, as Felucca and Optimist keep them;
@@ -41,6 +44,7 @@
 #define FM1_FLASH_PLAIN_LO KIT_SMP_LO           /* read as written through XIP: the sample slots alone (the store and bank use fl_read) */
 #define FM1_FLASH_PLAIN_HI KIT_SMP_HI
 #define FM1_FLASH_WRITE_REGIONS(X) X(0x000E0000u, 0x000E5000u) X(KIT_STORE_LO, KIT_STORE_HI) X(KIT_BANK_LO, KIT_BANK_HI) X(KIT_SMP_LO, KIT_SMP_HI)
+#endif
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_irq.h"
@@ -54,6 +58,10 @@
 #endif
 #include "fm1_guard.h"
 #include "fm1_timer.h"
+#ifdef KIT_BOARD_SMK37
+#include "kit_internal.h"
+#include "board_smk37_io.h"                     /* the keyboard in the FM-1's shape */
+#else
 /* velocity: the keys' carbon pills, read by the scan (felucca-bsp fm1_input.h "Analog rows", as fm1-velocity, CS-1
  * and fm1-ctl read them). A held key on rows PA7 / PA8 (keys 0..19) is read with its row driven: lower = pressed
  * harder; the top row (keys 20..26) through the PA10 probe: higher = harder. Per key since its press: the extreme
@@ -90,6 +98,9 @@ static inline void kit__touch_top(int32_t k, uint32_t v, uint32_t pressed)
 #include "fm1_flash.h"
 #include "fm1_audio.h"
 #include "fm1_uart.h"
+#define KIT_VEL_READY(i) (touch_n[i] >= 2u)
+#define KIT_KEY_VELOCITY(k) key_velocity(k)
+#endif
 #include "libc.c"
 /* USB audio (API 48, D-130, ST-98): felucca-bsp's class-compliant UAC1 at 44.1 kHz, as Felucca ships it: the FM-1's
  * output to the computer (EP4 IN) and the computer's audio in (EP4 OUT). The update loader stays MIDI-only (its own
@@ -333,6 +344,25 @@ static void lcd_fill_now(uint16_t c)            /* outside the framebuffer: faul
 }
 
 /* ---- lights ---- */
+#ifdef KIT_BOARD_SMK37
+void kit__light_set(int id, int level)
+{
+    uint32_t k = irq_save();
+    if (id >= 0 && id < KIT_NBTNS) smk_light(id, level);
+    irq_restore(k);
+}
+void kit__xbtn_light(int b, int level)
+{
+    uint32_t k = irq_save();
+    smk_led(SMK_XBTN[b], level);
+    irq_restore(k);
+}
+void kit__pad_light(int pad, kit_color_t c) { if (smk_pad_rgb[pad] != c) { smk_pad_rgb[pad] = c; smk_pad_dirty = 1; } }
+int kit_has_pads(void) { return 1; }
+#else
+void kit__xbtn_light(int b, int level) { (void)b; (void)level; }   /* API 112: the FM-1 has no pads */
+void kit__pad_light(int pad, kit_color_t c) { (void)pad; (void)c; }
+int kit_has_pads(void) { return 0; }
 static void led_bits(uint8_t *arr, uint32_t id, int on)
 {
     uint32_t p, r;
@@ -358,6 +388,7 @@ void kit__light_set(int id, int level)
     led_bits(fm1_led_breath, (uint32_t)id, level == KIT_LIGHT_BREATH);
     irq_restore(k);
 }
+#endif
 
 /* ---- USB serial: kit_log ---- */
 static void put(char c)
@@ -387,9 +418,11 @@ static uint32_t uart_pos;
 
 static void midi_poll(void)
 {
+#ifndef KIT_BOARD_SMK37                          /* (its TRS jack is MIDI OUT only) */
     uint32_t n = fm1_uart1_rx_take();
     while (n--)                                 /* the TRS jack */
         kit__midi_byte(1, uart_ring[uart_pos++ & (UART_RING - 1u)]);
+#endif
     if (midi_in_overflow) {                     /* usb.c dropped a broken stream: start clean */
         mi_r = mi_w;
         midi_in_overflow = 0;
@@ -407,6 +440,9 @@ void kit__midi_send(uint8_t st, uint8_t d1, uint8_t d2)
 {
     uint32_t k = irq_save();
     (void)midi_out_try((uint32_t)(st >> 4) | (uint32_t)st << 8 | (uint32_t)d1 << 16 | (uint32_t)d2 << 24);
+#ifdef KIT_BOARD_SMK37
+    smk_midi_out(st, d1, d2);
+#endif
     irq_restore(k);
 }
 
@@ -414,6 +450,9 @@ void kit__midi_send_rt(uint8_t b)               /* a single-byte USB-MIDI event:
 {
     uint32_t k = irq_save();
     (void)midi_out_try(0x0Fu | (uint32_t)b << 8);
+#ifdef KIT_BOARD_SMK37
+    smk_midi_out(b, 0, 0);
+#endif
     irq_restore(k);
 }
 
@@ -443,7 +482,35 @@ int kit__flash_write(int sector, int off, const uint8_t *src, int n)
     return fl_write(KIT_STORE_LO + (uint32_t)sector * 0x1000u + (uint32_t)off, src, (uint32_t)n) ? -1 : 0;
 }
 
+/* ---- the pads' chords: two sectors (API 112) ---- */
+#ifdef KIT_BOARD_SMK37
+int kit__pads_read(int sector, int off, uint8_t *dst, int n)
+{
+    return fl_read(KIT_PADS_LO + (uint32_t)sector * 0x1000u + (uint32_t)off, dst, (uint32_t)n) ? -1 : 0;
+}
+int kit__pads_erase(int sector)
+{
+    uint32_t took;
+    audio_silence();
+    return fl_erase4k(KIT_PADS_LO + (uint32_t)sector * 0x1000u, &took) ? -1 : 0;
+}
+int kit__pads_write(int sector, int off, const uint8_t *src, int n)
+{
+    audio_silence();
+    return fl_write(KIT_PADS_LO + (uint32_t)sector * 0x1000u + (uint32_t)off, src, (uint32_t)n) ? -1 : 0;
+}
+#else
+int kit__pads_read(int sector, int off, uint8_t *dst, int n) { (void)sector; (void)off; (void)dst; (void)n; return -1; }
+int kit__pads_erase(int sector) { (void)sector; return -1; }
+int kit__pads_write(int sector, int off, const uint8_t *src, int n) { (void)sector; (void)off; (void)src; (void)n; return -1; }
+#endif
+
 /* ---- samples: 65 sectors from KIT_SMP_LO (API 49) ---- */
+#ifdef KIT_BOARD_SMK37                          /* no slots yet (D-491): empty, and a take is refused */
+const uint8_t *kit__smp_base(void) { return 0; }
+int kit__smp_erase(int sector) { (void)sector; return -1; }
+int kit__smp_write(int off, const void *src, int n) { (void)off; (void)src; (void)n; return -1; }
+#else
 typedef char kit_smp_fits[(KIT_SMP_HI - KIT_SMP_LO == 65u * 0x1000u) ? 1 : -1];
 const uint8_t *kit__smp_base(void)               /* the main loop: on first use, the slots read as written through XIP (as Felucca) */
 {
@@ -464,6 +531,7 @@ int kit__smp_write(int off, const void *src, int n)
     audio_silence();                            /* #102: a page is 1.5 to 3 ms with the interrupts off (UC25HQ80 tPP) */
     return fl_write(KIT_SMP_LO + (uint32_t)off, src, (uint32_t)n) ? -1 : 0;
 }
+#endif
 int kit__smp_save(int off, const void *src, int n) { return kit__smp_write(off, src, n); }   /* a take, after it ends */
 
 /* ---- bank: KIT_BANK_SECTORS sectors from KIT_BANK_LO (API 31) ---- */
@@ -553,6 +621,7 @@ static void fm1_fault(const fm1_crash_t *c)
  * fm1-emu's pill model (CS-1's measurements of a real FM-1; factory/scenarios/kit_velocity.json checks it), and
  * interpolated between. The top row (keys 20..26) reads through the PA10 probe, which the emulator does not model:
  * it gets 100 until it is calibrated on a real unit (docs/PLATFORM.md D-017). ---- */
+#ifndef KIT_BOARD_SMK37
 static const int16_t VEL_READ[6] = { 985, 954, 908, 790, 659, 546 };   /* driven reading ... */
 static const int16_t VEL_AT[6] = { 1, 16, 32, 64, 96, 127 };           /* ... at this velocity */
 #define VEL_WAIT_MS 12u                         /* a press waits at most this long for its readings */
@@ -570,6 +639,9 @@ static int key_velocity(uint32_t k)
             return VEL_AT[i - 1] + (VEL_READ[i - 1] - v) * (VEL_AT[i] - VEL_AT[i - 1]) / (VEL_READ[i - 1] - VEL_READ[i]);
     return 127;
 }
+#else
+#define VEL_WAIT_MS 0u
+#endif
 
 /* D-262 (the owner, #201): the last time a key, button or encoder was in use, and the last time what is held changed.
  * USB is not retried within USB_RETRY_IDLE_MS of the first: usb_start blocks the main loop for about 30 ms, and a key
@@ -597,6 +669,9 @@ static void input_poll(uint32_t now)
     fm1_in.notes_pressed = 0;
     pressed = fm1_in.pressed;
     fm1_in.pressed = fm1_in.released = 0;
+#ifdef KIT_BOARD_SMK37
+    smk_gap = 0;                                /* a key struck again: seen up once, down again from here */
+#endif
     irq_restore(irq);
     ready = shown & notes;
     for (i = 0; i < 27u; i++) {
@@ -609,8 +684,8 @@ static void input_poll(uint32_t now)
                 press_at[i] = now;
                 pressing |= b;
             }
-            if (touch_n[i] >= 2u || now - press_at[i] >= VEL_WAIT_MS) {
-                vel[i] = (uint8_t)key_velocity(i);
+            if (KIT_VEL_READY(i) || now - press_at[i] >= VEL_WAIT_MS) {
+                vel[i] = (uint8_t)KIT_KEY_VELOCITY(i);
                 kit__key_at[i] = press_at[i] ? press_at[i] : 1u;   /* D-440: the press as first seen, not after its readings */
                 ready |= b;
                 pressing &= ~b;
@@ -630,7 +705,7 @@ static void input_poll(uint32_t now)
     missed = pressed & ~buttons & ~kit__core_buttons();
     if (missed || tapped) {
         int8_t none[KIT_NENCS] = { 0 };
-        for (i = 0; i < 27u; i++) if (tapped >> i & 1u) { vel[i] = (uint8_t)key_velocity(i); kit__key_at[i] = now ? now : 1u; }
+        for (i = 0; i < 27u; i++) if (tapped >> i & 1u) { vel[i] = (uint8_t)KIT_KEY_VELOCITY(i); kit__key_at[i] = now ? now : 1u; }
         kit__core_poll(shown | tapped, kit__core_buttons() | missed, none, vel);
     }
     {
@@ -647,6 +722,9 @@ static void input_poll(uint32_t now)
         kit__core_poll(ready, buttons, steps, vel);
         shown = ready;
     }
+#ifdef KIT_BOARD_SMK37
+    smk_poll();                                 /* the pads, faders, wheels and outer keys (API 112) */
+#endif
 }
 
 static uint32_t build_id(void)                  /* the build's revision (build_version.h) as a number: a new build
@@ -678,6 +756,9 @@ static void app_main(void)
     fm1_lcd_init();
     kit_clear(KIT_BLACK);
     lcd_flush();
+#ifdef KIT_BOARD_SMK37
+    if (flash_ok) smk_take_store();             /* another firmware's data in our windows: cleared once */
+#endif
     fm1_input_init();
     fm1_adc_init();
     pot_value = fm1_adc_read(FM1_ADC_MASTER);   /* (from here on the scan owns the converter: fm1_an.master) */
@@ -702,7 +783,11 @@ static void app_main(void)
         (void)fm1_cpu1_start();                 /* (-1: one core; fm1_cpu1_gave_up says why, kit_cores shows it) */
     kit__audio_rc = fm1_audio_init_checked(abuf, 2u * HALF_WORDS, HALF_WORDS, FM1_AUDIO_RATE, isr_alnk0, 3);
     usb_start();
+#ifdef KIT_BOARD_SMK37
+    fm1_uart1_tx_init();
+#else
     fm1_uart1_midi_init(uart_ring, UART_RING);  /* (before TIMER5: it writes port H) */
+#endif
     fm1_timer5_start(isr_timer5, 4);            /* above ALNK0 (3): the scan nests into the render */
     fm1_guard_lock_top();
     fm1_irq_enable_all();
@@ -775,6 +860,9 @@ static void app_main(void)
         kit__seq_main();                        /* the song player's bar events (it plays in the interrupt: D-246) */
         kit__store_poll(now);                   /* a queued record, written when it is due (store.c) */
         kit__bank_poll(now);                    /* and the song (bank.c) */
+#ifdef KIT_BOARD_SMK37
+        kit__pads_poll(now);                    /* and the pads' chords (pads.c, API 112) */
+#endif
         kit__smp_poll();                        /* a take's ADPCM to the flash (smp.c) */
 #ifdef FM1KIT_TEST_FAULT_MS
         /* factory/safety.py only (tools/build.py --test-fault MS, never a release package): a write to the NULL page
@@ -790,6 +878,9 @@ static void app_main(void)
             t1 = kit_ms();
             lcd_poll_input = 1;
             px = lcd_flush();
+#ifdef KIT_BOARD_SMK37
+            smk_pads_flush();                      /* the pads' lights, on the screen's wire between its transfers */
+#endif
             if (px) { kit__timing.sends++; kit__timing.px_sent += px; }
             lcd_poll_input = 0;
             t2 = kit_ms();

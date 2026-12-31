@@ -56,6 +56,20 @@
     "companion_init_*.json"
    ]
   },
+  "pads": {
+   "name": "The SMK-37's pads, faders and wheels: own chords, Easy Chord, MIDI controls",
+   "switch": "PADS",
+   "files": [
+    "apps/companion/smkpads.c",
+    "fm1kit/src/pads.c",
+    "fm1kit/src/board_smk37.h",
+    "fm1kit/src/board_smk37_io.h",
+    "tools/build_smk37.py"
+   ],
+   "scenarios": [
+    "smk37_*.json"
+   ]
+  },
   "vibe": {
    "name": "The Vibe scene",
    "switch": "VIBE",
@@ -295,7 +309,7 @@
   },
   "basic": {
    "name": "Basic",
-   "for": "the factory only, for now: the smallest Doinua the switches give, to measure what the SMK-37 port has to work with (D-480)",
+   "for": "the factory only, for now: the smallest Doinua the switches give, to measure what the SMK-37 port has to work with (D-490)",
    "features": [
     "core",
     "sampler",
@@ -315,6 +329,32 @@
     "CF_VA"
    ],
    "factory_only": true
+  },
+  "smk37": {
+   "name": "SMK-37",
+   "for": "the SMK-37 Elite, a prototype for the emulator only (D-491): Basic with the pads, faders and wheels",
+   "features": [
+    "core",
+    "sampler",
+    "sound_edit",
+    "pads"
+   ],
+   "sample_slots": [
+    19,
+    19,
+    27
+   ],
+   "engines_off": [
+    "JUNO",
+    "OBERVAVE",
+    "GRAIN",
+    "TINE",
+    "BS2",
+    "CF_VA"
+   ],
+   "factory_only": true,
+   "identity": "SMK-37 Elite_971",
+   "board": "smk37"
   }
  }
 }

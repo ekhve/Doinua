@@ -1771,6 +1771,26 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 
 ---
 
+## F-22 SMK-37: pads, Easy Chord and controls
+
+**Why.** The SMK-37 Elite has what an FM-1 lacks: 16 pads, faders, wheels and later Bluetooth. Doinua on it is a clever controller first (the owner, 2026-12-31).
+
+**Use cases:** UC-07, UC-09. **Manual:** none yet: a prototype for the emulator (docs/SMK37_PORT.md).
+
+**Checked by a person:** nothing yet: it has not run on an SMK-37.
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-1080 | While the pads show KEY, when a pad of the bottom row is pressed, the companion app shall play that degree's triad in the key. | One finger plays a right chord. | D-491 | A | Draft | The SMK-37's pads play the key's chords |
+| R-1081 | While the pads show KEY, when a pad of the top row is pressed, the companion app shall play that degree's seventh chord in the key. | The richer chord sits above the plain one. | D-491 | A | Draft | The SMK-37's pads play the key's chords |
+| R-1082 | When a pad is pressed while CHORD is held, the companion app shall put the chord of the held keys on that pad. | Your own chords, as on chad37. | D-491 | A | Draft | A chord put on an SMK-37 pad is still there after power-off |
+| R-1083 | When the SMK-37 powers on, the companion app shall bring back the chords put on the pads. | A set of chords is work worth keeping. | D-491 | A | Draft | A chord put on an SMK-37 pad is still there after power-off |
+| R-1084 | While Easy Chord is on, when a key is pressed, the companion app shall play the chord that the keys just below it choose. | Many chords from one or two fingers. | D-491 | A | Draft | Easy Chord plays a chord from one key, and the keys below it choose which |
+| R-1085 | While HOLD is on, when a pad is released, the companion app shall keep its chord sounding until a pad is pressed. | A hand stays free for a melody. | D-491 | A | Draft | NOTE REPEAT holds an SMK-37 pad's chord until the next |
+| R-1086 | While ARP is on, when a pad is pressed, the companion app shall arpeggiate its chord. | Chords and arps are the point of this keyboard. | D-491 | A | Draft | The ARP plays the chord of an SMK-37 pad |
+| R-1087 | When a fader or a wheel moves, the companion app shall send its value as MIDI on the track's channel. | It controls other instruments and apps. | D-491 | A | Draft | The SMK-37's faders and wheels send MIDI controls and bends |
+| R-1088 | While it runs on an SMK-37, the firmware shall limit its flash writes to the windows of `board_smk37.h`. | The calibration, the Bluetooth pairing and the stock sounds must survive. | D-491 | A | Draft | The SMK-37 can always be updated and keeps its own data |
+
 ## Glossary
 
 Terms used in requirements. A **subject** may stand before `shall` (reqlint R3); the others are defined terms.

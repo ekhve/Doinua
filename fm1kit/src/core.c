@@ -49,6 +49,20 @@ void kit__core_poll(uint32_t notes, uint32_t buttons, const int8_t enc_steps[KIT
     }
 }
 
+/* API 112 (D-491): the SMK-37's own controls, one event at a time */
+void kit__core_ext(int type, int id, int vel, int delta)
+{
+    kit_event_t e;
+    e.type = (uint8_t)type;
+    e.id = (uint8_t)id;
+    e.vel = (uint8_t)vel;
+    e.delta = (int8_t)delta;
+    ev_ms = kit_ms();
+    app_event(&e);
+}
+void kit_pad_light(int pad, kit_color_t c) { if (pad >= 0 && pad < KIT_NPADS) kit__pad_light(pad, c); }
+void kit_xbtn_light(int btn, int level) { if (btn >= 0 && btn < KIT_NXBTNS) kit__xbtn_light(btn, level); }
+
 uint32_t kit__core_buttons(void) { return shown_buttons; }
 int kit__core_busy(void) { return shown_notes != 0 || shown_buttons != 0; }
 
@@ -89,6 +103,7 @@ void kit_midi_note_on(int ch, int note, int vel) { kit__midi_send((uint8_t)(0x90
 void kit_midi_note_off(int ch, int note) { kit__midi_send((uint8_t)(0x80u | chan(ch)), (uint8_t)clamp7(note), 0); }
 void kit_midi_realtime(int b) { if (b >= 0xF8 && b <= 0xFF) kit__midi_send_rt((uint8_t)b); }
 void kit_midi_cc(int ch, int cc, int val) { kit__midi_send((uint8_t)(0xB0u | chan(ch)), (uint8_t)clamp7(cc), (uint8_t)clamp7(val)); }
+void kit_midi_bend(int ch, int v) { v = v < 0 ? 0 : v > 16383 ? 16383 : v; kit__midi_send((uint8_t)(0xE0u | chan(ch)), (uint8_t)(v & 127), (uint8_t)(v >> 7)); }
 
 /* ---- USB audio (API 48, D-130): when the computer's audio is heard, and how loud ---- */
 static const uint16_t USB_DB_Q12[37] = { 1029, 1154, 1295, 1453, 1631, 1830, 2053, 2303, 2584, 2900, 3254, 3651, 4096, 4596, 5157, 5786, 6492, 7284, 8173, 9170, 10289, 11544, 12953, 14533, 16306, 18296, 20529, 23034, 25844, 28997, 32536, 36506, 40960, 45958, 51566, 57858, 64917 };   /* -12..+24 dB */

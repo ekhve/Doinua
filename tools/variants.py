@@ -21,7 +21,7 @@ MODEL = ROOT / "variants" / "features.json"
 
 
 def problems(m):
-    """What is wrong with the model: a variant with a feature but not what it stands on ("requires", D-480)."""
+    """What is wrong with the model: a variant with a feature but not what it stands on ("requires", D-490)."""
     out = []
     for name, v in m["variants"].items():
         have = set(v["features"])
@@ -112,6 +112,12 @@ def identity(build):
     """The package identity a build carries, when its variant has its own (D-299: Learn, FM-1_1302); else None."""
     app, var = resolve(build)
     return model()["variants"][var].get("identity") if var else None
+
+
+def board(build):
+    """The keyboard a build is for: "fm1", or the variant's own ("smk37", D-491)."""
+    app, var = resolve(build)
+    return model()["variants"][var].get("board", "fm1") if var else "fm1"
 
 
 def factory_only(build):

@@ -110,6 +110,17 @@ int kit__bank_read(int sector, int off, uint8_t *dst, int n);
 int kit__bank_erase(int sector);
 int kit__bank_write_at(int sector, int off, const uint8_t *src, int n);
 
+/* API 112 (D-491): what only an SMK-37 has. The backend: the pads' and their buttons' lights, and two 4 KiB sectors for
+ * the pads' chords (pads.c); core.c makes the events */
+#define KIT_PADS_SECTORS 2
+void kit__core_ext(int type, int id, int vel, int delta);
+void kit__pad_light(int pad, kit_color_t c);
+void kit__xbtn_light(int btn, int level);
+int kit__pads_read(int sector, int off, uint8_t *dst, int n);
+int kit__pads_erase(int sector);
+int kit__pads_write(int sector, int off, const uint8_t *src, int n);
+void kit__pads_poll(uint32_t now_ms);
+
 /* midi: the backend feeds bytes in from the main loop, and sends packets out */
 #define KIT_MIDI_SOURCES 2      /* 0 USB, 1 TRS */
 void kit__midi_byte(int source, uint8_t b);

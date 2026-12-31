@@ -1,0 +1,50 @@
+{
+ "scenario": "A chord put on an SMK-37 pad is still there after power-off",
+ "name": "SMK-37 prototype: F4 A4 C5 held, CHORD and pad 1: the chord is on the pad, plays from it, and after a reboot too; CHORD and the pad again empty it",
+ "app": "companion-smk37",
+ "ms": 9500,
+ "keys": "2500:F4@90,2500:A4@90,2500:C5@90,2800:CHORD,2900:P0@100,3000:P0^,3100:CHORD^,3300:F4^,3300:A4^,3300:C5^,3700:P0@100,4100:P0^",
+ "checks": [
+  {
+   "type": "midi_out",
+   "from": 3650,
+   "to": 4090,
+   "messages": [
+    "90 41 *",
+    "90 45 *",
+    "90 48 *"
+   ]
+  },
+  {
+   "type": "sound",
+   "from": 3750,
+   "to": 4050
+  },
+  {
+   "type": "screen",
+   "at": 3150
+  }
+ ],
+ "reboot": {
+  "ms": 4600,
+  "keys": "2500:P0@100,2900:P0^,3200:CHORD,3300:P0@100,3400:P0^,3500:CHORD^,3900:P0@100,4200:P0^",
+  "checks": [
+   {
+    "type": "midi_out",
+    "from": 2450,
+    "to": 2890,
+    "messages": [
+     "90 41 *",
+     "90 45 *",
+     "90 48 *"
+    ]
+   },
+   {
+    "type": "midi_out",
+    "from": 3850,
+    "to": 4400,
+    "messages": []
+   }
+  ]
+ }
+}

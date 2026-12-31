@@ -64,6 +64,12 @@ static void app_seq_note_on(int t, int n, int v) { sq_tk_note(t); (kit_seq_note_
 #ifndef FM1_FEAT_VIBE
 #define FM1_FEAT_VIBE 1                         /* the Vibe scene (ST-107): it listens to the music, nothing needs it */
 #endif
+#ifndef FM1_FEAT_PADS
+#define FM1_FEAT_PADS 0                         /* the SMK-37's pads, faders and wheels (smkpads.c, D-491) */
+#endif
+#if FM1_FEAT_PADS
+const int app_board_smk37 = 1;                  /* the PC simulator: an SMK-37 */
+#endif
 #ifndef FM1_FEAT_SECOND_CORE
 #define FM1_FEAT_SECOND_CORE 0
 #endif
@@ -1111,6 +1117,12 @@ static void test_scene_knob(int d);
 static void test_draw(void);
 #endif
 #endif
+#if FM1_FEAT_PADS
+static void sk_event(const kit_event_t *e);
+static int sk_key(const kit_event_t *e);
+static void sk_frame(void);
+static void sk_init(void);
+#endif
 void app_init(void)
 {
     kit_volume_limit(85);
@@ -1176,6 +1188,9 @@ void app_init(void)
     dirty = 1;
 #if FM1_FEAT_STRESS6 && !FM1_FEAT_TEST
     stress6_start();                            /* the factory's six-track stress song (#166) */
+#endif
+#if FM1_FEAT_PADS
+    sk_init();
 #endif
 }
 
@@ -1396,6 +1411,14 @@ void app_event(const kit_event_t *e)
         dirty = 1;
     }
     harm_sync();
+#if FM1_FEAT_PADS
+    if (e->type >= KIT_EV_PAD_DOWN) {           /* the SMK-37's own (API 112) */
+        last_input = kit_ms();
+        if (startup_visible || asleep) { startup_visible = asleep = 0; dirty = 1; }
+        sk_event(e);
+        return;
+    }
+#endif
     if (panel || (e->type == KIT_EV_MIDI_NOTE_ON && set.wake)) {
         last_input = kit_ms();
         if (asleep) {                           /* it wakes: a press, key or turn does nothing else */
@@ -1436,6 +1459,10 @@ void app_event(const kit_event_t *e)
         return;
     if (dr_event(e))                            /* the drums' keys, kit and pads (ST-30, ST-38, ST-39) */
         return;
+#if FM1_FEAT_PADS
+    if (sk_key(e))                              /* Easy Chord on the keys */
+        return;
+#endif
     switch (e->type) {
     case KIT_EV_KEY_DOWN:
         if (is_auto()) {
@@ -2822,6 +2849,9 @@ static int guided_event(const kit_event_t *e) { (void)e; return 0; }
 static void guided_frame(uint32_t now) { (void)now; }
 #endif
 #include "arp.c"
+#if FM1_FEAT_PADS
+#include "smkpads.c"                            /* the SMK-37 (D-491) */
+#endif
 #include "songsave.c"
 #include "sbrowse.c"
 #include "soundfx.c"
@@ -2967,6 +2997,9 @@ void app_frame(uint32_t now_ms)
 
 static void app_frame_page(uint32_t now_ms)
 {
+#if FM1_FEAT_PADS
+    sk_frame();
+#endif
     battery_poll(now_ms);
     preset_workflow_poll();
     pu_poll(now_ms);

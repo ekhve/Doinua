@@ -1,0 +1,59 @@
+{
+ "scenario": "Easy Chord plays a chord from one key, and the keys below it choose which",
+ "name": "SMK-37 prototype: CHORD tapped: C5 plays C major; Bb4 under it makes it C minor (B1); off again, C5 is one note",
+ "app": "companion-smk37",
+ "ms": 4600,
+ "keys": "2500:CHORD,2550:CHORD^,2800:C5@90,3100:A#4@90,3400:C5^,3500:A#4^,3700:CHORD,3750:CHORD^,4000:C5@90,4300:C5^",
+ "checks": [
+  {
+   "type": "midi_out",
+   "from": 2750,
+   "to": 3080,
+   "messages": [
+    "90 48 *",
+    "90 4c *",
+    "90 4f *"
+   ]
+  },
+  {
+   "type": "midi_out",
+   "from": 3090,
+   "to": 3350,
+   "messages": [
+    "80 48 *",
+    "80 4c *",
+    "80 4f *",
+    "90 48 *",
+    "90 4b *",
+    "90 4f *"
+   ]
+  },
+  {
+   "type": "midi_out",
+   "from": 3390,
+   "to": 3480,
+   "messages": [
+    "80 48 *",
+    "80 4b *",
+    "80 4f *"
+   ]
+  },
+  {
+   "type": "midi_out",
+   "from": 3950,
+   "to": 4250,
+   "messages": [
+    "90 48 *"
+   ]
+  },
+  {
+   "type": "sound",
+   "from": 2900,
+   "to": 3080
+  },
+  {
+   "type": "screen",
+   "at": 3300
+  }
+ ]
+}
