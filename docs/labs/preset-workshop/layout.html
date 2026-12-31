@@ -61,6 +61,8 @@ footer select{flex:1;min-width:165px;margin:0}
 #instrument button,#instrument select{font-size:14px;padding:8px 11px}
 #instrument select{width:auto;margin:0;color:white;background:var(--night);border-color:var(--line)}
 #instrument button[aria-pressed=true],#fxbutton[aria-expanded=true]{background:var(--cyan);color:var(--night)}
+#midiBar{margin-top:16px;color:var(--muted);font-size:13px}
+#instrument #midiSource{max-width:min(100%,320px);min-width:0}
 #instrument .modes{gap:2px}
 #oct{text-align:center;width:53px}
 .spacer{flex:1}
@@ -126,6 +128,11 @@ footer select{flex:1;min-width:165px;margin:0}
 <p id="fxnote">All seven FX settings save to the FM-1 with a USER preset.</p>
 <div class="row guidance"><span id="playing">Play the keys or type the letters below</span><span id="arpinfo"></span></div>
 <div id="keybed" aria-label="FM-1 keys"></div>
+<div class="row" id="midiBar">
+<button id="midiEnable" aria-pressed="false">MIDI input</button>
+<select id="midiSource" aria-label="MIDI keyboard" hidden></select>
+<span role="status" id="midiStatus">Play from a controller</span>
+</div>
 </div>
 </section>
 <details id="matchbox"><summary>Find a sound from a WAV</summary>

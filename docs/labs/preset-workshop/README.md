@@ -1,8 +1,8 @@
 # Preset workshop · #325
 
-[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-workshop-keys/docs/labs/preset-workshop/Doinua.html) · [Desktop](keyboard.png) · [Phone](keyboard-phone.png)
+[Download the standalone editor](https://github.com/ekhve/Doinua/raw/refs/heads/codex-workshop-midi/docs/labs/preset-workshop/Doinua.html) · [Desktop](keyboard.png) · [Phone](keyboard-phone.png)
 
-Open the downloaded workshop HTML in a modern browser. Start quietly. The editor works offline. MIDI access starts only when you choose **Connect / refresh**.
+Open the downloaded workshop HTML in a modern browser. Start quietly. The editor works offline. Choose **MIDI input** to play from a keyboard or **Connect / refresh** for FM-1 preset transfer. Each requests its own access.
 
 [See the USB controls](usb-preview.png) · [Read the FM-1 transfer guide](../../USB-PRESETS.md)
 
@@ -18,6 +18,15 @@ Start with **Juno-106 → Brass**. Use touch, a mouse or the computer keys print
 4. Switch off Hold and ARP. Choose **Scale → A → Minor pentatonic**. Play any lit or enabled pad for an in-scale phrase. **Keys** brings back all twelve pitches. Scale uses 17 FM-1 scales. Chords offers triads and sevenths on seven-note scales.
 
 **What travels with a sound?** Workshop copies and downloads keep edited ARP and FX settings. The FM-1 USER format carries all seven track FX values and recalls the base sound’s factory ARP. Custom ARP changes stay in the workshop until [USER ARP recall](https://github.com/ekhve/Doinua/issues/396) is supported. Tempo, keyboard mode, key, octave and Hold are playing controls for this session.
+
+## Play from a MIDI keyboard
+
+1. Open the workshop in a Web MIDI browser such as Chrome on HTTPS. Connect your keyboard, choose **MIDI input** below the pads and allow access. Pick one input by name. The workshop listens on all channels from that device.
+2. Select **Keys** and play softly, then harder. The workshop passes velocity to the engine. Try the sustain pedal while playing. The controller keeps its own pitch range when you shift the on-screen octave.
+3. Try **Chords → Sevenths** with **ARP** enabled. Hold one key and turn a dial. In **Scale** and **Chords**, keys outside the selected scale stay silent.
+4. Choose **MIDI input** again to stop listening. Disconnecting releases that keyboard’s notes. **Esc** stops all playback.
+
+Controller mode only receives performance messages. It sends nothing to the instrument. Use the separate **FM-1 · USER presets over USB** panel to transfer patches.
 
 ## Hear edits in a loop
 

@@ -13,6 +13,50 @@ with sync_playwright() as pw:
     p.route('http://localhost/**', lambda r: r.fulfill(
         path=Path(__file__).with_name('Doinua.html'), content_type='text/html'))
     p.goto('http://localhost/')
+    # Synthetic Web MIDI events exercise the real browser synth, no hardware required.
+    p.evaluate("""() => {
+      window.access = new EventTarget();
+      window.keyboard = Object.assign(new EventTarget(), {
+        id:'kbd', name:'Studio controller', state:'connected'
+      });
+      access.inputs = new Map([['kbd', keyboard]]);
+      window.requests = [];
+      navigator.requestMIDIAccess = async options => {
+        requests.push(options);
+        return access;
+      };
+      window.sendKey = (...data) => keyboard.dispatchEvent(
+        new MessageEvent('midimessage', {data:new Uint8Array(data)}));
+    }""")
+    p.click('#midiEnable')
+    p.select_option('#midiSource',value='kbd')
+    assert p.evaluate('requests')==[{'sysex':False}]
+    p.evaluate('sendKey(176,64,127); sendKey(144,60,37); sendKey(144,60,0)')
+    assert p.evaluate('velocities.get(60)===37')
+    p.evaluate('sendKey(144,60,92); sendKey(128,60,0); sendKey(145,60,45); sendKey(176,64,0)')
+    assert p.evaluate('activeNotes.get(60)===1')
+    p.evaluate('sendKey(177,123,0)')
+    assert p.evaluate('!activeNotes.size')
+    p.click('#chordMode')
+    p.evaluate('sendKey(144,61,55)')
+    assert p.evaluate('!activeNotes.size')
+    p.evaluate('sendKey(144,60,55)')
+    assert p.evaluate('[...activeNotes.keys()]')==[60,64,67]
+    p.click('#arp')
+    assert p.evaluate('loop.voice.arp(0) && velocities.get(64)===55')
+    p.keyboard.down('e')
+    p.evaluate("keyboard.state='disconnected'; access.dispatchEvent(new Event('statechange'))")
+    assert p.evaluate('[...activeNotes.keys()]')==[64,67,71]
+    p.keyboard.up('e')
+    p.evaluate("keyboard.state='connected'; access.dispatchEvent(new Event('statechange'))")
+    p.select_option('#midiSource',value='kbd')
+    p.click('#hold')
+    p.evaluate('sendKey(144,60,55); sendKey(128,60,0)')
+    assert p.evaluate('activeNotes.size===3')
+    p.click('#midiEnable')
+    p.evaluate('sendKey(144,60,55)')
+    assert p.evaluate('!activeNotes.size')
+    p.reload()
     pads = p.locator('#keybed .pad')
     assert pads.count()==27
     p.click('#scaleMode')
@@ -121,4 +165,4 @@ with sync_playwright() as pw:
     assert p.evaluate('document.body.scrollWidth <= 365')
     assert not errors, errors
     browser.close()
-    print('Browser loops, knob edits, WAV search, invalid files, cancellation and mobile width passed.')
+    print('MIDI controller, pedal, disconnect, browser loops, knob edits, WAV search, invalid files, cancellation and mobile width passed.')
