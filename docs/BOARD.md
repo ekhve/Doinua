@@ -7,8 +7,8 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ## Needs you
 
 ### [#454](https://github.com/ekhve/Doinua/issues/454) LFO in time with the song
-- **Who:** Owner (screens), Claude (build)
-- **What to do:** 1. Look at the LFO pages in the conversation or on the PR. 2. Say "approve" or what to change. 3. After the merge, try Rolling Wah with RATE at 1/4 on your FM-1.
+- **Who:** Owner (play test), Claude (build)
+- **What to do:** 1. Install the next build. 2. Choose Rolling Wah, press LFO and turn RATE left to 1/4. 3. Say if the wah sits right in your 85 BPM song. (Screens approved by you, 2026-12-31.)
 - **Description:** LFO RATE starts with note lengths, 4 bars to 1/16T, then goes on in Hz. On a Juno sound LFO opens the sound's own wobble (RATE, PITCH, CUTOFF, DELAY), and LFO again the added one, LFO 2.
 - **Benefit:** A wah or tremolo sits in the beat and follows the tempo.
 - **Acceptance:** Rolling Wah at 85 BPM set to 1/4 wobbles once a beat, and still does after the tempo changes.
