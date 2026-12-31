@@ -821,7 +821,7 @@ Feature: The drums
     When PLAY is pressed
     Then the song plays at 63 of 90 BPM and the hits fall onto the keys of their sounds
 
-  @D-479 @UC-10 @auto
+  @D-479 @UC-10 @approved:owner @auto
   Scenario: AUTO and IDEAS light the keys the beat plays
     Given a drums track on MY KIT 2 with a slice on F3 and on G3
     When IDEAS shows Boom bap

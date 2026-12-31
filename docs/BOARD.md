@@ -6,13 +6,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### [#462](https://github.com/ekhve/Doinua/issues/462) AUTO and IDEAS light the keys the beat plays
-- **Who:** Owner (screens), Claude (build)
-- **What to do:** 1. Look at the screens in the conversation or on the PR. 2. Say "approve" or what to change.
-- **Description:** On DRUMS, IDEAS and AUTO light the keys the beat plays, on the screen and on the FM-1, with a pink dot on a sound you recorded. IDEAS names their parts. Their help lists the key of all 12 parts.
-- **Benefit:** You know where to put your own sounds so a beat plays them.
-- **Acceptance:** A slice on F3 has its dot on both pages and plays as the kick.
-
 ### Sample toys: a kit from one sound, shuffle, beatbox, hum
 - **Who:** Owner (try it), Claude (lab)
 - **What to do:** 1. Open the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi). 2. Try the toys with your own sounds. 3. Say which one to build first.
@@ -356,6 +349,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#462](https://github.com/ekhve/Doinua/issues/462) AUTO and IDEAS light the keys the beat plays (D-479)
+- **Description:** On DRUMS, IDEAS and AUTO light the keys the beat plays, on the screen and on the FM-1, with a pink dot on a sound you recorded. IDEAS names their parts; the help lists the key of all 12.
+- **Benefit:** You know which keys to change so a beat plays your own sounds.
+- **Acceptance:** A slice on F3 has its dot on both pages and plays as the kick.
+- **Who:** Claude
 
 ### EQ cuts as much as it says, and the battery icon has its place (D-473, D-474)
 - **Description:** On a slice, an EQ cut is as wide and deep as the same boost, and the page draws the real curve. On a full top line the low battery icon takes turns with the octave.
