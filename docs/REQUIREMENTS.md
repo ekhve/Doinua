@@ -774,7 +774,6 @@ by the owner. A requirement stays **Draft** until then.
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
 | R-951 | When Taurus Pedal plays C2, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Taurus Pedal plays in tune and releases |
-| R-952 | When Duo Lead plays C3, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Duo Lead plays in tune and releases |
 | R-953 | When Tribe plays F2, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Tribe plays in tune and releases |
 | R-954 | When a Taurus Pedal, Duo Lead or Tribe note is released, the firmware shall return its output to silence within 2.6 seconds, its delay and reverb tails included. | A held sound must end, or it muddies what follows. | D-344, UC-07 | A | Draft | Taurus Pedal plays in tune and releases |
 
@@ -818,8 +817,6 @@ by the owner. A requirement stays **Draft** until then.
 | R-956 | When a Punch Plus note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-348, UC-07 | A | Draft | Punch Plus plays low notes in tune and releases them |
 | R-957 | When Sub Bass Plus plays C3, the firmware shall sound the note within 15 cents of its pitch. | The bigger bass must stay in tune with the song. | D-348, UC-07 | A | Draft | Sub Bass Plus plays low notes in tune and releases them |
 | R-958 | When a Sub Bass Plus note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-348, UC-07 | A | Draft | Sub Bass Plus plays low notes in tune and releases them |
-| R-959 | When Bass Guitar Plus plays C3, the firmware shall sound the note within 15 cents of its pitch. | The bigger bass must stay in tune with the song. | D-348, UC-07 | A | Draft | Bass Guitar Plus plays low notes in tune and releases them |
-| R-960 | When a Bass Guitar Plus note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-348, UC-07 | A | Draft | Bass Guitar Plus plays low notes in tune and releases them |
 
 **The Grain engine (#142, Draft).** (D-300; the owner, 2026-12-19: "the idea is the presets and at least a couple of melodic samples that we can ship to get the people started", each Grain sound with its own sample, a simple animation, no SOURCE knob; the lab: Sound Edit lab, engine Grain.) Why: a sample turned into pads, textures and voices that move; the first sounds work before anything is recorded. Studio only (Learn has no room for the samples). Putting a MY KIT slice to GRAIN and saving it with a USER sound are the next story.
 

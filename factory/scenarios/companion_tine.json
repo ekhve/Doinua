@@ -1,9 +1,9 @@
 {
   "scenario": "Tine plays a chord and edits Tone and Motion",
-  "name": "Studio, Tine, select Stage 73, play a chord, edit the tone and tremolo, then audition the reed",
+  "name": "Studio, Tine, select Stage 73, play a chord, edit the tone and tremolo, then audition Velvet (the reeds left the list, D-482)",
   "app": "companion",
   "ms": 7800,
-  "keys": "1000:e6:+1,1200:e6:+7,2000:C4@90,2030:E4@100,2060:G4@100,2090:B4@100,2750:C4^,2750:E4^,2750:G4^,2750:B4^,3100:HOME,3170:HOME^,3400:EDIT,3470:EDIT^,4000:e2:-10,4400:EDIT,4470:EDIT^,4800:e3:+30,5400:HOME,5470:HOME^,5800:e6:+6,6650:C4@100,7350:C4^",
+  "keys": "1000:e6:+1,1200:e6:+6,2000:C4@90,2030:E4@100,2060:G4@100,2090:B4@100,2750:C4^,2750:E4^,2750:G4^,2750:B4^,3100:HOME,3170:HOME^,3400:EDIT,3470:EDIT^,4000:e2:-10,4400:EDIT,4470:EDIT^,4800:e3:+30,5400:HOME,5470:HOME^,5800:e6:+1,6650:C4@100,7350:C4^",
   "checks": [
     {"type":"screen","at":1850},
     {"type":"sound","from":2200,"to":2630},
