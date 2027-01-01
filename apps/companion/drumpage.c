@@ -78,6 +78,7 @@ static void sh_poll(void);
 static void sh_lights(void);
 static int sh_event(const kit_event_t *e);
 static kit_color_t sh_col(int p);
+static void draw_drums_shuffle(void);
 static const char *const DR_FILLS[3] = { "off", "4 bars", "8 bars" };
 static const char *const DR_GHOSTS[3] = { "off", "soft", "more" };
 typedef struct { uint8_t page, istyle, ivar, speed, hear, astyle, fills, ghosts; } dr_track_t;
