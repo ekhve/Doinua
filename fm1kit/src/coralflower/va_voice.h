@@ -61,7 +61,7 @@ static inline void cf_va_part_tick(cf_va_part_t *part, const int8_t p[VA_NP], in
     part->wow += (part->wow_target - part->wow) >> 8;
 }
 
-static inline void cf_va_note_on(cf_va_part_t *part, cf_va_voice_t *voice, uint32_t age,
+static __attribute__((noinline)) void cf_va_note_on(cf_va_part_t *part, cf_va_voice_t *voice, uint32_t age,
                                  int fresh, int first_held)
 {
     if (first_held)

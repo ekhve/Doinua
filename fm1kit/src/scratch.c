@@ -62,7 +62,7 @@ static uint8_t sc_mode;                         /* what moves the hand: 0 rest, 
 static void sc_drop(void) { sc_tag[0] = sc_tag[1] = -1; }
 
 /* the pattern p at u (1/4800 beat Q8 into it) in bar `bar`: the hand (hundredths of a second Q12), *open the fader */
-static int32_t sc_pattern(int p, uint32_t u, int32_t bar, int human, int bpm, int *open)
+KIT_SMALL static int32_t sc_pattern(int p, uint32_t u, int32_t bar, int human, int bpm, int *open)
 {
     int i, sw = sc_set.swing;
     int32_t ub = (int32_t)(u >> 8), end = SC_PATS[p].beats * SC_BEAT;

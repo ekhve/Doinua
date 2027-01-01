@@ -234,15 +234,17 @@ sequenceDiagram
 | 0x00000–0x03FFF | Boot area: header, SPL, config | Never |
 | 0x04000–0x92FFF | App area: the package's app (ours ~170 KB) | Only by an install |
 | 0x93000–0x96FFF | XDATA0: **fm1kit store**, four candidate sectors | Yes: blank or our own sectors only (R-020, D-022) |
-| 0x97000–0xDFFFF | Felucca-family data (projects, samples) | Never |
+| 0x97000–0x9EFFF | **The song** (the bank, eight sectors); Felucca-family projects | Yes, over what other custom firmwares left (D-481) |
+| 0x9F000–0xDFFFF | **The samples**: MY KIT 1 and 2, SAMPLE (D-132); Felucca-family samples | Yes |
 | 0xE0000–0xE4FFF | Update staging (the staged loader) | Only the update entry (ota.c) |
 | 0xE5000–0xE6FFF | Felucca-family autosave, drum records | Never |
 | 0xE7000–0xE9FFF | Stock SDK system: VM, BTIF | Never |
 | 0xEA000–0xFBFFF | Stock firmware's USR area | Never |
-| 0xFC000–0xFEFFF | Felucca-family settings | Never |
+| 0xFC000–0xFDFFF | **The song** (the bank's last two sectors, D-481); Felucca-family settings | Yes, over what other custom firmwares left |
+| 0xFE000–0xFEFFF | Felucca-family settings | Never |
 | 0xFF000–0xFFFFF | key_mac | Never |
 
-The flash driver itself refuses writes outside our two regions (`FM1_FLASH_WRITE_REGIONS` in `device.c`, R-019).
+The flash driver itself refuses writes outside our regions (`FM1_FLASH_WRITE_REGIONS` in `device.c`, R-019).
 
 ## 5. Build
 

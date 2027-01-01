@@ -260,7 +260,7 @@ static inline void fm106_dimension_apply_preset(fm106_dimension_t *dim, const fm
 
 #endif
 /* Load preset patch into engine */
-static void fm106_load_patch(fm106_engine_t *e, uint32_t idx, const fm106_preset_t *p)
+KIT_SMALL static void fm106_load_patch(fm106_engine_t *e, uint32_t idx, const fm106_preset_t *p)
 {
     fm1_irq_off();
 #if DINGHY_DUAL_CORE
@@ -431,7 +431,7 @@ static void fm106_engine_init(fm106_engine_t *e)
 }
 
 /* Voice allocation for Note On: MONO (Unison), POLY I (Bubble sort), POLY II (Linear priority) */
-static __attribute__((noinline)) void fm106_note_on(fm106_engine_t *e, uint32_t note, uint32_t vel)
+KIT_SMALL static __attribute__((noinline)) void fm106_note_on(fm106_engine_t *e, uint32_t note, uint32_t vel)
 {
     if (vel == 0) {
         return;
@@ -679,7 +679,7 @@ static void fm106_note_slide_voice(fm106_engine_t *e, uint32_t vi, uint32_t new_
 }
 
 /* Voice note off: advances ADSR release phase while silencing Gate-mode VCA */
-static void fm106_note_off(fm106_engine_t *e, uint32_t note)
+KIT_SMALL static void fm106_note_off(fm106_engine_t *e, uint32_t note)
 {
     /* Mode 0: MONO */
     if (e->voice_mode == FM106_MODE_MONO) {
@@ -982,7 +982,7 @@ static uint8_t fm106_param_get(const fm106_engine_t *e, uint8_t idx)
     }
 }
 
-static void fm106_param_set(fm106_engine_t *e, uint8_t idx, uint8_t v)
+KIT_SMALL static void fm106_param_set(fm106_engine_t *e, uint8_t idx, uint8_t v)
 {
     uint32_t i;
     switch (idx) {

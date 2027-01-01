@@ -29,6 +29,7 @@ OUT = ROOT / "build" / "companion"
 WORK = ROOT / "work" / "page_timing"
 RAM = 0x01C00000
 STORE, BANK_END, SAMPLES, SAMPLES_END = 0x93000, 0x9F000, 0x9F000, 0xE0000
+BANK2, BANK2_END = 0xFC000, 0xFE000     # the bank's last two sectors (D-481); in the host's file they follow its first eight
 OPEN, PLAY, END = 1200, 2200, 10200
 
 
@@ -134,9 +135,11 @@ def flash(store):
                    cwd=WORK, capture_output=True, check=True)
     img = bytearray(b.read_bytes())
     n = (BANK_END - STORE) // 4096
-    assert len(store) == (BANK_END - STORE) + (SAMPLES_END - SAMPLES), len(store)
+    m = n + (BANK2_END - BANK2) // 4096
+    assert len(store) == m * 4096 + (SAMPLES_END - SAMPLES), len(store)
     img[STORE:BANK_END] = store[:n * 4096]
-    img[SAMPLES:SAMPLES_END] = store[n * 4096:]
+    img[BANK2:BANK2_END] = store[n * 4096:m * 4096]
+    img[SAMPLES:SAMPLES_END] = store[m * 4096:]
     return bytes(img)
 
 

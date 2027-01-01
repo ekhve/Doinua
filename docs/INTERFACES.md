@@ -193,8 +193,8 @@ What every backend implements; the portable core calls nothing else.
 
 ## IF-04 — Flash
 
-The map is in `ARCHITECTURE.md` §4. Write regions: 0xE0000–0xE4FFF (update staging, `ota.c` only) and
-0x93000–0x96FFF (the store). The BSP driver refuses everything else.
+The map is in `ARCHITECTURE.md` §4. Write regions: 0xE0000–0xE4FFF (update staging, `ota.c` only),
+0x93000–0x96FFF (the store), 0x97000–0x9EFFF and 0xFC000–0xFDFFF (the song, D-481) and 0x9F000–0xDFFFF (the samples). The BSP driver refuses everything else.
 
 | Event | Nominal | Off-nominal |
 |---|---|---|

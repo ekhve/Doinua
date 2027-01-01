@@ -388,7 +388,7 @@ int kit_track_cf_param_of(int pt, int param)
     return cf_param_ok(pt, param) ? kit_va[pt].patch[param] : -1;
 }
 
-int kit_track_cf_param(int pt, int param, int value)
+KIT_SMALL int kit_track_cf_param(int pt, int param, int value)
 {
     uint32_t k;
     if (!cf_param_ok(pt, param)) return 0;
@@ -747,7 +747,7 @@ int kit_preset_arp(int engine, int preset, kit_preset_arp_t *arp)
 }
 
 /* the caller holds the kit's lock */
-void kit__eng_select(int pt, int i, int p)          /* i < 0: the part plays no engine */
+KIT_SMALL void kit__eng_select(int pt, int i, int p)          /* i < 0: the part plays no engine */
 {
     track_t *t;
     part_t *P;
@@ -1243,7 +1243,7 @@ static void render_part(int pt, int32_t *mix, int n)
     }
 }
 
-static inline void render_engine(int pt, int32_t *buf, int n)
+static __attribute__((noinline)) void render_engine(int pt, int32_t *buf, int n)
 {
     if (kit__obv_on(pt)) kit__obv_render(pt, buf, n);
     else if (kit__bs2_on(pt)) kit__bs2_render(pt, buf, n);
