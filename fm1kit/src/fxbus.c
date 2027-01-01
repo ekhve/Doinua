@@ -801,7 +801,9 @@ static inline __attribute__((always_inline)) int32_t cho_tap(uint32_t wp, int32_
 {
     uint32_t ri = (uint32_t)r >> 8;
     int32_t f = r & 255, c0 = cho_buf[(wp - ri) & (CHO_LEN - 1u)], c1 = cho_buf[(wp - ri - 1u) & (CHO_LEN - 1u)];
-    return (c0 + (((c1 - c0) * f) >> 8)) * 2;
+    /* D-499: keep taps in the delay line's half-scale units. The sum
+     * restores full scale directly for two taps, with one shift for four. */
+    return c0 + (((c1 - c0) * f) >> 8);
 }
 static inline __attribute__((always_inline)) int32_t dly_at(uint32_t w, uint32_t available, uint32_t d)
 {
@@ -817,7 +819,10 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
         uint32_t ty = bus.cho_type, rate = bus.cho_rate > 127 ? 127u : bus.cho_rate;
         uint32_t cinc = 1460u + rate * rate * 9u;        /* ~0.03 .. 3.3 Hz */
         int32_t sw = (int32_t)clamp32((int32_t)(6400000u / (cinc / 32u + 1u)), 2, 137) * 3 * bus.cho_depth / 60;
-        int32_t d = ty == 0u ? (sw * 3) >> 2 : ty == 1u ? sw >> 1 : (sw * 5) >> 3, kc = ty == 0u ? 14500 : ty == 1u ? 21500 : 26000;
+        int32_t d = ty == 0u ? (sw * 3) >> 2 : ty == 1u ? sw >> 1 : (sw * 5) >> 3;
+        int32_t kc = ty == 0u ? 7250 : ty == 1u ? 10750 : 13000; /* Q14 */
+        int32_t base = ty == 0u ? 300 : ty == 1u ? 150 : 500;
+        int32_t second = ty == 2u ? 640 : base;
         int loud = cho;
         uint32_t wp = fx.cho_w, phase = fx.cho_ph;
         int32_t low = fx.cho_lp;
@@ -825,22 +830,20 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
             int32_t y;
             cho_buf[wp & (CHO_LEN - 1u)] = (int16_t)kit__sat16(cho_in[i] >> 1);
             phase += cinc;
-            if (ty == 0u)                       /* STEREO (Boss CE-2): one line ~6.8 ms, the right a quarter later */
-                y = (cho_tap(wp, (300 << 8) + (((tri(phase) + 32768) * d) >> 8))
-                     + cho_tap(wp, (300 << 8) + (((tri(phase + 0x40000000u) + 32768) * d) >> 8))) >> 1;
-            else if (ty == 1u) {                /* JUNO: two sides in opposite phase about 3.4 ms */
-                int32_t a = tri(phase) + 32768;
-                y = (cho_tap(wp, (150 << 8) + ((a * d) >> 8)) + cho_tap(wp, (150 << 8) + (((65535 - a) * d) >> 8))) >> 1;
-            } else {                            /* MULTI: four voices 9.5 .. 17 ms in quadrature */
-                /* tri + 32768 is twice the distance from the midpoint of
-                 * a 16-bit phase. A half-turn complements it to 65536. */
-                int32_t a = tri(phase) + 32768, b = tri(phase + 0x40000000u) + 32768;
-                y = (cho_tap(wp, (500 << 8) + ((a * d) >> 8))
-                     + cho_tap(wp, (640 << 8) + ((b * d) >> 8))
-                     + cho_tap(wp, (420 << 8) + (((65536 - a) * d) >> 8))
-                     + cho_tap(wp, (760 << 8) + (((65536 - b) * d) >> 8))) >> 2;
+            /* All types use two moving taps. MULTI adds two more. */
+            int32_t a = tri(phase) + 32768;
+            int32_t b = ty == 1u ? 65535 - a : tri(phase + 0x40000000u) + 32768;
+            y = cho_tap(wp, (base << 8) + ((a * d) >> 8))
+              + cho_tap(wp, (second << 8) + ((b * d) >> 8));
+            if (ty == 2u) {
+                /* A half-turn complements the triangle to 65536. */
+                y = (y + cho_tap(wp, (420 << 8) + (((65536 - a) * d) >> 8))
+                       + cho_tap(wp, (760 << 8) + (((65536 - b) * d) >> 8))) >> 1;
             }
-            low += mulq15(y - low, kc);
+            /* Each interpolated tap fits int16_t. Both y and the one-pole
+             * state stay in [-65536,65534]. The even Q15 coefficients
+             * halve exactly, and 131070 * 13000 + 8192 fits int32_t. */
+            low += ((y - low) * kc + 8192) >> 14;
             mix[i] += low;
             loud |= (uint32_t)low + 8u > 16u;  /* outside [-8, 8] */
         }
