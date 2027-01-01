@@ -35,6 +35,33 @@ static int pu_target(const preset_record_t *old)
            companion_preset_matches(old, &actual);
 }
 
+/* D-503: read the saved logical records, never raw flash addresses. sg_buf
+ * is the song codec's main-loop scratch, unused between its calls. */
+static int pu_archive(const uint8_t *b, uint8_t *out)
+{
+    int id = b[1], off = b[2] | (b[3] << 8), len, i;
+    int take = kit_take_state();
+    _Static_assert(SG_NID < 252 && SG_BUF >= KIT_SOUNDS_MAX && SG_BUF >= KIT_STORE_MAX && SG_BUF >= KIT_BANK_PIECE,
+                   "archive record bounds");
+    if (!pu_ready() || pu_state == PU_ASK || pu_state == PU_WRITING || kit_store_pending() ||
+        kit_store_status() < 0 || kit_sounds_status() < 0 || song_kept_state() || (take >= KIT_TAKE_ARMED && take <= KIT_TAKE_ENDING) ||
+        kit_bank_old(0, sg_buf, 1)) return 1;
+    if (id == 255 && !off) {
+        const uint8_t version[] = {8, 255, 1, SG_NID, FM1KIT_API, SG_VERSION, FM1_FEAT_GUIDED};
+        for (i = 0; i < (int)sizeof version; i++) out[i] = version[i];
+        return (int)sizeof version;
+    }
+    if (id < SG_NID) len = kit_bank_get(id, sg_buf, KIT_BANK_PIECE);
+    else if (id == 252) len = kit_store_load(sg_buf, KIT_STORE_MAX);
+    else if (id == 253) len = kit_sounds_load(sg_buf, KIT_SOUNDS_MAX);
+    else return 1;
+    if (off > len) return 1;
+    out[0] = 8; out[1] = b[1]; out[2] = b[2]; out[3] = b[3];
+    out[4] = (uint8_t)len; out[5] = (uint8_t)(len >> 8);
+    for (i = 0; i < 62 && off + i < len; i++) out[6 + i] = sg_buf[off + i];
+    return 6 + i;
+}
+
 static int pu_request(const uint8_t *b, int n, uint8_t *out)
 {
     preset_record_t item, old;
@@ -43,6 +70,7 @@ static int pu_request(const uint8_t *b, int n, uint8_t *out)
     uint32_t now = kit_ms();
     out[0] = PU_NO;
     if (n < 2) return 1;
+    if (b[0] == 4 && n == 4) return pu_archive(b, out);
     pu_poll(now);
     if (!b[0] && n == 2 && !kit_sounds_pending() && !companion_sounds_moving) {
         int state = preset_catalog_open(&reader, companion_sounds, companion_sounds_size, 0);

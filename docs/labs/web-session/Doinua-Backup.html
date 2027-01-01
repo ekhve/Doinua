@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Project backup</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f4f8ff;background:radial-gradient(ellipse at 70% 0,#192951,transparent 58%),#080e20;font:16px/1.5 system-ui;min-height:100svh}
+header,main{width:min(920px,91vw);margin:auto}
+header{height:74px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #29334e;font-size:13px;letter-spacing:1px;color:#a8b8da}
+strong{font-size:23px;letter-spacing:-1px;color:#6ce4f9}
+main{padding:4vh 0}
+h1{font-size:clamp(34px,5vw,52px);letter-spacing:-1.6px;line-height:1.05;margin:.3em 0}
+h2{font-size:21px;margin:0}
+p,li{color:#c3cee4}
+small{color:#9eafce;display:block;margin:10px 0}
+button,.file{display:inline-block;color:inherit;background:#182545;border:1px solid #394d74;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;padding:11px 15px}
+button:disabled{opacity:.5;cursor:default}
+button:hover:enabled,.file:hover{border-color:#6ce4f9}
+#start{background:#ffbf56;color:#161729}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}
+section{padding:24px;border:1px solid #334463;border-radius:16px;background:#101b35}
+#cards section{display:flex;flex-direction:column;align-items:start}
+#cards p{flex:1}
+#message{font-size:15px;min-height:1.5em;color:#6ce4f9}
+#content div{display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid #314367;padding:12px 0}
+#content button{font-size:14px;padding:7px 10px}
+progress{width:100%;accent-color:#6ce4f9}
+@media(max-width:650px){header{height:56px}#cards{grid-template-columns:1fr}section{padding:16px}main{padding:18px 0}}
+</style>
+<header><strong>Doinua</strong> FM-1 &nbsp; / &nbsp; READ ONLY</header>
+<main>
+<h1>Project backup</h1>
+<p>Keep the saved song, settings, USER sounds, mapped MY KIT audio and SAMPLE take together in one local file.</p>
+<div id="cards"><section>
+<h2>Read the FM-1</h2>
+<p>Stop playback in Producer mode. Wait until saving finishes. Connect one FM-1 by USB and leave it idle while the copy runs.</p>
+<button id="start">Connect and read</button>
+<small>Needs D-503 firmware and Web MIDI with SysEx.</small>
+</section><section>
+<h2>Check a file</h2>
+<p>Open a Doinua backup to verify its contents and recover individual sounds as WAV files. No USB connection needed.</p>
+<input id="file" type="file" accept=".json" hidden><button id="open">Choose backup</button>
+<small>Files stay on this computer.</small>
+</section></div>
+<progress id="progress" hidden></progress>
+<p id="message" role="status">Ready to read or check a saved file.</p>
+<section id="results" hidden>
+<h2>Inside the backup</h2>
+<p id="summary"></p>
+<button id="save">Download backup</button>
+<h3>Recover audio</h3><div id="content"></div>
+</section>
+<p>Full project restore is still in development. Keep your original device data. Checking a file verifies its structure and checksums, not whether a future firmware can load it.</p>
+</main>
+<script type="module" >
+// MY KIT over USB, the computer's side (D-332, docs/SAMPLES-USB.md). Used by the Samples page and by
+// factory/web/test_smx.mjs, which plays a load against the host simulator.
+
+export const RATE = 22050;                    // the FM-1's sample slots: IMA ADPCM, 4 bits a sample
+export const SLOTS = ["MY KIT 1", "MY KIT 2", "SAMPLE"];
+export const KEYS = 27;                       // F3 .. G5
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+export const keyName = (k) => NAMES[(53 + k) % 12] + (Math.floor((53 + k) / 12) - 1);
+export const CHUNK = 128;
+
+// ---- framing: F0, 8-to-7 of [00 59 cmd len24 body ~sum], F7 (felucca-bsp chip/ota.c) ----
+export function frame(cmd, body = []) {
+  const n = body.length;
+  let sum = 0;
+  for (const b of body) sum = (sum + b) & 255;
+  const m = [0, 0x59, cmd, n & 255, (n >> 8) & 255, (n >> 16) & 255, ...body, ~sum & 255];
+  const out = [0xf0];
+  let acc = 0, nb = 0;
+  for (const b of m) {
+    acc |= b << nb; nb += 8;
+    while (nb >= 7) { out.push(acc & 0x7f); acc >>>= 7; nb -= 7; }
+  }
+  if (nb) out.push(acc & 0x7f);
+  out.push(0xf7);
+  return Uint8Array.from(out);
+}
+
+export function unframe(w) {                  // an F0..F7 message: {cmd, body} or null
+  if (w[0] !== 0xf0 || w[w.length - 1] !== 0xf7) return null;
+  const d = [];
+  let acc = 0, nb = 0;
+  for (let i = 1; i < w.length - 1; i++) {
+    acc |= (w[i] & 0x7f) << nb; nb += 7;
+    if (nb >= 8) { d.push(acc & 255); acc >>>= 8; nb -= 8; }
+  }
+  if (d.length < 7 || d[0] !== 0 || d[1] !== 0x59) return null;
+  const n = d[3] | d[4] << 8 | d[5] << 16;
+  if (n + 7 !== d.length) return null;
+  let sum = 0;
+  for (let i = 6; i < 6 + n; i++) sum = (sum + d[i]) & 255;
+  if ((~sum & 255) !== d[6 + n]) return null;
+  return { cmd: d[2], body: Uint8Array.from(d.slice(6, 6 + n)) };
+}
+
+const u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+const rd32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+
+// ---- CRC-32, zlib's ----
+const CRC = new Uint32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+export function crc32(bytes) {
+  let c = 0xffffffff;
+  for (const b of bytes) c = CRC[(c ^ b) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// ---- IMA ADPCM, as fm1kit/src/smp.c ----
+const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97,
+  107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+  1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484,
+  7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+const IDX = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
+
+function decode1(s, nib) {
+  const step = STEP[s.idx];
+  let d = step >> 3;
+  if (nib & 4) d += step;
+  if (nib & 2) d += step >> 1;
+  if (nib & 1) d += step >> 2;
+  let p = s.pred + (nib & 8 ? -d : d);
+  s.pred = p > 32767 ? 32767 : p < -32768 ? -32768 : p;
+  s.idx = Math.min(88, Math.max(0, s.idx + IDX[nib]));
+  return s.pred;
+}
+
+export function encode(samples) {             // Int16Array at RATE: one continuous stream from step 0, low nibble first
+  const out = new Uint8Array((samples.length + 1) >> 1);
+  const s = { pred: 0, idx: 0 };
+  for (let i = 0; i < samples.length; i++) {
+    let step = STEP[s.idx], diff = samples[i] - s.pred, nib = 0;
+    if (diff < 0) { nib = 8; diff = -diff; }
+    if (diff >= step) { nib |= 4; diff -= step; }
+    step >>= 1;
+    if (diff >= step) { nib |= 2; diff -= step; }
+    step >>= 1;
+    if (diff >= step) nib |= 1;
+    decode1(s, nib);
+    out[i >> 1] |= i & 1 ? nib << 4 : nib;
+  }
+  return out;
+}
+
+export function decode(bytes, start, len) {   // samples start .. start+len of a slot's stream, as the FM-1 plays them
+  const s = { pred: 0, idx: 0 }, out = new Int16Array(len);
+  for (let i = 0; i < start + len && (i >> 1) < bytes.length; i++) {
+    const v = decode1(s, (bytes[i >> 1] >> ((i & 1) * 4)) & 15);
+    if (i >= start) out[i - start] = v;
+  }
+  return out;
+}
+
+// ---- a kit: sounds on keys, one after another in one stream ----
+export function buildKit(sounds) {           // [{key, samples: Int16Array}] -> {bytes, keys: [{key, start, len}]}
+  let total = 0;
+  for (const s of sounds) total += s.samples.length;
+  const all = new Int16Array(total), keys = [];
+  let at = 0;
+  for (const s of sounds) {
+    all.set(s.samples, at);
+    keys.push({ key: s.key, start: at, len: s.samples.length });
+    at += s.samples.length;
+  }
+  return { bytes: encode(all), keys };
+}
+
+// ---- the FM-1 over Web MIDI (or any send/receive pair) ----
+export class FM1 {
+  constructor(send) {                         // send(Uint8Array); call .receive(Uint8Array) with what comes in
+    this.send = send;
+    this.waiting = [];
+  }
+  receive(w) {
+    const f = unframe(w);
+    if (!f) return;
+    const i = this.waiting.findIndex((x) => x.cmd === f.cmd);
+    if (i >= 0) { const [x] = this.waiting.splice(i, 1); clearTimeout(x.timer); x.resolve(f.body); }
+  }
+  ask(cmd, body = [], ms = 2000) {
+    return new Promise((resolve, reject) => {
+      const x = { cmd, resolve };
+      x.timer = setTimeout(() => {
+        this.waiting.splice(this.waiting.indexOf(x), 1);
+        reject(new Error(`the FM-1 did not answer (0x${cmd.toString(16)})`));
+      }, ms);
+      this.waiting.push(x);
+      this.send(frame(cmd, body));
+    });
+  }
+  async info() {
+    const b = await this.ask(0x40);
+    const slots = [];
+    for (let s = 0; s < b[1]; s++) {
+      const o = 2 + 13 * s;
+      slots.push({ cap: rd32(b, o), used: rd32(b, o + 4), crc: rd32(b, o + 8), keys: b[o + 12] });
+    }
+    return { version: b[0], slots };
+  }
+  async keys(slot) {
+    const b = await this.ask(0x41, [slot]), keys = [];
+    for (let i = 0; i < b[1]; i++) {
+      const o = 2 + 9 * i;
+      keys.push({ key: b[o], start: rd32(b, o + 1), len: rd32(b, o + 5) });
+    }
+    return keys;
+  }
+  async read(slot, bytes, progress = () => {}) {
+    const out = new Uint8Array(bytes);
+    for (let off = 0; off < bytes; off += CHUNK) {
+      const n = Math.min(CHUNK, bytes - off);
+      const b = await this.ask(0x42, [slot, ...u32(off), n]);
+      out.set(b.subarray(5, 5 + n), off);
+      progress(off + n, bytes);
+    }
+    return out;
+  }
+  // a load: the FM-1 asks first (up to a minute), then the bytes, the CRC and the keys
+  async load(slot, kit, progress = () => {}) {
+    progress("ask", 0, kit.bytes.length);
+    const yes = await this.ask(0x43, [slot, ...u32(kit.bytes.length)], 65000);
+    if (!yes[0]) throw new Error("The FM-1 said no (or it is busy, or the kit does not fit).");
+    try {
+      for (let off = 0; off < kit.bytes.length; off += CHUNK) {
+        const r = await this.ask(0x45, [...u32(off), ...kit.bytes.subarray(off, off + CHUNK)]);
+        if (!r[0]) throw new Error("The FM-1 refused a block.");
+        progress("send", Math.min(off + CHUNK, kit.bytes.length), kit.bytes.length);
+      }
+      const end = await this.ask(0x46, u32(crc32(kit.bytes)), 5000);
+      if (!end[0]) throw new Error("What arrived differs from what was sent: MY KIT is empty. Try again.");
+      const body = [slot, kit.keys.length];
+      for (const k of kit.keys) body.push(k.key, ...u32(k.start), ...u32(k.len));
+      const set = await this.ask(0x48, body);
+      if (!set[0]) throw new Error("The FM-1 refused the keys.");
+      progress("done", kit.bytes.length, kit.bytes.length);
+    } catch (e) {
+      this.send(frame(0x47));                 // CANCEL: the FM-1 ends the load (the kit stays empty)
+      throw e;
+    }
+  }
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+// D-503. A saved project has 120 logical bank pieces, settings and USER
+// records, then three ADPCM streams. Nothing in this module issues a write.
+
+
+const caps = [19*4096,19*4096,27*4096];
+const ids = [...Array.from({length:120},(_,i)=>i),252,253];
+const u16 = (b,i) => b[i] | b[i+1]<<8;
+const read32 = (b,i) => (u16(b,i) | u16(b,i+2)<<16) >>> 0;
+const maxRecord = id => id===253 ? 2048 : id===252 ? 1024 : 800;
+const fingerprint = data => crc32(new TextEncoder().encode(JSON.stringify(data)));
+const check = (v,msg='Invalid or incomplete Doinua backup.') => { if (!v) throw Error(msg); };
+function encode64(data) {
+  let s = '';
+  for (let i=0;i<data.length;i+=8192) s+=String.fromCharCode(...data.subarray(i,i+8192));
+  return btoa(s);
+}
+function decode64(s,limit) {
+  check(typeof s==='string' && s.length<=4*Math.ceil(limit/3));
+  const bytes=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  check(bytes.length<=limit && encode64(bytes)===s);
+  return bytes;
+}
+function validateMap(keys,index,used) {
+  check(Array.isArray(keys) && keys.length<=(index===2 ? 0 : KEYS));
+  let prev=-1, end=0;
+  for (const {key,start,len} of keys) {
+    check(Number.isInteger(key) && key>prev && key<KEYS);
+    check(Number.isSafeInteger(start) && start>=0 && Number.isSafeInteger(len) && len>0 && start+len<=used*2);
+    prev=key;
+    end=Math.max(end,start+len);
+  }
+  if (index!==2) check(Math.ceil(end/2)===used);
+}
+function version(v) {
+  check(Array.isArray(v) && v.length===7 && v.slice(0,6).join(',')==='8,255,1,120,113,1' &&
+        v.every(Number.isInteger) && [0,1].includes(v[6]),
+        'Unsupported firmware or busy FM-1. Stop in Producer mode and wait for saves to finish.');
+}
+export function inspect(text) {
+  check(text.length<=900000);
+  const {project,crc}=JSON.parse(text);
+  check(project?.format==='Doinua project 1' && fingerprint(project)===crc,'File damaged or unknown format.');
+  version(project.version);
+  check(Array.isArray(project.records) && project.records.length===ids.length);
+  const records=project.records.map((r,i)=>decode64(r,maxRecord(ids[i])));
+  check(Array.isArray(project.audio) && project.audio.length===3);
+  const audio=project.audio.map(({data,keys,crc},i)=>{
+    const bytes=decode64(data,caps[i]);
+    check(crc32(bytes)===crc);
+    validateMap(keys,i,bytes.length);
+    return {keys,bytes};
+  });
+  return {version:project.version,records,audio};
+}
+async function records(ask,progress) {
+  const v=Array.from(await ask(0x49,[4,255,0,0]));
+  version(v);
+  const rows=[];
+  for(const id of ids) {
+    let data,off=0;
+    do {
+      const b=await ask(0x49,[4,id,off&255,off>>8]);
+      check(b.length>=6 && b[0]===8 && b[1]===id && u16(b,2)===off,'Record unavailable. Stop playback and wait for the FM-1 to finish saving.');
+      const len=u16(b,4);
+      check(len<=maxRecord(id) && len>=off && b.length===6+Math.min(62,len-off));
+      if (!data) data=new Uint8Array(len);
+      check(data.length===len);
+      data.set(b.subarray(6),off);
+      off+=b.length-6;
+    } while(off<data.length);
+    rows.push(encode64(data));
+    progress(rows.length,ids.length);
+  }
+  return {version:v,records:rows};
+}
+async function directory(ask) {
+  const b=await ask(0x40,[],6000);
+  check(b.length===41 && b[0]===1 && b[1]===3);
+  const slots=[];
+  for(let i=0;i<3;i++) {
+    const k=2+i*13,used=read32(b,k+4);
+    check(read32(b,k)===caps[i] && used<=caps[i]);
+    const m=await ask(0x41,[i]);
+    check(m[0]===i && m[1]===b[k+12] && m.length===2+9*m[1]);
+    const keys=[];
+    for (let j=2;j<m.length;j+=9) keys.push({key:m[j],start:read32(m,j+1),len:read32(m,j+5)});
+    validateMap(keys,i,used);
+    slots.push({keys,used,crc:read32(b,k+8)});
+  }
+  return slots;
+}
+export async function capture(ask,progress=()=>{}) {
+  const saved=await records(ask,(i,n)=>progress('Reading saved records',i,n));
+  const slots=await directory(ask), audio=[];
+  for (const [i,{keys,used,crc}] of slots.entries()) {
+    const data=new Uint8Array(used);
+    for(let off=0;off<used;off+=CHUNK) {
+      const count=Math.min(CHUNK,used-off);
+      const b=await ask(0x42,[i,off&255,off>>8&255,off>>16,0,count]);
+      check(b.length===5+count && b[0]===i && read32(b,1)===off,'Wrong sample block. Please reconnect.');
+      data.set(b.subarray(5),off);
+      progress(i===2 ? 'Reading SAMPLE' : 'Reading MY KIT '+(i+1),off+count,used);
+    }
+    check(crc32(data)===crc,'Sample data changed. Leave the instrument idle and retry.');
+    audio.push({keys,data:encode64(data),crc});
+  }
+  const after=await directory(ask);
+  const again=await records(ask,(i,n)=>progress('Checking saved records',i,n));
+  check(JSON.stringify(slots)===JSON.stringify(after) && JSON.stringify(saved)===JSON.stringify(again),
+        'The project changed during backup. Wait for saves to finish and retry.');
+  const project={format:'Doinua project 1',...saved,audio};
+  const text=JSON.stringify({project,crc:fingerprint(project)});
+  inspect(text);
+  return text;
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+
+
+
+const el=id=>document.getElementById(id);
+const say=text=>el('message').textContent=text;
+function download(name,data,type) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type}));
+  a.download=name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function wav(pcm) {
+  const n=pcm.length*2,v=new DataView(new ArrayBuffer(44+n));
+  const tag=(i,s)=>[...s].forEach((c,j)=>v.setUint8(i+j,c.charCodeAt(0)));
+  tag(0,'RIFF'); v.setUint32(4,36+n,true); tag(8,'WAVEfmt ');
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,RATE,true); v.setUint32(28,2*RATE,true);
+  v.setUint16(32,2,true); v.setUint16(34,16,true);
+  tag(36,'data'); v.setUint32(40,n,true);
+  pcm.forEach((value,i)=>v.setInt16(44+2*i,value,true));
+  return v.buffer;
+}
+function show(text) {
+  const {version,records,audio}=inspect(text);
+  const sum=rows=>rows.reduce((s,r)=>s+r.length,0);
+  el('summary').textContent=(version[6]?'Learn':'Studio')+' · '+sum(records.slice(0,120))+' song bytes · '+
+    records[120].length+' settings bytes · '+records[121].length+' USER bytes';
+  el('content').replaceChildren();
+  audio.forEach(({keys,bytes},i)=>{
+    const rows=i===2 && bytes.length ? [{start:0,len:bytes.length*2}] : keys;
+    if (!rows.length) {
+      const row=document.createElement('div');
+      row.textContent=SLOTS[i]+' · Empty';
+      el('content').append(row);
+    }
+    for (const {key,start,len} of rows) {
+      const row=document.createElement('div'),button=document.createElement('button');
+      const name=SLOTS[i]+(i===2?'':' · '+keyName(key));
+      row.textContent=name+' · '+(len/RATE).toFixed(2)+' s';
+      button.textContent='Save WAV';
+      button.onclick=()=>download(name+'.wav',wav(decode(bytes,start,len)),'audio/wav');
+      row.append(button);
+      el('content').append(row);
+    }
+  });
+  el('save').onclick=()=>download('Doinua-'+new Date().toISOString().replaceAll(':','-')+'.json',text,'application/json');
+  el('results').hidden=false;
+}
+async function run(fn) {
+  el('results').hidden=true;
+  el('start').disabled=el('open').disabled=true;
+  try {await fn();}
+  catch(e) {say('Stopped. '+e.message);}
+  finally {
+    el('start').disabled=el('open').disabled=false;
+    el('progress').hidden=true;
+  }
+}
+el('open').onclick=()=>el('file').click();
+el('file').onchange=()=>run(async()=>{
+  const file=el('file').files[0];
+  el('file').value='';
+  if (!file) return;
+  if (file.size>900000) throw Error('This file is too large for a Doinua project.');
+  show(await file.text());
+  say('File checks passed. Nothing was sent to the FM-1.');
+});
+el('start').onclick=()=>run(async()=>{
+  if (!navigator.requestMIDIAccess) throw Error('Use Chrome or Edge with Web MIDI over HTTPS.');
+  say('Allow MIDI and SysEx to read the FM-1.');
+  const access=await navigator.requestMIDIAccess({sysex:true});
+  const pick=ports=>{
+    const candidates=[...ports.values()].filter(p=>p.state==='connected' && /felucca|fm-?1\b|doinua/i.test(p.name));
+    if(candidates.length!==1) throw Error('Connect exactly one FM-1 and retry.');
+    return candidates[0];
+  };
+  const input=pick(access.inputs),output=pick(access.outputs);
+  const device=new FM1(wire=>output.send(wire));
+  input.onmidimessage=e=>device.receive(e.data);
+  try {
+    const text=await capture((...args)=>device.ask(...args),(phase,n,total)=>{
+      el('progress').hidden=false;
+      el('progress').max=total;
+      el('progress').value=n;
+      say(phase+' · '+Math.floor(100*n/total)+'%');
+    });
+    show(text);
+    say('Read and verified. Choose Download backup to keep the file.');
+  } finally { input.onmidimessage=null; }
+});
+
+</script>
+</html>

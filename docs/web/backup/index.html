@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Project backup</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f4f8ff;background:radial-gradient(ellipse at 70% 0,#192951,transparent 58%),#080e20;font:16px/1.5 system-ui;min-height:100svh}
+header,main{width:min(920px,91vw);margin:auto}
+header{height:74px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #29334e;font-size:13px;letter-spacing:1px;color:#a8b8da}
+strong{font-size:23px;letter-spacing:-1px;color:#6ce4f9}
+main{padding:4vh 0}
+h1{font-size:clamp(34px,5vw,52px);letter-spacing:-1.6px;line-height:1.05;margin:.3em 0}
+h2{font-size:21px;margin:0}
+p,li{color:#c3cee4}
+small{color:#9eafce;display:block;margin:10px 0}
+button,.file{display:inline-block;color:inherit;background:#182545;border:1px solid #394d74;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;padding:11px 15px}
+button:disabled{opacity:.5;cursor:default}
+button:hover:enabled,.file:hover{border-color:#6ce4f9}
+#start{background:#ffbf56;color:#161729}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}
+section{padding:24px;border:1px solid #334463;border-radius:16px;background:#101b35}
+#cards section{display:flex;flex-direction:column;align-items:start}
+#cards p{flex:1}
+#message{font-size:15px;min-height:1.5em;color:#6ce4f9}
+#content div{display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid #314367;padding:12px 0}
+#content button{font-size:14px;padding:7px 10px}
+progress{width:100%;accent-color:#6ce4f9}
+@media(max-width:650px){header{height:56px}#cards{grid-template-columns:1fr}section{padding:16px}main{padding:18px 0}}
+</style>
+<header><strong>Doinua</strong> FM-1 &nbsp; / &nbsp; READ ONLY</header>
+<main>
+<h1>Project backup</h1>
+<p>Keep the saved song, settings, USER sounds, mapped MY KIT audio and SAMPLE take together in one local file.</p>
+<div id="cards"><section>
+<h2>Read the FM-1</h2>
+<p>Stop playback in Producer mode. Wait until saving finishes. Connect one FM-1 by USB and leave it idle while the copy runs.</p>
+<button id="start">Connect and read</button>
+<small>Needs D-503 firmware and Web MIDI with SysEx.</small>
+</section><section>
+<h2>Check a file</h2>
+<p>Open a Doinua backup to verify its contents and recover individual sounds as WAV files. No USB connection needed.</p>
+<input id="file" type="file" accept=".json" hidden><button id="open">Choose backup</button>
+<small>Files stay on this computer.</small>
+</section></div>
+<progress id="progress" hidden></progress>
+<p id="message" role="status">Ready to read or check a saved file.</p>
+<section id="results" hidden>
+<h2>Inside the backup</h2>
+<p id="summary"></p>
+<button id="save">Download backup</button>
+<h3>Recover audio</h3><div id="content"></div>
+</section>
+<p>Full project restore is still in development. Keep your original device data. Checking a file verifies its structure and checksums, not whether a future firmware can load it.</p>
+</main>
+<script type="module" src="backup.js"></script>
+</html>

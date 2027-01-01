@@ -3792,3 +3792,9 @@ Feature: USER sounds in the preset workshop (#325)
     When it requests the last pixel and then a pixel outside the display
     Then the FM-1 returns one pixel and ignores the out-of-range request
     And when a take borrows display memory the FM-1 replies busy without pixels
+
+  @D-503 @UC-27 @approved:agent @auto
+  Scenario: A computer can read the saved project but cannot request arbitrary memory
+    Given a stopped FM-1 in Producer mode
+    When the computer requests the archive version, an unknown record and an out-of-range offset
+    Then the FM-1 returns the version and refuses both invalid requests

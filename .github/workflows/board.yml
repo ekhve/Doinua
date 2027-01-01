@@ -28,11 +28,12 @@ jobs:
           mkdir -p _site/project
           python3 tools/board.py docs/BOARD.md _site/project/index.html
           cp -r docs/web/samples _site/samples   # the Samples page (D-332): MY KIT over USB, Web MIDI
+          cp -r docs/web/backup _site/backup
           cp -r docs/web/mirror _site/mirror
           cp -r docs/web/log _site/log           # the Log page (#408): the FM-1's USB log, Web Serial
           cp -r docs/web/map _site/map           # the bird's-eye map (#376)
           mkdir -p _site/presets && cp docs/labs/preset-workshop/Doinua.html _site/presets/index.html   # the preset workshop (#325, D-418)
-          printf '<!doctype html><meta charset="utf-8"><title>Doinua</title><p><a href="project/">Doinua: the project board</a></p><p><a href="samples/">Samples: MY KIT from your computer</a></p><p><a href="map/">Doinua at a glance: the map</a></p><p><a href="mirror/">Screen mirror: see the FM-1 display and save a PNG</a></p><p><a href="log/">Log: see and save the FM-1&#39;s log over USB</a></p><p><a href="presets/">Preset workshop: edit and hear Studio sounds, offline</a></p>\n' > _site/index.html
+          printf '<!doctype html><meta charset="utf-8"><title>Doinua</title><p><a href="project/">Doinua: the project board</a></p><p><a href="samples/">Samples: MY KIT from your computer</a></p><p><a href="map/">Doinua at a glance: the map</a></p><p><a href="backup/">Project backup: save records and recover WAVs</a></p><p><a href="mirror/">Screen mirror: see the FM-1 display and save a PNG</a></p><p><a href="log/">Log: see and save the FM-1&#39;s log over USB</a></p><p><a href="presets/">Preset workshop: edit and hear Studio sounds, offline</a></p>\n' > _site/index.html
       - uses: actions/upload-pages-artifact@v3
       - id: deployment
         uses: actions/deploy-pages@v4

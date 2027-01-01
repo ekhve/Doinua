@@ -258,3 +258,10 @@ decision; each optimisation then comes as its own story.
 The player connects the FM-1 by USB and opens the mirror on a larger screen. They turn
 the instrument's knobs, pause the view to explain a setting and save the LCD as a PNG.
 The instrument remains in control. Recording a sample pauses the mirror.
+
+### UC-27 — Take a copy of the saved project (draft, #325)
+**Actor:** A player preparing to change firmware.
+
+The player stops playback and waits for the song to save. The computer reads the stored
+song, USER catalogue, settings, mapped kit audio and the sample take. The player can
+verify the file offline. A partial or inconsistent transfer must not produce an archive.

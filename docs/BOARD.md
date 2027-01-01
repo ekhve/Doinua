@@ -184,6 +184,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#325](https://github.com/ekhve/Doinua/issues/325) Read a saved project
+- **Who:** Codex
+- **Description:** Save a local archive of the song, settings, USER sounds, MY KIT key maps and audio and SAMPLE. Check a file and recover individual WAVs offline.
+- **Benefit:** Keep a copy of the saved records and use the audio outside the instrument.
+- **Acceptance:** Block incomplete reads and changed projects. Check all 27 keys in a simulated kit. Check a physical transfer before recommending the feature.
+
 ### [#325](https://github.com/ekhve/Doinua/issues/325) Screen mirror
 - **Who:** Codex
 - **Description:** Show the FM-1 display over Web MIDI, enlarge it, pause and save a PNG. [Review the viewer](labs/web-session/README.md).
@@ -364,7 +370,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Sounds and songs pass from one FM-1 to another.
 - **Acceptance:** To shape when it comes up (#325).
 
-### Backup everything
+### Restore a complete project
 - **Description:** Songs, sounds, samples and settings in one file, and put back.
 - **Benefit:** Nothing lost when changing firmware or FM-1.
 - **Acceptance:** To shape when it comes up (#325).
