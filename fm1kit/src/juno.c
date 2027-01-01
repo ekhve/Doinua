@@ -193,7 +193,7 @@ unsigned kit__juno_cutoff_bin(int cutoff)
     return angle * 2608 >> 7;                    /* w in Q12 to spectrum bin in Q8 */
 }
 
-KIT_SMALL void kit__juno_note_on(int t, int note, int vel)
+KIT_SMALL KIT_SMALL void kit__juno_note_on(int t, int note, int vel)
 {
     if (!kit__juno_on(t) || note < 0 || note > 127) return;
     fm106_key_on(&jn_eng[JS(t) - 1], (uint32_t)note, (uint32_t)(vel < 1 ? 1 : vel));
