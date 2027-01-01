@@ -175,6 +175,14 @@ int kit_track_mix_filter_of(int t, int which)
     if (t < 0 || t >= KIT_NTRACKS) return which ? 0 : KIT_MIX_FILTER_OPEN;
     return which ? mf_res[t] : mf_cut[t];
 }
+/* The band state is clamped to +/-65535 after each step, and both
+ * coefficients are at most 32768. The product plus the Q15 rounding
+ * bias fits int32_t. The high-pass residual still needs mulq15. */
+static inline __attribute__((always_inline)) int32_t band_gain(int32_t band, int32_t gain)
+{
+    return (band * gain + 16384) >> 15;
+}
+
 /* the state-variable low-pass on a block, from its state (*lowp, *bandp) at coefficient c */
 static void fx_svf(int32_t *x, int32_t *lowp, int32_t *bandp, int32_t c, int32_t damping)
 {
@@ -182,8 +190,8 @@ static void fx_svf(int32_t *x, int32_t *lowp, int32_t *bandp, int32_t c, int32_t
     int i;
     for (i = 0; i < KIT_BLOCK; i++) {
         int32_t high;
-        low = clamp32(low + mulq15(band, c), -65535, 65535);
-        high = clamp32(x[i], -65535, 65535) - low - mulq15(band, damping);
+        low = clamp32(low + band_gain(band, c), -65535, 65535);
+        high = clamp32(x[i], -65535, 65535) - low - band_gain(band, damping);
         band = clamp32(band + mulq15(high, c), -65535, 65535);
         if (!x[i] && low >= -16 && low <= 16 && band >= -16 && band <= 16) low = band = 0;
         x[i] = low;
@@ -572,15 +580,17 @@ static void fx_dirt_block(int t, int32_t *x, int32_t drive, int32_t crush, int32
     int32_t tone = darkness ? tone_coefficient(127 - darkness) : 0;
     int i;
     if (!wet) return;
+    int32_t lp = dirt[t].lp;
     for (i = 0; i < KIT_BLOCK; i++) {
         int32_t dry = x[i], shaped = dirt_shape(dry, gain, mask);
         if (tone) {
-            dirt[t].lp += mulq15(shaped - dirt[t].lp, tone);
-            if (!shaped && dirt[t].lp >= -9 && dirt[t].lp <= 9) dirt[t].lp = 0;
-            shaped = dirt[t].lp;
+            lp += mulq15(shaped - lp, tone);
+            if (!shaped && lp >= -9 && lp <= 9) lp = 0;
+            shaped = lp;
         }
-        x[i] = dry + mulq15(shaped - dry, wet);
+        x[i] = wet == 32768 ? shaped : dry + mulq15(shaped - dry, wet);
     }
+    if (tone) dirt[t].lp = lp;
 }
 
 static void fx_perform_filter(int32_t *x, int32_t coefficient, int32_t damping, int32_t lowpass_mix)
@@ -589,11 +599,11 @@ static void fx_perform_filter(int32_t *x, int32_t coefficient, int32_t damping, 
     int i;
     for (i = 0; i < KIT_BLOCK; i++) {
         int32_t high;
-        low = clamp32(low + mulq15(band, coefficient), -65535, 65535);
-        high = clamp32(x[i], -65535, 65535) - low - mulq15(band, damping);
+        low = clamp32(low + band_gain(band, coefficient), -65535, 65535);
+        high = clamp32(x[i], -65535, 65535) - low - band_gain(band, damping);
         band = clamp32(band + mulq15(high, coefficient), -65535, 65535);
         if (!x[i] && low >= -16 && low <= 16 && band >= -16 && band <= 16) low = band = 0;
-        x[i] = lowpass_mix ? x[i] + mulq15(low - x[i], lowpass_mix) : mulq15(band, damping);
+        x[i] = lowpass_mix ? x[i] + mulq15(low - x[i], lowpass_mix) : band_gain(band, damping);
     }
     perform.filter_low = low;
     perform.filter_band = band;
@@ -607,11 +617,11 @@ static void fx_wah_block(int32_t *x)
     int i;
     for (i = 0; i < KIT_BLOCK; i++) {
         int32_t dry = x[i], high;
-        low = clamp32(low + mulq15(band, perform.wah_frequency), -65535, 65535);
-        high = clamp32(dry, -65535, 65535) - low - mulq15(band, perform.wah_damping);
+        low = clamp32(low + band_gain(band, perform.wah_frequency), -65535, 65535);
+        high = clamp32(dry, -65535, 65535) - low - band_gain(band, perform.wah_damping);
         band = clamp32(band + mulq15(high, perform.wah_frequency), -65535, 65535);
         mix += clamp32(perform.wah_target - mix, -WAH_FADE_STEP, WAH_FADE_STEP);
-        x[i] = dry + mulq15(mulq15(band, perform.wah_damping) - dry, mix);
+        x[i] = dry + mulq15(band_gain(band, perform.wah_damping) - dry, mix);
     }
     perform.filter_low = low;
     perform.filter_band = band;
