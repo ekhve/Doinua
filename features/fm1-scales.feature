@@ -1057,7 +1057,13 @@ Feature: The game: Hiru Damatxo
   Scenario: In Hiru Damatxo a key dances the next note
     Given Hiru Damatxo, K1 Easy and the music off
     When D4 is played
-    Then the first dancer jumps and the flute sings D4
+    Then the first dancer jumps and the txistu sings D4
+
+  @D-506 @ST-113 @UC-18 @approved:owner @auto
+  Scenario: In Hiru Damatxo a soft drum marks every other note
+    Given Hiru Damatxo, K1 Easy and the music on
+    When D4 is played
+    Then a soft low drum sounds under the txistu
 
   @D-062 @ST-53 @UC-18 @approved:agent @auto
   Scenario: In Hiru Damatxo a wrong key sits a dancer down, and two bring the seagull
@@ -1079,12 +1085,22 @@ Feature: The game: Aldapeko Sagarra
   the sheep dance its end (the owner's sketch, 2026-11-14).
 
   @D-063 @ST-54 @UC-18 @approved:agent @auto
-  Scenario: In Aldapeko Sagarra the robin sings each note an octave up, in the voice K2 picks
+  Scenario: In Aldapeko Sagarra the robin sings each note in the voice K2 picks, the bird whistle an octave up
     Given Aldapeko Sagarra, K1 Easy and the music off
     When D4 is played
-    Then the robin sings D5, an octave above the key, on the flute
-    When K2 is turned to the music box and D4 is played
-    Then the robin sings D5 again, in the music box's voice
+    Then the robin sings D4 on the organ
+    When K2 is turned to the txistu and D4 is played
+    Then the robin sings D4 on the txistu
+    When K2 is turned to the bird whistle and E4 is played
+    Then the robin sings E5, an octave above the key
+
+  @D-506 @ST-113 @UC-18 @approved:owner @auto
+  Scenario: In Aldapeko Sagarra a village dance plays under the tune
+    Given Aldapeko Sagarra, K1 Easy, K2 the bird whistle and the music on
+    When D4 is played
+    Then a short bass D2 plays under it
+    When K4 turns the music off and D4 is played
+    Then the whistle sings alone
 
   @D-063 @ST-54 @UC-18 @approved:agent @auto
   Scenario: In Aldapeko Sagarra a wrong key drops an apple on a sheep, and two make it poop
@@ -1110,7 +1126,7 @@ Feature: The game: the Night Train
     Given the Night Train, K1 Easy and the music off
     Then Old Number 7 waits on the line under the moon, its lamp lit
     When G4 is played
-    Then the reed sings G4, the first note of the Railroad, a puff goes up and the engine moves on
+    Then the marimba plays G4, the first note of the Railroad, a puff goes up and the engine moves on
 
   @D-064 @ST-55 @UC-18 @approved:agent @auto
   Scenario: In the train game a wrong key is a cough, and two in a row are a sneeze
@@ -1127,7 +1143,21 @@ Feature: The game: the Night Train
     When K3 is turned
     Then the whistle blows and the top line says FUNICULI
     When A4 is played
-    Then the reed sings A4, the first note of Funiculì, funiculà in D
+    Then the marimba plays A4, the first note of Funiculì, funiculà in D
+
+  @D-506 @ST-113 @UC-18 @approved:owner @auto
+  Scenario: K2 changes the train's voice between a marimba and a pluck
+    Given the Night Train and the music off
+    When K2 is turned to the pluck and G4 is played
+    Then the pluck plays G4, loud enough to hear
+    When K2 is turned back
+    Then the marimba plays the next notes
+
+  @D-506 @ST-113 @UC-18 @approved:owner @auto
+  Scenario: In the Night Train a strum answers each long note
+    Given the Night Train and the music on
+    When G4, the song's first note, is played
+    Then the bass plays with it and the chord is strummed halfway through it
 
   @D-064 @ST-55 @UC-18 @approved:agent @auto
   Scenario: Eight right notes in a row in Key mode make the golden super train

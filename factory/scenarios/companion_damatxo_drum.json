@@ -1,0 +1,17 @@
+{
+  "scenario": "In Hiru Damatxo a soft drum marks every other note",
+  "name": "companion, GAME, Hiru Damatxo with the music on: D4: the txistu sings it, and under it the danbolin (a low tom, near 98 Hz, a third of D4)",
+  "app": "companion-learn",
+  "ms": 3800,
+  "keys": "900:HOME,1600:HOME^,1700:e0:+1,1750:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^,2200:e0:+1,3000:D4@100,3100:D4^",
+  "checks": [
+    {
+      "type": "harmonic_ratio",
+      "from": 3040,
+      "to": 3200,
+      "note": "D4",
+      "harmonic": 0.3333,
+      "min": 0.06
+    }
+  ]
+}

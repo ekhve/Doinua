@@ -37,9 +37,9 @@ static const t_song_t T_SONGS[2] = {
     { T_RAILROAD, (int)(sizeof T_RAILROAD / sizeof T_RAILROAD[0]), 110, 61, "RAILROAD", T_CH_G, 5 },
     { T_FUNICULI, (int)(sizeof T_FUNICULI / sizeof T_FUNICULI[0]), 100, 19, "FUNICULI", T_CH_D, 4 },
 };
-/* the voices (K2): a reedy pulse, a pluck, an organ */
-static const uint8_t T_VOICE[3][2] = { { 5, 3 }, { 1, 8 }, { 5, 1 } };   /* Organ wheel SOFT FLUTE, Analog PLUCK, Organ wheel JAZZ PERC */
-static const char *const T_VOICE_NAME[3] = { "REED", "PLUCK", "ORGAN" };
+/* the voices (K2): a marimba and a pluck, and how loud each (dB): the pluck is a quiet sound (D-506) */
+#define T_NV 2
+static const int8_t T_VOICE[T_NV][3] = { { KIT_ENGINE_FMINI, 27, -5 }, { 1, 8, 6 } };   /* FMini MARIMBA, Analog PLUCK */
 #define T_REVERB 20
 #define T_KIT 2                                 /* the Live kit: shaker1 the chuff, stick1 the bridge, bell1 the bell */
 enum { T_PAD_KICK = 0, T_PAD_STICK = 7, T_PAD_OPEN = 15, T_PAD_SHAKER = 17, T_PAD_TOM = 19, T_PAD_BELL = 23 };
@@ -69,7 +69,7 @@ static struct {
     int chord, chord_n[4], boom_fifth;
     struct { uint32_t at; uint8_t trk, note, used; } off[T_NOFF];
     struct { uint32_t at; uint8_t what, used; } sch[6];
-    int saved_e[KIT_NTRACKS], saved_p[KIT_NTRACKS], saved_rv;
+    int saved_e[KIT_NTRACKS], saved_p[KIT_NTRACKS], saved_rv, saved_vm, saved_gl, saved_sl;
     uint8_t pq_n[8]; uint32_t pq_q[8]; int npq;
     uint32_t rnd;
     int tilt, jx, jy;                           /* the engine as drawn now: its front's lift (x 1/1024 px a px), its jolt */
@@ -102,7 +102,7 @@ static void t_play_note(int trk, int n, int vel, int ms)
     t_off_at(trk, n, ms);
 }
 static void t_hit(int sound, int vel) { int pad = kit_drum_key_of(sound); kit_track_note_on(KIT_TRACK_DRUMS, KIT_DRUM_LO + pad, vel); kit_track_note_off(KIT_TRACK_DRUMS, KIT_DRUM_LO + pad); }
-enum { T_S_WOOF = 1, T_S_HOWL, T_S_NEIGH, T_S_BELL, T_S_WHISTLE, T_S_BOOM };
+enum { T_S_WOOF = 1, T_S_HOWL, T_S_NEIGH, T_S_BELL, T_S_WHISTLE, T_S_BOOM, T_S_STRUM };
 static void t_later(int ms, int what)
 {
     int i;
@@ -125,20 +125,28 @@ static void t_boomchick(int k)                  /* the bass on the beat (the roo
         int bass = ch[3] + (T.boom_fifth ? 7 : 0);
         T.boom_fifth = !T.boom_fifth;
         t_play_note(KIT_TRACK_BASS, bass, 90, 260);
-        for (i = 0; i < 3; i++) t_play_note(KIT_TRACK_CHORDS, ch[i], 34, 140);
+        i = s->n[k][1] * s->sixteenth; if (i >= 2 * s->sixteenth) t_later(i / 2, T_S_STRUM);   /* the strum halfway to the next note; none under a quick one */
     }
 }
 static void t_whistle(void) { kit_sfx(KIT_SFX_WHISTLE, 4); T.steam = 1200; }
 
+static void t_voice(void)
+{
+    kit_track_sound(KIT_TRACK_MELODY, T_VOICE[T.voice][0], T_VOICE[T.voice][1]);
+    kit_track_volume(KIT_TRACK_MELODY, T_VOICE[T.voice][2]);
+    kit_track_voice(KIT_TRACK_MELODY, KIT_VMODE_MONO, 0, 0);   /* a note ends the last one's ring: four rings at once took too much time (D-506) */
+}
 static void t_enter(void)
 {
     int t, i;
     for (t = 0; t < KIT_NTRACKS; t++) { T.saved_e[t] = kit_track_engine(t); T.saved_p[t] = kit_track_preset(t); }
     kit_seq_stop();
-    kit_track_sound(KIT_TRACK_MELODY, T_VOICE[T.voice][0], T_VOICE[T.voice][1]);
+    T.saved_vm = kit_track_voice_mode(KIT_TRACK_MELODY); T.saved_gl = kit_track_glide_ms(KIT_TRACK_MELODY); T.saved_sl = kit_track_slide(KIT_TRACK_MELODY);
+    t_voice();
     kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, T_KIT);
     kit_track_sound(KIT_TRACK_CHORDS, 1, 8);    /* Analog: PLUCK, the strum */
     kit_track_sound(KIT_TRACK_BASS, 1, 7);      /* Analog: SUB BASS, the boom */
+    kit_track_volume(KIT_TRACK_CHORDS, -1); kit_track_volume(KIT_TRACK_BASS, -15);
     T.saved_rv = kit_reverb_of(); kit_reverb(T.quiet ? 0 : T_REVERB);
     T.on = 1; T.q = kit_ms() / T_STEP; T.t = T.q * T_STEP; T.rnd = 4242;
     T.idx = 0; T.misses = T.streak = 0; T.scroll = 0; T.v = 0; T.wheel = 0; T.listen = 0; T.npq = 0; T.chord = 0;
@@ -157,6 +165,8 @@ static void t_leave(void)
     int t, i;
     for (i = 0; i < T_NOFF; i++) if (T.off[i].used) { kit_track_note_off(T.off[i].trk, T.off[i].note); T.off[i].used = 0; }
     for (t = 0; t < KIT_NTRACKS; t++) kit_track_sound(t, T.saved_e[t], T.saved_p[t]);
+    kit_track_voice(KIT_TRACK_MELODY, T.saved_vm, T.saved_gl, T.saved_sl);
+    mix_apply();
     kit_reverb(T.saved_rv);
     kit_lights_off();
     T.on = 0;
@@ -213,7 +223,7 @@ static void t_play(int k, int ms)               /* note k: a chuff, the voice si
     const t_song_t *s = t_sg();
     int n = s->n[k][0], len = s->n[k][1];
     T.rnd = 0x9E3779B9u ^ ((uint32_t)k * 2654435761u) ^ ((uint32_t)T.tune << 20);
-    t_play_note(KIT_TRACK_MELODY, n, 65, ms);
+    t_play_note(KIT_TRACK_MELODY, n, 112, ms);
     t_hit(T_PAD_SHAKER, 31 + t_rand(20));
     t_boomchick(k);
     T.v += (18 + len * 3 / 2) << 8; if (T.v > ((T.super > 0 ? 160 : 75) << 8)) T.v = (T.super > 0 ? 160 : 75) << 8;
@@ -317,6 +327,7 @@ static void t_step(void)
             else if (w == T_S_NEIGH) kit_sfx(KIT_SFX_NEIGH, 4);
             else if (w == T_S_BELL) t_hit(T_PAD_BELL, 48);
             else if (w == T_S_WHISTLE) t_whistle();
+            else if (w == T_S_STRUM) { if (!T.quiet) { int j; for (j = 0; j < 3; j++) t_play_note(KIT_TRACK_CHORDS, t_sg()->ch[T.chord % t_sg()->nch][j], 80, 200); } }
             else if (w == T_S_BOOM) {
                 int x = 30 + t_rand(180), y = 34 + t_rand(56), c = t_rand(12), j;
                 for (j = 0; j < 14; j++) t_spark(x, y, 36 * t_cos(j * 73) / 1024, 36 * t_sin(j * 73) / 1024, 22, 1300, U_COL[c], 1);
@@ -953,9 +964,9 @@ static int t_event(const kit_event_t *e)
     if (e->type == KIT_EV_ENC) {
         if (e->id == KIT_ENC_KNOB1) { T.mode = e->delta > 0 ? 1 : 0; T.streak = 0; }
         if (e->id == KIT_ENC_KNOB2) {
-            T.voice = (T.voice + (e->delta > 0 ? 1 : 2)) % 3;
+            T.voice = e->delta > 0 ? T_NV - 1 : 0;
             kit_track_notes_off(KIT_TRACK_MELODY);
-            kit_track_sound(KIT_TRACK_MELODY, T_VOICE[T.voice][0], T_VOICE[T.voice][1]);
+            t_voice();
         }
         if (e->id == KIT_ENC_KNOB3 && !T.listen && !T.phase) { T.tune = !T.tune; T.idx = 0; T.streak = T.misses = 0; T.chord = 0; t_whistle(); }
         if (e->id == KIT_ENC_KNOB4) {

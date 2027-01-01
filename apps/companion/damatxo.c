@@ -48,13 +48,13 @@ static const int D_LX[3] = { 62, 120, 178 };    /* where the three stand */
 static int d_shift;                             /* a head shaken: the whole of her, a pixel either way */
 static int d_isqrt(int v) { int r = 0; while ((r + 1) * (r + 1) <= v) r++; return r; }
 
-/* ---- sound: the tune on a soft flute, G minor chords under it, a soft step, the falls and the gull ---- */
+/* ---- sound: the tune on a txistu, G minor chords under it, a soft step, the falls and the gull ---- */
 #define D_MEL KIT_TRACK_MELODY
 static void d_note(int n, int ms)
 {
     int i, k = 0;
     for (i = 0; i < 4; i++) if (D.off_at[i] && D.off_n[i] == n) { kit_track_note_off(D_MEL, n); D.off_at[i] = 0; }
-    kit_track_note_on(D_MEL, n, 100);
+    kit_track_note_on(D_MEL, n, 112);
     for (i = 0; i < 4; i++) if (!D.off_at[i]) { k = i; break; } else if (D.off_at[i] < D.off_at[k]) k = i;
     if (D.off_at[k]) kit_track_note_off(D_MEL, D.off_n[k]);
     D.off_n[k] = (uint8_t)n; D.off_at[k] = D.t + (uint32_t)ms; if (!D.off_at[k]) D.off_at[k] = 1;
@@ -78,8 +78,8 @@ static void d_pad(int n)
     d_pad_off();
     D.chord = c;
     for (i = 0; i < 4; i++) D.chord_n[i] = D_CH[c - 1][i];
-    for (i = 0; i < 3; i++) kit_track_note_on(KIT_TRACK_CHORDS, D.chord_n[i], 24);
-    kit_track_note_on(KIT_TRACK_BASS, D.chord_n[3], 12);
+    for (i = 0; i < 3; i++) kit_track_note_on(KIT_TRACK_CHORDS, D.chord_n[i], 80);
+    kit_track_note_on(KIT_TRACK_BASS, D.chord_n[3], 90);
 }
 
 static void d_enter(void)
@@ -87,10 +87,12 @@ static void d_enter(void)
     int t, i;
     for (t = 0; t < KIT_NTRACKS; t++) { D.saved_e[t] = kit_track_engine(t); D.saved_p[t] = kit_track_preset(t); }
     kit_seq_stop();
-    kit_track_sound(D_MEL, 5, 3);               /* Organ wheel: SOFT FLUTE (a txistu's breath) */
+    kit_track_sound(D_MEL, KIT_ENGINE_BS2, 19);  /* TXISTU (D-506: the owner's pick, its danbolin a soft tom) */
     kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, 0);
     kit_track_sound(KIT_TRACK_CHORDS, 1, 1);    /* Analog: SOFT PAD */
     kit_track_sound(KIT_TRACK_BASS, 1, 7);      /* Analog: SUB BASS */
+    kit_track_sends(KIT_TRACK_CHORDS, 0, 60, 0, 70);   /* without its delay (D-506) */
+    kit_track_volume(D_MEL, -2); kit_track_volume(KIT_TRACK_CHORDS, -12); kit_track_volume(KIT_TRACK_BASS, -10);
     D.saved_rv = kit_reverb_of(); kit_reverb(D.quiet ? 0 : 40);
     D.on = 1; D.q = kit_ms() / D_STEP; D.t = D.q * D_STEP; D.rnd = 12345;
     D.idx = 0; D.misses = 0; D.chord = 0; D.listen = 0; D.cheer = 0; D.npq = 0;
@@ -105,6 +107,7 @@ static void d_leave(void)
 {
     int t;
     for (t = 0; t < KIT_NTRACKS; t++) kit_track_sound(t, D.saved_e[t], D.saved_p[t]);
+    mix_apply();
     kit_reverb(D.saved_rv);
     D.chord = 0;
     kit_lights_off();
@@ -131,12 +134,13 @@ static void d_finale(void)                      /* the song's end: they turn tog
         D.fw[i].age = -i * 350; D.fw[i].c = (uint8_t)d_rand(12);
     }
 }
-static void d_dance(int k, int ms)              /* note k: she jumps it, the flute sings it */
+static void d_dance(int k, int ms)              /* note k: she jumps it, the txistu sings it */
 {
     int n = D_TUNE[k][0], who = k % 3, i;
     d_note(n, ms);
     d_pad(n);
     d_hit(0, 30);                               /* a soft step as she lands */
+    if (!D.quiet && !(k & 1)) d_hit(19, 55);    /* the danbolin, every other note */
     D.dance[who] = 450;
     if (d_phrase_end(k)) for (i = 0; i < 3; i++) D.dance[i] = 450;   /* a line's long note: all three jump */
     d_rose(D_LX[who], n % 12);

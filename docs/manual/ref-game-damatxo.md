@@ -6,4 +6,4 @@ Three little ladies of Donostia in the dance costume wait on La Concha's promena
 "Donostiako hiru damatxo" (traditional): each note makes the next one jump; at the end of each line all three jump,
 and at the end of the song they turn together and fireworks burst over the bay: ZORIONAK! In Key mode a wrong key
 makes the dancer sit down hard (the others giggle); two in a row and a seagull flies in and poops on her head.
-**PLAY** plays the song first, danced. **K1** Easy or Key, **K4** the music under the flute.
+**PLAY** plays the song first, danced. **K1** Easy or Key, **K4** the music under the txistu, with its soft drum.

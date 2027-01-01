@@ -335,7 +335,7 @@ static void z_enter(void)
     int t;
     for (t = 0; t < KIT_NTRACKS; t++) { A.saved_e[t] = kit_track_engine(t); A.saved_p[t] = kit_track_preset(t); }   /* (one game at a time) */
     kit_seq_stop();
-    kit_track_sound(A_MEL, A_VOICE[0][0], A_VOICE[0][1]);
+    kit_track_sound(A_MEL, 5, 3);               /* Organ wheel: SOFT FLUTE */
     kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, 0);
     kit_track_sound(KIT_TRACK_CHORDS, 1, 1);    /* Analog: SOFT PAD */
     kit_track_sound(KIT_TRACK_BASS, 1, 7);      /* Analog: SUB BASS */
