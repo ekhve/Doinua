@@ -322,6 +322,10 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
 
 31. **Every "refused" or "left out" in a save path has a scenario of what the player sees**, and a limit on what can be
     kept is compared with the most the player can make. (Proposed, #466)
+32. **A compiler flag for a whole sound file is measured on every sound** (`factory/cpu.py hello`) before it is
+    pushed; one busy song shows too little. (Proposed, #470)
+33. **Before the first push, run the `checks` part of CI whole** (`FACTORY_PARTS="lint unit oracle safety usb smoke vibe"`),
+    in the background: it would have caught two of the three failed CI runs. (Proposed, #470)
 
 ### 9.4 Screens and approval
 

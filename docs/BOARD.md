@@ -6,16 +6,16 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
-- **Who:** Owner (screens, OK for the flash), Claude (build)
-- **What to do:** 1. Look at the screens in the conversation. 2. Say "approve" or what to change. 3. Say if the song may use 8 KB more of the flash that the original firmware leaves free (0xFC000), which leaves 12 KB for the drum kit. 4. After the merge, install, check that your song is there, change something, wait for Saved on TRACKS, switch off and on.
-- **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.
-- **Benefit:** You can fill the FM-1 and never lose a song because it grew.
-- **Acceptance:** A full song comes back after a power-off, also one played by hand; a song kept before still loads.
+### Check full songs on your FM-1 (#465)
+- **Who:** Owner (play test)
+- **What to do:** 1. Press STOP and wait for Saved on TRACKS, then install the new file. 2. Check that your song is there. 3. Change something, wait for Saved, switch off and on. 4. With a nearly full song, say if you notice a pause when it saves.
+- **Description:** Full songs are merged and tested on the emulator, not yet on a real FM-1.
+- **Benefit:** You know your songs are safe before you rely on it.
+- **Acceptance:** Your song survives the install and a power-off.
 
 ### Sample toys: a kit from one sound, shuffle, beatbox, hum
 - **Who:** Owner (try it), Claude (lab)
-- **What to do:** 1. Open the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi). 2. Try the toys with your own sounds. 3. Say which one to build first.
+- **What to do:** 1. Try Shuffle and Random slices in the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi). 2. Say if the flow is right: CHOP gets a random choice, SHUFFLE (on SCL) plays the SAMPLE kit, REC keeps the pattern and its slices in a MY KIT.
 - **Description:** A lab with four sampler ideas you picked. Hum and beatbox are tuned on your two recordings; notes can be moved.
 - **Benefit:** Hear the ideas before anything is built.
 - **Acceptance:** You choose one to build, or none.
@@ -368,6 +368,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
+- **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.
+- **Benefit:** You can fill the FM-1 and never lose a song because it grew.
+- **Acceptance:** A full song comes back after a power-off, also one played by hand; a song kept before still loads.
 
 ### [#464](https://github.com/ekhve/Doinua/issues/464) Your song comes back whole, with your sound changes (D-480)
 - **Who:** Claude (build), owner (screens approved, 2026-12-31)
