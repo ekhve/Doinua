@@ -350,6 +350,10 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
 25. **A draft PR is marked ready for review before merging.** (#97)
 
 30. **Commit unrelated docs after the merge**: a push to a PR that waits on CI starts it again. (Proposed, #463)
+31. **Run `factory/safety.py` for every build before the push**: without an argument it checks only hello, and the
+    other images are the ones near the limit. (Proposed, #473)
+32. **When a scenario's screen changes, read its title against the picture** before asking for approval: two vocoder
+    scenarios showed a Grain sound for four days, approved. (Proposed, #473)
 
 ### 9.6 The retrospective
 
