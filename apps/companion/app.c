@@ -110,6 +110,9 @@ static const int8_t BLACK_COL[KIT_NKEYS] = { -1, KIT_COL_SUS2, -1, KIT_COL_SUS4,
 #ifndef FM1_FEAT_SHUFFLE
 #define FM1_FEAT_SHUFFLE 0                      /* SHUFFLE (#472): Studio; Learn and TEST have no room for its page yet */
 #endif
+#ifndef FM1_FEAT_ONESOUND
+#define FM1_FEAT_ONESOUND 0                     /* ONE SOUND (#475): a kit from one slice, Studio */
+#endif
 #ifndef FM1_FEAT_SCRATCH
 #define FM1_FEAT_SCRATCH 0
 #endif
@@ -1036,6 +1039,12 @@ static int ev_page;                             /* ENV on DRUMS (envpage.c, ST-1
 static int ev_event(const kit_event_t *e);
 static void ev_close(void);
 static void ev_lights(void);
+#if FM1_FEAT_ONESOUND
+static int os_on;                               /* ONE SOUND shows (onesound.c) */
+static uint8_t os_cur;
+#else
+#define os_on 0
+#endif
 static int sm_event(const kit_event_t *e);
 static int ux_event(const kit_event_t *e);       /* usbkit.c (#324) */
 static void ux_init(void);
@@ -2829,6 +2838,9 @@ static void keyboard_lights(void)
 
 #include "drumpage.c"
 #include "sampler.c"
+#if FM1_FEAT_ONESOUND
+#include "onesound.c"                           /* ONE SOUND (#475) */
+#endif
 #include "usbkit.c"                           /* MY KIT from the computer (#324, D-332) */
 #include "envpage.c"
 #include "reclayer.c"
@@ -2965,7 +2977,7 @@ static int help_id(void)                        /* the screen on show, as app_fr
     if (is_drums() && dr_ed >= 0) return HP_DR_EDIT;
     if (is_drums() && dr_fxp >= 0) return HP_DR_FX;
     if (is_drums() && ev_page >= 0) return ev_page ? HP_ENV_CHORDS : HP_ENV_NOTES;   /* ENV (ST-100) */
-    if (is_drums() && sm_page >= 0) return sm_page == SMP_CHOP ? HP_DR_CHOP : HP_DR_TAKE;
+    if (is_drums() && sm_page >= 0) return os_on ? HP_DR_ONE : sm_page == SMP_CHOP ? HP_DR_CHOP : HP_DR_TAKE;
     if (is_drums()) return HP_DR_PLAY + drt[track].page;
     return HP_KEYS;
 }

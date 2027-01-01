@@ -198,6 +198,9 @@ def ima_encode(pcm):
     return [nibs[i] | (nibs[i + 1] << 4) for i in range(0, len(nibs), 2)]
 
 
+QUIET = 8    # of 32767: -72 dB, under what the 16-bit output and its ADPCM leave audible
+
+
 def user_kit(lines):
     kdir = Path(os.environ.get("FM1_USER_KIT", Path(__file__).resolve().parent.parent / "kits" / "user"))
     if not kdir.is_dir():
@@ -217,6 +220,8 @@ def user_kit(lines):
         if any(q[0] == pad for q in pads):
             raise SystemExit(f"gen_images: two sound files for key {pad + 1:02d}")
         pcm = [max(-32767, min(32767, round(v * 32767))) for v in read_wav(p)]
+        last = max((i for i, v in enumerate(pcm) if abs(v) > QUIET), default=0)
+        pcm = pcm[:min(len(pcm), (last + 65) & ~1)]   # the silence after the sound takes flash and plays nothing
         total += 2 * len(pcm)
         if total > USER_TOTAL:
             raise SystemExit(f"gen_images: kits/user: over {USER_TOTAL // 1024} KB of sound in all (shorten some)")

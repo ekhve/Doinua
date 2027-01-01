@@ -363,7 +363,12 @@ KIT_SMALL static void fm106_load_patch(fm106_engine_t *e, uint32_t idx, const fm
 static void fm106_load_preset(fm106_engine_t *e, uint32_t idx)
 {
     if (idx >= JUNO_N) idx = 0;                 /* the owner's picks (juno_bank.h) */
-    fm106_load_patch(e, idx, &JUNO_PICKS[idx]);
+    {
+        fm106_preset_t q;
+        uint32_t i;
+        for (i = 0; i < sizeof q; i++) ((uint8_t *)&q)[i] = i < sizeof JUNO_PICKS[0] ? ((const uint8_t *)&JUNO_PICKS[idx])[i] : 0;
+        fm106_load_patch(e, idx, &q);
+    }
 }
 
 /* Engine initialization */

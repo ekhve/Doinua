@@ -28,7 +28,7 @@ static int ux_set(int slot, const kit_smx_key_t *k, int n)   /* n 0: the slot is
     int32_t used = 0;
     if (slot < 0 || slot >= DR_NMY) return -1;
     if (!n) {
-        sm_unkey(slot + 1);
+        sm_unkey(slot + 1, 0, KIT_DRUM_PADS);
         sm.fill[slot] = kit_smp_bytes(slot);    /* PUT waits: the slot is the computer's until it is done */
         ux_slot = (uint8_t)slot;
         return 0;
