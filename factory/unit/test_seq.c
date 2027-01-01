@@ -26,6 +26,7 @@ static int nfa, nfb, nfc, nf8;
 static int nclick, naccent;
 void kit_click(int a, int l) { (void)l; nclick++; naccent += a != 0; }
 int kit__bg;
+int kit_drum_pad_of(int n) { return n >= KIT_DRUM_LO && n < KIT_DRUM_LO + KIT_DRUM_PADS ? n - KIT_DRUM_LO : 26; }   /* (synth.c's, D-498) */
 int kit__gl_map(int t, int f, int L, int *o, int *r, int *c) { (void)t; (void)f; (void)L; (void)o; (void)r; (void)c; return -1; }   /* (glitch.c's: none, D-313) */
 void kit__take_bar(void) { }   /* (smp.c's: RESAMPLE on the bar, D-336) */
 void kit__midi_send_rt(uint8_t b) { if (b == 0xFA) nfa++; else if (b == 0xFB) nfb++; else if (b == 0xFC) nfc++; else if (b == 0xF8) nf8++; }
@@ -296,6 +297,21 @@ int main(void)
         kit_seq_record(-1);
         kit_seq_stop();
     }
+    nlg = 0;                                            /* kit_seq_hush (API 113): these keys of this track are silent, the song keeps them */
+    kit_song_init(&song, 120, 1);
+    kit_song_add(&song, KIT_TRACK_DRUMS, 0, 3, KIT_DRUM_LO, 100);
+    kit_song_add(&song, KIT_TRACK_DRUMS, 24, 3, KIT_DRUM_LO + 2, 100);
+    kit_song_add(&song, KIT_TRACK_MELODY, 0, 3, KIT_DRUM_LO, 100);
+    kit_seq_hush(KIT_TRACK_DRUMS, 1);
+    kit_seq_play(&song);
+    run(1900, 1);
+    for (i = 0, t0 = 0; i < nlg; i++) t0 += lg[i].on ? lg[i].track == KIT_TRACK_DRUMS ? lg[i].note == KIT_DRUM_LO ? 100 : 10 : 1 : 0;
+    CHECK(t0 == 11, "the hushed key is silent, the track's others and the other tracks play (%d)", t0);
+    nlg = 0;
+    kit_seq_hush(KIT_TRACK_DRUMS, 0);
+    run(2000, 1);
+    CHECK(find(1, KIT_DRUM_LO, 1) >= 0 && song.count[KIT_TRACK_DRUMS] == 2, "no hush: it plays again");
+    kit_seq_stop();
     printf("%s: seq, %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails != 0;
 }

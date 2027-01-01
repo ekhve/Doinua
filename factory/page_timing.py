@@ -41,6 +41,7 @@ def every(t0, t1, step, s):
     return [f"{t}:{s}" for t in range(t0, t1, step)]
 
 
+SHUFFLE = [f"{OPEN}:e1:+3"] + tap(OPEN + 100, "SCL") + tap(OPEN + 220, "SCL") + tap(OPEN + 340, "SCL") + [f"{OPEN + 500}:e6:+1"]   # (#472)
 PAGES = [
     ("Chords PLAY", []),
     ("Drums PLAY", [f"{OPEN}:e1:+3"]),
@@ -54,6 +55,9 @@ PAGES = [
     ("Vibe", [f"{OPEN}:SCL", f"{OPEN + 700}:SCL^"]),
     ("Sampler", [f"{OPEN}:e1:+3"] + tap(OPEN + 200, "LFO")),
     ("Drum EDIT", [f"{OPEN}:e1:+3"] + tap(OPEN + 200, "EDIT")),
+    ("SHUFFLE", SHUFFLE),
+    ("SHUFFLE, recording, turned and slices in and out", SHUFFLE + tap(PLAY + 200, "REC") + every(PLAY + 300, END, 80, "e3:+1")
+     + every(PLAY + 340, END, 1300, "e6:+1") + every(PLAY + 400, END, 1400, "F#4@100") + every(PLAY + 1100, END, 1400, "F#4^")),
     ("Sound browser, browsing", every(PLAY + 300, END, 600, "e6:+1")),
 ]
 

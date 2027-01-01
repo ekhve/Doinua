@@ -10,7 +10,8 @@
  * The take and its slices are kept with the song (songsave.c); MY KIT's sample data lives in its flash slot. */
 
 #define SM_MAX 27
-static const char *const SM_NAMES[6] = { "1", "2", "4", "8", "16", "hits" };
+static const char *const SM_NAMES[7] = { "1", "2", "4", "8", "16", "hits", "random" };
+static uint32_t sm_seed = 11;                   /* random's cuts (#472): PRESETS cuts again */
 static const uint8_t SM_EQ[5] = { 1, 2, 4, 8, 16 };
 typedef struct {
     int32_t len, endp;                          /* the take's samples (0: none); where the last slice ends */
@@ -122,7 +123,15 @@ static void sm_slices(void)                     /* K4's choice: equal parts, or 
     int i, n;
     if (!sm.len) { sm.n = 0; return; }
     if (sm.mode == 5) n = kit_smp_hits(KIT_SMP_SAMPLE, sm.len, sm.st, SM_MAX);
-    else { n = SM_EQ[sm.mode]; for (i = 0; i < n; i++) sm.st[i] = sm.len / n * i; }
+    else if (sm.mode == 6) {                    /* random: on the beat's 16ths, 1 to a fifth of the take long, 16 slices at most */
+        int bpm = sm_bpm ? sm_bpm : song.bpm, steps = (int)((sm.len * (bpm / 2) + 82687) / 165375), at = 0;
+        if (steps < 8) steps = 8;
+        for (n = 0; at < steps && n < 16; n++) {
+            sm.st[n] = sm.len / steps * at;
+            sm_seed = sm_seed * 1103515245u + 12345u;
+            at += 1 + (int)((sm_seed >> 16) % (uint32_t)(steps / 5 + 1));
+        }
+    } else { n = SM_EQ[sm.mode]; for (i = 0; i < n; i++) sm.st[i] = sm.len / n * i; }
     sm.n = (uint8_t)(n < 1 ? 1 : n);
     sm.endp = sm.len;
     if (sm.cur >= sm.n) sm.cur = 0;
@@ -483,6 +492,15 @@ static int sm_event(const kit_event_t *e)
         return e->type == KIT_EV_ENC;
     }
     /* CHOP */
+    if (FM1_FEAT_SHUFFLE && e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SCL && sm.len) {   /* SHUFFLE with these slices (#472) */
+        sm_put = 0; sm_close();
+        if (dr_my[track] != DR_SAMPLE) {        /* a track with notes asks before its kit changes (#117) */
+            int i = kit_preset_count(KIT_ENGINE_DRUMS) + DR_NMY;
+            if (dr_has_notes(track)) dr_ask = i; else dr_kit_to(track, i);
+        }
+        drt[track].page = DR_SHUF; sh_open();
+        return 1;
+    }
     if (!sm.len) return e->type == KIT_EV_ENC || e->type == KIT_EV_KEY_DOWN || e->type == KIT_EV_KEY_UP;
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_REC) { sm_put = !sm_put; sm_put_key = -1; sm_put_done = -1; dirty = 1; return 1; }   /* R-418 */
     if (e->type == KIT_EV_KEY_DOWN) {
@@ -537,6 +555,7 @@ static int sm_event(const kit_event_t *e)
         sm_refresh();
         return 1;
     }
+    if (!sm_put && sm.len && sm.mode == 6 && e->type == KIT_EV_ENC && e->id == KIT_ENC_PRESETS) { sm_slices(); sm.used = 1; sm_refresh(); return 1; }
     if (sm_put && e->type == KIT_EV_ENC && e->id == KIT_ENC_PRESETS) {   /* the MY KIT slices go to (R-1057); its key is heard first */
         v = sm_put_to; clampi(&v, e->delta, 1, DR_NMY);
         if (v != sm_put_to) { sm_put_to = v; sm_put_key = -1; sm_put_done = -1; }
@@ -545,7 +564,7 @@ static int sm_event(const kit_event_t *e)
     }
     if (e->type == KIT_EV_ENC && e->id >= KIT_ENC_KNOB1 && e->id <= KIT_ENC_KNOB4) {
         if (sm_put && e->id == KIT_ENC_KNOB4) { v = sm_put_each; clampi(&v, e->delta, 0, SM_PUT_LAST); sm_put_each = v; sm_put_key = -1; sm_put_done = -1; dirty = 1; return 1; }   /* one, each, GRAIN (D-303) */
-        if (e->id == KIT_ENC_KNOB4) { v = sm.mode; clampi(&v, e->delta, 0, 5); sm.mode = (uint8_t)v; sm_slices(); }   /* R-412 */
+        if (e->id == KIT_ENC_KNOB4) { v = sm.mode; clampi(&v, e->delta, 0, 6); sm.mode = (uint8_t)v; sm_slices(); }   /* R-412 */
         else if (e->id == KIT_ENC_KNOB3) { v = sm.zoom; clampi(&v, e->delta, 0, 5); sm.zoom = (uint8_t)v; }
         else {                                  /* K1 the start, K2 the end of the slice chosen */
             int32_t f, t2, step;
@@ -824,7 +843,7 @@ static void draw_sampler(void)
             pct[0] = (int)(a / (sm.len / 100 + 1)); pct[1] = (int)(b / (sm.len / 100 + 1));
         }
         cat_int(cat(val[2], "x"), 1 << sm.zoom); pct[2] = sm.zoom * 20;
-        cat(val[3], SM_NAMES[sm.mode]); pct[3] = sm.mode * 20; on[3] = 1;
+        cat(val[3], SM_NAMES[sm.mode]); pct[3] = sm.mode * 100 / 6; on[3] = 1;
         if (sm_put) {
             val[3][0] = 0; cat(val[3], SM_PUT_NAME[sm_put_each]); pct[3] = sm_put_each * 100 / SM_PUT_LAST;
         }
@@ -850,6 +869,11 @@ static void draw_sampler(void)
         kit_text(120, 52, s, KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
         kit_text(120, 76, "Write the loop as a beat?", KIT_FONT_SMALL, KIT_ALIGN_CENTER, DE_INK);
         kit_text(120, 108, "PLAY: yes, HOME: no", KIT_FONT_XSMALL, KIT_ALIGN_CENTER, DE_DIM);
+    }
+    if (!sm_msg_until && !sm_put && sm_page == SMP_CHOP && sm.len && sm.mode == 6) {
+        kit_round_rect(51, 132, 138, 18, 9, col);
+        kit_round_rect(52, 133, 136, 16, 8, DE_BG);
+        kit_text(120, 136, "PRESETS: cut it again", KIT_FONT_TINY, KIT_ALIGN_CENTER, DE_INK);
     }
     if (sm_msg_until) {
         int w = kit_text_width(sm_msg, KIT_FONT_TINY) + 40;

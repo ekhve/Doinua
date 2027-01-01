@@ -254,22 +254,25 @@ static void rec_tap(void)                       /* REC: arm or disarm without st
     }
 }
 
+static uint32_t sh_erase(int *ahead);                 /* shuffle.c */
 static void erase_poll(void)                    /* EDIT + keys: the track's notes of those keys, as the playhead passes */
 {
-    int tick, len, i, k, n;
+    int tick, len, i, k, n, ahead = 3;
     uint16_t pcs = 0;
-    if (!erase_keys || !armed || !kit_btn_held(KIT_BTN_EDIT) || !kit_seq_playing()) { erase_from = -1; return; }   /* REC on (R-374) */
-    for (k = 0; k < KIT_NKEYS; k++) if (erase_keys >> k & 1u) pcs |= (uint16_t)(1u << pc12(key_note(k)));
+    uint32_t keys = FM1_FEAT_SHUFFLE ? sh_erase(&ahead) : 0;                 /* SHUFFLE recording: the pass before (#472) */
+    if (!keys && erase_keys && kit_btn_held(KIT_BTN_EDIT)) keys = erase_keys;
+    if (!keys || !armed || !kit_seq_playing()) { erase_from = -1; return; }   /* REC on (R-374) */
+    for (k = 0; k < KIT_NKEYS; k++) if (keys >> k & 1u) pcs |= (uint16_t)(1u << pc12(key_note(k)));
     len = kit_song_length(&song);
-    tick = (kit_seq_tick() + 3) % len;          /* a little ahead of the playhead, so an erased note does not sound first */
+    tick = (kit_seq_tick() + ahead) % len;          /* a little ahead of the playhead, so an erased note does not sound first */
     if (erase_from < 0) { erase_from = (kit_seq_tick() + len - 1) % len; }
     n = song.count[track];
     for (i = 0; i < n; i++) {
         int at = kit_seq_place(&song, track, i) / 16, hit;
         if (kit_song_notes(&song, track)[i].start >= len) continue;
         if (is_drums()) {                       /* a drum key is its own sound: only its notes, not those an octave away (#243) */
-            int key = kit_song_notes(&song, track)[i].note - KIT_DRUM_LO;   /* the pads are F3 up, whatever the octave */
-            if (key < 0 || key >= KIT_NKEYS || !(erase_keys >> key & 1u)) continue;
+            int key = kit_drum_pad_of(kit_song_notes(&song, track)[i].note);   /* the pads are F3 up, whatever the octave */
+            if (key < 0 || key >= KIT_NKEYS || !(keys >> key & 1u)) continue;
         } else if (!(pcs >> pc12(kit_song_notes(&song, track)[i].note) & 1u)) continue;
         hit = tick >= erase_from ? at > erase_from && at <= tick : at > erase_from || at <= tick;   /* (from, tick], over the loop's end too */
         if (!hit) continue;

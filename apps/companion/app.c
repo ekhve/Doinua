@@ -107,6 +107,9 @@ static const int8_t PAD_DEG[KIT_NKEYS] = { 0, -1, 1, -1, 2, -1, 3, 4, -1, 5, -1,
 static const int8_t BLACK_COL[KIT_NKEYS] = { -1, KIT_COL_SUS2, -1, KIT_COL_SUS4, -1, KIT_COL_7, -1, -1, KIT_COL_MAJ7, -1,
                                              KIT_COL_9, -1, -1, KIT_COL_11, -1, KIT_COL_13, -1, KIT_COL_ADD9, -1, -1,
                                              KIT_COL_6, -1, -1, -1, -1, -1, -1 };
+#ifndef FM1_FEAT_SHUFFLE
+#define FM1_FEAT_SHUFFLE 0                      /* SHUFFLE (#472): Studio; Learn and TEST have no room for its page yet */
+#endif
 #ifndef FM1_FEAT_SCRATCH
 #define FM1_FEAT_SCRATCH 0
 #endif
@@ -2829,6 +2832,9 @@ static void keyboard_lights(void)
 #include "usbkit.c"                           /* MY KIT from the computer (#324, D-332) */
 #include "envpage.c"
 #include "reclayer.c"
+#if FM1_FEAT_SHUFFLE
+#include "shuffle.c"                            /* SHUFFLE (#472) */
+#endif
 #if FM1_FEAT_GAME                               /* the games (D-248: Learn) */
 #include "unicorn.c"
 #include "damatxo.c"
@@ -3075,6 +3081,7 @@ static void app_frame_page(uint32_t now_ms)
     sm_frame();                                 /* the sampler: arming, a take done (ST-99) */
     ux_frame(now_ms);                           /* the computer's MY KIT card (#324) */
     dr_poll();
+    kit_drum_slices_ready();
     exp_frame(now_ms);
     chord_poll(now_ms);
     man_arp_poll(now_ms);
@@ -3162,7 +3169,7 @@ static void app_frame_page(uint32_t now_ms)
         else if (is_drums() && dr_fxp >= 0) draw_drums_fx();
         else if (is_drums() && ev_page >= 0) draw_env();
         else if (is_drums() && sm_page >= 0) draw_sampler();
-        else if (is_drums()) { if (drt[track].page == DR_IDEAS) draw_drums_ideas(); else if (drt[track].page == DR_AUTO) draw_drums_auto(); else draw_drums(); }
+        else if (is_drums()) { if (drt[track].page == DR_IDEAS) draw_drums_ideas(); else if (FM1_FEAT_SHUFFLE && drt[track].page == DR_SHUF) draw_drums_shuffle(); else if (drt[track].page == DR_AUTO) draw_drums_auto(); else draw_drums(); }
         else draw_keyboard();
         if (!asleep && !help && !song_page && !mix_open && !ar_page() && !sound_fx_open() && !sound_edit_open() && !(is_drums() && sm_page >= 0)) draw_rec_layer();
         if (!asleep && !help && is_drums() && dr_ask >= 0) draw_drums_ask();   /* #117 */

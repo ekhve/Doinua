@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 112
+#define FM1KIT_API 113
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -576,6 +576,8 @@ void kit_seq_record(int track);                              /* record into trac
  * kit_seq_hold(1) before, kit_seq_hold(0) after (they nest). Meanwhile the player waits; it plays what is due a block
  * (0.7 ms) later. kit_song_* and kit_seq_* hold it themselves. */
 void kit_seq_hold(int on);
+/* API 113 (D-498): while the song plays, it leaves these pads (a bit each) of a drums track silent: SHUFFLE plays them. 0: none. */
+void kit_seq_hush(int track, uint32_t pads);
 /* API 67 (D-247): the cores the sound runs on: 2, or 1 in an app without app_cores = 2 or after the second core was
  * given up (on some FM-1s it reads the RAM wrong now and then: it is then held until the FM-1 is switched off, and the
  * render runs on one) */
@@ -876,6 +878,12 @@ typedef struct { uint8_t mode, start, end, fade; } kit_sample_loop_t;
 int kit_drum_pad_loop_mode(int track, int pad);
 int kit_drum_pad_loop(int track, int pad, int slot, kit_sample_loop_t *setting);
 void kit_drum_pad_trim(int track, int pad, int rev, int gain);
+/* API 113 (D-498, SHUFFLE): a drums track's note also says how its slice plays: KIT_DRUM_LO + pad as it is, KIT_DRUM_BACK +
+ * pad the other way round, KIT_DRUM_UP + pad an octave up (a kit's own sound plays as it is). kit_drum_pad_trim's rev 2:
+ * forwards, and ready to play backwards too; its table is made by kit_drum_slices_ready (the main loop, once a frame). */
+#define KIT_DRUM_BACK 80
+#define KIT_DRUM_UP 0
+void kit_drum_slices_ready(void);
 /* ENV (API 53, D-137, R-428..R-440): one pad played across the keys. A note on a drums track with KIT_VEL_ENV in its
  * velocity plays the track's ENV pad at that note's pitch, from the note the pad sounds (root, in cents: 6900 is A4),
  * through kit_track_note_on and kit_seq_note_on alike, so REC keeps it and the song plays it back; a chord's notes do

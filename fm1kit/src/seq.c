@@ -142,6 +142,8 @@ static kit_song_t *cnt_song;
 static uint16_t grid[KIT_NTRACKS];              /* sixteenths of a tick (API 30); 0: as played */
 static uint8_t strength[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = 100 };   /* how far a note moves to the grid, % (API 30) */
 static uint8_t rgrid[KIT_NTRACKS];              /* API 46 (D-127): the grid a note is recorded on, ticks; 0: as played */
+static volatile int hush_track = -1;            /* kit_seq_hush: the pads of this track the song leaves silent */
+static volatile uint32_t hush_pads;
 static kit_feel_t feel[KIT_NTRACKS][128];       /* by note (API 23: a drums track's pads each their own) */
 static int last_fine;                           /* the fine place reached in this loop; -1 before its start */
 
@@ -421,6 +423,7 @@ int kit_seq_playing(void) { return playing; }
 int kit_seq_tick_fine(void) { return playing ? (last_fine < 0 ? 0 : last_fine) : -1; }
 int kit_seq_tick(void) { return playing ? (last_tick < 0 ? 0 : last_tick) : -1; }
 static void kit_seq_record_(int track) { rec_track = track >= 0 && track < KIT_NTRACKS ? track : -1; npre = 0; }
+void kit_seq_hush(int track, uint32_t pads) { hush_pads = 0; hush_track = track; hush_pads = pads; }   /* API 113 (D-498) */
 void kit_seq_hold(int on) { if (on) KIT_MAIN_IN(); else KIT_MAIN_OUT(); }
 void kit_seq_record(int track)
 {
@@ -471,6 +474,7 @@ static void start_track(int t, int from, int to, int off, int tr, int cap)
         }
         note = v->note + tr;
         if (note < 0 || note > 127) note = v->note;
+        if (t == hush_track && hush_pads >> kit_drum_pad_of(note) & 1u) continue;   /* API 113 */
         kit__bg = 1;                            /* the song's notes: live playing keeps its voices first (D-047) */
         kit_track_note_on(t, (uint8_t)note, v->vel);
         kit__bg = 0;

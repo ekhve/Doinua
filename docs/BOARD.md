@@ -6,19 +6,19 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
-- **Who:** Owner (screens, OK for the flash), Claude (build)
-- **What to do:** 1. Look at the screens in the conversation. 2. Say "approve" or what to change. 3. Say if the song may use 8 KB more of the flash that the original firmware leaves free (0xFC000), which leaves 12 KB for the drum kit. 4. After the merge, install, check that your song is there, change something, wait for Saved on TRACKS, switch off and on.
-- **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.
-- **Benefit:** You can fill the FM-1 and never lose a song because it grew.
-- **Acceptance:** A full song comes back after a power-off, also one played by hand; a song kept before still loads.
+### [#472](https://github.com/ekhve/Doinua/issues/472) Play test: SHUFFLE, a sample's slices in a new order
+- **Who:** Owner (play test)
+- **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sample, go to CHOP and turn K4 to random. 3. Press SCL for SHUFFLE, then PLAY. 4. Turn PRESETS, hold a lit key to take it out. 5. Press REC and let it loop; press REC again. 6. Say if what plays back is what you liked, and if you hear clicks.
+- **Description:** A page on DRUMS after AUTO plays the slices of SAMPLE or MY KIT in a new order and records it live. CHOP gets random cuts. Screens approved by you, 2027-01-01.
+- **Benefit:** Many beats from one loop, by turning a knob.
+- **Acceptance:** You recorded a shuffled beat on your FM-1 that you like. Studio only for now.
 
-### Sample toys: a kit from one sound, shuffle, beatbox, hum
-- **Who:** Owner (try it), Claude (lab)
-- **What to do:** 1. Open the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi). 2. Try the toys with your own sounds. 3. Say which one to build first.
-- **Description:** A lab with four sampler ideas you picked. Hum and beatbox are tuned on your two recordings; notes can be moved.
-- **Benefit:** Hear the ideas before anything is built.
-- **Acceptance:** You choose one to build, or none.
+### Check full songs on your FM-1 (#465)
+- **Who:** Owner (play test)
+- **What to do:** 1. Press STOP and wait for Saved on TRACKS, then install the new file. 2. Check that your song is there. 3. Change something, wait for Saved, switch off and on. 4. With a nearly full song, say if you notice a pause when it saves.
+- **Description:** Full songs are merged and tested on the emulator, not yet on a real FM-1.
+- **Benefit:** You know your songs are safe before you rely on it.
+- **Acceptance:** Your song survives the install and a power-off.
 
 ### [#454](https://github.com/ekhve/Doinua/issues/454) LFO in time with the song
 - **Who:** Owner (play test), Claude (build)
@@ -317,6 +317,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Later
 
+### Sample toys, the rest: a kit from one sound, beatbox, hum
+- **Who:** Owner (choose), Claude (lab)
+- **Description:** The other ideas of the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi), tuned on your two recordings.
+- **Benefit:** A whole kit, a beat or a melody from your own voice.
+- **Acceptance:** You choose one to build, or none. The kit from one sound waits at your word (2027-01-01: "later").
+
 ### Doinua on the SMK37 with Bluetooth MIDI: a feasibility study
 - **Description:** After the beta, a short note only: what the SMK37's hardware is, what of Doinua carries over, a new hardware layer, build, checks and update safety, and the risks. Then you decide.
 - **Benefit:** Knowing whether a second device is worth it before starting.
@@ -368,6 +374,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
+- **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.
+- **Benefit:** You can fill the FM-1 and never lose a song because it grew.
+- **Acceptance:** A full song comes back after a power-off, also one played by hand; a song kept before still loads.
 
 ### [#464](https://github.com/ekhve/Doinua/issues/464) Your song comes back whole, with your sound changes (D-480)
 - **Who:** Claude (build), owner (screens approved, 2026-12-31)

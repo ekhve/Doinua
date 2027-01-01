@@ -9,12 +9,17 @@
 
 typedef struct { const char *title; const char *lines[HELP_LINES]; } help_t;
 
+#if FM1_FEAT_SHUFFLE
+#define SH_HELP(s) s
+#else
+#define SH_HELP(s)
+#endif
 enum {
     HP_KEYS = 0, HP_SONG, HP_TRACKS, HP_MIDI, HP_SYSTEM, HP_USB,
     HP_SQ_SONG, HP_SQ_SEQ, HP_SQ_STEPS, HP_SQ_TRACK, HP_REC, HP_FX, HP_EDIT, HP_ARP, HP_ARP_DRUMS,
     HP_CH_FREE, HP_CH_KEY, HP_CH_SHAPES, HP_CH_PADS, HP_CH_IDEAS, HP_CH_AUTO,
     HP_BASS_PLAY, HP_BASS_IDEAS, HP_BASS_AUTO, HP_MEL_PLAY, HP_MEL_IDEAS, HP_MEL_AUTO,
-    HP_DR_PLAY, HP_DR_IDEAS, HP_DR_AUTO, HP_DR_EDIT, HP_DR_FX, HP_DR_TAKE, HP_DR_CHOP,
+    HP_DR_PLAY, HP_DR_IDEAS, HP_DR_AUTO, HP_DR_SHUF, HP_DR_EDIT, HP_DR_FX, HP_DR_TAKE, HP_DR_CHOP,
     HP_ENV_NOTES, HP_ENV_CHORDS, HP_MIX, HP_SQ_MOTION,
     HP_N
 };
@@ -110,11 +115,16 @@ static const help_t HELPS[HP_N] = {
         "K3 feel: straight or swing", "K4 FOLLOW: plays on the chords", "Notes stay in the scale", "SCL: PLAY" } },
     [HP_DR_PLAY] = { "Drums", { "Every key: a drum, named on screen", "  F3 kick  F#3 hat  G3 snare",
         "PRESETS: the kit", "A key held + PRESETS: its sound", "K1 LEVEL  K2 REVERB: the last key", "K3 GRID   K4 FEEL",
-        "FX: the kit's effects", "EDIT: build the kit   LFO: sampler", "SCL: IDEAS, AUTO" } },
+        "FX: the kit's effects", "EDIT: build the kit   LFO: sampler", "SCL: IDEAS, AUTO" SH_HELP(", SHUFFLE") } },
     [HP_DR_IDEAS] = { "Drum ideas", { "PLAY: a beat falls onto its keys", "Pink dot: a sound you recorded",
         "Change a sound: SCL to PLAY, then", "  hold its key and turn PRESETS" } },
     [HP_DR_AUTO] = { "Drum auto", { "Hold a pad: a beat   REC records it", "Pink dot: a sound you recorded",
         "Change a sound: SCL to PLAY, then", "  hold its key and turn PRESETS" } },
+#if FM1_FEAT_SHUFFLE
+    [HP_DR_SHUF] = { "Drum shuffle", { "Your slices in a new order", "Lit keys are in: hold one to change",
+        "PLAY: hear it   PRESETS: another", "REC: what you hear is recorded", "K1 MAKE: shuffle, or a new beat",
+        "K2 WILD: how far from the loop", "K3 TRICKS: backwards, repeats", "K4 BARS: 1, 2 or 4" } },
+#endif
     [HP_DR_EDIT] = { "Kit edit", { "EDIT tap: KIT, SOUND, TRIM, PAD FX", "KIT: PRESETS the key's sound,",
         "  K3 the next kit  K1 LEVEL  K2 VEL", "SOUND: K1 TUNE  K2 ATTACK", "  K3 HOLD  K4 DECAY  SELECT group",
         "TRIM: K1 START  K2 END", "  K3 REVERSE  K4 GAIN", "PAD FX: the key's four sends", "SAVE held: keep it as MY KIT",
@@ -127,8 +137,8 @@ static const help_t HELPS[HP_N] = {
         "K3 FIT a loop to the song's tempo:", "  speed: put on a key, it plays at", "  the song's tempo, higher or lower",
         "  slices: PUT each, PLAY writes", "  its hits as a beat in the song",
         "SELECT: key to song     LFO: CHOP" } },
-    [HP_DR_CHOP] = { "Sampler: chop", { "K4 SLICES: 1 to 16, or the hits", "The keys from F3: the slices",
-        "SELECT: the next slice", "K1 START  K2 END  K3 zoom", "OCT+: split it where it plays",
+    [HP_DR_CHOP] = { "Sampler: chop", { "K4 SLICES: 1 to 16, hits, random", "The keys from F3: the slices",
+        "SELECT: next slice" SH_HELP("  SCL: SHUFFLE"), "K1 START  K2 END  K3 zoom", "OCT+: split it where it plays",
         "OCT-: join it to the one before", "REC: put slices on MY KIT", "  PRESETS which kit, K4 one or all",
         "  a key, then again: put there", "LFO: TAKE   HOME: close" } },
     [HP_ENV_NOTES] = { "ENV: notes", { "The last drum key you played,", "  across the keys, at their notes",

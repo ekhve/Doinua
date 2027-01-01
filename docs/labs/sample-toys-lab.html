@@ -32,7 +32,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline:2px so
 <body>
 <main>
 <h1>Sample toys lab</h1>
-<p class="dim">Version 3 (2026-12-31): the owner's private copy has their own rhythm and humming as buttons. An experiment in the browser, not in the firmware. Sounds you record or open stay on this page.</p>
+<p class="dim">Version 6 (2026-12-31): Random slices cuts the loop at new places and shuffles them; Undo brings the last one back. Slices fade in and out, so they never click. The owner's private copy has their own rhythm, humming and song as buttons; a melodic loop is moved by octaves only. An experiment in the browser, not in the firmware. Sounds you record or open stay on this page.</p>
 
 <div class="box">
   <b>1. Your sound</b> <span class="dim" id="srcinfo"></span>
@@ -161,15 +161,19 @@ const STYLES = {                                  // [role, steps of 16] ; bass:
 let style = "Boom bap";
 
 // ---------------------------------------------------------------- toy 2: shuffle a loop, or a new beat from its slices
-const S = { chop: 3, mode: 0, wild: 45, tricks: 25, bars: 1, slices: [], steps: [], lock: new Set(), old: [], sel: -1 }, CHOPS = [4, 8, "hits", 16], BARS = [1, 2, 4];
+const S = { chop: 3, mode: 0, wild: 45, tricks: 25, bars: 1, slices: [], steps: [], lock: new Set(), old: [], sel: -1, cut: 1 }, CHOPS = [4, 8, "hits", 16, "random"], BARS = [1, 2, 4];
 function bright(d) { const n = Math.min(d.length, 1500); let a = 1e-9, b = 0; for (let i = 1; i < n; i++) { a += d[i] * d[i]; b += (d[i] - d[i - 1]) ** 2; } return Math.sqrt(b / a) * SR / 2 / Math.PI; }   // about where its sound sits, in Hz
 function kindsOf(list) {                          // which hit is which: dark is a kick; of the others the brighter half are hats, or the quieter half when all are alike
   const f = list.map(bright), l = list.map((d) => rms(d, 0, 1500)), top = Math.max(...f), dark = f.map((x) => x < Math.min(900, .4 * top)), o = f.map((_, i) => i).filter((i) => !dark[i]);
   if (!o.length) return f.map(() => "kick"); const lo = Math.min(...o.map((i) => f[i])), hi = Math.max(...o.map((i) => f[i])), ll = Math.min(...o.map((i) => l[i])), lh = Math.max(...o.map((i) => l[i]));
   return f.map((x, i) => dark[i] ? "kick" : hi > 1.25 * lo ? x > Math.sqrt(hi * lo) ? "hat" : "snare" : lh > 2 * ll && l[i] < Math.sqrt(lh * ll) ? "hat" : "snare");
 }
+function randomCuts(len) {                         // 6 to 16 slices of uneven lengths, each cut on a sixteenth of the loop, so it stays in time
+  const n = 16 * loopBars(), r = rng(S.cut), L = n > 16 ? [1, 2, 2, 2, 3, 4, 4, 6] : [1, 1, 2, 2, 3], o = []; let p = 0;
+  while (p < n && o.length < 16) { o.push(Math.round(p * len / n)); p += L[Math.floor(r() * L.length)]; } return o;
+}
 function chopIt() {
-  const m = CHOPS[S.chop], d = src, st = m === "hits" ? onsets(d).slice(0, 16) : Array.from({ length: m }, (_, i) => Math.round(i * d.length / m)); if (!st.length) st.push(0);
+  const m = CHOPS[S.chop], d = src, st = m === "hits" ? onsets(d).slice(0, 16) : m === "random" ? randomCuts(d.length) : Array.from({ length: m }, (_, i) => Math.round(i * d.length / m)); if (!st.length) st.push(0);
   S.slices = st.map((a, i) => ({ a, b: st[i + 1] || d.length })); const k = kindsOf(S.slices.map((s) => d.slice(s.a, Math.min(s.b, s.a + 3000)))); S.slices.forEach((s, i) => { s.kind = k[i]; s.d = d.slice(s.a, s.b); });
 }
 const loopBars = () => Math.max(1, Math.round(src.length / SR / (240 / bpm)));
@@ -192,10 +196,13 @@ function shuffle(seed) {
       if (p === 0 || r() < kp[p] * (.5 + w)) o[i] = { s: p === 0 ? ks[0] : pick(ks) };
       if (half ? p === 8 : p === 4 || p === 12) o[i] = { s: r() < w * .5 ? pick(ss) : ss[0] }; else if (!(p % 4 === 0) && r() < w * .13) o[i] = { s: pick(ss), v: .4 }; }
   }
-  const t = S.tricks / 100; o = o.map((x, i) => { if (!x) return x; const q = r(), y = { ...x }; if (q < t * .22) y.rev = true; else if (q < t * .42) y.roll = r() < .5 ? 2 : 3; else if (q < t * .55) y.up = pick([-5, 5, 7, 12]); return i % 16 === 0 ? x : y; });
+  const t = S.tricks / 100; o = o.map((x, i) => { if (!x) return x; const q = r(), y = { ...x }; if (q < t * .22) y.rev = true; else if (q < t * .42) y.roll = r() < .5 ? 2 : 3; else if (q < t * .55) y.up = pick(S.notes ? [-12, 12] : [-5, 5, 7, 12]); return i % 16 === 0 ? x : y; });
+  if (S.notes && S.mode === 0) { const h = original(); o = o.map((x, i) => i % 16 === 0 && h[i] ? h[i] : x); }   // a loop with notes: each bar starts on its own slice, so the harmony has a home
   return o.map((x, i) => S.lock.has(i) ? S.steps[i] || null : x);
 }
-function doShuffle() { if (S.steps.length) S.old.push(S.steps); S.steps = shuffle(Math.random() * 1e9 | 0); }
+function keep() { if (S.steps.length) S.old.push([S.steps, S.slices, S.chop]); }
+function newCuts() { keep(); S.chop = 4; S.cut = Math.random() * 1e9 | 0; S.lock.clear(); chopIt(); S.steps = shuffle(Math.random() * 1e9 | 0); ui(); }   // new slices and a new order
+function doShuffle() { keep(); S.steps = shuffle(Math.random() * 1e9 | 0); }
 function resetShuffle() { chopIt(); S.lock.clear(); S.old = []; S.steps = original(); }
 
 // ---------------------------------------------------------------- toy 3: beatbox to beat
@@ -290,7 +297,9 @@ const cache = new WeakMap();
 function sound(d, t, g = 1, o = {}) {
   if (!d || !d.length || !ctx) return; let c = cache.get(d); if (!c) { c = {}; cache.set(d, c); } const k = o.rev ? "r" : "f";
   if (!c[k]) { c[k] = ctx.createBuffer(1, d.length, SR); c[k].copyToChannel(o.rev ? Float32Array.from(d).reverse() : d, 0); }
-  const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = c[k]; s.playbackRate.value = Math.pow(2, (o.up || 0) / 12); v.gain.setValueAtTime(g, t); if (o.len) { v.gain.setValueAtTime(g, t + o.len * .94); v.gain.linearRampToValueAtTime(0, t + o.len); }
+  const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = c[k]; s.playbackRate.value = Math.pow(2, (o.up || 0) / 12); const end = Math.min(o.len || 1e9, d.length / SR / s.playbackRate.value);
+  if (o.fade) { const i = Math.min(.003, end / 4), u = Math.min(.008, end / 4); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + i); v.gain.setValueAtTime(g, t + end - u); v.gain.linearRampToValueAtTime(0, t + end); }   // a slice: 3 ms in, 8 ms out, so its cut never clicks
+  else { v.gain.setValueAtTime(g, t); if (o.len) { v.gain.setValueAtTime(g, t + o.len * .94); v.gain.linearRampToValueAtTime(0, t + o.len); } }
   s.connect(v); v.connect(bus); s.start(t); if (o.len) s.stop(t + o.len + .01); live.add(s); s.onended = () => live.delete(s);
 }
 const lenSteps = () => tab === 1 ? 16 * BARS[S.bars] : tab === 2 ? 16 * BARS[B.bars] : tab === 3 ? 16 * H.bars : 16;
@@ -299,7 +308,7 @@ function playStep(i, t) {
   const s16 = 15 / bpm;
   if (tab === 0 || tab === 4) { for (const r of ROLE) if (styleSteps(r).includes(i)) { sound(K.pads[ROLE.indexOf(r)], t); }
     if (tab === 0) for (const [p, m] of STYLES[style].bass) if (p === i) sound(bassNote(33 + m, 2.2 * s16), t, .7); }
-  if (tab === 1) { const x = S.steps[i]; if (x && S.slices[x.s]) { let n = 1; while (n < 16 && !S.steps[(i + n) % S.steps.length]) n++; const sl = S.slices[x.s], g = x.v || 1; if (x.roll) for (let j = 0; j < x.roll; j++) sound(sl.d, t + j * s16 / x.roll, g * (.6 + .4 * j / x.roll), { len: s16 / x.roll }); else sound(sl.d, t, g, { len: Math.min(n * s16, x.rev ? s16 * 2 : 9), rev: x.rev, up: x.up }); } }
+  if (tab === 1) { const x = S.steps[i]; if (x && S.slices[x.s]) { let n = 1; while (n < 16 && !S.steps[(i + n) % S.steps.length]) n++; const sl = S.slices[x.s], g = x.v || 1; if (x.roll) for (let j = 0; j < x.roll; j++) sound(sl.d, t + j * s16 / x.roll, g * (.6 + .4 * j / x.roll), { len: s16 / x.roll, fade: 1 }); else sound(sl.d, t, g, { len: Math.min(n * s16, x.rev ? s16 * 2 : 9), rev: x.rev, up: x.up, fade: 1 }); } }
   if (tab === 2) for (const h of B.hits) { const p = beatPos(h); if (Math.floor(p) === i) { const d = B.snd === 0 ? h.d : B.snd === 1 ? synth808[h.kind] : K.pads[ROLE.indexOf(h.kind)]; sound(d, t + (p - i) * s16, h.v); } }
   if (tab === 3) for (const n of H.notes) if (Math.floor(n.s) === i) sound(synNote(n.m, n.l * s16 * .95, H.syn), t + (n.s - i) * s16, .8);
 }
@@ -311,15 +320,15 @@ function nowStep() { if (!timer) return -1; while (shown.length > 1 && shown[1][
 function setBpm(v) { bpm = clamp(Math.round(v), 60, 170); $("bpm").value = bpm; $("bpmv").textContent = bpm + " BPM"; }
 
 // ---------------------------------------------------------------- your sound
-function setSource(d, name, forTab) {
-  d = trimmed(Float32Array.from(d)); if (d.length < SR * .03 || peak(d) < .002) { $("status").textContent = "That was silent. Try again, a little closer."; return false; }
+function setSource(d, name, forTab, cut) {        // cut: already cut to whole bars, a loop with notes: not trimmed, and TRICKS moves its slices by octaves only
+  S.notes = !!cut; d = cut ? Float32Array.from(d) : trimmed(Float32Array.from(d)); if (d.length < SR * .03 || peak(d) < .002) { $("status").textContent = "That was silent. Try again, a little closer."; return false; }
   if (d.length > SR * 12) d = d.slice(0, SR * 12); src = norm(d); srcName = name; stop();
   if (forTab !== undefined) tab = forTab;
   const loop = src.length / SR; if (tab === 1 && loop > 1.2) { let b = 240 / loop; while (b < 70) b *= 2; while (b > 160) b /= 2; setBpm(b); }
   makeKit("first"); K.old = []; resetShuffle(); readBeat(); if (tab < 2 || tab === 4) setBpm(tab === 1 && loop > 1.2 ? (() => { let b = 240 / loop; while (b < 70) b *= 2; while (b > 160) b /= 2; return b; })() : 90); S.steps = original(); readHum();
   $("srcinfo").textContent = `${name}, ${loop.toFixed(1)} s`; $("status").textContent = ""; ui(); return true;
 }
-async function open(buf, name, forTab) { const o = new OfflineAudioContext(1, 1, SR), b = await o.decodeAudioData(buf), d = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / b.numberOfChannels; } return setSource(d, name, forTab); }
+async function open(buf, name, forTab, cut) { const o = new OfflineAudioContext(1, 1, SR), b = await o.decodeAudioData(buf), d = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / b.numberOfChannels; } return setSource(d, name, forTab, cut); }
 $("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { await open(await f.arrayBuffer(), f.name); } catch (x) { $("status").textContent = "This browser cannot read that file. A WAV, MP3 or M4A should work."; } };
 $("mic").onclick = async () => {
   if (rec) { rec.stop(); return; }
@@ -335,9 +344,9 @@ $("play").onclick = () => timer ? stop() : start();
 $("bpm").oninput = (e) => { setBpm(+e.target.value); snapHum(); };
 Object.keys(DEMO).forEach((n, i) => { const b = document.createElement("button"); b.textContent = n; b.onclick = () => { setSource(DEMO[n](), n, [0, 0, 1, 2, 3][i]); }; $("demos").append(b); });
 // recordings beside the page, when it has them (the owner's private copy does; the one in the repository does not)
-[["your rhythm", "your-rhythm.mp3", 2], ["your humming", "your-humming.mp3", 3]].forEach(async ([n, f, t]) => {
-  try { const r = await fetch(f); if (!r.ok) return; const a = await r.arrayBuffer(), b = document.createElement("button"); b.textContent = n; b.className = "big"; b.onclick = () => open(a.slice(0), n, t); $("demos").prepend(b); } catch (e) { /* not there */ }
-});
+Promise.all([["your rhythm", "your-rhythm.mp3", 2], ["your humming", "your-humming.mp3", 3], ["Doinua: chords", "doinua-chords.wav", 1, true], ["Doinua: groove", "doinua-groove.wav", 1, true], ["Doinua: start", "doinua-start.wav", 1, true]].map(async ([n, f, t, cut]) => {
+  try { const r = await fetch(f); if (!r.ok) return null; const a = await r.arrayBuffer(), b = document.createElement("button"); b.textContent = n; b.className = "big"; b.onclick = () => open(a.slice(0), n, t, cut); return b; } catch (e) { return null; /* not there */ }
+})).then((bs) => bs.forEach((b) => b && $("demos").prepend(b)));
 
 // ---------------------------------------------------------------- the page around the screen
 const TABS = ["Kit from one sound", "Shuffle and new beats", "Beatbox to beat", "Hum a melody", "AUTO: your sounds"];
@@ -349,7 +358,7 @@ const WHAT = ["One sound becomes a kick, a snare, hats, toms and a bass. Tap a p
 function acts() {
   const st = Object.keys(STYLES), next = () => { style = st[(st.indexOf(style) + 1) % st.length]; };
   return [[["Another one: " + ROLE[K.sel], () => { another(K.sel); hit(K.sel); }], ["All new", () => makeKit("new")], ["Undo", () => { if (K.old.length) { K.seeds = K.old.pop(); makeKit(); } }], ["Beat: " + style, next]],
-    [[S.mode ? "New beat" : "Shuffle", doShuffle], ["Undo", () => { if (S.old.length) S.steps = S.old.pop(); }], ["As it was", () => { S.old.push(S.steps); S.lock.clear(); S.steps = original(); }], ["Free the kept steps", () => S.lock.clear()]],
+    [[S.mode ? "New beat" : "Shuffle", doShuffle], ["Undo", () => { if (S.old.length) { [S.steps, S.slices, S.chop] = S.old.pop(); ui(); } }], ["Random slices", newCuts], ["As it was", () => { keep(); S.lock.clear(); S.steps = original(); }], ["Free the kept steps", () => S.lock.clear()]],
     [["Read it again", readBeat]], [["SELECT: next note", () => pickNote(H.sel + 1)], ["Note up", () => moveNote(1)], ["Note down", () => moveNote(-1)], ["Remove note", () => { const n = H.notes[H.sel]; if (n) { n.r.gone = true; snapHum(); H.sel = Math.min(H.sel, H.notes.length - 1); } }], ["As I sang it", () => { H.raw.forEach((n) => { n.mv = 0; n.gone = false; }); snapHum(); }], ["Hear your humming", () => { audio(); stop(); sound(src, ctx.currentTime + .02); }]],
     [["Beat: " + style, next]]][tab];
 }
@@ -357,7 +366,7 @@ const redo = () => { makeKit(); };
 function knobs() {                                // [label, min, max, value, text, set]
   const pc = (v) => v + " %";
   return [[["K1 SOUND", 0, 11, K.sel, ROLE[K.sel], (v) => { K.sel = v; }], ["K2 WILD", 0, 100, K.wild, pc(K.wild), (v) => { K.wild = v; redo(); }], ["K3 SIZE", 0, 100, K.size, pc(K.size), (v) => { K.size = v; redo(); }], ["K4 DIRT", 0, 100, K.dirt, pc(K.dirt), (v) => { K.dirt = v; redo(); }]],
-    [["K1 CHOP", 0, 3, S.chop, CHOPS[S.chop], (v) => { S.chop = v; resetShuffle(); }], ["K2 MAKE", 0, 1, S.mode, ["shuffle", "new beat"][S.mode], (v) => { S.mode = v; }], ["K3 WILD", 0, 100, S.wild, pc(S.wild), (v) => { S.wild = v; }], ["K4 TRICKS", 0, 100, S.tricks, pc(S.tricks), (v) => { S.tricks = v; }], ["SELECT BARS", 0, 2, S.bars, BARS[S.bars], (v) => { S.bars = v; S.lock.clear(); S.old = []; S.steps = original(); }]],
+    [["K1 CHOP", 0, 4, S.chop, CHOPS[S.chop], (v) => { S.chop = v; resetShuffle(); }], ["K2 MAKE", 0, 1, S.mode, ["shuffle", "new beat"][S.mode], (v) => { S.mode = v; }], ["K3 WILD", 0, 100, S.wild, pc(S.wild), (v) => { S.wild = v; }], ["K4 TRICKS", 0, 100, S.tricks, pc(S.tricks), (v) => { S.tricks = v; }], ["SELECT BARS", 0, 2, S.bars, BARS[S.bars], (v) => { S.bars = v; S.lock.clear(); S.old = []; S.steps = original(); }]],
     [["K1 SOUNDS", 0, 2, B.snd, BSND[B.snd], (v) => { B.snd = v; }], ["K2 GRID", 0, 100, B.grid, pc(B.grid), (v) => { B.grid = v; }], ["K3 BARS", 0, 2, B.bars, BARS[B.bars], (v) => { B.bars = v; }]],
     [["K1 KEY", -1, 23, H.key, H.key < 0 ? "found: " + keyLabel(H.found) : keyLabel(H.key), (v) => { H.key = v; snapHum(); }], ["K2 SNAP TO", 0, 1, H.snap, SNAP[H.snap], (v) => { H.snap = v; snapHum(); }], ["K3 GRID", 0, 2, H.grid, GR[H.grid], (v) => { H.grid = v; snapHum(); }], ["K4 SYNTH", 0, 3, H.syn, SYN[H.syn], (v) => { H.syn = v; }]], []][tab];
 }
@@ -372,7 +381,7 @@ function drawActs() { $("acts").replaceChildren(...acts().map(([n, f], i) => { c
 
 // the keys, F3 to G5
 const heldK = new Map();
-function hit(k) { audio(); const t = ctx.currentTime + .005; if (tab === 3) { sound(synNote(53 + k, .5, H.syn), t); return; } if (tab === 1) { const s = S.slices[k]; if (s) sound(s.d, t); return; } if (k < 12) { if (tab === 0) { K.sel = k; ui(); } sound(K.pads[k], t); } else if (tab === 0) sound(bassNote(29 + k - 12, .7), t, .8); }
+function hit(k) { audio(); const t = ctx.currentTime + .005; if (tab === 3) { sound(synNote(53 + k, .5, H.syn), t); return; } if (tab === 1) { const s = S.slices[k]; if (s) sound(s.d, t, 1, { fade: 1 }); return; } if (k < 12) { if (tab === 0) { K.sel = k; ui(); } sound(K.pads[k], t); } else if (tab === 0) sound(bassNote(29 + k - 12, .7), t, .8); }
 { let wi = 0; const W = 100 / 16; for (let k = 0; k < 27; k++) { const bl = [1, 3, 6, 8, 10].includes((53 + k) % 12), e = document.createElement("div"); e.className = bl ? "b" : "w"; e.style.left = (bl ? wi * W - W * .3 : wi * W) + "%"; e.style.width = (bl ? W * .6 : W) + "%"; e.onpointerdown = (ev) => { ev.preventDefault(); e.classList.add("down"); setTimeout(() => e.classList.remove("down"), 180); hit(k); }; if (!bl) wi++; $("keys").append(e); } }
 
 // ---------------------------------------------------------------- the FM-1 screen, 240 x 240 drawn at twice the size

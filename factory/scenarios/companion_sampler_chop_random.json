@@ -1,0 +1,23 @@
+{
+ "scenario": "CHOP cuts at random places on the beat, and again with PRESETS",
+ "name": "companion, CHOP random (#472): a take of a 2-bar loop; K4 SLICES to random: uneven cuts on its 16ths; PRESETS: cut again in other places",
+ "app": "companion",
+ "ms": 8800,
+ "input": {
+  "kind": "break",
+  "bpm": 90,
+  "bars": 2,
+  "at": 2000
+ },
+ "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+6,8300:e6:+1",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 8200
+  },
+  {
+   "type": "screen",
+   "at": 8600
+  }
+ ]
+}
