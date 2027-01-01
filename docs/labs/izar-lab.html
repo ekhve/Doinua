@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Izar's flute</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="claude:search" content="A music game for a small child: Izar, a small wanderer in a yellow raincoat, plays a clay flute in a pencil and watercolour forest, with Kiriki the hedgehog and Ipurtargi the firefly. Each right note paints more of the sketch. Teach it a melody with its rhythm, press PLAY and it sings, then the child follows at their own pace. A lab for the FM-1's games, beside Unicorn Jump.">
+<meta name="claude:search" content="A music game for a small child: Izar, a small forest elf in green, plays a blue ocarina in a pencil and watercolour forest, with Kiriki the hedgehog and Argi the light. Each right note paints more of the sketch. Teach it a melody with its rhythm, press PLAY and it sings, then the child follows at their own pace. A lab for the FM-1's games, beside Unicorn Jump.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Baloo+2:wght@500;700&display=swap">
 <style>
 :root { color-scheme: light; --bg: #cfe0a4; --ink: #33272c; --soft: #46502f; --case: #f4b52e; --case2: #d8932a; --lamp: #d9483f; --dark: #33272c; }
@@ -26,7 +26,7 @@ button small { display: block; font-size: 13px; font-weight: 500; line-height: 1
 @media (max-width: 560px) { .top { grid-template-columns: 1fr; } .side { grid-template-columns: 1fr 1fr; } }
 </style></head><body><div class="wrap">
 <h1>Izar's flute</h1>
-<p>The forest is only a pencil sketch. Ipurtargi, the little light, sits on the next note: play it, and Izar's song paints a little more. A wrong note is only a joke, and the song waits.</p>
+<p>The forest is only a pencil sketch. Argi, the little light, floats over the next note: play it, and Izar's song paints a little more. Play a wrong one and Argi turns red and tells you off. The song waits.</p>
 <div class="device"><div class="top"><canvas id="lcd" width="240" height="240" aria-label="The game's screen"></canvas><div class="side">
 <button id="play">PLAY<small id="vp">the song sings</small></button>
 <button id="rec">REC<small id="vr">teach a song</small></button>
@@ -38,7 +38,7 @@ button small { display: block; font-size: 13px; font-weight: 500; line-height: 1
 <div class="how">
 <p><b>Follow the song.</b> Tap the lit key. In Easy, any key plays the right note. Computer keys: A S D F G H J K L from C, black keys on W E T Y U O P.</p>
 <p><b>Teach your own.</b> SONG to a MY SONG, then REC. Play it with its rhythm; the clock starts at your first note. REC again keeps it, MODE takes back the last note.</p>
-<p><b>Two wrong in a row</b> and something silly happens. There are three jokes. Finish the song and the whole forest is painted.</p>
+<p><b>Wrong note?</b> Argi says nuh-uh. Two wrong in a row and something silly happens too: there are three jokes. Finish the song and the whole forest is painted.</p>
 </div></div>
 <script>
 {
@@ -58,7 +58,7 @@ const BUILT = SONGS.length, KEEP = "izar-songs"; let mine = [[], [], [], []];
 try { const m = JSON.parse(localStorage.getItem(KEEP)); if (Array.isArray(m) && m.length === 4) mine = m; } catch (e) {}
 mine.forEach((n, i) => SONGS.push(["My song " + (i + 1), n]));
 const MODES = ["Easy: any key", "Key: the lit one"], SPEEDS = [["slow", .7], ["as taught", 1], ["quick", 1.25]], K = { song: 0, mode: 0, speed: 1, pad: 1 };
-const S = { st: "wait", i: 0, x: 0, miss: 0, lit: 0, idle: 0, blow: 0, gag: "", gt: 0, gn: 0, t0: 0, si: 0, party: 0, sparks: [], last: -9, teach: [], held: {}, hi: 0 };
+const S = { st: "wait", i: 0, x: 0, miss: 0, lit: 0, idle: 0, blow: 0, gag: "", gt: 0, gn: 0, say: -1, t0: 0, si: 0, party: 0, sparks: [], last: -9, teach: [], held: {}, hi: 0 };
 const song = () => SONGS[K.song][1], isMine = () => K.song >= BUILT;
 /* ---------- sound ---------- */
 let ac, out, noise, padV = [], padC = "";
@@ -74,8 +74,11 @@ function tone(f, t, len, type, vol, to, vib) { const o = ac.createOscillator(), 
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .03); g.gain.setValueAtTime(vol, t + Math.max(.04, len)); g.gain.linearRampToValueAtTime(0, t + len + .1); o.connect(g).connect(out); o.start(t); o.stop(t + len + .15); }
 function hiss(t, len, f, vol) { const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; q.type = "bandpass"; q.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(q).connect(g).connect(out); s.start(t); s.stop(t + len); }
 function flute(n, len) { if (!ac) return; const t = ac.currentTime; tone(hz(n), t, len, "sine", .3, 0, 1); tone(hz(n) * 2, t, len, "triangle", .035, 0, 1); hiss(t, .09, hz(n) * 2, .1); }
+function talk(f, t, len, to) { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.34, t + .025); g.gain.setValueAtTime(.34, t + len * .7); g.gain.linearRampToValueAtTime(0, t + len);
+  [[750, 5], [1250, 7]].forEach(([c, q]) => { const b = ac.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = c; b.Q.value = q; o.connect(b).connect(g); }); g.connect(out); o.start(t); o.stop(t + len + .02); }   /* a tiny voice: two formants */
 const SFX = {
-  squeak() { const t = ac.currentTime; tone(900, t, .1, "triangle", .16, 1900); tone(1700, t + .12, .16, "triangle", .13, 500); },
+  scold() { const t = ac.currentTime; tone(1900, t, .05, "sine", .12, 2500); talk(620, t + .1, .15, 560); talk(470, t + .31, .3, 330); },   /* a ting, then "nuh-UH" */
+  tut() { const t = ac.currentTime; talk(560, t, .1, 420); },
   sneeze() { const t = ac.currentTime; tone(330, t, .18, "triangle", .14, 420); tone(420, t + .28, .2, "triangle", .15, 620); hiss(t + .62, .4, 1900, .9); tone(500, t + .62, .2, "square", .06, 130); },
   burp() { const t = ac.currentTime; for (let i = 0; i < 9; i++) tone(95 + i % 2 * 22 + i * 3, t + .15 + i * .055, .035, "sawtooth", .2); tone(130, t + .66, .14, "sawtooth", .16, 60); },
   acorn() { const t = ac.currentTime; tone(1500, t, .4, "sine", .06, 500); tone(260, t + .43, .06, "square", .14); tone(780, t + .43, .05, "triangle", .2); [0, 1, 2].forEach((i) => tone(1100 + i * 180, t + .6 + i * .13, .09, "sine", .06)); },
@@ -91,7 +94,7 @@ function pad(n) { if (!ac || !K.pad) return; const q = minor ? [0, 3, 7] : [0, 4
 /* ---------- the game ---------- */
 function reset(st = "wait") { S.st = st; S.i = S.miss = S.lit = S.idle = S.x = S.si = S.party = 0; S.gag = ""; S.hi = 0; findKey(); labels(); }
 function gag(n) { S.gag = n; S.gt = 0; sfx(n); }
-function sing(x, len) { flute(x[0], Math.min(2.5, len)); pad(x[0]); S.blow = Math.max(.25, Math.min(2.5, len)); S.hi = x[0]; S.sparks.push(...[0, 1, 2, 3, 4].map((i) => ({ x: 134, y: yOf(x[0]), vx: 40 * Math.cos(i * 1.3), vy: -30 - 12 * i, l: .7, c: COL[x[0] % 12] }))); }
+function sing(x, len) { flute(x[0], Math.min(2.5, len)); pad(x[0]); S.blow = Math.max(.25, Math.min(2.5, len)); S.hi = x[0]; S.sparks.push(...[0, 1, 2, 3, 4].map((i) => ({ x: NX, y: yOf(x[0]), vx: 40 * Math.cos(i * 1.3), vy: -30 - 12 * i, l: .7, c: COL[x[0] % 12] }))); }
 function press(n) {
   power(); if (S.held[n]) return; S.held[n] = 1; S.idle = 0; const now = performance.now();
   if (S.st === "teach") { if (S.teach.length >= 120) return; if (!S.teach.length) S.t0 = now; const x = [n, now - S.t0, 300]; S.teach.push(x); S.held[n] = { x, now }; sing(x, .45); labels(); return; }
@@ -100,7 +103,7 @@ function press(n) {
   const x = song()[S.i];
   if (K.mode === 0 || n === x[0]) { sing(x, x[2] / 1000); S.miss = 0; S.x += gap(S.i); S.i++; S.lit = S.i / song().length;
     if (S.i >= song().length) { S.st = "party"; S.party = 0; sfx("joy"); setTimeout(padOff, 2500); } }
-  else if (now - S.last > 220) { S.last = now; if (++S.miss >= 2) { S.miss = 0; gag(["sneeze", "burp", "acorn"][S.gn++ % 3]); } else gag("squeak"); }
+  else if (now - S.last > 220) { S.last = now; if (++S.miss >= 2) { S.miss = 0; sfx("tut"); gag(["sneeze", "burp", "acorn"][S.gn++ % 3]); } else { S.say++; gag("scold"); } }
 }
 function release(n) { const h = S.held[n]; delete S.held[n]; if (h && h.x) h.x[2] = Math.max(80, performance.now() - h.now); }
 function keep() { mine[K.song - BUILT] = S.teach; SONGS[K.song][1] = S.teach; try { localStorage.setItem(KEEP, JSON.stringify(mine)); } catch (e) {} reset(); sfx("ting"); }
@@ -124,80 +127,89 @@ function ink(c, pts, closed = 1, w = .95, col = "#46363a") { c.save(); c.strokeS
 const both = (c, pts, col, a) => { wash(c, pts, col, a); ink(c, pts); }, dot = (c, x, y, r, col = "#38292d") => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 const starPts = (x, y, r) => Array.from({ length: 10 }, (_, i) => { const a = -1.57 + i * .628, k = i % 2 ? r * .45 : r * 1.25; return [x + k * Math.cos(a), y + k * Math.sin(a)]; });
 const starry = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); starPts(x, y, r).forEach((p, i) => c[i ? "lineTo" : "moveTo"](...p)); c.closePath(); c.fill(); };
-/* Izar: curly hair in two buns, a yellow raincoat, red boots, a clay flute shaped like a bird */
+/* Izar, a forest elf of our own: curly hair, long ears, a crown of leaves with a star, a tunic cut like leaves, a blue ocarina */
+const leaf = (x, y, a, l, w) => [[0, 0], [l * .35, -w], [l * .7, -w * .7], [l, 0], [l * .7, w * .7], [l * .35, w]].map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]);
 function izar(c, { eye = "open", play = 0, kick = 0 }) {
-  const HAIR = "#6b3f33", SKIN = "#d58f62", COAT = "#f4b52e";
-  both(c, ring(29, 17, 11, 11, 13, .07), HAIR); both(c, ring(75, 13, 11, 11, 13, .07), HAIR); both(c, ring(52, 38, 31, 29, 21, .05), HAIR);
-  [[36, 0], [56, kick]].forEach(([x, k]) => { both(c, [[x, 104], [x + 11, 104], [x + 11, 122 - k], [x, 122 - k]], "#4f7391"); both(c, [[x - 3, 115 - k], [x + 12, 114 - k], [x + 20, 124 - k], [x + 18, 131 - k], [x - 3, 131 - k]], "#d9483f"); });
-  both(c, [[38, 59], [64, 58], [77, 82], [87, 111], [54, 115], [19, 111], [28, 82]], COAT); ink(c, [[54, 66], [56, 88], [55, 112]], 0, .8); [78, 90, 102].forEach((y) => dot(c, 60, y, 1.7, "#9c5a1c")); ink(c, [[32, 90], [32, 100], [44, 101], [45, 91]], 1, .7);
-  both(c, ring(56, 40, 23, 21, 13), SKIN); both(c, ring(35, 45, 4, 5, 8), SKIN);
-  both(c, [[33, 40], [32, 22], [50, 12], [72, 15], [82, 33], [72, 30], [64, 24], [56, 30], [47, 26], [41, 34]], HAIR); [[40, 22], [54, 18], [68, 21]].forEach(([x, y]) => ink(c, [[x - 5, y + 4], [x, y - 2], [x + 5, y + 3]], 0, .6, "#3a2220"));
-  both(c, starPts(76, 24, 5.5), "#ffd84a");
-  wash(c, ring(49, 51, 5, 3, 8), "#e8604f", .55, 0); wash(c, ring(74, 50, 4, 3, 8), "#e8604f", .55, 0);
-  [55, 70].forEach((x) => { if (eye === "shut") ink(c, [[x - 4, 42], [x, 45], [x + 4, 42]], 0, 1.4); else if (eye === "x") { ink(c, [[x - 3, 39], [x + 3, 45]], 0, 1.4); ink(c, [[x + 3, 39], [x - 3, 45]], 0, 1.4); } else { const r = eye === "wide" ? 4.6 : 3.3; if (eye === "wide") dot(c, x, 42, r + 1, "#fffaf0"); dot(c, x, 42, r); dot(c, x + 1.1, 40.6, 1.2, "#fff"); } }); ink(c, [[64, 46], [67, 48], [64, 49]], 0, .8);
-  if (!play) { if (eye === "wide") { dot(c, 64, 55, 2.6, "#8c3230"); } else ink(c, [[58, 53], [64, 57], [70, 53]], 0, 1.1); }
-  both(c, [[40, 65], [27, 71], [10, 68], [14, 80], [28, 80], [44, 71]], "#3e9aa0"); both(c, [[36, 59], [52, 63], [68, 57], [72, 65], [54, 71], [38, 68]], "#3e9aa0");
-  const ox = play ? 0 : -13, oy = play ? 0 : 29, x = 93 + ox, y = 56 + oy;
-  both(c, [[x + 7, y - 6], [x + 13, y - 12], [x + 21, y - 9], [x + 14, y - 3], [x + 14, y + 4]], "#b9532f"); both(c, ring(x, y, 14, 8, 11), "#d9774a"); [-5, 1, 7].forEach((d) => dot(c, x + d, y - 1, 1.3)); dot(c, x + 14, y - 7, 1);
-  both(c, play ? [[64, 71], [78, 73], [84, 60], [93, 64], [88, 80], [72, 90], [62, 84]] : [[62, 70], [73, 76], [80, 84], [76, 93], [64, 91], [58, 82]], COAT); both(c, ring(x - 4, y + 6, 5.5, 4.5, 8), SKIN);
+  const HAIR = "#7a4630", SKIN = "#d99a6c", GREEN = "#5fa845", DARK = "#3f8244", x = 60;
+  both(c, ring(x, 42, 32, 28, 21, .06), HAIR); both(c, ring(x - 25, 62, 9, 10, 11, .07), HAIR); both(c, ring(x + 25, 62, 9, 10, 11, .07), HAIR);
+  [[x - 16, 0], [x + 5, kick]].forEach(([l, k]) => { both(c, [[l, 104], [l + 11, 104], [l + 11, 122 - k], [l, 122 - k]], "#e9d9b4"); both(c, [[l - 3, 114 - k], [l + 13, 114 - k], [l + 15, 124 - k], [l + 15, 131 - k], [l - 4, 131 - k], [l - 4, 122 - k]], "#8a5a3a"); });
+  [-26, -13, 0, 13, 26].forEach((d, i) => both(c, leaf(x + d * .72, 92, 1.57 - d * .008, 25, 8), i % 2 ? GREEN : DARK));
+  both(c, [[x - 15, 62], [x + 15, 62], [x + 21, 84], [x + 25, 100], [x, 104], [x - 25, 100], [x - 21, 84]], GREEN); both(c, [[x - 23, 89], [x, 92], [x + 23, 89], [x + 24, 95], [x, 98], [x - 24, 95]], "#8a5a3a"); both(c, ring(x, 95, 5, 4.5, 8), "#ffd84a");
+  [-1, 1].forEach((d) => { both(c, [[x + d * 21, 40], [x + d * 33, 32], [x + d * 47, 25], [x + d * 40, 41], [x + d * 24, 53]], SKIN); ink(c, [[x + d * 26, 44], [x + d * 33, 38], [x + d * 40, 31]], 0, .7); });
+  both(c, ring(x, 43, 24, 21, 13), SKIN);
+  both(c, [[x - 26, 42], [x - 27, 26], [x - 12, 14], [x + 12, 14], [x + 27, 26], [x + 26, 42], [x + 18, 32], [x + 8, 27], [x - 1, 33], [x - 10, 27], [x - 19, 33]], HAIR); [[x - 14, 24], [x, 22], [x + 14, 24]].forEach(([u, y]) => ink(c, [[u - 5, y + 4], [u, y - 2], [u + 5, y + 3]], 0, .6, "#3a2220"));
+  [[-22, 20, -2.5], [-13, 15, -2.05], [13, 15, -1.1], [22, 20, -.65]].forEach(([d, y, a], i) => both(c, leaf(x + d, y, a, 17, 5.5), i % 3 ? GREEN : DARK)); both(c, starPts(x, 13, 7), "#ffd84a");
+  wash(c, ring(x - 14, 53, 4.5, 3, 8), "#e8604f", .55, 0); wash(c, ring(x + 14, 53, 4.5, 3, 8), "#e8604f", .55, 0);
+  [x - 9, x + 9].forEach((u) => { if (eye === "shut") ink(c, [[u - 4, 44], [u, 47], [u + 4, 44]], 0, 1.4); else if (eye === "x") { ink(c, [[u - 3, 41], [u + 3, 47]], 0, 1.4); ink(c, [[u + 3, 41], [u - 3, 47]], 0, 1.4); } else { const q = eye === "wide" ? 4.6 : 3.5; if (eye === "wide") dot(c, u, 44, q + 1, "#fffaf0"); dot(c, u, 44, q); dot(c, u + 1.1, 42.6, 1.3, "#fff"); } }); ink(c, [[x - 1, 48], [x + 1.5, 50], [x - 1, 51]], 0, .7);
+  if (!play) { if (eye === "wide") dot(c, x, 57, 2.6, "#8c3230"); else ink(c, [[x - 6, 55], [x, 59], [x + 6, 55]], 0, 1.1); }
+  const oy = play ? 66 : 84, OC = "#2f7be0";                 /* the ocarina: a plump egg of blue clay, a mouthpiece on top, a star painted on */
+  [-1, 1].forEach((d) => both(c, play ? [[x + d * 14, 66], [x + d * 24, 70], [x + d * 30, 74], [x + d * 24, oy + 1], [x + d * 33, oy + 5], [x + d * 39, 82], [x + d * 31, 92], [x + d * 16, 82]] : [[x + d * 20, 66], [x + d * 30, 78], [x + d * 27, oy + 8], [x + d * 13, oy + 7], [x + d * 15, oy - 1], [x + d * 17, 78]], GREEN));
+  c.save(); c.translate(x, oy); c.scale(1.22, 1.22); c.translate(-x, -oy);
+  both(c, [[x - 9, oy - 4], [x - 7, oy - 12], [x + 1, oy - 12], [x + 2, oy - 4]], OC); both(c, [[x - 19, oy + 1], [x - 12, oy - 7], [x + 2, oy - 8], [x + 15, oy - 3], [x + 21, oy + 3], [x + 12, oy + 8], [x - 3, oy + 10], [x - 15, oy + 8]], OC);
+  c.save(); c.globalAlpha = .55; c.strokeStyle = "#dff0ff"; c.lineWidth = 2; path(c, [[x - 13, oy - 2], [x - 6, oy - 5], [x + 3, oy - 5]], 0, 0); c.stroke(); c.restore();
+  [[-9, 2], [-3, 0], [3, 1]].forEach(([d, e]) => dot(c, x + d, oy + e, 1.5, "#16305c")); starry(c, x + 10, oy + 2.5, 2.8, "#ffd84a");
+  c.restore();
+  both(c, ring(x - 20, oy + 7, 5.5, 4.5, 8), SKIN); both(c, ring(x + 21, oy + 8, 5.5, 4.5, 8), SKIN);
 }
 function kiri(c, bare) { if (!bare) for (let i = 0; i < 22; i++) { const a = 2.3 + i * .185, r = 20 + i % 2 * 3; ink(c, [[24 + 11 * Math.cos(a), 26 + 9 * Math.sin(a)], [24 + r * Math.cos(a), 26 + r * .85 * Math.sin(a)]], 0, 1.1, "#5b3a2e"); } both(c, ring(23, 27, 16, 12, 11), bare ? "#efb09a" : "#94664a"); if (!bare) for (let i = 0; i < 12; i++) { const x = 11 + rnd() * 20, y = 18 + rnd() * 12; ink(c, [[x, y + 4], [x - 2, y]], 0, .7, "#5b3a2e"); } both(c, [[31, 20], [40, 21], [51, 29], [42, 35], [31, 36]], "#f4d6a8"); dot(c, 49, 29, 2.3); dot(c, 39, 26, 1.6); wash(c, ring(36, 31, 3, 2, 7), "#e8604f", .5, 0); both(c, ring(30, 18, 4, 4, 8), "#d9a074"); [17, 31].forEach((x) => both(c, ring(x, 39, 4, 2.5, 7), "#d9a074")); }
 function frog(c, big) { both(c, ring(25, 28, big ? 21 : 16, big ? 13 : 10, 11), "#79b34f"); wash(c, ring(25, 32, big ? 16 : 9, big ? 9 : 4, 9), "#eef0a4", .9); [17, 33].forEach((x) => { both(c, ring(x, 15, 5.5, 5.5, 8), "#79b34f"); dot(c, x, 15, 3, "#fffaf0"); if (big) ink(c, [[x - 2, 15], [x + 2, 15]], 0, 1); else dot(c, x + .6, 15, 1.7); }); if (big) both(c, ring(25, 25, 7, 5, 8), "#9b3f49"); else ink(c, [[16, 25], [25, 29], [34, 25]], 0, 1); }
-function bug(c, f) { const k = c.createRadialGradient(30, 36, 2, 30, 36, 29); k.addColorStop(0, "#fff6b8"); k.addColorStop(.22, "#ffe15ae6"); k.addColorStop(.55, "#ffc93c66"); k.addColorStop(1, "#ffc93c00"); c.fillStyle = k; c.fillRect(0, 0, 60, 66); [-1, 1].forEach((d) => both(c, [[30 + d * 4, 27], [30 + d * 11, f ? 19 : 27], [30 + d * 14, f ? 25 : 33], [30 + d * 6, 31]], "#ffe9b0", .7)); both(c, ring(30, 36, 5.5, 6.5, 9), "#ffd02e"); dot(c, 29, 38, 2.2, "#fffbe0"); both(c, ring(30, 26, 5.5, 4.8, 9), "#c9543c"); [-2.2, 2.2].forEach((d) => { dot(c, 30 + d, 26, 1.8, "#fffaf0"); dot(c, 30 + d, 26.3, 1.1); ink(c, [[30 + d, 22], [30 + d * 1.8, 17]], 0, .7); }); }
+function argi(c, cross) { const a = cross ? ["#fff0d8", "#ff8a5c", "#f0452e"] : ["#ffffff", "#fff3a6", "#ffc93c"], k = c.createRadialGradient(35, 35, 2, 35, 35, 34); k.addColorStop(0, a[0]); k.addColorStop(.2, a[0]); k.addColorStop(.34, a[1] + "e6"); k.addColorStop(.6, a[2] + "66"); k.addColorStop(1, a[2] + "00"); c.fillStyle = k; c.fillRect(0, 0, 70, 70);   /* only light: no body, no wings */
+  for (let i = 0; i < 12; i++) { const q = i * .5236, l = i % 2 ? 17 : 22; ink(c, [[35 + 13.5 * Math.cos(q), 35 + 13.5 * Math.sin(q)], [35 + l * Math.cos(q), 35 + l * Math.sin(q)]], 0, 1.1, cross ? "#e0402c" : "#eda02c"); }
+  if (cross) { [-4, 4].forEach((d) => { dot(c, 35 + d, 35, 1.9); ink(c, [[35 + d * 1.9, 28.5], [35 + d * .5, 32]], 0, 1.6); }); ink(c, [[31.5, 41.5], [35, 39], [38.5, 41.5]], 0, 1.3); } }
 const IZ = {}; [["idle", {}], ["blink", { eye: "shut" }], ["play", { eye: "shut", play: 1 }], ["play2", { eye: "shut", play: 1, kick: 5 }], ["wide", { eye: "wide" }], ["ouch", { eye: "x" }], ["dance", { play: 1, kick: 9 }]].forEach(([n, o]) => { IZ[n] = mkc(120, 136, (c) => izar(c, o), 11); });
-const KI = [0, 1].map((b) => mkc(56, 46, (c) => kiri(c, b), 5)), FR = [0, 1].map((b) => mkc(50, 46, (c) => frog(c, b), 9)), BUG = [0, 1].map((f) => mkc(60, 66, (c) => bug(c, f), 3));
+const KI = [0, 1].map((b) => mkc(56, 46, (c) => kiri(c, b), 5)), FR = [0, 1].map((b) => mkc(50, 46, (c) => frog(c, b), 9)), ARGI = [0, 1].map((f) => mkc(70, 70, (c) => argi(c, f), 3));
 const ACORN = mkc(18, 20, (c) => { both(c, ring(9, 12, 5.5, 6, 8), "#c08a3e"); both(c, ring(9, 6, 7, 3, 8), "#7a5136"); });
 const DROP = COL.map((col, i) => [mkc(36, 36, (c) => both(c, ring(18, 18, 13.5, 13.5, 12), col), 20 + i), mkc(26, 26, (c) => both(c, ring(13, 13, 9, 9, 10), col), 40 + i)]);
 /* the forest, twice: the pencil sketch, and the same drawing painted. The song paints it */
 function forest(c, paint) {
   const el = (pts, col, a = .8, w = .8) => { if (paint) wash(c, pts, col, a, 1); ink(c, pts, 1, w, paint ? "#54423a" : "#8d8488"); }, line = (pts, w = .7) => ink(c, pts, 0, w, paint ? "#54423a" : "#a39a9c");
   c.fillStyle = "#fbf5e6"; c.fillRect(0, 0, 240, 240);
-  if (paint) { wash(c, [[-20, -20], [262, -20], [262, 200], [-20, 200]], "#cfe0a0", .7, 0); wash(c, ring(158, 92, 92, 84, 14), "#ffe9a3", .95, 1); wash(c, ring(162, 96, 58, 56, 12), "#fff4cf", .9, 1); }
-  [[62, 6], [96, 8], [128, 5], [186, 7], [210, 5]].forEach(([x, w], i) => { const pts = [[x - w, -12], [x + w, -12], [x + w * .8, 90], [x + w * 1.5, 176], [x - w * 1.5, 176], [x - w * .8, 90]]; if (paint) wash(c, pts, i % 2 ? "#a9bf8a" : "#b9c79a", .6, 0); ink(c, pts, 1, .5, paint ? "#94a27c" : "#b3abad"); });
+  if (paint) { wash(c, [[-20, -20], [262, -20], [262, 200], [-20, 200]], "#cfe0a0", .7, 0); wash(c, ring(120, 96, 96, 86, 14), "#ffe9a3", .95, 1); wash(c, ring(120, 98, 62, 60, 12), "#fff4cf", .9, 1); }
+  [[50, 6], [76, 8], [164, 8], [190, 6], [212, 5]].forEach(([x, w], i) => { const pts = [[x - w, -12], [x + w, -12], [x + w * .8, 90], [x + w * 1.5, 176], [x - w * 1.5, 176], [x - w * .8, 90]]; if (paint) wash(c, pts, i % 2 ? "#a9bf8a" : "#b9c79a", .6, 0); ink(c, pts, 1, .5, paint ? "#94a27c" : "#b3abad"); });
   if (paint) [[[176, -10], [206, -10], [150, 190], [96, 190]], [[222, -10], [240, -10], [214, 190], [176, 190]]].forEach((q) => { c.save(); c.globalAlpha = .3; c.fillStyle = "#fffbe0"; c.beginPath(); q.forEach((k, i) => c[i ? "lineTo" : "moveTo"](...k)); c.fill(); c.restore(); });
   el([[-20, 168], [30, 152], [84, 166], [130, 160], [184, 168], [262, 150], [262, 214], [-20, 214]], "#7fb27c", .8);
-  [[20, 160, 17], [146, 168, 13], [172, 171, 9], [206, 164, 15]].forEach(([x, y, r]) => el(ring(x, y, r * 1.3, r, 15, .08), "#5c9a68", .85, .7));
+  [[20, 160, 17], [62, 170, 10], [180, 171, 10], [206, 164, 15]].forEach(([x, y, r]) => el(ring(x, y, r * 1.3, r, 15, .08), "#5c9a68", .85, .7));
   el([[-14, -14], [18, -14], [16, 60], [20, 130], [34, 186], [48, 204], [10, 200], [-14, 214]], "#94704f", .95, 1); [[4, 10, 2, 70, 6, 130], [12, 40, 9, 100, 18, 176]].forEach((q) => line([[q[0], q[1]], [q[2], q[3]], [q[4], q[5]]])); line([[4, 88], [9, 82], [13, 88], [9, 96], [4, 92]]);
   el([[228, -14], [262, -14], [262, 214], [236, 206], [208, 208], [224, 186], [232, 120]], "#94704f", .95, 1); line([[236, 20], [238, 90], [232, 170]]);
   [[8, -4, 28], [48, -10, 24], [88, -12, 22], [130, -14, 21], [172, -12, 22], [212, -6, 25], [240, 2, 22]].forEach(([x, y, r], i) => el(ring(x, y, r * 1.15, r, 17, .09), i % 2 ? "#6ba65c" : "#86b85e", .9));
   el([[-20, 206], [50, 194], [130, 202], [200, 194], [262, 204], [262, 262], [-20, 262]], "#a4c763", .95);
-  el([[118, 262], [140, 226], [176, 216], [262, 214], [262, 236], [208, 238], [186, 262]], "#7fc3d6", .85); [[150, 236], [200, 226], [224, 230]].forEach(([x, y]) => line([[x - 6, y], [x, y - 1.5], [x + 6, y]]));
-  [[148, 224, 8], [166, 233, 9], [190, 222, 6]].forEach(([x, y, r]) => el(ring(x, y, r, r * .6, 8), "#b9b4b0", .9));
+  el([[164, 262], [176, 232], [204, 220], [262, 214], [262, 236], [208, 238], [186, 262]], "#7fc3d6", .85); [[196, 237], [212, 228], [229, 231]].forEach(([x, y]) => line([[x - 6, y], [x, y - 1.5], [x + 6, y]]));
+  [[181, 227, 7], [186, 237, 8], [209, 222, 6]].forEach(([x, y, r]) => el(ring(x, y, r, r * .6, 8), "#b9b4b0", .9));
   const fern = (x, y, d, n) => { for (let k = -1; k < 2; k++) { const tip = [x + d * k * 16 + d * 4, y - n + Math.abs(k) * 7]; line([[x, y], [(x + tip[0]) / 2, y - n * .7], tip], .8); for (let i = 1; i < 6; i++) { const u = i / 6, px = x + (tip[0] - x) * u, py = y + (tip[1] - y) * u - 5 * Math.sin(u * 3.1); [-1, 1].forEach((q) => { const l = [[px, py], [px + q * 3, py - 3], [px + q * 6 * (1.2 - u), py - 1], [px + q * 3, py + 1]]; if (paint) wash(c, l, "#3f8a58", .9, 0); ink(c, l, 1, .4, paint ? "#2f5f42" : "#a39a9c"); }); } } };
-  fern(20, 236, 1, 26); fern(226, 214, -1, 28); fern(98, 240, 1, 18);
-  [[52, 232, 8, "#f29a3c"], [64, 236, 6, "#f6c04a"], [124, 214, 6, "#8f7bd0"], [133, 217, 5, "#b39ae6"]].forEach(([x, y, r, col]) => { el([[x - r * .3, y], [x + r * .3, y], [x + r * .4, y + r * 1.3], [x - r * .4, y + r * 1.3]], "#fff0d0", .8, .7); el([[x - r, y + 1], [x - r * .7, y - r * .7], [x, y - r], [x + r * .7, y - r * .7], [x + r, y + 1]], col, 1, .8); });
+  fern(20, 236, 1, 26); fern(226, 214, -1, 28); fern(84, 242, 1, 16);
+  [[46, 234, 8, "#f29a3c"], [58, 237, 6, "#f6c04a"], [163, 216, 6, "#8f7bd0"], [172, 219, 5, "#b39ae6"]].forEach(([x, y, r, col]) => { el([[x - r * .3, y], [x + r * .3, y], [x + r * .4, y + r * 1.3], [x - r * .4, y + r * 1.3]], "#fff0d0", .8, .7); el([[x - r, y + 1], [x - r * .7, y - r * .7], [x, y - r], [x + r * .7, y - r * .7], [x + r, y + 1]], col, 1, .8); });
   for (let i = 0; i < 26; i++) { const x = rnd() * 130, y = 208 + rnd() * 30; ink(c, [[x, y], [x + 1.5, y - 5]], 0, .7, paint ? "#5d8a45" : "#a39a9c"); }
   c.globalCompositeOperation = "multiply"; for (let i = 0; i < 2600; i++) { c.fillStyle = rnd() > .5 ? "#e9ddc64d" : "#ffffff"; c.fillRect(rnd() * 240, rnd() * 240, .8, .8); } }
 const SK = mkc(240, 240, (c) => forest(c, 0), 31), PT = mkc(240, 240, (c) => forest(c, 1), 31), mix = document.createElement("canvas"); mix.width = mix.height = 240; const mx = mix.getContext("2d");
-const SPOT = []; { sd = 77; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) SPOT.push({ x: x * 58 + 4 + jig(12), y: y * 58 + 4 + jig(12), r: 0 }); SPOT.sort((a, b) => Math.hypot(a.x - 50, a.y - 190) - Math.hypot(b.x - 50, b.y - 190)); }
+const SPOT = []; { sd = 77; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) SPOT.push({ x: x * 58 + 4 + jig(12), y: y * 58 + 4 + jig(12), r: 0 }); SPOT.sort((a, b) => Math.hypot(a.x - 120, a.y - 180) - Math.hypot(b.x - 120, b.y - 180)); }
 function world(dt) { mx.globalCompositeOperation = "source-over"; mx.clearRect(0, 0, 240, 240); SPOT.forEach((s, i) => { const on = S.st === "party" || S.lit * 25 > i + .3 && S.lit > 0; s.r += ((on ? 62 : 0) - s.r) * Math.min(1, dt * (on ? 2.2 : 3)); if (s.r < 1) return; const k = mx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r); k.addColorStop(0, "#000"); k.addColorStop(.72, "#000"); k.addColorStop(.86, "#0009"); k.addColorStop(1, "#0000"); mx.fillStyle = k; mx.fillRect(s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r); }); mx.globalCompositeOperation = "source-in"; mx.drawImage(PT, 0, 0, 240, 240); g.drawImage(SK, 0, 0, 240, 240); g.globalAlpha = .34; g.drawImage(PT, 0, 0, 240, 240); g.globalAlpha = 1; g.drawImage(mix, 0, 0); }
 const put = (im, x, y, r = 0, k = 1) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(k, k); g.drawImage(im, -im.w / 2, -im.h, im.w, im.h); g.restore(); };   /* by its feet */
 const T = (s, x, y, z, c = "#46363a", al = "left") => { g.font = `${z}px "Patrick Hand", "Comic Sans MS", sans-serif`; g.textAlign = al; g.lineJoin = "round"; g.lineWidth = 3.5; g.strokeStyle = "#fbf5e6"; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
-const yOf = (n) => 150 - (n - LO) / (HI - LO) * 104, NX = 134;
+const yOf = (n) => 84 - (n - LO) / (HI - LO) * 36, NX = 120;      /* the song passes over her head */
 const gap = (i) => { const s = song(), a = s[i], b = s[i + 1]; return b ? Math.max(27, Math.min(78, (b[1] - a[1]) * .062)) : 40; };   /* the rhythm, as room between notes */
 function note(x, y, n, next, len) { const im = DROP[n % 12][next ? 0 : 1], r = next ? 15 : 10; if (len > 700) for (let i = 1; i < Math.min(5, len / 300); i++) dot(g, x + r + i * 5, y, 1.6, COL[n % 12]); g.drawImage(im, x - im.w / 2, y - im.h / 2, im.w, im.h); if (K.mode || S.st === "teach") T(NAMES[n % 12], x, y + (next ? 6 : 4), next ? 18 : 12, "#2c2024", "center"); }
 const TR = []; let bx = NX, by = 80, was = performance.now();
 function frame(now) {
-  const dt = Math.min(.05, (now - was) / 1000), t = now / 1000; was = now; S.idle += dt; S.blow -= dt; S.x *= Math.exp(-dt * 9); if (S.gag && (S.gt += dt) > (S.gag === "squeak" ? .5 : 1.7)) S.gag = "";
+  const dt = Math.min(.05, (now - was) / 1000), t = now / 1000; was = now; S.idle += dt; S.blow -= dt; S.x *= Math.exp(-dt * 9); if (S.gag && (S.gt += dt) > (S.gag === "scold" ? 1.15 : 1.7)) S.gag = "";
   if (S.st === "wait" && song().length && S.idle > 8 && S.idle - dt <= 8) sfx("ting");
   if (S.st === "sing") { const s = song(), p = (now - S.t0) * SPEEDS[K.speed][1]; S.idle = 0; while (S.i < s.length && p >= s[S.i][1]) { sing(s[S.i], s[S.i][2] / 1000 / SPEEDS[K.speed][1]); S.x += gap(S.i); S.i++; S.lit = S.i / s.length; } const e = s[s.length - 1]; if (p > e[1] + e[2] + 900) { padOff(); reset(); } }
   if (S.st === "party" && (S.party += dt) > 8) reset();
   world(dt);
   const party = S.st === "party", blow = S.blow > 0, sleep = S.idle > 20 && S.st === "wait", ag = S.gag === "acorn", hit = ag && S.gt > .43, sn = S.gag === "sneeze" ? S.gt : 0, boom = sn > .62;
-  const bp = S.gag === "burp" ? S.gt : 0; put(FR[bp > .15 && bp < .85 ? 1 : 0], 212, 214, 0, 1 + (bp && bp < .15 ? bp : 0)); if (bp > .15) { g.globalAlpha = Math.max(0, 1 - bp / 1.7); dot(g, 196 - bp * 30, 186 - bp * 22, 5 + bp * 7, "#b9cf6a"); T("BURP!", 204, 170 - bp * 8, 19, "#46363a", "center"); g.globalAlpha = 1; }
+  const bp = S.gag === "burp" ? S.gt : 0; put(FR[bp > .15 && bp < .85 ? 1 : 0], 207, 220, 0, 1 + (bp && bp < .15 ? bp : 0)); if (bp > .15) { g.globalAlpha = Math.max(0, 1 - bp / 1.7); dot(g, 198 - bp * 20, 190 - bp * 22, 5 + bp * 7, "#b9cf6a"); T("BURP!", 202, 172 - bp * 8, 19, "#46363a", "center"); g.globalAlpha = 1; }
   const pose = hit ? "ouch" : S.gag ? "wide" : blow ? (Math.floor(t * 4) % 2 ? "play" : "play2") : party ? (Math.floor(t * 4) % 2 ? "dance" : "play") : sleep || t % 4.6 < .14 ? "blink" : "idle";
-  put(IZ[pose], 56, 216 - (party ? Math.abs(Math.sin(t * 7)) * 9 : 0) + (hit ? 3 : 0), sleep ? .05 * Math.sin(t) + .05 : blow ? .035 * Math.sin(t * 6) : party ? .08 * Math.sin(t * 3.5) : .012 * Math.sin(t * 2));
-  put(KI[boom && sn < 1.5 ? 1 : 0], 112 + (sn && !boom ? -sn * 6 : boom && sn < .9 ? 6 : 0), 222 - (party ? Math.abs(Math.sin(t * 7 + 1)) * 10 : 0), sn && !boom ? -.2 * sn : 0);
-  if (boom) { g.strokeStyle = "#5b3a2e"; g.lineWidth = 1.4; for (let i = 0; i < 16; i++) { const a = 3 + i * .24, d = 14 + 58 * Math.sin(Math.min(1, (sn - .62) / 1) * Math.PI), x = 110 + d * Math.cos(a), y = 200 + d * Math.sin(a); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 7 * Math.cos(a), y + 7 * Math.sin(a)); g.stroke(); } if (sn < 1.4) T("Atchoo!", 124, 178, 18); }
-  if (ag && S.gt < 1.03) { const q = S.gt < .43 ? -10 + S.gt / .43 * 100 : 90 - 26 * Math.sin((S.gt - .43) / .6 * Math.PI); put(ACORN, 58 + Math.max(0, S.gt - .43) * 50, q, S.gt * 5); } if (hit) for (let i = 0; i < 4; i++) starry(g, 58 + 28 * Math.cos(t * 5 + i * 1.57), 80 + 7 * Math.sin(t * 5 + i * 1.57), 4, "#f4b52e");
-  if (sleep) [0, 1, 2].forEach((i) => T("z", 92 + i * 9, 94 - i * 11 - t * 5 % 6, 13 + i * 3));
+  put(IZ[pose], 120, 226 - (party ? Math.abs(Math.sin(t * 7)) * 9 : 0) + (hit ? 3 : 0), sleep ? .05 * Math.sin(t) + .05 : blow ? .035 * Math.sin(t * 6) : party ? .08 * Math.sin(t * 3.5) : .012 * Math.sin(t * 2));
+  put(KI[boom && sn < 1.5 ? 1 : 0], 44 + (sn && !boom ? -sn * 6 : boom && sn < .9 ? 6 : 0), 222 - (party ? Math.abs(Math.sin(t * 7 + 1)) * 10 : 0), sn && !boom ? -.2 * sn : 0);
+  if (boom) { g.strokeStyle = "#5b3a2e"; g.lineWidth = 1.4; for (let i = 0; i < 16; i++) { const a = 3 + i * .24, d = 14 + 58 * Math.sin(Math.min(1, (sn - .62) / 1) * Math.PI), x = 42 + d * Math.cos(a), y = 200 + d * Math.sin(a); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 7 * Math.cos(a), y + 7 * Math.sin(a)); g.stroke(); } if (sn < 1.4) T("Atchoo!", 12, 166, 18); }
+  if (ag && S.gt < 1.03) { const q = S.gt < .43 ? -10 + S.gt / .43 * 116 : 106 - 26 * Math.sin((S.gt - .43) / .6 * Math.PI); put(ACORN, 120 + Math.max(0, S.gt - .43) * 50, q, S.gt * 5); } if (hit) for (let i = 0; i < 4; i++) starry(g, 120 + 32 * Math.cos(t * 5 + i * 1.57), 98 + 7 * Math.sin(t * 5 + i * 1.57), 4, "#f4b52e");
+  if (sleep) [0, 1, 2].forEach((i) => T("z", 156 + i * 9, 116 - i * 11 - t * 5 % 6, 13 + i * 3));
   const list = S.st === "teach" ? S.teach.slice(-5) : song();
-  if (S.st === "teach") { list.forEach((x, i) => note(222 - (list.length - 1 - i) * 24, yOf(x[0]), x[0], i === list.length - 1, x[2])); const q = list[list.length - 1]; bx += ((q ? 218 : 150) - bx) * .15; by += ((q ? yOf(q[0]) - 13 : 100) - by) * .15; T(q ? "I'm listening..." : "Teach me!", 10, 40, 19); dot(g, 228, 14, 5, Math.floor(t * 2) % 2 ? "#e03a3a" : "#e03a3a55"); }
-  else if (party) { const f = Math.min(1, S.party / 1.4), o = starPts(166, 88, 52); for (let i = 0; i < 30; i++) { const k = i / 3, a = o[Math.floor(k) % 10], b = o[(Math.floor(k) + 1) % 10], u = k % 1; starry(g, (a[0] + (b[0] - a[0]) * u) * f + i * 71 % 240 * (1 - f), (a[1] + (b[1] - a[1]) * u + 1.5 * Math.sin(t * 5 + i)) * f + 240 * (1 - f), 4, ["#f4b52e", "#ff6f9f", "#4d8cff"][i % 3]); } bx += (166 + 12 * Math.sin(t * 3) - bx) * .1; by += (112 - by) * .1; }
-  else if (!list.length) { T("Teach me!", 10, 40, 19); T("press REC", 160, 136, 19, "#c03a34", "center"); bx += (160 - bx) * .1; by += (112 - by) * .1; }
-  else { let x = NX + S.x, i = S.i; const at = []; while (i < list.length && x < 256) { at.push([x, i]); x += gap(i); i++; } at.reverse().forEach(([q, j]) => note(q, yOf(list[j][0]), list[j][0], j === S.i, list[j][2])); if (S.i < list.length) { const nag = S.idle > 8 && S.idle < 20 ? 7 * Math.abs(Math.sin(t * 6)) : 0, d = S.gag ? 5 * Math.sin(t * 30) : 0; bx += (NX + S.x + d - bx) * .25; by += (yOf(list[S.i][0]) - 12 - nag + 2 * Math.sin(t * 4) - by) * .2; } }
-  TR.push([bx, by - 28]); if (TR.length > 26) TR.shift(); TR.forEach(([x, y], i) => { const k = i / TR.length; starry(g, x + 5 * Math.sin(i * 2.4), y + (26 - i) * .7, .6 + k * 1.6, i % 2 ? "#ffcf4a" : "#f4a72e"); });
-  put(BUG[Math.floor(t * 14) % 2], bx, by + 18);
+  if (S.st === "teach") { list.forEach((x, i) => note(NX - (list.length - 1 - i) * 25, yOf(x[0]), x[0], i === list.length - 1, x[2])); const q = list[list.length - 1]; bx += (NX - bx) * .15; by += ((q ? yOf(q[0]) - 26 : 66) - by) * .15; T(q ? "I'm listening..." : "Teach me!", 9, 38, 16); dot(g, 228, 14, 5, Math.floor(t * 2) % 2 ? "#e03a3a" : "#e03a3a55"); }
+  else if (party) { const f = Math.min(1, S.party / 1.4), o = starPts(120, 138, 92); for (let i = 0; i < 30; i++) { const k = i / 3, a = o[Math.floor(k) % 10], b = o[(Math.floor(k) + 1) % 10], u = k % 1; starry(g, (a[0] + (b[0] - a[0]) * u) * f + i * 71 % 240 * (1 - f), (a[1] + (b[1] - a[1]) * u + 1.5 * Math.sin(t * 5 + i)) * f + 240 * (1 - f), 4, ["#f4b52e", "#ff6f9f", "#4d8cff"][i % 3]); } bx += (120 + 54 * Math.sin(t * 3) - bx) * .1; by += (62 + 12 * Math.cos(t * 6) - by) * .1; }
+  else if (!list.length) { T("Teach me!", 10, 40, 19); T("press REC", 176, 70, 19, "#c03a34", "center"); bx += (120 - bx) * .1; by += (62 - by) * .1; }
+  else { let x = NX + S.x, i = S.i; const at = []; while (i < list.length && x < 256) { at.push([x, i]); x += gap(i); i++; } at.reverse().forEach(([q, j]) => note(q, yOf(list[j][0]), list[j][0], j === S.i, list[j][2])); if (S.i < list.length) { const nag = S.idle > 8 && S.idle < 20 ? 7 * Math.abs(Math.sin(t * 6)) : 0, sc = S.gag === "scold" && S.gt < .85; bx += ((sc ? 172 : NX + S.x) - bx) * .22; by += ((sc ? 118 : yOf(list[S.i][0]) - 26 - nag + 2 * Math.sin(t * 4)) - by) * .22; } }
+  TR.push([bx, by]); if (TR.length > 26) TR.shift(); TR.forEach(([x, y], i) => { const k = i / TR.length; starry(g, x + 5 * Math.sin(i * 2.4), y + (26 - i) * .7, .6 + k * 1.6, i % 2 ? "#ffcf4a" : "#f4a72e"); });
+  { const cross = S.gag && S.st === "wait" && S.gt < 1, no = cross ? 7 * Math.sin(S.gt * 26) : 0, k = cross ? 1.15 : .92 + .07 * Math.sin(t * 5); put(ARGI[cross ? 1 : 0], bx + no, by + 35 * k, no * .03, k); if (cross && S.gag === "scold") T(["Nuh-uh!", "Hey, no!", "Oops! No!"][S.say % 3], 194, 93, 19, "#c8321f", "center"); }
   S.sparks = S.sparks.filter((p) => { p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt; g.globalAlpha = Math.max(0, Math.min(.8, p.l * 2)); dot(g, p.x, p.y, 1.5 + p.l * 3, p.c); g.globalAlpha = 1; return p.l > 0; });
   T(SONGS[K.song][0], 9, 19, 17);
   const nx = S.st === "wait" && song().length ? song()[S.i][0] : -1; for (const n in els) { const e = els[n]; e.classList.toggle("next", (K.mode === 1 && +n === nx) || (S.st === "sing" && S.blow > .05 && +n === S.hi)); e.classList.toggle("any", K.mode === 0 && nx >= 0); }
