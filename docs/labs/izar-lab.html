@@ -101,7 +101,7 @@ function press(n) {
   if (S.st === "sing") { reset(); return; }
   if (S.st === "party" || !song().length) { flute(n, .3); S.blow = .3; return; }
   const x = song()[S.i];
-  if (K.mode === 0 || n === x[0]) { sing(x, x[2] / 1000); S.miss = 0; S.x += gap(S.i); S.i++; S.lit = S.i / song().length;
+  if (K.mode === 0 || n === x[0]) { sing(x, x[2] / 1000); S.miss = 0; S.x += Math.max(43, gap(S.i)); S.i++; S.lit = S.i / song().length;
     if (S.i >= song().length) { S.st = "party"; S.party = 0; sfx("joy"); setTimeout(padOff, 2500); } }
   else if (now - S.last > 220) { S.last = now; if (++S.miss >= 2) { S.miss = 0; sfx("tut"); gag(["sneeze", "burp", "acorn"][S.gn++ % 3]); } else { S.say++; gag("scold"); } }
 }
@@ -166,7 +166,7 @@ function argi(c, cross) { const a = cross ? ["#fff0d8", "#ff8a5c", "#f0452e"] : 
 const IZ = {}; [["idle", {}], ["blink", { eye: "shut" }], ["play", { eye: "shut", play: 1 }], ...[0, 1, 2, 3, 4, 5].map((i) => ["up" + i, { eye: "shut", play: 1, up: i }]), ["wide", { eye: "wide" }], ["ouch", { eye: "x" }], ["dance", { eye: "shut", play: 1, up: 2 }]].forEach(([n, o]) => { IZ[n] = mkc(195, 215, (c) => { c.scale(1.3, 1.3); izar(c, o); }, 11); });
 const ARGI = [0, 1].map((f) => mkc(70, 70, (c) => argi(c, f), 3));
 const LEAF = ["#86bd3c", "#e0a13a"].map((col) => mkc(16, 12, (c) => both(c, leaf(2, 6, 0, 12, 3.6), col))), ACORN = mkc(18, 20, (c) => { both(c, ring(9, 12, 5.5, 6, 8), "#c08a3e"); both(c, ring(9, 6, 7, 3, 8), "#7a5136"); });
-const DROP = COL.map((col, i) => [mkc(32, 32, (c) => both(c, ring(16, 16, 12, 12, 12), col), 20 + i), mkc(26, 26, (c) => both(c, ring(13, 13, 9, 9, 10), col), 40 + i)]);
+const DROP = COL.map((col, i) => [mkc(50, 50, (c) => both(c, ring(25, 25, 20, 20, 14), col), 20 + i), mkc(38, 38, (c) => both(c, ring(19, 19, 14.5, 14.5, 12), col), 60 + i), mkc(26, 26, (c) => both(c, ring(13, 13, 9, 9, 10), col), 40 + i)]);
 /* the forest, twice: the pencil sketch, and the same drawing painted. The song paints it */
 function forest(c, paint) {
   const el = (pts, col, a = .8, w = .8) => { if (paint) wash(c, pts, col, a, 1); ink(c, pts, 1, w, paint ? "#54423a" : "#8d8488"); }, line = (pts, w = .7) => ink(c, pts, 0, w, paint ? "#54423a" : "#a39a9c");
@@ -194,14 +194,14 @@ const SPOT = []; { sd = 77; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x
 function world(dt) { mx.globalCompositeOperation = "source-over"; mx.clearRect(0, 0, 240, 240); SPOT.forEach((s, i) => { const on = S.st === "party" || S.lit * 25 > i + .3 && S.lit > 0; s.r += ((on ? 62 : 0) - s.r) * Math.min(1, dt * (on ? 2.2 : 3)); if (s.r < 1) return; const k = mx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r); k.addColorStop(0, "#000"); k.addColorStop(.72, "#000"); k.addColorStop(.86, "#0009"); k.addColorStop(1, "#0000"); mx.fillStyle = k; mx.fillRect(s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r); }); mx.globalCompositeOperation = "source-in"; mx.drawImage(PT, 0, 0, 240, 240); g.drawImage(SK, 0, 0, 240, 240); g.globalAlpha = .34; g.drawImage(PT, 0, 0, 240, 240); g.globalAlpha = 1; g.drawImage(mix, 0, 0); }
 const put = (im, x, y, r = 0, k = 1) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(k, k); g.drawImage(im, -im.w / 2, -im.h, im.w, im.h); g.restore(); };   /* by its feet */
 const T = (s, x, y, z, c = "#46363a", al = "left") => { g.font = `${z}px "Patrick Hand", "Comic Sans MS", sans-serif`; g.textAlign = al; g.lineJoin = "round"; g.lineWidth = 3.5; g.strokeStyle = "#fbf5e6"; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
-const yOf = (n) => 57 - (n - LO) / (HI - LO) * 14, NX = 120;      /* the song passes over her head */
+const yOf = (n) => 42 - (n - LO) / (HI - LO) * 14, NX = 120;      /* the song passes over her head */
 const gap = (i) => { const s = song(), a = s[i], b = s[i + 1]; return b ? Math.max(27, Math.min(78, (b[1] - a[1]) * .062)) : 40; };   /* the rhythm, as room between notes */
-function note(x, y, n, next, len) { const im = DROP[n % 12][next ? 0 : 1], r = next ? 13 : 10; if (len > 700) for (let i = 1; i < Math.min(5, len / 300); i++) dot(g, x + r + i * 5, y, 1.6, COL[n % 12]); g.drawImage(im, x - im.w / 2, y - im.h / 2, im.w, im.h); if (K.mode || S.st === "teach") T(NAMES[n % 12], x, y + (next ? 6 : 4), next ? 18 : 12, "#2c2024", "center"); }
+function note(x, y, n, k, len) { k = Math.min(2, k); const im = DROP[n % 12][k], r = [22, 16, 10][k]; if (len > 700) for (let i = 1; i < Math.min(5, len / 300); i++) dot(g, x + r + i * 5, y, 1.6, COL[n % 12]); g.drawImage(im, x - im.w / 2, y - im.h / 2, im.w, im.h); if (K.mode || S.st === "teach") T(NAMES[n % 12], x, y + [11, 8, 4][k], [34, 24, 12][k], "#2c2024", "center"); }   /* k: 0 the one to play (big), 1 the one after it, 2 the rest */
 const TR = []; const HX = 31, HY = 84; let bx = HX, by = HY, was = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - was) / 1000), t = now / 1000; was = now; S.idle += dt; S.blow -= dt; S.x *= Math.exp(-dt * 9); if (S.gag && (S.gt += dt) > (S.gag === "scold" ? 1.15 : 1.7)) S.gag = "";
   if (S.st === "wait" && song().length && S.idle > 8 && S.idle - dt <= 8) sfx("ting");
-  if (S.st === "sing") { const s = song(), p = (now - S.t0) * SPEEDS[K.speed][1]; S.idle = 0; while (S.i < s.length && p >= s[S.i][1]) { sing(s[S.i], s[S.i][2] / 1000 / SPEEDS[K.speed][1]); S.x += gap(S.i); S.i++; S.lit = S.i / s.length; } const e = s[s.length - 1]; if (p > e[1] + e[2] + 900) { padOff(); reset(); } }
+  if (S.st === "sing") { const s = song(), p = (now - S.t0) * SPEEDS[K.speed][1]; S.idle = 0; while (S.i < s.length && p >= s[S.i][1]) { sing(s[S.i], s[S.i][2] / 1000 / SPEEDS[K.speed][1]); S.x += Math.max(43, gap(S.i)); S.i++; S.lit = S.i / s.length; } const e = s[s.length - 1]; if (p > e[1] + e[2] + 900) { padOff(); reset(); } }
   if (S.st === "party" && (S.party += dt) > 8) reset();
   world(dt);
   const party = S.st === "party", blow = S.blow > 0, sleep = S.idle > 20 && S.st === "wait", ag = S.gag === "acorn", hit = ag && S.gt > .43, sn = S.gag === "sneeze" ? S.gt : 0, boom = sn > .62;
@@ -212,14 +212,14 @@ function frame(now) {
   if (ag && S.gt < 1.03) { const q = S.gt < .43 ? -10 + S.gt / .43 * 84 : 74 - 26 * Math.sin((S.gt - .43) / .6 * Math.PI); put(ACORN, 120 + Math.max(0, S.gt - .43) * 50, q, S.gt * 5); } if (hit) for (let i = 0; i < 4; i++) starry(g, 120 + 44 * Math.cos(t * 5 + i * 1.57), 72 + 7 * Math.sin(t * 5 + i * 1.57), 4, "#f4b52e");
   if (sleep) [0, 1, 2].forEach((i) => T("z", 172 + i * 9, 104 - i * 11 - t * 5 % 6, 13 + i * 3));
   const list = S.st === "teach" ? S.teach.slice(-5) : song();
-  if (S.st === "teach") { list.forEach((x, i) => note(NX - (list.length - 1 - i) * 25, yOf(x[0]), x[0], i === list.length - 1, x[2])); const q = list[list.length - 1]; bx += (HX - bx) * .1; by += (HY + 2 * Math.sin(t * 2) - by) * .1; T(q ? "I'm listening..." : "Teach me!", 9, 38, 16); dot(g, 228, 14, 5, Math.floor(t * 2) % 2 ? "#e03a3a" : "#e03a3a55"); }
+  if (S.st === "teach") { list.forEach((x, i) => { const b = list.length - 1 - i; note(NX - (b ? 12 + b * 26 : 0), yOf(x[0]), x[0], b ? 2 : 0, x[2]); }); const q = list[list.length - 1]; bx += (HX - bx) * .1; by += (HY + 2 * Math.sin(t * 2) - by) * .1; if (!q) T("Teach me!", 120, 44, 26, "#46363a", "center"); dot(g, 228, 14, 5, Math.floor(t * 2) % 2 ? "#e03a3a" : "#e03a3a55"); }
   else if (party) { const f = Math.min(1, S.party / 1.4), o = starPts(120, 138, 92); for (let i = 0; i < 30; i++) { const k = i / 3, a = o[Math.floor(k) % 10], b = o[(Math.floor(k) + 1) % 10], u = k % 1; starry(g, (a[0] + (b[0] - a[0]) * u) * f + i * 71 % 240 * (1 - f), (a[1] + (b[1] - a[1]) * u + 1.5 * Math.sin(t * 5 + i)) * f + 240 * (1 - f), 4, ["#f4b52e", "#ff6f9f", "#4d8cff"][i % 3]); } bx += (120 + 54 * Math.sin(t * 3) - bx) * .1; by += (62 + 12 * Math.cos(t * 6) - by) * .1; }
   else if (!list.length) { T("Teach me!", 10, 40, 19); T("press REC", 176, 70, 19, "#c03a34", "center"); bx += (HX - bx) * .1; by += (HY - by) * .1; }
-  else { let x = NX + S.x, i = S.i; const at = []; while (i < list.length && x < 256) { at.push([x, i]); x += gap(i); i++; } at.reverse().forEach(([q, j]) => note(q, yOf(list[j][0]), list[j][0], j === S.i, list[j][2])); if (S.i < list.length) { const nag = S.idle > 8 && S.idle < 20 ? 7 * Math.abs(Math.sin(t * 6)) : 0, sc = S.gag === "scold" && S.gt < .85; bx += ((sc ? HX + 8 : HX + 3 * Math.sin(t * .9)) - bx) * .12; by += ((sc ? HY + 6 : HY - nag + 2 * Math.sin(t * 2)) - by) * .12; } }
+  else { let x = NX + S.x, i = S.i; const at = []; while (i < list.length && x < 256) { at.push([x, i]); x += Math.max([43, 31, 0][Math.min(2, i - S.i)], gap(i)); i++; } at.reverse().forEach(([q, j]) => note(q, yOf(list[j][0]), list[j][0], j - S.i, list[j][2])); if (S.i < list.length) { const nag = S.idle > 8 && S.idle < 20 ? 7 * Math.abs(Math.sin(t * 6)) : 0, sc = S.gag === "scold" && S.gt < .85; bx += ((sc ? HX + 8 : HX + 3 * Math.sin(t * .9)) - bx) * .12; by += ((sc ? HY + 6 : HY - nag + 2 * Math.sin(t * 2)) - by) * .12; } }
   TR.push([bx, by]); if (TR.length > 26) TR.shift(); TR.forEach(([x, y], i) => { const k = i / TR.length; starry(g, x + 5 * Math.sin(i * 2.4), y + (26 - i) * .7, .6 + k * 1.6, i % 2 ? "#bff2fb" : "#6fcfe6"); });
   { const cross = S.gag && S.st === "wait" && S.gt < 1, no = cross ? 7 * Math.sin(S.gt * 26) : 0, k = cross ? 1.15 : .92 + .07 * Math.sin(t * 5); put(ARGI[cross ? 1 : 0], bx + no, by + 35 * k, no * .03 + (cross ? 0 : .12 * Math.sin(t * 9)), k); if (cross && S.gag === "scold") T(["Nuh-uh!", "Hey, no!", "Oops! No!"][S.say % 3], 52, 50, 20, "#c8321f", "center"); }
   S.sparks = S.sparks.filter((p) => { p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt; g.globalAlpha = Math.max(0, Math.min(.8, p.l * 2)); dot(g, p.x, p.y, 1.5 + p.l * 3, p.c); g.globalAlpha = 1; return p.l > 0; });
-  T(SONGS[K.song][0], 9, 19, 17);
+  if (S.sn !== K.song) { if (S.sn !== undefined) S.nt = 1.6; S.sn = K.song; } if ((S.nt -= dt) > 0 && S.st === "wait") T(SONGS[K.song][0], 120, 228, 24, "#46363a", "center");   /* the song's name only for a moment, when PRESETS changes it */
   const nx = S.st === "wait" && song().length ? song()[S.i][0] : -1; for (const n in els) { const e = els[n]; e.classList.toggle("next", (K.mode === 1 && +n === nx) || (S.st === "sing" && S.blow > .05 && +n === S.hi)); e.classList.toggle("any", K.mode === 0 && nx >= 0); }
   requestAnimationFrame(frame);
 }

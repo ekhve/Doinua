@@ -224,12 +224,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Backlog
 
-### Sample toys, the rest: a kit from one sound, beatbox, hum
-- **Who:** Owner (choose), Claude (lab)
-- **Description:** The other ideas of the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi), tuned on your two recordings.
-- **Benefit:** A whole kit, a beat or a melody from your own voice.
-- **Acceptance:** You choose one to build, or none.
-
 ### [#467](https://github.com/ekhve/Doinua/issues/467) A drum kit of your own that is always there
 - **Who:** Owner (the sounds), Claude (build)
 - **Description:** A few more sampled kicks, snares and hats in their own place in the flash, picked with PRESETS in any song, loaded once from the Samples page. About 4 sounds in the 12 KB left after #465.
@@ -322,6 +316,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Every screen and help page in the chosen language, and the choice kept.
 
 ## Later
+
+### Sample toys, the rest: a kit from one sound, beatbox, hum
+- **Who:** Owner (choose), Claude (lab)
+- **Description:** The other ideas of the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi), tuned on your two recordings.
+- **Benefit:** A whole kit, a beat or a melody from your own voice.
+- **Acceptance:** You choose one to build, or none. The kit from one sound waits at your word (2027-01-01: "later").
 
 ### Doinua on the SMK37 with Bluetooth MIDI: a feasibility study
 - **Description:** After the beta, a short note only: what the SMK37's hardware is, what of Doinua carries over, a new hardware layer, build, checks and update safety, and the risks. Then you decide.
