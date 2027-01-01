@@ -43,7 +43,8 @@ int kit__eng_retarget(int pt, int from_note, int note, int glide_ms) { (void)pt;
 void kit__eng_note_off(int pt, int note) { int i; for (i = 0; i < 8; i++) if (ev[pt][i].on && ev[pt][i].note == note) ev[pt][i].gate = 0; }
 void kit__eng_all_off(int pt) { int i; for (i = 0; i < 8; i++) ev[pt][i].gate = 0; }
 int kit__seq_fine(int *bpm, int *L) { (void)bpm; (void)L; return -1; }
-void kit__lfo_clock(int f, int bpm, int L) { (void)f; (void)bpm; (void)L; }
+void kit__lfo_clock(int f, int bpm, int L, int k) { (void)f; (void)bpm; (void)L; (void)k; }
+uint8_t kit__lfo_k[KIT_NTRACKS];
 void kit__eng_render(int32_t *mix, int n) { (void)mix; (void)n; }
 int kit__eng_nactive(int pt) { int i, n = 0; if (engsel[pt] < 0) return 0; for (i = 0; i < 8; i++) n += ev[pt][i].on; return n; }
 int kit__eng_active(void) { int p; for (p = 0; p < 4; p++) if (kit__eng_nactive(p)) return 1; return 0; }

@@ -350,13 +350,13 @@ static inline int32_t jn_lfo_triangle(uint32_t phase)
     return (int16_t)((triangle - 16384) * 2);
 }
 
-static void jn_lfo(fm106_engine_t *e, uint32_t n)
+static void jn_lfo(int t, fm106_engine_t *e, uint32_t n)
 {
     const uint32_t ramp_samples = 11025u;
     uint32_t i, vi, phase = e->lfo_ph, step = (uint32_t)e->lfo_rate * 12000u;
     uint32_t delay = (uint32_t)e->lfo_delay * 520u, timer = e->lfo_delay_timer;
     int keys = 0;
-    if (e->lfo_rate >= KIT_LFO_SYNC) phase = kit__lfo_sync(e->lfo_rate, 0, &step);   /* a note length (D-475) */
+    if (e->lfo_rate >= KIT_LFO_SYNC) phase = kit__lfo_sync(t, e->lfo_rate, 0, &step);   /* a note length (D-475) */
     if (delay) {
         keys = (e->keys_down[0] | e->keys_down[1] | e->keys_down[2] | e->keys_down[3]) != 0;
         for (vi = 0; vi < FM106_NUM_VOICES && !keys; vi++) if (e->voice[vi].gate) keys = 1;
@@ -429,7 +429,7 @@ static void jn_render(int t, int32_t *mix, int32_t *sd, int n)
     int pb = kit__track_pitch(t) + kit__eng_edit_pitch(t);
     e->pitch_bend_val = (int16_t)kit__track_bend_raw(t);   /* BEND CUT (p[1]) follows the wheel */
     e->pitch_mul = pb ? jn_pitch_mul(pb) : 0.0f;
-    jn_lfo(e, (uint32_t)n);
+    jn_lfo(t, e, (uint32_t)n);
     for (vi = 0; vi < FM106_NUM_VOICES && !any; vi++) any = jn_sounding(&e->voice[vi]);
     if (!any) {                                 /* silent: once the chorus's and HPF's tails are out (~0.1 s), nothing to do */
         if (jn_quiet[t] >= 4096u) {
