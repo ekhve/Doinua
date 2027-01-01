@@ -70,8 +70,14 @@ static uint32_t dr_next[KIT_DRUM_PADS];         /* a held key's next repeat, ms 
 static uint32_t dr_shown_until;                 /* a held key's sound changed: say so */
 
 /* IDEAS and AUTO (ST-32, ST-33, D-054): the styles of drumstyle.c */
-enum { DR_PLAY = 0, DR_IDEAS, DR_AUTO, DR_NPAGES };
-static const char *const DR_PAGE[DR_NPAGES] = { "PLAY", "IDEAS", "AUTO" };
+enum { DR_PLAY = 0, DR_IDEAS, DR_AUTO, DR_SHUF, DR_NPAGES = FM1_FEAT_SHUFFLE ? DR_SHUF + 1 : DR_SHUF };
+static const char *const DR_PAGE[DR_SHUF + 1] = { "PLAY", "IDEAS", "AUTO", "SHUFFLE" };
+static void sh_init(void);                      /* shuffle.c: SHUFFLE (#472) */
+static void sh_open(void);
+static void sh_poll(void);
+static void sh_lights(void);
+static int sh_event(const kit_event_t *e);
+static kit_color_t sh_col(int p);
 static const char *const DR_FILLS[3] = { "off", "4 bars", "8 bars" };
 static const char *const DR_GHOSTS[3] = { "off", "soft", "more" };
 typedef struct { uint8_t page, istyle, ivar, speed, hear, astyle, fills, ghosts; } dr_track_t;
@@ -111,6 +117,7 @@ static void dr_init(void)
 {
     int t, p;
     dr_kfx_init();
+    if (FM1_FEAT_SHUFFLE) sh_init();
     for (t = 0; t < KIT_NTRACKS; t++) {
         for (p = 0; p < KIT_DRUM_PADS; p++) { dr_pads[t][p].kit = -1; dr_pads[t][p].src = (int8_t)p; dr_reset(&dr_pads[t][p], p); dr_feelg[t][p] = 0; }
         dr_last[t] = 0;
@@ -129,23 +136,26 @@ static void dr_norm(dr_pad_t *d)                /* a key as saved before #121: H
     if (d->level <= 10) d->level = DR_LVL(d->level * 10);   /* D-267: a LEVEL saved as 0..10 */
     if (d->level < DR_LVL0 || d->level > DR_LVL(100)) d->level = DR_LVL(80);
 }
+static int sh_used(int t);
 static void dr_send(int t, int p)               /* the pad's sound to fm1kit */
 {
     dr_pad_t *d = &dr_pads[t][p];
+    int slice = d->sslot >= 0 && d->slen > 0, full;
     kit_drum_pad_set(t, p, d->kit, d->src, d->tune, DR_DECAYS[d->decay]);
     kit_drum_pad_edit(t, p, &d->edit);
     kit_drum_pad_fine(t, p, d->fine);   /* TUNE's snap (R-445, D-149) */
     dr_norm(d);
-    kit_drum_pad_shape(t, p, dr_lv(d), dr_am(d->vel), DR_ATTS[d->att],
-                       d->hold == DR_NOTE_ON ? KIT_DRUM_HOLD_KEY : d->dec == DR_DEC_FULL ? KIT_DRUM_HOLD_FULL : d->dfrom == DR_FROM_END ? KIT_DRUM_HOLD_END : 0,
-                       DR_DECS[d->dec], d->grp, dr_am(d->rvb) * 12 / 10);
+    full = d->dec == DR_DEC_FULL;               /* a slice fades in 2 ms and out in 8, so that its cut does not click (#472) */
+    kit_drum_pad_shape(t, p, dr_lv(d), dr_am(d->vel), slice && DR_ATTS[d->att] < 2 ? 2 : DR_ATTS[d->att],
+                       d->hold == DR_NOTE_ON ? KIT_DRUM_HOLD_KEY : full && !slice ? KIT_DRUM_HOLD_FULL : full || d->dfrom == DR_FROM_END ? KIT_DRUM_HOLD_END : 0,
+                       full && slice ? 8 : DR_DECS[d->dec], d->grp, dr_am(d->rvb) * 12 / 10);
     kit_drum_pad_sends(t, p, dr_am(d->pp), dr_am(d->pc), dr_am(d->dly));
     {   /* a slice on the key (ST-99), or the kit's own sound */
         kit_ima_t st;
         st.pred = d->spred; st.idx = d->sidx;
         kit_drum_pad_sample(t, p, d->sslot, (int)d->sstart, d->sslot >= 0 ? (int)d->slen : 0, &st);
         if (d->sslot >= 0) kit_drum_pad_loop(t, p, d->sslot, &d->loop);
-        kit_drum_pad_trim(t, p, d->sslot >= 0 && d->slen > 0 && d->rev, d->gq ? d->gq : 256);
+        kit_drum_pad_trim(t, p, slice ? (FM1_FEAT_SHUFFLE && sh_used(t) ? 2 : 0) | (d->rev != 0) : 0, d->gq ? d->gq : 256);
     }
 }
 static void dr_keep(int t, int p);
@@ -811,14 +821,16 @@ static int dr_event(const kit_event_t *e)
         return 1;
     }
     if (dr_fxp >= 0 && dr_fx_event(e)) return 1;
-    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SCL) {   /* the pages: PLAY, IDEAS, AUTO */
+    if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_SCL) {   /* the pages: PLAY, IDEAS, AUTO, SHUFFLE */
         int v = drt[track].page;
         wrap(&v, 1, DR_NPAGES);
         drt[track].page = (uint8_t)v;
         dr_pad_var = -1;
+        if (FM1_FEAT_SHUFFLE && v == DR_SHUF) sh_open();
         dirty = 1;
         return 1;
     }
+    if (FM1_FEAT_SHUFFLE && drt[track].page == DR_SHUF && sh_event(e)) return 1;
     if (drt[track].page == DR_AUTO && (e->type == KIT_EV_KEY_DOWN || e->type == KIT_EV_KEY_UP)) {
         int v, which = -1;
         for (v = 0; v < DV_N; v++) if (DR_VAR_KEY[v] == e->id) which = v;
@@ -1624,6 +1636,7 @@ static void drums_lights(void)
     int k;
     if (ev_page >= 0) { ev_lights(); return; }   /* ENV (ST-100) */
     if (drt[track].page == DR_IDEAS) { dr_ideas_lights(); return; }
+    if (FM1_FEAT_SHUFFLE && drt[track].page == DR_SHUF) { sh_lights(); return; }
     if (drt[track].page == DR_AUTO) {           /* the beat's keys lit (R-1073); the other pads dim, held: breathing */
         dr_track_t *d = &drt[track];
         uint32_t lit, used = dr_beat_keys(d->astyle, dr_pad_var >= 0 ? ds_variant_at(dr_pad_var, d->fills, dr_bars) : DV_MAIN, d->ghosts, &lit);
@@ -1662,6 +1675,8 @@ static void dr_beat_at(int tick)                /* the hits on this tick of the 
 static void dr_poll(void)
 {
     int tick = kit_seq_playing() ? kit_seq_tick() : -1, i;
+    if (drt[track].page >= DR_NPAGES) drt[track].page = DR_PLAY;   /* a song from a build with SHUFFLE */
+    if (FM1_FEAT_SHUFFLE) sh_poll();
     if (!is_drums() || drt[track].page == DR_PLAY || tick < 0) {
         if (tick < 0) { dr_prev_tick = -1; dr_loops = 0; }
         return;
@@ -1751,10 +1766,10 @@ static void dr_beat_keyboard(int y, int h, uint32_t used, uint32_t lit)   /* the
             kit_color_t c = white ? KIT_RGB(120, 125, 137) : KEY_B;
             if (white) wi++;
             if (white == pass) continue;        /* the white keys first */
-            if (on) c = dr_part_col(k);
+            if (on) c = FM1_FEAT_SHUFFLE && drt[track].page == DR_SHUF ? sh_col(k) : dr_part_col(k);
             if (lit >> k & 1 || (drt[track].page == DR_IDEAS && kit_key_held(k))) c = FG;   /* (AUTO's keys are its pads) */
             kit_rect(x, y, w, kh, c);
-            if (on && dr_is_sample(&dr_pads[track][k])) { kit_circle(x + w / 2, y + kh - 9, 4, BG); kit_circle(x + w / 2, y + kh - 9, 3, DR_MINE); }
+            if (on && drt[track].page != DR_SHUF && dr_is_sample(&dr_pads[track][k])) { kit_circle(x + w / 2, y + kh - 9, 4, BG); kit_circle(x + w / 2, y + kh - 9, 3, DR_MINE); }
         }
 }
 

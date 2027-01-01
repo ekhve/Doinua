@@ -1,0 +1,59 @@
+{
+ "scenario": "SHUFFLE plays the slices of SAMPLE in a new order, and REC keeps what you hear",
+ "name": "companion, SHUFFLE on SAMPLE (#472): a take of a 2-bar loop; CHOP, K4 to random; PRESETS cuts again; SCL: SHUFFLE, every slice's key lit; PLAY: it plays; F#3 held: out; REC: recorded, PRESETS: another from the next bar; REC off: SHUFFLE quiet, the sequence plays it; PLAY stops",
+ "app": "companion",
+ "ms": 27000,
+ "input": {
+  "kind": "break",
+  "bpm": 90,
+  "bars": 2,
+  "at": 2000
+ },
+ "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+6,8300:e6:+1,8700:SCL,8750:SCL^,9200:PLAY,9250:PLAY^,11000:F#3@100,11700:F#3^,12500:REC,12550:REC^,15500:e6:+1,19500:REC,19550:REC^,24500:PLAY,24550:PLAY^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 9100
+  },
+  {
+   "type": "screen",
+   "at": 10300
+  },
+  {
+   "type": "screen",
+   "at": 12300
+  },
+  {
+   "type": "screen",
+   "at": 14000
+  },
+  {
+   "type": "screen",
+   "at": 18500
+  },
+  {
+   "type": "screen",
+   "at": 21000
+  },
+  {
+   "type": "sound",
+   "from": 9300,
+   "to": 12300
+  },
+  {
+   "type": "sound",
+   "from": 13000,
+   "to": 19000
+  },
+  {
+   "type": "sound",
+   "from": 20000,
+   "to": 24000
+  },
+  {
+   "type": "silence",
+   "from": 26500,
+   "to": 26900
+  }
+ ]
+}

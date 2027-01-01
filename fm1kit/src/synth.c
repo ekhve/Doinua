@@ -136,6 +136,7 @@ void kit_drum_fx(int t, const kit_drum_fx_t *f)
 }
 void kit_drum_fx_of(int t, kit_drum_fx_t *f) { if (okt(t) && f) *f = dfx[t]; }
 static void rv_rebuild(void);
+static uint8_t rv_want;                         /* API 113: a slice that may play either way changed: its table is due */
 #ifndef FM1_ENGINE_OFF_MASK
 #define FM1_ENGINE_OFF_MASK 0u
 #endif
@@ -194,7 +195,7 @@ static void lp_clear(int k)
 static void lp_start(int i, int t, int p)
 {
     lp_pair[i] = 0;
-    if (!dv[i].okey || dv[i].pinc > (8u << 16) || !tr_smp[t][p].len || tr_smp[t][p].rev) return;
+    if (!dv[i].okey || dv[i].pinc > (8u << 16) || !tr_smp[t][p].len || tr_smp[t][p].rev & 1 || dv[i].rvi >= 0) return;
     int k = lp_index(t,p);
     if (k < 0) return;
     unsigned busy = 0;
@@ -287,16 +288,16 @@ void kit_drum_pad_sample(int t, int pad, int slot, int start, int len, const kit
     tr_smp[t][pad].start = (uint32_t)start;
     tr_smp[t][pad].len = (uint32_t)len;
     tr_smp[t][pad].st = *st;
-    if (tr_smp[t][pad].rev) rv_rebuild();
+    if (tr_smp[t][pad].rev & 1) rv_rebuild(); else if (tr_smp[t][pad].rev) rv_want = 1;
 }
-static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the decoder's state every RV_BLK samples */
+static uint32_t rv_pads(uint32_t at, int back)  /* REVERSE's tables (D-135): the decoder's state every RV_BLK samples */
 {
     int t, p;
-    uint32_t at = 0, i, n;
-    rv_gen++;
+    uint32_t i, n;
     for (t = 0; t < KIT_NTRACKS; t++)
         for (p = 0; p < KIT_DRUM_PADS; p++) {
             kit_ima_t st;
+            if ((tr_smp[t][p].rev & 1) != back) continue;
             tr_smp[t][p].rn = 0;
             if (!tr_smp[t][p].rev || !tr_smp[t][p].len) continue;
             n = (tr_smp[t][p].len + RV_BLK - 1u) / RV_BLK;
@@ -314,6 +315,14 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
             tr_smp[t][p].rn = (uint16_t)n;
             at += n;
         }
+    return at;
+}
+static void rv_rebuild(void)
+{
+    int t;
+    uint32_t at, i, n;
+    rv_gen++; rv_want = 0;
+    at = rv_pads(0, 1);
 #ifdef KIT_GRAIN_ON
     for (t = 0; t < KIT_NTRACKS; t++) {         /* the Grain engine's slices (D-300): a state every GRAIN_CP samples */
         kit_ima_t st;
@@ -350,6 +359,7 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
         }
     }
 #endif
+    rv_pads(at, 0);                             /* last, in the room left: those that may play backwards (API 113) */
     rv_gen++;                                   /* a voice started while the tables were made stops too */
 }
 /* ---- the Grain engine's MY KIT slice, a track's (API 84, D-300) */
@@ -393,8 +403,14 @@ void kit_drum_pad_trim(int t, int pad, int rev, int gain)
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
     tr_smp[t][pad].gain = (uint16_t)(gain < 1 ? 1 : gain > 65535 ? 65535 : gain);
-    if ((rev != 0) != tr_smp[t][pad].rev) { tr_smp[t][pad].rev = (uint8_t)(rev != 0); rv_rebuild(); }
+    rev &= 3;
+    if (rev != tr_smp[t][pad].rev) {
+        int now = (rev ^ tr_smp[t][pad].rev) & 1;
+        tr_smp[t][pad].rev = (uint8_t)rev;
+        if (now) rv_rebuild(); else rv_want = 1;
+    }
 }
+void kit_drum_slices_ready(void) { if (rv_want) rv_rebuild(); }   /* API 113 (D-498) */
 void kit_drum_pad_set(int t, int pad, int kit, int src, int tune, int decay)
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
@@ -414,6 +430,8 @@ int kit_drum_pad_of(int note)                   /* F3..G5 the 27 pads; General M
 {
     static const int8_t GM[18] = { 0, 0, 7, 4, 9, 5, 19, 12, 19, 14, 20, 15, 20, 21, 26, 21, 22, 26 };   /* 35..52 */
     static const int8_t PC[12] = { 0, 7, 4, 9, 5, 19, 12, 20, 14, 21, 15, 26 };
+    if (note >= KIT_DRUM_BACK && note < KIT_DRUM_BACK + KIT_DRUM_PADS) note -= KIT_DRUM_BACK - KIT_DRUM_LO;   /* API 113 (D-498) */
+    if (note >= KIT_DRUM_UP && note < KIT_DRUM_UP + KIT_DRUM_PADS) note += KIT_DRUM_LO - KIT_DRUM_UP;
     if (note >= KIT_DRUM_LO && note < KIT_DRUM_LO + KIT_DRUM_PADS) return note - KIT_DRUM_LO;
     if (note >= 35 && note <= 52) return kit_drum_key_of(GM[note - 35]);   /* GM and PC name sounds; the drum map puts them on keys */
     return kit_drum_key_of(note < 0 ? 0 : PC[note % 12]);
@@ -1402,10 +1420,12 @@ KIT_SMALL static void kit_track_note_on_(int t, int note, int vel)
         dr_pitch = env ? cents_q16(note * 100 - tr_env_root[t]) : tr_pad[t][pad].fine ? cents_q16(tr_pad[t][pad].fine) : 65536u;
         kit = tr_pad[t][pad].kit < 0 ? tr_preset[t] : tr_pad[t][pad].kit;
         drum_start(vi, kit, tr_pad[t][pad].src, tr_pad[t][pad].tune, tr_pad[t][pad].decay);
-        if (tr_smp[t][pad].len && tr_smp[t][pad].rev && tr_smp[t][pad].rn)   /* a slice on this key, backwards (API 51) */
-            drum_start_rev(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, tr_smp[t][pad].roff, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
+        int back = !env && note >= KIT_DRUM_BACK && note < KIT_DRUM_BACK + KIT_DRUM_PADS;   /* API 113: the other way round */
+        int tune = tr_pad[t][pad].tune + (!env && note < KIT_DRUM_UP + KIT_DRUM_PADS ? 12 : 0);   /* and an octave up */
+        if (tr_smp[t][pad].len && (tr_smp[t][pad].rev & 1) != back && tr_smp[t][pad].rn)   /* a slice on this key, backwards (API 51) */
+            drum_start_rev(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, tr_smp[t][pad].roff, tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
         else if (tr_smp[t][pad].len)            /* a slice on this key (API 49) */
-            drum_start_adpcm(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, &tr_smp[t][pad].st, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
+            drum_start_adpcm(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, &tr_smp[t][pad].st, tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
         dr_pitch = 65536u;
         {   /* the pad's shape (API 45): its level and velocity, its envelope, its group, its reverb send */
             int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */

@@ -1,0 +1,60 @@
+{
+ "scenario": "SHUFFLE mixes the keys you choose on any kit, and keeps the knobs over power-off",
+ "name": "companion, SHUFFLE on a built-in kit (#472): SCL three times: nothing lit; F3, F#3, G3, A3 held in turn: in; K1 new beat, K2, K3; PLAY; REC a loop, REC off; after a power-off the page's knobs and keys and the notes are there",
+ "app": "companion",
+ "ms": 40500,
+ "keys": "900:e1:+3,1200:SCL,1250:SCL^,1400:SCL,1450:SCL^,1600:SCL,1650:SCL^,2000:F3@100,2700:F3^,2900:F#3@100,3600:F#3^,3800:G3@100,4500:G3^,4700:A3@100,5400:A3^,5700:e2:+1,5900:e3:-20,6100:e4:+30,6500:PLAY,6550:PLAY^,11000:REC,11050:REC^,27500:REC,27550:REC^,38800:PLAY,38850:PLAY^",
+ "checks": [
+  {
+   "type": "screen",
+   "at": 1900
+  },
+  {
+   "type": "screen",
+   "at": 5600
+  },
+  {
+   "type": "screen",
+   "at": 6400
+  },
+  {
+   "type": "screen",
+   "at": 39800
+  },
+  {
+   "type": "sound",
+   "from": 17300,
+   "to": 27300,
+   "rms": 60
+  },
+  {
+   "type": "sound",
+   "from": 28000,
+   "to": 38600,
+   "rms": 60
+  },
+  {
+   "type": "level_ratio",
+   "a": [
+    17500,
+    27400
+   ],
+   "b": [
+    28167,
+    38067
+   ],
+   "ratio": 1.0,
+   "tol": 0.1
+  }
+ ],
+ "reboot": {
+  "ms": 3500,
+  "keys": "900:e1:+3",
+  "checks": [
+   {
+    "type": "screen",
+    "at": 1800
+   }
+  ]
+ }
+}

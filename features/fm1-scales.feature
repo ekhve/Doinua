@@ -819,6 +819,43 @@ Feature: The drums
     When PLAY is pressed
     Then the song plays at 63 of 90 BPM and the hits fall onto the keys of their sounds
 
+  @D-498 @UC-10 @approved:owner @auto
+  Scenario: CHOP cuts at random places on the beat, and again with PRESETS
+    Given a take of a two-bar loop on CHOP
+    When I turn K4 SLICES to random
+    Then the take is cut into uneven slices on its 16ths
+    When I turn PRESETS
+    Then it is cut again, in other places
+
+  @D-498 @UC-10 @approved:owner @auto
+  Scenario: SHUFFLE plays the slices of SAMPLE in a new order, and REC keeps what you hear
+    Given a take cut into slices on CHOP
+    When I press SCL
+    Then SHUFFLE shows the slices in a new order, and every slice's key is lit
+    When I press PLAY
+    Then the slices play in that order
+    When I hold a slice's key
+    Then it leaves the shuffle
+    When I press REC and turn PRESETS while it plays
+    Then another order starts on the next bar
+    When I press REC again
+    Then SHUFFLE is quiet and the sequence plays the last pass
+
+  @D-498 @UC-10 @approved:owner @auto
+  Scenario: SHUFFLE mixes the keys you choose on any kit, and keeps the knobs over power-off
+    Given a drums track on a built-in kit
+    When I open SHUFFLE and hold four keys in turn
+    Then those four are lit and in the shuffle
+    When I record two passes
+    Then the sequence plays the last one, as loud as it was heard
+    And after a power-off the page has the same keys and knobs
+
+  @D-498 @UC-10 @approved:owner @auto @gate:unit
+  Scenario: A recorded slice keeps its direction and its octave
+    Given a slice on a key
+    When its note is recorded backwards, and then an octave up
+    Then it plays backwards, and then twice as fast
+
   @D-479 @UC-10 @approved:owner @auto
   Scenario: AUTO and IDEAS light the keys the beat plays
     Given a drums track on MY KIT 2 with a slice on F3 and on G3

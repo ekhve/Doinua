@@ -104,6 +104,8 @@
    ],
    "kit": true
   },
+  "shuffle": {"name": "SHUFFLE: the track's slices in a new order, recorded live (D-498)", "switch": "SHUFFLE", 
+   "files": ["apps/companion/shuffle.c"], "scenarios": ["companion_drums_shuffle*.json"]},
   "silence": {
    "name": "EDIT SILENCE: a part of a MY KIT sample made silent, with fades (D-320)",
    "switch": "SILENCE",
@@ -200,6 +202,7 @@
     "glitch",
     "vocoder",
     "scratch",
+    "shuffle",
     "silence",
     "second_core",
     "six_tracks"

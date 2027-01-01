@@ -13,13 +13,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** You know your songs are safe before you rely on it.
 - **Acceptance:** Your song survives the install and a power-off.
 
-### Sample toys: a kit from one sound, shuffle, beatbox, hum
-- **Who:** Owner (try it), Claude (lab)
-- **What to do:** 1. Try Shuffle and Random slices in the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi). 2. Say if the flow is right: CHOP gets a random choice, SHUFFLE (on SCL) plays the SAMPLE kit, REC keeps the pattern and its slices in a MY KIT.
-- **Description:** A lab with four sampler ideas you picked. Hum and beatbox are tuned on your two recordings; notes can be moved.
-- **Benefit:** Hear the ideas before anything is built.
-- **Acceptance:** You choose one to build, or none.
-
 ### [#454](https://github.com/ekhve/Doinua/issues/454) LFO in time with the song
 - **Who:** Owner (play test), Claude (build)
 - **What to do:** 1. Install the next build. 2. Choose Rolling Wah, press LFO and turn RATE left to 1/4. 3. Say if the wah sits right in your 85 BPM song. (Screens approved by you, 2026-12-31.)
@@ -184,6 +177,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#472](https://github.com/ekhve/Doinua/issues/472) SHUFFLE: a sample's slices in a new order
+- **Who:** Claude (build), owner (screens, then play test)
+- **Description:** A page on DRUMS after AUTO. It plays the slices of SAMPLE or MY KIT in a new order; PRESETS gives another, REC records it live. CHOP gets random cuts.
+- **Benefit:** Many beats from one loop, by turning a knob.
+- **Acceptance:** What you hear while recording is what the sequence plays; screens approved; played on your FM-1. Studio only for now.
+
 ### [#386](https://github.com/ekhve/Doinua/pull/386) Stereo per sound
 - **Description:** A sound that spreads its voices plays them left and right, not summed to mono. First OberVave: its SPREAD (ANALOG page) is now stereo (D-408). Next: CoralFlower's SPREAD, then a WIDTH for the other engines (lab first), once flash room is found.
 - **Benefit:** Pads and unison leads sound wide in headphones, and the mono speaker plays as before.
@@ -223,6 +222,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Who:** Claude (pages, natives); Codex (LFO and MOD)
 
 ## Backlog
+
+### Sample toys, the rest: a kit from one sound, beatbox, hum
+- **Who:** Owner (choose), Claude (lab)
+- **Description:** The other ideas of the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi), tuned on your two recordings.
+- **Benefit:** A whole kit, a beat or a melody from your own voice.
+- **Acceptance:** You choose one to build, or none.
 
 ### [#467](https://github.com/ekhve/Doinua/issues/467) A drum kit of your own that is always there
 - **Who:** Owner (the sounds), Claude (build)
