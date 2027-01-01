@@ -1763,7 +1763,8 @@ volatile uint8_t kit__main_busy;                 /* D-246: the main loop is chan
  * DRIVE and sends) touches its own state and adds into the mix, the GLITCH bus and the buses' inputs; the second core's
  * tracks add into their own (tk_mix1, tk_gbuf1, fxbus.c's second set), which the first adds in once both are done:
  * integer sums, so the same samples as one core in any split. Kept on the first core: the drums and Basic tracks (their
- * voices render in the first core's loop), VOCODER's and SCRATCH's tracks (one shared buffer, sfx_mem), and the engines
+ * voices render in the first core's loop), SCRATCH's track (D-505: VOCODER's may go to either core with its own work
+ * counted in its track: the two share sfx_mem but never run together), and the engines
  * whose tracks share a scratch go to one core together (the Juno's mix and chorus buffers, Phase's fold, Grain's pool).
  * While the second core has tracks, the voice splits inside a track stay on one core (kit__c2_tracks: the second core
  * takes one job at a time) */
@@ -1848,13 +1849,16 @@ static int tracks_cost(int te, int ne, int test, unsigned *maskp)
 {
     int load[2], g, t, legacy = 0, cost[KIT_NTRACKS], grp[KIT_NTRACKS], gcost[KIT_NTRACKS];
     unsigned gmask[KIT_NTRACKS], mask = 0;
+    int vw = kit__voc_cost();                   /* VOCODER: any core (SCRATCH, which shares its memory, is then off) */
     load[0] = load[1] = 0;
+    legacy = vw;
     for (t = 0; t < KIT_NTRACKS; t++) {
         int e = tr_engine[t], n = voices_on(t) + (t == te ? ne : 0);
         int c = n ? pcost(t) + n * vcost(t) * (tk_splits(e) && n >= 2 ? 2 : 1) : 0;
+        if (t == tk_vt) c += vw;                /* the singing track carries the vocoder's own work with it */
         cost[t] = c;
         legacy += n ? pcost(t) + n * vcost(t) : 0;
-        if (e == KIT_ENGINE_BASIC || e == KIT_ENGINE_DRUMS || t == tk_vt || t == tk_sct) { load[0] += c; grp[t] = -1; }
+        if (e == KIT_ENGINE_BASIC || e == KIT_ENGINE_DRUMS || t == tk_sct) { load[0] += c; grp[t] = -1; }
         else grp[t] = e == KIT_ENGINE_JUNO || e == TK_PHASE || e == KIT_ENGINE_GRAIN ? 100 + e : t;
     }
     for (g = 0; g < KIT_NTRACKS; g++) { gcost[g] = 0; gmask[g] = 0; }
@@ -1876,9 +1880,9 @@ static int tracks_cost(int te, int ne, int test, unsigned *maskp)
     }
     for (t = 0; t < KIT_NTRACKS; t++) { tc_cost[t] = cost[t]; tc_grp[t] = grp[t]; }
     g = load[0] > load[1] ? load[0] : load[1];
-    if (mask && (test == 2 || g < legacy)) { *maskp = mask; return g; }
+    if (mask && (test == 2 || g < legacy)) { *maskp = mask; return g - vw; }   /* (the budget counts the vocoder apart) */
     *maskp = 0;
-    return legacy;
+    return legacy - vw;
 }
 /* #418 (LOOM-8's prior art, app/engine.c ws_take0/ws_take1): the second core's tracks are not fixed ahead. The movable
  * groups (as tracks_cost makes them) wait in a list, heaviest first; the second core takes from the top, the first from
