@@ -9,7 +9,19 @@ Studied 2027-01-01 for the owner, from its [manual](https://danzaimusic.com/firm
 STREETS is closed source, "All rights reserved", built on fm1-base (MPL-2.0). We copy no code, presets or sound, and no
 clip of it is in this repository. Ideas are free to rebuild; a sound the owner keeps is made again on our engines by ear.
 Its recordings are credited to VSCO 2, VCSL, Virtuosity Drums, Karoryfer and Sonic Pi (CC0), jRhodes3d (CC BY 4.0) and
-the Salamander Grand (CC BY 3.0). We would take those from the original libraries; their licences are **not checked yet**.
+the Salamander Grand (CC BY 3.0). We take recordings from the original libraries only. Checked on their own pages or the
+SFZ instruments list, 2027-01-01: VCSL, VSCO 2 CE and Karoryfer's free libraries CC0, Salamander CC BY 3.0, and
+**jRhodes3d CC BY-NC 4.0**, not what STREETS credits: not usable in our GPL-3.0 firmware unless its author says otherwise.
+Virtuosity Drums and Sonic Pi are not checked.
+
+## The owner's picks (2027-01-01)
+
+Keep, recordings (#485): Dust Finger, Bass Guitar, Concert Piano, Old Upright, Rhodes 77, Real Vibes.
+Keep, made again on our engines (#486): 808 Dirt, FM Keys, Plugg Pluck, Pizz, Go Dumb, Whistle, Theremin, Bells, Ooh Vox.
+Skip: Sub, 808 Short, 45 Bass, Mobb Piano, Drive Piano, Talk Box. The rest was left unmarked.
+
+Ideas below: **yes** 1 (#481), 4 (#482), 5 (#483), 9 (#485, and instruments switched on or off per device, #484), 12 (#487);
+**maybe** 3, 10, 11 (on the board under Later); **no** 2, 6, 7, 8.
 
 ## Ideas, against Doinua today
 

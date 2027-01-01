@@ -6,13 +6,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### STREETS audition: 222 sounds and 12 ideas
-- **Who:** Owner (listen, pick)
-- **What to do:** 1. Open the [STREETS audition](https://claude.ai/artifact/PLaKRajWkjFk6LxF8gJ4Ke). 2. Mark sounds Keep, Maybe or Skip. 3. Mark the ideas Yes, Maybe or No. 4. Press Copy my picks and paste it in the chat.
-- **Description:** DanZai's hip hop firmware, studied ([notes](audition/streets/README.md)) and every preset recorded with our audition phrases. It is closed source, so a Keep is made again on our engines.
-- **Benefit:** More hip hop sounds you like, and the best ideas in your order.
-- **Acceptance:** Your picks are in the chat and each Yes is a story.
-
 ### [#472](https://github.com/ekhve/Doinua/issues/472) Play test: SHUFFLE, a sample's slices in a new order
 - **Who:** Owner (play test)
 - **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sample, go to CHOP and turn K4 to random. 3. Press SCL for SHUFFLE, then PLAY. 4. Turn PRESETS, hold a lit key to take it out. 5. Press REC and let it loop; press REC again. 6. Say if what plays back is what you liked, and if you hear clicks.
@@ -328,6 +321,48 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Children read the screens and the help in their own language.
 - **Acceptance:** Every screen and help page in the chosen language, and the choice kept.
 
+### [#481](https://github.com/ekhve/Doinua/issues/481) The first hit starts the take
+- **Description:** With REC on, the first key you play starts the song on beat one. Your yes, 2027-01-01.
+- **Benefit:** No reaching for PLAY: you just start.
+- **Acceptance:** Screens and requirements approved by you; your first hit lands on step 1.
+- **Who:** Claude
+
+### [#482](https://github.com/ekhve/Doinua/issues/482) ARP rolls on drums: flam, ruff, rising, falling
+- **Description:** Four new ARP shapes, heard on a listening page first.
+- **Benefit:** A real drum fill with one finger.
+- **Acceptance:** You like the shapes; they record as heard.
+- **Who:** Claude
+
+### [#486](https://github.com/ekhve/Doinua/issues/486) Nine sounds after your STREETS picks
+- **Description:** 808 Dirt, FM Keys, Plugg Pluck, Pizz, Go Dumb, Whistle, Theremin, Bells and Ooh Vox, made again on our engines.
+- **Benefit:** The sounds you picked, in Doinua, for little flash.
+- **Acceptance:** A listening page, then the ones you keep are in the Sound Browser.
+- **Who:** Claude
+
+### [#484](https://github.com/ekhve/Doinua/issues/484) Choose which instruments each device carries
+- **Description:** Instruments switched on or off per build, so the FM-1 and the SMK-37 can differ. Studio has 3 KB free, so sampled instruments need this first.
+- **Benefit:** Each device has the sounds you want there.
+- **Acceptance:** A chosen build fits and passes the checks; a song moves between devices and keeps its sounds.
+- **Who:** Claude
+
+### [#485](https://github.com/ekhve/Doinua/issues/485) Sampled bass guitar, pianos, vibraphone and Rhodes
+- **Description:** From the original free libraries. All CC0 but the Rhodes, whose page says non-commercial: it waits for an answer or another source.
+- **Benefit:** Real instruments under your beats.
+- **Acceptance:** You choose the sizes on a listening page; then a build with them.
+- **Who:** Claude
+
+### [#483](https://github.com/ekhve/Doinua/issues/483) Borrow a part
+- **Description:** Notes from one track, sequence or song to another, moved into the key. First: steps pasted on another track.
+- **Benefit:** A good idea used again in seconds.
+- **Acceptance:** A lab with the gesture approved by you; one undo takes it back.
+- **Who:** Claude
+
+### [#487](https://github.com/ekhve/Doinua/issues/487) Play Doinua in the browser
+- **Description:** Our own code on a web page with the whole panel, iPhone too.
+- **Benefit:** Anyone can try Doinua, and you can play without the FM-1.
+- **Acceptance:** A small trial on your iPhone, then the page.
+- **Who:** Claude
+
 ## Later
 
 ### Sample toys, the rest: beatbox, hum
@@ -361,11 +396,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** More to start from.
 - **Acceptance:** To shape after #9 and #10.
 
-### Doinua in the browser
-- **Description:** Doinua running in the emulator on our site: try it with no FM-1, and the manual's examples play live.
-- **Benefit:** Anyone can try Doinua; the manual becomes interactive.
-- **Acceptance:** To shape when it comes up (#325).
-
 ### Screen mirror
 - **Description:** The FM-1's screen shown live on the web page.
 - **Benefit:** Easy filming for the videos and the manual.
@@ -386,7 +416,30 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Benefit:** Sampling with a big screen.
 - **Acceptance:** To shape when it comes up (#325).
 
+### Songs to take apart
+- **Description:** A few finished songs to mute and change, as demos, with the sample packs of the website too. Your maybe, 2027-01-01.
+- **Benefit:** The first minute already sounds good.
+- **Acceptance:** To shape when it comes up.
+- **Who:** Claude
+
+### A hit every second time
+- **Description:** A hit that plays every other time round, next to the chance and repeats of [#368](https://github.com/ekhve/Doinua/issues/368). Your maybe, 2027-01-01.
+- **Benefit:** Loops that stay alive.
+- **Acceptance:** To shape with #368.
+- **Who:** Claude
+
+### Each part on its own USB channel
+- **Description:** Kick, snare, bass, keys and so on sent apart to the computer. Kept for very late, as you said on 2027-01-01.
+- **Benefit:** Mixing a song on the computer.
+- **Acceptance:** To shape when it comes up.
+- **Who:** Claude
+
 ## Done
+
+### STREETS audition: your picks
+- **Description:** 222 sounds heard, 15 kept, 6 skipped; 5 of 12 ideas a yes, 3 a maybe ([notes](audition/streets/README.md)). The yeses are #481 to #487.
+- **Benefit:** More hip hop sounds you like, and ideas in your order.
+- **Acceptance:** Done: the picks are written down and each yes is a story.
 
 ### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
 - **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.
