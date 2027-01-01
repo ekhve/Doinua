@@ -117,6 +117,7 @@ requirements (`REQUIREMENTS.md`). On the board, a story is raised as a Story iss
 | ST-107 | As a player, I want a Vibe scene to play over (the Kursaal from the María Cristina bridge, lit by the music), so that I can just play and improvise with something alive on the screen while the keys, knobs and ALGORITHM keep working. | SCL held on a track page or MIX; the Kursaal Lab v13 (`docs/labs/kursaal-lab.html`) is the screen's contract (D-084, D-191) | UC-24 | requirements approved by the owner 2026-12-06 (R-511..R-519, R-600..R-613; R-609 set by the owner), in progress (#94) |
 | ST-109 | As the owner, I want to know what each part of the firmware costs on an FM-1, so that we can decide where and how to make it faster before more features go in. | A profile and a report; no change to sound or behaviour; the optimisations are decided from it | UC-25 | requirements drafted for the owner (R-619..R-622) (#104) |
 | ST-111 | As a producer, I want to save an edited pitched sound as a user preset, confirm any overwrite, and recall it from PRESETS after restart. | Preset Save, issue #9, D-119 and D-120 | UC-07 | implemented, screens approved; final factory checks pending |
+| ST-112 | As a child, I want to play the ocarina with a girl in a forest, so that my notes paint her forest (#480). | Game: Izar |
 
 **Cross-track hints (ST-12, the owner, 2026-11-08).** What one track has recorded helps the next: recorded chords light
 their root on the bass keys at their moment, and later the chord's notes on the melody keys and the bass's notes on the

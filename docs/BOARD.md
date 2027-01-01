@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#480](https://github.com/ekhve/Doinua/issues/480) Screens to approve: Izar, a flute game in Learn
+- **Who:** Owner (the screens), then your daughter (play test)
+- **What to do:** 1. Look at the pictures in the conversation. 2. Say "approve", or what to change. 3. Then install the Learn file I send. 4. HOLD HOME, pick Game, turn SELECT back one: Izar. 5. Let her play it in Easy.
+- **Description:** A forest girl plays the ocarina; each note paints more of her pencil forest. The lighter Aldapeko background makes the room for it.
+- **Benefit:** A calm game in the mood your daughter asked for, with songs you can teach her.
+- **Acceptance:** You approve the screens, and she plays a song to its end.
+
 ### [#475](https://github.com/ekhve/Doinua/issues/475) Play test: ONE SOUND, a whole kit from one sound
 - **Who:** Owner (play test)
 - **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sound and go to CHOP. 3. Press REC for PUT and turn K4 to kit. 4. Press a key twice: it makes 12 sounds. 5. Play them; PRESETS makes another kit, or another of the key you hold. 6. Say how many seconds a kit takes, and if the short silence while it is made bothers you.

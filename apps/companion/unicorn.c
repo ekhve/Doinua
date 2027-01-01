@@ -98,7 +98,8 @@ static int32_t u_speed(void) { return U_SPACING * 256 * U_FPM[U.speed] / 60; }  
 #define U_NALL (U_NSONGS + MY_SONGS)
 static int u_my(void) { return U.tune >= U_NSONGS ? U.tune - U_NSONGS : -1; }   /* which MY SONG, or -1 */
 static int u_len(void) { return u_my() >= 0 ? set.my_len[u_my()] : U_SONGS[U.tune].len; }
-static int u_note(int k) { return u_my() >= 0 ? set.my_song[u_my()][k] : U_SONGS[U.tune].n[k]; }
+static int u_pitch(int b) { return 53 + (b - 26) % 27; }   /* a taught note may carry its length too (izar.c) */
+static int u_note(int k) { return u_my() >= 0 ? u_pitch(set.my_song[u_my()][k]) : U_SONGS[U.tune].n[k]; }
 static const char *u_name(void)
 {
     static const char *const MY[MY_SONGS] = { "MY SONG 1", "MY SONG 2", "MY SONG 3", "MY SONG 4" };
@@ -171,18 +172,19 @@ static void u_chord_notes(int c, int *n)        /* chord c (1..3) in the song's 
     for (i = 0; i < 3; i++) { n[i] = 48 + (root + TONES[U.minor][i]) % 12; if (n[i] > 58) n[i] -= 12; }
     n[3] = 36 + root; if (n[3] > 47) n[3] -= 12;
 }
-static void u_key(void)                         /* the song's key: C for the built-in songs; a taught one's, from its notes */
+static void u_key_of(int my)                    /* the song's key: C for the built-in songs; a taught one's (my), from its notes */
 {
     U.tonic = 0; U.minor = 0;
-    if (u_my() >= 0 && u_len() > 0) {
+    if (my >= 0 && set.my_len[my] > 0) {
         static kit_note_ev_t ev[MY_SONG_MAX];
         kit_key_cand_t c[1];
         int k, amb = 0;
         uint16_t heard = 0;
-        for (k = 0; k < u_len(); k++) { ev[k].note = (uint8_t)u_note(k); ev[k].len = 1; }
-        if (kit_keys_for_notes(ev, u_len(), c, 1, &amb, &heard) > 0) { U.tonic = c[0].tonic; U.minor = c[0].minor ? 1 : 0; }
+        for (k = 0; k < set.my_len[my]; k++) { ev[k].note = (uint8_t)u_pitch(set.my_song[my][k]); ev[k].len = 1; }
+        if (kit_keys_for_notes(ev, set.my_len[my], c, 1, &amb, &heard) > 0) { U.tonic = c[0].tonic; U.minor = c[0].minor ? 1 : 0; }
     }
 }
+static void u_key(void) { u_key_of(u_my()); }
 static void u_pad_off(void)
 {
     int i;
