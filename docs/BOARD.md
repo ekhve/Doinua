@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### STREETS audition: 222 sounds and 12 ideas
+- **Who:** Owner (listen, pick)
+- **What to do:** 1. Open the [STREETS audition](https://claude.ai/artifact/PLaKRajWkjFk6LxF8gJ4Ke). 2. Mark sounds Keep, Maybe or Skip. 3. Mark the ideas Yes, Maybe or No. 4. Press Copy my picks and paste it in the chat.
+- **Description:** DanZai's hip hop firmware, studied ([notes](audition/streets/README.md)) and every preset recorded with our audition phrases. It is closed source, so a Keep is made again on our engines.
+- **Benefit:** More hip hop sounds you like, and the best ideas in your order.
+- **Acceptance:** Your picks are in the chat and each Yes is a story.
+
 ### [#472](https://github.com/ekhve/Doinua/issues/472) Play test: SHUFFLE, a sample's slices in a new order
 - **Who:** Owner (play test)
 - **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sample, go to CHOP and turn K4 to random. 3. Press SCL for SHUFFLE, then PLAY. 4. Turn PRESETS, hold a lit key to take it out. 5. Press REC and let it loop; press REC again. 6. Say if what plays back is what you liked, and if you hear clicks.
