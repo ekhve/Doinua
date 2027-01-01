@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 113
+#define FM1KIT_API 114
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -901,7 +901,7 @@ int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st);
 void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
 /* API 114 (#475): a drum made from a part of a slot, written as a sample at byte off of another slot: role 0..11, the drum
  * map's first octave; seed 0 the plain one, any other another version, the same each time; wild, size, dirt 0..100.
- * Its length in samples (0: nothing to make it from). Call it in the main loop: it takes a moment. */
+ * Its length in samples (slot -1: only that; 0: nothing to make it from). Call it in the main loop: it takes a moment. */
 typedef struct { int slot, start, len; kit_ima_t st; uint8_t wild, size, dirt, tonic; } kit_smp_drum_t;   /* tonic: 0..11, the song's (C: 0) */
 int kit_smp_drum(const kit_smp_drum_t *m, int role, uint32_t seed, int slot, int off);
 int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);

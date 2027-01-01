@@ -1636,6 +1636,9 @@ static void drums_lights(void)
 {
     int k;
     if (ev_page >= 0) { ev_lights(); return; }   /* ENV (ST-100) */
+#if FM1_FEAT_ONESOUND
+    if (os_on) { for (k = 0; k < KIT_NKEYS; k++) kit_key_light(k, k == os_cur ? KIT_LIGHT_BREATH : k < 12 || kit_key_held(k) ? KIT_LIGHT_ON : KIT_LIGHT_OFF); return; }
+#endif
     if (drt[track].page == DR_IDEAS) { dr_ideas_lights(); return; }
     if (FM1_FEAT_SHUFFLE && drt[track].page == DR_SHUF) { sh_lights(); return; }
     if (drt[track].page == DR_AUTO) {           /* the beat's keys lit (R-1073); the other pads dim, held: breathing */
@@ -1767,10 +1770,10 @@ static void dr_beat_keyboard(int y, int h, uint32_t used, uint32_t lit)   /* the
             kit_color_t c = white ? KIT_RGB(120, 125, 137) : KEY_B;
             if (white) wi++;
             if (white == pass) continue;        /* the white keys first */
-            if (on) c = FM1_FEAT_SHUFFLE && drt[track].page == DR_SHUF ? sh_col(k) : dr_part_col(k);
+            if (on) c = FM1_FEAT_SHUFFLE && !os_on && drt[track].page == DR_SHUF ? sh_col(k) : dr_part_col(k);
             if (lit >> k & 1 || (drt[track].page == DR_IDEAS && kit_key_held(k))) c = FG;   /* (AUTO's keys are its pads) */
             kit_rect(x, y, w, kh, c);
-            if (on && drt[track].page != DR_SHUF && dr_is_sample(&dr_pads[track][k])) { kit_circle(x + w / 2, y + kh - 9, 4, BG); kit_circle(x + w / 2, y + kh - 9, 3, DR_MINE); }
+            if (on && !os_on && drt[track].page != DR_SHUF && dr_is_sample(&dr_pads[track][k])) { kit_circle(x + w / 2, y + kh - 9, 4, BG); kit_circle(x + w / 2, y + kh - 9, 3, DR_MINE); }
         }
 }
 

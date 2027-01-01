@@ -19,7 +19,7 @@ enum {
     HP_SQ_SONG, HP_SQ_SEQ, HP_SQ_STEPS, HP_SQ_TRACK, HP_REC, HP_FX, HP_EDIT, HP_ARP, HP_ARP_DRUMS,
     HP_CH_FREE, HP_CH_KEY, HP_CH_SHAPES, HP_CH_PADS, HP_CH_IDEAS, HP_CH_AUTO,
     HP_BASS_PLAY, HP_BASS_IDEAS, HP_BASS_AUTO, HP_MEL_PLAY, HP_MEL_IDEAS, HP_MEL_AUTO,
-    HP_DR_PLAY, HP_DR_IDEAS, HP_DR_AUTO, HP_DR_SHUF, HP_DR_EDIT, HP_DR_FX, HP_DR_TAKE, HP_DR_CHOP,
+    HP_DR_PLAY, HP_DR_IDEAS, HP_DR_AUTO, HP_DR_SHUF, HP_DR_EDIT, HP_DR_FX, HP_DR_TAKE, HP_DR_CHOP, HP_DR_ONE,
     HP_ENV_NOTES, HP_ENV_CHORDS, HP_MIX, HP_SQ_MOTION,
     HP_N
 };
@@ -141,6 +141,10 @@ static const help_t HELPS[HP_N] = {
         "SELECT: next slice" SH_HELP("  SCL: SHUFFLE"), "K1 START  K2 END  K3 zoom", "OCT+: split it where it plays",
         "OCT-: join it to the one before", "REC: put slices on MY KIT", "  PRESETS which kit, K4 one or all",
         "  a key, then again: put there", "LFO: TAKE   HOME: close" } },
+#if FM1_FEAT_ONESOUND
+    [HP_DR_ONE] = { "One sound", { "12 keys made from your sound", "PRESETS: a whole new kit", "Hold a key: another of that one",
+        "  turned back: the one before", "K1 WILD  K2 SIZE  K3 DIRT:", "  for the next ones you make", "REC: the slices   HOME: done" } },
+#endif
     [HP_ENV_NOTES] = { "ENV: notes", { "The last drum key you played,", "  across the keys, at their notes",
         "K1 MODE: 16 LEVELS, FREE, KEY,", "  WHITES (the scale on the whites)", "16 LEVELS: K2 velocity or tune",
         "K2 the song's key   K3 SCALE", "K4 SOUNDS: the note it plays", "OCT- OCT+: an octave",

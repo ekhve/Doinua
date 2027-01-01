@@ -34,7 +34,7 @@ static int shape(int v, int drive)              /* drive: Q9 */
     return v < 0 ? -y : y;
 }
 
-int kit_smp_drum(const kit_smp_drum_t *m, int role, uint32_t seed, int slot, int off)
+KIT_SMALL int kit_smp_drum(const kit_smp_drum_t *m, int role, uint32_t seed, int slot, int off)
 {
     const recipe_t *r = &R[role];
     const uint8_t *d = kit_smp_data(m->slot);
@@ -70,6 +70,7 @@ int kit_smp_drum(const kit_smp_drum_t *m, int role, uint32_t seed, int slot, int
         if (n > 1 && seed % 3u == 2u) { n /= 2; }
     } else n = (int)r->ms10 * (60 + m->size * 12 / 10) / 100 * 2205 / 10;
     if (clap) n += 660;
+    if (slot < 0) return n & ~1;
     sp0 = VARY(r->sp0a * 256, r->sp0b * 256); sp1 = sp0 * VARY(r->sp1 * 9 / 10, r->sp1 * 11 / 10) / 100;
     if (r->sp1 == 100) sp1 = sp0;
     cut = VARY(r->hza * 50, r->hzb * 50);
