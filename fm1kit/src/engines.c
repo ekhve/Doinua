@@ -386,7 +386,7 @@ int kit_track_cf_param_of(int pt, int param)
     return cf_param_ok(pt, param) ? kit_va[pt].patch[param] : -1;
 }
 
-int kit_track_cf_param(int pt, int param, int value)
+KIT_SMALL int kit_track_cf_param(int pt, int param, int value)
 {
     uint32_t k;
     if (!cf_param_ok(pt, param)) return 0;
@@ -675,7 +675,7 @@ static const preset_t *engine_preset(int i, int p)
 {
     if (p == KIT__INIT_PRESET && (unsigned)i < NELEM(legacy_init)) return &legacy_init[i];
     if (i == ENG_I_FMINI && (p == KIT__INIT_PRESET || ((unsigned)p < FMB_N && fmb_row(p) < 0))) return &fmini_init_preset;   /* a
-                                                    dropped sound's slot plays Init (D-482) */
+                                                    dropped sound's slot plays Init (D-497) */
     if (i == ENG_I_CF_VA && p == KIT__INIT_PRESET) return &va_init_preset;
     if (i == ENG_I_TINE && p == KIT__INIT_PRESET) return &tine_init;
     if (i == ENG_I_GRAIN && p == KIT__INIT_PRESET) return &grain_init_preset;
@@ -722,7 +722,7 @@ const char *kit__eng_preset_name(int i, int p)
     if (i == ENG_I_OBV) return kit__obv_preset_name(p);
     if (i == ENG_I_BS2) return kit__bs2_preset_name(p);
     if (i == ENG_I_JUNO) return kit__juno_preset_name(p);
-    if (i == ENG_I_FMINI && (unsigned)p < FMB_N && fmb_row(p) < 0) return "";   /* a dropped sound's slot (D-482) */
+    if (i == ENG_I_FMINI && (unsigned)p < FMB_N && fmb_row(p) < 0) return "";   /* a dropped sound's slot (D-497) */
     if (i == ENG_I_TINE && TINE_OFF) return p == KIT__INIT_PRESET ? tine_init.name : (unsigned)p < NELEM(TINE_PRESETS) ? TINE_PRESETS[p].name : "?";
     if (i == ENG_I_GRAIN && GRAIN_OFF) return p == KIT__INIT_PRESET ? grain_init_preset.name : p >= 0 && p < (int)NELEM(GRAIN_PRESETS) ? GRAIN_PRESETS[p].name : "?";
     const preset_t *preset = engine_preset(i, p);
@@ -747,7 +747,7 @@ int kit_preset_arp(int engine, int preset, kit_preset_arp_t *arp)
 }
 
 /* the caller holds the kit's lock */
-void kit__eng_select(int pt, int i, int p)          /* i < 0: the part plays no engine */
+KIT_SMALL void kit__eng_select(int pt, int i, int p)          /* i < 0: the part plays no engine */
 {
     track_t *t;
     part_t *P;
@@ -1243,7 +1243,7 @@ static void render_part(int pt, int32_t *mix, int n)
     }
 }
 
-static inline void render_engine(int pt, int32_t *buf, int n)
+static __attribute__((noinline)) void render_engine(int pt, int32_t *buf, int n)
 {
     if (kit__obv_on(pt)) kit__obv_render(pt, buf, n);
     else if (kit__bs2_on(pt)) kit__bs2_render(pt, buf, n);

@@ -1,4 +1,4 @@
-# Sounds the owner dropped (2026-12-31, D-482: "if we tight on space then drop sounds first"): their data leaves the
+# Sounds the owner dropped (2026-12-31, D-497: "if we tight on space then drop sounds first"): their data leaves the
 # firmware, their slot stays (a saved song keeps every other sound's number; one that used a gone sound gets the
 # engine's Init sound). Engine: name, as kit_preset_name gives it. Each engine's generator reads its own lines.
 FMini: G-FUNK

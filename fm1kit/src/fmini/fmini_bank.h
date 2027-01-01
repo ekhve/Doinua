@@ -3,7 +3,7 @@
  * GPL-3.0-only, by its authors): the owner's picks of its factory patches, assets/sounds/fmini.txt; then Doinua's own (D-344),
  * assets/sounds/fmini_own.txt. */
 #define FMB_N 92
-/* the owner's drops (assets/sounds/gone.txt, D-482): a slot kept, named "", no patch or extras; fmb_row() */
+/* the owner's drops (assets/sounds/gone.txt, D-497): a slot kept, named "", no patch or extras; fmb_row() */
 #define FMB_NGONE 12
 static const uint8_t FMB_GONE[FMB_NGONE + 1] = {11, 15, 22, 25, 45, 47, 49, 60, 67, 89, 90, 91, 255};
 
@@ -287,7 +287,7 @@ static const fmini_x_t FMB_X[FMB_N - FMB_NGONE] = {
     {15, {0, 0, 0, 0}, {1, 69, 89, 0, 70, 45, 0, 60, 47, 0, 64, 64}, 112, {0, 0, 0}, 0},   /* own */
 };
 
-static int fmb_row(int p)                /* a slot's row of FMB_PATCH and FMB_X; -1: gone (D-482) */
+static int fmb_row(int p)                /* a slot's row of FMB_PATCH and FMB_X; -1: gone (D-497) */
 {
     int k = 0;
     while (FMB_GONE[k] < p) k++;

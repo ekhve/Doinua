@@ -1,6 +1,6 @@
 {
   "scenario": "PRESETS opens the sound list on the track's group, K1 jumps a group while it shows, and it closes 2 s after",
-  "name": "companion, ST-68: CHORDS, PRESETS opens the list on Keys (CLAV SOFT), two more (HARPSICHORD), K1 to Organ (FULL ORGAN, first since the Juno's Combo Organ left the list, D-482); a key held keeps the list open past 2 s; let go, it closes 2 s later; K1 then is the page's again",
+  "name": "companion, ST-68: CHORDS, PRESETS opens the list on Keys (CLAV SOFT), two more (HARPSICHORD), K1 to Organ (FULL ORGAN, first since the Juno's Combo Organ left the list, D-497); a key held keeps the list open past 2 s; let go, it closes 2 s later; K1 then is the page's again",
   "app": "companion",
   "ms": 9000,
   "keys": "1000:e6:+1,1600:e6:+2,2200:e2:+1,2800:C4@100,5200:C4^,8000:e2:+1",

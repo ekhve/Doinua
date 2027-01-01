@@ -32,7 +32,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline:2px so
 <body>
 <main>
 <h1>Sample toys lab</h1>
-<p class="dim">Version 2 (2026-12-31): hum and beatbox tuned on real recordings; move the notes. An experiment in the browser, not in the firmware. Sounds you record or open stay on this page.</p>
+<p class="dim">Version 3 (2026-12-31): the owner's private copy has their own rhythm and humming as buttons. An experiment in the browser, not in the firmware. Sounds you record or open stay on this page.</p>
 
 <div class="box">
   <b>1. Your sound</b> <span class="dim" id="srcinfo"></span>
@@ -319,7 +319,7 @@ function setSource(d, name, forTab) {
   makeKit("first"); K.old = []; resetShuffle(); readBeat(); if (tab < 2 || tab === 4) setBpm(tab === 1 && loop > 1.2 ? (() => { let b = 240 / loop; while (b < 70) b *= 2; while (b > 160) b /= 2; return b; })() : 90); S.steps = original(); readHum();
   $("srcinfo").textContent = `${name}, ${loop.toFixed(1)} s`; $("status").textContent = ""; ui(); return true;
 }
-async function open(buf, name) { const o = new OfflineAudioContext(1, 1, SR), b = await o.decodeAudioData(buf), d = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / b.numberOfChannels; } return setSource(d, name); }
+async function open(buf, name, forTab) { const o = new OfflineAudioContext(1, 1, SR), b = await o.decodeAudioData(buf), d = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += x[i] / b.numberOfChannels; } return setSource(d, name, forTab); }
 $("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { await open(await f.arrayBuffer(), f.name); } catch (x) { $("status").textContent = "This browser cannot read that file. A WAV, MP3 or M4A should work."; } };
 $("mic").onclick = async () => {
   if (rec) { rec.stop(); return; }
@@ -334,6 +334,10 @@ $("hear").onclick = () => { audio(); stop(); sound(src, ctx.currentTime + .02); 
 $("play").onclick = () => timer ? stop() : start();
 $("bpm").oninput = (e) => { setBpm(+e.target.value); snapHum(); };
 Object.keys(DEMO).forEach((n, i) => { const b = document.createElement("button"); b.textContent = n; b.onclick = () => { setSource(DEMO[n](), n, [0, 0, 1, 2, 3][i]); }; $("demos").append(b); });
+// recordings beside the page, when it has them (the owner's private copy does; the one in the repository does not)
+[["your rhythm", "your-rhythm.mp3", 2], ["your humming", "your-humming.mp3", 3]].forEach(async ([n, f, t]) => {
+  try { const r = await fetch(f); if (!r.ok) return; const a = await r.arrayBuffer(), b = document.createElement("button"); b.textContent = n; b.className = "big"; b.onclick = () => open(a.slice(0), n, t); $("demos").prepend(b); } catch (e) { /* not there */ }
+});
 
 // ---------------------------------------------------------------- the page around the screen
 const TABS = ["Kit from one sound", "Shuffle and new beats", "Beatbox to beat", "Hum a melody", "AUTO: your sounds"];

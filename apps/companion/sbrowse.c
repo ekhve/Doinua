@@ -88,7 +88,7 @@ static int snd_low(int t)                       /* D-394: a sound of the Bass gr
 }
 
 static uint8_t sb_ready;                        /* sb_init has run: sb_snd holds the list */
-/* D-482: a list sound starts with its own reverb send (the owner, 2026-12-31: "I prefer to start from dry": basses
+/* D-497: a list sound starts with its own reverb send (the owner, 2026-12-31: "I prefer to start from dry": basses
  * none, the others lower); pick_sound calls this before the song notes what the sound brings */
 static void sb_start_rev(int t)
 {
@@ -188,7 +188,7 @@ static void sb_choose(int i)
 #endif
         if (snd[track] != sb_snd[i] || preset_track_slot[track]) {
             snd[track] = sb_snd[i];
-            if (i < SB_NALL) sb_factory_row[track] = (uint16_t)(i + 1);   /* (its reverb: this row's, D-482) */
+            if (i < SB_NALL) sb_factory_row[track] = (uint16_t)(i + 1);   /* (its reverb: this row's, D-497) */
             pick_sound(track);
         }
     }

@@ -1,5 +1,5 @@
 {
- "_about": "The Sound Browser's list (ST-68, the Sound Browser Lab the owner approved on 2026-11-21): the owner's 208 picks in the lab's order, by group. name: as the browser shows it; engine and preset: where the firmware finds it (kit_engine_name, kit_preset_name); a sound whose engine is not built yet is left out until it is. tools/gen_browser.py makes apps/companion/sb_data.h. rev: the reverb send the sound starts with (the owner, 2026-12-31: \"start from dry\"; D-482), absent: its preset's.",
+ "_about": "The Sound Browser's list (ST-68, the Sound Browser Lab the owner approved on 2026-11-21): the owner's 208 picks in the lab's order, by group. name: as the browser shows it; engine and preset: where the firmware finds it (kit_engine_name, kit_preset_name); a sound whose engine is not built yet is left out until it is. tools/gen_browser.py makes apps/companion/sb_data.h. rev: the reverb send the sound starts with (the owner, 2026-12-31: \"start from dry\"; D-497), absent: its preset's.",
  "groups": [
   "Bass",
   "Lead",
@@ -561,7 +561,7 @@
   {
    "group": "Bass",
    "name": "CHIP TRI BASS",
-   "from": "Doinua, 8-bit sounds (D-482)",
+   "from": "Doinua, 8-bit sounds (D-497)",
    "engine": "Lo-fi",
    "preset": "CHIP TRI BASS",
    "rev": 0
@@ -569,7 +569,7 @@
   {
    "group": "Bass",
    "name": "CHIP PULSE BASS",
-   "from": "Doinua, 8-bit sounds (D-482)",
+   "from": "Doinua, 8-bit sounds (D-497)",
    "engine": "Lo-fi",
    "preset": "CHIP PULSE BASS",
    "rev": 0
@@ -1853,7 +1853,7 @@
   {
    "group": "Chip",
    "name": "1BIT BUZZ",
-   "from": "Doinua, 8-bit sounds (D-482)",
+   "from": "Doinua, 8-bit sounds (D-497)",
    "engine": "Lo-fi",
    "preset": "1BIT BUZZ",
    "rev": 0
@@ -1861,7 +1861,7 @@
   {
    "group": "Chip",
    "name": "CHIP VOICE",
-   "from": "Doinua, 8-bit sounds (D-482)",
+   "from": "Doinua, 8-bit sounds (D-497)",
    "engine": "Lo-fi",
    "preset": "CHIP VOICE",
    "rev": 8
@@ -1869,7 +1869,7 @@
   {
    "group": "Chip",
    "name": "CHIP ORGAN",
-   "from": "Doinua, 8-bit sounds (D-482)",
+   "from": "Doinua, 8-bit sounds (D-497)",
    "engine": "Lo-fi",
    "preset": "CHIP ORGAN",
    "rev": 8
@@ -1877,7 +1877,7 @@
   {
    "group": "Chip",
    "name": "COIN BLIP",
-   "from": "Doinua, 8-bit sounds (D-482)",
+   "from": "Doinua, 8-bit sounds (D-497)",
    "engine": "Lo-fi",
    "preset": "COIN BLIP",
    "rev": 0
@@ -1885,7 +1885,7 @@
   {
    "group": "Chip",
    "name": "LASER ZAP",
-   "from": "Doinua, 8-bit sounds (D-482)",
+   "from": "Doinua, 8-bit sounds (D-497)",
    "engine": "Lo-fi",
    "preset": "LASER ZAP",
    "rev": 0

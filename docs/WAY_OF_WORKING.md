@@ -320,6 +320,9 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
 29. **Before drawing a screen, write in one line what the player has to decide there**, draw only that, and show before
     and after with the first proposal. (Proposed, #463)
 
+31. **Every "refused" or "left out" in a save path has a scenario of what the player sees**, and a limit on what can be
+    kept is compared with the most the player can make. (Proposed, #466)
+
 ### 9.4 Screens and approval
 
 17. **When a new dial or label lands on approved screens, list every affected screen in the PR up front.** (#79)

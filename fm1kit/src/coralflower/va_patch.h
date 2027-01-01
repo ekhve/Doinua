@@ -39,7 +39,7 @@ enum { VD_OFF, VD_PITCH, VD_PIT1, VD_LVL1 = VD_PIT1 + 4, VD_SHP1 = VD_LVL1 + 4, 
 
 /* the range and the init value of patch value i */
 typedef struct { int8_t min, max, def; } va_rng_t;
-static inline va_rng_t cf_va_range(uint32_t i)
+static __attribute__((noinline)) va_rng_t cf_va_range(uint32_t i)
 {
     va_rng_t r = {0, 127, 0};
     if (i < VA_SYNC2) {

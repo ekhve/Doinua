@@ -120,7 +120,7 @@ void kit_log(const char *s)
 
 /* ---- the script ---- */
 typedef struct { uint32_t t; int kind, id, down, vel, delta; uint8_t bytes[8]; } act_t;   /* kind 0 key/button, 1 enc, 2 pot, 3 MIDI */
-#define HOST_ACTS 1024
+#define HOST_ACTS 4096
 static act_t acts[HOST_ACTS];
 static int nacts;
 
@@ -162,10 +162,11 @@ static int enc_id(const char *n)
 
 static void parse_script(const char *s)
 {
-    static char buf[16384]; char *tok, *save;
-    strncpy(buf, s, sizeof buf - 1);
-    buf[sizeof buf - 1] = 0;
-    for (tok = strtok_r(buf, ",", &save); tok && nacts < HOST_ACTS; tok = strtok_r(0, ",", &save)) {
+    static char buf[65536]; char *tok, *save;
+    if (strlen(s) >= sizeof buf) { fprintf(stderr, "script: too long\n"); exit(1); }
+    strcpy(buf, s);
+    for (tok = strtok_r(buf, ",", &save); tok; tok = strtok_r(0, ",", &save)) {
+        if (nacts >= HOST_ACTS) { fprintf(stderr, "script: more than %d events\n", HOST_ACTS); exit(1); }   /* never cut short: a key would stay down */
         act_t a = { 0, 0, -1, 1, 100, 0 };
         char *c1 = strchr(tok, ':'), *name, *c2, *at;
         if (!c1) continue;
@@ -394,7 +395,6 @@ int main(int argc, char **argv)
         kit__player_poll(now_ms_);
         kit__seq_main();                         /* (the song player itself runs in the render: D-246) */
         kit__store_poll(now_ms_);
-        kit__bank_poll(now_ms_);
         host_sysex_in();
         kit__smp_poll();
         if (now_ms_ >= next_frame) {             /* the main loop: ~100 passes a second */

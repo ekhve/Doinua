@@ -7,7 +7,7 @@
 static const char *const SB_GROUP[SB_NGROUPS] = { "Bass", "Lead", "Keys", "Organ", "Pad", "Strings & voices", "Brass & winds", "Pluck, bell & arp", "Chip", "Effects & drones", "Grain", "Init", "Drums" };
 static const char *const SB_SHORT[SB_NGROUPS] = { "BASS", "LEAD", "KEYS", "ORGAN", "PAD", "STRINGS", "BRASS", "PLUCK", "CHIP", "FX", "GRAIN", "INIT", "DRUMS" };
 static const char *const SB_ENGINE[15] = { "Analog", "Lo-fi", "Organ wheel", "Drums", "FMini", "Juno-106", "Bass Something 2", "OberVave", "VA", "Basic", "Phase", "Trio", "Noise", "Grain", "Tine" };
-typedef struct { uint8_t group, engine, rev; const char *name, *preset; } sb_entry_t;   /* engine: SB_ENGINE's; rev: the reverb it starts with, 255: its preset's (D-482) */
+typedef struct { uint8_t group, engine, rev; const char *name, *preset; } sb_entry_t;   /* engine: SB_ENGINE's; rev: the reverb it starts with, 255: its preset's (D-497) */
 static const sb_entry_t SB_ALL[SB_NALL] = {
     { 0, 8, 0, "PUNCH BASS", "PUNCH BASS" },
     { 0, 4, 0, "SEQ BASS", "SEQ BASS" },

@@ -8,7 +8,7 @@ LIST defaults to assets/sounds/browser.json (the owner's picks in the Sound Brow
 apps/companion/sb_data.h. Only the sounds of engines the firmware has (BUILT) go in: the others wait for their engine's
 port, and adding the engine's name here brings them in. The app finds each one's engine and preset by name at start-up
 (kit_engine_name, kit_preset_name), so a sound whose preset is missing is left out rather than wrong. A sound's rev is the
-reverb send it starts with (D-482: the owner wants sounds to start dry); without one it keeps its preset's."""
+reverb send it starts with (D-497: the owner wants sounds to start dry); without one it keeps its preset's."""
 import json
 import sys
 from pathlib import Path
@@ -39,7 +39,7 @@ L = ["/* SPDX-License-Identifier: GPL-3.0-only",
      "static const char *const SB_GROUP[SB_NGROUPS] = { " + ", ".join(c(g) for g in groups) + " };",
      "static const char *const SB_SHORT[SB_NGROUPS] = { " + ", ".join(c(g) for g in short) + " };",
      f"static const char *const SB_ENGINE[{len(BUILT)}] = {{ " + ", ".join(c(e) for e in BUILT) + " };",
-     "typedef struct { uint8_t group, engine, rev; const char *name, *preset; } sb_entry_t;   /* engine: SB_ENGINE's; rev: the reverb it starts with, 255: its preset's (D-482) */",
+     "typedef struct { uint8_t group, engine, rev; const char *name, *preset; } sb_entry_t;   /* engine: SB_ENGINE's; rev: the reverb it starts with, 255: its preset's (D-497) */",
      "static const sb_entry_t SB_ALL[SB_NALL] = {"]
 for s in rows:
     L.append(f"    {{ {groups.index(s['group'])}, {BUILT.index(s['engine'])}, {s.get('rev', 255)}, {c(s['name'])}, {c(s['preset'])} }},")

@@ -394,10 +394,10 @@ int main(void)
     {   /* our own (D-344), appended after the picks so a song's numbers stay: each mono, each on its key */
         static const char *const OWN[3] = { "TAURUS PEDAL", "DUO LEAD", "TRIBE" };
         static const int KEY[3] = { 36, 48, 41 };
-        CHECK(!kit__eng_preset_name(E, 67)[0], "DUO LEAD's slot 67 is kept, named \"\" (dropped, D-482)");
+        CHECK(!kit__eng_preset_name(E, 67)[0], "DUO LEAD's slot 67 is kept, named \"\" (dropped, D-497)");
         CHECK(!kit_preset_arp(KIT_ENGINE_FMINI, 47, &(kit_preset_arp_t){0}) && !kit_preset_arp(KIT_ENGINE_FMINI, 49, &(kit_preset_arp_t){0}),
-              "the dropped slots 47 and 49 (D-482; they had an arp) have none");
-        for (i = 0; i < 3; i += 2) {             /* DUO LEAD (i 1) dropped by the owner (D-482) */
+              "the dropped slots 47 and 49 (D-497; they had an arp) have none");
+        for (i = 0; i < 3; i += 2) {             /* DUO LEAD (i 1) dropped by the owner (D-497) */
             double want = 440.0 * pow(2.0, (KEY[i] - 69) / 12.0), got;
             CHECK(find(OWN[i]) == 66 + i, "%s is FMini sound %d (found %d)", OWN[i], 66 + i, find(OWN[i]));
             CHECK(kit__eng_preset_mono(E, 66 + i), "%s is mono", OWN[i]);

@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# D-482 (the owner, 2026-12-31: "I prefer to start from dry"): a Sound Browser sound starts with the reverb send its
+# D-497 (the owner, 2026-12-31: "I prefer to start from dry"): a Sound Browser sound starts with the reverb send its
 # list row gives (browser.json "rev"): every Bass none. The header is browser.json's, and the app applies it: the host
 # picks sounds through the list and each pick's logged reverb must be its row's.
 set -eu
@@ -37,5 +37,5 @@ with tempfile.TemporaryDirectory() as d:
             picks.append(f"{snd[1]} {got}"); got = None; n += 1
     if n < 6:
         sys.exit(f"FAIL: browser dry: only {n} list picks logged ({picks})")
-    print(f"ok    browser dry: {n} picks start with their row's reverb ({', '.join(picks)}) (D-482)")
+    print(f"ok    browser dry: {n} picks start with their row's reverb ({', '.join(picks)}) (D-497)")
 PY

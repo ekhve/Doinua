@@ -41,7 +41,7 @@ static void sounds_decode(void)                 /* D-402: each compact sound is 
     assert(k == BS2_SOUNDS_N && b == BS2_SOUNDS + sizeof BS2_SOUNDS);
 }
 
-/* D-482: the owner's drops from the Sound Browser (2026-12-31); the engine keeps them, songs' numbers stay */
+/* D-497: the owner's drops from the Sound Browser (2026-12-31); the engine keeps them, songs' numbers stay */
 static int dropped(const char *n)
 {
     return !strcmp(n, "Bass Guitar Plus") || !strcmp(n, "808 E") || !strcmp(n, "S&H Computer") || !strcmp(n, "TXISTU");
@@ -80,7 +80,7 @@ int main(void)
             assert(!strcmp(SB_ALL[i + 3].preset, "Moog Bass"));   /* D-326 */
             assert(SB_ALL[i + 3].group == entry->group && !strcmp(SB_ALL[i + 4].preset, "Trap 808"));   /* D-328 */
             assert(SB_ALL[i + 4].group == entry->group);
-            /* D-348: Punch Plus and Sub Bass Plus after Trap 808 (Bass Guitar Plus left the list, D-482) */
+            /* D-348: Punch Plus and Sub Bass Plus after Trap 808 (Bass Guitar Plus left the list, D-497) */
             assert(i + 7 <= SB_NALL && !strcmp(SB_ALL[i + 5].preset, "Punch Plus") && !strcmp(SB_ALL[i + 6].preset, "Sub Bass Plus"));
             assert(SB_ALL[i + 6].group == entry->group);
             ++clean_punch;
@@ -102,7 +102,7 @@ int main(void)
         assert(!strcmp(entry->preset, kit__eng_preset_name(engine, upstream)));
         ++upstream; ++listed;
     }
-    assert(listed == UPSTREAM_PRESETS - 1 && clean_punch == 1 && trap == 1 && keeps == KEEPS - 2);   /* D-482: the owner's
+    assert(listed == UPSTREAM_PRESETS - 1 && clean_punch == 1 && trap == 1 && keeps == KEEPS - 2);   /* D-497: the owner's
                                                     drops, S&H Computer of the upstream ones, TXISTU and 808 E of the keeps */
     for (int i = 0; i < SB_NALL; ++i)
         if (!strcmp(SB_ENGINE[SB_ALL[i].engine], kit__eng_name(engine))) assert(!dropped(SB_ALL[i].preset));

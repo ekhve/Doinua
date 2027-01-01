@@ -12,7 +12,7 @@ static const preset_t ANALOG_OWN[] = {
 };
 static const preset_t LOFI_OWN[] = {
     {"SHATTA LEAD", {0, 0, 32, 0, 0, 20, 0, 127}, {0, 60, 90, 30}, 0, 1, FX(15, 10, 65, 35), PAT(4)},          /* PULSE LD */
-    /* 8-bit sounds (the owner, 2026-12-31: "I would like some 8 bit sounds too, we only have 2"; D-482), dry. The
+    /* 8-bit sounds (the owner, 2026-12-31: "I would like some 8 bit sounds too, we only have 2"; D-497), dry. The
      * controls: CHIP (4BIT 4B/2 8BIT 1BIT STEP), WAVE (PLS TRI SAW NOIS WRAM), DUTY (WRAM: the table x 8), CRSH (STEP:
      * the envelope), SWP, VIB, ARP, TONE */
     {"CHIP TRI BASS", {4, 1, 64, 0, 0, 0, 0, 127}, {0, 60, 127, 8}, 0, 1, FX(0, 0, 0, 0), PAT(2)},          /* WAVE BASS: the

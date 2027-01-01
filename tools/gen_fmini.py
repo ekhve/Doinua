@@ -51,7 +51,7 @@ for ln in (ROOT / "assets" / "sounds" / "fmini_own.txt").read_text().splitlines(
             own[-1].append(v.strip())
 assert all(len(o) == 3 for o in own)
 GONE = {ln.split(":", 1)[1].strip() for ln in (ROOT / "assets" / "sounds" / "gone.txt").read_text().splitlines()
-        if ln.startswith("FMini:")}             # D-482: the owner's drops keep their slot, not their data
+        if ln.startswith("FMini:")}             # D-497: the owner's drops keep their slot, not their data
 names = [name for n, name in want] + [o[1].split(chr(34))[1] for o in own]
 gone = [i for i, nm in enumerate(names) if nm in GONE]
 assert len(gone) == len(GONE), (sorted(GONE - set(names)))
@@ -61,7 +61,7 @@ L = ["/* SPDX-License-Identifier: GPL-3.0-only",
      " * GPL-3.0-only, by its authors): the owner's picks of its factory patches, assets/sounds/fmini.txt; then Doinua's own (D-344),",
      " * assets/sounds/fmini_own.txt. */",
      f"#define FMB_N {len(want) + len(own)}",
-     "/* the owner's drops (assets/sounds/gone.txt, D-482): a slot kept, named \"\", no patch or extras; fmb_row() */",
+     "/* the owner's drops (assets/sounds/gone.txt, D-497): a slot kept, named \"\", no patch or extras; fmb_row() */",
      f"#define FMB_NGONE {len(gone)}",
      "static const uint8_t FMB_GONE[FMB_NGONE + 1] = {" + ", ".join(map(str, gone + [255])) + "};", "",
      "static const uint8_t FMB_PATCH[FMB_N - FMB_NGONE][FG_SIZE] = {"]
@@ -91,7 +91,7 @@ X = [(arp_index(r), c) for r, c in X]
 L += [f"static const uint8_t FMB_ARP[{len(ARPS)}][7] = {{"] + [f"    {a}," for a in ARPS] + ["};", ""]
 L += ["static const fmini_x_t FMB_X[FMB_N - FMB_NGONE] = {"] + [f"    {r},   /* {c} */" for r, c in X]
 L += ["};", ""]
-L += ["static int fmb_row(int p)                /* a slot's row of FMB_PATCH and FMB_X; -1: gone (D-482) */",
+L += ["static int fmb_row(int p)                /* a slot's row of FMB_PATCH and FMB_X; -1: gone (D-497) */",
       "{", "    int k = 0;", "    while (FMB_GONE[k] < p) k++;", "    return FMB_GONE[k] == p ? -1 : p - k;", "}", ""]
 out.write_text("\n".join(L))
 print(f"fmini: {len(want)} patches and {len(own)} of our own, {len(gone)} gone -> {out}")
