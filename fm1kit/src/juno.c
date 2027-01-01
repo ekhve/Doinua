@@ -503,14 +503,11 @@ KIT_HOT void kit__juno_render(int t, int32_t *mix, int n)
     for (; n > 0; n -= 256, mix += 256, sd = sd ? sd + 256 : 0) jn_render(t, mix, sd, n < 256 ? n : 256);
 }
 
-/* the Juno's sends to the kit's bus (D-093): FM-106's reverb, when the preset has it on (p[45]), as the reverb send at
- * its MIX (p[46]); its chorus is its own (above) */
+/* the Juno's sends to the kit's bus (D-093): none. FM-106's reverb would be one, but no sound of the bank has it on
+ * (juno_bank.h keeps only the 44 classic values); its chorus is its own (above) */
 void kit__juno_sends(int t, uint8_t sends[4])
 {
-    const fm106_preset_t *p;
     int i;
+    (void)t;
     for (i = 0; i < 4; i++) sends[i] = 0;
-    if (!kit__juno_on(t) || jn_preset[t] >= JUNO_N) return;
-    p = &JUNO_PICKS[jn_preset[t]];
-    if (p->p[45]) sends[3] = (uint8_t)(p->p[46] > 127 ? 127 : p->p[46]);
 }
