@@ -345,7 +345,7 @@ static void fmini_drift(track_t *t, voice_t *v)
     v->s[6] = d2;
 }
 
-KIT_SMALL static void fmini_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+static void fmini_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
     const uint8_t *g = fmini_patch[(uint32_t)(t - trk) % NPART];

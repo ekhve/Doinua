@@ -49,7 +49,8 @@ static track_t trk[NPART];
 #include "eng_phase.c"
 #undef always_inline
 #include "eng_lofi.c"
-/* one voice a track, far under the CPU budget: Trio's renderer (and FMini's) built small (#475) */
+/* one voice a track, far under the CPU budget: Trio's renderer built small (#475). Not FMini's: with the vocoder on, a
+ * song of six tracks has no time for it (cpu_scenes.py, scene 2: 100.3 %) */
 static KIT_SMALL void trio_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m);
 #include "eng_trio.c"
 #include "eng_wheel.c"
