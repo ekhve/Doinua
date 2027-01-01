@@ -1,5 +1,7 @@
 # Show the FM-1 display
 
+[Six browser exercises (PDF)](Doinua-Web.pdf) · [Backup demo](Backup.md)
+
 [Download the mirror](https://github.com/ekhve/Doinua/raw/refs/heads/codex-web-live-501/docs/labs/web-session/Doinua-Mirror.html) · [Phone layout](phone.png) · [Desktop layout](desktop.png)
 
 The demo works with no hardware. The USB view needs Doinua firmware with D-501.
