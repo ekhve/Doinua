@@ -552,7 +552,7 @@ static inline int32_t dirt_shape(int32_t in, int32_t gain, int32_t mask)
     return out;
 }
 
-int32_t kit_track_dirt_curve(int t, int32_t sample)
+KIT_SMALL int32_t kit_track_dirt_curve(int t, int32_t sample)
 {
     int32_t wet, gain, mask, shaped;
     sample = clamp32(sample, -32767, 32767);

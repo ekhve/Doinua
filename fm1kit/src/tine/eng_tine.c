@@ -25,7 +25,7 @@ static inline float ti_sin(uint32_t p)
     int a = SINE[i], b = SINE[i + 1];
     return (a + (((b - a) * (int)((p >> 8) & 16383)) >> 14)) * (1.f / 32768);
 }
-static void ti_note(track_t *t, voice_t *v)
+KIT_SMALL static void ti_note(track_t *t, voice_t *v)
 {
     const ti_patch_t *p = ti_model(t);
     float vel = v->vel * (1.f / 127);

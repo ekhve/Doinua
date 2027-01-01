@@ -3,7 +3,7 @@
   "name": "companion, D-428: Neon Pad (OberVave, SPREAD) on MELODY 1; LFO: DEPTH 100 %, TARGET CUTOFF; HOME and a C major chord: it still sounds from both sides apart (before D-428 the sound played mono)",
   "app": "companion",
   "ms": 6500,
-  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1510:e6:+15,2100:HOME,2170:HOME^,2400:LFO,2470:LFO^,2800:e3:+60,3100:e4:+1,3500:HOME,3570:HOME^,4200:C4@100,4200:E4@100,4200:G4@100,6000:C4^,6000:E4^,6000:G4^",
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1510:e6:+13,2100:HOME,2170:HOME^,2400:LFO,2470:LFO^,2800:e3:+60,3100:e4:+1,3500:HOME,3570:HOME^,4200:C4@100,4200:E4@100,4200:G4@100,6000:C4^,6000:E4^,6000:G4^",
   "note": "The sound's own filter, moved by its LFO, now filters the side with the same settings: width about 0.29, the mid as before.",
   "checks": [
     {

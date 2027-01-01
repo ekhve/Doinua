@@ -133,7 +133,7 @@ Issue **#1 "Factory status"** is the live list. In order:
 3. **FMini arpeggio patches** play through our ARP (each patch's arp settings, `fmini_x_t.arp[7]`).
 4. **Sound editing + FX pages** after the Sound Edit Lab v3 (pages OSC FILTER F.ENV A.ENV VOICE LFO MOD; FX:
    PERFORM DELAY REVERB DIRT). Screens need the owner's approval; build them as the lab draws them (rule 10).
-5. **Several songs** (save, load, name); today one song is kept (D-085, `kit_bank_*`, 16 KB).
+5. **Several songs** (save, load, name); today one song is kept (D-085, D-481, `kit_bank_*`, ten sectors).
 6. **Drum kits from the owner's samples** (pipeline exists: `kits/user/`, `factory/userkit.py`, D-056). Waits for the
    samples (WAV mono 44.1 kHz, one hit a file, `NN-name.wav`, with a LICENSE).
 7. Softer game sounds (unicorn, train were too strident for the owner; Hiru damatxo is fine).

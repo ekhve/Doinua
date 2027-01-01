@@ -65,6 +65,7 @@ A scenario (JSON):
                                            (host --store, emulator --flash) the first one left
       a "reboot" may name another "app" (a variant, D-250): the same store, another build;
                                         a list of them runs one after another, each on the store the one before left
+    "song": "factory/songs/nearly_full.bin"  optional (#465): the FM-1 starts with this song kept (the bank's sectors)
     "lcd_timed": true                       optional (D-140): the emulator sends the screen at the panel's real SPI speed
                                            (~77 ms a whole screen), as an FM-1 does; such a scenario runs on the emulator
                                            alone (the host draws at once)
@@ -208,7 +209,20 @@ def host_lights(out, ms):
     return [LEVELS[v] for v in d["keys"]]
 
 
-DATA_LO, DATA_HI = 0x93000, 0xE0000   # the store, the song bank and the samples (fm1kit/src/device.c): what an update keeps
+# what an update keeps (fm1kit/src/device.c): the store, the song bank and the samples; the bank's last two sectors (D-481)
+DATA = ((0x93000, 0xE0000), (0xFC000, 0xFE000))
+BANK = ((0x97000, 0x9F000), (0xFC000, 0xFE000))   # kit__bank_*: ten sectors
+HOST_BANK = 4 * 4096                    # in the host's --store file: after the store's four sectors
+
+
+def fresh_chip(fwsc, store):
+    """The whole flash chip of an FM-1 with this firmware, just installed, into the file."""
+    r = subprocess.run([str(EMU), "--fwsc", str(fwsc), "--bench", "1", "--flash", str(store)],
+                       env=dict(os.environ, FM1_FACTORY="1"), capture_output=True, text=True, cwd=store.parent)
+    if r.returncode or not store.exists():
+        sys.stderr.write(r.stdout + r.stderr)
+        raise SystemExit("emulator failed to install the build")
+    return bytearray(store.read_bytes())
 
 
 def install(fwsc, store):
@@ -216,14 +230,24 @@ def install(fwsc, store):
     new firmware gets the old one's data regions, as an update leaves them (it rewrites the app window only)."""
     old = store.read_bytes()
     store.unlink()
-    r = subprocess.run([str(EMU), "--fwsc", str(fwsc), "--bench", "1", "--flash", str(store)],
-                       env=dict(os.environ, FM1_FACTORY="1"), capture_output=True, text=True, cwd=store.parent)
-    if r.returncode or not store.exists():
-        sys.stderr.write(r.stdout + r.stderr)
-        raise SystemExit("emulator failed to install the next build")
-    new = bytearray(store.read_bytes())
-    new[DATA_LO:DATA_HI] = old[DATA_LO:DATA_HI]
+    new = fresh_chip(fwsc, store)
+    for lo, hi in DATA:
+        new[lo:hi] = old[lo:hi]
     store.write_bytes(bytes(new))
+
+
+def put_song(song, target, app, store):
+    """"song": the FM-1 starts with this song kept (the bank's ten sectors, as factory/unit/song_full.c writes them)."""
+    bank = (ROOT / song).read_bytes()
+    if target == "host":
+        d = b"\xff" * HOST_BANK + bank
+    else:
+        d = fresh_chip(ROOT / "build" / app / f"{app}.fwsc", store)
+        at = 0
+        for lo, hi in BANK:
+            d[lo:hi] = bank[at:at + hi - lo]
+            at += hi - lo
+    store.write_bytes(bytes(d))
 
 
 def usb_send_text(sends):
@@ -491,6 +515,8 @@ def check(c, res, target, sc, out):
             return False, f"no sound (rms {rms:.0f})"
         want = 440 * 2 ** ((midi_of(c["note"]) - 69) / 12)
         got = f0(x)
+        if not got or got <= 0:                 # no pitch found: a failure, not a crash of the whole run
+            return False, f"no pitch found (rms {rms:.0f}) for {c['note']} {want:.1f} Hz"
         cents = 1200 * math.log2(got / want)
         off = c.get("offset", 0)
         what = f" (want {off:+d})" if off else ""
@@ -646,11 +672,14 @@ def main():
             sc_targets = [t for t in targets if t == "emu"]
             if "host" in targets:
                 print("  note: the panel's real SPI time is modelled by the emulator only: emu only")
-        stores = {t: (out / f"store_{t}.bin" if len(phases) > 1 else None) for t in sc_targets}
+        stores = {t: (out / f"store_{t}.bin" if len(phases) > 1 or "song" in sc else None) for t in sc_targets}
         for f in stores.values():
             for g in ([f, f.with_name(f.name + ".app")] if f is not None else []):
                 if g.exists():
                     g.unlink()
+        if "song" in sc:
+            for t, f in stores.items():
+                put_song(sc["song"], t, sc["app"], f)
         for k, ph in enumerate(phases):
             pout = out if k == 0 else out / ("reboot" + (str(k) if k > 1 else ""))
             pout.mkdir(parents=True, exist_ok=True)

@@ -127,10 +127,11 @@ int kit__track_sounding(int track, int note);     /* (Basic and drum voices) the
 int kit__flash_read(int sector, int off, uint8_t *dst, int n);
 int kit__flash_erase(int sector);
 int kit__flash_write(int sector, int off, const uint8_t *src, int n);
-/* bank (API 31): KIT_BANK_SECTORS 4 KiB sectors (0..), two slots of half of them; 0 = done */
-#define KIT_BANK_SECTORS 8
-int kit__bank_write(const void *src, int len);    /* now (tests, and kit__bank_poll) */
-void kit__bank_poll(uint32_t now_ms);             /* the main loop, every pass */
+/* bank (API 112): KIT_BANK_SECTORS 4 KiB sectors (0..); 0 = done */
+#ifndef KIT_BANK_SECTORS
+#define KIT_BANK_SECTORS 10
+#endif
+void kit__bank_restart(void);                     /* the tests: as at power-on */
 int kit__bank_read(int sector, int off, uint8_t *dst, int n);
 int kit__bank_erase(int sector);
 int kit__bank_write_at(int sector, int off, const uint8_t *src, int n);

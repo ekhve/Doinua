@@ -3,7 +3,7 @@
   "name": "companion, ST-69: PERFORM FILTER reads and changes the active FMini filter",
   "app": "companion",
   "ms": 9500,
-  "keys": "900:e1:+2,1000:e6:+1,1230:e6:+21,3600:FX,3670:FX^,3890:e0:-2,4300:C5@100,5100:e4:-32,5600:e5:+10,7000:C5^",
+  "keys": "900:e1:+2,1000:e6:+1,1230:e6:+17,3600:FX,3670:FX^,3890:e0:-2,4300:C5@100,5100:e4:-32,5600:e5:+10,7000:C5^",
   "checks": [
     {"type": "screen", "at": 4090},
     {"type": "sound", "from": 4450, "to": 5000, "rms": 100},

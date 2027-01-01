@@ -737,6 +737,7 @@ by the owner. A requirement stays **Draft** until then.
 |---|---|---|---|---|---|---|
 | R-321 | When a note is played with Punch Bass selected, the firmware shall sound CoralFlower Punch Bass. | A preset's name must bring the sound it names. | D-098, ST-73, UC-07 | A | Draft | CoralFlower Punch Bass sounds when played |
 | R-322 | When a CoralFlower VA sound is chosen, the companion app shall select its matching factory patch. | Each sound name plays the factory patch it names. | D-098, ST-73, UC-07 | A | Draft | The Sound Browser selects each picked CoralFlower VA patch |
+| R-1107 | When a sound is chosen in the Sound Browser, the companion app shall set the track's reverb send to the value the sound's list entry gives. | A sound starts dry or nearly so and the child adds reverb; basses start with none (the owner, 2026-12-31: "I can always add, but i prefer to start from dry"). | D-497, UC-07, the owner 2026-12-31 | A | Draft | A sound from the Sound Browser starts with its list's reverb |
 
 **FMini factory arpeggios (ST-77, Draft)**
 
@@ -773,7 +774,6 @@ by the owner. A requirement stays **Draft** until then.
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
 |---|---|---|---|---|---|---|
 | R-951 | When Taurus Pedal plays C2, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Taurus Pedal plays in tune and releases |
-| R-952 | When Duo Lead plays C3, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Duo Lead plays in tune and releases |
 | R-953 | When Tribe plays F2, the firmware shall sound the note within 15 cents of its pitch. | A sound matched to a recording must still be in tune with the song. | D-344, UC-07 | A | Draft | Tribe plays in tune and releases |
 | R-954 | When a Taurus Pedal, Duo Lead or Tribe note is released, the firmware shall return its output to silence within 2.6 seconds, its delay and reverb tails included. | A held sound must end, or it muddies what follows. | D-344, UC-07 | A | Draft | Taurus Pedal plays in tune and releases |
 
@@ -817,8 +817,6 @@ by the owner. A requirement stays **Draft** until then.
 | R-956 | When a Punch Plus note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-348, UC-07 | A | Draft | Punch Plus plays low notes in tune and releases them |
 | R-957 | When Sub Bass Plus plays C3, the firmware shall sound the note within 15 cents of its pitch. | The bigger bass must stay in tune with the song. | D-348, UC-07 | A | Draft | Sub Bass Plus plays low notes in tune and releases them |
 | R-958 | When a Sub Bass Plus note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-348, UC-07 | A | Draft | Sub Bass Plus plays low notes in tune and releases them |
-| R-959 | When Bass Guitar Plus plays C3, the firmware shall sound the note within 15 cents of its pitch. | The bigger bass must stay in tune with the song. | D-348, UC-07 | A | Draft | Bass Guitar Plus plays low notes in tune and releases them |
-| R-960 | When a Bass Guitar Plus note is released, the firmware shall return its output to silence within 400 milliseconds. | A bass note must end cleanly, or it muddies the next one. | D-348, UC-07 | A | Draft | Bass Guitar Plus plays low notes in tune and releases them |
 
 **The Grain engine (#142, Draft).** (D-300; the owner, 2026-12-19: "the idea is the presets and at least a couple of melodic samples that we can ship to get the people started", each Grain sound with its own sample, a simple animation, no SOURCE knob; the lab: Sound Edit lab, engine Grain.) Why: a sample turned into pads, textures and voices that move; the first sounds work before anything is recorded. Studio only (Learn has no room for the samples). Putting a MY KIT slice to GRAIN and saving it with a USER sound are the next story.
 
@@ -1496,6 +1494,10 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 | R-1075 | While the TRACKS page shows, the companion app shall show whether the song is saved and how full it is, not saved yet, or full and not saved. | The player sees when it is safe to switch off, and that the room runs out before it does. | #464, D-480, UC-04, the owner 2026-12-31 | A | Approved (owner) | TRACKS says whether the song is saved |
 | R-1076 | When the song grows too big to be kept or stops while it is, the companion app shall show for 4 s that the song is full and not saved. | Nothing new is kept from then on, and the player must know before switching off. | #464, D-480, UC-04, the owner 2026-12-31 | A | Approved (owner) | A song too big for the FM-1 says so |
 | R-1077 | The companion app shall keep over power-off a song of at least 1,800 notes whose drum keys are untouched. | 740 notes, the most before, was less than a song of a few full sequences. | #464, D-480, UC-04, the owner 2026-12-31 | A | Approved (owner) | A song of 1,800 notes is there after a power-off |
+| R-1078 | The companion app shall keep over power-off a song of 16 full sequences (7,680 notes) whose drum keys are untouched, played on the grid or by hand. | "If we provide more than we can save, then it makes no sense": every song the FM-1 can make is kept. | #465, D-481, UC-04, the owner 2026-12-31 | A | Draft | A full song is there after a power-off |
+| R-1079 | If the power goes during a save of the song, then the companion app shall load each sequence at the next power-on as it was before that save or as it is after it. | A cut costs at most the last change, never a sequence. | #465, D-481, HAZ-06, the owner 2026-12-31 | A | Draft | A power cut while the song is saved breaks no sequence |
+| R-1080 | When the FM-1 is switched on after an update, the companion app shall load the song kept by the firmware before the update. | An update never costs a song. | #465, D-481, HAZ-06, the owner 2026-12-31 | A | Draft | A song kept by the firmware before still loads |
+| R-1081 | The firmware shall keep the song in the flash from 0x97000 to 0x9F000 and from 0xFC000 to 0xFE000, writing over the data other custom firmwares left there. | The owner, 2026-12-31: "if we install doinua i dont expect to keep felucca or other firmware data in flash, only for doinua and to go back to stock firmware". Neither range is used by the stock firmware. | #465, D-481, HAZ-04, HAZ-05 | A | Approved (owner) | The song is kept over what another firmware left |
 
 **A new song (ST-105)**
 
