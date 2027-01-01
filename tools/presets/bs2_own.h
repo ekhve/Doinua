@@ -203,9 +203,31 @@ static const patch_t chromeo_bass = { .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl
    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 90, .filter = FLT_LP24, .cutoff = 40, .reso = 28, .drive = 60, .dist = 15, .key_trk = 4,
    .menv_d = 55, .menv_r = 25, .menv_cut = 42, .amp_a = 1, .amp_d = 55, .amp_s = 70, .amp_r = 22, .glide = 20, .env_trig = AG, .vel_menv = 25 };
 
+/* The owner's recording of sounds to copy (2027-01-01; the recording is a reference only, never in the repo): measured
+ * (harmonics at the attack and the body, the loudness envelope) and searched on Bass Something 2 against it. BRIGHT SAW
+ * a plain saw at the note, open; BUZZ STAB two detuned oscillators, synced, the click then the swell; WHISTLE LEAD the
+ * gliding sine lead (the owner's recording bends it an octave: BEND 12 on the VOICE page), WHISTLE GRIT the closest by
+ * measurement, a grittier sine */
+static const patch_t bright_saw = { .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 56, .filter = FLT_LP12, .cutoff = 127, .reso = 32,
+   .drive = 8, .dist = 24, .noise = 8, .menv_a = 16, .menv_cut = -45, .amp_a = 16, .amp_s = 32, .amp_r = 40, .sub_oct = 1 };
+static const patch_t buzz_stab = { .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl1 = 32, .wave2 = WAVE_SAW, .range2 = RANGE_4, .coarse2 = 9,
+   .fine2 = -15, .lvl2 = 120, .sync = 1, .menv_o2 = 34, .pw1 = 50, .pw2 = 50, .noise = 56, .sub_oct = 1, .filter = FLT_LP24,
+   .cutoff = 88, .reso = 24, .dist = 88, .menv_a = 8, .menv_d = 32, .menv_s = 104, .menv_r = 60, .amp_a = 8, .amp_d = 72,
+   .amp_s = 72, .amp_r = 56, .glide = 14, .vel_amp = 63, .vel_menv = 30,
+   .lfo = { { .wave = LFO_SAW, .rate = 32, .depth = { 2, 0 } }, { .rate = 240, .depth = { 9, 0 } } } };
+static const patch_t whistle_lead = { .wave1 = WAVE_SINE, .range1 = RANGE_8, .lvl1 = 80, .filter = FLT_LP24, .cutoff = 24,
+   .menv_a = 88, .menv_d = 48, .menv_cut = -3, .amp_a = 24, .amp_d = 120, .amp_s = 104, .amp_r = 50, .sub_oct = 1,
+   .glide = 60, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE } };
+static const patch_t whistle_grit = { .wave1 = WAVE_SINE, .range1 = RANGE_8, .lvl1 = 104, .wave2 = WAVE_SAW, .range2 = RANGE_8,
+   .coarse2 = -5, .fine2 = 30, .lvl2 = 16, .sync = 1, .ring = 16, .pw1 = 50, .pw2 = 50, .sub_wave = SUB_SQUARE, .sub_oct = 1,
+   .filter = FLT_ACID, .cutoff = 116, .reso = 72, .drive = 8, .dist = 120, .key_trk = 1, .menv_a = 112, .menv_d = 88,
+   .menv_s = 8, .menv_r = 50, .menv_cut = 9, .amp_a = 16, .amp_d = 80, .amp_s = 64, .amp_r = 30, .vel_amp = 63, .glide = 60,
+   .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE }, .lfo = { { .rate = 80 }, { .wave = LFO_SH, .rate = 96 } } };
+
 #define BS2_OWN_LIST(X) \
     X(clean_punch, "Clean Punch") X(sub_bass, "Sub Bass") X(bass_guitar, "Bass Guitar") X(moog_bass, "Moog Bass") \
     X(trap_808, "Trap 808") X(punch_plus, "Punch Plus") X(sub_bass_plus, "Sub Bass Plus") \
     X(bass_guitar_plus, "Bass Guitar Plus") \
     X(txistu, "TXISTU") X(bassline, "BASSLINE") X(round_bass, "ROUND BASS") X(hiphop_bass, "HIPHOP BASS") X(hiphop_sub, "HIPHOP SUB") X(c808_1, "808 A") X(c808_2, "808 B") X(c808_3, "808 C") X(c808_4, "808 D") X(c808_5, "808 E") X(gfunk_bass, "G-FUNK BASS") X(gfunk_rubber, "RUBBER FUNK") X(gfunk_whine, "G-FUNK WHINE") X(funk_slap, "FUNK SLAP") X(boom_sub, "BOOM SUB") X(earthquake, "EARTHQUAKE") X(glide_808, "808 GLIDE") X(reese, "REESE") X(dnb_wobble, "DNB WOBBLE") X(jungle_sub, "JUNGLE SUB") X(nasty_growl, "NASTY GROWL") X(boogie_bass, "BOOGIE BASS") X(bassline_2, "BASSLINE 2") X(neuro_2, "NEURO") X(chromeo_bass, "DISCO BASS") \
+    X(bright_saw, "BRIGHT SAW") X(buzz_stab, "BUZZ STAB") X(whistle_lead, "WHISTLE LEAD") X(whistle_grit, "WHISTLE GRIT") \
     X(bs2_init, "Init BS2")
