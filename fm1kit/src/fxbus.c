@@ -39,11 +39,14 @@ static struct {
 /* the buses' inputs, one set for each core (D-362): a track rendered on the second core adds its sends, its side and its
  * panned dry into the second set, which kit__fx_merge adds into the first once both cores are done (integer sums: the
  * same samples as one core) */
-typedef struct { int32_t cho[KIT_BLOCK], dly[KIT_BLOCK], rev[KIT_BLOCK], side[KIT_BLOCK]; uint8_t side_used; } fx_in_t;
+/* D-478: a render pass of KIT_RBLOCK samples, its tracks a control block (KIT_BLOCK) at a time; each core's tracks
+ * write their sends from kit__fx_off[core] on, the buses read the first core's from kit__fx_off[0] */
+typedef struct { int32_t cho[KIT_RBLOCK], dly[KIT_RBLOCK], rev[KIT_RBLOCK], side[KIT_RBLOCK]; uint8_t side_used; } fx_in_t;
 static fx_in_t fx_in[2];
-#define cho_in fx_in[0].cho
-#define dly_in fx_in[0].dly
-#define rev_in fx_in[0].rev
+int kit__fx_off[2];
+#define IN_OFF(in) kit__fx_off[(in) - fx_in]
+#define cho_in (fx_in[0].cho + kit__fx_off[0])
+#define dly_in (fx_in[0].dly + kit__fx_off[0])
 
 static inline __attribute__((always_inline)) int32_t clamp32(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 static int32_t louder(int32_t a, int32_t b) { return a > b ? a : b; }
@@ -172,6 +175,14 @@ int kit_track_mix_filter_of(int t, int which)
     if (t < 0 || t >= KIT_NTRACKS) return which ? 0 : KIT_MIX_FILTER_OPEN;
     return which ? mf_res[t] : mf_cut[t];
 }
+/* The band state is clamped to +/-65535 after each step, and both
+ * coefficients are at most 32768. The product plus the Q15 rounding
+ * bias fits int32_t. The high-pass residual still needs mulq15. */
+static inline __attribute__((always_inline)) int32_t band_gain(int32_t band, int32_t gain)
+{
+    return (band * gain + 16384) >> 15;
+}
+
 /* the state-variable low-pass on a block, from its state (*lowp, *bandp) at coefficient c */
 static void fx_svf(int32_t *x, int32_t *lowp, int32_t *bandp, int32_t c, int32_t damping)
 {
@@ -179,8 +190,8 @@ static void fx_svf(int32_t *x, int32_t *lowp, int32_t *bandp, int32_t c, int32_t
     int i;
     for (i = 0; i < KIT_BLOCK; i++) {
         int32_t high;
-        low = clamp32(low + mulq15(band, c), -65535, 65535);
-        high = clamp32(x[i], -65535, 65535) - low - mulq15(band, damping);
+        low = clamp32(low + band_gain(band, c), -65535, 65535);
+        high = clamp32(x[i], -65535, 65535) - low - band_gain(band, damping);
         band = clamp32(band + mulq15(high, c), -65535, 65535);
         if (!x[i] && low >= -16 && low <= 16 && band >= -16 && band <= 16) low = band = 0;
         x[i] = low;
@@ -207,13 +218,13 @@ static int pan_glide(int t)                     /* the pan a block on, towards i
 KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix, fx_in_t *in)
 {
     int i, p0 = pan_glide(t), p1 = pan_now[t];
-    int32_t m0, s0, m1, s1, ma, sa;
+    int32_t m0, s0, m1, s1, ma, sa, *side = in->side + IN_OFF(in);
     m0 = (pan_gl(p0) + pan_gr(p0)) >> 1; s0 = (pan_gl(p0) - pan_gr(p0)) >> 1;
     /* D-463: once the glide settles, both Q10 gains hold for the block. */
     if (p0 == p1) {
         for (i = 0; i < KIT_BLOCK; i++) {
             mix[i] += (x[i] * m0) >> 10;
-            in->side[i] += (x[i] * s0) >> 10;
+            side[i] += (x[i] * s0) >> 10;
         }
         in->side_used = 1;
         return;
@@ -223,7 +234,7 @@ KIT_HOT static void fx_pan(int t, const int32_t *x, int32_t *mix, fx_in_t *in)
     for (i = 0; i < KIT_BLOCK; i++) {
         ma += m1 - m0; sa += s1 - s0;
         mix[i] += (x[i] * (ma >> 5)) >> 10;     /* |x| < 2^20: stays in 32 bits (rule 8) */
-        in->side[i] += (x[i] * (sa >> 5)) >> 10;
+        side[i] += (x[i] * (sa >> 5)) >> 10;
     }
     in->side_used = 1;
 }
@@ -249,17 +260,18 @@ static void side_add(int t, const int32_t *diff, fx_in_t *in)
 {
     int j, p = pan_now[t], gain, step;
     int balance = p > 0 ? pan_gl(p) : pan_gr(p);
+    int32_t *side = in->side + IN_OFF(in);
     fader_ramp(t, &gain, &step);
     if (!step) {
         int scaled = ((gain >> 9) * balance) >> 10;
-        for (j = 0; j < KIT_BLOCK; j++) in->side[j] += (diff[j] * scaled) >> 10;
+        for (j = 0; j < KIT_BLOCK; j++) side[j] += (diff[j] * scaled) >> 10;
         in->side_used = 1;
         return;
     }
     for (j = 0; j < KIT_BLOCK; j++) {
         gain += step;
         int scaled = ((gain >> 9) * balance) >> 10;
-        in->side[j] += (diff[j] * scaled) >> 10;
+        side[j] += (diff[j] * scaled) >> 10;
     }
     in->side_used = 1;
 }
@@ -292,7 +304,7 @@ static int32_t block_level(const int32_t *x)    /* the sum of |x| over a block: 
     return a;
 }
 void kit__sample_side(int t, const int32_t *diff) { kit__track_side(t, diff, -2); }   /* (the drums: the first core's) */
-int32_t *kit__fx_side(void) { return fx_in[0].side_used ? fx_in[0].side : 0; }
+int32_t *kit__fx_side(void) { return fx_in[0].side_used ? fx_in[0].side : 0; }   /* (the pass's: from 0) */
 int kit_track_volume_of(int t) { return t >= 0 && t < KIT_NTRACKS ? vol_db[t] : 0; }
 void kit_track_meters(int on) { int t; meters_on = (uint8_t)(on != 0); for (t = 0; t < KIT_NTRACKS; t++) meter_pk[t] = 0; }
 int kit_track_meter(int t)                      /* the loudest since the last call, 0..32767; then it starts again */
@@ -506,8 +518,8 @@ void kit__fx_begin(void)                        /* a block: the buses' inputs em
     int c;
     for (c = 0; c < 2; c++) {
         fx_in_t *in = &fx_in[c];
-        for (i = 0; i < KIT_BLOCK; i++) in->cho[i] = in->dly[i] = in->rev[i] = 0;
-        if (in->side_used) { for (i = 0; i < KIT_BLOCK; i++) in->side[i] = 0; in->side_used = 0; }
+        for (i = 0; i < KIT_RBLOCK; i++) in->cho[i] = in->dly[i] = in->rev[i] = 0;
+        if (in->side_used) { for (i = 0; i < KIT_RBLOCK; i++) in->side[i] = 0; in->side_used = 0; }
     }
 }
 
@@ -516,13 +528,13 @@ void kit__fx_merge(void)                        /* D-362: the second core's send
     fx_in_t *a = &fx_in[0];
     const fx_in_t *b = &fx_in[1];
     int i;
-    for (i = 0; i < KIT_BLOCK; i++) {
+    for (i = 0; i < KIT_RBLOCK; i++) {
         a->cho[i] += b->cho[i];
         a->dly[i] += b->dly[i];
         a->rev[i] += b->rev[i];
     }
     if (b->side_used) {
-        for (i = 0; i < KIT_BLOCK; i++) a->side[i] += b->side[i];
+        for (i = 0; i < KIT_RBLOCK; i++) a->side[i] += b->side[i];
         a->side_used = 1;
     }
 }
@@ -568,15 +580,17 @@ static void fx_dirt_block(int t, int32_t *x, int32_t drive, int32_t crush, int32
     int32_t tone = darkness ? tone_coefficient(127 - darkness) : 0;
     int i;
     if (!wet) return;
+    int32_t lp = dirt[t].lp;
     for (i = 0; i < KIT_BLOCK; i++) {
         int32_t dry = x[i], shaped = dirt_shape(dry, gain, mask);
         if (tone) {
-            dirt[t].lp += mulq15(shaped - dirt[t].lp, tone);
-            if (!shaped && dirt[t].lp >= -9 && dirt[t].lp <= 9) dirt[t].lp = 0;
-            shaped = dirt[t].lp;
+            lp += mulq15(shaped - lp, tone);
+            if (!shaped && lp >= -9 && lp <= 9) lp = 0;
+            shaped = lp;
         }
-        x[i] = dry + mulq15(shaped - dry, wet);
+        x[i] = wet == 32768 ? shaped : dry + mulq15(shaped - dry, wet);
     }
+    if (tone) dirt[t].lp = lp;
 }
 
 static void fx_perform_filter(int32_t *x, int32_t coefficient, int32_t damping, int32_t lowpass_mix)
@@ -585,11 +599,11 @@ static void fx_perform_filter(int32_t *x, int32_t coefficient, int32_t damping, 
     int i;
     for (i = 0; i < KIT_BLOCK; i++) {
         int32_t high;
-        low = clamp32(low + mulq15(band, coefficient), -65535, 65535);
-        high = clamp32(x[i], -65535, 65535) - low - mulq15(band, damping);
+        low = clamp32(low + band_gain(band, coefficient), -65535, 65535);
+        high = clamp32(x[i], -65535, 65535) - low - band_gain(band, damping);
         band = clamp32(band + mulq15(high, coefficient), -65535, 65535);
         if (!x[i] && low >= -16 && low <= 16 && band >= -16 && band <= 16) low = band = 0;
-        x[i] = lowpass_mix ? x[i] + mulq15(low - x[i], lowpass_mix) : mulq15(band, damping);
+        x[i] = lowpass_mix ? x[i] + mulq15(low - x[i], lowpass_mix) : band_gain(band, damping);
     }
     perform.filter_low = low;
     perform.filter_band = band;
@@ -603,11 +617,11 @@ static void fx_wah_block(int32_t *x)
     int i;
     for (i = 0; i < KIT_BLOCK; i++) {
         int32_t dry = x[i], high;
-        low = clamp32(low + mulq15(band, perform.wah_frequency), -65535, 65535);
-        high = clamp32(dry, -65535, 65535) - low - mulq15(band, perform.wah_damping);
+        low = clamp32(low + band_gain(band, perform.wah_frequency), -65535, 65535);
+        high = clamp32(dry, -65535, 65535) - low - band_gain(band, perform.wah_damping);
         band = clamp32(band + mulq15(high, perform.wah_frequency), -65535, 65535);
         mix += clamp32(perform.wah_target - mix, -WAH_FADE_STEP, WAH_FADE_STEP);
-        x[i] = dry + mulq15(mulq15(band, perform.wah_damping) - dry, mix);
+        x[i] = dry + mulq15(band_gain(band, perform.wah_damping) - dry, mix);
     }
     perform.filter_low = low;
     perform.filter_band = band;
@@ -658,11 +672,22 @@ static int any(const int32_t *b)
     return 0;
 }
 
+/* D-477: mulq15(sample, gain * 258) rounds (129*v + 8192) >> 14.
+ * Split 129 into 128 + 1 and shift twice to avoid forming 129*v.
+ * With |sample| < 2^20 and gain in 0..127, |v| < 2^27. Both sums
+ * fit int32_t. Arithmetic shifts preserve rounding for negative v too. */
+static inline __attribute__((always_inline)) int32_t send_gain(int32_t sample, int32_t gain)
+{
+    int32_t v = sample * gain;
+    return (v + ((v + 8192) >> 7)) >> 7;
+}
+
 KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
 {
     int i;
     fx_in_t *in = &fx_in[core & 1];
-    int32_t d = snd[t][0], c = snd[t][1] * 258, l = snd[t][2], r = snd[t][3];
+    int32_t *cho = in->cho + IN_OFF(in), *dly = in->dly + IN_OFF(in), *rev = in->rev + IN_OFF(in);
+    int32_t d = snd[t][0], c = snd[t][1], l = snd[t][2], r = snd[t][3];
     int32_t crush = dirt[t].crush, darkness = dirt[t].darkness;
     const int32_t *held = 0;
     int32_t pre = 0, sb[KIT_BLOCK];
@@ -698,8 +723,6 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
         r = louder(r, perform.reverb);
         crush = louder(crush, perform.crush);
     }
-    l *= 258;
-    r *= 258;
     if (crush || darkness || dirt[t].dry) {
         fx_dirt_block(t, x, d, crush, darkness);
         coloured = 1;
@@ -730,25 +753,39 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
      * post-fader block, without a second mix into a discard buffer. */
     if (pan_tgt[t] | pan_now[t]) {
         fx_pan(t, x, mix, in);
-        if (c) for (i = 0; i < KIT_BLOCK; i++) in->cho[i] += mulq15(x[i], c);
-        if (l) for (i = 0; i < KIT_BLOCK; i++) in->dly[i] += mulq15(x[i], l);
-        if (r) for (i = 0; i < KIT_BLOCK; i++) in->rev[i] += mulq15(x[i], r);
+        if (c | l | r) {
+            for (i = 0; i < KIT_BLOCK; i++) {
+                int32_t sample = x[i];
+                if (c) cho[i] += send_gain(sample, c);
+                if (l) dly[i] += send_gain(sample, l);
+                if (r) rev[i] += send_gain(sample, r);
+            }
+        }
     } else if (!(c | r | l)) {
         for (i = 0; i < KIT_BLOCK; i++) mix[i] += x[i];
+    } else if (c && l && r) {
+        /* All buses active. Test the routing once per control block. */
+        for (i = 0; i < KIT_BLOCK; i++) {
+            int32_t sample = x[i];
+            mix[i] += sample;
+            cho[i] += send_gain(sample, c);
+            dly[i] += send_gain(sample, l);
+            rev[i] += send_gain(sample, r);
+        }
     } else if (c && r && !l) {             /* The chorus + room path used by several factory patches. */
         for (i = 0; i < KIT_BLOCK; i++) {
             int32_t sample = x[i];
             mix[i] += sample;
-            in->cho[i] += mulq15(sample, c);
-            in->rev[i] += mulq15(sample, r);
+            cho[i] += send_gain(sample, c);
+            rev[i] += send_gain(sample, r);
         }
     } else {
         for (i = 0; i < KIT_BLOCK; i++) {
             int32_t sample = x[i];
             mix[i] += sample;
-            if (c) in->cho[i] += mulq15(sample, c);
-            if (l) in->dly[i] += mulq15(sample, l);
-            if (r) in->rev[i] += mulq15(sample, r);
+            if (c) cho[i] += send_gain(sample, c);
+            if (l) dly[i] += send_gain(sample, l);
+            if (r) rev[i] += send_gain(sample, r);
         }
     }
     if (perform.track == t && !perform.wah_target && !perform.wah_mix &&
@@ -757,8 +794,8 @@ KIT_HOT void kit__fx_track(int t, int32_t *x, int32_t *mix, int core)
         perform.track = -1;
 }
 
-int32_t *kit__fx_rev_in(void) { return rev_in; }
-int32_t *kit__fx_dly_in(void) { return dly_in; }   /* API 47: the drums' delay sends */
+int32_t *kit__fx_rev_in(void) { return fx_in[0].rev; }   /* (the pass's: from 0, D-478) */
+int32_t *kit__fx_dly_in(void) { return fx_in[0].dly; }   /* API 47: the drums' delay sends */
 
 static inline __attribute__((always_inline)) int32_t cho_tap(uint32_t wp, int32_t r)  /* Q8 samples back, between two */
 {
@@ -786,7 +823,7 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
         int32_t low = fx.cho_lp;
         for (i = 0; i < KIT_BLOCK; i++, wp++) {
             int32_t y;
-            cho_buf[wp & (CHO_LEN - 1u)] = (int16_t)clamp32(cho_in[i] >> 1, -32768, 32767);
+            cho_buf[wp & (CHO_LEN - 1u)] = (int16_t)kit__sat16(cho_in[i] >> 1);
             phase += cinc;
             if (ty == 0u)                       /* STEREO (Boss CE-2): one line ~6.8 ms, the right a quarter later */
                 y = (cho_tap(wp, (300 << 8) + (((tri(phase) + 32768) * d) >> 8))
@@ -831,16 +868,26 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
         int32_t low = fx.dly_lp, high = fx.dly_hp;
         kc = ty == 1u ? 26000 : ty == 2u ? 14000 : 11500;  /* the loop's low-pass: DIGITAL ~11 kHz, TAPE ~3.4, ANALOG ~2.6 */
         if (edited_tone) kc = tone_coefficient(delay_tone);
+        /* D-467: a settled DIGITAL or SLAP tap is exactly on a sample
+         * (tgt is integral in Q8). Preserve the availability check at startup. */
+        int fixed = !slew && (ty & 1u);
+        uint32_t tap = (uint32_t)tgt >> 8;
         for (i = 0; i < KIT_BLOCK; i++, w++) {
-            delay_pos += slew;
-            uint32_t dq = (uint32_t)delay_pos / KIT_BLOCK;
-            if (ty == 0u || ty == 2u) {         /* ANALOG drifts, TAPE wows */
-                phase += ty == 2u ? 6400u : 10700u;
-                dq += (uint32_t)((tri(phase) * (ty == 2u ? 24 : 12)) >> 7);
+            uint32_t available = w - start;
+            int32_t x, source = dly_in[i];
+            if (fixed) {
+                x = dly_at(w, available, tap);
+            } else {
+                delay_pos += slew;
+                uint32_t dq = (uint32_t)delay_pos / KIT_BLOCK;
+                if (ty == 0u || ty == 2u) {         /* ANALOG drifts, TAPE wows */
+                    phase += ty == 2u ? 6400u : 10700u;
+                    dq += (uint32_t)((tri(phase) * (ty == 2u ? 24 : 12)) >> 7);
+                }
+                uint32_t dd = dq >> 8;
+                int32_t a = dly_at(w, available, dd), b = dly_at(w, available, dd + 1u);
+                x = a + (((b - a) * (int32_t)(dq & 255u)) >> 8);
             }
-            uint32_t dd = dq >> 8, available = w - start;
-            int32_t a = dly_at(w, available, dd), b = dly_at(w, available, dd + 1u);
-            int32_t x = a + (((b - a) * (int32_t)(dq & 255u)) >> 8), source = dly_in[i];
             /* D-461: interpolation stays between signed 16-bit taps.
              * The low pass starts at zero and moves toward x (kc <= 27478),
              * so |x-low| <= 65535. Both rounded products fit int32_t. */
@@ -848,7 +895,7 @@ KIT_HOT void kit__fx_buses(int32_t *mix)
             int32_t in = (source >> 1) + ((low * fb + 16384) >> 15);
             if (ty == 2u) { high += (in - high) >> 6; in -= high; }   /* TAPE's low cut */
             if (ty != 1u) in = in > 24000 ? 24000 + ((in - 24000) >> 2) : in < -24000 ? -24000 + ((in + 24000) >> 2) : in;
-            dly_buf[w & (DLY_LEN - 1u)] = (int16_t)clamp32(in, -32768, 32767);
+            dly_buf[w & (DLY_LEN - 1u)] = (int16_t)kit__sat16(in);
             /* Factor four out of 2 * sample * (mix * 258), including
              * the rounding bias. Even mix 255 fits with a signed 16-bit tap. */
             mix[i] += ((edited_tone ? low : x) * dmix + 4096) >> 13;
@@ -884,7 +931,6 @@ static struct { uint16_t li[4], ai[2]; int32_t lp[4]; uint32_t ph; uint8_t ok; }
  * with a divide for each half they cost the FULL ORGAN twelve voices 2.7 M instructions a second, D-289) */
 static inline __attribute__((always_inline)) int32_t sl_q15(int32_t x) { return (x + ((x >> 31) & 32767)) >> 15; }
 static inline __attribute__((always_inline)) int32_t sl_half(int32_t x) { return (x + (int32_t)((uint32_t)x >> 31)) >> 1; }
-static inline __attribute__((always_inline)) int16_t sl_sat(int32_t x) { x = x < -32768 ? -32768 : x; return (int16_t)(x > 32767 ? 32767 : x); }
 
 void kit__sloop_clear(void)
 {
@@ -933,9 +979,9 @@ KIT_HOT void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk)
             int32_t a = *x, b, v, o0, o1, o2, o3, s0, s1, d0, d1;
             unsigned tri, off, ri, rj;
             b = *c0, v = a + sl_half(b);            /* (halves towards zero: no -1 left going round) */
-            *c0++ = sl_sat(v); a = b - sl_half(v);
+            *c0++ = (int16_t)kit__sat16(v); a = b - sl_half(v);
             b = *c1, v = a + sl_half(b);
-            *c1++ = sl_sat(v); a = b - sl_half(v);
+            *c1++ = (int16_t)kit__sat16(v); a = b - sl_half(v);
             ph += 48690u;                           /* a triangle at 0.5 Hz: line 0 shortened by 0 .. 2 SL_MOD */
             tri = ph >> 16; tri = tri < 32768u ? tri : 65535u - tri;
             off = (tri * SL_MOD) >> 6;              /* Q8 samples */
@@ -948,10 +994,10 @@ KIT_HOT void kit__sloop_block(int32_t *x, int n, int32_t g, int32_t lpk)
             p1 += sl_q15((sl_half(d0 + d1) - p1) * lpk);
             p2 += sl_q15((sl_half(s0 - s1) - p2) * lpk);
             p3 += sl_q15((sl_half(d0 - d1) - p3) * lpk);
-            *w0++ = sl_sat(sl_q15(p0 * g) + a);
-            *w1++ = sl_sat(sl_q15(p1 * g) - a);
-            *w2++ = sl_sat(sl_q15(p2 * g) + a);
-            *w3++ = sl_sat(sl_q15(p3 * g) - a);
+            *w0++ = (int16_t)kit__sat16(sl_q15(p0 * g) + a);
+            *w1++ = (int16_t)kit__sat16(sl_q15(p1 * g) - a);
+            *w2++ = (int16_t)kit__sat16(sl_q15(p2 * g) + a);
+            *w3++ = (int16_t)kit__sat16(sl_q15(p3 * g) - a);
             *x++ = s0 + d1;
         }
         if (c0 == sl_mem + SL_AP0 + 556) c0 = sl_mem + SL_AP0;
