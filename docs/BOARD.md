@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### Doinua on your MPC Sample: try Vox and Synth
+- **Who:** Owner (play test), Claude (build)
+- **What to do:** 1. Back up your projects. 2. Copy the files to the microSD card and turn on Custom Plug-In Support ([how](../mpc/README.md)). 3. Put Doinua Vox on a pad with your voice, press PLAY and turn Chords, Key and Sound. 4. Make a keygroup of Doinua Keys C4, put Doinua Synth on it and play the pads. 5. Say if each one loads, if the right notes sound, and if it feels late.
+- **Description:** A first prototype: a vocoder and our synths as effect plug-ins for the MPC Sample, stock or SampQOL (D-499). Checked on a PC, never on an MPC.
+- **Benefit:** Doinua's sounds inside the sampler you like to work in.
+- **Acceptance:** You made a voice sing and played one of our synths from the pads on your MPC Sample.
+
 ### [#472](https://github.com/ekhve/Doinua/issues/472) Play test: SHUFFLE, a sample's slices in a new order
 - **Who:** Owner (play test)
 - **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sample, go to CHOP and turn K4 to random. 3. Press SCL for SHUFFLE, then PLAY. 4. Turn PRESETS, hold a lit key to take it out. 5. Press REC and let it loop; press REC again. 6. Say if what plays back is what you liked, and if you hear clicks.
