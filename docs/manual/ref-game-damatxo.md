@@ -1,6 +1,6 @@
 ## The game: Hiru Damatxo (Game, SELECT to the next game)
 
-In the Game mode, **SELECT** turns from one game to the next: Unicorn Jump, Hiru Damatxo, Aldapeko Sagarra.
+In the Game mode, **SELECT** turns from one game to the next: Unicorn Jump, Hiru Damatxo, Aldapeko Sagarra, the Night Train, Ocarina.
 
 Three little ladies of Donostia in the dance costume wait on La Concha's promenade at sunset. Play the song
 "Donostiako hiru damatxo" (traditional): each note makes the next one jump; at the end of each line all three jump,

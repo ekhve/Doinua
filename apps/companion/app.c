@@ -2852,6 +2852,7 @@ static void keyboard_lights(void)
 #include "damatxo.c"
 #include "aldapa.c"
 #include "train.c"
+#include "ocarina.c"
 #include "games.c"
 #else
 static int game_on(void) { return 0; }
