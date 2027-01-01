@@ -119,10 +119,10 @@ static void sb_init(void)                       /* each picked sound's engine an
             if (!engine_on(e)) break;           /* not in this build (D-251): not listed */
             if (SB_ALL[i].group == SB_INIT) {
                 p = kit_init_preset(e);
-                if (p >= 0 && sb_eq(kit_preset_name(e, p), SB_ALL[i].preset)) sb_snd[i] = (int16_t)sound_index(e, p);
+                if (p >= 0 && sb_eq(kit_preset_name(e, p), sb_preset(i))) sb_snd[i] = (int16_t)sound_index(e, p);
             } else {
                 for (p = 0; p < kit_preset_count(e); p++)
-                    if (sb_eq(kit_preset_name(e, p), SB_ALL[i].preset)) { sb_snd[i] = (int16_t)sound_index(e, p); break; }
+                    if (sb_eq(kit_preset_name(e, p), sb_preset(i))) { sb_snd[i] = (int16_t)sound_index(e, p); break; }
             }
             break;
         }

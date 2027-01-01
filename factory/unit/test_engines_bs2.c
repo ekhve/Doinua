@@ -75,40 +75,40 @@ int main(void)
         const sb_entry_t *entry = &SB_ALL[i];
         if (strcmp(SB_ENGINE[entry->engine], kit__eng_name(engine))) continue;
         if (entry->group == SB_INIT) continue;
-        if (!strcmp(entry->preset, "Clean Punch")) {
+        if (!strcmp(sb_preset(i), "Clean Punch")) {
             /* The browser groups sounds by category. The saved engine ID is independent. Clean Punch, then Sub Bass
              * and Bass Guitar (D-288) end the Bass group */
             assert(!strcmp(SB_GROUP[entry->group], "Bass"));
-            assert(i + 4 <= SB_NALL && !strcmp(SB_ALL[i + 1].preset, "Sub Bass") && !strcmp(SB_ALL[i + 2].preset, "Bass Guitar"));
-            assert(!strcmp(SB_ALL[i + 3].preset, "Moog Bass"));   /* D-326 */
-            assert(SB_ALL[i + 3].group == entry->group && !strcmp(SB_ALL[i + 4].preset, "Trap 808"));   /* D-328 */
+            assert(i + 4 <= SB_NALL && !strcmp(sb_preset(i + 1), "Sub Bass") && !strcmp(sb_preset(i + 2), "Bass Guitar"));
+            assert(!strcmp(sb_preset(i + 3), "Moog Bass"));   /* D-326 */
+            assert(SB_ALL[i + 3].group == entry->group && !strcmp(sb_preset(i + 4), "Trap 808"));   /* D-328 */
             assert(SB_ALL[i + 4].group == entry->group);
             /* D-348: Punch Plus and Sub Bass Plus after Trap 808 (Bass Guitar Plus left the list, D-497) */
-            assert(i + 7 <= SB_NALL && !strcmp(SB_ALL[i + 5].preset, "Punch Plus") && !strcmp(SB_ALL[i + 6].preset, "Sub Bass Plus"));
+            assert(i + 7 <= SB_NALL && !strcmp(sb_preset(i + 5), "Punch Plus") && !strcmp(sb_preset(i + 6), "Sub Bass Plus"));
             assert(SB_ALL[i + 6].group == entry->group);
             ++clean_punch;
             i += 3;
             continue;
         }
-        if (!strcmp(entry->preset, "Trap 808")) {
+        if (!strcmp(sb_preset(i), "Trap 808")) {
             /* D-328: Trap 808 follows Moog Bass at the end of the Bass group */
-            assert(!strcmp(SB_GROUP[entry->group], "Bass") && !strcmp(SB_ALL[i - 1].preset, "Moog Bass"));
+            assert(!strcmp(SB_GROUP[entry->group], "Bass") && !strcmp(sb_preset(i - 1), "Moog Bass"));
             ++trap;
             i += 2;                                  /* the Plus two (D-348), checked above */
             continue;
         }
         int own = -1;                             /* the audition's keeps (#383): any group, named as their presets */
-        for (int k = UPSTREAM_PRESETS + 8; k < PRESETS; ++k) if (!strcmp(entry->preset, kit__eng_preset_name(engine, k))) own = k;
+        for (int k = UPSTREAM_PRESETS + 8; k < PRESETS; ++k) if (!strcmp(sb_preset(i), kit__eng_preset_name(engine, k))) own = k;
         if (own >= 0) { ++keeps; continue; }
         while (upstream < UPSTREAM_PRESETS && !kit__eng_preset_name(engine, upstream)[0]) ++upstream;   /* gone slots */
         assert(upstream < UPSTREAM_PRESETS);
-        assert(!strcmp(entry->preset, kit__eng_preset_name(engine, upstream)));
+        assert(!strcmp(sb_preset(i), kit__eng_preset_name(engine, upstream)));
         ++upstream; ++listed;
     }
     assert(listed == UPSTREAM_PRESETS - 1 && clean_punch == 1 && trap == 1 && keeps == KEEPS - 2);   /* D-497: the owner's
                                                     drops, S&H Computer of the upstream ones, TXISTU and 808 E of the keeps */
     for (int i = 0; i < SB_NALL; ++i)
-        if (!strcmp(SB_ENGINE[SB_ALL[i].engine], kit__eng_name(engine))) assert(!dropped(SB_ALL[i].preset));
+        if (!strcmp(SB_ENGINE[SB_ALL[i].engine], kit__eng_name(engine))) assert(!dropped(sb_preset(i)));
     for (int p = 0; p < PRESETS; ++p) {
         int peak = 0;
         kit__eng_select(0, engine, p);
