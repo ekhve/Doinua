@@ -53,9 +53,9 @@ int main(void)
 {
     sounds_decode();
     const int engine = KIT_ENGINE_BS2 - 2;
-    enum { UPSTREAM_PRESETS = 11, KEEPS = 25, PRESETS = UPSTREAM_PRESETS + 8 + KEEPS };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
+    enum { UPSTREAM_PRESETS = 11, KEEPS = 26, PRESETS = UPSTREAM_PRESETS + 8 + KEEPS };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
                                                                       * the trap kit's Trap 808 (D-328), the three made bigger (D-348),
-                                                                      * then the owner's audition keeps (#383, D-402) */
+                                                                      * then the owner's audition keeps (#383, D-402) and WHISTLE LEAD (D-506) */
     int32_t block[256];
     _Static_assert(KIT_ENGINE_BS2 == 10, "saved Bass Something 2 engine ID");
     assert(engine < kit__eng_count());
