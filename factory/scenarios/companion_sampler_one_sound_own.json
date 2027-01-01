@@ -1,0 +1,16 @@
+{
+ "scenario": "The player's own sounds are asked about before a kit replaces them",
+ "name": "companion, ONE SOUND from Doinua's own sound (#475), on both targets: TAKE FROM Doinua, a tom recorded; CHOP, PUT to kit, F4 twice: 12 sounds made in the flash; G3, C4 and E4 play; HOME; PUT again asks before it replaces the 12 keys",
+ "app": "companion",
+ "ms": 15500,
+ "keys": "900:e1:+3,1200:LFO,1250:LFO^,1400:e5:+1,1600:e3:+1,2100:REC,2150:REC^,2600:C4@127,2700:C4^,3700:REC,3750:REC^,4300:LFO,4350:LFO^,4600:REC,4650:REC^,4800:e5:+3,5000:F4@100,5050:F4^,5500:F4@100,5550:F4^,8000:GLO,9300:GLO^,9800:C4@100,10200:C4^,10600:E4@100,11100:E4^,11600:HOME,11650:HOME^,12200:LFO,12250:LFO^,12500:LFO,12550:LFO^,12800:REC,12850:REC^,13200:F4@100,13250:F4^,13800:F4@100,13850:F4^,14700:HOME,14750:HOME^",
+ "checks": [
+  { "type": "screen", "at": 9000 },
+  { "type": "screen", "at": 9500 },
+  { "type": "screen", "at": 10900 },
+  { "type": "screen", "at": 14500 },
+  { "type": "screen", "at": 15200 },
+  { "type": "sound", "from": 9805, "to": 10000 },
+  { "type": "sound", "from": 10605, "to": 10800 }
+ ]
+}

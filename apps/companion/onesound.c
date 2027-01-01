@@ -86,13 +86,13 @@ static void draw_one_sound(void)
     cat_int(v, os_src.wild); card(0, "WILD", v, 0);
     cat_int(v, os_src.size); card(1, "SIZE", v, 0);
     cat_int(v, os_src.dirt); card(2, "DIRT", v, 0);
-    kit_text(8, 72, OS_ROLE[os_cur], KIT_FONT_LARGE, KIT_ALIGN_LEFT, col);
+    kit_text(8, 66, OS_ROLE[os_cur], KIT_FONT_LARGE, KIT_ALIGN_LEFT, col);
     if (ready) {
         const kit_ima_t st = { d->spred, d->sidx };
         kit_smp_scan(d->sslot, d->sstart, d->sstart + d->slen, &st, sm_peaks, 220);
         sm_peaks_ok = 0;
     }
-    for (x = 0; x < 220; x++) { int h = ready ? sm_peaks[x] * 22 / 255 : 0; kit_rect(10 + x, 124 - h, 1, 2 * h + 1, ready ? col : LINE); }
+    for (x = 0; x < 220; x++) { int h = ready ? sm_peaks[x] * 20 / 255 : 0; kit_rect(10 + x, 126 - h, 1, 2 * h + 1, ready ? col : LINE); }
     for (i = 0; i < OS_N; i++) left += os_todo >> i & 1;
     if (left) { cat(cat_int(cat(v, "Making it: "), left), " to go"); ctext(120, 158, v, KIT_FONT_TINY, FG); }
     else {

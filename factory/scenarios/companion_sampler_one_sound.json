@@ -17,7 +17,7 @@
   { "type": "screen", "at": 16200 },
   { "type": "screen", "at": 23500 },
   { "type": "screen", "at": 24800 },
-  { "type": "sound", "from": 13505, "to": 13700 },
+  { "type": "sound", "from": 13505, "to": 13600 },
   { "type": "level_ratio", "a": [13500, 13700], "b": [18500, 18700], "ratio": 1.0, "tol": 0.03 },
   { "type": "sound", "from": 25005, "to": 25200 }
  ]

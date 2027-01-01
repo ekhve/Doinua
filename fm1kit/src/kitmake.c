@@ -57,7 +57,7 @@ KIT_SMALL int kit_smp_drum(const kit_smp_drum_t *m, int role, uint32_t seed, int
         if (b < 0) break;
         best = b; pk[b] = 0;
     }
-    a = best > 0 ? m->len / 64 * best : 0;
+    a = best > 0 && role != D_ORIG ? m->len / 64 * best : 0;
     if (a) kit_smp_advance(m->slot, m->start, m->start + a, &at);
     while (a < m->len - 256) {                   /* to where it really starts */
         kit_ima_t t = at;
@@ -65,8 +65,8 @@ KIT_SMALL int kit_smp_drum(const kit_smp_drum_t *m, int role, uint32_t seed, int
         if ((v < 0 ? -v : v) > top * 16) break;
         at = t; a++;
     }
-    if (role == D_ORIG) {                        /* as it was recorded: at most 1.5 s of it */
-        at = m->st; a = 0; n = m->len > 33074 ? 33074 : m->len & ~1;
+    if (role == D_ORIG) {                        /* as it was recorded, from where it sounds: at most 1.5 s of it */
+        n = m->len - a > 33074 ? 33074 : m->len - a;
         if (n > 1 && seed % 3u == 2u) { n /= 2; }
     } else n = (int)r->ms10 * (60 + m->size * 12 / 10) / 100 * 2205 / 10;
     if (clap) n += 660;
@@ -112,7 +112,7 @@ KIT_SMALL int kit_smp_drum(const kit_smp_drum_t *m, int role, uint32_t seed, int
                 int k = (int)(ph >> 25), f = (int)(ph >> 17) & 255;
                 cur = wave[k] + ((wave[(k + 1) & 127] - wave[k]) * f >> 8);
                 if (role == D_BASS) cur = (cur >> 1) + (KIT_SINE[ph >> 22] >> 1);
-                if (role == D_LONG) { k = (int)(te >> 23) & 127; cur = (cur >> 1) + (wave[k] >> 1); te = (int32_t)(((uint32_t)te + (inc + (inc >> 8) >> 2)) & 0x3fffffffu); }
+                if (role == D_LONG) { k = (int)(te >> 23) & 127; cur = (cur >> 1) + (wave[k] >> 1); te = (int32_t)(((uint32_t)te + ((inc + (inc >> 8)) >> 2)) & 0x3fffffffu); }
                 ph += inc; nxt = cur; x = -4096;
             } else while (x >= 0) {                     /* the source, at its speed, round again from the start */
                 int q = m->start + p;
@@ -144,7 +144,8 @@ KIT_SMALL int kit_smp_drum(const kit_smp_drum_t *m, int role, uint32_t seed, int
             if (!pass) { if (v > peak) peak = v; if (-v > peak) peak = -v; continue; }
             if (role) v = (v >> 3) * gain >> 5;
             v = ((role == D_ORIG ? v : shape(v, drive)) >> 2) * r->lvl * 41 >> 10;
-            if (v > 32767) v = 32767; if (v < -32768) v = -32768;
+            if (v > 32767) v = 32767;
+            if (v < -32768) v = -32768;
             g = kit__ima_encode(&enc, v);
             if (i & 1) page[out & 255] |= (uint8_t)(g << 4); else page[out & 255] = (uint8_t)g;
             if (i & 1) { out++; if (!(out & 255)) kit_smp_write(slot, off + out - 256, page, 256); }
