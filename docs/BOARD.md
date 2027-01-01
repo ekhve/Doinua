@@ -184,6 +184,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#325](https://github.com/ekhve/Doinua/issues/325) Screen mirror
+- **Who:** Codex
+- **Description:** Show the FM-1 display over Web MIDI, enlarge it, pause and save a PNG. [Review the viewer](labs/web-session/README.md).
+- **Benefit:** Film a lesson or explain a chord without pointing a camera at the LCD.
+- **Acceptance:** The pixels match, no sample memory is sent during TAKE, and unplugging stops requests. Check timing and playback on hardware before publishing.
+
 ### [#386](https://github.com/ekhve/Doinua/pull/386) Stereo per sound
 - **Description:** A sound that spreads its voices plays them left and right, not summed to mono. First OberVave: its SPREAD (ANALOG page) is now stereo (D-408). Next: CoralFlower's SPREAD, then a WIDTH for the other engines (lab first), once flash room is found.
 - **Benefit:** Pads and unison leads sound wide in headphones, and the mono speaker plays as before.
@@ -351,11 +357,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ### Doinua in the browser
 - **Description:** Doinua running in the emulator on our site: try it with no FM-1, and the manual's examples play live.
 - **Benefit:** Anyone can try Doinua; the manual becomes interactive.
-- **Acceptance:** To shape when it comes up (#325).
-
-### Screen mirror
-- **Description:** The FM-1's screen shown live on the web page.
-- **Benefit:** Easy filming for the videos and the manual.
 - **Acceptance:** To shape when it comes up (#325).
 
 ### Share by link

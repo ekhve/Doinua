@@ -3785,3 +3785,10 @@ Feature: USER sounds in the preset workshop (#325)
   Scenario: The TEST firmware shows the cache it lent as RAM
     Given the firmware is Studio TEST, SETUP SYSTEM showing
     Then the Cores row says two, 8 KB cache RAM
+
+  @D-501 @UC-26 @approved:agent @auto
+  Scenario: The mirror reads display pixels and pauses during a sample take
+    Given a computer connected by USB
+    When it requests the last pixel and then a pixel outside the display
+    Then the FM-1 returns one pixel and ignores the out-of-range request
+    And when a take borrows display memory the FM-1 replies busy without pixels

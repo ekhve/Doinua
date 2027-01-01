@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Screen mirror</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f7f9ff;background:radial-gradient(ellipse at 70% 0,#192951,transparent 58%),#080e20;font:16px/1.5 system-ui;min-height:100svh}
+header,main{width:min(1060px,91vw);margin:auto}
+header{height:80px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #29334e;font-size:13px;letter-spacing:1px;color:#a8b8da}
+strong{font-size:23px;letter-spacing:-1px;color:#6ce4f9}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:6%;align-items:center;padding:5vh 0}
+h1{font-size:clamp(30px,4vw,47px);letter-spacing:-1.6px;line-height:1.05;margin:.45em 0}
+p{color:#c3cee4} small{color:#9eafce;display:block;margin:18px 0}
+button{color:inherit;background:#182545;border:1px solid #394d74;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;padding:11px 15px}
+button:disabled{opacity:.5;cursor:default}
+button:hover:enabled{border-color:#6ce4f9}
+#connect{background:#ffbf56;color:#161729;width:100%;margin:16px 0 10px}
+#display{width:100%;padding:12px;background:#060a12;box-shadow:0 20px 55px #0005;border-radius:18px}
+canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
+#state{color:#76e4f8;font-size:13px;letter-spacing:2px;font-weight:700}
+.row{display:flex;gap:9px}.row button{flex:1}
+#message{font-size:14px;min-height:3em}
+body.zoom #display{position:fixed;inset:0;width:100%;height:100%;background:#000;padding:0;display:grid;place-items:center;z-index:1;border:0;border-radius:0}
+body.zoom canvas{width:min(100vw,100dvh)}
+@media(max-width:720px){header{height:54px}main{display:flex;flex-direction:column;gap:22px;padding:22px 0}section{width:100%}#display{max-width:460px}body.zoom #display{max-width:none}h1{margin:.24em 0}p{margin:.5em 0}}
+</style>
+<header><strong>Doinua</strong> FM-1 &nbsp; / &nbsp; 240 × 240</header>
+<main>
+<button id="display" aria-label="Toggle enlarged display"><canvas width="240" height="240"></canvas></button>
+<section>
+<div id="state">DEMO</div>
+<h1>Screen mirror</h1>
+<p>Show the FM-1 while you play. Tap the display to enlarge it, then tap again to return.</p>
+<button id="connect">Connect FM-1</button>
+<div class="row"><button id="pause" disabled>Pause</button><button id="save" disabled>Save PNG</button></div>
+<p role="status" id="message">Example from Chord Pads. Connect to see your own instrument.</p>
+<small>Use one FM-1 with mirror firmware and a USB data cable. Allow MIDI and SysEx in Chrome or Edge. Phone browsers need Web MIDI with SysEx.</small>
+<small>Read only. Hold a page still for a clean capture. The view waits during sample recording or kit transfers.</small>
+</section>
+</main>
+<script type="module" >
+// MY KIT over USB, the computer's side (D-332, docs/SAMPLES-USB.md). Used by the Samples page and by
+// factory/web/test_smx.mjs, which plays a load against the host simulator.
+
+export const RATE = 22050;                    // the FM-1's sample slots: IMA ADPCM, 4 bits a sample
+export const SLOTS = ["MY KIT 1", "MY KIT 2", "SAMPLE"];
+export const KEYS = 27;                       // F3 .. G5
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+export const keyName = (k) => NAMES[(53 + k) % 12] + (Math.floor((53 + k) / 12) - 1);
+export const CHUNK = 128;
+
+// ---- framing: F0, 8-to-7 of [00 59 cmd len24 body ~sum], F7 (felucca-bsp chip/ota.c) ----
+export function frame(cmd, body = []) {
+  const n = body.length;
+  let sum = 0;
+  for (const b of body) sum = (sum + b) & 255;
+  const m = [0, 0x59, cmd, n & 255, (n >> 8) & 255, (n >> 16) & 255, ...body, ~sum & 255];
+  const out = [0xf0];
+  let acc = 0, nb = 0;
+  for (const b of m) {
+    acc |= b << nb; nb += 8;
+    while (nb >= 7) { out.push(acc & 0x7f); acc >>>= 7; nb -= 7; }
+  }
+  if (nb) out.push(acc & 0x7f);
+  out.push(0xf7);
+  return Uint8Array.from(out);
+}
+
+export function unframe(w) {                  // an F0..F7 message: {cmd, body} or null
+  if (w[0] !== 0xf0 || w[w.length - 1] !== 0xf7) return null;
+  const d = [];
+  let acc = 0, nb = 0;
+  for (let i = 1; i < w.length - 1; i++) {
+    acc |= (w[i] & 0x7f) << nb; nb += 7;
+    if (nb >= 8) { d.push(acc & 255); acc >>>= 8; nb -= 8; }
+  }
+  if (d.length < 7 || d[0] !== 0 || d[1] !== 0x59) return null;
+  const n = d[3] | d[4] << 8 | d[5] << 16;
+  if (n + 7 !== d.length) return null;
+  let sum = 0;
+  for (let i = 6; i < 6 + n; i++) sum = (sum + d[i]) & 255;
+  if ((~sum & 255) !== d[6 + n]) return null;
+  return { cmd: d[2], body: Uint8Array.from(d.slice(6, 6 + n)) };
+}
+
+const u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+const rd32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+
+// ---- CRC-32, zlib's ----
+const CRC = new Uint32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+export function crc32(bytes) {
+  let c = 0xffffffff;
+  for (const b of bytes) c = CRC[(c ^ b) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// ---- IMA ADPCM, as fm1kit/src/smp.c ----
+const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97,
+  107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+  1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484,
+  7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+const IDX = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
+
+function decode1(s, nib) {
+  const step = STEP[s.idx];
+  let d = step >> 3;
+  if (nib & 4) d += step;
+  if (nib & 2) d += step >> 1;
+  if (nib & 1) d += step >> 2;
+  let p = s.pred + (nib & 8 ? -d : d);
+  s.pred = p > 32767 ? 32767 : p < -32768 ? -32768 : p;
+  s.idx = Math.min(88, Math.max(0, s.idx + IDX[nib]));
+  return s.pred;
+}
+
+export function encode(samples) {             // Int16Array at RATE: one continuous stream from step 0, low nibble first
+  const out = new Uint8Array((samples.length + 1) >> 1);
+  const s = { pred: 0, idx: 0 };
+  for (let i = 0; i < samples.length; i++) {
+    let step = STEP[s.idx], diff = samples[i] - s.pred, nib = 0;
+    if (diff < 0) { nib = 8; diff = -diff; }
+    if (diff >= step) { nib |= 4; diff -= step; }
+    step >>= 1;
+    if (diff >= step) { nib |= 2; diff -= step; }
+    step >>= 1;
+    if (diff >= step) nib |= 1;
+    decode1(s, nib);
+    out[i >> 1] |= i & 1 ? nib << 4 : nib;
+  }
+  return out;
+}
+
+export function decode(bytes, start, len) {   // samples start .. start+len of a slot's stream, as the FM-1 plays them
+  const s = { pred: 0, idx: 0 }, out = new Int16Array(len);
+  for (let i = 0; i < start + len && (i >> 1) < bytes.length; i++) {
+    const v = decode1(s, (bytes[i >> 1] >> ((i & 1) * 4)) & 15);
+    if (i >= start) out[i - start] = v;
+  }
+  return out;
+}
+
+// ---- a kit: sounds on keys, one after another in one stream ----
+export function buildKit(sounds) {           // [{key, samples: Int16Array}] -> {bytes, keys: [{key, start, len}]}
+  let total = 0;
+  for (const s of sounds) total += s.samples.length;
+  const all = new Int16Array(total), keys = [];
+  let at = 0;
+  for (const s of sounds) {
+    all.set(s.samples, at);
+    keys.push({ key: s.key, start: at, len: s.samples.length });
+    at += s.samples.length;
+  }
+  return { bytes: encode(all), keys };
+}
+
+// ---- the FM-1 over Web MIDI (or any send/receive pair) ----
+export class FM1 {
+  constructor(send) {                         // send(Uint8Array); call .receive(Uint8Array) with what comes in
+    this.send = send;
+    this.waiting = [];
+  }
+  receive(w) {
+    const f = unframe(w);
+    if (!f) return;
+    const i = this.waiting.findIndex((x) => x.cmd === f.cmd);
+    if (i >= 0) { const [x] = this.waiting.splice(i, 1); clearTimeout(x.timer); x.resolve(f.body); }
+  }
+  ask(cmd, body = [], ms = 2000) {
+    return new Promise((resolve, reject) => {
+      const x = { cmd, resolve };
+      x.timer = setTimeout(() => {
+        this.waiting.splice(this.waiting.indexOf(x), 1);
+        reject(new Error(`the FM-1 did not answer (0x${cmd.toString(16)})`));
+      }, ms);
+      this.waiting.push(x);
+      this.send(frame(cmd, body));
+    });
+  }
+  async info() {
+    const b = await this.ask(0x40);
+    const slots = [];
+    for (let s = 0; s < b[1]; s++) {
+      const o = 2 + 13 * s;
+      slots.push({ cap: rd32(b, o), used: rd32(b, o + 4), crc: rd32(b, o + 8), keys: b[o + 12] });
+    }
+    return { version: b[0], slots };
+  }
+  async keys(slot) {
+    const b = await this.ask(0x41, [slot]), keys = [];
+    for (let i = 0; i < b[1]; i++) {
+      const o = 2 + 9 * i;
+      keys.push({ key: b[o], start: rd32(b, o + 1), len: rd32(b, o + 5) });
+    }
+    return keys;
+  }
+  async read(slot, bytes, progress = () => {}) {
+    const out = new Uint8Array(bytes);
+    for (let off = 0; off < bytes; off += CHUNK) {
+      const n = Math.min(CHUNK, bytes - off);
+      const b = await this.ask(0x42, [slot, ...u32(off), n]);
+      out.set(b.subarray(5, 5 + n), off);
+      progress(off + n, bytes);
+    }
+    return out;
+  }
+  // a load: the FM-1 asks first (up to a minute), then the bytes, the CRC and the keys
+  async load(slot, kit, progress = () => {}) {
+    progress("ask", 0, kit.bytes.length);
+    const yes = await this.ask(0x43, [slot, ...u32(kit.bytes.length)], 65000);
+    if (!yes[0]) throw new Error("The FM-1 said no (or it is busy, or the kit does not fit).");
+    try {
+      for (let off = 0; off < kit.bytes.length; off += CHUNK) {
+        const r = await this.ask(0x45, [...u32(off), ...kit.bytes.subarray(off, off + CHUNK)]);
+        if (!r[0]) throw new Error("The FM-1 refused a block.");
+        progress("send", Math.min(off + CHUNK, kit.bytes.length), kit.bytes.length);
+      }
+      const end = await this.ask(0x46, u32(crc32(kit.bytes)), 5000);
+      if (!end[0]) throw new Error("What arrived differs from what was sent: MY KIT is empty. Try again.");
+      const body = [slot, kit.keys.length];
+      for (const k of kit.keys) body.push(k.key, ...u32(k.start), ...u32(k.len));
+      const set = await this.ask(0x48, body);
+      if (!set[0]) throw new Error("The FM-1 refused the keys.");
+      progress("done", kit.bytes.length, kit.bytes.length);
+    } catch (e) {
+      this.send(frame(0x47));                 // CANCEL: the FM-1 ends the load (the kit stays empty)
+      throw e;
+    }
+  }
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+// D-501. Wait for one reply at a time. Never present a partially decoded scan.
+export const SIDE = 240;
+export async function scan(ask, tag, active = () => true) {
+  const rgba = new Uint8ClampedArray(SIDE * SIDE * 4);
+  let i = 0;
+  while (i < SIDE * SIDE) {
+    if (!active()) return null;
+    const request = [i & 255, i >>> 8, tag];
+    const b = await ask(0x4a, request);
+    if (!active()) return null;
+    if (request.some((v, k) => v !== b[k])) throw Error('Unexpected screen offset. Reconnect the FM-1.');
+    if (b.length === 4 && b[3] === 0) return null;
+    if (b.length < 6 || b.length > 135 || b.length % 3) throw Error('Invalid screen packet.');
+    for (let k = 3; k < b.length; k += 3) {
+      const end = i + b[k], c = b[k+1] | b[k+2] << 8;
+      if (end === i || end > SIDE * SIDE) throw Error('Invalid pixel count.');
+      const r = (c >>> 11) * 255 / 31 | 0, g = (c >>> 5 & 63) * 255 / 63 | 0, blue = (c & 31) * 255 / 31 | 0;
+      for (; i < end; i++) {
+        rgba[4*i] = r; rgba[4*i+1] = g; rgba[4*i+2] = blue; rgba[4*i+3] = 255;
+      }
+    }
+  }
+  return rgba;
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+
+
+
+const el = id => document.getElementById(id);
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const connect = el('connect'), pause = el('pause'), save = el('save');
+let current, shown = false, tag = 0;
+const demo = new Image();
+demo.onload = () => {
+  if (!shown) { ctx.drawImage(demo,0,0); save.disabled = false; }
+};
+demo.src = 'data:image/png;base64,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';
+function status(label, message) {
+  el('state').textContent = label;
+  el('message').textContent = message;
+}
+el('display').onclick = () => document.body.classList.toggle('zoom');
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('zoom'); });
+save.onclick = () => {
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = shown ? 'Doinua-LCD.png' : 'Doinua-demo.png';
+  a.click();
+};
+function stop(reason) {
+  if (current) {
+    current.input.onmidimessage = null;
+    current.access.onstatechange = null;
+    current = null;
+  }
+  pause.disabled = true;
+  pause.textContent = 'Pause';
+  connect.textContent = 'Connect FM-1';
+  status(shown ? 'LAST FRAME' : 'DEMO', reason);
+}
+function pick(ports) {
+  const list = [...ports.values()].filter(p => p.state === 'connected' && /felucca|fm-?1\b|doinua/i.test(p.name));
+  if (list.length !== 1) throw Error('Connect exactly one FM-1 with a USB data cable and try again.');
+  return list[0];
+}
+function toggle() {
+  if (!current) return;
+  current.paused = !current.paused;
+  current.revision++;
+  pause.textContent = current.paused ? 'Resume' : 'Pause';
+  if (current.paused) status('PAUSED', 'The instrument keeps playing. Save this frame or resume.');
+  else status('READING', 'Waiting for a complete scan…');
+}
+pause.onclick = toggle;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && current && !current.paused) toggle();
+});
+async function stream(session) {
+  const {input,output} = session;
+  const device = new FM1(wire => output.send(wire));
+  input.onmidimessage = event => device.receive(event.data);
+  while (current === session) {
+    const rev = session.revision;
+    const active = () => current === session && !session.paused && session.revision === rev;
+    let delay = 150;
+    if (active()) {
+      const start = performance.now();
+      const rgba = await scan((cmd,body) => device.ask(cmd,body), tag++ & 255, active);
+      if (active()) {
+        if (rgba) {
+          ctx.putImageData(new ImageData(rgba,SIDE,SIDE),0,0);
+          shown = true;
+          save.disabled = false;
+          pause.disabled = false;
+          status('LIVE', 'Last scan · ' + Math.round(performance.now()-start) + ' ms');
+          delay = 80;
+        } else {
+          status('WAITING', 'Recording or kit transfer in progress. The view will resume automatically.');
+          delay = 900;
+        }
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve,delay));
+  }
+}
+connect.onclick = async () => {
+  if (current) { stop('Disconnected.'); return; }
+  let session;
+  connect.disabled = true;
+  try {
+    if (!navigator.requestMIDIAccess) throw Error('Web MIDI is unavailable here. Use desktop Chrome or Edge over HTTPS.');
+    const access = await navigator.requestMIDIAccess({sysex:true});
+    const input = pick(access.inputs), output = pick(access.outputs);
+    session = current = {input,output,access,paused:false,revision:0};
+    access.onstatechange = () => {
+      if (input.state !== 'connected' || output.state !== 'connected') stop('USB disconnected.');
+    };
+    connect.textContent = 'Disconnect';
+    connect.disabled = false;
+    status('READING', 'Waiting for a complete scan…');
+    await stream(session);
+  } catch (e) {
+    if (session === current || !session) stop(e.message.includes('did not answer') ?
+      'No screen reply. Check the cable and that the firmware supports the mirror.' : e.message);
+  } finally { connect.disabled = false; }
+};
+
+</script>
+</html>

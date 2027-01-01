@@ -124,6 +124,29 @@ SMX_COLD static void smx_send_keys(int slot)
 
 static int smx_busy(void) { return smx_state != KIT_SMX_IDLE; }
 
+/* D-501: a read-only window onto the display. Echo offset and request
+ * tag. Each run is [count, RGB565 low, high]. No persistent stream state. */
+SMX_COLD static void smx_screen(const uint8_t *b)
+{
+    uint32_t pos = b[0] | ((uint32_t)b[1] << 8), n = 3;
+    uint8_t out[3 + 44 * 3];
+    if (pos >= KIT_W * KIT_H) return;
+    out[0] = b[0]; out[1] = b[1]; out[2] = b[2];
+    if (!kit__fb || kit__fb_top || smx_busy()) {
+        out[n++] = 0;    /* TAKE borrows framebuffer rows for private audio */
+    } else {
+        while (pos < KIT_W * KIT_H && n + 3 <= sizeof out) {
+            uint32_t start = pos;
+            uint16_t color = kit__fb[pos++];
+            while (pos < KIT_W * KIT_H && pos - start < 255 && kit__fb[pos] == color) pos++;
+            out[n++] = (uint8_t)(pos - start);
+            out[n++] = (uint8_t)color;
+            out[n++] = (uint8_t)(color >> 8);
+        }
+    }
+    smx_send(0x4a, out, n);
+}
+
 SMX_COLD void kit__smx_frame(const uint8_t *msg, uint32_t d)   /* a decoded frame from the computer: [00 59 cmd len24 body chk] */
 {
     const uint8_t *b = msg + 6;
@@ -133,6 +156,10 @@ SMX_COLD void kit__smx_frame(const uint8_t *msg, uint32_t d)   /* a decoded fram
     if (n + 7u != d) return;
     for (i = 0; i < n; i++) s += b[i];
     if ((uint8_t)~s != msg[d - 1u]) return;
+    if (msg[2] == 0x4a) {
+        if (n == 3) smx_screen(b);
+        return;     /* never extend the timeout of a kit transfer */
+    }
     if (msg[2] == 0x49) {
         uint8_t reply[68];
         if (preset_usb && n <= 132) {

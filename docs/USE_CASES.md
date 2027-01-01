@@ -252,3 +252,9 @@ effect, the drums, the mixer, USB audio, the screen and the sequencer, each with
 misses and the functions that cost the most. With the factory lead the owner picks what to optimise first and records it as a
 decision; each optimisation then comes as its own story.
 
+### UC-26 — Show the FM-1 display while teaching (draft, #325)
+**Actor:** A player filming a lesson.
+
+The player connects the FM-1 by USB and opens the mirror on a larger screen. They turn
+the instrument's knobs, pause the view to explain a setting and save the LCD as a PNG.
+The instrument remains in control. Recording a sample pauses the mirror.
