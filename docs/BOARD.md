@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#472](https://github.com/ekhve/Doinua/issues/472) Play test: SHUFFLE, a sample's slices in a new order
+- **Who:** Owner (play test)
+- **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sample, go to CHOP and turn K4 to random. 3. Press SCL for SHUFFLE, then PLAY. 4. Turn PRESETS, hold a lit key to take it out. 5. Press REC and let it loop; press REC again. 6. Say if what plays back is what you liked, and if you hear clicks.
+- **Description:** A page on DRUMS after AUTO plays the slices of SAMPLE or MY KIT in a new order and records it live. CHOP gets random cuts. Screens approved by you, 2027-01-01.
+- **Benefit:** Many beats from one loop, by turning a knob.
+- **Acceptance:** You recorded a shuffled beat on your FM-1 that you like. Studio only for now.
+
 ### Check full songs on your FM-1 (#465)
 - **Who:** Owner (play test)
 - **What to do:** 1. Press STOP and wait for Saved on TRACKS, then install the new file. 2. Check that your song is there. 3. Change something, wait for Saved, switch off and on. 4. With a nearly full song, say if you notice a pause when it saves.
@@ -176,12 +183,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** An OK, or problem reports.
 
 ## In progress
-
-### [#472](https://github.com/ekhve/Doinua/issues/472) SHUFFLE: a sample's slices in a new order
-- **Who:** Claude (build), owner (screens, then play test)
-- **Description:** A page on DRUMS after AUTO. It plays the slices of SAMPLE or MY KIT in a new order; PRESETS gives another, REC records it live. CHOP gets random cuts.
-- **Benefit:** Many beats from one loop, by turning a knob.
-- **Acceptance:** What you hear while recording is what the sequence plays; screens approved; played on your FM-1. Studio only for now.
 
 ### [#386](https://github.com/ekhve/Doinua/pull/386) Stereo per sound
 - **Description:** A sound that spreads its voices plays them left and right, not summed to mono. First OberVave: its SPREAD (ANALOG page) is now stereo (D-408). Next: CoralFlower's SPREAD, then a WIDTH for the other engines (lab first), once flash room is found.
