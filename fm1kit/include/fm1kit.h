@@ -899,6 +899,11 @@ int kit_smp_bpm(int slot, int start, int len, const kit_ima_t *st);
 /* a part of a slot read from a known state (a MY KIT copy starts in the middle of a take's stream): the state at to,
  * from st at from; and the loudest of each of cols columns (0..255) and of the whole part (0..32767) */
 void kit_smp_advance(int slot, int from, int to, kit_ima_t *st);
+/* API 114 (#475): a drum made from a part of a slot, written as a sample at byte off of another slot: role 0..11, the drum
+ * map's first octave; seed 0 the plain one, any other another version, the same each time; wild, size, dirt 0..100.
+ * Its length in samples (0: nothing to make it from). Call it in the main loop: it takes a moment. */
+typedef struct { int slot, start, len; kit_ima_t st; uint8_t wild, size, dirt; } kit_smp_drum_t;
+int kit_smp_drum(const kit_smp_drum_t *m, int role, uint32_t seed, int slot, int off);
 int kit_smp_scan(int slot, int from, int to, const kit_ima_t *st, uint8_t *peaks, int cols);
 /* API 94 (D-332, #324): the sample slots over USB. A computer (the web page) reads the slots and their keys and, after a yes
  * on the FM-1, writes one (docs/SAMPLES-USB.md). The app registers how to read and set a MY KIT slot's keys: keys fills

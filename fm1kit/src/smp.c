@@ -36,7 +36,7 @@ int kit__ima_decode(kit_ima_t *s, int nib)      /* one nibble: the next sample *
     s->idx = (uint8_t)(s->idx + IMA_IDX[nib] < 0 ? 0 : s->idx + IMA_IDX[nib] > 88 ? 88 : s->idx + IMA_IDX[nib]);
     return p;
 }
-static int ima_encode(kit_ima_t *s, int x)      /* one sample: its nibble (the state follows the decoder) */
+int kit__ima_encode(kit_ima_t *s, int x)      /* one sample: its nibble (the state follows the decoder) */
 {
     int step = IMA_STEP[s->idx], diff = x - s->pred, nib = 0;
     if (diff < 0) { nib = 8; diff = -diff; }
@@ -830,7 +830,7 @@ static void take_feed(const int16_t *in, int n)
     if (tk_state != KIT_TAKE_RECORDING) return;
     for (i = 0; i + 1 < n; i += 2) {            /* 44.1 kHz to 22050 Hz: the mean of two */
         if (tk_samples >= tk_max) { tk_state = KIT_TAKE_ENDING; return; }   /* full (R-409) */
-        put_nib(ima_encode(&tk_enc, (in[i] + in[i + 1]) >> 1));
+        put_nib(kit__ima_encode(&tk_enc, (in[i] + in[i + 1]) >> 1));
         tk_samples = tk_samples + 1;
     }
 }
@@ -935,7 +935,7 @@ KIT_SMALL int kit_smp_silence(int slot, int from, int to, int fade, const kit_im
     e0 = to + fade;
     for (k = start; k < e0; k++) {
         int x = kit__ima_decode(&o, (d[k >> 1] >> ((k & 1) * 4)) & 15);
-        ima_encode(&g, vs_target(k, from, to, fade, x));
+        kit__ima_encode(&g, vs_target(k, from, to, fade, x));
     }
     for (k = 0; k < VS_L; k++) ring[(e0 + k) % VS_L] = kit__ima_decode(&o, (d[(e0 + k) >> 1] >> (((e0 + k) & 1) * 4)) & 15);
     for (sh = 0; sh <= VS_SHIFT && e0 + sh + VS_L <= limit && (e < 0 || sh <= best_sh + VS_MORE); sh++) {
@@ -945,7 +945,7 @@ KIT_SMALL int kit_smp_silence(int slot, int from, int to, int fade, const kit_im
         vs_nodes = 0; vs_best = -1;
         vs_search(g, 0, land, 0);               /* a landing here; after the first, VS_MORE further tried, the closest kept */
         if (vs_best >= 0 && (e < 0 || vs_best < best_miss)) { e = p + VS_L; best_sh = sh; best_miss = vs_best; vs_copy(best_path, vs_path); }
-        ima_encode(&g, ring[p % VS_L]);         /* one more sample as it is, then the landing one later */
+        kit__ima_encode(&g, ring[p % VS_L]);         /* one more sample as it is, then the landing one later */
         if (p + VS_L < limit) ring[(p + VS_L) % VS_L] = kit__ima_decode(&o, (d[(p + VS_L) >> 1] >> (((p + VS_L) & 1) * 4)) & 15);
     }
     if (e < 0) return -1;
@@ -962,7 +962,7 @@ KIT_SMALL int kit_smp_silence(int slot, int from, int to, int fade, const kit_im
             for (; k < e && k < last; k++) {
                 int sel = (k & 1) * 4, x = kit__ima_decode(&o, (buf[(k >> 1) - b0] >> sel) & 15), nib;
                 if (k >= e - VS_L) { nib = vs_path[k - (e - VS_L)]; kit__ima_decode(&g, nib); }
-                else nib = ima_encode(&g, vs_target(k, from, to, fade, x));
+                else nib = kit__ima_encode(&g, vs_target(k, from, to, fade, x));
                 buf[(k >> 1) - b0] = (uint8_t)((buf[(k >> 1) - b0] & (0xF0 >> sel)) | (nib << sel));
             }
             if (kit_smp_erase_sector(slot, s)) return -1;
