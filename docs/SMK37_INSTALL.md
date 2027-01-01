@@ -49,6 +49,10 @@ until the install is finished.
 | Turn the 8 knobs, move the 4 faders and both wheels | Something on the screen reacts to each |
 | Hold **PATCH** | It changes to Controller, and the Bluetooth icon appears |
 | Connect from GarageBand: Settings, Advanced, Bluetooth MIDI Devices | `Doinua SMK-37` is in the list, and its keys play |
+| Back as a synth, record a few pads, hold **PATCH** again and press **PLAY** | The app plays what you recorded |
+
+If your app plays one instrument at a time, press **GLOBE** and turn **K1** to `this track only`. An app with an instrument for each
+MIDI channel can play the whole song: chords on 1, bass on 2, melody on 3, drums on 10.
 
 Write down or photograph what is wrong and go on with the next one. The first try is to find out what the emulator could not
 show: the screen, the feel of keys and pads, the sound and the radio.

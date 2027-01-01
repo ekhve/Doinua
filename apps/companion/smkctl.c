@@ -8,6 +8,8 @@
  *   the keys and pads    their notes and chords, on the track's channel; Easy Chord, HOLD and ARP as ever
  *   K1..K4               CC 24..27     faders CC 20..23     wheels bend and CC 1
  *   SELECT               the channel   ALGORITHM the track  GLOBE: SETUP, MIDI INFO first
+ *   PLAY                 the song: each track's notes go out on its own channel, the drums as General MIDI's (D-496);
+ *                        MIDI INFO's K1: every track, the one picked only (for an app that plays one sound), or none
  * The buttons whose pages only shape Doinua's own sound (SCALE, FX, SEQ, PARA, the BANKs, SEQ REC) rest. */
 
 static int8_t ck_note[KIT_NKEYS];               /* the note a key started here, + 1 */
@@ -17,9 +19,30 @@ static uint32_t ck_seen;                        /* what MIDI INFO and the icon s
 static int ck_hold;
 
 static int ctl_on(void) { return sk.ctl; }
+static int ctl_mutes_click(void) { return sk.ctl; }   /* nothing sounds here, the click neither */
 static int ctl_page(void)                       /* the controller's own page is on screen */
 {
     return sk.ctl && mode == MODE_PRODUCER && !song_page && !mix_open && !help && !picker && !ar_page();
+}
+
+static int song_out_ch(int t) { return sk.ctl && (sk.song_out == 0 || (sk.song_out == 1 && t == track)) ? channel_of(t) : 0; }
+static void song_out_sync(void) { int t; for (t = 0; t < KIT_NTRACKS; t++) kit_seq_midi_out(t, song_out_ch(t)); }
+static int midi_note_of(int note) { return sk.ctl ? kit_drum_gm(note) : note; }   /* a drums key's */
+static void auto_midi(int t, int note, int vel)  /* AUTO and IDEAS play beside the song: with it */
+{
+    int ch = song_out_ch(t);
+    if (!sk.ctl || (vel && !ch)) return;
+    if (vel) kit_midi_note_on(ch, note, vel); else kit_midi_note_off(channel_of(t), note);
+}
+static void songout_knob(int d)                 /* SETUP, MIDI INFO: K1 */
+{
+    int v = sk.song_out;
+    if (!sk.ctl) return;
+    clampi(&v, d, 0, 2);
+    if (v == sk.song_out) return;
+    sk.song_out = (uint8_t)v;
+    song_out_sync();
+    sk_keep();
 }
 
 static void ctl_set(int on)
@@ -28,7 +51,10 @@ static void ctl_set(int on)
     chord_release();
     kit_all_notes_off();
     if (kit_seq_playing()) song_stop();
+    if (on && armed) rec_tap();                      /* there is no REC here to end it with */
+    bass_release_all();                         /* AUTO's notes end out there too, while this is still on */
     sk.ctl = (uint8_t)on;
+    song_out_sync();
     home_tap();                                 /* whatever was open closes */
     kit_sound_on(!on);
     kit_ble_enable(on && !sk.ble_off);          /* the note-offs above still reach the phone (ble_radio.c) */
@@ -139,18 +165,20 @@ static void info_draw(void)                     /* SETUP, MIDI INFO: where MIDI 
 {
     char s[40];
     uint8_t m[3];
+    static const char *const OUT[3] = { "every track", "this track only", "nothing" };
     int b = kit_ble_state();
     row(34, "Mode", sk.ctl ? "Controller" : "Synth", sk.ctl);
-    row(56, "USB", kit_midi_connected() ? "connected" : "no computer", kit_midi_connected());
-    row(78, "Bluetooth", bt_words(), b == KIT_BLE_CONNECTED);
-    row(100, "MIDI OUT jack", "always sends", 0);
+    row(54, "USB", kit_midi_connected() ? "connected" : "no computer", kit_midi_connected());
+    row(74, "Bluetooth", bt_words(), b == KIT_BLE_CONNECTED);
+    row(94, "MIDI OUT jack", "always sends", 0);
     cat(cat(cat_int(cat(s, "channel "), channel_of(track)), "  "), track_name(track));
-    row(122, "Keys and pads", s, 0);
+    row(114, "Keys and pads", s, 0);
+    row(134, "K1  The song sends", sk.ctl ? OUT[sk.song_out] : "only as controller", sk.ctl && sk.song_out < 2);
     kit_midi_last_out(m);
     midi_words(s, m);
-    row(150, "Last out", s, 0);
+    row(160, "Last out", s, 0);
     midi_words(s, ck_in);
-    row(172, "Last in", s, 0);
+    row(180, "Last in", s, 0);
 }
 
 static void bt_draw(void)                       /* SETUP, BLUETOOTH */
@@ -216,12 +244,18 @@ static void ctl_draw(void)                      /* the controller's page */
     kit_text(92, 175, kit_ble_state() == KIT_BLE_CONNECTED ? "Bluetooth on" : kit_ble_state() == KIT_BLE_WAITING ? "Bluetooth waits" :
              kit_ble_state() == KIT_BLE_FAILED ? "No Bluetooth" : "Bluetooth off",
              KIT_FONT_XSMALL, KIT_ALIGN_LEFT, kit_ble_state() == KIT_BLE_CONNECTED ? FG : MUTED);
+    if (kit_seq_playing()) {                    /* the song, going out */
+        int cb = kit_seq_tick() / KIT_TICKS_PER_BAR + 1;
+        cat_int(cat(cat_int(cat(s, "Song: bar "), cb), " of "), kit_seq_song()->bars);
+        kit_text(232, 216, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, FG);
+    } else kit_text(232, 216, "PLAY: the song", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
     kit_text(8, 216, "PATCH held: synth", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
 }
 
 static void ctl_frame(uint32_t now)
 {
     uint8_t m[3];
+    song_out_sync();                            /* the track picked or a channel may have changed */
     uint32_t c = (uint32_t)kit_ble_state() | (uint32_t)bt_lit() << 3 | (uint32_t)kit_midi_connected() << 4;
     if (song_page && song_sub == SUB_INFO) c = (c * 31u + (uint32_t)kit_midi_last_out(m)) * 31u + (ck_in[0] * 65536u + ck_in[1] * 256u + ck_in[2]);
     if (c != ck_seen) { ck_seen = c; dirty = 1; }

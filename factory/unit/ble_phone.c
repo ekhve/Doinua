@@ -177,6 +177,15 @@ int main(void)
     play(0x80, 50, 0);
     run(200);
     check("a fader moved too fast never crowds out a note-off", ngot > 2 && is(0, 0x90, 50, 90) && is(ngot - 1, 0x80, 50, 0) && !bad_midi);
+    {   int on = 0, hung = 0, k;                /* six tracks' chords at once (D-496), twice the queue */
+        static uint8_t up[128];
+        ngot = 0;
+        for (k = 0; k < 4; k++) { for (i = 0; i < 32; i++) play(0x90, 30 + i, 100); for (i = 0; i < 32; i++) play(0x80, 30 + i, 0); run(60); }
+        run(400);
+        for (i = 0; i < ngot; i++) for (k = 30; k < 62; k++) { if (is(i, 0x90, k, 100)) { up[k] = 1; on++; } if (is(i, 0x80, k, 0)) up[k] = 0; }
+        for (k = 0; k < 128; k++) hung += up[k];
+        check("a song's big chords arrive, and none of their notes hangs", on == 128 && !hung && !bad_midi);
+    }
 
     {   uint8_t w[8] = { 0x52, 0, 0, 0x80, 0x80, 0x90, 72, 88 };
         w[1] = (uint8_t)h_midi; w[2] = (uint8_t)(h_midi >> 8);

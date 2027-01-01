@@ -59,8 +59,9 @@ static int radio_begin(void)
 #define BLE_FLUSH_MS 300u                       /* the last note-offs get this long before the link closes */
 #define BLE_AIR_MS 60u                          /* and from the ring's end to the air */
 
-#define ORING 64u
+#define ORING 128u
 #define ORING_CC 40u                            /* faders and wheels stop here: the rest is for notes */
+#define ORING_ON 104u                           /* and new notes here, so those that sound can still be let go */
 static struct { uint32_t pkt, ms; } out_q[ORING];
 static volatile uint32_t out_w, out_r;
 #define IRING 64u
@@ -98,7 +99,7 @@ BLE_API void ble_app_state(void) {}
 void kit__ble_send(uint32_t pkt)                /* a USB-MIDI event; the interrupts are off (kit__midi_send) */
 {
     uint32_t cin = pkt & 15u, n = out_w - out_r;
-    if (r_state != R_ON || !ble_midi_ready() || n >= ((cin == 8u || cin == 9u) ? ORING : ORING_CC)) return;
+    if (r_state != R_ON || !ble_midi_ready() || n >= (cin == 8u ? ORING : cin == 9u ? ORING_ON : ORING_CC)) return;
     out_q[out_w % ORING].pkt = pkt;
     out_q[out_w % ORING].ms = kit_ms();
     BLE_BARRIER();

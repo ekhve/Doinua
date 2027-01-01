@@ -77,12 +77,12 @@ Next to untangle: a switch for the sampler (`drumpage.c`, `envpage.c`, `usbkit.c
 ## The prototype (D-491, 2026-12-31): the emulator only
 
 `python3 tools/build.py companion-smk37` builds it; `python3 factory/smk37.py` and `python3 factory/run.py
-factory/scenarios/smk37_*.json` check it. 469 KB of 622 KB, RAM 89,916 of 98,304 B, with six tracks,
+factory/scenarios/smk37_*.json` check it. 470 KB of 622 KB, RAM 90,508 of 98,304 B, with six tracks,
 both cores and Bluetooth.
 
 | On the keyboard | Does |
 |---|---|
-| PATCH held | Synth or Controller (D-492). Controller: no sound here; K1-K4 send CC 24 to 27, SELECT the channel, GLOBE the MIDI and Bluetooth info. Bluetooth is on (D-493) |
+| PATCH held | Synth or Controller (D-492). Controller: no sound here; K1-K4 send CC 24 to 27, SELECT the channel, GLOBE the MIDI and Bluetooth info. Bluetooth is on (D-493). PLAY sends the song, each track on its channel; MIDI INFO's K1 chooses every track, this one or none (D-496) |
 | Pads, bank KEY | the key's chords: triads on the bottom row, sevenths on the top. Blue home, green away, orange wants to go back |
 | `<` `>` | KEY, then 16 banks of your own chords |
 | CHORD held + a pad | puts the held keys on it; no key held: the last chord on an empty pad, a full pad is emptied |

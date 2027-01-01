@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 113
+#define FM1KIT_API 114
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -158,6 +158,12 @@ int kit_ble_state(void);
 /* API 113 (D-493): the radio on (a phone may connect; every message kit_midi_* sends goes there too) or off, from the
  * main loop. Off: what is queued, note-offs first of all, still goes out. Starting it silences the sound for a second */
 void kit_ble_enable(int on);
+/* API 114 (D-496): the song out as MIDI, for a controller: track t's recorded notes go out on channel 1..16 as the song
+ * plays (0: they don't), also with the sound off; a track at level 0 sends none. What was sent is let go on the channel it
+ * went out on. A drums track's sounds go as General MIDI's: kit_drum_gm is that note for a pad's (F3..G5), any other as it
+ * is. An FM-1 sends no song: there both do nothing (kit_drum_gm gives the note back) */
+void kit_seq_midi_out(int track, int channel);
+int kit_drum_gm(int note);
 extern const int app_board_smk37;             /* the PC simulator has them when the app defines this as 1 */
 void kit_pad_light(int pad, kit_color_t c);   /* a pad's own colour, 0 = off */
 void kit_xbtn_light(int btn, int level);      /* KIT_XBTN_*'s light, KIT_LIGHT_* */

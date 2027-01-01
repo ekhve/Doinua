@@ -360,6 +360,15 @@ static void pick_sound(int t)
 }
 
 static int channel_of(int t) { return set.ch[t]; }
+#if FM1_FEAT_PADS                               /* smkctl.c (D-496): a controller's drums go out as General MIDI's, its AUTO lines too */
+static int midi_note_of(int note);
+static int ctl_mutes_click(void);
+static void auto_midi(int t, int note, int vel);
+#else
+#define midi_note_of(note) (note)
+#define ctl_mutes_click() 0
+#define auto_midi(t, note, vel) ((void)0)
+#endif
 
 /* the track a channel plays (D-045): MIDI IN "this track" sends every channel to the track on screen; else the track
  * set to that channel (the first, if two share it), or none (-1) */
@@ -585,6 +594,7 @@ static void bass_release_all(void)
     for (i = 0; i < bass_noffs; i++) {
         if (bass_offs[i].rec) kit_seq_note_off(bass_offs[i].trk, bass_offs[i].note);
         else kit_track_note_off(bass_offs[i].trk, bass_offs[i].note);
+        auto_midi(bass_offs[i].trk, bass_offs[i].note, 0);
     }
     bass_noffs = 0;
     for (i = 0; i < KIT_NKEYS; i++)
@@ -649,6 +659,7 @@ static void bass_start_v(int note, int len_ticks, int at, int rec, int vel)
     if (bass_noffs >= 8) return;
     if (rec) kit_seq_note_on(track, note, vel);
     else kit_track_note_on(track, note, vel);
+    auto_midi(track, note, vel);
     bass_offs[bass_noffs].off = (int16_t)(at + len_ticks);
     bass_offs[bass_noffs].note = (uint8_t)note;
     bass_offs[bass_noffs].rec = (uint8_t)rec;
@@ -754,6 +765,7 @@ static void bass_poll(void)
         if (bass_offs[i].off <= tick) {
             if (bass_offs[i].rec) kit_seq_note_off(bass_offs[i].trk, bass_offs[i].note);
             else kit_track_note_off(bass_offs[i].trk, bass_offs[i].note);
+            auto_midi(bass_offs[i].trk, bass_offs[i].note, 0);
             bass_offs[i] = bass_offs[--bass_noffs];
         } else i++;
     }
@@ -1273,6 +1285,7 @@ static void knob_turn(int *v, int d, int lo, int hi) { clampi(v, d, lo, hi); }
 
 #if FM1_FEAT_PADS
 static void ble_knob(int d);                    /* smkctl.c */
+static void songout_knob(int d);
 #endif
 static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM (D-045), USB AUDIO */
 {
@@ -1307,6 +1320,8 @@ static void sub_knob(int id, int d)             /* TRACKS (D-046), MIDI, SYSTEM 
         if (id == KIT_ENC_KNOB3 && FM1_FEAT_EXPLAIN) { v = set.explain & 1; clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~1) | v); }   /* EXPLAIN (the owner, 2026-12-11) */
         if (id == KIT_ENC_KNOB4) { v = !(set.explain & 4); clampi(&v, d, 0, 1); set.explain = (uint8_t)((set.explain & ~4) | (!v) << 2); kit_out_limit(v); }   /* LIMIT (D-398): bit 2 set is off, so a kept record is on */
 #if FM1_FEAT_PADS
+    } else if (song_sub == SUB_INFO) {
+        if (id == KIT_ENC_KNOB1) songout_knob(d);
     } else if (song_sub == SUB_BT) {
         if (id == KIT_ENC_KNOB1) ble_knob(d);
         return;
@@ -3090,7 +3105,7 @@ static void app_frame_page(uint32_t now_ms)
     }
     {                                           /* the Producer click (D-045) */
         static int met = -1;
-        int want = mode == MODE_PRODUCER && (set.click == 2 || (set.click == 1 && armed)) ? set.click_lvl : 0;
+        int want = mode == MODE_PRODUCER && !ctl_mutes_click() && (set.click == 2 || (set.click == 1 && armed)) ? set.click_lvl : 0;
         if (want != met) { kit_seq_metronome(want); met = want; }
     }
     if (game_on() && (mode != MODE_GAME || picker)) game_leave();   /* the game closes: the tracks' sounds back */

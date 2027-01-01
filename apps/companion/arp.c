@@ -90,13 +90,18 @@ static void ar_play_at(uint32_t now, uint32_t ms, int t, int note, int vel)   /*
         if (vel) kit_seq_note_on(t, note, vel); else kit_seq_note_off(t, note);
     }
 }
+static uint8_t ar_env;                          /* #190: what is held are ENV's notes (a pad played across the keys) */
+#if FM1_FEAT_PADS
+static int ar_mnote(int note, int t) { return set.role[t] == ROLE_DRUMS && !ar_env ? midi_note_of(note) : note; }   /* (D-496) */
+#else
+#define ar_mnote(note, t) (note)
+#endif
 static void ar_off_now(int i, uint32_t now, uint32_t ms)   /* ar_on[i] lets go at ms; out of the list */
 {
     ar_play_at(now, ms, ar_on[i].track, ar_on[i].note, 0);
-    ar_midi(now, ms, channel_of(ar_on[i].track), ar_on[i].note, 0);
+    ar_midi(now, ms, channel_of(ar_on[i].track), ar_mnote(ar_on[i].note, ar_on[i].track), 0);
     ar_on[i] = ar_on[--ar_non];
 }
-static uint8_t ar_env;                          /* #190: what is held are ENV's notes (a pad played across the keys) */
 static int ar_drums(void) { return is_drums() && !ar_env; }   /* note repeat: a drums pad held, not ENV's notes */
 static uint8_t ar_shown[8];                     /* the notes of the step sounding (for the page) */
 static int ar_nshown, ar_cur;
@@ -211,7 +216,7 @@ static void ar_note_off_all(void)
     ar_midi_poll(0, 1);
     for (i = 0; i < ar_non; i++) {
         kit_seq_note_off(ar_on[i].track, ar_on[i].note);
-        kit_midi_note_off(channel_of(ar_on[i].track), ar_on[i].note);
+        kit_midi_note_off(channel_of(ar_on[i].track), ar_mnote(ar_on[i].note, ar_on[i].track));
     }
     ar_non = 0;
     ar_nshown = 0;
@@ -340,7 +345,7 @@ static void ar_fire(uint32_t now, uint32_t due, ar_hit_t hit, int show_step)
                     kit_drum_pad_set(track, key, d->kit, d->src, d->tune + (a->pitch == 1 ? st : -st), DR_DECAYS[d->decay]);
             }
             ar_play_at(now, due, track, note, ar_env ? vel | KIT_VEL_ENV : vel);   /* ENV's: the pad at that note (R-440) */
-            ar_midi(now, due, channel_of(track), note, vel);
+            ar_midi(now, due, channel_of(track), ar_mnote(note, track), vel);
             if (ar_non < 16) { ar_on[ar_non].note = (uint8_t)note; ar_on[ar_non].track = (uint8_t)track; ar_on[ar_non].off = off; ar_non++; }
             if (ar_nshown < 8) ar_shown[ar_nshown++] = (uint8_t)note;
         }

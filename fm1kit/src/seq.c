@@ -117,8 +117,46 @@ void kit_song_clear(kit_song_t *s, int track)
 static kit_song_t *song, *next_song;          /* the song playing; the one after this loop (API 29) */
 static int playing, rec_track = -1, last_tick, last_bar;
 static uint32_t loop_start, loop_rem;
-static struct { uint8_t track, note; int16_t at; } offs[MAXOFF];       /* notes sounding: when they stop (ticks) */
+static struct { uint8_t track, note; int16_t at;
+#ifdef KIT_SOUND_SWITCH
+    uint8_t ch, mnote;                          /* as it went out: its channel (0: it did not) and note (API 114) */
+#endif
+} offs[MAXOFF];                                 /* notes sounding: when they stop (ticks) */
 static int noffs;
+#ifdef KIT_SOUND_SWITCH                         /* the SMK-37's builds: the song out as MIDI (D-496) */
+static uint8_t song_ch[KIT_NTRACKS];
+void kit_seq_midi_out(int t, int ch) { if (t >= 0 && t < KIT_NTRACKS) song_ch[t] = (uint8_t)(ch < 1 || ch > 16 ? 0 : ch); }
+int kit_drum_gm(int note)                       /* by key, F3..G5: drums.c's KEY_SOUND (kick1, hat1, snare1, open1, clap1 ...) */
+{
+    static const uint8_t GM[KIT_DRUM_PADS] = { 36, 42, 38, 46, 39, 70, 37, 45, 40, 47, 54, 50, 35, 42, 40, 46, 39, 44, 37, 36, 69, 38, 56, 35, 63, 75, 49 };
+    return note >= KIT_DRUM_LO && note < KIT_DRUM_LO + KIT_DRUM_PADS ? GM[note - KIT_DRUM_LO] : note;
+}
+static int song_sends(int i)                    /* another note that sounds as offs[i] does out there, or -1 */
+{
+    int j;
+    for (j = 0; j < noffs; j++) if (j != i && offs[j].ch == offs[i].ch && offs[j].mnote == offs[i].mnote) return j;
+    return -1;
+}
+static void song_out_on(int i, int vel)         /* offs[i] starts */
+{
+    int t = offs[i].track, drums = kit_track_engine(t) == KIT_ENGINE_DRUMS && !(vel & KIT_VEL_ENV);
+    offs[i].ch = kit_track_level_of(t) ? song_ch[t] : 0;
+    offs[i].mnote = (uint8_t)(drums ? kit_drum_gm(offs[i].note) : offs[i].note);
+    if (!offs[i].ch) return;
+    if (song_sends(i) >= 0) kit_midi_note_off(offs[i].ch, offs[i].mnote);   /* struck again */
+    kit_midi_note_on(offs[i].ch, offs[i].mnote, vel & 127);
+}
+static void song_out_off(int i)                 /* and ends: with the last of its kind */
+{
+    if (offs[i].ch && song_sends(i) < 0) kit_midi_note_off(offs[i].ch, offs[i].mnote);
+    offs[i].ch = 0;
+}
+#else
+void kit_seq_midi_out(int t, int ch) { (void)t; (void)ch; }
+int kit_drum_gm(int note) { return note; }
+#define song_out_on(i, vel) ((void)0)
+#define song_out_off(i) ((void)0)
+#endif
 static struct { uint8_t note, vel; int16_t at; uint32_t loop; } held[16];   /* notes being recorded */
 static int nheld;
 static uint32_t loops;
@@ -261,8 +299,10 @@ void kit_seq_feel_note(int track, int note, kit_feel_t f)
 static void sound_off_all(void)
 {
     int i;
-    for (i = 0; i < noffs; i++)
+    for (i = 0; i < noffs; i++) {
         kit_track_note_off(offs[i].track, offs[i].note);
+        song_out_off(i);
+    }
     noffs = 0;
 }
 
@@ -482,6 +522,7 @@ static void start_track(int t, int from, int to, int off, int tr, int cap)
             offs[noffs].note = (uint8_t)note;
             offs[noffs].at = (int16_t)(end > len ? len : end);
             noffs++;
+            song_out_on(noffs - 1, v->vel);     /* (only what will be let go) */
         }
     }
 }
@@ -517,6 +558,7 @@ static void stop_notes(int upto)                /* the notes due to stop at or b
     while (i < noffs)
         if (offs[i].at <= upto) {
             kit_track_note_off(offs[i].track, offs[i].note);
+            song_out_off(i);
             offs[i] = offs[--noffs];
         } else {
             i++;

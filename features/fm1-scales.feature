@@ -3807,6 +3807,21 @@ Feature: Doinua on the SMK-37 (D-491)
     When it is powered on
     Then it asks for the chip's update mode on its third boot
 
+  @R-1104 @R-1105 @R-1106 @D-496 @auto
+  Scenario: A controller plays the song on other instruments
+    Given a song with drums and a chord, recorded on an SMK-37 as a synth with REC left on
+    When PATCH held makes it a controller and PLAY is pressed
+    Then each track's notes go out on its own channel, the drums as General MIDI's, and nothing sounds here
+    And a pad played with it is not recorded
+    And with "this track only" on MIDI INFO's K1, only the picked track goes out
+    And when the song stops, every note that sounds is let go
+
+  @R-1106 @D-496 @gate:unit @auto
+  Scenario: No note of the song hangs on the other instrument
+    Given a song going out as MIDI
+    When tracks share a note, change channel, are muted or play more notes than fit
+    Then every note that went out ends, on the channel it started on
+
   @R-1103 @D-495 @gate:cpu @auto
   Scenario: Six busy tracks fit the SMK-37's processor
     Given the SMK-37's stress build playing six tracks of its costliest sounds

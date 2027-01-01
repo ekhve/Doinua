@@ -1,0 +1,17 @@
+{
+ "scenario": "A controller plays the song on other instruments",
+ "name": "SMK-37 prototype: drums and a pad's chord recorded as a synth; as a controller PLAY sends them, each track on its channel, the drums as General MIDI's, and nothing sounds, and a pad played with it is not recorded though REC was left on; MIDI INFO's K1 leaves the track picked only; PLAY again lets every note go",
+ "app": "companion-smk37",
+ "ms": 12600,
+ "keys": "500:BLE:4,900:e1:+3,1100:REC,1200:REC^,1400:PLAY,1450:PLAY^,1600:F3@100,1700:F3^,1900:G3@100,2000:G3^,2200:F#3@90,2300:F#3^,2600:e1:-3,3000:P8@100,3600:P8^,4500:PLAY,4550:PLAY^,5000:HOME,5700:HOME^,6500:PLAY,6550:PLAY^,7620:P9@100,7850:P9^,8350:PLAY,8400:PLAY^,8800:GLO,8850:GLO^,9200:e2:+1,9800:GLO,9850:GLO^,10200:PLAY,10250:PLAY^",
+ "checks": [
+  { "type": "midi_out", "from": 6520, "to": 7600, "messages": ["99 24 *", "89 24 *", "99 26 *", "89 26 *", "99 2a *", "89 2a *"] },
+  { "type": "midi_out", "from": 7950, "to": 8300, "messages": ["90 30 *", "90 34 *", "90 37 *"] },
+  { "type": "midi_out", "from": 8340, "to": 8700, "messages": ["80 30 *", "80 34 *", "80 37 *"] },
+  { "type": "midi_out", "from": 10220, "to": 11600, "messages": [] },
+  { "type": "midi_out", "from": 11650, "to": 12100, "messages": ["90 30 *", "90 34 *", "90 37 *"] },
+  { "type": "silence", "from": 6600, "to": 8300 },
+  { "type": "screen", "at": 7300 },
+  { "type": "screen", "at": 9500 }
+ ]
+}

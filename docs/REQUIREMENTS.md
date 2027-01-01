@@ -1810,6 +1810,9 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 | R-1101 | If a package given to an SMK-37 is not laid out for the SMK-37, then the firmware shall refuse the package. | An FM-1 package would erase the calibration. | D-494, the owner 2026-12-31 ("Yes :)" to the install checks) | A | Draft | An SMK-37 always ends an update with a firmware that starts |
 | R-1102 | If the firmware on an SMK-37 fails to start twice, then the firmware shall enter update mode. | The same guard as on the FM-1 (R-036). | D-494, the owner 2026-12-31 ("Yes :)" to the install checks) | A | Draft | A firmware that crashes at boot leads an SMK-37 to update mode |
 | R-1103 | While six tracks sound on an SMK-37, the firmware shall spend less than 80 % of the CPU time in interrupts. | The same margin as on the FM-1 (R-015, R-058). | D-495, the owner 2026-12-31 ("Sure go ahead") | A | Draft | Six busy tracks fit the SMK-37's processor |
+| R-1104 | While Controller is on, when the song plays, the companion app shall send each chosen track's notes as MIDI on that track's channel. | The iPhone plays the whole song, or the one track its app has a sound for. | D-496, the owner 2027-01-01 ("Yes") | A | Draft | A controller plays the song on other instruments |
+| R-1105 | While Controller is on, the companion app shall send drum sounds as General MIDI drum notes. | Other instruments know a kick as 36. | D-496, the owner 2027-01-01 ("Yes") | A | Draft | A controller plays the song on other instruments |
+| R-1106 | When a song note sent as MIDI ends, the firmware shall send its note-off on the channel the note started on. | A lost note-off is a note that hangs on the phone. | D-496, the owner 2027-01-01 ("Yes") | A | Draft | No note of the song hangs on the other instrument |
 
 ## Glossary
 

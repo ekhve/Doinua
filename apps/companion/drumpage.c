@@ -457,7 +457,7 @@ static void dr_hit(int key, int vel)
     int note = KIT_DRUM_LO + key;
     dr_hand++;                                  /* a key played by hand: the rows may scroll to it (#218) */
     kit_seq_note_on(track, note, vel);
-    kit_midi_note_on(channel_of(track), note, vel);
+    kit_midi_note_on(channel_of(track), midi_note_of(note), vel);
 }
 
 /* EDIT (ST-96): KIT, SOUND, TRIM, PAD FX in turn (R-378) */
@@ -697,7 +697,7 @@ static int dr_edit_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && (e->id == KIT_BTN_HOME || e->id == KIT_BTN_SCL)) { dr_ed = -1; dl_key = -1; dirty = 1; return 1; }
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_FX) { dr_ed = -1; dr_fxp = DF_PUNCH; dirty = 1; return 1; }
     if (e->type == KIT_EV_KEY_DOWN) { dr_last[track] = e->id; dr_skip_sample(); dr_hit(e->id, e->vel); dirty = 1; return 1; }
-    if (e->type == KIT_EV_KEY_UP) { kit_seq_note_off(track, KIT_DRUM_LO + e->id); kit_midi_note_off(channel_of(track), KIT_DRUM_LO + e->id); return 1; }
+    if (e->type == KIT_EV_KEY_UP) { kit_seq_note_off(track, KIT_DRUM_LO + e->id); kit_midi_note_off(channel_of(track), midi_note_of(KIT_DRUM_LO + e->id)); return 1; }
     if (e->type != KIT_EV_ENC) return 0;
     if (e->id == KIT_ENC_ALGORITHM) { dr_ed = -1; return 0; }
     if (dr_ed == DE_KIT && e->id == KIT_ENC_PRESETS) {   /* the drum sound list for the key played last (R-379, R-634) */
@@ -863,7 +863,7 @@ static int dr_event(const kit_event_t *e)
         int note = KIT_DRUM_LO + e->id;
         dr_next[e->id] = 0;
         kit_seq_note_off(track, note);
-        kit_midi_note_off(channel_of(track), note);
+        kit_midi_note_off(channel_of(track), midi_note_of(note));
         dirty = 1;
         return 1;
     }
