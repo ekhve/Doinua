@@ -35,6 +35,7 @@ Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251, D-252)
 | Studio TEST (`companion-test`) | the owner testing on the FM-1 (#407): Studio, its songs kept, with the busy scenes on SETUP SYSTEM K3 SCENE and the budget counted below Cores | none |
 | Basic (factory test build) (`companion-basic`) | the factory only, for now: the smallest Doinua the switches give, to measure what the SMK-37 port has to work with (D-490) | JUNO, OBERVAVE, GRAIN, TINE, BS2, CF_VA |
 | SMK-37 (factory test build) (`companion-smk37`) | the SMK-37 Elite, a prototype for the emulator only (D-491): Basic with the pads, faders and wheels, six tracks and the sound on both cores as Studio | JUNO, OBERVAVE, GRAIN, TINE, BS2, CF_VA |
+| SMK-37 stress (factory test build) (`companion-smk37stress`) | the factory only: the SMK-37's build playing a six-track stress song at power-on (factory/cpu_scenes.py --smk37, D-495) | JUNO, OBERVAVE, GRAIN, TINE, BS2, CF_VA |
 
 ## The features
 
@@ -69,8 +70,8 @@ Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251, D-252)
 - **In:** no variant yet
 - **Files:** `apps/companion/smkpads.c`, `apps/companion/smkctl.c`, `fm1kit/src/pads.c`, `fm1kit/src/board_smk37.h`, `fm1kit/src/board_smk37_io.h`, `tools/build_smk37.py`
 - **Scenarios:** 9 (`smk37_*.json`)
-- **Requirements:** R-1080, R-1081, R-1082, R-1083, R-1084, R-1085, R-1086, R-1087, R-1089, R-1090, R-1091, R-1092, R-1093
-- **Decisions:** D-491, D-492
+- **Requirements:** R-1080, R-1081, R-1082, R-1083, R-1084, R-1085, R-1086, R-1087, R-1089, R-1090, R-1091, R-1092, R-1093, R-1097
+- **Decisions:** D-491, D-492, D-493
 
 ### The Vibe scene
 
@@ -165,7 +166,7 @@ Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251, D-252)
 - **Variation point:** `FM1_FEAT_STRESS6` (0/1), switched at its boundary in `apps/companion/app.c`
 - **Needs:** Six tracks (#166, D-296): the app plays and shows six; Learn keeps four
 - **In:** Studio TEST
-- **Files:** `apps/companion/stress6.c`, `factory/cpu_six.py`
+- **Files:** `apps/companion/stress6.c`, `apps/companion/stress37.c`, `factory/cpu_six.py`
 
 ### The TEST firmware (#407, D-434): Studio with the busy scenes of D-432 on SETUP SYSTEM's K3 SCENE and the voices' budget counted on screen
 

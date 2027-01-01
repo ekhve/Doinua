@@ -12,7 +12,8 @@ and the chip's boot loader played by the driver:
   2. the power goes in the middle of that: while the old firmware stages the loader (the old one starts again) and at several
      writes of the loader (it starts again by itself, takes the package once more and finishes)
   3. a package for an FM-1 is refused and nothing is staged
-  4. with other people's packages in work/update/ (never in the repository; the known files only, by SHA-256):
+  4. (as chad37's installer does it, which the owner has: the classic transfer, not our fast one)
+     with other people's packages in work/update/ (never in the repository; the known files only, by SHA-256):
      chad37.fwsc     chad37 0.3 to Doinua and back
      stock.fwsc      M-VAVE's own SMK-37 Elite_016: back to it, Doinua stages byte for byte what chad37 stages, which has
                      been done on a real Elite; and from it, M-VAVE's firmware reads Doinua's package as far as it reads chad37's
@@ -95,7 +96,7 @@ else:
 tmp = Path(tempfile.mkdtemp(dir=ROOT / "work"))
 if "chad37" in have:
     for a, b, t in ((have["chad37"], own, "chad37 to Doinua"), (own, have["chad37"], "Doinua to chad37")):
-        jobs.append((f"{t}: written, started, nothing else touched", [a, b, *chip], whole))
+        jobs.append((f"{t}: written, started, nothing else touched", [a, b, *chip, "--classic"], whole))
 if "stock" in have:
     jobs.append(("back to M-VAVE's: Doinua takes its package and stages its loader", [own, have["stock"], *chip, "--stage-out", tmp / "own"],
                  lambda rc, log: rc == 0 and "done staging only" in log))

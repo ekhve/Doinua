@@ -194,6 +194,7 @@
    "switch": "STRESS6",
    "files": [
     "apps/companion/stress6.c",
+    "apps/companion/stress37.c",
     "factory/cpu_six.py"
    ],
    "scenarios": [],
@@ -341,6 +342,35 @@
     "pads",
     "second_core",
     "six_tracks"
+   ],
+   "sample_slots": [
+    19,
+    19,
+    27
+   ],
+   "engines_off": [
+    "JUNO",
+    "OBERVAVE",
+    "GRAIN",
+    "TINE",
+    "BS2",
+    "CF_VA"
+   ],
+   "factory_only": true,
+   "identity": "SMK-37 Elite_971",
+   "board": "smk37"
+  },
+  "smk37stress": {
+   "name": "SMK-37 stress",
+   "for": "the factory only: the SMK-37's build playing a six-track stress song at power-on (factory/cpu_scenes.py --smk37, D-495)",
+   "features": [
+    "core",
+    "sampler",
+    "sound_edit",
+    "pads",
+    "second_core",
+    "six_tracks",
+    "stress6"
    ],
    "sample_slots": [
     19,

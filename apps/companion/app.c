@@ -2915,7 +2915,11 @@ static int vibe_event(const kit_event_t *e) { (void)e; return 0; }
 static void vibe_frame(uint32_t now) { (void)now; }
 #endif
 #if FM1_FEAT_STRESS6
+#if FM1_FEAT_PADS
+#include "stress37.c"                           /* .. with the sounds the SMK-37 has (D-495) */
+#else
 #include "stress6.c"                            /* the six-track stress song (factory only, #166) */
+#endif
 #endif
 #include "usbpreset.c"
 #include "motion.c"                             /* MOTION (#222) */

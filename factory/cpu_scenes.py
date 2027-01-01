@@ -10,7 +10,12 @@ companion-stress (Studio with apps/companion/stress6.c) takes PRESETS turned n c
 0 the synths, 1 samples and Grain, 2 the vocoder, 3 SCRATCH, 4 the FX chain, 5 GLITCH on it, 6 everything). Each scene
 is turned to at 800 ms, restarting the song, and measured as factory/cpu_six.py measures it (14 whole audio periods on
 the cycle-modelled emulator, D-201), at eight beats over the song's second loop and 30 ms after each (D-312), without
-USB and with a computer recording the FM-1's USB audio (D-130), against factory/cpu.py's budgets."""
+USB and with a computer recording the FM-1's USB audio (D-130), against factory/cpu.py's budgets.
+
+  factory/cpu_scenes.py --smk37 [SCENE ...]     (after tools/build.py companion-smk37stress)
+
+The same for the SMK-37 (D-495), with stress37.c's scenes; there the sounds each scene asks for must exist, and no note may be
+lost in it (the host's counters). The Bluetooth radio's own interrupts are not in it: the emulator has no radio."""
 import os
 import re
 import subprocess
@@ -18,16 +23,24 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from keyscript import smk_keys  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 EMU = ROOT / "third_party" / "fm1-emu" / "target" / "release" / "fm1-live"
-APP = "companion-stress"
+SMK = "--smk37" in sys.argv             # the SMK-37's build and its own scenes (apps/companion/stress37.c, D-495)
+APP = "companion-smk37stress" if SMK else "companion-stress"
 FWSC = ROOT / "build" / APP / f"{APP}.fwsc"
 BUDGET = 110_809_185                   # factory/cpu.py's (D-142, D-201)
 BUDGET_USB = 116_344_716
 WHOLE = 14
 TURN = 800                             # the scene from here, the song from its top
 NAMES = ["synths", "samples + Grain", "vocoder", "SCRATCH", "FX chain", "FX chain + GLITCH", "everything"]
+if SMK:
+    NAMES = ["the heaviest synths", "the same + FX chain", "two kits, samples + FX chain", "a player's song", "nothing playing"]
 BEATS = [TURN + 4000 + 500 * k for k in range(8)]        # the second loop (4 s at 120 BPM)
+if SMK:                                 # the first loop: the same notes, in half the time to run
+    BEATS = [TURN + 500 * k for k in range(1, 9)]
 SHOTS = sorted(BEATS + [at + 30 for at in BEATS])
 work = ROOT / "work" / "cpu_scenes"
 work.mkdir(parents=True, exist_ok=True)
@@ -37,7 +50,7 @@ def measure(job):
     scene, at, usb = job
     raw = work / f"usb{scene}_{at}.raw"
     keys = f"{TURN}:e6:+{scene}" if scene else f"{TURN}:e6:+1,{TURN}:e6:-1"   # (0: restarted too, the same moments)
-    env = dict(os.environ, FM1_STRICT="1", FM1_ISR_WHOLE=str(WHOLE), FM1_BENCH_KEYS=keys)
+    env = dict(os.environ, FM1_STRICT="1", FM1_ISR_WHOLE=str(WHOLE), FM1_BENCH_KEYS=smk_keys(keys) if SMK else keys)
     if usb:
         env["FM1_USB_WAV"] = str(raw)
     r = subprocess.run([str(EMU), "--usb", "--fwsc", str(FWSC), "--shot", str(at)], cwd=work, env=env,
@@ -53,7 +66,7 @@ def measure(job):
 
 if not FWSC.exists():
     raise SystemExit(f"cpu_scenes: {FWSC} missing (tools/build.py {APP})")
-scenes = [int(a) for a in sys.argv[1:]] or list(range(len(NAMES)))
+scenes = [int(a) for a in sys.argv[1:] if a != "--smk37"] or list(range(len(NAMES)))
 jobs = [(s, at, usb) for s in scenes for usb in (False, True) for at in SHOTS]
 with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
     results = list(pool.map(measure, jobs))
@@ -67,5 +80,18 @@ for s in scenes:
         peak = max((r for _, r in rates if r is not None), default=0)
         print(f"  {'ok  ' if not bad else 'FAIL'} scene {s} {NAMES[s]}{', USB' if usb else ''}: peak {peak / 1e6:.3f} M of "
               f"{limit / 1e6:.3f} M ({100 * peak / limit:.1f} %)" + (f"; over or missing at {bad}" if bad else ""))
+if SMK:                                 # what the emulator's load does not say: notes refused or taken, from the host's counters
+    for s in scenes:
+        out = work / f"host{s}"
+        out.mkdir(exist_ok=True)
+        (out / "log.txt").unlink(missing_ok=True)
+        subprocess.run([str(ROOT / "build" / APP / "app-host"), "--ms", "9100", "--keys", f"{TURN}:e6:+{s}" if s else f"{TURN}:e6:+1,{TURN}:e6:-1", "--out", str(out)], capture_output=True, check=True)
+        log = (out / "log.txt").read_text()
+        at = log.rfind(f"stress scene {s}")
+        n = re.findall(r"stolen (\d+) voices (\d+) lost (\d+) est (\d+)", log[at:])
+        wrong = [ln for ln in log.splitlines() if re.search(r"^\d+ (FULL ORGAN|MIDNIGHT ST|ALIEN CHOIR|SPACE DRONE|SUNSET PAD|STRINGS|TAURUS PEDAL|CLAV SOFT)$", ln)]
+        ok = at >= 0 and len(n) >= 7 and not wrong and n[-1][2] == "0"
+        fails += not ok
+        print(f"  {'ok  ' if ok else 'FAIL'} scene {s} {NAMES[s]}: " + (f"up to {max(int(x[1]) for x in n)} voices, {n[-1][0]} taken for newer notes, {n[-1][2]} notes lost, the firmware's own estimate up to {max(int(x[3]) for x in n) / 10:.0f} %" if n else "no counters") + "".join(f"; no sound {w}" for w in wrong))
 print(f"{'PASS' if not fails else 'FAIL'}: cpu scenes, {len(results)} points; {fails} failures")
 sys.exit(1 if fails else 0)

@@ -5,7 +5,7 @@
 key scan, USB) must stay below fixed instruction rates calibrated from the old 80% and 82% limits (D-142), counted over
 14 whole audio periods (D-201).
 
-  factory/cpu.py [APP]      (after tools/build.py APP; APP's PRESETS encoder must step through the sounds,
+  factory/cpu.py [APP]      (hello, companion or companion-smk37; after tools/build.py APP; APP's PRESETS encoder must step through the sounds,
                              starting on Basic's second, as hello does)
 
 Each sound is chosen as a player does, one PRESETS click at a time (D-245: a turn of N clicks in one event reaches
@@ -14,7 +14,8 @@ opens it on the track's group, then every sound a child can pick there, and each
 sounds come from a run on the host that logs each one chosen, and each choice is checked on the host before it is
 measured, so a label is the sound measured. Two passes: every sound with eight keys held; then four tracks at once (D-029): every sound on track 0 with four
 keys held, and over MIDI the bass, two melody notes and a hi-hat (hello: channels 2, 3 and 10), eight voices in
-four parts, so each part's per-block work is counted too."""
+four parts, so each part's per-block work is counted too. The SMK-37 has no MIDI IN jack for those notes: there only the
+eight keys are played, and its tracks together are factory/cpu_scenes.py --smk37's (D-495)."""
 import os
 import re
 import subprocess
@@ -22,12 +23,16 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from keyscript import smk_keys  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 EMU = ROOT / "third_party" / "fm1-emu" / "target" / "release" / "fm1-live"
 BUDGET = 110_809_185                   # the old 80% line (D-142), measured over whole audio periods (D-201)
 BUDGET_USB = 116_344_716               # the old 82% USB line (D-142); whole periods read it at 117,991,179: the stricter kept (D-201)
 app = sys.argv[1] if len(sys.argv) > 1 else "hello"
 out = ROOT / "build" / app
+SMK = app == "companion-smk37"         # the SMK-37's build (D-495): the same sweep, its keys named its way for the emulator
 START = 1                              # hello starts on Basic: Piano (index 1)
 CLICK = 12                             # ms between two PRESETS clicks, each its own event (D-245)
 
@@ -75,9 +80,9 @@ def walk(prefix, track, n):
     return sounds
 
 
-if app == "companion":                 # the Sound Browser on track 0 (its first click opens it), the kits on the drums track
+if app == "companion" or SMK:          # the Sound Browser on track 0 (its first click opens it), the kits on the drums track
     sounds = walk(["900:e6:+1"], 0, 300) + walk(["900:e1:+3"], 3, 20)
-    if len(sounds) < 100:
+    if len(sounds) < (60 if SMK else 100):
         sys.exit(f"cpu: only {len(sounds)} sounds reached in the Sound Browser")
 else:                                  # hello: PRESETS steps through every engine's presets from Basic: Piano
     sounds = [(clicks(i - START), *ln.split("\t")[2:4]) for i, ln in enumerate(subprocess.run(
@@ -121,7 +126,7 @@ def load(i, held=CHORD, usb=False):
     # not retry the USB once a second (a 25 ms wait the model skips, which made one window in 25 look busier: D-091);
     # with usb the computer also records the FM-1's USB audio as it plays (D-130): its own pass, under BUDGET_USB (D-131)
     r = subprocess.run([str(EMU), "--usb", "--fwsc", str(out / f"{app}.fwsc"), "--shot", str(2000 + late)], cwd=work,
-                       env=dict(os.environ, FM1_STRICT="1", FM1_ISR_WHOLE=str(WHOLE), FM1_BENCH_KEYS=keys,
+                       env=dict(os.environ, FM1_STRICT="1", FM1_ISR_WHOLE=str(WHOLE), FM1_BENCH_KEYS=smk_keys(keys) if SMK else keys,
                                 **({"FM1_USB_WAV": str(work / f"usb{i}-{len(held)}.raw")} if usb else {})),
                        capture_output=True, text=True)   # usb: a computer recording the FM-1 over USB (D-130, D-131)
     (work / f"usb{i}-{len(held)}.raw").unlink(missing_ok=True)   # what the computer recorded: not kept
@@ -130,8 +135,8 @@ def load(i, held=CHORD, usb=False):
 
 with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
     loads = list(pool.map(load, range(len(sounds))))
-    mixes = list(pool.map(lambda i: load(i, MIX), range(len(sounds))))
-    twelves = list(pool.map(lambda i: load(i, TWELVE), range(len(sounds))))
+    mixes = list(pool.map(lambda i: load(i, MIX), range(len(sounds)))) if not SMK else []
+    twelves = list(pool.map(lambda i: load(i, TWELVE), range(len(sounds)))) if not SMK else []
     usbs = list(pool.map(lambda i: load(i, CHORD, True), range(len(sounds))))
 fails = 0
 if app == "companion" and SHARD_K == 0:   # R-399 (ST-97): a drums track's four effects, eight keys sending to them all
@@ -190,9 +195,11 @@ if app == "companion" and SHARD_K == 0:   # R-497 (ST-103): MIX open (its meters
 with open(work / "rates.tsv", "w") as f:   # every sound's rate in each workload, for the profile (#104)
     f.write("engine\tpreset\t8 voices\tfour tracks\ttwelve voices\t8 voices over USB\n")
     for k, (_, en, pn) in enumerate(sounds):
-        f.write("\t".join([en, pn] + ["" if g[k] is None else f"{g[k]:.0f}" for g in (loads, mixes, twelves, usbs)]) + "\n")
+        f.write("\t".join([en, pn] + ["" if not g or g[k] is None else f"{g[k]:.0f}" for g in (loads, mixes, twelves, usbs)]) + "\n")
 for what, got, budget in (("8 voices", loads, BUDGET), ("four tracks", mixes, BUDGET), ("twelve voices", twelves, BUDGET),
                           ("8 voices, recorded over USB", usbs, BUDGET_USB)):
+    if SMK and not got:
+        continue
     for (_, en, pn), rate in zip(sounds, got):
         ok = rate is not None and rate < budget
         fails += not ok
@@ -201,5 +208,5 @@ for what, got, budget in (("8 voices", loads, BUDGET), ("four tracks", mixes, BU
     worst = max((rate for rate in got if rate is not None), default=None)
     peak = ": ".join(sounds[got.index(worst)][1:3]) if worst is not None else "no preset measured"
     print(f"  {what}: peak {peak}, {rate_label(worst)} (budget {rate_label(budget)})")
-print(f"{'PASS' if not fails else 'FAIL'}: cpu, {len(sounds)} sounds{f' (shard {SHARD_K + 1} of {SHARD_N})' if SHARD_N > 1 else ''} across all four workloads; {fails} failures")
+print(f"{'PASS' if not fails else 'FAIL'}: cpu, {len(sounds)} sounds{f' (shard {SHARD_K + 1} of {SHARD_N})' if SHARD_N > 1 else ''} across {'both' if SMK else 'all four'} workloads; {fails} failures")
 sys.exit(1 if fails else 0)

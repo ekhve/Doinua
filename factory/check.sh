@@ -105,6 +105,15 @@ case " $IMPACT_CPU " in *" companion "*)   # D-296: six tracks, a dense synth so
         python3 "$ROOT/factory/cpu_scenes.py"
     fi ;;
 esac
+case " $APPS $IMPACT_TESTS " in *" companion-smk37 "*)   # D-495: its own sounds, and six tracks of them
+    echo "== cpu, SMK-37 (every sound, 8 voices)"
+    python3 "$ROOT/factory/cpu.py" companion-smk37
+    if [ "${FACTORY_CPU_SHARD:-0/1}" = 0/1 ] || [ "${FACTORY_CPU_SHARD%%/*}" = 0 ]; then
+        echo "== cpu, SMK-37, six tracks"
+        python3 "$ROOT/tools/build.py" companion-smk37stress
+        python3 "$ROOT/factory/cpu_scenes.py" --smk37
+    fi ;;
+esac
 fi
 want vibe || IMPACT_VIBE=""
 [ -z "$IMPACT_VIBE" ] || echo "== vibe frame rate (the Vibe scene, cycle-modelled, R-609)"

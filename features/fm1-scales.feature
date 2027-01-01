@@ -3806,3 +3806,10 @@ Feature: Doinua on the SMK-37 (D-491)
     Given a test build for the SMK-37 that crashes one second after boot
     When it is powered on
     Then it asks for the chip's update mode on its third boot
+
+  @R-1103 @D-495 @gate:cpu @auto
+  Scenario: Six busy tracks fit the SMK-37's processor
+    Given the SMK-37's stress build playing six tracks of its costliest sounds
+    When the FX chain is on every track, with and without a computer recording over USB
+    Then the interrupts stay within the CPU budget
+    And no note is lost

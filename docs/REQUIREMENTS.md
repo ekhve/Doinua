@@ -1809,6 +1809,7 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 | R-1100 | If the power goes during an update of an SMK-37, then the firmware shall start or finish the update at the next power-on. | A keyboard with no firmware needs a rescue dongle nobody has tried on an SMK-37. | D-494, the owner 2026-12-31 ("Yes :)" to the install checks) | A | Draft | An SMK-37 always ends an update with a firmware that starts |
 | R-1101 | If a package given to an SMK-37 is not laid out for the SMK-37, then the firmware shall refuse the package. | An FM-1 package would erase the calibration. | D-494, the owner 2026-12-31 ("Yes :)" to the install checks) | A | Draft | An SMK-37 always ends an update with a firmware that starts |
 | R-1102 | If the firmware on an SMK-37 fails to start twice, then the firmware shall enter update mode. | The same guard as on the FM-1 (R-036). | D-494, the owner 2026-12-31 ("Yes :)" to the install checks) | A | Draft | A firmware that crashes at boot leads an SMK-37 to update mode |
+| R-1103 | While six tracks sound on an SMK-37, the firmware shall spend less than 80 % of the CPU time in interrupts. | The same margin as on the FM-1 (R-015, R-058). | D-495, the owner 2026-12-31 ("Sure go ahead") | A | Draft | Six busy tracks fit the SMK-37's processor |
 
 ## Glossary
 

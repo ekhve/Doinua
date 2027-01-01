@@ -123,6 +123,7 @@ Needs the owner's say-so (CLAUDE.md rule 3: update path, loader). From fm1-to-sm
    power cuts in the middle, the boot guard. **Not checkable there:** M-VAVE's own firmware taking the package to the end, and
    its loader writing itself back. chad37's package has the same layout and went both ways on its author's Elite.
    **The safest order on the Elite: stock to chad37 (the trial), then chad37 to Doinua,** the step that was run whole here.
+   The steps for Windows: [SMK37_INSTALL.md](SMK37_INSTALL.md).
 5. Open: the USB key dongles that rescue an FM-1 have not been tried on an SMK-37 by that guide's author.
 
 ## Open questions
