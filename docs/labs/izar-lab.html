@@ -130,8 +130,6 @@ const starry = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); starPts(
 /* Izar, a forest girl of our own, close up on her stump: a short leaf-green bob that flips out, a daisy in it, long ears, freckles, a petal collar, a blue ocarina */
 const leaf = (x, y, a, l, w) => [[0, 0], [l * .35, -w], [l * .7, -w * .7], [l, 0], [l * .7, w * .7], [l * .35, w]].map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]);
 const daisy = (c, x, y, r) => { for (let i = 0; i < 6; i++) { const a = i * 1.047 + .3; both(c, ring(x + r * Math.cos(a), y + r * Math.sin(a), r * .62, r * .62, 7), "#fff6e0"); } both(c, ring(x, y, r * .55, r * .55, 7), "#ffd84a"); };
-/* a finger: a soft capsule from its knuckle to its tip */
-const finger = (c, x0, y0, x1, y1, w, col) => { const a = Math.atan2(y1 - y0, x1 - x0), u = Math.cos(a), v = Math.sin(a), q = (l, k) => [x1 * l + x0 * (1 - l) - v * k * w, y1 * l + y0 * (1 - l) + u * k * w]; both(c, [q(0, -1), q(.5, -1.05), q(.85, -1), q(1.1, -.55), q(1.1, .55), q(.85, 1), q(.5, 1.05), q(0, 1)], col); };
 function izar(c, { eye = "open", play = 0, kick = 0, up = -1 }) {
   const HAIR = "#86bd3c", HD = "#4f7d2a", SKIN = "#e8b083", GREEN = "#5fa845", DARK = "#2f7448", BOOT = "#8a5a3a", x = 75, f = (d, pts) => pts.map(([u, v]) => [x + d * u, v]);
   both(c, [[x - 35, 52], [x - 36, 26], [x - 19, 8], [x + 19, 8], [x + 36, 26], [x + 35, 52], [x + 36, 66], [x + 50, 70], [x + 42, 82], [x + 26, 82], [x, 76], [x - 26, 82], [x - 42, 82], [x - 50, 70], [x - 36, 66]], HAIR);   /* the bob, its ends flipping out */
@@ -150,19 +148,16 @@ function izar(c, { eye = "open", play = 0, kick = 0, up = -1 }) {
     else { const q = eye === "wide" ? 1.15 : 1; c.save(); c.translate(u, 52); c.scale(q, q); both(c, ring(0, 0, 5.6, 6.6, 9), "#fffdf6"); dot(c, 0, .6, 4.5, "#3f7fd8"); dot(c, 0, .9, 2.8, "#182848"); dot(c, 1.6, -1.6, 1.6, "#fff"); dot(c, -1.5, 2.6, .8, "#fff"); c.restore(); ink(c, f(d, [[6, 50], [7.5, 46.5], [12.5, 43.6], [17.5, 46.5], [20, 49.5]]), 0, 1.15); }
     ink(c, f(d, eye === "wide" ? [[7, 37], [13, 34.5], [19, 38]] : [[7, 39.5], [13, 37.5], [19, 40.5]]), 0, eye === "shut" ? .45 : .7, HD); });
   ink(c, [[x - 1, 58], [x + 2, 60.5], [x - 1, 61.5]], 0, .8); if (!play) { if (eye === "wide") dot(c, x, 69, 3.3, "#8c3230"); else ink(c, [[x - 7, 66], [x, 70.5], [x + 7, 66]], 0, 1.3); }
-  const oy = play ? 91 : 103, OC = "#2f74d6", ot = -.1;      /* the ocarina: a long blue clay body, its mouthpiece on top, held with one hand over and one under, a fingertip on each hole */
-  both(c, [[x - 16, 81], [x - 28, 86], [x - 40, oy - 9], [x - 47, oy + 1], [x - 39, oy + 9], [x - 25, oy + 6], [x - 17, 97]], DARK); both(c, [[x + 16, 81], [x + 28, 86], [x + 42, oy + 1], [x + 48, oy + 13], [x + 38, oy + 23], [x + 24, oy + 19], [x + 17, 99]], DARK);
-  c.save(); c.translate(x, oy); c.rotate(ot);
-  both(c, ring(-31, -8, 9, 8, 10), SKIN); both(c, ring(32, 12, 10, 7.5, 10), SKIN);                     /* the backs of the hands, behind it */
-  both(c, [[-6, -10], [-4.5, -23], [5, -23], [7.5, -10]], OC); both(c, [[-36, 1], [-30, -9], [-14, -13], [6, -13], [22, -8], [34, 0], [38, 5], [28, 10], [10, 14], [-12, 15], [-30, 11]], OC);
-  c.save(); path(c, [[-36, 1], [-30, -9], [-14, -13], [6, -13], [22, -8], [34, 0], [38, 5], [28, 10], [10, 14], [-12, 15], [-30, 11]], 0, 1); c.clip(); c.globalCompositeOperation = "multiply"; const sh = c.createLinearGradient(0, -12, 0, 16); sh.addColorStop(.35, "#ffffff"); sh.addColorStop(1, "#8fa6d8"); c.fillStyle = sh; c.fillRect(-45, -20, 90, 45); c.globalCompositeOperation = "source-over"; c.globalAlpha = .6; c.strokeStyle = "#e6f3ff"; c.lineWidth = 2; path(c, [[-12, -9], [0, -10], [12, -8.5], [22, -5]], 0, 0); c.stroke(); c.restore();
-  ink(c, [[-3, -20.5], [1, -19.8], [4.5, -20.5]], 0, .6, "#1b3f7d");                                      /* the lip of the mouthpiece */
-  starry(c, 29, 3.5, 2.6, "#ffd84a");
-  const H = [[-22, 0], [-14, -.5], [-6, -.5], [2, 4.5], [9.5, 4], [17, 3.5]];                             /* the holes: three for the hand over, three for the hand under */
-  H.forEach(([u, v]) => { c.fillStyle = "#12284e"; c.beginPath(); c.ellipse(u, v, 2.2, 2, 0, 0, 7); c.fill(); });
-  for (let i = 0; i < 3; i++) { const [u, v] = H[i], l = up === i ? 7 : 0; finger(c, u - 7, -13 - l * .4, u - .3, v - .6 - l, 3.1, SKIN); }
-  for (let i = 5; i > 2; i--) { const [u, v] = H[i], l = up === i ? 7 : 0; finger(c, u + 6.5, 16 + l * .4, u + .3, v + .8 + l, 3.1, SKIN); }
-  finger(c, 26, 17, 35, 9, 3, SKIN); finger(c, -36, -11, -33, 3, 3.1, SKIN); c.restore();                 /* the thumb under, the little finger at the end */
+  const oy = play ? 83 : 99, OC = "#2f74d6";                /* a small blue ocarina in two small, round cartoon hands: one over it, one under */
+  const el = play ? 101 : 106;                            /* the sleeves: shoulder, a bent elbow, the cuff at the wrist */
+  [-1, 1].forEach((d) => { const w = oy + (d > 0 ? 7 : -5); both(c, [[x + d * 15, 82], [x + d * 24, 83], [x + d * 32, el - 9], [x + d * 34, el], [x + d * 29, el + 4], [x + d * 22, play ? el - 1 : w + 9], [x + d * 14, w + 7], [x + d * 13, w - 1], [x + d * 20, play ? w : w - 2], [x + d * 21, play ? w + 1 : w - 5]], DARK); });
+  c.save(); c.translate(x, oy); c.rotate(-.08);
+  both(c, [[-3.5, -5], [-2.6, -14], [2.6, -14], [4, -5]], OC);
+  const B = [[-21, 0], [-16, -6.5], [-5, -8.5], [7, -7.5], [17, -3], [21, 2], [15, 6.5], [4, 8.5], [-9, 8], [-18, 5]]; both(c, B, OC);
+  c.save(); path(c, B, 0, 1); c.clip(); c.globalAlpha = .6; c.strokeStyle = "#e6f3ff"; c.lineWidth = 1.4; path(c, [[-3, -5.4], [4, -5.3], [11, -3.2]], 0, 0); c.stroke(); c.restore();
+  const hand = (d) => [0, 1, 2].forEach((k) => { const u = d * (6.5 + k * 4.3), on = up !== (d < 0 ? k : 3 + k), v = d * (on ? -.5 : 3.6) ; if (!on) { c.fillStyle = "#12284e"; c.beginPath(); c.arc(u, d * -1.2, 1.3, 0, 7); c.fill(); } both(c, ring(u, v + d * 1.6, 2.3, 3.5, 8), SKIN); });
+  [-1, 1].forEach((d) => { hand(d); both(c, [[d * 4.5, d * 5.2], [d * 8, d * 2.9], [d * 15, d * 2.6], [d * 20, d * 3.6], [d * 21.5, d * 7], [d * 18, d * 10.5], [d * 10, d * 10.8], [d * 5, d * 8.8]], SKIN); });
+  c.restore();
 }
 function argi(c, cross) { const a = cross ? ["#fff0d8", "#ff8a5c", "#f0452e"] : ["#ffffff", "#d8fbff", "#7fdcf0"], k = c.createRadialGradient(35, 35, 2, 35, 35, 34); k.addColorStop(0, a[0]); k.addColorStop(.2, a[0]); k.addColorStop(.36, a[1] + "e6"); k.addColorStop(.62, a[2] + "70"); k.addColorStop(1, a[2] + "00"); c.fillStyle = k; c.fillRect(0, 0, 70, 70);
   [-1, 1].forEach((d) => [[-1.57 + d * .62, 27, 7.5], [1.57 - d * 1.0, 19, 5]].forEach(([q, l, w]) => { const v = leaf(35 + 7 * Math.cos(q), 35 + 7 * Math.sin(q), q, l, w); c.save(); c.globalAlpha = .8; c.fillStyle = cross ? "#ffd9c4" : "#f2fdff"; path(c, v, 0, 1); c.fill(); c.restore(); ink(c, v, 1, .7, cross ? "#e0402c" : "#58a9c4"); ink(c, [v[0], [(v[0][0] + v[3][0]) / 2, (v[0][1] + v[3][1]) / 2]], 0, .5, cross ? "#e0402c" : "#58a9c4"); }));   /* wings of light */
