@@ -14,7 +14,7 @@
 #define FM1KIT_H
 #include <stdint.h>
 
-#define FM1KIT_API 111
+#define FM1KIT_API 112
 
 /* ------------------------------------------------------------------ app entry points --- */
 /* The app defines these three. The kit calls app_init once after the hardware is up, then
@@ -533,6 +533,11 @@ int kit_song_length(const kit_song_t *s);                    /* ticks */
 int kit_song_add(kit_song_t *s, int track, int start, int len, int note, int vel);   /* 0, or -1 when full */
 int kit_song_add_chord(kit_song_t *s, int track, int bar, const uint8_t *notes, int n, int vel);   /* one bar long */
 void kit_song_clear(kit_song_t *s, int track);
+/* API 112 (#465): n notes (0..KIT_SONG_MAX_NOTES) packed for the flash, about 2 to 3 bytes each: the bytes written to out (at
+ * most max), 0 when they do not fit; out NULL: only how many it takes. Unpack: how many notes, -1 when the bytes are not
+ * a whole track; v has room for KIT_SONG_MAX_NOTES. Main loop only. */
+int kit_notes_pack(const kit_song_note_t *v, int n, uint8_t *out, int max);
+int kit_notes_unpack(const uint8_t *in, int len, kit_song_note_t *v);
 void kit_seq_play(kit_song_t *s);                            /* from the top, looping; s must stay valid */
 void kit_seq_play_at(kit_song_t *s, int tick);              /* API 79 (D-269): from tick of the loop, looping; 0 or past the end: the top */
 /* API 29 (D-081): the sequencer's chain. kit_seq_next: on the next bar line (the end of the loop at the latest) go on
@@ -769,21 +774,23 @@ int kit_sounds_pending(void);                   /* 1 while the queued record wai
 int kit_sounds_status(void);                    /* the last write: 0 or KIT_STORE_ERR_* (the previous record stands) */
 
 /* ------------------------------------------------------------------------------ bank --- */
-/* API 31 (D-085): one big record that survives power-off, for the song. As the store, but up to KIT_BANK_MAX bytes,
- * written sooner (when it has stayed the same for 3 s, at least 10 s after the last write) and only while nothing
- * plays, no key is held and the song is stopped. A power cut during a write keeps the previous record; the bank never
- * erases another firmware's data (KIT_BANK_ERR_FULL). */
-#define KIT_BANK_MAX 16320
+/* API 112 (#465; API 31 before it: one record of 16 KB): the song's pieces, kept over power-off, by id. Only what changed
+ * is written. Pieces put one after another up to the one with last = 1 are a batch: after a power cut the bank holds all of
+ * them or none. All of the pieces and the biggest batch once more (the new one is written beside the old), KIT_BANK_HEAD bytes a piece
+ * more, can be KIT_BANK_ROOM. A put writes at once, a few ms to
+ * half a second with the sound stopped: only while kit_bank_quiet(), main loop only. */
+#define KIT_BANK_IDS 128                        /* the app's: 0 .. KIT_BANK_IDS - 2 */
+#define KIT_BANK_PIECE 800                      /* the most bytes in one */
+#define KIT_BANK_HEAD 12
+#ifndef KIT_BANK_ROOM
+#define KIT_BANK_ROOM 30000
+#endif
 enum { KIT_BANK_ERR_SIZE = -1, KIT_BANK_ERR_FULL = -2, KIT_BANK_ERR_FLASH = -3 };
-int kit_bank_load(void *buf, int len);          /* bytes loaded into buf (at most len); 0 = nothing saved */
-int kit_bank_save(const void *buf, int len);    /* 0 = queued; KIT_BANK_ERR_SIZE = too big (nothing queued) */
-int kit_bank_pending(void);                     /* 1 while a queued record waits to be written */
-uint8_t *kit_bank_buf(void);                    /* the bank's own KIT_BANK_MAX buffer, to build a record in and pass to
-                                                 * kit_bank_save (no copy): taking it drops a record queued and not yet
-                                                 * written (API 87, #298) */
-int kit_bank_status(void);                      /* the last write: 0 or KIT_BANK_ERR_* (the previous record stands) */
-#define KIT_BANK_SETTLE_MS 3000u
-#define KIT_BANK_GAP_MS 10000u
+int kit_bank_get(int id, void *dst, int max);   /* the piece's bytes, 0: none, empty or more than max */
+int kit_bank_put(int id, const void *src, int len, int last);   /* 0, or KIT_BANK_ERR_*: the batch is not kept */
+int kit_bank_quiet(void);                       /* 1: nothing plays or is held */
+int kit_bank_old(int off, void *dst, int n);    /* the one record of the firmwares before: the bytes read, 0: none */
+int kit_bank_moved(void);                       /* every piece has been put: the old record is not needed any more; 0 or an error */
 
 /* ------------------------------------------------------------------------ usb audio --- */
 /* API 48 (D-130, ST-98): the FM-1 is a USB audio device both ways (class compliant, 16-bit stereo, 44.1 kHz): its

@@ -345,7 +345,7 @@ static int16_t rv_get(dvoice_t *d, uint32_t k)
     }
     return buf[k % size];
 }
-static void drum_start_common(dvoice_t *d, uint32_t len, int tune, int decay, int gain)
+KIT_SMALL static void drum_start_common(dvoice_t *d, uint32_t len, int tune, int decay, int gain)
 {
     d->afrac = 0;
     d->gain = (uint16_t)(gain < 1 ? 1 : gain > 65535 ? 65535 : gain);
@@ -393,7 +393,7 @@ static void drum_start_adpcm(int i, const uint8_t *data, uint32_t start, uint32_
     d->a1 = len > 1 ? (int16_t)kit__ima_decode(&d->ast, adp_nib(d, start + 1)) : d->a0;
     drum_start_common(d, len, tune, decay, gain);
 }
-static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay: x/64 of the sound's */
+static __attribute__((noinline)) void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay: x/64 of the sound's */
 {
     dvoice_t *d = &dv[i];
     d->adp = 0;
@@ -461,7 +461,7 @@ static void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay:
 static int drum_is_hat(int key) { int s = pad_of(0, key).slot; return s == SL_HATC || s == SL_HATO; }
 static uint32_t ms_smp(uint32_t ms) { return ms * (KIT_FS / 1000u); }
 /* the pad's shape at its start: level and velocity (vel_sens 0..10), attack, hold (or FULL, KEY) and decay, group, send */
-static void drum_shape(int i, int gain, int vel_sens, int vel, int att, int hold, int dec, int group, int reverb, int ps, int cs, int ds)
+static __attribute__((noinline)) void drum_shape(int i, int gain, int vel_sens, int vel, int att, int hold, int dec, int group, int reverb, int ps, int cs, int ds)
 {
     dvoice_t *d = &dv[i];
     d->psend = ps * 2621 / 10;                  /* 0..100 as 0..0.8 (the lab's); API 101 (D-374): was 0..10, the same at x10 */

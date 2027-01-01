@@ -1,16 +1,22 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The song kept over power-off (ST-89, R-297, D-085): the sequences' notes, tempo, length and key, the song's order,
  * each track's sound, level, GRID and FEEL, the drums' pads, MY KIT 1-3, and each track's page settings, in fm1kit's bank
- * (kit_bank_*, API 31). Written as tagged chunks, so a chunk the next firmware lays out differently is left out (its
+ * (kit_bank_*, API 112, #465). Two kinds of pieces, and only the changed ones are written:
+ *
+ *   0..95       a sequence's track (sequence * 6 + track): its notes, packed (kit_notes_pack); a sequence is one batch
+ *   SG_REST..   everything else, one stream cut into pieces of KIT_BANK_PIECE, one batch
+ *
+ * The stream is tagged chunks, so a chunk the next firmware lays out differently is left out (its
  * defaults stay) and the notes, the precious part, always come back.
  *
  *   "FMSG" | version | chunks: tag (1) | length (2, little-endian) | data
  *
- * Kept while the producer mode shows: twice a second the song is put into a record; when the record changes it goes
- * to the bank, which writes it to flash once it has stayed the same for 3 s while the song is stopped and nothing is
- * held (bank.c). So a song is kept a few seconds after STOP; while it plays, it waits. */
+ * Kept while the producer mode shows: twice a second each piece's sum is made; when they have stayed the same for 3 s, the
+ * song is stopped and nothing is held, the changed pieces go to the bank, a batch a frame, at least 10 s after the last
+ * time. So a song is kept a few seconds after STOP; while it plays, it waits. The firmwares before API 112 kept the whole song as
+ * one stream, its notes in chunks (SG_SEQ, 6 bytes a note): read, and kept anew as pieces at the next change. */
 #define SG_VERSION 1
-enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_LOOP, SG_GRAIN, SG_CHAIN, SG_WIDTH, SG_KEYS, SG_SOUNDS };
+enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_LOOP, SG_GRAIN, SG_CHAIN, SG_WIDTH, SG_KEYS, SG_SOUNDS, SG_HEADS };
 /* Six tracks (#166, D-302): every chunk keeps tracks 1-4 exactly as before, so an older firmware and Learn read the
  * song as they always did; tracks 5 and 6 go in the same chunk's tag | SG_X, which they leave out (an unknown tag). */
 #define SG_X 0x80
@@ -19,33 +25,60 @@ static void mo_save(int ext);
 static void mo_load(const uint8_t *d, int len, int ext);
 static void mo_clear_all(void);
 static void sg_copy(void *o, int size, const uint8_t *d, int len);
-static uint8_t *sg_buf;                         /* the bank's own record buffer (kit_bank_buf, #298): no copy of its own */
-static int sg_len, sg_over;
-static uint32_t sg_crc, sg_at;
+#define SG_TRK 6                                /* tracks a sequence in the bank, whatever the firmware has (D-302) */
+#define SG_REST (KIT_NSEQS * SG_TRK)
+#define SG_NREST 24
+#define SG_NID (SG_REST + SG_NREST)
+#define SG_BUF 4800                             /* the longest chunk read whole: an older song's drum keys, 4,752 B */
+static uint8_t sg_buf[SG_BUF] KIT_BIG;          /* a chunk read, or a piece being made (and, after it, the one kept) */
+static uint32_t sg_sum[SG_NID] KIT_BIG;         /* each piece as it was at the last look, */
+static uint16_t sg_plen[SG_NID] KIT_BIG;        /* its length in the bank, */
+static uint8_t sg_todo[SG_NID] KIT_BIG;         /* and whether it has changed since it was put there */
+static uint32_t sg_now[SG_NREST] KIT_BIG;       /* the stream's pieces' sums, being made */
+static int sg_over;
+static uint32_t sg_at, sg_changed, sg_wrote;    /* the last look, change and write (ms) */
+static uint8_t sg_waits, sg_flushing, sg_written;
+static int sg_rc;                               /* the last write: 0 or KIT_BANK_ERR_* */
 static int sg_notes_only;                      /* NEW SONG's undo: only the notes and the order are read */
 static int sg_loaded;                           /* the song came back at power-on (for the log and the tests) */
 
-/* the record is built twice when it changes (#298, as LOOM-8's one work buffer): first dry, only its length and its
- * FNV-1a sum, every half second; then, when it differs and fits, into the bank's buffer, which queues it. A song too
- * big for the bank never touches the buffer, so what was queued or kept stays (D-085). */
-static int sg_n, sg_dry;
-static int sg_used;                              /* of the record: the notes, motion, changed keys and sounds */
-static uint32_t sg_h;
-static int sg_room(int n) { return sg_n + n <= KIT_BANK_MAX; }
+/* the stream is made as often as needed and never held whole: sg_want -1: only its length and its pieces' sums (FNV-1a);
+ * else that piece, into sg_buf */
+static int sg_n, sg_want;
+static int sg_used;                              /* of the stream: the motion, changed keys and sounds */
+static void sg_poke(int at, int v) { if (at / KIT_BANK_PIECE == sg_want) sg_buf[at % KIT_BANK_PIECE] = (uint8_t)v; }
 static void sg_u8(int v)
 {
-    if (!sg_room(1)) { sg_over = 1; return; }
-    if (!sg_dry) sg_buf[sg_n] = (uint8_t)v;
-    sg_h = (sg_h ^ (uint8_t)v) * 16777619u;
+    int p = sg_n / KIT_BANK_PIECE;
+    if (p >= SG_NREST) { sg_over = 1; return; }
+    if (sg_want < 0) {
+        uint32_t *h = &sg_now[p];
+        if (sg_n % KIT_BANK_PIECE == 0) *h = 2166136261u;
+        *h = (*h ^ (uint8_t)v) * 16777619u;
+    } else sg_poke(sg_n, v);
     sg_n++;
 }
 static void sg_u16(int v) { sg_u8(v & 0xFF); sg_u8((v >> 8) & 0xFF); }
 static int sg_open(int tag) { sg_u8(tag); sg_u16(0); return sg_n; }   /* the chunk's start (never 0: after the magic) */
-static void sg_close(int start)                 /* its length, written back (the sum counts it as 0) */
+static void sg_close(int start)                 /* its length, written back */
 {
     int n = sg_n - start;
-    if (sg_dry || sg_over) return;
-    sg_buf[start - 2] = (uint8_t)n; sg_buf[start - 1] = (uint8_t)(n >> 8);
+    if (sg_want < 0) sg_now[(start - 2) / KIT_BANK_PIECE] ^= (uint32_t)n * 2654435769u;
+    sg_poke(start - 2, n); sg_poke(start - 1, n >> 8);
+}
+/* the song as it is kept: n bytes from `off` of the stream (the pieces, or an older firmware's record); how many there were */
+static int sg_old;                              /* 1: an older firmware's */
+static int sg_read(int off, uint8_t *d, int n)
+{
+    static uint8_t pc[KIT_BANK_PIECE] KIT_BIG;
+    int got = 0;
+    if (sg_old) return kit_bank_old(off, d, n);
+    while (got < n) {
+        int k = (off + got) / KIT_BANK_PIECE, in = (off + got) % KIT_BANK_PIECE, len = k < SG_NREST ? kit_bank_get(SG_REST + k, pc, (int)sizeof pc) : 0;
+        if (in >= len) break;
+        while (in < len && got < n) d[got++] = pc[in++];
+    }
+    return got;
 }
 static void sg_raw(int tag, const void *v, int n)
 {
@@ -129,29 +162,31 @@ static __attribute__((noinline)) const uint8_t *sg_bank_old(dr_pad_t *v, const u
     }
     return d;
 }
-static void sg_keys_in(const uint8_t *d, const uint8_t *de)
+static void sg_keys_in(int at, int end)         /* read a key at a time: many keys are longer than sg_buf */
 {
     int b, p, k, i;
     for (b = 0; b < KIT_NTRACKS; b++) for (p = 0; p < KIT_DRUM_PADS; p++) sg_key_flat(&dr_pads[b][p], -1, p);
     for (b = 0; b < DR_NMY; b++) dr_mykit[b].used = 0;
-    while (de - d >= 3) {
-        int who = d[0], key = d[1], my = who & 0x80 ? who & 0x7F : -1;
+    while (end - at >= 3) {
+        uint8_t d[2 + SG_KEY_MASK + SG_PAD_BYTES] = { 0 };
         const uint8_t *mask = d + 2;
+        int who, key, my;
         dr_pad_t v;
+        sg_read(at, d, end - at < (int)sizeof d ? end - at : (int)sizeof d);
+        who = d[0]; key = d[1]; my = who & 0x80 ? who & 0x7F : -1;
         if (my >= DR_NMY) return;
         if (key == 0xFF) {                      /* a MY KIT's head: its keys start untouched */
             if (my < 0) return;
             dr_mykit[my].used = 1; dr_mykit[my].base = d[2];
             for (p = 0; p < KIT_DRUM_PADS; p++) sg_key_flat(&dr_mykit[my].pads[p], my, p);
-            d += 3;
+            at += 3;
             continue;
         }
-        if (key >= KIT_DRUM_PADS || de - d < 2 + SG_KEY_MASK) return;
-        d += 2 + SG_KEY_MASK;
+        if (key >= KIT_DRUM_PADS) return;
         sg_key_flat(&v, my, key);
-        for (k = i = 0; k < SG_PAD_BYTES; k++) if (mask[k >> 3] >> (k & 7) & 1) i++;
-        if (de - d < i) return;
-        for (k = 0; k < SG_PAD_BYTES; k++) if (mask[k >> 3] >> (k & 7) & 1) ((uint8_t *)&v)[k] = *d++;
+        for (k = 0, i = 2 + SG_KEY_MASK; k < SG_PAD_BYTES; k++) if (mask[k >> 3] >> (k & 7) & 1) ((uint8_t *)&v)[k] = d[i++];
+        if (at + i > end) return;
+        at += i;
         sg_key_fix(&v);
         if (my >= 0) dr_mykit[my].pads[key] = v;
         else if (who < KIT_NTRACKS) dr_pads[who][key] = v;   /* (Learn: tracks 5 and 6's are left out) */
@@ -164,8 +199,7 @@ static void sg_keys_in(const uint8_t *d, const uint8_t *de)
 static inline int preset_patch_capture(int t, preset_record_t *item);
 static inline int preset_patch_recall(int t, const preset_record_t *item);
 static uint16_t sg_sound_sum[KIT_NTRACKS];      /* each track's sound when it was picked: another sum is an edit */
-static const uint8_t *sg_sounds_at;             /* the chunk just read, for song_restore; 0: none */
-static int sg_sounds_len;
+static int sg_sounds_at, sg_sounds_len;         /* where the chunk is in the stream, for song_restore; 0: none */
 static int sg_sound_get(int t, preset_record_t *r) { return !snd_lacks(t) && preset_patch_capture(t, r); }
 static uint16_t sg_sum_of(const preset_record_t *r)
 {
@@ -194,9 +228,9 @@ static void sg_sounds(void)
 }
 static void sg_sounds_restore(void)             /* after the presets are picked, before MIX */
 {
-    const uint8_t *d = sg_sounds_at, *de = d + sg_sounds_len;
+    const uint8_t *d = sg_buf, *de = d + sg_sounds_len;
     int i;
-    if (!d) return;
+    if (!sg_sounds_at || sg_sounds_len > SG_BUF || sg_read(sg_sounds_at, sg_buf, sg_sounds_len) != sg_sounds_len) return;
     while (de - d >= 5 && de - d >= 5 + d[4]) {
         int t = d[0], slot = d[1];
         preset_record_t r = {0}, user;
@@ -231,16 +265,6 @@ static void sg_edits(void)
     }
     if (start) sg_close(start);
 }
-static __attribute__((noinline)) void sg_notes(const kit_song_t *q, int t0, int t1)   /* tracks t0..t1-1: their counts, their notes */
-{
-    int t, k;
-    for (t = t0; t < t1; t++) sg_u8(q->count[t]);
-    for (t = t0; t < t1; t++)
-        for (k = 0; k < q->count[t]; k++) {
-            const kit_song_note_t *v = &kit_song_notes(q, t)[k];
-            sg_u16(v->start); sg_u16(v->len); sg_u8(v->note); sg_u8(v->vel);
-        }
-}
 /* SG_CHORDS' eight a track, in the order songs keep them (0: ph_lock, a byte) */
 static int *const SG_CHORD_SET[8] = { play_helps, play_prog, 0, play_feel, play_trans, play_colour, man_arps, lights_offs };
 /* the chunks that are a variable as it lies in memory: an array a track (tracks: 1-4, then 5 and 6 in tag | SG_X), or whole.
@@ -266,34 +290,21 @@ static const struct { void *at; uint16_t size; uint8_t tag, tracks; } SG_PLAIN[]
 };
 #define SG_NPLAIN ((int)(sizeof SG_PLAIN / sizeof SG_PLAIN[0]))
 static int sg_plain_of(int tag) { int i = SG_NPLAIN; while (--i >= 0 && SG_PLAIN[i].tag != tag) {} return i; }
-static int sg_build(int dry)                    /* the song into sg_buf (dry: only its sum, sg_h); its length (0: it does not fit) */
+static void sg_build(int want)                  /* the stream (sg_want above); its length in sg_n */
 {
     int i, t, k;
     int c;
     sg_n = 0;
-    sg_h = 2166136261u;
-    sg_dry = dry;
+    sg_want = want;
     sg_over = 0;
     sg_u8('F'); sg_u8('M'); sg_u8('S'); sg_u8('G'); sg_u8(SG_VERSION);
-    for (i = 0; i < KIT_NSEQS; i++) {
-        const kit_song_t *q = &seqs[i];
-        int used = 0;
-        for (t = 0; t < KIT_NTRACKS; t++) used += q->count[t];
-        if (!used && q->bpm == seqs[0].bpm && q->bars == SONG_BARS && q->key_auto) continue;   /* untouched: left out */
-        c = sg_open(SG_SEQ);
-        sg_u8(i); sg_u8(q->key_auto); sg_u8(q->key_tonic); sg_u8(q->key_minor); sg_u8(q->bpm); sg_u8(q->bars); sg_u8(q->unpitched);
-        sg_notes(q, 0, SG_T4);
-        sg_close(c);
-        for (used = 0, t = SG_T4; t < KIT_NTRACKS; t++) used += q->count[t];
-        if (!used) continue;
-        c = sg_open(SG_SEQ | SG_X);             /* tracks 5 and 6: the sequence, their counts, their notes (D-302) */
-        sg_u8(i);
-        sg_notes(q, SG_T4, KIT_NTRACKS);
-        sg_close(c);
-    }
+    c = sg_open(SG_HEADS);                      /* the sequences, all but their notes */
+    for (i = 0; i < KIT_NSEQS; i++) for (k = 0; k < 6; k++) sg_u8(((const uint8_t *)&seqs[i])[k]);
+    sg_close(c);
+    sg_used = -sg_n;
     mo_save(0);                                 /* MOTION (#222) */
     if (KIT_NTRACKS > SG_T4) mo_save(1);
-    sg_used = sg_n;
+    sg_used += sg_n;
     c = sg_open(SG_ORDER);
     sg_u8(cur_seq); sg_u8(sq_nb); sg_u8(sq_cur);
     for (i = 0; i < sq_nb; i++) { sg_u8(sq_blocks[i].seq); sg_u8(sq_blocks[i].reps); }
@@ -351,10 +362,8 @@ static int sg_build(int dry)                    /* the song into sg_buf (dry: on
     }
     if (c) sg_close(c);
     sg_used += sg_n - k;
-    return sg_over ? 0 : sg_n;
 }
 
-static int sg_get(const uint8_t **p, const uint8_t *end, int n) { if (*p + n > end) return -1; *p += n; return 0; }
 static int sg_rd8(const uint8_t **p) { return *(*p)++; }
 static int sg_rd16(const uint8_t **p) { int v = (*p)[0] | (*p)[1] << 8; *p += 2; return v; }
 static void sg_copy(void *to, int size, const uint8_t *from, int n)
@@ -413,19 +422,33 @@ static void sg_chords_in(const uint8_t *d, int t0, int len)   /* tracks t0..'s c
     }
 }
 
-static int sg_parse_(const uint8_t *b, int n)
+static void sg_notes_of(int i)                  /* sequence i's notes, from its pieces */
 {
-    const uint8_t *p = b + 5, *end = b + n;
-    int t, i;
-    if (n < 5 || b[0] != 'F' || b[1] != 'M' || b[2] != 'S' || b[3] != 'G' || b[4] != SG_VERSION)
+    static kit_song_note_t v[KIT_SONG_MAX_NOTES] KIT_BIG;
+    kit_song_t *s = &seqs[i];
+    int t, k, n;
+    for (t = 0; t < KIT_NTRACKS; t++) s->count[t] = 0;
+    for (t = 0; t < KIT_NTRACKS; t++) {
+        n = kit_bank_get(i * SG_TRK + t, sg_buf, KIT_BANK_PIECE);
+        if (n > 0) n = kit_notes_unpack(sg_buf, n, v);
+        if (n > 0 && !kit_song_resize(s, t, n)) for (k = 0; k < n; k++) kit_song_notes(s, t)[k] = v[k];
+    }
+}
+static int sg_parse_(void)
+{
+    uint8_t *b = sg_buf;
+    int t, i, at = 5;
+    if (sg_read(0, b, 5) != 5 || b[0] != 'F' || b[1] != 'M' || b[2] != 'S' || b[3] != 'G' || b[4] != SG_VERSION)
         return 0;
     if (!sg_notes_only) for (t = 0; t < (int)sizeof gr_sel; t++) gr_sel[t] = 0;   /* a song without them: the sounds' own */
     if (!sg_notes_only) ch_reset();             /* a song without FX CHAIN: nothing off, no DUCK */
-    while (p + 3 <= end) {
-        int tag = p[0], len = p[1] | p[2] << 8;
-        const uint8_t *d = p + 3, *q = d, *de = d + len;
-        if (de > end) break;
-        if (sg_notes_only && (tag & ~SG_X) != SG_SEQ && tag != SG_ORDER && (tag & ~SG_X) != SG_MOTION) goto next;
+    while (sg_read(at, b, 3) == 3) {
+        int tag = b[0], len = b[1] | b[2] << 8;
+        const uint8_t *d = b, *q = d, *de = d + len;
+        if (tag == SG_KEYS) { if (!sg_notes_only) sg_keys_in(at + 3, at + 3 + len); goto next; }
+        if (len > SG_BUF) goto next;
+        if (sg_read(at + 3, b, len) != len) break;
+        if (sg_notes_only && (tag & ~SG_X) != SG_SEQ && tag != SG_HEADS && tag != SG_ORDER && (tag & ~SG_X) != SG_MOTION) goto next;
         if (tag == SG_SEQ && len >= 7 + SG_T4) {
             int i = sg_rd8(&q);
             kit_song_t *s;
@@ -441,6 +464,13 @@ static int sg_parse_(const uint8_t *b, int n)
         } else if (tag == (SG_SEQ | SG_X) && KIT_NTRACKS > SG_T4 && len >= 1 + KIT_NTRACKS - SG_T4) {
             int i = sg_rd8(&q);
             if (i < KIT_NSEQS) sg_notes_in(&seqs[i], SG_T4, KIT_NTRACKS, q, de);
+        } else if (tag == SG_HEADS && len == KIT_NSEQS * 6) {
+            for (i = 0; i < KIT_NSEQS; i++, d += 6) {
+                kit_song_t *s = &seqs[i];
+                for (t = 0; t < 6; t++) ((uint8_t *)s)[t] = d[t];
+                s->bpm = (uint8_t)kit_tempo_clamp(s->bpm);
+                if (s->bars < 1 || s->bars > KIT_SONG_MAX_BARS) s->bars = SONG_BARS;
+            }
         } else if ((tag & ~SG_X) == SG_MOTION) { mo_load(d, len, tag & SG_X);
         } else if (tag == SG_ORDER && len >= 3) {
             int c = sg_rd8(&q), nb = sg_rd8(&q), cur = sg_rd8(&q), i;
@@ -471,8 +501,7 @@ static int sg_parse_(const uint8_t *b, int n)
                 d = sg_bank_old(dr_mykit[m].pads, d + 4);
             }
         }
-        else if (tag == SG_KEYS) sg_keys_in(d, de);
-        else if (tag == SG_SOUNDS) { sg_sounds_at = d; sg_sounds_len = len; }
+        else if (tag == SG_SOUNDS) { sg_sounds_at = at + 3; sg_sounds_len = len; }
         else if (tag == SG_LOOP && len % 5 == 0) {
             for (; d < de; d += 5)
                 if (*d < (KIT_NTRACKS+DR_NMY)*KIT_DRUM_PADS && d[1] <= KIT_LOOP_PING &&
@@ -512,47 +541,125 @@ static int sg_parse_(const uint8_t *b, int n)
         }
         else if ((tag & ~SG_X) == SG_CHORDS) sg_chords_in(d, tag & SG_X ? SG_T4 : 0, len);
     next:
-        (void)sg_get;
-        p = de;
+        at += 3 + len;
     }
     return 1;
 }
-static int sg_parse(const uint8_t *b, int n)    /* 1 when a song was taken from b */
+static int sg_parse(void)                       /* the song as it is kept; 1 when there was one */
 {
-    int r;
+    int r, i;
+    sg_old = kit_bank_old(0, sg_buf, 5) == 5;
     kit_seq_hold(1);                            /* (the player plays in the interrupt: D-246) */
-    r = sg_parse_(b, n);
+    r = sg_parse_();
+    if (r && !sg_old) for (i = 0; i < KIT_NSEQS; i++) sg_notes_of(i);
     kit_seq_hold(0);
     return r;
 }
 
-/* the song as it is now, when it differs from what was queued last and fits: built into the bank's buffer and queued */
+static int sg_piece(int id)                     /* a piece as it is now, into sg_buf; its length */
+{
+    int n;
+    if (id < SG_REST) {
+        const kit_song_t *s = &seqs[id / SG_TRK];
+        int t = id % SG_TRK;
+        return t < KIT_NTRACKS && s->count[t] ? kit_notes_pack(kit_song_notes(s, t), s->count[t], sg_buf, KIT_BANK_PIECE) : 0;
+    }
+    sg_build(id - SG_REST);
+    n = sg_n - (id - SG_REST) * KIT_BANK_PIECE;
+    return n < 0 ? 0 : n > KIT_BANK_PIECE ? KIT_BANK_PIECE : n;
+}
+
+/* how much of the bank the song takes (KIT_BANK_ROOM's count: the biggest batch twice), and without anything in it */
+static int sg_all, sg_none;
+static void sg_count(void)
+{
+    int i, b = 0, most = 0;
+    sg_all = 0;
+    for (i = 0; i < SG_NID; i++) {
+        if (i <= SG_REST && i % SG_TRK == 0) b = 0;
+        if (i < SG_REST || sg_plen[i]) b += sg_plen[i] + KIT_BANK_HEAD;
+        if (b > most) most = b;
+        if (i == SG_NID - 1 || (i < SG_REST && i % SG_TRK == SG_TRK - 1)) sg_all += b;
+    }
+    sg_all += most;
+    sg_none = SG_REST * KIT_BANK_HEAD + 2 * (sg_n - sg_used + (sg_n + KIT_BANK_PIECE - 1) / KIT_BANK_PIECE * KIT_BANK_HEAD);
+}
+
+/* each piece's sum: what changed since the last look is to be put; 1 when something did */
 #define SG_BIG_MS 4000
 static uint32_t sg_big_until;                   /* the card that says so, over any page */
-static void sg_queue(void)
+static int sg_look(void)
 {
-    uint32_t h;
-    sg_len = sg_build(1);
-    if ((sg_len == 0) != sg_big) { sg_big = !sg_len; sg_big_until = sg_big ? kit_ms() + SG_BIG_MS : 0; dirty = 1; }
-    if (!sg_len) return;                        /* too big for the bank: the last kept song stays (D-085), and it is said (R-1076) */
-    h = sg_h;
-    if (h == sg_crc) return;
-    sg_buf = kit_bank_buf();                    /* taking it drops what waited in it unwritten: this song replaces it */
-    sg_len = sg_build(0);
-    if (!sg_len) return;                        /* (it grew between the two: the next pass tries again) */
-    sg_crc = sg_h;
-    kit_bank_save(sg_buf, sg_len);
+    int i, k, n, ch = 0, big;
+    sg_build(-1);
+    n = sg_over ? SG_NREST * KIT_BANK_PIECE : sg_n;
+    for (i = 0; i < SG_NID; i++) {
+        uint32_t h = 2166136261u;
+        if (i >= SG_REST) { k = (i - SG_REST) * KIT_BANK_PIECE; h = k < n ? sg_now[i - SG_REST] : 0; }
+        else if (i % SG_TRK < KIT_NTRACKS) {
+            const kit_song_t *s = &seqs[i / SG_TRK];
+            const uint8_t *v = (const uint8_t *)kit_song_notes(s, i % SG_TRK);
+            for (k = s->count[i % SG_TRK] * (int)sizeof(kit_song_note_t); k > 0; k--) h = (h ^ *v++) * 16777619u;
+        }
+        if (h == sg_sum[i]) continue;
+        sg_sum[i] = h; sg_todo[i] = 1; ch = 1;
+        sg_plen[i] = (uint16_t)sg_piece(i);
+    }
+    if (!ch) return 0;
+    if (KIT_NTRACKS < SG_TRK) for (i = 0; i < SG_REST; i++) if (i % SG_TRK >= KIT_NTRACKS) sg_todo[i] = 1;   /* Learn keeps its four */
+    sg_count();
+    big = sg_over || sg_all > KIT_BANK_ROOM;
+    if (big != sg_big) { sg_big = big; sg_big_until = big ? kit_ms() + SG_BIG_MS : 0; dirty = 1; }
+    sg_waits = 1;
+    sg_changed = kit_ms();
+    return 1;
+}
+
+/* the next batch that changed, into the bank; 1: there may be more, 0: all is kept (or sg_rc says why not) */
+static int sg_put(void)
+{
+    int i, k, id, n, last = -1;
+    for (i = 0; i < SG_NID && !sg_todo[i]; i++) {}
+    if (i == SG_NID) {
+        sg_rc = kit_bank_moved();
+        sg_waits = sg_flushing = sg_rc < 0;
+        sg_flushing = 0;
+        return 0;
+    }
+    k = i < SG_REST ? i / SG_TRK * SG_TRK : SG_REST;
+    n = i < SG_REST ? SG_TRK : SG_NREST;
+    for (id = k; id < k + n; id++) {            /* changed, and changed back: nothing to put */
+        int j, len;
+        uint8_t *was = sg_buf + KIT_BANK_PIECE;
+        if (!sg_todo[id]) continue;
+        len = sg_piece(id);
+        if (kit_bank_get(id, was, KIT_BANK_PIECE) == len) {
+            for (j = 0; j < len && was[j] == sg_buf[j]; j++) {}
+            if (j == len) { sg_todo[id] = 0; continue; }
+        }
+        last = id;
+    }
+    for (id = k; id <= last; id++) {
+        if (!sg_todo[id]) continue;
+        i = sg_piece(id);
+        sg_rc = kit_bank_put(id, sg_buf, i, id == last);
+        if (sg_rc < 0) {                        /* the batch is not kept; moving an older song starts again */
+            if (kit_bank_old(0, sg_buf, 1)) for (i = 0; i < SG_NID; i++) sg_todo[i] = 1;
+            sg_flushing = 0;
+            return 0;
+        }
+    }
+    for (id = k; id <= last; id++) sg_todo[id] = 0;
+    return 1;
 }
 
 /* power-on: the song as it was kept, on top of app_init's defaults; then the player and the sounds follow it */
 static void song_restore(void)
 {
-    int n, t, p;
+    int t, p;
     arp_t kept[KIT_NTRACKS];
     sg_sounds_at = 0;
-    sg_buf = kit_bank_buf();
-    n = kit_bank_load(sg_buf, KIT_BANK_MAX);
-    if (n <= 0 || !sg_parse(sg_buf, n))
+    if (!sg_parse())
         return;
     for (t = 0; t < KIT_NTRACKS; t++) kept[t] = arps[t];
     for (t = 0; t < KIT_NTRACKS; t++) pick_sound(t);
@@ -570,17 +677,18 @@ static void song_restore(void)
     kit_usb_audio(usb_set.mon, usb_set.lvl);    /* GLO USB AUDIO as kept */
     kit_usb_speaker(usb_spk);
     update_key();
-    sg_len = sg_build(0);                       /* (the bank's buffer holds the song as it is now, for NEW SONG's undo) */
-    sg_crc = sg_h;                              /* what was loaded is what is kept: no write until it changes */
+    sg_look();
+    if (!sg_old) for (p = 0; p < SG_NID; p++) sg_todo[p] = 0;   /* what was loaded is what is kept: no write until it changes */
+    sg_waits = 0;
     sg_loaded = 1;
     kit_log("companion: song kept, loaded");
 }
 
 /* TRACKS' last line (R-1075): 0 kept, 1 not yet (queued, or its write failed), 2 too big */
-static int song_kept_state(void) { return sg_big ? 2 : ns_undo || kit_bank_pending() || kit_bank_status() < 0 ? 1 : 0; }
+static int song_kept_state(void) { return sg_big ? 2 : ns_undo || sg_waits || sg_rc < 0 ? 1 : 0; }
 static int song_full_pct(void)                  /* how much of the room the notes, motion, changed keys and sounds take */
 {
-    return sg_used * 100 / (KIT_BANK_MAX - (sg_len - sg_used));
+    return (sg_all - sg_none) * 100 / (KIT_BANK_ROOM - sg_none);
 }
 static void song_big_draw(void)                 /* over any page, 4 s: when it grows too big, and at each STOP (R-1076) */
 {
@@ -600,13 +708,16 @@ static void song_keep(uint32_t now)
     else if (played) { played = 0; if (sg_big) { sg_big_until = now + SG_BIG_MS; dirty = 1; } }   /* STOP: said again (R-1076) */
     if (sg_big_until && (int32_t)(now - sg_big_until) >= 0) { sg_big_until = 0; dirty = 1; }
     if (ns_undo) return;                        /* NEW SONG can still be undone: the song before it stays kept */
-    if ((int32_t)(now - sg_at) < 500) return;
-    sg_at = now;
-    sg_queue();
+    if ((int32_t)(now - sg_at) >= 500) { sg_at = now; sg_look(); }
+    if (!sg_waits || sg_big) { sg_flushing = 0; return; }   /* too big: the last kept song stays (D-085), and it is said (R-1076) */
+    if ((int32_t)(now - sg_changed) < 3000 || (!sg_flushing && sg_written && (int32_t)(now - sg_wrote) < 10000) || !kit_bank_quiet()) return;
+    sg_flushing = sg_written = 1;
+    sg_wrote = now;
+    sg_put();
 }
 
 /* NEW SONG (ST-105, D-189, D-216): on GLO TRACKS, SAVE held clears the notes of every sequence and the song's order (R-502,
- * R-503); the sounds, templates, tempo, key and MIX stay (R-504). The song before it stays in sg_buf, and in the bank,
+ * R-503); the sounds, templates, tempo, key and MIX stay (R-504). The song before it stays in the bank
  * while TRACKS shows: SAVE held again brings it back (R-505); leaving TRACKS keeps the new one (R-506). */
 static int ns_held;                             /* SAVE went down on TRACKS and has not acted yet */
 static uint32_t ns_at;
@@ -626,8 +737,11 @@ static void ns_clear(void)                      /* every sequence's notes gone, 
 
 static void ns_new(void)
 {
-    sg_queue();                                 /* the song as it is now is the one kept, in the bank's buffer */
-    if (!sg_len || !sg_buf) return;             /* too big to keep: it could not come back, so it stays (D-085) */
+    sg_look();
+    if (sg_big) return;                         /* too big to keep: it could not come back, so it stays (D-085) */
+    kit_seq_stop();
+    while (sg_waits && sg_put()) {}             /* the song as it is now is the one kept */
+    if (sg_waits) return;
     ns_clear();
     sq_new_song();
     cur_seq = 0;
@@ -641,7 +755,7 @@ static void ns_back(void)
 {
     ns_clear();
     sg_notes_only = 1;
-    sg_parse(sg_buf, sg_len);
+    sg_parse();
     sg_notes_only = 0;
     update_key();
     ns_undo = 0;
