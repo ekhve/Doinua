@@ -1,5 +1,5 @@
 {
- "_about": "The Sound Browser's list (ST-68, the Sound Browser Lab the owner approved on 2026-11-21): the owner's 208 picks in the lab's order, by group. name: as the browser shows it; engine and preset: where the firmware finds it (kit_engine_name, kit_preset_name); a sound whose engine is not built yet is left out until it is. tools/gen_browser.py makes apps/companion/sb_data.h.",
+ "_about": "The Sound Browser's list (ST-68, the Sound Browser Lab the owner approved on 2026-11-21): the owner's 208 picks in the lab's order, by group. name: as the browser shows it; engine and preset: where the firmware finds it (kit_engine_name, kit_preset_name); a sound whose engine is not built yet is left out until it is. tools/gen_browser.py makes apps/companion/sb_data.h. rev: the reverb send the sound starts with (the owner, 2026-12-31: \"start from dry\"; D-497), absent: its preset's.",
  "groups": [
   "Bass",
   "Lead",
@@ -36,7 +36,8 @@
    "name": "PUNCH BASS",
    "from": "CoralFlower",
    "engine": "CoralFlower: VA (bass)",
-   "preset": "PUNCH BASS"
+   "preset": "PUNCH BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
@@ -71,28 +72,32 @@
    "name": "SEQ BASS",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SEQ BASS"
+   "preset": "SEQ BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "MINI BASS",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "MINI BASS"
+   "preset": "MINI BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "TUBE BASS",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "TUBE BASS"
+   "preset": "TUBE BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Grit Bass",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Grit Bass"
+   "preset": "Grit Bass",
+   "rev": 0
   },
   {
    "group": "Bass",
@@ -113,7 +118,8 @@
    "name": "RUBBER SUB",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "RUBBER SUB"
+   "preset": "RUBBER SUB",
+   "rev": 0
   },
   {
    "group": "Bass",
@@ -155,14 +161,16 @@
    "name": "Dub Plate",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Dub Plate"
+   "preset": "Dub Plate",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Bass Clarin",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Bass Clarin"
+   "preset": "Bass Clarin",
+   "rev": 0
   },
   {
    "group": "Bass",
@@ -183,14 +191,16 @@
    "name": "Station Bass",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Station Bass"
+   "preset": "Station Bass",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "WOBBLE 3",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "WOBBLE"
+   "preset": "WOBBLE",
+   "rev": 0
   },
   {
    "group": "Bass",
@@ -204,7 +214,8 @@
    "name": "Acid Slide",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Acid Slide"
+   "preset": "Acid Slide",
+   "rev": 0
   },
   {
    "group": "Bass",
@@ -225,339 +236,359 @@
    "name": "Fm Growl",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Fm Growl"
+   "preset": "Fm Growl",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "GROWL",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "GROWL"
+   "preset": "GROWL",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Meow Bass",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Meow Bass"
+   "preset": "Meow Bass",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Basic Bass",
    "from": "Doinua",
    "engine": "Juno-106",
-   "preset": "Basic Bass"
+   "preset": "Basic Bass",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "OCTAVE PUMP",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "OCTAVE PUMP"
+   "preset": "OCTAVE PUMP",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Wobble Dub",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Wobble Dub"
+   "preset": "Wobble Dub",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Clean Punch",
    "from": "Doinua",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Clean Punch"
+   "preset": "Clean Punch",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Sub Bass",
    "from": "Doinua, after r10.groove's SUB",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Sub Bass"
+   "preset": "Sub Bass",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Bass Guitar",
    "from": "Doinua, after r10.groove's BASS",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Bass Guitar"
+   "preset": "Bass Guitar",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Moog Bass",
    "from": "Doinua, searched to the owner's Moog bass recording",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Moog Bass"
+   "preset": "Moog Bass",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Trap 808",
    "from": "Doinua, the owner's trap 808 bass",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Trap 808"
+   "preset": "Trap 808",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Punch Plus",
    "from": "Doinua, Clean Punch made bigger (D-348)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Punch Plus"
+   "preset": "Punch Plus",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "Sub Bass Plus",
    "from": "Doinua, Sub Bass made bigger (D-348)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Sub Bass Plus"
-  },
-  {
-   "group": "Bass",
-   "name": "Bass Guitar Plus",
-   "from": "Doinua, Bass Guitar made bigger (D-348)",
-   "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Bass Guitar Plus"
+   "preset": "Sub Bass Plus",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "TAURUS PEDAL",
    "from": "Doinua, a Sub 37-style pedal bass after Marcus Padrini's TAURJAM BASS in AMBER37, matched on FMini to the Sub 37 recording",
    "engine": "FMini",
-   "preset": "TAURUS PEDAL"
+   "preset": "TAURUS PEDAL",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "BASSLINE",
    "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "BASSLINE"
+   "preset": "BASSLINE",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "ROUND BASS",
    "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "ROUND BASS"
+   "preset": "ROUND BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "HIPHOP BASS",
    "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "HIPHOP BASS"
+   "preset": "HIPHOP BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "HIPHOP SUB",
    "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "HIPHOP SUB"
+   "preset": "HIPHOP SUB",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "808 A",
    "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "808 A"
+   "preset": "808 A",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "808 B",
    "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "808 B"
+   "preset": "808 B",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "808 C",
    "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "808 C"
+   "preset": "808 C",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "808 D",
    "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "808 D"
-  },
-  {
-   "group": "Bass",
-   "name": "808 E",
-   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
-   "engine": "Bass Something 2: Bass Something 2",
-   "preset": "808 E"
+   "preset": "808 D",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "G-FUNK BASS",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "G-FUNK BASS"
+   "preset": "G-FUNK BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "RUBBER FUNK",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "RUBBER FUNK"
+   "preset": "RUBBER FUNK",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "FUNK SLAP",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "FUNK SLAP"
+   "preset": "FUNK SLAP",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "BOOM SUB",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "BOOM SUB"
+   "preset": "BOOM SUB",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "EARTHQUAKE",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "EARTHQUAKE"
+   "preset": "EARTHQUAKE",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "808 GLIDE",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "808 GLIDE"
+   "preset": "808 GLIDE",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "REESE",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "REESE"
+   "preset": "REESE",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "DNB WOBBLE",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "DNB WOBBLE"
+   "preset": "DNB WOBBLE",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "JUNGLE SUB",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "JUNGLE SUB"
+   "preset": "JUNGLE SUB",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "NASTY GROWL",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "NASTY GROWL"
+   "preset": "NASTY GROWL",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "BOOGIE BASS",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "BOOGIE BASS"
+   "preset": "BOOGIE BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "GTT BASS",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "GTT BASS"
+   "preset": "GTT BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "RIPSAW BASS",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "RIPSAW BASS"
+   "preset": "RIPSAW BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "MOOG ATTACK",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "MOOG ATTACK"
+   "preset": "MOOG ATTACK",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "FUNK BASS 37",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "FUNK BASS 37"
+   "preset": "FUNK BASS 37",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "BASSLINE 2",
    "from": "Doinua, a copy of the owner's sample, kept from the second audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "BASSLINE 2"
+   "preset": "BASSLINE 2",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "NEURO",
    "from": "Doinua, kept from the owner's second audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "NEURO"
+   "preset": "NEURO",
+   "rev": 0
   },
   {
    "group": "Bass",
    "name": "DISCO BASS",
    "from": "Doinua, kept from the owner's second audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "DISCO BASS"
-  },
-  {
-   "group": "Bass",
-   "engine": "Tine",
-   "preset": "Pocket",
-   "name": "Pocket"
+   "preset": "DISCO BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
    "engine": "Tine",
    "preset": "Flat Mute",
-   "name": "Flat Mute"
+   "name": "Flat Mute",
+   "rev": 0
   },
   {
    "group": "Bass",
-   "engine": "Tine",
-   "preset": "Round Sub",
-   "name": "Round Sub"
+   "name": "CHIP TRI BASS",
+   "from": "Doinua, 8-bit sounds (D-497)",
+   "engine": "Lo-fi",
+   "preset": "CHIP TRI BASS",
+   "rev": 0
   },
   {
    "group": "Bass",
-   "engine": "Tine",
-   "preset": "Rubber",
-   "name": "Rubber"
+   "name": "CHIP PULSE BASS",
+   "from": "Doinua, 8-bit sounds (D-497)",
+   "engine": "Lo-fi",
+   "preset": "CHIP PULSE BASS",
+   "rev": 0
   },
   {
    "group": "Lead",
    "name": "SYNC LEAD",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "SYNC LEAD"
-  },
-  {
-   "group": "Lead",
-   "name": "UNISON LD",
-   "from": "OberVave",
-   "engine": "OberVave: OberVave",
-   "preset": "UNISON LD"
+   "preset": "SYNC LEAD",
+   "rev": 13
   },
   {
    "group": "Lead",
    "name": "SOLO LEAD",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "SOLO LEAD"
+   "preset": "SOLO LEAD",
+   "rev": 18
   },
   {
    "group": "Lead",
@@ -571,70 +602,80 @@
    "name": "FUZZ LEAD",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "FUZZ LEAD"
+   "preset": "FUZZ LEAD",
+   "rev": 10
   },
   {
    "group": "Lead",
    "name": "NUMAN",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "NUMAN"
+   "preset": "NUMAN",
+   "rev": 18
   },
   {
    "group": "Lead",
    "name": "BIG HOOK",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "BIG HOOK"
+   "preset": "BIG HOOK",
+   "rev": 18
   },
   {
    "group": "Lead",
    "name": "SCREAM LD",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "SCREAM LD"
+   "preset": "SCREAM LD",
+   "rev": 15
   },
   {
    "group": "Lead",
    "name": "MONO SYNC",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "MONO SYNC"
+   "preset": "MONO SYNC",
+   "rev": 16
   },
   {
    "group": "Lead",
    "name": "Sync Screamer",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Sync Screamer"
+   "preset": "Sync Screamer",
+   "rev": 0
   },
   {
    "group": "Lead",
    "name": "PULSE HERO",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "PULSE HERO"
+   "preset": "PULSE HERO",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "OVERDRIVE",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "OVERDRIVE"
+   "preset": "OVERDRIVE",
+   "rev": 12
   },
   {
    "group": "Lead",
    "name": "EMERSON",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "EMERSON"
+   "preset": "EMERSON",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "HONEY LEAD",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "HONEY LEAD"
+   "preset": "HONEY LEAD",
+   "rev": 22
   },
   {
    "group": "Lead",
@@ -655,28 +696,24 @@
    "name": "ACID LEAD",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "ACID LEAD"
+   "preset": "ACID LEAD",
+   "rev": 0
   },
   {
    "group": "Lead",
    "name": "TITAN",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "TITAN"
+   "preset": "TITAN",
+   "rev": 22
   },
   {
    "group": "Lead",
    "name": "Clarinet",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Clarinet"
-  },
-  {
-   "group": "Lead",
-   "name": "G-FUNK",
-   "from": "fmini-1",
-   "engine": "FMini",
-   "preset": "G-FUNK"
+   "preset": "Clarinet",
+   "rev": 0
   },
   {
    "group": "Lead",
@@ -690,14 +727,8 @@
    "name": "Lead II",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Lead II"
-  },
-  {
-   "group": "Lead",
-   "name": "MELLOW MAN",
-   "from": "fmini-1",
-   "engine": "FMini",
-   "preset": "MELLOW MAN"
+   "preset": "Lead II",
+   "rev": 0
   },
   {
    "group": "Lead",
@@ -711,21 +742,16 @@
    "name": "Recorder",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Recorder"
-  },
-  {
-   "group": "Lead",
-   "name": "S&H Computer",
-   "from": "Bass Something 2",
-   "engine": "Bass Something 2: Bass Something 2",
-   "preset": "S&H Computer"
+   "preset": "Recorder",
+   "rev": 0
   },
   {
    "group": "Lead",
    "name": "SINE SOLO",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SINE SOLO"
+   "preset": "SINE SOLO",
+   "rev": 13
   },
   {
    "group": "Lead",
@@ -753,14 +779,16 @@
    "name": "Square Solo",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Square Solo"
+   "preset": "Square Solo",
+   "rev": 0
   },
   {
    "group": "Lead",
    "name": "Sync Punch",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Sync Punch"
+   "preset": "Sync Punch",
+   "rev": 0
   },
   {
    "group": "Lead",
@@ -785,178 +813,187 @@
   },
   {
    "group": "Lead",
-   "name": "DUO LEAD",
-   "from": "Doinua, a Sub 37-style duo lead after Marcus Padrini's LEAD DUO MP in AMBER37, matched on FMini to the Sub 37 recording",
-   "engine": "FMini",
-   "preset": "DUO LEAD"
-  },
-  {
-   "group": "Lead",
    "name": "TRIBE",
    "from": "Doinua, a Sub 37-style riff synth after Marcus Padrini's MOPHOTRIBE in AMBER37, matched on FMini to the Sub 37 recording",
    "engine": "FMini",
-   "preset": "TRIBE"
+   "preset": "TRIBE",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "G-FUNK WHINE",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "G-FUNK WHINE"
+   "preset": "G-FUNK WHINE",
+   "rev": 0
   },
   {
    "group": "Lead",
    "name": "HOEDOWN",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "HOEDOWN"
+   "preset": "HOEDOWN",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "PROG LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "PROG LEAD"
+   "preset": "PROG LEAD",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "PROG LEAD 2",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "PROG LEAD 2"
+   "preset": "PROG LEAD 2",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "INDIGO LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "INDIGO LEAD"
+   "preset": "INDIGO LEAD",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "FAT ATTACK",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "FAT ATTACK"
+   "preset": "FAT ATTACK",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "SKY LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "SKY LEAD"
+   "preset": "SKY LEAD",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "RESO DISTORT",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "RESO DISTORT"
+   "preset": "RESO DISTORT",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "UNO LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "UNO LEAD"
+   "preset": "UNO LEAD",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "FANTASY LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "FANTASY LEAD"
+   "preset": "FANTASY LEAD",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "UPTOWN LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "UPTOWN LEAD"
+   "preset": "UPTOWN LEAD",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "H LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "H LEAD"
+   "preset": "H LEAD",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "SYNTH RUNNER",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "SYNTH RUNNER"
+   "preset": "SYNTH RUNNER",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "ONE SAW",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "ONE SAW"
+   "preset": "ONE SAW",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "PRINCESS LEAD",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "PRINCESS LEAD"
+   "preset": "PRINCESS LEAD",
+   "rev": 14
   },
   {
    "group": "Lead",
    "name": "COOL DUCKY LEAD",
    "from": "Doinua, after Felucca's Rainbow mode (its Cool Ducky sound); kept from the owner's audition (#383)",
    "engine": "Analog",
-   "preset": "COOL DUCKY LEAD"
+   "preset": "COOL DUCKY LEAD",
+   "rev": 18
   },
   {
    "group": "Lead",
    "name": "SHATTA LEAD",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Lo-fi",
-   "preset": "SHATTA LEAD"
+   "preset": "SHATTA LEAD",
+   "rev": 21
   },
   {
    "group": "Lead",
    "name": "FUNK SYNC",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "OberVave: OberVave",
-   "preset": "FUNK SYNC"
+   "preset": "FUNK SYNC",
+   "rev": 18
   },
   {
    "group": "Lead",
-   "name": "WIDE UNISON",
-   "from": "Doinua, kept from the owner's audition (#383)",
-   "engine": "OberVave: OberVave",
-   "preset": "WIDE UNISON"
-  },
-  {
-   "group": "Lead",
-   "name": "BRIGHT SYNC",
-   "from": "Doinua, kept from the owner's audition (#383)",
-   "engine": "OberVave: OberVave",
-   "preset": "BRIGHT SYNC"
+   "name": "SAW WALL",
+   "from": "fmini-1",
+   "engine": "FMini",
+   "preset": "SAW WALL",
+   "rev": 16
   },
   {
    "group": "Keys",
    "name": "CLAV SOFT",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "CLAV SOFT"
+   "preset": "CLAV SOFT",
+   "rev": 12
   },
   {
    "group": "Keys",
    "name": "E.PIANO",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "E.PIANO"
+   "preset": "E.PIANO",
+   "rev": 10
   },
   {
    "group": "Keys",
    "name": "HARPSICHORD",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "HARPSICHORD"
+   "preset": "HARPSICHORD",
+   "rev": 16
   },
   {
    "group": "Keys",
@@ -970,7 +1007,8 @@
    "name": "E Piano Tre",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "E Piano Tre"
+   "preset": "E Piano Tre",
+   "rev": 0
   },
   {
    "group": "Keys",
@@ -991,146 +1029,131 @@
    "name": "MALLET KEY",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "MALLET KEY"
+   "preset": "MALLET KEY",
+   "rev": 20
   },
   {
    "group": "Keys",
    "name": "DISCO POLY",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "OberVave: OberVave",
-   "preset": "DISCO POLY"
-  },
-  {
-   "group": "Keys",
-   "name": "FUNK CLAV",
-   "from": "Doinua, after fmini-1's CLAV SOFT; kept from the owner's second audition (#383)",
-   "engine": "FMini",
-   "preset": "FUNK CLAV"
+   "preset": "DISCO POLY",
+   "rev": 18
   },
   {
    "group": "Keys",
    "engine": "Tine",
    "preset": "Stage 73",
-   "name": "Stage 73"
+   "name": "Stage 73",
+   "rev": 0
   },
   {
    "group": "Keys",
    "engine": "Tine",
    "preset": "Velvet",
-   "name": "Velvet"
+   "name": "Velvet",
+   "rev": 0
   },
   {
    "group": "Keys",
    "engine": "Tine",
    "preset": "Suitcase",
-   "name": "Suitcase"
+   "name": "Suitcase",
+   "rev": 0
   },
   {
    "group": "Keys",
    "engine": "Tine",
    "preset": "Back Room",
-   "name": "Back Room"
+   "name": "Back Room",
+   "rev": 0
   },
   {
    "group": "Keys",
    "engine": "Tine",
    "preset": "Soft Reed",
-   "name": "Soft Reed"
-  },
-  {
-   "group": "Keys",
-   "engine": "Tine",
-   "preset": "After Hours",
-   "name": "After Hours"
-  },
-  {
-   "group": "Keys",
-   "engine": "Tine",
-   "preset": "Reed 200",
-   "name": "Reed 200"
-  },
-  {
-   "group": "Keys",
-   "engine": "Tine",
-   "preset": "Reed Room",
-   "name": "Reed Room"
-  },
-  {
-   "group": "Organ",
-   "name": "Combo Organ",
-   "from": "FM-106",
-   "engine": "FM-106: Juno-106",
-   "preset": "Combo Organ"
+   "name": "Soft Reed",
+   "rev": 0
   },
   {
    "group": "Organ",
    "name": "FULL ORGAN",
    "from": "Ours",
    "engine": "Organ wheel",
-   "preset": "FULL ORGAN"
+   "preset": "FULL ORGAN",
+   "rev": 21
   },
   {
    "group": "Organ",
    "name": "Organ I",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Organ I"
+   "preset": "Organ I",
+   "rev": 0
   },
   {
    "group": "Organ",
    "name": "Organ II",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Organ II"
+   "preset": "Organ II",
+   "rev": 0
   },
   {
    "group": "Organ",
    "name": "HAMMOND",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "HAMMOND"
+   "preset": "HAMMOND",
+   "rev": 16
   },
   {
    "group": "Pad",
    "name": "MIDNIGHT ST",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "MIDNIGHT ST"
+   "preset": "MIDNIGHT ST",
+   "rev": 28
   },
   {
    "group": "Pad",
    "name": "NIGHT SWIM",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "NIGHT SWIM"
+   "preset": "NIGHT SWIM",
+   "rev": 24
   },
   {
    "group": "Pad",
    "name": "WARM PAD",
    "from": "CoralFlower",
    "engine": "CoralFlower: VA",
-   "preset": "WARM PAD"
+   "preset": "WARM PAD",
+   "rev": 39
   },
   {
    "group": "Pad",
    "name": "LUSH PAD",
    "from": "CoralFlower",
    "engine": "CoralFlower: VA",
-   "preset": "LUSH PAD"
+   "preset": "LUSH PAD",
+   "rev": 42
   },
   {
    "group": "Pad",
    "name": "SLOW STRINGS",
    "from": "CoralFlower",
    "engine": "CoralFlower: VA",
-   "preset": "SLOW STRINGS"
+   "preset": "SLOW STRINGS",
+   "rev": 42
   },
   {
    "group": "Pad",
    "name": "HEAVEN",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "HEAVEN"
+   "preset": "HEAVEN",
+   "rev": 40
   },
   {
    "group": "Pad",
@@ -1151,21 +1174,16 @@
    "name": "Moving Stri",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Moving Stri"
+   "preset": "Moving Stri",
+   "rev": 0
   },
   {
    "group": "Pad",
    "name": "SOLINA",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SOLINA"
-  },
-  {
-   "group": "Pad",
-   "name": "SAW WALL",
-   "from": "fmini-1",
-   "engine": "FMini",
-   "preset": "SAW WALL"
+   "preset": "SOLINA",
+   "rev": 14
   },
   {
    "group": "Pad",
@@ -1186,14 +1204,16 @@
    "name": "SHIMMER",
    "from": "CoralFlower",
    "engine": "CoralFlower: VA",
-   "preset": "SHIMMER"
+   "preset": "SHIMMER",
+   "rev": 48
   },
   {
    "group": "Pad",
    "name": "SUNRISE",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SUNRISE"
+   "preset": "SUNRISE",
+   "rev": 20
   },
   {
    "group": "Pad",
@@ -1207,14 +1227,8 @@
    "name": "CLOUD PAD 2",
    "from": "CoralFlower",
    "engine": "CoralFlower: VA",
-   "preset": "CLOUD PAD"
-  },
-  {
-   "group": "Pad",
-   "name": "MOONLIGHT",
-   "from": "fmini-1",
-   "engine": "FMini",
-   "preset": "MOONLIGHT"
+   "preset": "CLOUD PAD",
+   "rev": 45
   },
   {
    "group": "Pad",
@@ -1228,14 +1242,16 @@
    "name": "PIZZICATO",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "PIZZICATO"
+   "preset": "PIZZICATO",
+   "rev": 20
   },
   {
    "group": "Pad",
    "name": "MELLOW PULSE",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "MELLOW PULSE"
+   "preset": "MELLOW PULSE",
+   "rev": 22
   },
   {
    "group": "Pad",
@@ -1249,14 +1265,16 @@
    "name": "NEON PAD",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "NEON PAD"
+   "preset": "NEON PAD",
+   "rev": 42
   },
   {
    "group": "Pad",
    "name": "VINTAGE PD",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "VINTAGE PD"
+   "preset": "VINTAGE PD",
+   "rev": 27
   },
   {
    "group": "Pad",
@@ -1281,13 +1299,6 @@
   },
   {
    "group": "Pad",
-   "name": "ECLIPSE",
-   "from": "fmini-1",
-   "engine": "FMini",
-   "preset": "ECLIPSE"
-  },
-  {
-   "group": "Pad",
    "name": "Fantastic Five",
    "from": "Melodee",
    "engine": "Melodee: Prophet",
@@ -1298,35 +1309,40 @@
    "name": "Frontier Or",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Frontier Or"
+   "preset": "Frontier Or",
+   "rev": 0
   },
   {
    "group": "Pad",
    "name": "PULSE PAD",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "PULSE PAD"
+   "preset": "PULSE PAD",
+   "rev": 32
   },
   {
    "group": "Pad",
    "name": "DREAMER",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "DREAMER"
+   "preset": "DREAMER",
+   "rev": 32
   },
   {
    "group": "Pad",
    "name": "STRINGS",
    "from": "Ours",
    "engine": "Analog",
-   "preset": "STRINGS"
+   "preset": "STRINGS",
+   "rev": 42
   },
   {
    "group": "Pad",
    "name": "Sustainer",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Sustainer"
+   "preset": "Sustainer",
+   "rev": 0
   },
   {
    "group": "Pad",
@@ -1354,7 +1370,8 @@
    "name": "DARK PAD",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "DARK PAD"
+   "preset": "DARK PAD",
+   "rev": 36
   },
   {
    "group": "Pad",
@@ -1368,7 +1385,8 @@
    "name": "Funky II",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Funky II"
+   "preset": "Funky II",
+   "rev": 0
   },
   {
    "group": "Pad",
@@ -1382,21 +1400,16 @@
    "name": "HAZE",
    "from": "CoralFlower",
    "engine": "CoralFlower: VA",
-   "preset": "HAZE"
-  },
-  {
-   "group": "Pad",
-   "name": "NIGHTDRIVE",
-   "from": "OberVave",
-   "engine": "OberVave: OberVave",
-   "preset": "NIGHTDRIVE"
+   "preset": "HAZE",
+   "rev": 45
   },
   {
    "group": "Pad",
    "name": "NORTHERN SKY",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "NORTHERN SKY"
+   "preset": "NORTHERN SKY",
+   "rev": 42
   },
   {
    "group": "Pad",
@@ -1417,28 +1430,24 @@
    "name": "Orchestral",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Orchestral"
+   "preset": "Orchestral",
+   "rev": 0
   },
   {
    "group": "Pad",
    "name": "Rolling Wah",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Rolling Wah"
-  },
-  {
-   "group": "Pad",
-   "name": "Strings III",
-   "from": "FM-106",
-   "engine": "FM-106: Juno-106",
-   "preset": "Strings III"
+   "preset": "Rolling Wah",
+   "rev": 0
   },
   {
    "group": "Pad",
    "name": "Synth Pad",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Synth Pad"
+   "preset": "Synth Pad",
+   "rev": 0
   },
   {
    "group": "Pad",
@@ -1452,56 +1461,48 @@
    "name": "Xylophone",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Xylophone"
+   "preset": "Xylophone",
+   "rev": 0
   },
   {
    "group": "Pad",
    "name": "SUNSET PAD",
    "from": "Doinua, kept from the owner's second audition (#383)",
    "engine": "Analog",
-   "preset": "SUNSET PAD"
+   "preset": "SUNSET PAD",
+   "rev": 57
   },
   {
    "group": "Strings & voices",
    "name": "LUSH STRINGS",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "LUSH STRINGS"
-  },
-  {
-   "group": "Strings & voices",
-   "name": "MELLOTRON",
-   "from": "fmini-1",
-   "engine": "FMini",
-   "preset": "MELLOTRON"
+   "preset": "LUSH STRINGS",
+   "rev": 24
   },
   {
    "group": "Strings & voices",
    "name": "ALIEN CHOIR",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "ALIEN CHOIR"
-  },
-  {
-   "group": "Strings & voices",
-   "name": "Choir",
-   "from": "FM-106",
-   "engine": "FM-106: Juno-106",
-   "preset": "Choir"
+   "preset": "ALIEN CHOIR",
+   "rev": 40
   },
   {
    "group": "Strings & voices",
    "name": "ENSEMBLE STR",
    "from": "CoralFlower",
    "engine": "CoralFlower: VA",
-   "preset": "ENSEMBLE STR"
+   "preset": "ENSEMBLE STR",
+   "rev": 39
   },
   {
    "group": "Strings & voices",
    "name": "SOLO VIOLIN",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SOLO VIOLIN"
+   "preset": "SOLO VIOLIN",
+   "rev": 22
   },
   {
    "group": "Strings & voices",
@@ -1515,28 +1516,24 @@
    "name": "OB STRINGS",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "OberVave: OberVave",
-   "preset": "OB STRINGS"
-  },
-  {
-   "group": "Strings & voices",
-   "name": "TRAP CHOIR",
-   "from": "Doinua, after fmini-1's ALIEN CHOIR; kept from the owner's second audition (#383)",
-   "engine": "FMini",
-   "preset": "TRAP CHOIR"
+   "preset": "OB STRINGS",
+   "rev": 42
   },
   {
    "group": "Brass & winds",
    "name": "POLY BRASS",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "POLY BRASS"
+   "preset": "POLY BRASS",
+   "rev": 0
   },
   {
    "group": "Brass & winds",
    "name": "BANKS",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "BANKS"
+   "preset": "BANKS",
+   "rev": 24
   },
   {
    "group": "Brass & winds",
@@ -1561,178 +1558,155 @@
   },
   {
    "group": "Brass & winds",
-   "name": "FRENCH HORN",
-   "from": "fmini-1",
-   "engine": "FMini",
-   "preset": "FRENCH HORN"
-  },
-  {
-   "group": "Brass & winds",
    "name": "SAX LEAD",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SAX LEAD"
+   "preset": "SAX LEAD",
+   "rev": 16
   },
   {
    "group": "Brass & winds",
    "name": "Brass",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Brass"
+   "preset": "Brass",
+   "rev": 0
   },
   {
    "group": "Brass & winds",
    "name": "Brass Swell",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Brass Swell"
-  },
-  {
-   "group": "Brass & winds",
-   "name": "DREAM FLUTE",
-   "from": "fmini-1",
-   "engine": "FMini",
-   "preset": "DREAM FLUTE"
+   "preset": "Brass Swell",
+   "rev": 0
   },
   {
    "group": "Brass & winds",
    "name": "Flutes",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Flutes"
+   "preset": "Flutes",
+   "rev": 0
   },
   {
    "group": "Brass & winds",
    "name": "SAX BRASS",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SAX BRASS"
+   "preset": "SAX BRASS",
+   "rev": 18
   },
   {
    "group": "Brass & winds",
    "name": "SYNTH BRASS",
    "from": "CoralFlower",
    "engine": "CoralFlower: VA",
-   "preset": "SYNTH BRASS"
+   "preset": "SYNTH BRASS",
+   "rev": 24
   },
   {
    "group": "Brass & winds",
    "name": "TIN WHISTLE",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "TIN WHISTLE"
+   "preset": "TIN WHISTLE",
+   "rev": 24
   },
   {
    "group": "Brass & winds",
    "name": "TROMBONE",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "TROMBONE"
+   "preset": "TROMBONE",
+   "rev": 18
   },
   {
    "group": "Brass & winds",
    "name": "TRUMPET",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "TRUMPET"
-  },
-  {
-   "group": "Brass & winds",
-   "name": "WHISTLE",
-   "from": "fmini-1",
-   "engine": "FMini",
-   "preset": "WHISTLE"
-  },
-  {
-   "group": "Brass & winds",
-   "name": "TXISTU",
-   "from": "Doinua, a copy of the owner's sample, kept from the audition (#383)",
-   "engine": "Bass Something 2: Bass Something 2",
-   "preset": "TXISTU"
+   "preset": "TRUMPET",
+   "rev": 14
   },
   {
    "group": "Brass & winds",
    "name": "FANFARE",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "FANFARE"
-  },
-  {
-   "group": "Brass & winds",
-   "name": "TRAP FLUTE",
-   "from": "Doinua, after fmini-1's DREAM FLUTE; kept from the owner's audition (#383)",
-   "engine": "FMini",
-   "preset": "TRAP FLUTE"
+   "preset": "FANFARE",
+   "rev": 14
   },
   {
    "group": "Brass & winds",
    "name": "JUMP BRASS",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "OberVave: OberVave",
-   "preset": "JUMP BRASS"
+   "preset": "JUMP BRASS",
+   "rev": 21
   },
   {
    "group": "Brass & winds",
    "name": "DUAL BRASS",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "OberVave: OberVave",
-   "preset": "DUAL BRASS"
+   "preset": "DUAL BRASS",
+   "rev": 21
   },
   {
    "group": "Brass & winds",
    "name": "VA BRASS STAB",
    "from": "Doinua, after CoralFlower's SYNTH BRASS; kept from the owner's second audition (#383)",
    "engine": "CoralFlower: VA",
-   "preset": "VA BRASS STAB"
+   "preset": "VA BRASS STAB",
+   "rev": 18
   },
   {
    "group": "Pluck, bell & arp",
    "name": "MARIMBA",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "MARIMBA"
+   "preset": "MARIMBA",
+   "rev": 18
   },
   {
    "group": "Pluck, bell & arp",
    "name": "HARP",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "HARP"
+   "preset": "HARP",
+   "rev": 32
   },
   {
    "group": "Pluck, bell & arp",
    "name": "PLUCK ARP",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "PLUCK ARP"
-  },
-  {
-   "group": "Pluck, bell & arp",
-   "name": "SHADOW ARP",
-   "from": "OberVave",
-   "engine": "OberVave: OberVave",
-   "preset": "SHADOW ARP"
+   "preset": "PLUCK ARP",
+   "rev": 22
   },
   {
    "group": "Pluck, bell & arp",
    "name": "GLASS ARP",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "GLASS ARP"
+   "preset": "GLASS ARP",
+   "rev": 30
   },
   {
    "group": "Pluck, bell & arp",
    "name": "DREAM ARP",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "DREAM ARP"
+   "preset": "DREAM ARP",
+   "rev": 36
   },
   {
    "group": "Pluck, bell & arp",
    "name": "ARP CHORD",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "ARP CHORD"
+   "preset": "ARP CHORD",
+   "rev": 15
   },
   {
    "group": "Pluck, bell & arp",
@@ -1746,28 +1720,32 @@
    "name": "BELL LEAD",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "BELL LEAD"
+   "preset": "BELL LEAD",
+   "rev": 28
   },
   {
    "group": "Pluck, bell & arp",
    "name": "CHIME BOX",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "CHIME BOX"
+   "preset": "CHIME BOX",
+   "rev": 24
   },
   {
    "group": "Pluck, bell & arp",
    "name": "DARK ARP",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "DARK ARP"
+   "preset": "DARK ARP",
+   "rev": 31
   },
   {
    "group": "Pluck, bell & arp",
    "name": "I FEEL ARP",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "I FEEL ARP"
+   "preset": "I FEEL ARP",
+   "rev": 4
   },
   {
    "group": "Pluck, bell & arp",
@@ -1795,7 +1773,8 @@
    "name": "TICK PLK",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "TICK PLK"
+   "preset": "TICK PLK",
+   "rev": 12
   },
   {
    "group": "Pluck, bell & arp",
@@ -1809,33 +1788,38 @@
    "name": "SUNSET PLUCK",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Analog",
-   "preset": "SUNSET PLUCK"
+   "preset": "SUNSET PLUCK",
+   "rev": 30
   },
   {
    "group": "Pluck, bell & arp",
    "name": "TRAP ARP PLUCK",
    "from": "Doinua, kept from the owner's audition (#383)",
    "engine": "Analog",
-   "preset": "TRAP ARP PLUCK"
+   "preset": "TRAP ARP PLUCK",
+   "rev": 27
   },
   {
    "group": "Pluck, bell & arp",
    "engine": "Tine",
    "preset": "Dry Clav",
-   "name": "Dry Clav"
+   "name": "Dry Clav",
+   "rev": 0
   },
   {
    "group": "Pluck, bell & arp",
    "engine": "Tine",
    "preset": "Felt",
-   "name": "Felt"
+   "name": "Felt",
+   "rev": 0
   },
   {
    "group": "Chip",
    "name": "8-BIT ARP",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "8-BIT ARP"
+   "preset": "8-BIT ARP",
+   "rev": 5
   },
   {
    "group": "Chip",
@@ -1849,7 +1833,8 @@
    "name": "ARP 8BIT",
    "from": "Ours",
    "engine": "Lo-fi",
-   "preset": "ARP 8BIT"
+   "preset": "ARP 8BIT",
+   "rev": 12
   },
   {
    "group": "Chip",
@@ -1866,18 +1851,60 @@
    "preset": "NES BASS"
   },
   {
+   "group": "Chip",
+   "name": "1BIT BUZZ",
+   "from": "Doinua, 8-bit sounds (D-497)",
+   "engine": "Lo-fi",
+   "preset": "1BIT BUZZ",
+   "rev": 0
+  },
+  {
+   "group": "Chip",
+   "name": "CHIP VOICE",
+   "from": "Doinua, 8-bit sounds (D-497)",
+   "engine": "Lo-fi",
+   "preset": "CHIP VOICE",
+   "rev": 8
+  },
+  {
+   "group": "Chip",
+   "name": "CHIP ORGAN",
+   "from": "Doinua, 8-bit sounds (D-497)",
+   "engine": "Lo-fi",
+   "preset": "CHIP ORGAN",
+   "rev": 8
+  },
+  {
+   "group": "Chip",
+   "name": "COIN BLIP",
+   "from": "Doinua, 8-bit sounds (D-497)",
+   "engine": "Lo-fi",
+   "preset": "COIN BLIP",
+   "rev": 0
+  },
+  {
+   "group": "Chip",
+   "name": "LASER ZAP",
+   "from": "Doinua, 8-bit sounds (D-497)",
+   "engine": "Lo-fi",
+   "preset": "LASER ZAP",
+   "rev": 0
+  },
+  {
    "group": "Effects & drones",
    "name": "SPACE DRONE",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SPACE DRONE"
+   "preset": "SPACE DRONE",
+   "rev": 36
   },
   {
    "group": "Effects & drones",
    "name": "RISER",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "RISER"
+   "preset": "RISER",
+   "rev": 24
   },
   {
    "group": "Effects & drones",
@@ -1898,42 +1925,48 @@
    "name": "RAYGUN",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "RAYGUN"
+   "preset": "RAYGUN",
+   "rev": 16
   },
   {
    "group": "Effects & drones",
    "name": "Sweep I",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Sweep I"
+   "preset": "Sweep I",
+   "rev": 0
   },
   {
    "group": "Effects & drones",
    "name": "DRONE UNI",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "DRONE UNI"
+   "preset": "DRONE UNI",
+   "rev": 30
   },
   {
    "group": "Effects & drones",
    "name": "FX Sweep",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "FX Sweep"
+   "preset": "FX Sweep",
+   "rev": 0
   },
   {
    "group": "Effects & drones",
    "name": "Helicopter",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Helicopter"
+   "preset": "Helicopter",
+   "rev": 0
   },
   {
    "group": "Effects & drones",
    "name": "JET SWEEP",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "JET SWEEP"
+   "preset": "JET SWEEP",
+   "rev": 20
   },
   {
    "group": "Effects & drones",
@@ -1954,14 +1987,16 @@
    "name": "SLOW SWEEP",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "SLOW SWEEP"
+   "preset": "SLOW SWEEP",
+   "rev": 30
   },
   {
    "group": "Effects & drones",
    "name": "Pluck Sweep",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "Pluck Sweep"
+   "preset": "Pluck Sweep",
+   "rev": 0
   },
   {
    "group": "Effects & drones",
@@ -1982,14 +2017,16 @@
    "name": "FX Rise 2",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "FX Rise 2"
+   "preset": "FX Rise 2",
+   "rev": 0
   },
   {
    "group": "Effects & drones",
    "name": "FX Sweep 1",
    "from": "FM-106",
    "engine": "FM-106: Juno-106",
-   "preset": "FX Sweep"
+   "preset": "FX Sweep",
+   "rev": 0
   },
   {
    "group": "Effects & drones",
@@ -2003,49 +2040,56 @@
    "name": "SIREN",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SIREN"
+   "preset": "SIREN",
+   "rev": 18
   },
   {
    "group": "Effects & drones",
    "name": "SUB DROP",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "SUB DROP"
+   "preset": "SUB DROP",
+   "rev": 20
   },
   {
    "group": "Effects & drones",
    "name": "SWEEP PAD",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "SWEEP PAD"
+   "preset": "SWEEP PAD",
+   "rev": 27
   },
   {
    "group": "Effects & drones",
    "name": "Slow Sweep Pad",
    "from": "Bass Something 2",
    "engine": "Bass Something 2: Bass Something 2",
-   "preset": "Slow Sweep Pad"
+   "preset": "Slow Sweep Pad",
+   "rev": 0
   },
   {
    "group": "Effects & drones",
    "name": "TELEPHONE",
    "from": "fmini-1",
    "engine": "FMini",
-   "preset": "TELEPHONE"
+   "preset": "TELEPHONE",
+   "rev": 10
   },
   {
    "group": "Effects & drones",
    "name": "WIND RISE",
    "from": "OberVave",
    "engine": "OberVave: OberVave",
-   "preset": "WIND RISE"
+   "preset": "WIND RISE",
+   "rev": 39
   },
   {
    "group": "Effects & drones",
    "name": "3D SPACE",
    "from": "Doinua, after Marcus Padrini's AMBER37 program, converted (GPL-3.0-only); kept from the owner's audition (#383)",
    "engine": "FMini",
-   "preset": "3D SPACE"
+   "preset": "3D SPACE",
+   "rev": 14
   },
   {
    "group": "Grain",

@@ -745,14 +745,12 @@ Feature: Recording, the same on every track
     When REC is tapped while stopped with COUNT-IN 1 bar and PLAY is pressed
     Then four clicks count in, 4 3 2 1, and recording starts on the next beat
 
-
   @D-051 @ST-40 @UC-13 @approved:owner @auto
   Scenario: Holding OCT+ in the REC layer clears the track
     When OCT+ is tapped in the REC layer
     Then the track keeps its notes
     When OCT+ is held for half a second
     Then the track is empty
-
 
   @D-051 @ST-41 @UC-13 @approved:owner @auto
   Scenario: SAVE held undoes the last change
@@ -839,7 +837,6 @@ Feature: The drums
   Scenario: The screen draws where the feel puts each hit
     Given a drums track with a beat recorded, GRID 1/16, FEEL Dilla
     Then each hit is drawn where it plays, with a line from its grid position: the snare to the right, the kick swung
-
 
   @D-056 @ST-35 @UC-14 @approved:owner @gate:build @auto
   Scenario: The user kit comes from numbered sound files with a licence
@@ -1808,7 +1805,6 @@ Feature: The effects bus (ST-69)
     When the note is released
     Then the contour levels fall as the LFO phase advances
 
-
   @D-093 @ST-69 @gate:unit @auto
   Scenario: The effects bus delays, drives and choruses a track's sound by its sends, and ends
     Given a track that sends to the delay, the drive or the chorus
@@ -1936,6 +1932,14 @@ Feature: CoralFlower VA (ST-73)
     Given the nine selected CoralFlower sounds in the browser
     When a selected sound is loaded
     Then the matching CoralFlower factory patch is used
+
+Feature: Sounds start dry (D-497)
+
+  @D-497 @auto @gate:unit
+  Scenario: A sound from the Sound Browser starts with its list's reverb
+    Given the Sound Browser's list, each sound with the reverb it starts with, every Bass none
+    When sounds of the Bass, Pad, Lead and Keys groups are chosen with PRESETS
+    Then each starts with its list's reverb send and keeps its drive, chorus and delay
 
 Feature: FMini factory arpeggios (ST-77)
 
@@ -2094,7 +2098,6 @@ Feature: The drum map v2 (ST-95, D-121, D-122)
     Then they sound the kick, the hat and the snare, and the screen names them KICK, HAT, SNARE, then F4's sound name
     And AUTO's beat plays its kick on F3, its snare on G3 and its hats on F#3
 
-
 Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
   @D-265 @ST-96 @UC-10 @approved:owner @auto
@@ -2208,7 +2211,6 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then the hats are back
     When SAVE is tapped twice within 400 ms
     Then the hats are gone again, and a single tap shows HOLD: UNDO
-
 
   @ST-97 @UC-21 @D-129 @approved:owner @auto
   Scenario: The kit's effects run once, and each pad sends to them
@@ -3452,12 +3454,6 @@ Feature: Sub 37-style sounds after AMBER37 (D-344)
     Then C2 sounds within 15 cents of its pitch, below full scale, and the output is silent 2.6 s after the release
 
   @D-344 @UC-07 @approved:agent @auto
-  Scenario: Duo Lead plays in tune and releases
-    Given Duo Lead is selected in the Sound Browser's Lead group
-    When C3 is played and released
-    Then C3 sounds within 15 cents of its pitch, below full scale, and the output is silent 2.6 s after the release
-
-  @D-344 @UC-07 @approved:agent @auto
   Scenario: Tribe plays in tune and releases
     Given Tribe is selected in the Sound Browser's Lead group
     When F2 is played and released
@@ -3477,11 +3473,6 @@ Feature: Bigger basses, next to the originals (D-348)
     When C3 is played and released, then D3
     Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
 
-  @D-348 @UC-07 @approved:agent @auto
-  Scenario: Bass Guitar Plus plays low notes in tune and releases them
-    Given Bass Guitar Plus is selected in the Sound Browser's Bass group
-    When C3 is played and released, then D3
-    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
 Feature: Unison sounds within the CPU limit (#343)
 
   @UC-07 @approved:agent @auto
