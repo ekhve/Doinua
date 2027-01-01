@@ -198,7 +198,7 @@ def ima_encode(pcm):
     return [nibs[i] | (nibs[i + 1] << 4) for i in range(0, len(nibs), 2)]
 
 
-QUIET = 8    # of 32767: -72 dB, under what the 16-bit output and its ADPCM leave audible
+QUIET = 64   # of 32767: -54 dB, under what is heard after a drum hit (D-386)
 
 
 def user_kit(lines):

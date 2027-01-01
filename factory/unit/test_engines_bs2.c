@@ -22,6 +22,12 @@ static const uint8_t *decode(const uint8_t *b, patch_t *d)   /* one compact soun
     return b + 1;
 }
 
+/* D-497: the owner's drops from the Sound Browser (2026-12-31); their slots stay (named "", no data: Init), songs' numbers stay */
+static int dropped(const char *n)
+{
+    return !strcmp(n, "Bass Guitar Plus") || !strcmp(n, "808 E") || !strcmp(n, "S&H Computer") || !strcmp(n, "TXISTU");
+}
+
 static void sounds_decode(void)                 /* D-402: each compact sound is the patch it was, in order and named */
 {
     const uint8_t *b = BS2_SOUNDS;
@@ -33,27 +39,23 @@ static void sounds_decode(void)                 /* D-402: each compact sound is 
         memset(&v, 0, sizeof v);
         assert(bsx_import(BS2_PATCHES[k], sizeof BS2_PATCHES[k], &v, name));
         b = decode(b, &d);
+        if (dropped(BS2_NAMES[k])) { memset(&v, 0, sizeof v); assert(!memcmp(&d, &v, sizeof d) && !BS2_SOUND_NAMES[k][0]); continue; }
         assert(!memcmp(&d, &v, sizeof d) && !strcmp(BS2_SOUND_NAMES[k], BS2_NAMES[k]));
     }
-#define CHECK(p, n) { b = decode(b, &d); assert(!memcmp(&d, &p, sizeof d)); assert(!strcmp(BS2_SOUND_NAMES[k], n)); k++; }
+#define CHECK(p, n) { b = decode(b, &d); if (dropped(n)) { memset(&v, 0, sizeof v); assert(!memcmp(&d, &v, sizeof d) && !BS2_SOUND_NAMES[k][0]); } \
+                     else { assert(!memcmp(&d, &p, sizeof d)); assert(!strcmp(BS2_SOUND_NAMES[k], n)); } k++; }
     BS2_OWN_LIST(CHECK)
 #undef CHECK
     assert(k == BS2_SOUNDS_N && b == BS2_SOUNDS + sizeof BS2_SOUNDS);
-}
-
-/* D-497: the owner's drops from the Sound Browser (2026-12-31); the engine keeps them, songs' numbers stay */
-static int dropped(const char *n)
-{
-    return !strcmp(n, "Bass Guitar Plus") || !strcmp(n, "808 E") || !strcmp(n, "S&H Computer") || !strcmp(n, "TXISTU");
 }
 
 int main(void)
 {
     sounds_decode();
     const int engine = KIT_ENGINE_BS2 - 2;
-    enum { UPSTREAM_PRESETS = 11, KEEPS = 25, PRESETS = UPSTREAM_PRESETS + 8 + KEEPS };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
+    enum { UPSTREAM_PRESETS = 11, KEEPS = 26, PRESETS = UPSTREAM_PRESETS + 8 + KEEPS };   /* Clean Punch, then Sub Bass and Bass Guitar (D-288), Moog Bass (D-326),
                                                                       * the trap kit's Trap 808 (D-328), the three made bigger (D-348),
-                                                                      * then the owner's audition keeps (#383, D-402) */
+                                                                      * then the owner's audition keeps (#383, D-402) and WHISTLE LEAD (D-506) */
     int32_t block[256];
     _Static_assert(KIT_ENGINE_BS2 == 10, "saved Bass Something 2 engine ID");
     assert(engine < kit__eng_count());
@@ -66,7 +68,8 @@ int main(void)
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 4), "Trap 808"));   /* D-328 (its kick is the TRAP drum kit's) */
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 5), "Punch Plus"));   /* D-348: the three made bigger */
     assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 6), "Sub Bass Plus"));
-    assert(!strcmp(kit__eng_preset_name(engine, UPSTREAM_PRESETS + 7), "Bass Guitar Plus"));
+    assert(!kit__eng_preset_name(engine, UPSTREAM_PRESETS + 7)[0]);   /* Bass Guitar Plus's slot: gone (D-497) */
+    assert(!kit__eng_preset_name(engine, 7)[0]);                       /* S&H Computer's */
     int upstream = 0, listed = 0, clean_punch = 0, trap = 0, keeps = 0;
     for (int i = 0; i < SB_NALL; ++i) {
         const sb_entry_t *entry = &SB_ALL[i];
@@ -97,7 +100,7 @@ int main(void)
         int own = -1;                             /* the audition's keeps (#383): any group, named as their presets */
         for (int k = UPSTREAM_PRESETS + 8; k < PRESETS; ++k) if (!strcmp(entry->preset, kit__eng_preset_name(engine, k))) own = k;
         if (own >= 0) { ++keeps; continue; }
-        while (upstream < UPSTREAM_PRESETS && dropped(kit__eng_preset_name(engine, upstream))) ++upstream;
+        while (upstream < UPSTREAM_PRESETS && !kit__eng_preset_name(engine, upstream)[0]) ++upstream;   /* gone slots */
         assert(upstream < UPSTREAM_PRESETS);
         assert(!strcmp(entry->preset, kit__eng_preset_name(engine, upstream)));
         ++upstream; ++listed;
