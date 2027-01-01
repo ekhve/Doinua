@@ -827,6 +827,30 @@ Feature: The drums
     When I turn PRESETS
     Then it is cut again, in other places
 
+  @D-499 @UC-10 @approved:owner @auto
+  Scenario: One slice becomes a kit of 12 sounds, and each can be made again
+    Given a slice chosen on CHOP
+    When I press REC, turn K4 to kit and press a key twice
+    Then ONE SOUND opens and F3 to E4 play 12 sounds made from that slice
+    When I hold a key and turn PRESETS
+    Then only that key gets another sound, and turned back it has the one before
+    When I turn PRESETS with no key held
+    Then all 12 are made anew
+    When I press HOME
+    Then the track plays that MY KIT
+
+  @D-499 @UC-10 @approved:owner @auto
+  Scenario: The player's own sounds are asked about before a kit replaces them
+    Given a MY KIT with samples on F3 to E4
+    When I make a kit from a slice on it
+    Then it asks first, and HOME keeps what was there
+
+  @D-499 @UC-10 @approved:owner @auto @gate:unit
+  Scenario: The notes and the bass made from a sound are in tune
+    Given a song in A
+    When a kit is made from a slice
+    Then its short note, long note and bass sound an A, or the fifth or the octave over it
+
   @D-498 @UC-10 @approved:owner @auto
   Scenario: SHUFFLE plays the slices of SAMPLE in a new order, and REC keeps what you hear
     Given a take cut into slices on CHOP

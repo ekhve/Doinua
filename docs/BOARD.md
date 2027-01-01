@@ -184,6 +184,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#475](https://github.com/ekhve/Doinua/issues/475) ONE SOUND: a whole kit from one sound
+- **Who:** Claude
+- **Description:** In CHOP's PUT, K4 on kit makes 12 sounds from the slice you chose: drums, the sound itself, two notes and a bass in the song's key. PRESETS makes another kit, or another of the key you hold. Built; the new screens wait for your approval.
+- **Benefit:** A clap, a door or your voice becomes a kit in a few presses.
+- **Acceptance:** You made a kit on your FM-1 that you want to keep. Studio only for now.
+
 ### [#386](https://github.com/ekhve/Doinua/pull/386) Stereo per sound
 - **Description:** A sound that spreads its voices plays them left and right, not summed to mono. First OberVave: its SPREAD (ANALOG page) is now stereo (D-408). Next: CoralFlower's SPREAD, then a WIDTH for the other engines (lab first), once flash room is found.
 - **Benefit:** Pads and unison leads sound wide in headphones, and the mono speaker plays as before.
@@ -317,11 +323,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Later
 
-### Sample toys, the rest: a kit from one sound, beatbox, hum
+### Sample toys, the rest: beatbox, hum
 - **Who:** Owner (choose), Claude (lab)
 - **Description:** The other ideas of the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi), tuned on your two recordings.
-- **Benefit:** A whole kit, a beat or a melody from your own voice.
-- **Acceptance:** You choose one to build, or none. The kit from one sound waits at your word (2027-01-01: "later").
+- **Benefit:** A beat or a melody from your own voice.
+- **Acceptance:** You choose one to build, or none.
 
 ### Doinua on the SMK37 with Bluetooth MIDI: a feasibility study
 - **Description:** After the beta, a short note only: what the SMK37's hardware is, what of Doinua carries over, a new hardware layer, build, checks and update safety, and the risks. Then you decide.

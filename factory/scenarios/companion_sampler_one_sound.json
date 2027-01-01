@@ -1,0 +1,24 @@
+{
+ "scenario": "One slice becomes a kit of 12 sounds, and each can be made again",
+ "name": "companion, ONE SOUND (#475): a take chopped in 4; PUT, K4 to kit, MY KIT 2; F4 twice: 12 sounds made; G3 plays the snare; PRESETS with G3 held: another snare, turned back: the one before; PRESETS alone: a new kit; HOME: the track plays MY KIT 2",
+ "app": "companion",
+ "ms": 27000,
+ "input": {
+  "kind": "break",
+  "bpm": 90,
+  "bars": 2,
+  "at": 2000
+ },
+ "keys": "900:e1:+3,1200:LFO,1250:LFO^,1500:REC,1550:REC^,7400:REC,7450:REC^,7600:LFO,7650:LFO^,7800:e5:+2,8000:REC,8050:REC^,8200:e6:+1,8300:e5:+3,8600:F4@100,8650:F4^,9100:F4@100,9150:F4^,13500:G3@100,13900:G3^,14500:G3@100,14600:e6:+1,15200:G3^,16000:G3@100,16400:G3^,17000:G3@100,17100:e6:-1,17700:G3^,18500:G3@100,18900:G3^,19500:e6:+1,24000:HOME,24050:HOME^,25000:F3@100,25200:F3^",
+ "checks": [
+  { "type": "screen", "at": 8900 },
+  { "type": "screen", "at": 13300 },
+  { "type": "screen", "at": 13700 },
+  { "type": "screen", "at": 16200 },
+  { "type": "screen", "at": 23500 },
+  { "type": "screen", "at": 24800 },
+  { "type": "sound", "from": 13505, "to": 13600 },
+  { "type": "level_ratio", "a": [13500, 13700], "b": [18500, 18700], "ratio": 1.0, "tol": 0.03 },
+  { "type": "sound", "from": 25005, "to": 25200 }
+ ]
+}

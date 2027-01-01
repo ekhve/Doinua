@@ -106,6 +106,8 @@
   },
   "shuffle": {"name": "SHUFFLE: the track's slices in a new order, recorded live (D-498)", "switch": "SHUFFLE", 
    "files": ["apps/companion/shuffle.c"], "scenarios": ["companion_drums_shuffle*.json"]},
+  "onesound": {"name": "ONE SOUND: a whole kit made from one slice (D-499)", "switch": "ONESOUND",
+   "files": ["apps/companion/onesound.c"], "scenarios": ["companion_sampler_one_sound*.json"]},
   "silence": {
    "name": "EDIT SILENCE: a part of a MY KIT sample made silent, with fades (D-320)",
    "switch": "SILENCE",
@@ -203,6 +205,7 @@
     "vocoder",
     "scratch",
     "shuffle",
+    "onesound",
     "silence",
     "second_core",
     "six_tracks"

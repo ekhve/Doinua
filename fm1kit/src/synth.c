@@ -455,7 +455,7 @@ int kit_init_preset(int e)
 {
     return e >= 0 && e < kit_engine_count() && e != KIT_ENGINE_DRUMS ? KIT__INIT_PRESET : -1;
 }
-const char *kit_preset_name(int e, int p)
+KIT_SMALL const char *kit_preset_name(int e, int p)
 {
     if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) return "Init Basic";
     return e == KIT_ENGINE_BASIC ? kit_instrument_name(p) : e == KIT_ENGINE_DRUMS ? kit_drum_kit_name(p)
