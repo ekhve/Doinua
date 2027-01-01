@@ -1,6 +1,6 @@
 {
-  "scenario": "The song's end paints Izar's whole forest",
-  "name": "companion, GAME, Izar: K4 music off, Easy: all 29 notes of Izar's Song: the forest painted, with stars; then the sketch and the first note again",
+  "scenario": "The song's end paints Ocarina's whole forest",
+  "name": "companion, GAME, Ocarina: K4 music off, Easy: all 29 notes of Ocarina Song: the forest painted, with stars; then the sketch and the first note again",
   "app": "companion-learn",
   "ms": 19500,
   "keys": "900:HOME,1600:HOME^,1700:e0:+1,1750:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^,2100:e0:-1,2200:e5:-1,3000:F3@100,3060:F3^,3150:F3@100,3210:F3^,3300:F3@100,3360:F3^,3450:F3@100,3510:F3^,3600:F3@100,3660:F3^,3750:F3@100,3810:F3^,3900:F3@100,3960:F3^,4050:F3@100,4110:F3^,4200:F3@100,4260:F3^,4350:F3@100,4410:F3^,4500:F3@100,4560:F3^,4650:F3@100,4710:F3^,4800:F3@100,4860:F3^,4950:F3@100,5010:F3^,5100:F3@100,5160:F3^,5250:F3@100,5310:F3^,5400:F3@100,5460:F3^,5550:F3@100,5610:F3^,5700:F3@100,5760:F3^,5850:F3@100,5910:F3^,6000:F3@100,6060:F3^,6150:F3@100,6210:F3^,6300:F3@100,6360:F3^,6450:F3@100,6510:F3^,6600:F3@100,6660:F3^,6750:F3@100,6810:F3^,6900:F3@100,6960:F3^,7050:F3@100,7110:F3^,7200:F3@100,7260:F3^",

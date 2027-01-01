@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The Game mode's games (D-062): Unicorn Jump (ST-51), Hiru Damatxo (ST-53), Aldapeko Sagarra (ST-54), the Night Train
- * (ST-55, D-064), Izar (ST-112, D-504). SELECT turns
+ * (ST-55, D-064), Ocarina (ST-112, D-504). SELECT turns
  * from one to the next; each starts at its own title, its sounds set as it opens and put back as it closes. */
 #define G_N 5
 static int g_cur;

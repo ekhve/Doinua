@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Izar and her forest as shapes: reads the lab's drawing (docs/labs/izar-lab.html) and writes each shape's points to a
 // JSON file for pack.py. Her hands are drawn here (held): one over the top, one from below, a fingertip on each hole.
-//   node tools/izar/shapes.js OUT.json && python3 tools/izar/pack.py OUT.json apps/companion/izar_art.h
+//   node tools/ocarina/shapes.js OUT.json && python3 tools/ocarina/pack.py OUT.json apps/companion/ocarina_art.h
 const fs=require('fs');const L=fs.readFileSync(__dirname+'/../../docs/labs/izar-lab.html','utf8').split('\n');
 const get=(a)=>{const i=L.findIndex(l=>l.startsWith(a));if(i<0)throw a;if(/\}\s*(\/\*.*)?$/.test(L[i])&&!/\{\s*(\/\*.*)?$/.test(L[i])||a.startsWith('const'))return L[i];let j=i;while(L[j]!=='}'&&!/\} *$/.test(L[j].slice(-3))||j===i){j++;if(L[j]==='}')break}return L.slice(i,j+1).join('\n')};
 const grab=(a)=>{const i=L.findIndex(l=>l.startsWith(a));let j=i+1;while(L[j]!=='}'&&!L[j+1].startsWith('const SK'))j++;return L.slice(i,j+1).join('\n')};

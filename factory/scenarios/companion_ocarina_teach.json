@@ -1,6 +1,6 @@
 {
-  "scenario": "A parent teaches Izar a song with its rhythm, and the unicorn knows it too",
-  "name": "companion, GAME, Izar: K4 music off, K3 to MY SONG 1: Teach me!; REC, C4 and D4 short, E4 long, C4; REC; PLAY: C4 D4 short, E4 long; power-off: PLAY plays it again; the unicorn's MY SONG 1 sings C4, D4, E4",
+  "scenario": "A parent teaches Ocarina a song with its rhythm, and the unicorn knows it too",
+  "name": "companion, GAME, Ocarina: K4 music off, K3 to MY SONG 1: Teach me!; REC, C4 and D4 short, E4 long, C4; REC; PLAY: C4 D4 short, E4 long; power-off: PLAY plays it again; the unicorn's MY SONG 1 sings C4, D4, E4",
   "app": "companion-learn",
   "ms": 14500,
   "keys": "900:HOME,1600:HOME^,1700:e0:+1,1750:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^,2100:e0:-1,2200:e5:-1,2300:e4:-1,2350:e4:-1,2400:e4:-1,2450:e4:-1,5000:REC,5050:REC^,6000:C4@100,6300:C4^,6500:D4@100,6800:D4^,7000:E4@100,7700:E4^,8000:C4@100,8700:C4^,9000:REC,9050:REC^,11000:PLAY,11050:PLAY^",

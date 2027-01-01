@@ -6,12 +6,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### [#480](https://github.com/ekhve/Doinua/issues/480) Screens to approve: Izar, a flute game in Learn
-- **Who:** Owner (the screens), then your daughter (play test)
-- **What to do:** 1. Look at the pictures in the conversation. 2. Say "approve", or what to change. 3. Then install the Learn file I send. 4. HOLD HOME, pick Game, turn SELECT back one: Izar. 5. Let her play it in Easy.
-- **Description:** A forest girl plays the ocarina; each note paints more of her pencil forest. The lighter Aldapeko background makes the room for it.
-- **Benefit:** A calm game in the mood your daughter asked for, with songs you can teach her.
-- **Acceptance:** You approve the screens, and she plays a song to its end.
+### [#480](https://github.com/ekhve/Doinua/issues/480) Play test: Ocarina, the new game in Learn
+- **Who:** Owner, with your daughter (play test)
+- **What to do:** 1. Install the Learn file I send. 2. Hold HOME, pick Game, turn SELECT back one: Ocarina. 3. Let her play it in Easy, then Key (K1). 4. Teach it a song: K3 to MY SONG 1, REC, play, REC. 5. Say if the notes slide smoothly, if she likes the hands, and if Argi's "Nuh-uh!" is funny or sad.
+- **Description:** A forest girl plays the ocarina; each note paints more of her pencil forest. Screens and name approved by you, 2027-01-01. The lighter Aldapeko background made the room for it.
+- **Benefit:** A calm game in the mood your daughter asked for, with songs you can teach it.
+- **Acceptance:** She plays a song to its end and wants another.
 
 ### [#475](https://github.com/ekhve/Doinua/issues/475) Play test: ONE SOUND, a whole kit from one sound
 - **Who:** Owner (play test)

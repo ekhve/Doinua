@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Izar, the Game mode's fifth game (ST-112, D-504), included by app.c after train.c. A forest girl of our own sits on her
+/* Ocarina, the Game mode's fifth game (ST-112, D-504), included by app.c after train.c. A forest girl of our own sits on her
  * stump with a small blue ocarina; Argi, a little light, hovers beside her. The forest is a pale pencil sketch: the big
  * note over her head is the next one, each note played runs a little more watercolour into the forest from her stump,
  * and the song's end paints it all. It waits for the child. Easy: any key; Key: the lit one, the letter in the note. A
  * wrong key in Key: Argi turns red and says nuh-uh; two in a row: a sneeze, a bubble or an acorn, in turn. PLAY: the
  * song plays itself. K1 the mode, K2 how fast PLAY is, K3 the song, K4 the music. REC on a MY SONG teaches it with its
  * rhythm; the MY SONGs are the unicorn's (a song taught in one game is there in the other). The picture is drawn from
- * shapes (izar_art.h, tools/izar/), painted here: see "the painting". */
+ * shapes (ocarina_art.h, tools/ocarina/), painted here: see "the painting". */
 
-#include "izar_art.h"
+#include "ocarina_art.h"
 
 #define Z_STEP 50
 #define Z_BAND0 5                               /* the rows the notes pass over: their background is kept (z_back) */
@@ -24,7 +24,7 @@ enum { ZG_NONE = 0, ZG_SCOLD, ZG_SNEEZE, ZG_BUBBLE, ZG_ACORN };
 static const uint8_t Z_L4[8] = { 2, 4, 6, 8, 12, 16, 1, 3 };   /* the lengths, in quarters of a beat */
 #define ZN(note, k) (uint8_t)((note) + 27 * ((k) - 1))
 static int z_len4(int b) { return Z_L4[(b - 26) / 27 & 7]; }
-static const uint8_t Z_SONG[] = {              /* Izar's own, written for the game */
+static const uint8_t Z_SONG[] = {              /* its own, written for the game */
     ZN(60,0), ZN(64,0), 67, 64, 67, ZN(69,2), ZN(67,0), ZN(64,3), ZN(62,0), ZN(64,0), 65, 62, 65, ZN(67,2), ZN(64,0), ZN(62,3),
     ZN(60,0), ZN(64,0), 67, 64, 67, ZN(72,2), ZN(71,0), ZN(69,3), 67, 65, 64, 62, ZN(60,4) };
 /* the unicorn's songs she plays too, and their rhythm: each note's length, from the start again when it runs out */
@@ -74,7 +74,7 @@ static int z_beat(void)                         /* a beat, ms: 480, or as the so
 static const char *z_name(void)
 {
     static const char *const MY[MY_SONGS] = { "MY SONG 1", "MY SONG 2", "MY SONG 3", "MY SONG 4" };
-    return z_my() >= 0 ? MY[z_my()] : Z.tune ? U_SONGS[Z_USES[Z.tune - 1].which].name : "IZAR'S SONG";
+    return z_my() >= 0 ? MY[z_my()] : Z.tune ? U_SONGS[Z_USES[Z.tune - 1].which].name : "OCARINA SONG";
 }
 
 /* ---- the painting: watercolour and pencil. Everything is drawn only inside the box z_x0..z_y1, so that a part of the

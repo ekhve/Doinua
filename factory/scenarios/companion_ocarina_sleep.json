@@ -1,6 +1,6 @@
 {
-  "scenario": "Left waiting, Izar falls asleep until a key",
-  "name": "companion, GAME, Izar: K4 music off; 20 s with no key: asleep; F3: awake, and C4 sounds",
+  "scenario": "Left waiting, the girl falls asleep until a key",
+  "name": "companion, GAME, Ocarina: K4 music off; 20 s with no key: asleep; F3: awake, and C4 sounds",
   "app": "companion-learn",
   "ms": 27500,
   "keys": "900:HOME,1600:HOME^,1700:e0:+1,1750:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^,2100:e0:-1,2200:e5:-1,25000:F3@100,25080:F3^",

@@ -98,7 +98,7 @@ static int32_t u_speed(void) { return U_SPACING * 256 * U_FPM[U.speed] / 60; }  
 #define U_NALL (U_NSONGS + MY_SONGS)
 static int u_my(void) { return U.tune >= U_NSONGS ? U.tune - U_NSONGS : -1; }   /* which MY SONG, or -1 */
 static int u_len(void) { return u_my() >= 0 ? set.my_len[u_my()] : U_SONGS[U.tune].len; }
-static int u_pitch(int b) { return 53 + (b - 26) % 27; }   /* a taught note may carry its length too (izar.c) */
+static int u_pitch(int b) { return 53 + (b - 26) % 27; }   /* a taught note may carry its length too (ocarina.c) */
 static int u_note(int k) { return u_my() >= 0 ? u_pitch(set.my_song[u_my()][k]) : U_SONGS[U.tune].n[k]; }
 static const char *u_name(void)
 {

@@ -139,7 +139,7 @@
    ]
   },
   "game": {
-   "name": "The games: the train, the unicorn, Damatxo, Aldapa, Izar",
+   "name": "The games: the train, the unicorn, Damatxo, Aldapa, Ocarina",
    "switch": "GAME",
    "files": [
     "apps/companion/games.c",
@@ -147,8 +147,8 @@
     "apps/companion/unicorn.c",
     "apps/companion/damatxo.c",
     "apps/companion/aldapa.c",
-    "apps/companion/izar.c",
-    "apps/companion/izar_art.h",
+    "apps/companion/ocarina.c",
+    "apps/companion/ocarina_art.h",
     "apps/companion/assets/ald_*.png",
     "apps/companion/assets/uni_*.png",
     "apps/companion/assets/uf*.png"
@@ -159,7 +159,7 @@
     "companion_unicorn*.json",
     "companion_damatxo*.json",
     "companion_aldapa*.json",
-    "companion_izar*.json"
+    "companion_ocarina*.json"
    ]
   },
   "second_core": {

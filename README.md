@@ -31,7 +31,7 @@ requirements, code, usage scenarios, documentation and tests based on HTML/Javas
 | **Drums** | Drum map v2 (the 12 sounds AUTO plays on F3–E4), each key's level, reverb and shape (attack, hold, decay, mute groups), the kit's sounds mixed into your own kit; the beat drawn as you recorded it |
 | **ARP** | On every track |
 | **Guided mode** | Lessons for beginners (lesson 1 built; more coming, and later lessons that teach the firmware itself) |
-| **Games** | Unicorn Jump, Hiru Damatxo, Aldapeko Sagarra, the Night Train, Izar: play along, for children |
+| **Games** | Unicorn Jump, Hiru Damatxo, Aldapeko Sagarra, the Night Train, Ocarina: play along, for children |
 | **MIDI** | In and out over USB: notes, clock and controls; a MIDI keyboard plays the tracks |
 
 **Coming in the first build** (D-121, D-126): the sampler inside DRUMS (sample from a phone over USB, TAKE and CHOP,

@@ -1045,7 +1045,7 @@ Feature: The games: choosing one
     When SELECT is turned up once more
     Then the Night Train shows
     When SELECT is turned up a fourth time
-    Then Izar waits in her forest
+    Then Ocarina's girl waits in her forest
     When SELECT is turned up a fifth time
     Then Unicorn Jump shows again
 
@@ -1170,20 +1170,20 @@ Feature: The games: PLAY lights the keys
     When PLAY is pressed
     Then the song plays by itself, and each note's key lights as it sounds, the other keys dark
 
-Feature: The game: Izar
+Feature: The game: Ocarina
   A forest girl plays the ocarina; the forest is a pencil sketch, and each note runs watercolour into it (the owner and
   their daughter, 2026-12-31 to 2027-01-01, #480).
 
   @D-504 @ST-112 @UC-18 @approved:agent @auto
-  Scenario: Izar waits in a pencil forest, and in Easy any key plays the song's next note
-    Given Izar's game, K1 Easy and the music off
+  Scenario: Ocarina's girl waits in a pencil forest, and in Easy any key plays the song's next note
+    Given Ocarina, K1 Easy and the music off
     Then she waits with her ocarina in a pale forest, the song's next notes over her
     When any key is played
     Then the song's note sounds, a finger lifts, and the forest takes more colour
 
   @D-504 @ST-112 @UC-18 @approved:agent @auto
   Scenario: In Key mode the next note's key lights; a wrong key makes Argi cross, and two in a row something silly
-    Given Izar's game, K1 Key and the music off
+    Given Ocarina, K1 Key and the music off
     Then only the key of the next note is lit, and its letter is in the note
     When a wrong key is played
     Then Argi turns red and says nuh-uh, and the song waits
@@ -1191,35 +1191,35 @@ Feature: The game: Izar
     Then she sneezes leaves, the next time a bubble grows, and then an acorn drops on her head
 
   @D-504 @ST-112 @UC-18 @approved:agent @auto
-  Scenario: In Izar's game PLAY plays the song with its rhythm, each note's key lit
-    Given Izar's game, the music off
+  Scenario: In Ocarina PLAY plays the song with its rhythm, each note's key lit
+    Given Ocarina, the music off
     When PLAY is pressed
-    Then Izar's Song plays with its rhythm
+    Then Ocarina Song plays with its rhythm
     And each note's key lights as it sounds, the other keys dark
 
   @D-504 @ST-112 @UC-18 @approved:agent @auto
-  Scenario: The song's end paints Izar's whole forest
-    Given Izar's game, K1 Easy
+  Scenario: The song's end paints Ocarina's whole forest
+    Given Ocarina, K1 Easy
     When the song's last note is played
     Then the whole forest is painted, with stars in it
     And after a while the song waits at its first note again, in a pencil forest
 
   @D-504 @ST-112 @UC-18 @approved:agent @auto
-  Scenario: A parent teaches Izar a song with its rhythm, and the unicorn knows it too
-    Given Izar's game, K3 on MY SONG 1, not taught yet: Teach me!
+  Scenario: A parent teaches Ocarina a song with its rhythm, and the unicorn knows it too
+    Given Ocarina, K3 on MY SONG 1, not taught yet: Teach me!
     When REC is pressed, a song is played with long and short notes, and REC is pressed
     Then PLAY gives it back with its long and short notes, after a power-off too
     And MY SONG 1 in Unicorn Jump has the same notes
 
   @D-504 @ST-112 @UC-18 @approved:agent @auto
   Scenario: A taught song longer than eight bars plays to its end
-    Given a song of 64 quick notes and two long ones taught to MY SONG 1 in Izar's game
+    Given a song of 64 quick notes and two long ones taught to MY SONG 1 in Ocarina
     When PLAY is pressed
     Then the song plays on past its eighth bar, in time, to its last note
 
   @D-504 @ST-112 @UC-18 @approved:agent @auto
-  Scenario: Left waiting, Izar falls asleep until a key
-    Given Izar's game left alone for 20 s
+  Scenario: Left waiting, the girl falls asleep until a key
+    Given Ocarina left alone for 20 s
     Then she sleeps
     When a key is played
     Then she wakes and the song goes on

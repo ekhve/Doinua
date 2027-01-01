@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Made by tools/izar/pack.py: do not edit. Izar and her forest, our own drawing (D-504). */
+/* Made by tools/ocarina/pack.py: do not edit. Izar and her forest, our own drawing (D-504). */
 static const uint8_t Z_FOREST[] = { 65, 4, 0, 0, 255, 0, 255, 200, 0, 200, 66, 14, 221, 96, 211, 135, 183, 167, 142,
     184, 98, 184, 57, 167, 29, 135, 19, 96, 29, 57, 57, 25, 98, 8, 142, 8, 183, 25, 211, 57, 67, 12, 185, 98, 176,
     129, 153, 153, 120, 161, 87, 153, 64, 130, 55, 98, 64, 67, 87, 43, 120, 35, 153, 43, 176, 66, 68, 6, 44, 0, 56, 0,

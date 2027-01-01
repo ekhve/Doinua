@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Packs Izar's shapes (tools/izar/shapes.js) for the firmware: a shape is colour | kind << 6, its points, x y each.
+"""Packs Izar's shapes (tools/ocarina/shapes.js) for the firmware: a shape is colour | kind << 6, its points, x y each.
 Kinds: 0 painted with an outline, 1 painted, 2 a line, 3 a dot (x, y, r in 1/8 px; a soft glow when r > 60). 255 ends.
 
-  python3 tools/izar/pack.py IN.json apps/companion/izar_art.h"""
+  python3 tools/ocarina/pack.py IN.json apps/companion/ocarina_art.h"""
 import json, sys
 d=json.load(open(sys.argv[1]))
 h=lambda c:[int(x,16) for x in ((c[1]*2,c[2]*2,c[3]*2) if len(c)==4 else (c[1:3],c[3:5],c[5:7]))]
@@ -64,4 +64,4 @@ out=out.replace('Z_SKIN %d','Z_SKIN '+str(ci('#e8b083')))
 print(len(pal),'colours; one set',tot+2*len(pal));assert len(pal)<63
 import textwrap
 out='\n'.join('\n'.join(textwrap.wrap(l,118,subsequent_indent='    ',break_long_words=False)) for l in out.split('\n'))
-open(sys.argv[2],'w').write('/* SPDX-License-Identifier: GPL-3.0-only */\n/* Made by tools/izar/pack.py: do not edit. Izar and her forest, our own drawing (D-504). */\n'+out)
+open(sys.argv[2],'w').write('/* SPDX-License-Identifier: GPL-3.0-only */\n/* Made by tools/ocarina/pack.py: do not edit. Izar and her forest, our own drawing (D-504). */\n'+out)
