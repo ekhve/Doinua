@@ -3,7 +3,7 @@
   "name": "companion, ST-46: ENV opens the FMini filter and amp contours",
   "app": "companion",
   "ms": 9100,
-  "keys": "900:e1:+2,1000:e6:+1,1230:e6:+21,3600:ENV,3670:ENV^,4030:e3:+8,4350:ENV,4420:ENV^,4910:e5:-26,5230:C5@100,5650:C5^,6330:e5:+24,6800:C5@100,7230:C5^,8200:HOME,8270:HOME^",
+  "keys": "900:e1:+2,1000:e6:+1,1230:e6:+17,3600:ENV,3670:ENV^,4030:e3:+8,4350:ENV,4420:ENV^,4910:e5:-26,5230:C5@100,5650:C5^,6330:e5:+24,6800:C5@100,7230:C5^,8200:HOME,8270:HOME^",
   "checks": [
     {"type": "screen", "at": 3850},
     {"type": "screen", "at": 4630},

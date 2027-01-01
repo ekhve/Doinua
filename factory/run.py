@@ -515,6 +515,8 @@ def check(c, res, target, sc, out):
             return False, f"no sound (rms {rms:.0f})"
         want = 440 * 2 ** ((midi_of(c["note"]) - 69) / 12)
         got = f0(x)
+        if not got or got <= 0:                 # no pitch found: a failure, not a crash of the whole run
+            return False, f"no pitch found (rms {rms:.0f}) for {c['note']} {want:.1f} Hz"
         cents = 1200 * math.log2(got / want)
         off = c.get("offset", 0)
         what = f" (want {off:+d})" if off else ""
