@@ -81,7 +81,13 @@ def arp_index(row):
     return "{" + str(ARPS.index(a)) + ", " + row[len(a) + 3:]
 X = [(arp_index(r), c) for r, c in X]
 L += [f"static const uint8_t FMB_ARP[{len(ARPS)}][7] = {{"] + [f"    {a}," for a in ARPS] + ["};", ""]
-L += ["static const fmini_x_t FMB_X[FMB_N] = {"] + [f"    {r},   /* {c} */" for r, c in X]
+# D-491: share identical extras without renumbering presets or changing the live patch.
+unique = list(dict.fromkeys(r for r, _ in X))
+assert len(unique) <= 256
+L += [f"static const fmini_x_t FMB_X[{len(unique)}] = {{"]
+L += [f"    {r}," for r in unique]
+L += ["};", "", "static const uint8_t FMB_X_INDEX[FMB_N] = {"]
+L += [f"    {unique.index(r)},   /* {c} */" for r, c in X]
 L += ["};", ""]
 out.write_text("\n".join(L))
 print(f"fmini: {len(want)} patches and {len(own)} of our own -> {out}")

@@ -3,7 +3,7 @@
  * per track, up to KIT_NTRACKS parts (D-029); the kit's allocator (synth.c) keeps the voices of all parts within
  * KIT_NVOICES. Its own translation unit: the engines' tables (SINE, FS, CTL, ...) stay out of the
  * rest of the kit. The host's side of the contract is felucca_engine.h's; tests/fe_host.c there is the model.
- * Each preset's A D S R (0..127) drive a block-rate envelope (KIT_ENV_STEP / KIT_ENV_MUL, tools/gen_tables.py).
+ * Each preset's A D S R (0..127) drive a block-rate envelope (kit_env_step / KIT_ENV_MUL, tools/gen_tables.py).
  * Tine uses the FPU. Otherwise integer only, no 64-bit multiplies (felucca-bsp docs/CPU.md). */
 #include <stdint.h>
 #include "kit_internal.h"
@@ -48,7 +48,7 @@ static track_t trk[NPART];
 #include "eng_wheel.c"
 #include "eng_noise.c"
 
-#include "kit_tables.h"             /* KIT_ENV_STEP, KIT_ENV_MUL; FM_ENV_LIN, FM_ENV_EXP, FM_LFO_INC, FM_LEVEL_Q12 (FMINI) */
+#include "kit_tables.h"             /* kit_env_step, KIT_ENV_MUL; FM_ENV_LIN, FM_ENV_EXP, FM_LFO_INC, FM_LEVEL_Q12 (FMINI) */
 #define GQ 8                                    /* glide: pitch_cur's extra fraction bits */
 #include "fmini/eng_fmini.c"                    /* fmini-1's Minimoog engine (GPL-3.0-only, D-086) */
 
@@ -283,7 +283,7 @@ int kit_track_lfo_centihz(int pt, int dial)
 /* the block-rate envelope's steps from the part's A D S R (0..127 each) */
 static void native_amp_apply(part_t *P)
 {
-    P->atk_step = KIT_ENV_STEP[P->native_amp[0] & 127u];
+    P->atk_step = kit_env_step(P->native_amp[0] & 127u);
     P->dec_mul = KIT_ENV_MUL[P->native_amp[1] & 127u];
     P->sus_level = (int32_t)((P->native_amp[2] & 127u) * (uint32_t)(ENV_ONE / 127));
     P->rel_mul = KIT_ENV_MUL[P->native_amp[3] & 127u];
@@ -738,7 +738,7 @@ int kit_preset_arp(int engine, int preset, kit_preset_arp_t *arp)
     static const uint8_t ticks[] = {24, 12, 6, 3, 8, 4, 48, 96, 192, 0, 32, 16};
     if (engine == KIT_ENGINE_OBERVAVE) return kit__obv_preset_arp(preset, arp);
     if (engine != KIT_ENGINE_FMINI || (unsigned)preset >= FMB_N || !arp) return 0;
-    const uint8_t *p = FMB_ARP[FMB_X[preset].arp_i];
+    const uint8_t *p = FMB_ARP[FMB_X[FMB_X_INDEX[preset]].arp_i];
     if (!p[0] || p[1] >= sizeof modes || modes[p[1]] == 255 ||
         p[2] >= sizeof ticks || !ticks[p[2]] || !p[3] || p[3] > 4)
         return 0;
@@ -782,7 +782,7 @@ KIT_SMALL void kit__eng_select(int pt, int i, int p)          /* i < 0: the part
         memcpy(P->fmini_amp, P->pre->env, 3);
         P->fmini_amp[KIT_ENV_RELEASE] = FM_ENV_FOLLOW_DECAY;
         t->p[P_FREL] = FM_ENV_FOLLOW_DECAY;
-        fmx[pt] = init ? &fmini_init_extras : &FMB_X[p];
+        fmx[pt] = init ? &fmini_init_extras : &FMB_X[FMB_X_INDEX[p]];
         P->fmini_lfo.rate = fmx[pt]->lfo[0] & 127;
         P->fmini_lfo.wave = fmx[pt]->lfo[1] < KIT_LFO_NWAVES ? fmx[pt]->lfo[1] : KIT_LFO_SINE;
         t->lfo_fade = 32767;

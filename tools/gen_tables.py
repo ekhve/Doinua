@@ -35,10 +35,23 @@ with open(out, "w") as f:
     for i in range(0, 128, 8):
         f.write("  " + ",".join(f"{v}u" for v in inc[i:i + 8]) + ",\n")
     f.write("};\n")
-    f.write("static const uint32_t KIT_ENV_STEP[128] = {\n")
-    for i in range(0, 128, 8):
-        f.write("  " + ",".join(f"{v}u" for v in env_step[i:i + 8]) + ",\n")
-    f.write("};\nstatic const uint16_t KIT_ENV_MUL[128] = {\n")
+    # D-491: only the fastest attacks need more than 16 bits. Split at
+    # generation time so the same code works at other sample rates.
+    split = sum(v > 65535 for v in env_step)
+    for name, bits, values in (("fast", 32, env_step[:split]), ("slow", 16, env_step[split:])):
+        if values:
+            f.write(f"static const uint{bits}_t kit_step_{name}[] = {{\n")
+            for i in range(0, len(values), 8):
+                f.write("  " + ",".join(f"{v}u" for v in values[i:i + 8]) + ",\n")
+            f.write("};\n")
+    f.write("static inline uint32_t kit_env_step(unsigned i) {\n")
+    if split:
+        f.write(f"  if (i < {split}u) return kit_step_fast[i];\n")
+    if split < 128:
+        f.write(f"  return kit_step_slow[i - {split}u];\n")
+    else:
+        f.write("  return 0;\n")
+    f.write("}\nstatic const uint16_t KIT_ENV_MUL[128] = {\n")
     for i in range(0, 128, 8):
         f.write("  " + ",".join(str(v) for v in env_mul[i:i + 8]) + ",\n")
     f.write("};\n")
