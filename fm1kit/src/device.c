@@ -244,7 +244,14 @@ uint16_t *kit__fb = fb;
  * parts only: a playhead or a meter changes a few columns of many rows, and sent whole they took most of the 77 ms */
 #define LCD_SEG 40
 #define LCD_SEGS (KIT_W / LCD_SEG)
-static uint32_t lcd_seg_sum[KIT_H][LCD_SEGS];
+#ifdef KIT_BOARD_SMK37
+#define LCD_SUM_MEM KIT_BIG                     /* D-497: the pool has room without the sampler, and the synths want the RAM. Only
+                                                 * what the processor alone touches may move there, never the radio's, USB's or
+                                                 * the audio's buffers (felucca-bsp chip/fm1_wifi.h, FM1_WIFI_DMA_TOP) */
+#else
+#define LCD_SUM_MEM
+#endif
+static uint32_t lcd_seg_sum[KIT_H][LCD_SEGS] LCD_SUM_MEM;
 static uint8_t lcd_row_known[KIT_H] __attribute__((section(".pool")));
 static void midi_poll(void);
 static void input_poll(uint32_t now);

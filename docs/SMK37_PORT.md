@@ -77,7 +77,7 @@ Next to untangle: a switch for the sampler (`drumpage.c`, `envpage.c`, `usbkit.c
 ## The prototype (D-491, 2026-12-31): the emulator only
 
 `python3 tools/build.py companion-smk37` builds it; `python3 factory/smk37.py` and `python3 factory/run.py
-factory/scenarios/smk37_*.json` check it. 470 KB of 622 KB, RAM 90,508 of 98,304 B, with six tracks,
+factory/scenarios/smk37_*.json` check it. 470 KB of 622 KB, RAM 84,748 of 98,304 B, with six tracks,
 both cores and Bluetooth.
 
 | On the keyboard | Does |
