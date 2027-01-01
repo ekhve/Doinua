@@ -56,8 +56,11 @@ uint32_t kit__crc32(const uint8_t *p, uint32_t n)   /* IEEE 802.3 (zlib's crc32)
 
 SMX_COLD static void smx_send(int cmd, const uint8_t *body, uint32_t n)   /* frame, pack 8-to-7, to the backend */
 {
-    uint8_t msg[7 + 10 + SMX_CHUNK], wire[2 + ((7 + 10 + SMX_CHUNK) * 8 + 6) / 7];
+    /* KEYS can exceed a READ response when more than 15 pads are mapped. */
+    enum { MAX_BODY = 2 + 9 * KIT_DRUM_PADS };
+    uint8_t msg[7 + MAX_BODY], wire[2 + ((7 + MAX_BODY) * 8 + 6) / 7];
     uint32_t i, s = 0, acc = 0, nb = 0, o = 0;
+    if (n > MAX_BODY) return;
     msg[0] = 0; msg[1] = 0x59; msg[2] = (uint8_t)cmd;
     msg[3] = (uint8_t)n; msg[4] = (uint8_t)(n >> 8); msg[5] = 0;
     for (i = 0; i < n; i++) { msg[6 + i] = body[i]; s += body[i]; }
