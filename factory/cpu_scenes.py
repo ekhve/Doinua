@@ -37,7 +37,9 @@ WHOLE = 14
 TURN = 800                             # the scene from here, the song from its top
 NAMES = ["synths", "samples + Grain", "vocoder", "SCRATCH", "FX chain", "FX chain + GLITCH", "everything"]
 if SMK:
-    NAMES = ["the heaviest synths", "the same + FX chain", "two kits, samples + FX chain", "a player's song", "nothing playing"]
+    NAMES = ["the heaviest synths", "the same + FX chain", "two kits, samples + FX chain", "a player's song", "nothing playing",
+             "the six synths' heaviest (D-498)", "the same + FX chain", "a player's song on them", "a player's song, six tracks"]
+PLAYED = (3, 7, 8)                       # the songs a player would make: 99 % of their sound must be made in time; a late half is a click, so the count is shown
 BEATS = [TURN + 4000 + 500 * k for k in range(8)]        # the second loop (4 s at 120 BPM)
 if SMK:                                 # the first loop: the same notes, in half the time to run
     BEATS = [TURN + 500 * k for k in range(1, 9)]
@@ -80,6 +82,30 @@ for s in scenes:
         peak = max((r for _, r in rates if r is not None), default=0)
         print(f"  {'ok  ' if not bad else 'FAIL'} scene {s} {NAMES[s]}{', USB' if usb else ''}: peak {peak / 1e6:.3f} M of "
               f"{limit / 1e6:.3f} M ({100 * peak / limit:.1f} %)" + (f"; over or missing at {bad}" if bad else ""))
+if SMK:                                 # D-498: halves of the sound not ready in time. The load above is a mean of instructions: it read
+                                        # 70 % while a quarter of scene 5 was missing, so the firmware's own count is read too
+    SYMS = subprocess.run([str(Path(os.environ["JIELI_TOOLCHAIN"]) / "common" / "bin" / "objdump"), "-t", str(FWSC.with_suffix(".elf"))],
+                          capture_output=True, text=True, check=True).stdout
+
+    def counts(job):
+        s, at = job
+        ram = work / f"ram{s}_{at}.bin"
+        keys = f"{TURN}:e6:+{s}" if s else f"{TURN}:e6:+1,{TURN}:e6:-1"
+        subprocess.run([str(EMU), "--usb", "--fwsc", str(FWSC), "--shot", str(at)], cwd=work, capture_output=True, check=True,
+                       env=dict(os.environ, FM1_STRICT="1", FM1_DUMPRAM=str(ram), FM1_BENCH_KEYS=smk_keys(keys)))
+        b = ram.read_bytes()
+        ram.unlink()
+        return [int.from_bytes(b[a:a + 4], "little") for a in (int(re.search(rf"^([0-9a-f]+) .*\s{n}$", SYMS, re.M).group(1), 16) - 0x01C00000
+                                                               for n in ("audio_late", "synth_now"))]
+    FROM, TO = TURN + 500, TURN + 2500
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
+        got = list(pool.map(counts, [(s, at) for s in scenes for at in (FROM, TO)]))
+    for s, (l0, n0), (l1, n1) in zip(scenes, got[::2], got[1::2]):
+        made = 100 * (n1 - n0) / (44.1 * (TO - FROM))
+        ok = s not in PLAYED or made >= 99
+        fails += not ok
+        print(f"  {'ok  ' if ok else 'FAIL'} scene {s} {NAMES[s]}: {l1 - l0} halves late in {(TO - FROM) / 1000:.0f} s, {min(made, 100):.0f} % of the sound made"
+              + ("" if s in PLAYED else " (a stress song: reported, not judged)"))
 if SMK:                                 # what the emulator's load does not say: notes refused or taken, from the host's counters
     for s in scenes:
         out = work / f"host{s}"
@@ -89,7 +115,7 @@ if SMK:                                 # what the emulator's load does not say:
         log = (out / "log.txt").read_text()
         at = log.rfind(f"stress scene {s}")
         n = re.findall(r"stolen (\d+) voices (\d+) lost (\d+) est (\d+)", log[at:])
-        wrong = [ln for ln in log.splitlines() if re.search(r"^\d+ (FULL ORGAN|MIDNIGHT ST|ALIEN CHOIR|SPACE DRONE|SUNSET PAD|STRINGS|TAURUS PEDAL|CLAV SOFT)$", ln)]
+        wrong = [ln for ln in log.splitlines() if re.search(r"^\d+ (FULL ORGAN|MIDNIGHT ST|ALIEN CHOIR|SPACE DRONE|SUNSET PAD|STRINGS|TAURUS PEDAL|CLAV SOFT|CLOUD PAD|TXISTU|NEON PAD|CHOIR HYMN|Synth Pad|Soft Reed)$", ln)]
         ok = at >= 0 and len(n) >= 7 and not wrong and n[-1][2] == "0"
         fails += not ok
         print(f"  {'ok  ' if ok else 'FAIL'} scene {s} {NAMES[s]}: " + (f"up to {max(int(x[1]) for x in n)} voices, {n[-1][0]} taken for newer notes, {n[-1][2]} notes lost, the firmware's own estimate up to {max(int(x[3]) for x in n) / 10:.0f} %" if n else "no counters") + "".join(f"; no sound {w}" for w in wrong))

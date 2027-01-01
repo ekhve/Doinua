@@ -348,14 +348,7 @@
     19,
     27
    ],
-   "engines_off": [
-    "JUNO",
-    "OBERVAVE",
-    "GRAIN",
-    "TINE",
-    "BS2",
-    "CF_VA"
-   ],
+   "engines_off": [],
    "factory_only": true,
    "identity": "SMK-37 Elite_971",
    "board": "smk37"
@@ -377,14 +370,7 @@
     19,
     27
    ],
-   "engines_off": [
-    "JUNO",
-    "OBERVAVE",
-    "GRAIN",
-    "TINE",
-    "BS2",
-    "CF_VA"
-   ],
+   "engines_off": [],
    "factory_only": true,
    "identity": "SMK-37 Elite_971",
    "board": "smk37"

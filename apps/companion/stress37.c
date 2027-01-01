@@ -3,7 +3,9 @@
  * two bars on all six tracks, looping, with the sounds this version has. factory/cpu.py's sweep of them says which cost
  * most: FULL ORGAN, SPACE DRONE, MIDNIGHT ST, ALIEN CHOIR and SUNSET PAD. PRESETS turned n clicks is scene n: 0 these
  * synths and the 808 kit, every track to the effects; 1 the same with the whole FX chain on every track; 2 two kits and
- * the USER samples with the FX chain; 3 a song as a player makes one (string chords, bass, lead, drums, reverb); 4 none */
+ * the USER samples with the FX chain; 3 a song as a player makes one (string chords, bass, lead, drums, reverb); 4 none;
+ * and with the synths of D-498: 5 their heaviest sounds (an engine each), 6 the same with the FX chain, 7 a player's song,
+ * 8 a player's song on all six tracks */
 static kit_song_t stress_song __attribute__((section(".noinit")));
 
 static int stress_named(const char *name, int *engine)  /* the first preset of that name in any engine */
@@ -41,18 +43,26 @@ static void stress6_scene(int n)
     int bar, k, chain, heavy;
     char b[] = "stress scene 0";
     if (n < 0) n = 0;
-    if (n > 4) n = 4;
+    if (n > 8) n = 8;
     stress_scene = n;
-    chain = n == 1 || n == 2;
-    heavy = n < 3;
+    chain = n == 1 || n == 2 || n == 6;
+    heavy = n < 3 || n == 5 || n == 6;
     kit_seq_stop();
     kit_song_init(&stress_song, 120, 2);
     stress_song.key_auto = 0;
-    stress_put(KIT_TRACK_CHORDS, heavy ? "FULL ORGAN" : "STRINGS");
-    stress_put(KIT_TRACK_BASS, heavy ? "MIDNIGHT ST" : "TAURUS PEDAL");
-    stress_put(KIT_TRACK_MELODY, heavy ? "ALIEN CHOIR" : "CLAV SOFT");
-    stress_put(KIT_TRACK_5, "SPACE DRONE");
-    stress_put(KIT_TRACK_6, "SUNSET PAD");
+    if (n >= 5) {
+        stress_put(KIT_TRACK_CHORDS, heavy || n == 8 ? "CLOUD PAD" : "Synth Pad");
+        stress_put(KIT_TRACK_BASS, "TXISTU");
+        stress_put(KIT_TRACK_MELODY, heavy ? "NEON PAD" : "Soft Reed");
+        stress_put(KIT_TRACK_5, "CHOIR HYMN");
+        stress_put(KIT_TRACK_6, n == 8 ? "NEON PAD" : "Synth Pad");
+    } else {
+        stress_put(KIT_TRACK_CHORDS, heavy ? "FULL ORGAN" : "STRINGS");
+        stress_put(KIT_TRACK_BASS, heavy ? "MIDNIGHT ST" : "TAURUS PEDAL");
+        stress_put(KIT_TRACK_MELODY, heavy ? "ALIEN CHOIR" : "CLAV SOFT");
+        stress_put(KIT_TRACK_5, "SPACE DRONE");
+        stress_put(KIT_TRACK_6, "SUNSET PAD");
+    }
     kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, n == 2 ? KIT_DRUM_USER : 1);   /* 1: the 808, the heaviest kit */
     if (n == 2) kit_track_sound(KIT_TRACK_6, KIT_ENGINE_DRUMS, KIT_DRUM_TRAP);
     for (k = 0; k < KIT_NTRACKS; k++) {
@@ -67,7 +77,7 @@ static void stress6_scene(int n)
     }
     kit_reverb(n == 4 ? 0 : 60);
     if (chain) kit_fx_bus(&bus);
-    for (bar = 0; bar < 2 && n < 4; bar++) {
+    for (bar = 0; bar < 2 && n != 4; bar++) {
         int b0 = bar * SB, root = bar ? 45 : 48;
         for (k = 0; k < 2; k++) stress_chord(KIT_TRACK_CHORDS, b0 + k * SB / 2, SB / 2, root + 12, 3, 90);
         for (k = 0; k < 16; k += heavy ? 1 : 2) {
@@ -77,12 +87,16 @@ static void stress6_scene(int n)
             if (k % 8 == 4) kit_song_add(&stress_song, KIT_TRACK_DRUMS, b0 + k * SS, SS, KIT_DRUM_LO + 2, 100);
         }
         for (k = 0; k < 8; k++) stress_chord(KIT_TRACK_MELODY, b0 + k * 2 * SS, 2 * SS, root + 24 + (k & 3) * 2, heavy ? 2 : 1, 95);
-        if (!heavy) continue;                                          /* scene 3: four tracks */
+        if (n == 8) {
+            kit_song_add(&stress_song, KIT_TRACK_5, b0, SB, root, 80);
+            for (k = 0; k < 2; k++) kit_song_add(&stress_song, KIT_TRACK_6, b0 + k * SB / 2, SQ, root + 19 + k * 5, 85);
+        }
+        if (!heavy) continue;                                          /* scenes 3 and 7: four tracks */
         stress_chord(KIT_TRACK_5, b0, SB, root, 2, 80);
         if (n == 2) for (k = 0; k < 16; k++) kit_song_add(&stress_song, KIT_TRACK_6, b0 + k * SS, SS, KIT_DRUM_LO + (k % 4 ? 1 : 0), 100);
         else for (k = 0; k < 4; k++) stress_chord(KIT_TRACK_6, b0 + k * SQ + SS, SS * 2, root + 19, 3, 85);
     }
-    if (n < 4) kit_seq_play(&stress_song);
+    if (n != 4) kit_seq_play(&stress_song);
     b[13] = (char)('0' + n);
     kit_log(b);
 }
