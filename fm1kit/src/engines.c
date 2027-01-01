@@ -41,8 +41,13 @@ typedef struct track {
 static track_t trk[NPART];
 
 #include "dsp.c"
+/* ANALOG keeps a copy of its renderer for the low-pass and one for the other filters, PHASE one without FOLD and three
+ * with; the copies take the same steps, bit for bit (their own comments). One copy of each, called, saves 3.4 KB of
+ * flash for a test or two a sample (D-498) */
+#define always_inline noinline
 #include "eng_analog.c"
 #include "eng_phase.c"
+#undef always_inline
 #include "eng_lofi.c"
 #include "eng_trio.c"
 #include "eng_wheel.c"

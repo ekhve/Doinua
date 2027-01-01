@@ -393,7 +393,7 @@ static void drum_start_adpcm(int i, const uint8_t *data, uint32_t start, uint32_
     d->a1 = len > 1 ? (int16_t)kit__ima_decode(&d->ast, adp_nib(d, start + 1)) : d->a0;
     drum_start_common(d, len, tune, decay, gain);
 }
-static __attribute__((noinline)) void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay: x/64 of the sound's */
+KIT_SMALL static __attribute__((noinline)) void drum_start(int i, int kit, int pad, int tune, int decay)   /* decay: x/64 of the sound's */
 {
     dvoice_t *d = &dv[i];
     d->adp = 0;
