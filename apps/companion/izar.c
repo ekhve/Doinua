@@ -240,6 +240,7 @@ static void z_light(int cross)                  /* Argi: wings of light; cross: 
     for (i = 0; i < 6; i++) { int px = x - 8 + i * 37 % 17, py = y + 18 + i * 3; kit_color_t c = i & 1 ? KIT_RGB(111, 207, 230) : KIT_RGB(191, 242, 251); z_box(px - 1, py, 3, 1, c); z_box(px, py - 1, 1, 3, c); }
 }
 #define Z_STARS 20
+static int z_her(int i) { int x = 12 + i * 89 % 218, y = 14 + i * 53 % 205; return x > 66 && x < 174 && y > 62; }   /* a star on her: not drawn */
 static void z_part(int x0, int y0, int x1, int y1)   /* paint this part of the picture again, all but the notes */
 {
     int i, pose = Z.pose;
@@ -263,7 +264,7 @@ static void z_part(int x0, int y0, int x1, int y1)   /* paint this part of the p
         z_shapes(pose & 15 ? Z_PLAY : Z_IDLE, 999);
         z_up = -1;
     }
-    if (Z.party) for (i = 0; i < Z_STARS; i++) if ((Z.party / 500 + i) % 3) z_star(12 + i * 89 % 218, 14 + i * 53 % 205, i % 3 ? i % 3 == 1 ? KIT_RGB(255, 111, 159) : KIT_RGB(77, 140, 255) : KIT_RGB(244, 181, 46));
+    if (Z.party) for (i = 0; i < Z_STARS; i++) if ((Z.party / 500 + i) % 3 && !z_her(i)) z_star(12 + i * 89 % 218, 14 + i * 53 % 205, i % 3 ? i % 3 == 1 ? KIT_RGB(255, 111, 159) : KIT_RGB(77, 140, 255) : KIT_RGB(244, 181, 46));
     if (x0 < 66 && y1 > 60 && y0 < 128) z_light(Z.gag && Z.gt < 1100);
     if (Z.bub > 0) {                            /* the bubble */
         int y = 152 - Z.bub * 34 / 30;
