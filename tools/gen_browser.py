@@ -40,10 +40,18 @@ L = ["/* SPDX-License-Identifier: GPL-3.0-only",
      "static const char *const SB_GROUP[SB_NGROUPS] = { " + ", ".join(c(g) for g in groups) + " };",
      "static const char *const SB_SHORT[SB_NGROUPS] = { " + ", ".join(c(g) for g in short) + " };",
      f"static const char *const SB_ENGINE[{len(BUILT)}] = {{ " + ", ".join(c(e) for e in BUILT) + " };",
-     "typedef struct { uint8_t group, engine, rev, bend; const char *name, *preset; } sb_entry_t;   /* engine: SB_ENGINE's; rev: the reverb it starts with, 255: its preset's (D-497); bend: its bend range, 0: the track's (D-506) */",
+     "typedef struct { uint8_t group, engine, rev, bend; const char *name; } sb_entry_t;   /* engine: SB_ENGINE's; rev: the reverb it starts with, 255: its preset's (D-497); bend: its bend range, 0: the track's (D-506) */",
      "static const sb_entry_t SB_ALL[SB_NALL] = {"]
 for s in rows:
-    L.append(f"    {{ {groups.index(s['group'])}, {BUILT.index(s['engine'])}, {s.get('rev', 255)}, {s.get('bend', 0)}, {c(s['name'])}, {c(s['preset'])} }},")
-L += ["};", ""]
+    L.append(f"    {{ {groups.index(s['group'])}, {BUILT.index(s['engine'])}, {s.get('rev', 255)}, {s.get('bend', 0)}, {c(s['name'])} }},")
+other = [(i, s["preset"]) for i, s in enumerate(rows) if s["preset"] != s["name"]]   # the few listed under another name than their preset's
+L += ["};",
+      f"static const struct {{ uint8_t row; const char *preset; }} SB_OTHER[{len(other)}] = {{ " + ", ".join(f"{{ {i}, {c(p)} }}" for i, p in other) + " };",
+      "static const char *sb_preset(int i)             /* the preset's name: the list's own but for SB_OTHER's (D-508) */",
+      "{",
+      "    unsigned k;",
+      "    for (k = 0; k < sizeof SB_OTHER / sizeof SB_OTHER[0]; k++) if (SB_OTHER[k].row == i) return SB_OTHER[k].preset;",
+      "    return SB_ALL[i].name;",
+      "}", ""]
 out.write_text("\n".join(L))
 print(f"browser: {len(rows)} of {len(d['sounds'])} sounds -> {out}")

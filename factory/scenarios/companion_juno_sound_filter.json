@@ -9,7 +9,7 @@
     {"type": "sound", "from": 5020, "to": 5480},
     {"type": "screen", "at": 5440, "live_rect": [4, 36, 232, 116], "live_min": 20},
     {"type": "silence", "from": 6200, "to": 6500},
-    {"type": "screen", "at": 6420},
+    {"type": "screen", "at": 6420, "live_rect": [30, 40, 26, 110], "live_min": 15},
     {"type": "screen", "at": 7100},
     {"type": "peak", "from": 4600, "to": 7350, "max_dbfs": -1}
   ]

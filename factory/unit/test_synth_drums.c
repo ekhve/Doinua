@@ -282,7 +282,7 @@ int main(void)
         static const kit_sample_t one = { 0, "mine", adp, 128 };
         CHECK(!strcmp(kit_drum_kit_name(KIT_DRUM_TRAP), "?"), "no USER kit: no TRAP");
         kit_drum_user_kit(&one, 1);
-        CHECK(kit_preset_count(KIT_ENGINE_DRUMS) == 6 && !strcmp(kit_drum_kit_name(KIT_DRUM_USER), "USER")
+        CHECK(kit_preset_count(KIT_ENGINE_DRUMS) == 6 && !strcmp(kit_drum_kit_name(KIT_DRUM_USER), "Doinua")
               && !strcmp(kit_drum_kit_name(KIT_DRUM_TRAP), "TRAP"), "USER then TRAP");
         CHECK(!strcmp(kit_drum_name(KIT_DRUM_TRAP, 7), "log1") && !strcmp(kit_drum_name(KIT_DRUM_TRAP, 9), "log2")
               && !strcmp(kit_drum_name(KIT_DRUM_TRAP, 11), "log3"), "the log drums on the tom keys");

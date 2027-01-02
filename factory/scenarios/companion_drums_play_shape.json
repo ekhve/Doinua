@@ -37,7 +37,7 @@
       "to": 2555,
       "note": "G4",
       "cents": 100,
-      "offset": 125
+      "offset": 145
     },
     {
       "type": "screen",
@@ -56,5 +56,5 @@
       "at": 5650
     }
   ],
-  "note": "The tom's pitch falls over its first 40 ms and the emulated FM-1 starts a hit about 10 ms after the host, so the check in the short tuned-up hit allows 100 cents either side: an octave off would still fail it."
+  "note": "The tom's pitch falls over its first 40 ms and the emulated FM-1 starts a hit about 10 ms after the host, one audio block (2.9 ms) more or less by what the screen was drawing, so the check in the short tuned-up hit sits between the two (+58 on the host, +175 or +237 on the FM-1) and allows 100 cents either side: an octave off would still fail it."
 }
