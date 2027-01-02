@@ -16,7 +16,7 @@
  * time. So a song is kept a few seconds after STOP; while it plays, it waits. The firmwares before API 112 kept the whole song as
  * one stream, its notes in chunks (SG_SEQ, 6 bytes a note): read, and kept anew as pieces at the next change. */
 #define SG_VERSION 1
-enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_LOOP, SG_GRAIN, SG_CHAIN, SG_WIDTH, SG_KEYS, SG_SOUNDS, SG_HEADS };
+enum { SG_SEQ = 1, SG_ORDER, SG_TRACKS, SG_PADS, SG_MANS, SG_BASSES, SG_MELS, SG_DRPADS, SG_DRTRACKS, SG_CHORDS, SG_PAGES, SG_ARPS, SG_MYKITS, SG_DRMY, SG_DRFX, SG_USB, SG_SMP, SG_ENV, SG_MIX, SG_SPK, SG_DRFEEL, SG_SAMPLE_EDIT, SG_MOTION, SG_LOOP, SG_GRAIN, SG_CHAIN, SG_WIDTH, SG_KEYS, SG_SOUNDS, SG_HEADS, SG_SHUF };
 /* Six tracks (#166, D-302): every chunk keeps tracks 1-4 exactly as before, so an older firmware and Learn read the
  * song as they always did; tracks 5 and 6 go in the same chunk's tag | SG_X, which they leave out (an unknown tag). */
 #define SG_X 0x80
@@ -277,6 +277,9 @@ static const struct { void *at; uint16_t size; uint8_t tag, tracks; } SG_PLAIN[]
     { basses, sizeof basses, SG_BASSES, 1 },
     { mels, sizeof mels, SG_MELS, 1 },
     { drt, sizeof drt, SG_DRTRACKS, 1 },
+#if FM1_FEAT_SHUFFLE
+    { sh, sizeof sh, SG_SHUF, 0 },
+#endif
     { pages, sizeof pages, SG_PAGES, 1 },
     { arps, sizeof arps, SG_ARPS, 1 },
     { dr_my, sizeof dr_my, SG_DRMY, 1 },

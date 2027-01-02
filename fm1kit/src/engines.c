@@ -3,7 +3,7 @@
  * per track, up to KIT_NTRACKS parts (D-029); the kit's allocator (synth.c) keeps the voices of all parts within
  * KIT_NVOICES. Its own translation unit: the engines' tables (SINE, FS, CTL, ...) stay out of the
  * rest of the kit. The host's side of the contract is felucca_engine.h's; tests/fe_host.c there is the model.
- * Each preset's A D S R (0..127) drive a block-rate envelope (KIT_ENV_STEP / KIT_ENV_MUL, tools/gen_tables.py).
+ * Each preset's A D S R (0..127) drive a block-rate envelope (kit_env_step / KIT_ENV_MUL, tools/gen_tables.py).
  * Tine uses the FPU. Otherwise integer only, no 64-bit multiplies (felucca-bsp docs/CPU.md). */
 #include <stdint.h>
 #include "kit_internal.h"
@@ -41,14 +41,22 @@ typedef struct track {
 static track_t trk[NPART];
 
 #include "dsp.c"
+/* ANALOG keeps a copy of its renderer for the low-pass and one for the other filters, PHASE one without FOLD and three
+ * with; the copies take the same steps, bit for bit (their own comments). One copy of each, called, saves 3.4 KB of
+ * flash for a test or two a sample (D-498) */
+#define always_inline noinline
 #include "eng_analog.c"
 #include "eng_phase.c"
+#undef always_inline
 #include "eng_lofi.c"
+/* one voice a track, far under the CPU budget: Trio's renderer built small (#475). Not FMini's: with the vocoder on, a
+ * song of six tracks has no time for it (cpu_scenes.py, scene 2: 100.3 %) */
+static KIT_SMALL void trio_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m);
 #include "eng_trio.c"
 #include "eng_wheel.c"
 #include "eng_noise.c"
 
-#include "kit_tables.h"             /* KIT_ENV_STEP, KIT_ENV_MUL; FM_ENV_LIN, FM_ENV_EXP, FM_LFO_INC, FM_LEVEL_Q12 (FMINI) */
+#include "kit_tables.h"             /* kit_env_step, KIT_ENV_MUL; FM_ENV_LIN, FM_ENV_EXP, FM_LFO_INC, FM_LEVEL_Q12 (FMINI) */
 #define GQ 8                                    /* glide: pitch_cur's extra fraction bits */
 #include "fmini/eng_fmini.c"                    /* fmini-1's Minimoog engine (GPL-3.0-only, D-086) */
 
@@ -179,7 +187,8 @@ int kit_track_obv_param(int t, int param, int value) { (void)t; (void)param; (vo
  * so far; a jump (PLAY, another place) sets it at once. */
 #define LC_CYCLE 6144                           /* 16 beats in fine places (24 ticks of 16) */
 #define LC_FINE 699051u                         /* a fine place of phase: 2^32 / 6144 */
-static uint32_t lc_ph;
+static uint32_t lc_ph, lc_at[KIT_RBLOCK / KIT_BLOCK];   /* D-478: the clock at each block of the pass */
+uint8_t kit__lfo_k[KIT_NTRACKS];                 /* the block of the pass each track renders */
 static int16_t lc_base, lc_was = -1;            /* the loops played before this one, in the cycle; the last place seen */
 static uint8_t lc_bpm = 90;
 static const uint8_t LC_MUL[KIT_LFO_NSYNC] = { 1, 2, 4, 8, 16, 32, 48, 64, 96 };
@@ -187,10 +196,10 @@ static const uint8_t LC_MUL[KIT_LFO_NSYNC] = { 1, 2, 4, 8, 16, 32, 48, 64, 96 };
 void kit_lfo_tempo(int bpm) { if (bpm > 0 && bpm < 256) lc_bpm = (uint8_t)bpm; }
 static uint32_t lc_step(void) { return (uint32_t)lc_bpm * 25970u >> 8; }   /* a sample: 2^32 * bpm / (60 * 44100 * 16) */
 
-void kit__lfo_clock(int f, int bpm, int L)
+void kit__lfo_clock(int f, int bpm, int L, int k)
 {
     lc_ph += lc_step() * KIT_BLOCK;
-    if (f < 0) { lc_was = -1; return; }         /* stopped: on from here */
+    if (f < 0) { lc_was = -1; lc_at[k] = lc_ph; return; }         /* stopped: on from here */
     kit_lfo_tempo(bpm);
     if (lc_was < 0) lc_base = 0;
     else if (f < lc_was && L > 0) lc_base = (int16_t)((lc_base + L) % LC_CYCLE);
@@ -200,13 +209,14 @@ void kit__lfo_clock(int f, int bpm, int L)
         else lc_ph += (uint32_t)(off / 64);     /* the places come in whole ms: a slow pull, no steps to hear */
     }
     lc_was = (int16_t)f;
+    lc_at[k] = lc_ph;
 }
 
-uint32_t kit__lfo_sync(int rate, int mod, uint32_t *step)   /* mod: the wheel's LFO RATE, -127..127: up to 7 lengths */
+uint32_t kit__lfo_sync(int t, int rate, int mod, uint32_t *step)   /* mod: the wheel's LFO RATE, -127..127: up to 7 lengths */
 {
     uint32_t mul = LC_MUL[clamp(rate - KIT_LFO_SYNC + mod / 16, 0, KIT_LFO_NSYNC - 1)];
     *step = lc_step() * mul;
-    return lc_ph * mul;
+    return lc_at[kit__lfo_k[t]] * mul;
 }
 
 int kit_track_motion_of(int pt, kit_sound_motion_t *motion)
@@ -281,7 +291,7 @@ int kit_track_lfo_centihz(int pt, int dial)
 /* the block-rate envelope's steps from the part's A D S R (0..127 each) */
 static void native_amp_apply(part_t *P)
 {
-    P->atk_step = KIT_ENV_STEP[P->native_amp[0] & 127u];
+    P->atk_step = kit_env_step(P->native_amp[0] & 127u);
     P->dec_mul = KIT_ENV_MUL[P->native_amp[1] & 127u];
     P->sus_level = (int32_t)((P->native_amp[2] & 127u) * (uint32_t)(ENV_ONE / 127));
     P->rel_mul = KIT_ENV_MUL[P->native_amp[3] & 127u];
@@ -674,7 +684,8 @@ static const preset_t *own_presets(int i, int *n)     /* Doinua's own after the 
 static const preset_t *engine_preset(int i, int p)
 {
     if (p == KIT__INIT_PRESET && (unsigned)i < NELEM(legacy_init)) return &legacy_init[i];
-    if (i == ENG_I_FMINI && p == KIT__INIT_PRESET) return &fmini_init_preset;
+    if (i == ENG_I_FMINI && (p == KIT__INIT_PRESET || ((unsigned)p < FMB_N && fmb_row(p) < 0))) return &fmini_init_preset;   /* a
+                                                    dropped sound's slot plays Init (D-497) */
     if (i == ENG_I_CF_VA && p == KIT__INIT_PRESET) return &va_init_preset;
     if (i == ENG_I_TINE && p == KIT__INIT_PRESET) return &tine_init;
     if (i == ENG_I_GRAIN && p == KIT__INIT_PRESET) return &grain_init_preset;
@@ -721,6 +732,7 @@ const char *kit__eng_preset_name(int i, int p)
     if (i == ENG_I_OBV) return kit__obv_preset_name(p);
     if (i == ENG_I_BS2) return kit__bs2_preset_name(p);
     if (i == ENG_I_JUNO) return kit__juno_preset_name(p);
+    if (i == ENG_I_FMINI && (unsigned)p < FMB_N && fmb_row(p) < 0) return "";   /* a dropped sound's slot (D-497) */
     if (i == ENG_I_TINE && TINE_OFF) return p == KIT__INIT_PRESET ? tine_init.name : (unsigned)p < NELEM(TINE_PRESETS) ? TINE_PRESETS[p].name : "?";
     if (i == ENG_I_GRAIN && GRAIN_OFF) return p == KIT__INIT_PRESET ? grain_init_preset.name : p >= 0 && p < (int)NELEM(GRAIN_PRESETS) ? GRAIN_PRESETS[p].name : "?";
     const preset_t *preset = engine_preset(i, p);
@@ -736,7 +748,9 @@ int kit_preset_arp(int engine, int preset, kit_preset_arp_t *arp)
     static const uint8_t ticks[] = {24, 12, 6, 3, 8, 4, 48, 96, 192, 0, 32, 16};
     if (engine == KIT_ENGINE_OBERVAVE) return kit__obv_preset_arp(preset, arp);
     if (engine != KIT_ENGINE_FMINI || (unsigned)preset >= FMB_N || !arp) return 0;
-    const uint8_t *p = FMB_ARP[FMB_X[preset].arp_i];
+    int row = fmb_row(preset);
+    if (row < 0) return 0;
+    const uint8_t *p = FMB_ARP[FMB_X[FMB_X_INDEX[row]].arp_i];
     if (!p[0] || p[1] >= sizeof modes || modes[p[1]] == 255 ||
         p[2] >= sizeof ticks || !ticks[p[2]] || !p[3] || p[3] > 4)
         return 0;
@@ -775,12 +789,12 @@ KIT_SMALL void kit__eng_select(int pt, int i, int p)          /* i < 0: the part
     if (P->cur == &ENG_GRAIN) kit__grain_preset(pt, p >= 0 && p < (int)NELEM(GRAIN_PRESET_SRC) ? GRAIN_PRESET_SRC[p] : -1);
 #endif
     if (i == ENG_I_FMINI) {                         /* its patch and extras */
-        int init = p == KIT__INIT_PRESET;
-        memcpy(fmini_patch[pt], init ? fmini_init_patch : FMB_PATCH[p], FG_SIZE);
+        int row = p == KIT__INIT_PRESET ? -1 : fmb_row(p), init = row < 0;
+        memcpy(fmini_patch[pt], init ? fmini_init_patch : FMB_PATCH[row], FG_SIZE);
         memcpy(P->fmini_amp, P->pre->env, 3);
         P->fmini_amp[KIT_ENV_RELEASE] = FM_ENV_FOLLOW_DECAY;
         t->p[P_FREL] = FM_ENV_FOLLOW_DECAY;
-        fmx[pt] = init ? &fmini_init_extras : &FMB_X[p];
+        fmx[pt] = init ? &fmini_init_extras : &FMB_X[FMB_X_INDEX[row]];
         P->fmini_lfo.rate = fmx[pt]->lfo[0] & 127;
         P->fmini_lfo.wave = fmx[pt]->lfo[1] < KIT_LFO_NWAVES ? fmx[pt]->lfo[1] : KIT_LFO_SINE;
         t->lfo_fade = 32767;
@@ -1096,7 +1110,7 @@ static uint32_t lfo_next(const track_t *t, int rate, int b)   /* the track's LFO
 {
     uint32_t step, ph;
     if (rate < KIT_LFO_SYNC) return t->lfo_ph + FM_LFO_INC[clamp(rate + t->mod_rate, 0, 127)];
-    ph = kit__lfo_sync(rate, t->mod_rate, &step);
+    ph = kit__lfo_sync((int)(t - trk), rate, t->mod_rate, &step);
     return ph + step * (uint32_t)b;
 }
 

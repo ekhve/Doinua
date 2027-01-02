@@ -60,7 +60,7 @@ static struct { int32_t env, gain, tlp, llp; } dfs[KIT_NTRACKS];
 static volatile uint8_t tr_fx[KIT_NTRACKS];
 static uint8_t tr_env_pad[KIT_NTRACKS];        /* API 52: each drums track's ENV pad, and the note it sounds (cents) */
 static int16_t tr_env_root[KIT_NTRACKS] = { [0 ... KIT_NTRACKS - 1] = 6000 };
-static int32_t fxbuf[KIT_NTRACKS][KIT_BLOCK];
+static int32_t fxbuf[KIT_NTRACKS][KIT_BLOCK] KIT_LOWRAM;   /* D-478: in the SRAM below RAM (cleared before each use) */
 static struct { int32_t env, gain, lp, hp; uint32_t crackle; uint16_t tail; } fxs[KIT_NTRACKS];
 static int16_t SOFT[257];                       /* tanh-like soft clip over -2..2 (Q15 in, Q15 out), made at init */
 void kit_track_fx(int t, int fx) { if (t >= 0 && t < KIT_NTRACKS) tr_fx[t] = (uint8_t)(fx < 0 || fx >= KIT_NFX ? 0 : fx); }
@@ -136,6 +136,7 @@ void kit_drum_fx(int t, const kit_drum_fx_t *f)
 }
 void kit_drum_fx_of(int t, kit_drum_fx_t *f) { if (okt(t) && f) *f = dfx[t]; }
 static void rv_rebuild(void);
+static uint8_t rv_want;                         /* API 113: a slice that may play either way changed: its table is due */
 #ifndef FM1_ENGINE_OFF_MASK
 #define FM1_ENGINE_OFF_MASK 0u
 #endif
@@ -194,7 +195,7 @@ static void lp_clear(int k)
 static void lp_start(int i, int t, int p)
 {
     lp_pair[i] = 0;
-    if (!dv[i].okey || dv[i].pinc > (8u << 16) || !tr_smp[t][p].len || tr_smp[t][p].rev) return;
+    if (!dv[i].okey || dv[i].pinc > (8u << 16) || !tr_smp[t][p].len || tr_smp[t][p].rev & 1 || dv[i].rvi >= 0) return;
     int k = lp_index(t,p);
     if (k < 0) return;
     unsigned busy = 0;
@@ -287,16 +288,16 @@ void kit_drum_pad_sample(int t, int pad, int slot, int start, int len, const kit
     tr_smp[t][pad].start = (uint32_t)start;
     tr_smp[t][pad].len = (uint32_t)len;
     tr_smp[t][pad].st = *st;
-    if (tr_smp[t][pad].rev) rv_rebuild();
+    if (tr_smp[t][pad].rev & 1) rv_rebuild(); else if (tr_smp[t][pad].rev) rv_want = 1;
 }
-static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the decoder's state every RV_BLK samples */
+static uint32_t rv_pads(uint32_t at, int back)  /* REVERSE's tables (D-135): the decoder's state every RV_BLK samples */
 {
     int t, p;
-    uint32_t at = 0, i, n;
-    rv_gen++;
+    uint32_t i, n;
     for (t = 0; t < KIT_NTRACKS; t++)
         for (p = 0; p < KIT_DRUM_PADS; p++) {
             kit_ima_t st;
+            if ((tr_smp[t][p].rev & 1) != back) continue;
             tr_smp[t][p].rn = 0;
             if (!tr_smp[t][p].rev || !tr_smp[t][p].len) continue;
             n = (tr_smp[t][p].len + RV_BLK - 1u) / RV_BLK;
@@ -314,6 +315,14 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
             tr_smp[t][p].rn = (uint16_t)n;
             at += n;
         }
+    return at;
+}
+static void rv_rebuild(void)
+{
+    int t;
+    uint32_t at, i, n;
+    rv_gen++; rv_want = 0;
+    at = rv_pads(0, 1);
 #ifdef KIT_GRAIN_ON
     for (t = 0; t < KIT_NTRACKS; t++) {         /* the Grain engine's slices (D-300): a state every GRAIN_CP samples */
         kit_ima_t st;
@@ -350,6 +359,7 @@ static void rv_rebuild(void)                    /* REVERSE's tables (D-135): the
         }
     }
 #endif
+    rv_pads(at, 0);                             /* last, in the room left: those that may play backwards (API 113) */
     rv_gen++;                                   /* a voice started while the tables were made stops too */
 }
 /* ---- the Grain engine's MY KIT slice, a track's (API 84, D-300) */
@@ -393,8 +403,14 @@ void kit_drum_pad_trim(int t, int pad, int rev, int gain)
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
     tr_smp[t][pad].gain = (uint16_t)(gain < 1 ? 1 : gain > 65535 ? 65535 : gain);
-    if ((rev != 0) != tr_smp[t][pad].rev) { tr_smp[t][pad].rev = (uint8_t)(rev != 0); rv_rebuild(); }
+    rev &= 3;
+    if (rev != tr_smp[t][pad].rev) {
+        int now = (rev ^ tr_smp[t][pad].rev) & 1;
+        tr_smp[t][pad].rev = (uint8_t)rev;
+        if (now) rv_rebuild(); else rv_want = 1;
+    }
 }
+void kit_drum_slices_ready(void) { if (rv_want) rv_rebuild(); }   /* API 113 (D-498) */
 void kit_drum_pad_set(int t, int pad, int kit, int src, int tune, int decay)
 {
     if (!okt(t) || pad < 0 || pad >= KIT_DRUM_PADS) return;
@@ -414,6 +430,8 @@ int kit_drum_pad_of(int note)                   /* F3..G5 the 27 pads; General M
 {
     static const int8_t GM[18] = { 0, 0, 7, 4, 9, 5, 19, 12, 19, 14, 20, 15, 20, 21, 26, 21, 22, 26 };   /* 35..52 */
     static const int8_t PC[12] = { 0, 7, 4, 9, 5, 19, 12, 20, 14, 21, 15, 26 };
+    if (note >= KIT_DRUM_BACK && note < KIT_DRUM_BACK + KIT_DRUM_PADS) note -= KIT_DRUM_BACK - KIT_DRUM_LO;   /* API 113 (D-498) */
+    if (note >= KIT_DRUM_UP && note < KIT_DRUM_UP + KIT_DRUM_PADS) note += KIT_DRUM_LO - KIT_DRUM_UP;
     if (note >= KIT_DRUM_LO && note < KIT_DRUM_LO + KIT_DRUM_PADS) return note - KIT_DRUM_LO;
     if (note >= 35 && note <= 52) return kit_drum_key_of(GM[note - 35]);   /* GM and PC name sounds; the drum map puts them on keys */
     return kit_drum_key_of(note < 0 ? 0 : PC[note % 12]);
@@ -437,7 +455,7 @@ int kit_init_preset(int e)
 {
     return e >= 0 && e < kit_engine_count() && e != KIT_ENGINE_DRUMS ? KIT__INIT_PRESET : -1;
 }
-const char *kit_preset_name(int e, int p)
+KIT_SMALL const char *kit_preset_name(int e, int p)
 {
     if (e == KIT_ENGINE_BASIC && p == KIT__INIT_PRESET) return "Init Basic";
     return e == KIT_ENGINE_BASIC ? kit_instrument_name(p) : e == KIT_ENGINE_DRUMS ? kit_drum_kit_name(p)
@@ -956,9 +974,8 @@ static int32_t rv_out[KIT_BLOCK];               /* D-384: the second core's reve
 static void rv_c1(uint32_t arg)
 {
     int j;
-    (void)arg;
     for (j = 0; j < KIT_BLOCK; j++) rv_out[j] = 0;
-    rv_block(rv_out, kit__fx_rev_in());
+    rv_block(rv_out, kit__fx_rev_in() + arg);   /* arg: the block's place in the pass (D-478) */
 }
 
 /* ---- sound effects (API 24, D-060, D-062): one voice of its own, never on a track, as the click. PFFT: a low buzz
@@ -1402,10 +1419,12 @@ KIT_SMALL static void kit_track_note_on_(int t, int note, int vel)
         dr_pitch = env ? cents_q16(note * 100 - tr_env_root[t]) : tr_pad[t][pad].fine ? cents_q16(tr_pad[t][pad].fine) : 65536u;
         kit = tr_pad[t][pad].kit < 0 ? tr_preset[t] : tr_pad[t][pad].kit;
         drum_start(vi, kit, tr_pad[t][pad].src, tr_pad[t][pad].tune, tr_pad[t][pad].decay);
-        if (tr_smp[t][pad].len && tr_smp[t][pad].rev && tr_smp[t][pad].rn)   /* a slice on this key, backwards (API 51) */
-            drum_start_rev(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, tr_smp[t][pad].roff, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
+        int back = !env && note >= KIT_DRUM_BACK && note < KIT_DRUM_BACK + KIT_DRUM_PADS;   /* API 113: the other way round */
+        int tune = tr_pad[t][pad].tune + (!env && note < KIT_DRUM_UP + KIT_DRUM_PADS ? 12 : 0);   /* and an octave up */
+        if (tr_smp[t][pad].len && (tr_smp[t][pad].rev & 1) != back && tr_smp[t][pad].rn)   /* a slice on this key, backwards (API 51) */
+            drum_start_rev(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, tr_smp[t][pad].roff, tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
         else if (tr_smp[t][pad].len)            /* a slice on this key (API 49) */
-            drum_start_adpcm(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, &tr_smp[t][pad].st, tr_pad[t][pad].tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
+            drum_start_adpcm(vi, tr_smp[t][pad].data, tr_smp[t][pad].start, tr_smp[t][pad].len, &tr_smp[t][pad].st, tune, tr_pad[t][pad].decay, tr_smp[t][pad].gain ? tr_smp[t][pad].gain : 256);
         dr_pitch = 65536u;
         {   /* the pad's shape (API 45): its level and velocity, its envelope, its group, its reverb send */
             int g = env ? 0 : tr_shape[t][pad].group;   /* ENV: a chord's notes do not stop each other */
@@ -1744,7 +1763,8 @@ volatile uint8_t kit__main_busy;                 /* D-246: the main loop is chan
  * DRIVE and sends) touches its own state and adds into the mix, the GLITCH bus and the buses' inputs; the second core's
  * tracks add into their own (tk_mix1, tk_gbuf1, fxbus.c's second set), which the first adds in once both are done:
  * integer sums, so the same samples as one core in any split. Kept on the first core: the drums and Basic tracks (their
- * voices render in the first core's loop), VOCODER's and SCRATCH's tracks (one shared buffer, sfx_mem), and the engines
+ * voices render in the first core's loop), SCRATCH's track (D-505: VOCODER's may go to either core with its own work
+ * counted in its track: the two share sfx_mem but never run together), and the engines
  * whose tracks share a scratch go to one core together (the Juno's mix and chorus buffers, Phase's fold, Grain's pool).
  * While the second core has tracks, the voice splits inside a track stay on one core (kit__c2_tracks: the second core
  * takes one job at a time) */
@@ -1753,12 +1773,17 @@ static uint8_t tk_routed[KIT_NTRACKS], tk_sends[KIT_NTRACKS];
 static unsigned tk_gm, tk_mask1;
 static int tk_vt, tk_sct;
 static int32_t *tk_mix0, *tk_gbuf0, *tk_tb0;
-static int32_t tk_mix1[KIT_BLOCK], tk_gbuf1[KIT_BLOCK], tk_tb1[KIT_BLOCK];
+static int32_t tk_mix1[KIT_RBLOCK] KIT_LOWRAM, tk_gbuf1[KIT_RBLOCK] KIT_LOWRAM, tk_tb1[KIT_BLOCK];   /* (the second core's sums: a pass) */
 static int32_t tk_sd[2][KIT_BLOCK];             /* D-408: a stereo sound's L - R, a block, on each core */
 static void track_work(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core)   /* track i's block, in order */
 {
     int j;
     int32_t *out = tk_gm >> i & 1u ? gbuf : mix;
+    kit__lfo_k[i] = (uint8_t)(kit__fx_off[core & 1] / KIT_BLOCK);   /* D-478: its block of the pass's LFO clock */
+    if (is_part(i)) {                           /* an engine's track's block begins (the voices' tracks: synth_render) */
+        if (mod_depth[i]) lfo_ph[i] = (uint16_t)(lfo_ph[i] + LFO_INC);
+        if (tk_routed[i]) for (j = 0; j < KIT_BLOCK; j++) fxbuf[i][j] = 0;
+    }
     if (tk_routed[i]) {                         /* its FX, then into the mix (and the bus: D-093) */
         if (i == tk_sct) kit__scr_block(i, fxbuf[i]);   /* SCRATCH (D-321): the turntable */
         if (i == tk_vt && !tk_sends[i]) {       /* VOCODER (D-319): the engine too, then the synth sings the voice */
@@ -1789,12 +1814,21 @@ static void track_work(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core
         kit__side_dst[i] = 0; if (kit__side_got[i]) { kit__side_got[i] = 0; kit__track_side(i, sd, core); }
     }
 }
+/* D-478: an engine's track, its blocks of the pass one after another (its code stays in the flash cache) */
+static void track_pass(int i, int32_t *mix, int32_t *gbuf, int32_t *tb, int core)
+{
+    int s;
+    for (s = 0; s < KIT_RBLOCK; s += KIT_BLOCK) {
+        kit__fx_off[core & 1] = s;
+        track_work(i, mix + s, gbuf + s, tb, core);
+    }
+}
 static void tracks_c1(uint32_t mask)            /* the second core's job: its tracks into its own sums */
 {
     int i, j;
-    for (j = 0; j < KIT_BLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
+    for (j = 0; j < KIT_RBLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
     for (i = 0; i < KIT_NTRACKS; i++)
-        if (mask >> i & 1u) track_work(i, tk_mix1, tk_gbuf1, tk_tb1, 1);
+        if (mask >> i & 1u) track_pass(i, tk_mix1, tk_gbuf1, tk_tb1, 1);
 }
 /* the engines whose voices split inside a track (D-247, D-254, D-293): with the second core on tracks they cost twice */
 #define TK_PHASE 2                              /* the native engines' numbers: 1 Analog .. 6 Noise */
@@ -1815,13 +1849,16 @@ static int tracks_cost(int te, int ne, int test, unsigned *maskp)
 {
     int load[2], g, t, legacy = 0, cost[KIT_NTRACKS], grp[KIT_NTRACKS], gcost[KIT_NTRACKS];
     unsigned gmask[KIT_NTRACKS], mask = 0;
+    int vw = kit__voc_cost();                   /* VOCODER: any core (SCRATCH, which shares its memory, is then off) */
     load[0] = load[1] = 0;
+    legacy = vw;
     for (t = 0; t < KIT_NTRACKS; t++) {
         int e = tr_engine[t], n = voices_on(t) + (t == te ? ne : 0);
         int c = n ? pcost(t) + n * vcost(t) * (tk_splits(e) && n >= 2 ? 2 : 1) : 0;
+        if (t == tk_vt) c += vw;                /* the singing track carries the vocoder's own work with it */
         cost[t] = c;
         legacy += n ? pcost(t) + n * vcost(t) : 0;
-        if (e == KIT_ENGINE_BASIC || e == KIT_ENGINE_DRUMS || t == tk_vt || t == tk_sct) { load[0] += c; grp[t] = -1; }
+        if (e == KIT_ENGINE_BASIC || e == KIT_ENGINE_DRUMS || t == tk_sct) { load[0] += c; grp[t] = -1; }
         else grp[t] = e == KIT_ENGINE_JUNO || e == TK_PHASE || e == KIT_ENGINE_GRAIN ? 100 + e : t;
     }
     for (g = 0; g < KIT_NTRACKS; g++) { gcost[g] = 0; gmask[g] = 0; }
@@ -1843,9 +1880,9 @@ static int tracks_cost(int te, int ne, int test, unsigned *maskp)
     }
     for (t = 0; t < KIT_NTRACKS; t++) { tc_cost[t] = cost[t]; tc_grp[t] = grp[t]; }
     g = load[0] > load[1] ? load[0] : load[1];
-    if (mask && (test == 2 || g < legacy)) { *maskp = mask; return g; }
+    if (mask && (test == 2 || g < legacy)) { *maskp = mask; return g - vw; }   /* (the budget counts the vocoder apart) */
     *maskp = 0;
-    return legacy;
+    return legacy - vw;
 }
 /* #418 (LOOM-8's prior art, app/engine.c ws_take0/ws_take1): the second core's tracks are not fixed ahead. The movable
  * groups (as tracks_cost makes them) wait in a list, heaviest first; the second core takes from the top, the first from
@@ -1875,10 +1912,10 @@ static void tracks_q1(uint32_t arg)             /* the second core's job: groups
 {
     int g, i, j;
     (void)arg;
-    for (j = 0; j < KIT_BLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
+    for (j = 0; j < KIT_RBLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
     while ((g = tq_take1()) >= 0)
         for (i = 0; i < KIT_NTRACKS; i++)
-            if (tq_m[g] >> i & 1u) track_work(i, tk_mix1, tk_gbuf1, tk_tb1, 1);
+            if (tq_m[g] >> i & 1u) track_pass(i, tk_mix1, tk_gbuf1, tk_tb1, 1);
 }
 static unsigned tracks_plan(void)
 {
@@ -1928,10 +1965,10 @@ static uint32_t render_ms;                       /* the time of the render that 
 void kit__render_at(uint32_t ms) { render_ms = ms; }
 KIT_HOT static void synth_render(int16_t *out, int n, int st)
 {
-    static int32_t mix[KIT_BLOCK], tb[KIT_BLOCK], gbuf[KIT_BLOCK];   /* gbuf: the glitched tracks' sum (D-313) */
+    static int32_t mixp[KIT_RBLOCK] KIT_LOWRAM, tb[KIT_BLOCK], gbufp[KIT_RBLOCK] KIT_LOWRAM;   /* gbuf: the glitched tracks' sum (D-313); a pass (D-478) */
     uint8_t punch[KIT_NTRACKS], color[KIT_NTRACKS], *routed = tk_routed, *sends = tk_sends;
     int handed = 0;
-    int32_t *rev_in = kit__fx_rev_in(), *dly_in = kit__fx_dly_in();
+    int32_t *rev_p = kit__fx_rev_in(), *dly_p = kit__fx_dly_in();   /* (the pass's: a block's from s on) */
     int pot = kit__pot();
     int vol = volume < vol_limit ? volume : vol_limit;
     int32_t gain;
@@ -1939,7 +1976,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
     if (pot >= 0) pot = pot <= KIT_POT_SILENT ? 0 : (pot - KIT_POT_SILENT) * 33 >> 5;
     gain = (int32_t)vol * (pot < 0 ? 1023 : pot) / 100;   /* 0..1023 */
     master_gain = gain;
-    int b, i, j;
+    int b, i, j, s;
     unsigned gm = tk_gm = kit__gl_active() ? kit_glitch_tracks_of() : 0u;   /* GLITCH: these tracks go through its bus */
     int vt = tk_vt = kit__voc_track();           /* VOCODER: the track that sings (D-319), -1: none */
     int sct = tk_sct = kit__scr_track();         /* SCRATCH: the turntable's track (D-321), -1: none */
@@ -1948,113 +1985,123 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         sends[i] = (uint8_t)kit__fx_sends(i);
         routed[i] = (uint8_t)(tr_fx[i] || sends[i]);
         routed[i] = (uint8_t)(routed[i] || (gm >> i & 1u) || i == vt || i == sct);   /* VOCODER, SCRATCH: through it */
-        punch[i] = (uint8_t)dfx_punch_on(i);
-        color[i] = (uint8_t)dfx_color_on(i);
+        punch[i] = (uint8_t)(dfx_punch_on(i) && !is_part(i));   /* (the kit's effects: the voices' tracks, below) */
+        color[i] = (uint8_t)(dfx_color_on(i) && !is_part(i));
     }
     tk_mask1 = tracks_plan();                    /* D-362: which tracks the second core renders this time */
     {   uint32_t l = kit_audio_late();           /* R-1054: a half came late: the budget treats the FM-1 as full */
         if (l != late_seen) { late_seen = l; late_at = synth_now ? synth_now : 1u; } }
-    for (b = 0; b < n; b += KIT_BLOCK) {
+    for (b = 0; b < n; b += KIT_RBLOCK) {
         kit__duck_block();                      /* DUCK (D-340): before the tracks, so the faders follow */
-        if (!kit__main_busy)                     /* the song player (D-246): its notes start in this block */
+        if (!kit__main_busy)                     /* the song player (D-246): its notes start in this pass */
             kit__seq_poll(render_ms + (uint32_t)b * 1000u / KIT_FS);
-        {   int bpm = 0, len = 0, fine = kit__seq_fine(&bpm, &len); kit__lfo_clock(fine, bpm, len); }   /* D-475 */
-        synth_now += KIT_BLOCK;
-        for (j = 0; j < KIT_NTRACKS; j++)
-            if (mod_depth[j]) lfo_ph[j] = (uint16_t)(lfo_ph[j] + LFO_INC);
-        for (j = 0; j < KIT_BLOCK; j++)
-            mix[j] = 0;
+        for (j = 0; j < KIT_RBLOCK / KIT_BLOCK; j++) {   /* D-475: the song LFO clock, a step for each block of the pass */
+            int bpm = 0, len = 0, fine = kit__seq_fine(&bpm, &len); kit__lfo_clock(fine, bpm, len, j); }
+        for (j = 0; j < KIT_RBLOCK; j++)
+            mixp[j] = 0;
         kit__fx_begin();
-        for (i = 0; i < KIT_NTRACKS; i++) {
-            if (routed[i])
-                for (j = 0; j < KIT_BLOCK; j++) fxbuf[i][j] = 0;
-            if (punch[i]) for (j = 0; j < KIT_BLOCK; j++) dfx_pin[i][j] = 0;   /* the kit's effects' inputs (API 47) */
-            if (color[i]) for (j = 0; j < KIT_BLOCK; j++) dfx_cin[i][j] = 0;
-        }
-        for (i = 0; i < KIT_NVOICES; i++) {
-            voice_t *v = &vs[i];
-            int32_t e0, e1, de, e, amp;
-            uint32_t ph, inc;
-            if (!v->active)
-                continue;
-            e0 = v->env;
-            amp = v->vel * 258;                            /* vel 127 -> ~32767 */
-            ph = v->ph;
-            inc = v->inc;
-            if (v->drum) {                                 /* the drum kits (drums.c) */
-                int t = v->track;
-                if (!drum_play(i, routed[t] ? fxbuf[t] : mix, rev_in, punch[t] ? dfx_pin[t] : 0,
-                               color[t] ? dfx_cin[t] : 0, dly_in)) v->active = 0;
-                continue;
-            }
-            {
-                const inst_t *in = &INSTS[v->inst];
-                int32_t *dst = routed[v->track] ? fxbuf[v->track] : mix;
-                int pb = kit__track_pitch(v->track);
-                if (v->curq != v->note << 12) {      /* gliding (API 27): a step a block towards the note */
-                    int32_t d = (v->note << 12) - v->curq, s = v->gstep ? v->gstep : 128 << 12;
-                    v->curq = d > s ? v->curq + s : d < -s ? v->curq - s : v->note << 12;
-                    inc = pitch_scale(KIT_NOTE_INC[v->curq >> 12], (v->curq >> 8) & 15);
-                }
-                if (pb) inc = pitch_scale(inc, pb);
-                e1 = env_next(v, in, v->inst);
-                v->env = e1;
-                de = ((e1 >> 15) - (e0 >> 15)) / KIT_BLOCK;   /* Q15 ramp per sample */
-                e = e0 >> 15;
-                for (j = 0; j < KIT_BLOCK; j++) {
-                    int32_t s = (in->partial[0] * sine(ph)) >> 15;
-                    if (in->partial[1]) s += (in->partial[1] * sine(ph * 2u)) >> 15;
-                    if (in->partial[2]) s += (in->partial[2] * sine(ph * 3u)) >> 15;
-                    if (in->partial[3]) s += (in->partial[3] * sine(ph * 4u)) >> 15;
-                    s = (s * e) >> 15;
-                    dst[j] += (s * amp) >> 15;
-                    ph += inc;
-                    e += de;
-                }
-            }
-            v->ph = ph;
-        }
-        for (i = 0; i < KIT_NTRACKS; i++) {          /* the kit's effects, once each, beside the keys' dry sound (API 47) */
-            if (punch[i]) dfx_punch(i, dfx_pin[i], routed[i] ? fxbuf[i] : mix);
-            if (color[i]) dfx_color(i, dfx_cin[i], routed[i] ? fxbuf[i] : mix);
-        }
-        if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] = 0;
-        tk_mix0 = mix; tk_gbuf0 = gbuf; tk_tb0 = tb;
+        if (gm) for (j = 0; j < KIT_RBLOCK; j++) gbufp[j] = 0;
+        tk_mix0 = mixp; tk_gbuf0 = gbufp; tk_tb0 = tb;
         if (tk_mask1) {                             /* D-362: the second core's tracks, beside the first's */
             kit__c2_tracks = 1;
             tq_a = tq_b = 0;
             kit__core_sync();
             handed = kit__core2_run(tq_n ? tracks_q1 : tracks_c1, tk_mask1);
         }
-        for (i = 0; i < KIT_NTRACKS; i++)
-            if (!(tk_mask1 >> i & 1u)) track_work(i, mix, gbuf, tb, 0);
+        for (s = 0; s < KIT_RBLOCK; s += KIT_BLOCK) {   /* the voices' tracks (Basic, drums), a block at a time */
+            int32_t *mix = mixp + s, *gbuf = gbufp + s, *rev_in = rev_p + s, *dly_in = dly_p + s;
+            synth_now += KIT_BLOCK;
+            kit__fx_off[0] = s;
+            for (i = 0; i < KIT_NTRACKS; i++) {
+                if (is_part(i)) continue;           /* (an engine's track: track_work, block by block) */
+                if (mod_depth[i]) lfo_ph[i] = (uint16_t)(lfo_ph[i] + LFO_INC);
+                if (routed[i])
+                    for (j = 0; j < KIT_BLOCK; j++) fxbuf[i][j] = 0;
+                if (punch[i]) for (j = 0; j < KIT_BLOCK; j++) dfx_pin[i][j] = 0;   /* the kit's effects' inputs (API 47) */
+                if (color[i]) for (j = 0; j < KIT_BLOCK; j++) dfx_cin[i][j] = 0;
+            }
+            for (i = 0; i < KIT_NVOICES; i++) {
+                voice_t *v = &vs[i];
+                int32_t e0, e1, de, e, amp;
+                uint32_t ph, inc;
+                if (!v->active)
+                    continue;
+                e0 = v->env;
+                amp = v->vel * 258;                            /* vel 127 -> ~32767 */
+                ph = v->ph;
+                inc = v->inc;
+                if (v->drum) {                                 /* the drum kits (drums.c) */
+                    int t = v->track;
+                    if (!drum_play(i, routed[t] ? fxbuf[t] : mix, rev_in, punch[t] ? dfx_pin[t] : 0,
+                                   color[t] ? dfx_cin[t] : 0, dly_in)) v->active = 0;
+                    continue;
+                }
+                {
+                    const inst_t *in = &INSTS[v->inst];
+                    int32_t *dst = routed[v->track] ? fxbuf[v->track] : mix;
+                    int pb = kit__track_pitch(v->track);
+                    if (v->curq != v->note << 12) {      /* gliding (API 27): a step a block towards the note */
+                        int32_t d = (v->note << 12) - v->curq, s = v->gstep ? v->gstep : 128 << 12;
+                        v->curq = d > s ? v->curq + s : d < -s ? v->curq - s : v->note << 12;
+                        inc = pitch_scale(KIT_NOTE_INC[v->curq >> 12], (v->curq >> 8) & 15);
+                    }
+                    if (pb) inc = pitch_scale(inc, pb);
+                    e1 = env_next(v, in, v->inst);
+                    v->env = e1;
+                    de = ((e1 >> 15) - (e0 >> 15)) / KIT_BLOCK;   /* Q15 ramp per sample */
+                    e = e0 >> 15;
+                    for (j = 0; j < KIT_BLOCK; j++) {
+                        int32_t s = (in->partial[0] * sine(ph)) >> 15;
+                        if (in->partial[1]) s += (in->partial[1] * sine(ph * 2u)) >> 15;
+                        if (in->partial[2]) s += (in->partial[2] * sine(ph * 3u)) >> 15;
+                        if (in->partial[3]) s += (in->partial[3] * sine(ph * 4u)) >> 15;
+                        s = (s * e) >> 15;
+                        dst[j] += (s * amp) >> 15;
+                        ph += inc;
+                        e += de;
+                    }
+                }
+                v->ph = ph;
+            }
+            for (i = 0; i < KIT_NTRACKS; i++) {          /* the kit's effects, once each, beside the keys' dry sound (API 47) */
+                if (punch[i]) dfx_punch(i, dfx_pin[i], routed[i] ? fxbuf[i] : mix);
+                if (color[i]) dfx_color(i, dfx_cin[i], routed[i] ? fxbuf[i] : mix);
+            }
+            for (i = 0; i < KIT_NTRACKS; i++)
+                if (!is_part(i) && !(tk_mask1 >> i & 1u)) track_work(i, mix, gbuf, tb, 0);
+        }
+        for (i = 0; i < KIT_NTRACKS; i++)            /* then the engines' tracks, each its blocks in a row (D-478) */
+            if (is_part(i) && !(tk_mask1 >> i & 1u)) track_pass(i, mixp, gbufp, tb, 0);
         if (tq_n && handed) {                       /* #418: then groups from the bottom, until the cores meet */
             int g;
             while ((g = tq_take0()) >= 0)
                 for (i = 0; i < KIT_NTRACKS; i++)
-                    if (tq_m[g] >> i & 1u) track_work(i, mix, gbuf, tb, 0);
+                    if (tq_m[g] >> i & 1u) track_pass(i, mixp, gbufp, tb, 0);
         }
         if (tk_mask1) {
             if (!handed || kit__core2_wait() != 0) {
                 if (tq_n) {                         /* not handed over, or dropped: what the first did not take, here */
                     int g;
-                    for (j = 0; j < KIT_BLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
+                    for (j = 0; j < KIT_RBLOCK; j++) tk_mix1[j] = tk_gbuf1[j] = 0;
                     for (g = 0; g < tq_n - tq_b; g++)
                         for (i = 0; i < KIT_NTRACKS; i++)
-                            if (tq_m[g] >> i & 1u) track_work(i, mix, gbuf, tb, 0);
+                            if (tq_m[g] >> i & 1u) track_pass(i, mixp, gbufp, tb, 0);
                 } else tracks_c1(tk_mask1);         /* not handed over, or dropped (one core from now on): here */
             } else if (tq_n) {                      /* a group both gave back: here */
                 int g;
                 kit__core_sync();
                 for (g = tq_a; g < tq_n - tq_b; g++)
                     for (i = 0; i < KIT_NTRACKS; i++)
-                        if (tq_m[g] >> i & 1u) track_work(i, mix, gbuf, tb, 0);
+                        if (tq_m[g] >> i & 1u) track_pass(i, mixp, gbufp, tb, 0);
             }
             kit__c2_tracks = 0;
-            for (j = 0; j < KIT_BLOCK; j++) mix[j] += tk_mix1[j];
-            if (gm) for (j = 0; j < KIT_BLOCK; j++) gbuf[j] += tk_gbuf1[j];
+            for (j = 0; j < KIT_RBLOCK; j++) mixp[j] += tk_mix1[j];
+            if (gm) for (j = 0; j < KIT_RBLOCK; j++) gbufp[j] += tk_gbuf1[j];
             kit__fx_merge();
         }
+        for (s = 0; s < KIT_RBLOCK; s += KIT_BLOCK) {   /* the buses, the reverb and the output, a block at a time */
+        int32_t *mix = mixp + s, *gbuf = gbufp + s, *rev_in = rev_p + s;
+        kit__fx_off[0] = s;
         {
             const int32_t *rs = rev_in;
             int sent = 0, par, rv_handed = 0;
@@ -2070,13 +2117,13 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
              * it into rv_out while this one does GLITCH, the chorus, the delay and the sound effects; added after them,
              * where it was added before: integers, the same samples */
             par = (sent || (rv_sent && rv_tail)) && !rv_level;
-            if (par) rv_handed = kit__core2_run(rv_c1, 0);
+            if (par) rv_handed = kit__core2_run(rv_c1, (uint32_t)s);
             if (gm) kit__gl_block(gbuf, mix);       /* GLITCH: before the shared reverb and delay */
             kit__fx_buses(mix);
             if (sfx_id != 0xFF) sfx_block(mix); /* the sound effects: through the reverb, as before */
             if (par) {
                 if (!rv_handed || kit__core2_wait() != 0)
-                    rv_c1(0);                       /* not handed over, or dropped (one core from now on): here */
+                    rv_c1((uint32_t)s);             /* not handed over, or dropped (one core from now on): here */
                 for (j = 0; j < KIT_BLOCK; j++) mix[j] += rv_out[j];
             } else if (sent || (rv_sent && rv_tail))
                 rv_block(mix, rs);
@@ -2097,7 +2144,8 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
         }
         {
             const int32_t *sd = st ? kit__fx_side() : 0;    /* the panned tracks' (L - R) / 2 (API 58, D-190) */
-            int16_t *dst = out + (st ? 2 * b : b);
+            int16_t *dst = out + (st ? 2 * (b + s) : b + s);
+            if (sd) sd += s;
             int32_t pk = 0, g0 = lim_g, g1, gs, y;
             /* LIMIT (API 99, D-398): the block's loudest sample after MASTER sets the gain before a sample goes out,
              * so a peak is turned down at once (no overshoot); the gain comes back up over about 90 ms. Off, the
@@ -2131,6 +2179,7 @@ KIT_HOT static void synth_render(int16_t *out, int n, int st)
                 }
             }
 #undef LIM_Y
+        }
         }
     }
 }

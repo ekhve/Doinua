@@ -34,8 +34,8 @@ void kit__bs2_select(int t, int p)
     patch_t patch = {0};
     enabled[t] = 0;
     slide_legato[t] = 0;
-    if (p == KIT__INIT_PRESET) p = BS2_SOUNDS_N - 1;
-    else if (p < 0 || p >= BS2_SOUNDS_N - 1) return;
+    if (p != KIT__INIT_PRESET && (p < 0 || p >= BS2_SOUNDS_N - 1)) return;
+    if (p == KIT__INIT_PRESET || !BS2_SOUND_NAMES[p][0]) p = BS2_SOUNDS_N - 1;   /* a dropped sound (D-497) plays Init */
     bs2_sound(p, &patch);
     bs2_prepare(&tracks[t], &patch);
     enabled[t] = 1;

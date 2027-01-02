@@ -1,0 +1,18 @@
+# Sounds the owner dropped (2026-12-31, D-497: "if we tight on space then drop sounds first"): their data leaves the
+# firmware, their slot stays (a saved song keeps every other sound's number; one that used a gone sound gets the
+# engine's Init sound). Engine: name, as kit_preset_name gives it. Each engine's generator reads its own lines.
+FMini: G-FUNK
+FMini: MELLOW MAN
+FMini: DUO LEAD
+FMini: FUNK CLAV
+FMini: MOONLIGHT
+FMini: ECLIPSE
+FMini: MELLOTRON
+FMini: TRAP CHOIR
+FMini: FRENCH HORN
+FMini: DREAM FLUTE
+FMini: WHISTLE
+FMini: TRAP FLUTE
+BS2: S&H Computer
+BS2: Bass Guitar Plus
+BS2: 808 E

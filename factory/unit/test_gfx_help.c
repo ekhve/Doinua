@@ -3,6 +3,8 @@
  * wide in the font draw_help uses, and every screen has one (a title and a first line). */
 #include <stdio.h>
 #include "fm1kit.h"
+#define FM1_FEAT_SHUFFLE 1                      /* the longest texts: Studio's, with the SHUFFLE page (#472) */
+#define FM1_FEAT_ONESOUND 1
 #include "../../apps/companion/help.h"
 
 static uint16_t mem[KIT_W * KIT_H];

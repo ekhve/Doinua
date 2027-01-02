@@ -3,7 +3,7 @@
   "name": "companion, D-428: Neon Pad (OberVave, SPREAD) on MELODY 1; MIX FX CHAIN: DRIVE 100 % and CUTOFF 40 % on MEL 1; HOME and a C major chord: it still sounds from both sides apart (before D-428 such a track played mono)",
   "app": "companion",
   "ms": 6500,
-  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1510:e6:+15,2100:HOME,2170:HOME^,2400:GLO,2450:GLO^,2600:SCL,2650:SCL^,2800:SCL,2850:SCL^,3000:SCL,3050:SCL^,3300:e2:+30,3600:e4:-12,3900:HOME,3950:HOME^,4200:C4@100,4200:E4@100,4200:G4@100,6000:C4^,6000:E4^,6000:G4^",
+  "keys": "900:e1:+2,1000:e6:+1,1250:e2:+3,1510:e6:+13,2100:HOME,2170:HOME^,2400:GLO,2450:GLO^,2600:SCL,2650:SCL^,2800:SCL,2850:SCL^,3000:SCL,3050:SCL^,3300:e2:+30,3600:e4:-12,3900:HOME,3950:HOME^,4200:C4@100,4200:E4@100,4200:G4@100,6000:C4^,6000:E4^,6000:G4^",
   "note": "Width is the side over the mid. The pad alone measures about 0.31; through DRIVE and the filter about 0.41 (the drive lifts both).",
   "checks": [
     {

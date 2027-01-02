@@ -107,6 +107,12 @@ static const int8_t PAD_DEG[KIT_NKEYS] = { 0, -1, 1, -1, 2, -1, 3, 4, -1, 5, -1,
 static const int8_t BLACK_COL[KIT_NKEYS] = { -1, KIT_COL_SUS2, -1, KIT_COL_SUS4, -1, KIT_COL_7, -1, -1, KIT_COL_MAJ7, -1,
                                              KIT_COL_9, -1, -1, KIT_COL_11, -1, KIT_COL_13, -1, KIT_COL_ADD9, -1, -1,
                                              KIT_COL_6, -1, -1, -1, -1, -1, -1 };
+#ifndef FM1_FEAT_SHUFFLE
+#define FM1_FEAT_SHUFFLE 0                      /* SHUFFLE (#472): Studio; Learn and TEST have no room for its page yet */
+#endif
+#ifndef FM1_FEAT_ONESOUND
+#define FM1_FEAT_ONESOUND 0                     /* ONE SOUND (#475): a kit from one slice, Studio */
+#endif
 #ifndef FM1_FEAT_SCRATCH
 #define FM1_FEAT_SCRATCH 0
 #endif
@@ -317,6 +323,13 @@ static void sound_of(int i, int *engine, int *preset)
     *engine = 0; *preset = 0;
 }
 
+static int sound_gone(int i)                    /* a sound the owner dropped keeps its slot, named "" (D-497): skipped */
+{
+    int e, p;
+    sound_of(i, &e, &p);
+    return !kit_preset_name(e, p)[0];
+}
+
 static int sound_index(int engine, int preset)
 {
     int e, n = 0;
@@ -332,6 +345,7 @@ static void ar_load_preset(int t, int engine, int preset);
 static void sound_mod_reset(int t);
 static void mo_sound_changed(int t);           /* motion.c (D-281) */
 static void sg_sound_picked(int t);            /* songsave.c (D-480) */
+static void sb_start_rev(int t);               /* sbrowse.c (D-497) */
 
 static __attribute__((noinline)) const char *note_here(int n)   /* a note's name in the track's key */
 {
@@ -350,6 +364,7 @@ static void pick_sound(int t)
     if (t == track && !ar_plays(t) && kit_preset_arp(e, p, &pa)) keys_let_go();   /* it brings its ARP: the keys are its from now on (R-1158) */
     ar_load_preset(t, e, p);
     kit_track_sound(t, e, p);
+    sb_start_rev(t);                            /* a list sound starts with its own reverb (D-497) */
     sound_mod_reset(t);
     mo_sound_changed(t);                        /* MOTION: what the new sound provides (D-281) */
     sg_sound_picked(t);                         /* what the song compares it with, to keep its edits (D-480) */
@@ -1048,6 +1063,12 @@ static int ev_page;                             /* ENV on DRUMS (envpage.c, ST-1
 static int ev_event(const kit_event_t *e);
 static void ev_close(void);
 static void ev_lights(void);
+#if FM1_FEAT_ONESOUND
+static int os_on;                               /* ONE SOUND shows (onesound.c) */
+static uint8_t os_cur;
+#else
+#define os_on 0
+#endif
 static int sm_event(const kit_event_t *e);
 static int ux_event(const kit_event_t *e);       /* usbkit.c (#324) */
 static void ux_init(void);
@@ -1627,6 +1648,7 @@ void app_event(const kit_event_t *e)
             if (armed) { kit_seq_record(track); rec_snap_begin(); }
         } else if (e->id == KIT_ENC_PRESETS) {
             wrap(&snd[track], e->delta, sound_count());
+            while (sound_gone(snd[track])) wrap(&snd[track], e->delta > 0 ? 1 : -1, sound_count());   /* D-497 */
             pick_sound(track);
         } else if (is_chords() && pages[track] == PAGE_PLAY) {
             play_knob(e->id, e->delta);
@@ -2834,14 +2856,21 @@ static void keyboard_lights(void)
 
 #include "drumpage.c"
 #include "sampler.c"
+#if FM1_FEAT_ONESOUND
+#include "onesound.c"                           /* ONE SOUND (#475) */
+#endif
 #include "usbkit.c"                           /* MY KIT from the computer (#324, D-332) */
 #include "envpage.c"
 #include "reclayer.c"
+#if FM1_FEAT_SHUFFLE
+#include "shuffle.c"                            /* SHUFFLE (#472) */
+#endif
 #if FM1_FEAT_GAME                               /* the games (D-248: Learn) */
 #include "unicorn.c"
 #include "damatxo.c"
 #include "aldapa.c"
 #include "train.c"
+#include "ocarina.c"
 #include "games.c"
 #else
 static int game_on(void) { return 0; }
@@ -2967,7 +2996,7 @@ static int help_id(void)                        /* the screen on show, as app_fr
     if (is_drums() && dr_ed >= 0) return HP_DR_EDIT;
     if (is_drums() && dr_fxp >= 0) return HP_DR_FX;
     if (is_drums() && ev_page >= 0) return ev_page ? HP_ENV_CHORDS : HP_ENV_NOTES;   /* ENV (ST-100) */
-    if (is_drums() && sm_page >= 0) return sm_page == SMP_CHOP ? HP_DR_CHOP : HP_DR_TAKE;
+    if (is_drums() && sm_page >= 0) return os_on ? HP_DR_ONE : sm_page == SMP_CHOP ? HP_DR_CHOP : HP_DR_TAKE;
     if (is_drums()) return HP_DR_PLAY + drt[track].page;
     return HP_KEYS;
 }
@@ -3083,6 +3112,7 @@ static void app_frame_page(uint32_t now_ms)
     sm_frame();                                 /* the sampler: arming, a take done (ST-99) */
     ux_frame(now_ms);                           /* the computer's MY KIT card (#324) */
     dr_poll();
+    kit_drum_slices_ready();
     exp_frame(now_ms);
     chord_poll(now_ms);
     man_arp_poll(now_ms);
@@ -3170,7 +3200,7 @@ static void app_frame_page(uint32_t now_ms)
         else if (is_drums() && dr_fxp >= 0) draw_drums_fx();
         else if (is_drums() && ev_page >= 0) draw_env();
         else if (is_drums() && sm_page >= 0) draw_sampler();
-        else if (is_drums()) { if (drt[track].page == DR_IDEAS) draw_drums_ideas(); else if (drt[track].page == DR_AUTO) draw_drums_auto(); else draw_drums(); }
+        else if (is_drums()) { if (drt[track].page == DR_IDEAS) draw_drums_ideas(); else if (FM1_FEAT_SHUFFLE && drt[track].page == DR_SHUF) draw_drums_shuffle(); else if (drt[track].page == DR_AUTO) draw_drums_auto(); else draw_drums(); }
         else draw_keyboard();
         if (!asleep && !help && !song_page && !mix_open && !ar_page() && !sound_fx_open() && !sound_edit_open() && !(is_drums() && sm_page >= 0)) draw_rec_layer();
         if (!asleep && !help && is_drums() && dr_ask >= 0) draw_drums_ask();   /* #117 */

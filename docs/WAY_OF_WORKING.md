@@ -322,6 +322,11 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
 
 31. **Every "refused" or "left out" in a save path has a scenario of what the player sees**, and a limit on what can be
     kept is compared with the most the player can make. (Proposed, #466)
+32. **A compiler flag for a whole sound file is measured on every sound** (`factory/cpu.py hello`) before it is
+    pushed; one busy song shows too little. (Proposed, #470) An engine built smaller is measured in the stress scenes too
+    (`factory/cpu_scenes.py`; scene 2, the vocoder, has the least room). (Proposed, #475)
+33. **Before the first push, run the `checks` part of CI whole** (`FACTORY_PARTS="lint unit oracle safety usb smoke vibe"`),
+    in the background: it would have caught two of the three failed CI runs. (Proposed, #470)
 
 ### 9.4 Screens and approval
 
@@ -346,6 +351,11 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
 25. **A draft PR is marked ready for review before merging.** (#97)
 
 30. **Commit unrelated docs after the merge**: a push to a PR that waits on CI starts it again. (Proposed, #463)
+34. **When a scenario's screen changes, read its title against the picture** before asking for approval: two vocoder
+    scenarios showed a Grain sound for four days, approved. (Proposed, #473)
+
+35. **Before the owner listens, play it as the app will**: the same height, level and rhythm, and with the FM-1's time
+    measured. Three picks from an audition changed once they played in the games. (Proposed, #488)
 
 ### 9.6 The retrospective
 

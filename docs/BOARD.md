@@ -6,26 +6,40 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
-### Fixes from the videos: names, lengths, notes that hang (D-510 to D-512)
-- **Who:** Owner (screens), Claude (build)
-- **What to do:** 1. Look at the before and after screens in the conversation. 2. Say "approve" or what to change.
-- **Description:** The five faults seen while making the videos, and those a search found: notes that kept playing after you let go, a crash risk on BASS, the Vibe opening in the wrong red, long names cut off. The manual says where VOCODER and SCRATCH are now.
-- **Benefit:** What the screen says is what you hear, and a note stops when you let go.
-- **Acceptance:** Factory passes, with random players in it; your OK on the screens.
+### [#489](https://github.com/ekhve/Doinua/issues/489) Play test: new sounds in the games in Learn
+- **Who:** Owner, with your daughter (play test)
+- **What to do:** 1. Install the Learn file I send after the merge. 2. In Game, turn SELECT to Hiru Damatxo, Aldapeko Sagarra and the Night Train. 3. Press PLAY in each, then let her play it. 4. Turn K2 in Aldapeko Sagarra and the Night Train. 5. Listen for crackles and for anything too loud or too quiet.
+- **Description:** The sounds you picked by ear: a txistu and its drum for Damatxo, a village dance for Aldapeko, a marimba and a pluck for the train. Unicorn Jump and Ocarina keep theirs.
+- **Benefit:** Each game sounds like itself, and every part of its music can be heard.
+- **Acceptance:** The three games sound good to you both on the FM-1, with no crackles.
 
-### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
-- **Who:** Owner (screens, OK for the flash), Claude (build)
-- **What to do:** 1. Look at the screens in the conversation. 2. Say "approve" or what to change. 3. Say if the song may use 8 KB more of the flash that the original firmware leaves free (0xFC000), which leaves 12 KB for the drum kit. 4. After the merge, install, check that your song is there, change something, wait for Saved on TRACKS, switch off and on.
-- **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.
-- **Benefit:** You can fill the FM-1 and never lose a song because it grew.
-- **Acceptance:** A full song comes back after a power-off, also one played by hand; a song kept before still loads.
+### [#480](https://github.com/ekhve/Doinua/issues/480) Play test: Ocarina, the new game in Learn
+- **Who:** Owner, with your daughter (play test)
+- **What to do:** 1. Install the Learn file I send. 2. Hold HOME, pick Game, turn SELECT back one: Ocarina. 3. Let her play it in Easy, then Key (K1). 4. Teach it a song: K3 to MY SONG 1, REC, play, REC. 5. Say if the notes slide smoothly, if she likes the hands, and if Argi's "Nuh-uh!" is funny or sad.
+- **Description:** A forest girl plays the ocarina; each note paints more of her pencil forest. Screens and name approved by you, 2027-01-01. The lighter Aldapeko background made the room for it.
+- **Benefit:** A calm game in the mood your daughter asked for, with songs you can teach it.
+- **Acceptance:** She plays a song to its end and wants another.
 
-### Sample toys: a kit from one sound, shuffle, beatbox, hum
-- **Who:** Owner (try it), Claude (lab)
-- **What to do:** 1. Open the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi). 2. Try the toys with your own sounds. 3. Say which one to build first.
-- **Description:** A lab with four sampler ideas you picked. Hum and beatbox are tuned on your two recordings; notes can be moved.
-- **Benefit:** Hear the ideas before anything is built.
-- **Acceptance:** You choose one to build, or none.
+### [#475](https://github.com/ekhve/Doinua/issues/475) Play test: ONE SOUND, a whole kit from one sound
+- **Who:** Owner (play test)
+- **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sound and go to CHOP. 3. Press REC for PUT and turn K4 to kit. 4. Press a key twice: it makes 12 sounds. 5. Play them; PRESETS makes another kit, or another of the key you hold. 6. Say how many seconds a kit takes, and if the short silence while it is made bothers you.
+- **Description:** CHOP's PUT makes 12 sounds from one slice: drums, the sound itself, two notes and a bass in the song's key. Screens approved by you, 2027-01-01.
+- **Benefit:** A clap, a door or your voice becomes a kit in a few presses.
+- **Acceptance:** You made a kit on your FM-1 that you want to keep. Studio only for now.
+
+### [#472](https://github.com/ekhve/Doinua/issues/472) Play test: SHUFFLE, a sample's slices in a new order
+- **Who:** Owner (play test)
+- **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sample, go to CHOP and turn K4 to random. 3. Press SCL for SHUFFLE, then PLAY. 4. Turn PRESETS, hold a lit key to take it out. 5. Press REC and let it loop; press REC again. 6. Say if what plays back is what you liked, and if you hear clicks.
+- **Description:** A page on DRUMS after AUTO plays the slices of SAMPLE or MY KIT in a new order and records it live. CHOP gets random cuts. Screens approved by you, 2027-01-01.
+- **Benefit:** Many beats from one loop, by turning a knob.
+- **Acceptance:** You recorded a shuffled beat on your FM-1 that you like. Studio only for now.
+
+### Check full songs on your FM-1 (#465)
+- **Who:** Owner (play test)
+- **What to do:** 1. Press STOP and wait for Saved on TRACKS, then install the new file. 2. Check that your song is there. 3. Change something, wait for Saved, switch off and on. 4. With a nearly full song, say if you notice a pause when it saves.
+- **Description:** Full songs are merged and tested on the emulator, not yet on a real FM-1.
+- **Benefit:** You know your songs are safe before you rely on it.
+- **Acceptance:** Your song survives the install and a power-off.
 
 ### [#454](https://github.com/ekhve/Doinua/issues/454) LFO in time with the song
 - **Who:** Owner (play test), Claude (build)
@@ -324,6 +338,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Later
 
+### Sample toys, the rest: HUM and BEATBOX
+- **Who:** Claude, once Studio has room (about 7 to 8 KB; 0.1 KB is free)
+- **Description:** Your voice, recorded in TAKE, becomes notes on a melody, bass or chords track (HUM, the page after AUTO; a knob adds a 3rd, a 6th, an octave or chords, in the song's key) or a beat on DRUMS (BEATBOX, between AUTO and SHUFFLE; a knob chooses how many sounds). [The concept](https://claude.ai/artifact/GnBQ6bMp4czRWjLfSqaq93), [the lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi).
+- **Benefit:** A beat or a melody from your own voice.
+- **Acceptance:** You approve the screens and made a beat and a melody you like.
+
 ### Doinua on the SMK37 with Bluetooth MIDI: a feasibility study
 - **Description:** After the beta, a short note only: what the SMK37's hardware is, what of Doinua carries over, a new hardware layer, build, checks and update safety, and the risks. Then you decide.
 - **Benefit:** Knowing whether a second device is worth it before starting.
@@ -375,6 +395,17 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** To shape when it comes up (#325).
 
 ## Done
+
+### Fixes from the videos: names, lengths, notes that hang (D-510 to D-512)
+- **Who:** Claude (build), owner (screens approved, 2027-01-02)
+- **Description:** The five faults seen while making the videos, and those a search found: notes that kept playing after you let go, a crash risk on BASS, the Vibe opening in the wrong red, long names cut off. The manual says where VOCODER and SCRATCH are now.
+- **Benefit:** What the screen says is what you hear, and a note stops when you let go.
+- **Acceptance:** Factory passes, with random players in it.
+
+### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
+- **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.
+- **Benefit:** You can fill the FM-1 and never lose a song because it grew.
+- **Acceptance:** A full song comes back after a power-off, also one played by hand; a song kept before still loads.
 
 ### [#464](https://github.com/ekhve/Doinua/issues/464) Your song comes back whole, with your sound changes (D-480)
 - **Who:** Claude (build), owner (screens approved, 2026-12-31)

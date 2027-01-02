@@ -8,6 +8,6 @@ it sneezes, ah... ah... CHOO!, while the puppy barks and the driver shakes his f
 the golden super train. At the song's end the train races to Star Station, where the sheriff throws it a star; the
 train keeps its stars. Along the line: an owl on the telegraph poles, a ranch, a camp, a longhorn, prairie dogs, a
 jackrabbit racing you, a canyon bridge now and then, and cacti that bloom in the lamplight near the end. **PLAY**
-plays the song first. **K1** Easy or Key, **K2** the voice (reed, pluck, organ), **K4** the music.
+plays the song first. **K1** Easy or Key, **K2** the voice (marimba, pluck), **K4** the music.
 
 **In every game, PLAY** plays the song by itself (in Unicorn Jump, the unicorn runs it and jumps every fence) and each key lights as its note sounds, so you can see the song before you play it. PLAY again stops it.

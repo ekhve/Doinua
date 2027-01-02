@@ -13,6 +13,19 @@
 #endif
 #include "fm1kit.h"
 
+/* Signed 16-bit saturation. Keep the result sign extended for the next
+ * filter step. The device instruction also frees both clamp registers. */
+static inline __attribute__((always_inline)) int32_t kit__sat16(int32_t x)
+{
+#ifdef __PI32V2__
+    int32_t y;
+    __asm__("%0 = sat16(%1) (s)" : "=r"(y) : "r"(x));
+    return y;
+#else
+    return x > 32767 ? 32767 : x < -32768 ? -32768 : x;
+#endif
+}
+
 /* An INIT base ID lives outside the factory bank enumeration. */
 #define KIT__INIT_PRESET 255
 
@@ -20,6 +33,18 @@
 void kit__load_note(uint32_t per, uint32_t used, uint32_t per_max, uint32_t n);   /* API 109 (D-454): synth.c */
 int kit__load_shown(void);
 #define KIT_BLOCK 32            /* synth control block, samples */
+/* D-478: the render's pass, samples (a multiple of KIT_BLOCK): each track renders its control blocks one after another,
+ * so its code is fetched from flash once a pass, not once a block. The FM-1's flash cache (32 KB) is smaller than the
+ * audio code one block runs; the host, and better hardware, keep one block a pass (the sound as before, sample for
+ * sample). Only the song player's poll and DUCK's targets move to the pass (1.45 ms at 64). */
+#ifndef KIT_RBLOCK
+#ifdef __PI32V2__
+#define KIT_RBLOCK 64
+#else
+#define KIT_RBLOCK KIT_BLOCK
+#endif
+#endif
+extern int kit__fx_off[2];      /* fxbus.c: where in the pass each core's tracks write their sends now (D-478) */
 
 /* screen: native RGB565, row-major; the backend flushes rows [dirty_y0, dirty_y1] */
 extern uint16_t *kit__fb;
@@ -169,8 +194,9 @@ void kit__scr_yield(void);                  /* VOCODER took the shared memory: t
 int kit__seq_fine(int *bpm, int *L);
 /* API 111 (D-475): the song's clock for the LFOs, moved on a block at a time before the tracks render (f, bpm, L as
  * kit__seq_fine gives them); a note length's phase j samples into this block, and how far it goes a sample */
-void kit__lfo_clock(int f, int bpm, int L);
-uint32_t kit__lfo_sync(int rate, int mod, uint32_t *step);
+void kit__lfo_clock(int f, int bpm, int L, int k);   /* k: the block of the render pass (D-478) */
+extern uint8_t kit__lfo_k[];
+uint32_t kit__lfo_sync(int t, int rate, int mod, uint32_t *step);   /* t: the track (its block of the pass, D-478) */
 int kit__pot(void);
 /* samples (API 49, smp.c): the backend's flash for the three slots, 65 sectors from 0x9F000; the input */
 const uint8_t *kit__smp_base(void);
@@ -190,6 +216,7 @@ extern volatile int kit__hush, kit__hushed;   /* D-203: smp.c asks the sound out
                                                  out and says so after two silent audio blocks (the fade has played) */
 int kit__smp_save(int off, const void *src, int n);   /* the backend: a take's page to the flash, the sound paused */
 int kit__ima_decode(kit_ima_t *s, int nib);
+int kit__ima_encode(kit_ima_t *s, int x);
 enum { KIT__LOOP_FORWARD = 1, KIT__LOOP_PING_PONG };
 typedef struct {
     int first, end, fade;       /* absolute decoded-sample positions and crossfade length */

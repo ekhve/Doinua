@@ -1,9 +1,9 @@
 {
   "scenario": "A song with a sound the build lacks plays with a Basic sound and says so",
-  "name": "companion: Studio, CHORDS: the Juno's Combo Organ from the browser; C4 recorded and kept; Learn, which leaves out the Juno (D-252), plays the track as Basic piano (C4) and TRACKS says \"Combo Organ not in this build\"; Studio again: TRACKS shows Combo Organ, kept",
+  "name": "companion: Studio, CHORDS: the Juno's Organ I from the browser; C4 recorded and kept; Learn, which leaves out the Juno (D-252), plays the track as Basic piano (C4) and TRACKS says \"Organ I not in this build\"; Studio again: TRACKS shows Organ I, kept",
   "app": "companion",
   "ms": 6400,
-  "keys": "1000:e6:+1,1250:e2:+1,1600:HOME,1650:HOME^,1900:REC,1950:REC^,2000:PLAY,2050:PLAY^,2200:C4@100,2600:C4^,3000:REC,3050:REC^,3200:PLAY,3250:PLAY^",
+  "keys": "1000:e6:+1,1250:e2:+1,1420:e6:+1,1600:HOME,1650:HOME^,1900:REC,1950:REC^,2000:PLAY,2050:PLAY^,2200:C4@100,2600:C4^,3000:REC,3050:REC^,3200:PLAY,3250:PLAY^",
   "checks": [
     {
       "type": "sound",

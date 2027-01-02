@@ -104,6 +104,10 @@
    ],
    "kit": true
   },
+  "shuffle": {"name": "SHUFFLE: the track's slices in a new order, recorded live (D-498)", "switch": "SHUFFLE", 
+   "files": ["apps/companion/shuffle.c"], "scenarios": ["companion_drums_shuffle*.json"]},
+  "onesound": {"name": "ONE SOUND: a whole kit made from one slice (D-499)", "switch": "ONESOUND",
+   "files": ["apps/companion/onesound.c"], "scenarios": ["companion_sampler_one_sound*.json"]},
   "silence": {
    "name": "EDIT SILENCE: a part of a MY KIT sample made silent, with fades (D-320)",
    "switch": "SILENCE",
@@ -135,7 +139,7 @@
    ]
   },
   "game": {
-   "name": "The games: the train, the unicorn, Damatxo, Aldapa",
+   "name": "The games: the train, the unicorn, Damatxo, Aldapa, Ocarina",
    "switch": "GAME",
    "files": [
     "apps/companion/games.c",
@@ -143,6 +147,8 @@
     "apps/companion/unicorn.c",
     "apps/companion/damatxo.c",
     "apps/companion/aldapa.c",
+    "apps/companion/ocarina.c",
+    "apps/companion/ocarina_art.h",
     "apps/companion/assets/ald_*.png",
     "apps/companion/assets/uni_*.png",
     "apps/companion/assets/uf*.png"
@@ -152,7 +158,8 @@
     "companion_train*.json",
     "companion_unicorn*.json",
     "companion_damatxo*.json",
-    "companion_aldapa*.json"
+    "companion_aldapa*.json",
+    "companion_ocarina*.json"
    ]
   },
   "second_core": {
@@ -200,6 +207,8 @@
     "glitch",
     "vocoder",
     "scratch",
+    "shuffle",
+    "onesound",
     "silence",
     "second_core",
     "six_tracks"

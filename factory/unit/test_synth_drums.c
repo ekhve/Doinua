@@ -43,7 +43,8 @@ int kit__eng_retarget(int pt, int from_note, int note, int glide_ms) { (void)pt;
 void kit__eng_note_off(int pt, int note) { int i; for (i = 0; i < 8; i++) if (ev[pt][i].on && ev[pt][i].note == note) ev[pt][i].gate = 0; }
 void kit__eng_all_off(int pt) { int i; for (i = 0; i < 8; i++) ev[pt][i].gate = 0; }
 int kit__seq_fine(int *bpm, int *L) { (void)bpm; (void)L; return -1; }
-void kit__lfo_clock(int f, int bpm, int L) { (void)f; (void)bpm; (void)L; }
+void kit__lfo_clock(int f, int bpm, int L, int k) { (void)f; (void)bpm; (void)L; (void)k; }
+uint8_t kit__lfo_k[KIT_NTRACKS];
 void kit__eng_render(int32_t *mix, int n) { (void)mix; (void)n; }
 int kit__eng_nactive(int pt) { int i, n = 0; if (engsel[pt] < 0) return 0; for (i = 0; i < 8; i++) n += ev[pt][i].on; return n; }
 int kit__eng_active(void) { int p; for (p = 0; p < 4; p++) if (kit__eng_nactive(p)) return 1; return 0; }
@@ -161,6 +162,42 @@ static void sustain_test(int t)
     kit_drum_pad_sample(t, 0, 0, 0, 4094, &st);
     CHECK(!kit_drum_pad_loop_mode(t, 0) && !kit__track_voices(t), "trim must retire the old loop");
     kit_drum_pad_sample(t, 0, 0, 0, 4096, &st);
+}
+
+/* API 113 (D-498, R-1115): a note of KIT_DRUM_BACK + pad plays the slice the other way round, KIT_DRUM_UP + pad an
+ * octave up (in half the time); a pad set to REVERSE plays forwards for the first. */
+static int slice_play(int t, int rev, int note, int16_t *out)   /* its blocks until silent; the first 2048 frames in out */
+{
+    int n = 2048 / KIT_BLOCK;
+    kit_drum_pad_trim(t, 0, rev, 256);
+    kit_drum_slices_ready();
+    kit_track_note_on(t, note, 100);
+    kit__synth_render_st(out, 2048);
+    while (kit__track_voices(t) && n < 1000) { run(1, NULL); n++; }
+    run(400, NULL);
+    return n;
+}
+static void slice_notes_test(int t)
+{
+    static int16_t fwd[4096], rev[4096], out[4096];
+    kit_sample_edit_t flat = KIT_SAMPLE_DEFAULT;
+    kit_ima_t st = {0, 0};
+    int i, n, up;
+    for (i = 0; i < 2048; i++) sample[i] = i < 1024 ? (i % 36 < 18 ? 0x33 : 0xbb) : (i % 12 < 6 ? 0x22 : 0xaa);   /* its ends differ */
+    kit_drum_pad_edit(t, 0, &flat);
+    kit_drum_pad_shape(t, 0, 80, 0, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
+    kit_drum_pad_sample(t, 0, 0, 0, 4096, &st);
+    n = slice_play(t, 2, KIT_DRUM_LO, fwd);
+    slice_play(t, 1, KIT_DRUM_LO, rev);
+    CHECK(memcmp(fwd, rev, sizeof fwd), "the slice sounds the same both ways: the test proves nothing");
+    slice_play(t, 2, KIT_DRUM_BACK, out);
+    CHECK(!memcmp(out, rev, sizeof out), "KIT_DRUM_BACK is not the slice backwards");
+    slice_play(t, 3, KIT_DRUM_BACK, out);
+    CHECK(!memcmp(out, fwd, sizeof out), "KIT_DRUM_BACK on a REVERSE pad is not forwards");
+    up = slice_play(t, 2, KIT_DRUM_UP, out);
+    CHECK(up * 2 >= n - 4 && up * 2 <= n + 4, "KIT_DRUM_UP takes half the time (%d of %d blocks)", up, n);
+    CHECK(kit_drum_pad_of(KIT_DRUM_BACK + 26) == 26 && kit_drum_pad_of(KIT_DRUM_UP + 26) == 26, "the last pad's two notes are its own");
+    kit_drum_pad_trim(t, 0, 0, 256);
 }
 
 static int bus_has_audio(const int32_t *bus)
@@ -300,6 +337,7 @@ int main(void)
         CHECK(cut > full * 9 / 10, "VELOCITY fixed: a soft hit plays as loud as a hard one (%ld %ld)", cut, full);
         kit_drum_pad_shape(t, 2, 80, 10, 0, KIT_DRUM_HOLD_FULL, 80, 0, 0);
     }
+    slice_notes_test(t);                        /* (before the effects leave a tail) */
     sample_edit_test(t);
     sustain_test(t);
     sample_mixer_mute_test(t);

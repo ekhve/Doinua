@@ -350,13 +350,13 @@ static inline int32_t jn_lfo_triangle(uint32_t phase)
     return (int16_t)((triangle - 16384) * 2);
 }
 
-static void jn_lfo(fm106_engine_t *e, uint32_t n)
+static void jn_lfo(int t, fm106_engine_t *e, uint32_t n)
 {
     const uint32_t ramp_samples = 11025u;
     uint32_t i, vi, phase = e->lfo_ph, step = (uint32_t)e->lfo_rate * 12000u;
     uint32_t delay = (uint32_t)e->lfo_delay * 520u, timer = e->lfo_delay_timer;
     int keys = 0;
-    if (e->lfo_rate >= KIT_LFO_SYNC) phase = kit__lfo_sync(e->lfo_rate, 0, &step);   /* a note length (D-475) */
+    if (e->lfo_rate >= KIT_LFO_SYNC) phase = kit__lfo_sync(t, e->lfo_rate, 0, &step);   /* a note length (D-475) */
     if (delay) {
         keys = (e->keys_down[0] | e->keys_down[1] | e->keys_down[2] | e->keys_down[3]) != 0;
         for (vi = 0; vi < FM106_NUM_VOICES && !keys; vi++) if (e->voice[vi].gate) keys = 1;
@@ -429,7 +429,7 @@ static void jn_render(int t, int32_t *mix, int32_t *sd, int n)
     int pb = kit__track_pitch(t) + kit__eng_edit_pitch(t);
     e->pitch_bend_val = (int16_t)kit__track_bend_raw(t);   /* BEND CUT (p[1]) follows the wheel */
     e->pitch_mul = pb ? jn_pitch_mul(pb) : 0.0f;
-    jn_lfo(e, (uint32_t)n);
+    jn_lfo(t, e, (uint32_t)n);
     for (vi = 0; vi < FM106_NUM_VOICES && !any; vi++) any = jn_sounding(&e->voice[vi]);
     if (!any) {                                 /* silent: once the chorus's and HPF's tails are out (~0.1 s), nothing to do */
         if (jn_quiet[t] >= 4096u) {
@@ -503,14 +503,11 @@ KIT_HOT void kit__juno_render(int t, int32_t *mix, int n)
     for (; n > 0; n -= 256, mix += 256, sd = sd ? sd + 256 : 0) jn_render(t, mix, sd, n < 256 ? n : 256);
 }
 
-/* the Juno's sends to the kit's bus (D-093): FM-106's reverb, when the preset has it on (p[45]), as the reverb send at
- * its MIX (p[46]); its chorus is its own (above) */
+/* the Juno's sends to the kit's bus (D-093): none. FM-106's reverb would be one, but no sound of the bank has it on
+ * (juno_bank.h keeps only the 44 classic values); its chorus is its own (above) */
 void kit__juno_sends(int t, uint8_t sends[4])
 {
-    const fm106_preset_t *p;
     int i;
+    (void)t;
     for (i = 0; i < 4; i++) sends[i] = 0;
-    if (!kit__juno_on(t) || jn_preset[t] >= JUNO_N) return;
-    p = &JUNO_PICKS[jn_preset[t]];
-    if (p->p[45]) sends[3] = (uint8_t)(p->p[46] > 127 ? 127 : p->p[46]);
 }

@@ -200,7 +200,7 @@ static int tops(int ms, int f0, int bpm, int loop, double *at)   /* the times (s
     int i, n = ms * FS / 1000 / KIT_BLOCK, k = 0;
     for (i = 0; i < n; i++) {
         int f = f0 < 0 ? -1 : (int)((long long)(f0 / (bpm * 8.0 / 1250) + i * KIT_BLOCK * 1000LL / FS) * bpm * 8 / 1250) % loop, ph;
-        kit__lfo_clock(f, bpm, loop);
+        kit__lfo_clock(f, bpm, loop, 0);
         memset(mix, 0, KIT_BLOCK * sizeof mix[0]);
         kit__eng_render(mix, KIT_BLOCK);
         ph = kit_juno_lfo_phase(0);

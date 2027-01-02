@@ -745,14 +745,12 @@ Feature: Recording, the same on every track
     When REC is tapped while stopped with COUNT-IN 1 bar and PLAY is pressed
     Then four clicks count in, 4 3 2 1, and recording starts on the next beat
 
-
   @D-051 @ST-40 @UC-13 @approved:owner @auto
   Scenario: Holding OCT+ in the REC layer clears the track
     When OCT+ is tapped in the REC layer
     Then the track keeps its notes
     When OCT+ is held for half a second
     Then the track is empty
-
 
   @D-051 @ST-41 @UC-13 @approved:owner @auto
   Scenario: SAVE held undoes the last change
@@ -821,6 +819,67 @@ Feature: The drums
     When PLAY is pressed
     Then the song plays at 63 of 90 BPM and the hits fall onto the keys of their sounds
 
+  @D-498 @UC-10 @approved:owner @auto
+  Scenario: CHOP cuts at random places on the beat, and again with PRESETS
+    Given a take of a two-bar loop on CHOP
+    When I turn K4 SLICES to random
+    Then the take is cut into uneven slices on its 16ths
+    When I turn PRESETS
+    Then it is cut again, in other places
+
+  @D-499 @UC-10 @approved:owner @auto
+  Scenario: One slice becomes a kit of 12 sounds, and each can be made again
+    Given a slice chosen on CHOP
+    When I press REC, turn K4 to kit and press a key twice
+    Then ONE SOUND opens and F3 to E4 play 12 sounds made from that slice
+    When I hold a key and turn PRESETS
+    Then only that key gets another sound, and turned back it has the one before
+    When I turn PRESETS with no key held
+    Then all 12 are made anew
+    When I press HOME
+    Then the track plays that MY KIT
+
+  @D-499 @UC-10 @approved:owner @auto
+  Scenario: The player's own sounds are asked about before a kit replaces them
+    Given a MY KIT with samples on F3 to E4
+    When I make a kit from a slice on it
+    Then it asks first, and HOME keeps what was there
+
+  @D-499 @UC-10 @approved:owner @auto @gate:unit
+  Scenario: The notes and the bass made from a sound are in tune
+    Given a song in A
+    When a kit is made from a slice
+    Then its short note, long note and bass sound an A, or the fifth or the octave over it
+
+  @D-498 @UC-10 @approved:owner @auto
+  Scenario: SHUFFLE plays the slices of SAMPLE in a new order, and REC keeps what you hear
+    Given a take cut into slices on CHOP
+    When I press SCL
+    Then SHUFFLE shows the slices in a new order, and every slice's key is lit
+    When I press PLAY
+    Then the slices play in that order
+    When I hold a slice's key
+    Then it leaves the shuffle
+    When I press REC and turn PRESETS while it plays
+    Then another order starts on the next bar
+    When I press REC again
+    Then SHUFFLE is quiet and the sequence plays the last pass
+
+  @D-498 @UC-10 @approved:owner @auto
+  Scenario: SHUFFLE mixes the keys you choose on any kit, and keeps the knobs over power-off
+    Given a drums track on a built-in kit
+    When I open SHUFFLE and hold four keys in turn
+    Then those four are lit and in the shuffle
+    When I record two passes
+    Then the sequence plays the last one, as loud as it was heard
+    And after a power-off the page has the same keys and knobs
+
+  @D-498 @UC-10 @approved:owner @auto @gate:unit
+  Scenario: A recorded slice keeps its direction and its octave
+    Given a slice on a key
+    When its note is recorded backwards, and then an octave up
+    Then it plays backwards, and then twice as fast
+
   @D-479 @UC-10 @approved:owner @auto
   Scenario: AUTO and IDEAS light the keys the beat plays
     Given a drums track on MY KIT 2 with a slice on F3 and on G3
@@ -839,7 +898,6 @@ Feature: The drums
   Scenario: The screen draws where the feel puts each hit
     Given a drums track with a beat recorded, GRID 1/16, FEEL Dilla
     Then each hit is drawn where it plays, with a line from its grid position: the snare to the right, the kick swung
-
 
   @D-056 @ST-35 @UC-14 @approved:owner @gate:build @auto
   Scenario: The user kit comes from numbered sound files with a licence
@@ -977,7 +1035,7 @@ Feature: The games: choosing one
   The games in the Game mode (the owner, 2026-11-14: "Implement the rest (not the train) in the firmware"; 2026-11-15,
   the Night Train: "Fix the train and u can implement it").
 
-  @D-062 @D-064 @ST-53 @ST-55 @UC-18 @approved:agent @auto
+  @D-062 @D-064 @D-504 @ST-53 @ST-55 @ST-112 @UC-18 @approved:agent @auto
   Scenario: SELECT turns from one game to the next
     Given the Game mode open on Unicorn Jump
     When SELECT is turned up
@@ -987,6 +1045,8 @@ Feature: The games: choosing one
     When SELECT is turned up once more
     Then the Night Train shows
     When SELECT is turned up a fourth time
+    Then Ocarina's girl waits in her forest
+    When SELECT is turned up a fifth time
     Then Unicorn Jump shows again
 
 Feature: The game: Hiru Damatxo
@@ -997,7 +1057,13 @@ Feature: The game: Hiru Damatxo
   Scenario: In Hiru Damatxo a key dances the next note
     Given Hiru Damatxo, K1 Easy and the music off
     When D4 is played
-    Then the first dancer jumps and the flute sings D4
+    Then the first dancer jumps and the txistu sings D4
+
+  @D-507 @ST-113 @UC-18 @approved:owner @auto
+  Scenario: In Hiru Damatxo a soft drum marks every other note
+    Given Hiru Damatxo, K1 Easy and the music on
+    When D4 is played
+    Then a soft low drum sounds under the txistu
 
   @D-062 @ST-53 @UC-18 @approved:agent @auto
   Scenario: In Hiru Damatxo a wrong key sits a dancer down, and two bring the seagull
@@ -1019,12 +1085,22 @@ Feature: The game: Aldapeko Sagarra
   the sheep dance its end (the owner's sketch, 2026-11-14).
 
   @D-063 @ST-54 @UC-18 @approved:agent @auto
-  Scenario: In Aldapeko Sagarra the robin sings each note an octave up, in the voice K2 picks
+  Scenario: In Aldapeko Sagarra the robin sings each note in the voice K2 picks, the bird whistle an octave up
     Given Aldapeko Sagarra, K1 Easy and the music off
     When D4 is played
-    Then the robin sings D5, an octave above the key, on the flute
-    When K2 is turned to the music box and D4 is played
-    Then the robin sings D5 again, in the music box's voice
+    Then the robin sings D4 on the organ
+    When K2 is turned to the txistu and D4 is played
+    Then the robin sings D4 on the txistu
+    When K2 is turned to the bird whistle and E4 is played
+    Then the robin sings E5, an octave above the key
+
+  @D-507 @ST-113 @UC-18 @approved:owner @auto
+  Scenario: In Aldapeko Sagarra a village dance plays under the tune
+    Given Aldapeko Sagarra, K1 Easy, K2 the bird whistle and the music on
+    When D4 is played
+    Then a short bass D2 plays under it
+    When K4 turns the music off and D4 is played
+    Then the whistle sings alone
 
   @D-063 @ST-54 @UC-18 @approved:agent @auto
   Scenario: In Aldapeko Sagarra a wrong key drops an apple on a sheep, and two make it poop
@@ -1050,7 +1126,7 @@ Feature: The game: the Night Train
     Given the Night Train, K1 Easy and the music off
     Then Old Number 7 waits on the line under the moon, its lamp lit
     When G4 is played
-    Then the reed sings G4, the first note of the Railroad, a puff goes up and the engine moves on
+    Then the marimba plays G4, the first note of the Railroad, a puff goes up and the engine moves on
 
   @D-064 @ST-55 @UC-18 @approved:agent @auto
   Scenario: In the train game a wrong key is a cough, and two in a row are a sneeze
@@ -1067,7 +1143,21 @@ Feature: The game: the Night Train
     When K3 is turned
     Then the whistle blows and the top line says FUNICULI
     When A4 is played
-    Then the reed sings A4, the first note of Funiculì, funiculà in D
+    Then the marimba plays A4, the first note of Funiculì, funiculà in D
+
+  @D-507 @ST-113 @UC-18 @approved:owner @auto
+  Scenario: K2 changes the train's voice between a marimba and a pluck
+    Given the Night Train and the music off
+    When K2 is turned to the pluck and G4 is played
+    Then the pluck plays G4, loud enough to hear
+    When K2 is turned back
+    Then the marimba plays the next notes
+
+  @D-507 @ST-113 @UC-18 @approved:owner @auto
+  Scenario: In the Night Train a strum answers each long note
+    Given the Night Train and the music on
+    When G4, the song's first note, is played
+    Then the bass plays with it and the chord is strummed halfway through it
 
   @D-064 @ST-55 @UC-18 @approved:agent @auto
   Scenario: Eight right notes in a row in Key mode make the golden super train
@@ -1109,6 +1199,60 @@ Feature: The games: PLAY lights the keys
     Given Hiru Damatxo, Aldapeko Sagarra or the Night Train
     When PLAY is pressed
     Then the song plays by itself, and each note's key lights as it sounds, the other keys dark
+
+Feature: The game: Ocarina
+  A forest girl plays the ocarina; the forest is a pencil sketch, and each note runs watercolour into it (the owner and
+  their daughter, 2026-12-31 to 2027-01-01, #480).
+
+  @D-504 @ST-112 @UC-18 @approved:agent @auto
+  Scenario: Ocarina's girl waits in a pencil forest, and in Easy any key plays the song's next note
+    Given Ocarina, K1 Easy and the music off
+    Then she waits with her ocarina in a pale forest, the song's next notes over her
+    When any key is played
+    Then the song's note sounds, a finger lifts, and the forest takes more colour
+
+  @D-504 @ST-112 @UC-18 @approved:agent @auto
+  Scenario: In Key mode the next note's key lights; a wrong key makes Argi cross, and two in a row something silly
+    Given Ocarina, K1 Key and the music off
+    Then only the key of the next note is lit, and its letter is in the note
+    When a wrong key is played
+    Then Argi turns red and says nuh-uh, and the song waits
+    When wrong keys are played again, two in a row
+    Then she sneezes leaves, the next time a bubble grows, and then an acorn drops on her head
+
+  @D-504 @ST-112 @UC-18 @approved:agent @auto
+  Scenario: In Ocarina PLAY plays the song with its rhythm, each note's key lit
+    Given Ocarina, the music off
+    When PLAY is pressed
+    Then Ocarina Song plays with its rhythm
+    And each note's key lights as it sounds, the other keys dark
+
+  @D-504 @ST-112 @UC-18 @approved:agent @auto
+  Scenario: The song's end paints Ocarina's whole forest
+    Given Ocarina, K1 Easy
+    When the song's last note is played
+    Then the whole forest is painted, with stars in it
+    And after a while the song waits at its first note again, in a pencil forest
+
+  @D-504 @ST-112 @UC-18 @approved:agent @auto
+  Scenario: A parent teaches Ocarina a song with its rhythm, and the unicorn knows it too
+    Given Ocarina, K3 on MY SONG 1, not taught yet: Teach me!
+    When REC is pressed, a song is played with long and short notes, and REC is pressed
+    Then PLAY gives it back with its long and short notes, after a power-off too
+    And MY SONG 1 in Unicorn Jump has the same notes
+
+  @D-504 @ST-112 @UC-18 @approved:agent @auto
+  Scenario: A taught song longer than eight bars plays to its end
+    Given a song of 64 quick notes and two long ones taught to MY SONG 1 in Ocarina
+    When PLAY is pressed
+    Then the song plays on past its eighth bar, in time, to its last note
+
+  @D-504 @ST-112 @UC-18 @approved:agent @auto
+  Scenario: Left waiting, the girl falls asleep until a key
+    Given Ocarina left alone for 20 s
+    Then she sleeps
+    When a key is played
+    Then she wakes and the song goes on
 
 Feature: The guided mode
   Lessons for a grown-up who never made a beat, a step at a time (ST-57, #98). Its own simple controls (#94): K1-K4 the
@@ -1808,7 +1952,6 @@ Feature: The effects bus (ST-69)
     When the note is released
     Then the contour levels fall as the LFO phase advances
 
-
   @D-093 @ST-69 @gate:unit @auto
   Scenario: The effects bus delays, drives and choruses a track's sound by its sends, and ends
     Given a track that sends to the delay, the drive or the chorus
@@ -1936,6 +2079,21 @@ Feature: CoralFlower VA (ST-73)
     Given the nine selected CoralFlower sounds in the browser
     When a selected sound is loaded
     Then the matching CoralFlower factory patch is used
+
+Feature: Sounds start dry (D-497)
+
+  @D-497 @auto @gate:unit
+  Scenario: A sound from the Sound Browser starts with its list's reverb
+    Given the Sound Browser's list, each sound with the reverb it starts with, every Bass none
+    When sounds of the Bass, Pad, Lead and Keys groups are chosen with PRESETS
+    Then each starts with its list's reverb send and keeps its drive, chorus and delay
+
+  @D-506 @auto
+  Scenario: WHISTLE LEAD bends a whole octave, and the next sound two semitones
+    Given WHISTLE LEAD is chosen in the Sound Browser
+    When a held note is bent all the way up
+    Then it sounds an octave higher
+    And the same bend on the next sound chosen raises a note by two semitones
 
 Feature: FMini factory arpeggios (ST-77)
 
@@ -2094,7 +2252,6 @@ Feature: The drum map v2 (ST-95, D-121, D-122)
     Then they sound the kick, the hat and the snare, and the screen names them KICK, HAT, SNARE, then F4's sound name
     And AUTO's beat plays its kick on F3, its snare on G3 and its hats on F#3
 
-
 Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
 
   @D-265 @ST-96 @UC-10 @approved:owner @auto
@@ -2208,7 +2365,6 @@ Feature: The DRUMS track's PLAY knobs and EDIT pages (ST-96, D-121, D-124)
     Then the hats are back
     When SAVE is tapped twice within 400 ms
     Then the hats are gone again, and a single tap shows HOLD: UNDO
-
 
   @ST-97 @UC-21 @D-129 @approved:owner @auto
   Scenario: The kit's effects run once, and each pad sends to them
@@ -3452,12 +3608,6 @@ Feature: Sub 37-style sounds after AMBER37 (D-344)
     Then C2 sounds within 15 cents of its pitch, below full scale, and the output is silent 2.6 s after the release
 
   @D-344 @UC-07 @approved:agent @auto
-  Scenario: Duo Lead plays in tune and releases
-    Given Duo Lead is selected in the Sound Browser's Lead group
-    When C3 is played and released
-    Then C3 sounds within 15 cents of its pitch, below full scale, and the output is silent 2.6 s after the release
-
-  @D-344 @UC-07 @approved:agent @auto
   Scenario: Tribe plays in tune and releases
     Given Tribe is selected in the Sound Browser's Lead group
     When F2 is played and released
@@ -3477,11 +3627,6 @@ Feature: Bigger basses, next to the originals (D-348)
     When C3 is played and released, then D3
     Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
 
-  @D-348 @UC-07 @approved:agent @auto
-  Scenario: Bass Guitar Plus plays low notes in tune and releases them
-    Given Bass Guitar Plus is selected in the Sound Browser's Bass group
-    When C3 is played and released, then D3
-    Then C3 and D3 sound within 15 cents of their pitches and the output returns to silence within 400 ms
 Feature: Unison sounds within the CPU limit (#343)
 
   @UC-07 @approved:agent @auto
