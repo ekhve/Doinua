@@ -1,7 +1,7 @@
-soft-chords.efs (and the array made from it in grain_src.h): SOFT CHORDS, 2.32 s of Grain_Am_C from 0.11 s (its first chord), made by
+soft-chords.efs (and the array made from it in grain_src.h): SOFT CHORDS, 2.30 s of Grain_Am_C from 0.11 s (its first chord), made by
 Doinua's owner with Suno (a paid plan, so the owner holds the rights to the output). Licensed CC BY 4.0,
 https://creativecommons.org/licenses/by/4.0/ ; credit: "Sounds from Doinua" (D-424).
-Encoded by tools/encode_efs.py (16 kHz mono, IMA ADPCM in EFB1 blocks).
+Encoded by tools/encode_efs.py (10 kHz mono since D-516, IMA ADPCM in EFB1 blocks).
 
 Until D-424 the Grain engine shipped ECHOFIELD FM-1's FELT PIANO and VOX CHOIR (CC0-1.0,
 https://github.com/Philip-Bos/echofield-fm1 at 5ad3e187); they are no longer in the firmware.

@@ -49,9 +49,9 @@ Variation point: a variant's `engines_off` (`FM1_ENGINE_OFF_MASK`, D-251, D-252)
 - **Variation point:** none, in every variant
 - **In:** Studio, Learn, Studio TEST
 - **Files:** `apps/companion/sampler.c`, `fm1kit/src/smp.c`
-- **Scenarios:** 23 (`companion_sampler*.json`, `companion_take*.json`, `companion_mykit*.json`)
-- **Requirements:** R-404, R-405, R-406, R-407, R-408, R-409, R-410, R-411, R-412, R-413, R-414, R-415, R-416, R-417, R-418, R-419, R-420, R-421, R-423, R-424, R-441, R-442, R-443, R-444, R-445, R-446, R-447, R-448, R-449, R-450, R-451, R-462, R-620, R-624, R-625, R-626, R-627, R-1056, R-1057, R-1058, R-1108, R-1116, R-1117, R-1118, R-1119, R-1120
-- **Decisions:** D-130, D-132, D-133, D-143, D-211, D-212, D-214, D-469, D-470, D-498, D-499
+- **Scenarios:** 24 (`companion_sampler*.json`, `companion_take*.json`, `companion_mykit*.json`)
+- **Requirements:** R-404, R-405, R-406, R-407, R-408, R-409, R-410, R-411, R-412, R-413, R-414, R-415, R-416, R-417, R-418, R-419, R-420, R-421, R-423, R-424, R-441, R-442, R-443, R-444, R-445, R-446, R-447, R-448, R-449, R-450, R-451, R-462, R-620, R-624, R-625, R-626, R-627, R-1056, R-1057, R-1058, R-1108, R-1116, R-1117, R-1118, R-1119, R-1120, R-1152, R-1153, R-1155
+- **Decisions:** D-130, D-132, D-133, D-143, D-211, D-212, D-214, D-469, D-470, D-498, D-499, D-510
 
 ### Sound Edit and the sound's effects
 

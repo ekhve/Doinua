@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The Grain engine's factory sample (#142, D-300, D-424): fm1kit/src/grain/*.efs -> fm1kit/src/grain/grain_src.h.
+"""The Grain engine's factory sample (#142, D-300, D-424, D-516): fm1kit/src/grain/*.efs -> fm1kit/src/grain/grain_src.h.
 
-One sample for both Grain sounds (D-424): SOFT CHORDS, 2.32 s from 0.11 s (its first chord) of the owner's track Grain_Am_C (Suno, paid,
+One sample for both Grain sounds (D-424): SOFT CHORDS, 2.30 s from 0.11 s (its first chord) of the owner's track Grain_Am_C (Suno, paid,
 CC BY 4.0 as "Sounds from Doinua", fm1kit/src/grain/LICENSE), made by tools/encode_efs.py. It is kept as EFB1: IMA ADPCM, a
 block of 256 samples in 132 bytes, its first four the decoder's state before the block (pred, little-endian int16; the
 step index; a pad byte), then 128 bytes of nibbles, the low one first. Any block decodes on its own, so a grain starts
@@ -13,7 +13,7 @@ import zlib
 HERE = pathlib.Path(__file__).resolve().parent.parent / "fm1kit" / "src" / "grain"
 # name, file, rate, frames, CRC-32 (of the .efs as encode_efs.py wrote it), tune: the semitones that bring the sound's
 # key to C, so a key plays its own note (D-300). SOFT CHORDS is in A minor / C as recorded: 0 (D-424)
-SOURCES = [("SOFT CHORDS", "soft-chords.efs", 16000, 37120, 2291244338, 0)]
+SOURCES = [("SOFT CHORDS", "soft-chords.efs", 10000, 23040, 4231635864, 0)]
 
 
 def main():

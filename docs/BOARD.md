@@ -339,7 +339,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 ## Later
 
 ### Sample toys, the rest: HUM and BEATBOX
-- **Who:** Claude, once Studio has room (about 7 to 8 KB; 0.1 KB is free)
+- **Who:** Claude, after SOFT CHORDS at 10 kHz (D-516) is merged: about 7.2 KB free, about 7 to 8 KB needed
 - **Description:** Your voice, recorded in TAKE, becomes notes on a melody, bass or chords track (HUM, the page after AUTO; a knob adds a 3rd, a 6th, an octave or chords, in the song's key) or a beat on DRUMS (BEATBOX, between AUTO and SHUFFLE; a knob chooses how many sounds). [The concept](https://claude.ai/artifact/GnBQ6bMp4czRWjLfSqaq93), [the lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi).
 - **Benefit:** A beat or a melody from your own voice.
 - **Acceptance:** You approve the screens and made a beat and a melody you like.
