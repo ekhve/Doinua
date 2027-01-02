@@ -205,6 +205,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
+### [#324](https://github.com/ekhve/Doinua/issues/324) Prepare MY KIT offline
+- **Who:** Codex
+- **Description:** Build a kit on the left and listen to stored audio on the right. [Try the demo](https://github.com/ekhve/Doinua/tree/codex-kit-drafts-515/docs/labs/kit-planner).
+- **Benefit:** Prepare sounds at home and leave with a playable kit.
+- **Acceptance:** Preserve key positions, show time remaining, block oversized drafts and verify a single HOME-confirmed kit replacement. Physical USB test pending.
+
 ### [#325](https://github.com/ekhve/Doinua/issues/325) Read a saved project
 - **Who:** Codex
 - **Description:** Save a local archive of the song, settings, USER sounds, MY KIT key maps and audio and SAMPLE. Check a file and recover individual WAVs offline.

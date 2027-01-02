@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Kit planner</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f3f6fe;--dim:#b3c2d8;--edge:#344663;--sea:#63e1d5;--sun:#ffbf69;--red:#ff99ab}
+body{margin:0 auto;width:min(1240px,94%);background:radial-gradient(ellipse at 70% 0,#192b47,transparent 65%),#080f20;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header,nav,.row,.tabs,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid var(--edge)}
+header b{font-size:24px;color:var(--sea);letter-spacing:-1px}
+a{color:var(--dim);text-underline-offset:4px}nav{gap:20px;margin-left:20px}
+.push{margin-left:auto}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.6px}h2{font-size:22px;letter-spacing:-.7px}
+h1+span,small,p,footer{color:var(--dim)}small,footer{font-size:13px}
+button{color:var(--ink);font:600 14px system-ui;background:#1a2a46;border:1px solid #405475;border-radius:9px;min-height:40px;padding:8px 13px;cursor:pointer}
+button:hover:enabled,button:focus-visible{border-color:var(--accent,var(--sea));filter:brightness(1.15)}
+button:disabled{opacity:.42;cursor:default}
+.primary{color:#081628;background:var(--accent,var(--sea));border-color:transparent}
+#intro{margin:24px 0 16px}
+#status{padding:0 0 14px;color:var(--sea);min-height:36px}
+#status.error,.over{color:var(--red)}
+main{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+section,dialog{--accent:var(--sea);min-width:0;background:#101d34;border:1px solid var(--edge);border-radius:18px;padding:20px;color:var(--ink)}
+#device{--accent:var(--sun)}
+.tag{font:600 11px monospace;letter-spacing:1.6px;color:var(--accent)}
+.tabs{gap:6px;margin:15px 0}
+.tabs button{background:#0b1528;border-color:transparent;color:var(--dim)}
+.tabs button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.meter{height:8px;background:#293b56;border-radius:8px;overflow:hidden;display:flex;margin:8px 0}
+.meter i{background:var(--accent);border-right:2px solid #101d34;min-width:1px}
+.over .meter i{background:var(--red)}
+.stats{min-height:80px;font-size:14px}
+.stats small{display:block;color:inherit;opacity:.9}
+.keys{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:10px 0 16px}
+.keys button{padding:6px 0;min-height:64px;font:600 14px system-ui;background:#14243c;border-color:#2b3e5a;color:var(--dim)}
+.keys small{display:block;font:10px/1.6 system-ui;color:inherit}
+.keys .has{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,#102139);background:color-mix(in srgb,var(--accent) 10%,#102139)}
+.keys .selected{outline:2px solid var(--accent);outline-offset:0}
+.keys .selected.has{background:var(--accent);color:#081628}
+.detail{border-radius:12px;background:#09152a;padding:14px;min-height:163px}
+.detail b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+canvas{display:block;width:100%;height:62px;margin:6px 0}
+.actions{gap:6px}.actions button{padding:7px 10px;font-size:13px}
+#drop{display:block;width:100%;border:1px dashed #598397;color:var(--sea);background:#10273a;padding:16px;margin:14px 0}
+#drop.hot,.keys button.hot{border-color:white;background:#235865}
+#trimbox{padding-top:12px}
+#trimbox label{display:flex;gap:10px;align-items:center;font-size:13px}
+input[type=range]{accent-color:var(--sea);flex:1;min-width:40px}
+#device p{margin:16px 0}
+footer{padding:18px 0 28px}
+dialog{max-width:min(440px,93vw);padding:24px}
+dialog p{margin:14px 0}dialog::backdrop{background:#040919c9}
+@media(max-width:1020px){main{grid-template-columns:1fr}body{max-width:700px}}
+@media(max-width:560px){section{padding:13px}.keys{gap:4px;grid-template-columns:repeat(6,minmax(0,1fr))}.keys button{min-height:59px;padding:3px 0}.tabs button{padding:6px 9px}nav{order:3;margin:0;width:100%}#intro{margin:16px 0 8px}header{gap:8px}button{padding:8px 10px}#status{font-size:14px}}
+</style>
+<header><b>Doinua</b><nav><strong>Kit planner</strong><a href="https://ekhve.github.io/Doinua/presets/" target="_blank" rel="noopener">Preset workshop ↗</a></nav>
+<button id="demo" class="push">Try demo</button><button id="connect" class="primary">Connect FM-1</button></header>
+<div id="intro"><h1>Pack a kit</h1><span>Build on the left. Compare on the right. Send one complete kit when it fits.</span></div>
+<div id="status" role="status">Offline · Drop sounds into a draft or try the demo instrument.</div>
+<main>
+<section id="draft">
+<div class="row"><h2>Your draft</h2><span class="tag push">COMPUTER</span></div>
+<div class="tabs"><button data-draft="0">MY KIT 1</button><button data-draft="1">MY KIT 2</button><button id="undo" class="push">Undo</button></div>
+<div id="budget" class="stats"></div>
+<div id="pads" class="keys"></div>
+<div class="detail">
+<div class="row"><b id="name"></b><small id="duration" class="push"></small></div>
+<canvas id="wave" width="1040" height="124"></canvas>
+<div class="row actions"><button id="listen">Listen</button><button id="pick">Add here</button><button id="trim">Trim</button><button id="remove">Remove</button></div>
+<div id="trimbox" hidden>
+<label>Start <input type="range" id="start" min="0"></label>
+<label>End <input type="range" id="end" min="1"></label>
+<div class="row actions"><button id="apply">Keep selection</button><button id="fit">Trim to fit</button><button id="cancel">Cancel</button></div>
+</div></div>
+<button id="drop">Drop audio files here or choose files to fill empty keys</button>
+<input hidden id="files" type="file" accept="audio/*,.wav" multiple><input hidden id="one" type="file" accept="audio/*,.wav">
+<input hidden id="json" type="file" accept=".json,application/json">
+<div class="row actions"><button id="save">Save draft</button><button id="open">Open draft</button><button id="clear">Clear</button><button id="review" class="primary push">Review transfer</button></div>
+</section>
+<section id="device">
+<div class="row"><h2>On the FM-1</h2><span class="tag push" id="mode">OFFLINE</span></div>
+<div class="tabs"><button data-source="0">MY KIT 1</button><button data-source="1">MY KIT 2</button><button data-source="2">SAMPLE</button></div>
+<div id="usage" class="stats"></div>
+<div id="keys" class="keys"></div>
+<div class="detail"><div class="row"><b id="original"></b><small class="push" id="length"></small></div>
+<canvas id="sourceWave" width="1040" height="124"></canvas>
+<div class="row actions"><button id="hear">Listen</button><button id="copy">Copy to draft</button><button id="wav">Save WAV</button></div></div>
+<p id="hint"></p>
+<div class="row actions"><button id="clone" class="primary">Copy kit to draft</button><button id="backup">Save original kit</button></div>
+</section></main>
+<footer>22,050 Hz · Mono · IMA ADPCM <span class="push">Save your drafts before closing this page. Files stay local.</span></footer>
+<dialog id="confirm"><h2 id="question"></h2><p id="changes"></p><p id="warning"></p><div class="row"><button id="back">Cancel</button><button id="send" class="primary push">Continue</button></div></dialog>
+<script type="module" >
+const smx=(()=>{
+// MY KIT over USB, the computer's side (D-332, docs/SAMPLES-USB.md). Used by the Samples page and by
+// factory/web/test_smx.mjs, which plays a load against the host simulator.
+
+const RATE = 22050;                    // the FM-1's sample slots: IMA ADPCM, 4 bits a sample
+const SLOTS = ["MY KIT 1", "MY KIT 2", "SAMPLE"];
+const KEYS = 27;                       // F3 .. G5
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const keyName = (k) => NAMES[(53 + k) % 12] + (Math.floor((53 + k) / 12) - 1);
+const CHUNK = 128;
+
+// ---- framing: F0, 8-to-7 of [00 59 cmd len24 body ~sum], F7 (felucca-bsp chip/ota.c) ----
+function frame(cmd, body = []) {
+  const n = body.length;
+  let sum = 0;
+  for (const b of body) sum = (sum + b) & 255;
+  const m = [0, 0x59, cmd, n & 255, (n >> 8) & 255, (n >> 16) & 255, ...body, ~sum & 255];
+  const out = [0xf0];
+  let acc = 0, nb = 0;
+  for (const b of m) {
+    acc |= b << nb; nb += 8;
+    while (nb >= 7) { out.push(acc & 0x7f); acc >>>= 7; nb -= 7; }
+  }
+  if (nb) out.push(acc & 0x7f);
+  out.push(0xf7);
+  return Uint8Array.from(out);
+}
+
+function unframe(w) {                  // an F0..F7 message: {cmd, body} or null
+  if (w[0] !== 0xf0 || w[w.length - 1] !== 0xf7) return null;
+  const d = [];
+  let acc = 0, nb = 0;
+  for (let i = 1; i < w.length - 1; i++) {
+    acc |= (w[i] & 0x7f) << nb; nb += 7;
+    if (nb >= 8) { d.push(acc & 255); acc >>>= 8; nb -= 8; }
+  }
+  if (d.length < 7 || d[0] !== 0 || d[1] !== 0x59) return null;
+  const n = d[3] | d[4] << 8 | d[5] << 16;
+  if (n + 7 !== d.length) return null;
+  let sum = 0;
+  for (let i = 6; i < 6 + n; i++) sum = (sum + d[i]) & 255;
+  if ((~sum & 255) !== d[6 + n]) return null;
+  return { cmd: d[2], body: Uint8Array.from(d.slice(6, 6 + n)) };
+}
+
+const u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+const rd32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+
+// ---- CRC-32, zlib's ----
+const CRC = new Uint32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (const b of bytes) c = CRC[(c ^ b) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// ---- IMA ADPCM, as fm1kit/src/smp.c ----
+const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97,
+  107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+  1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484,
+  7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+const IDX = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
+
+function decode1(s, nib) {
+  const step = STEP[s.idx];
+  let d = step >> 3;
+  if (nib & 4) d += step;
+  if (nib & 2) d += step >> 1;
+  if (nib & 1) d += step >> 2;
+  let p = s.pred + (nib & 8 ? -d : d);
+  s.pred = p > 32767 ? 32767 : p < -32768 ? -32768 : p;
+  s.idx = Math.min(88, Math.max(0, s.idx + IDX[nib]));
+  return s.pred;
+}
+
+function encode(samples) {             // Int16Array at RATE: one continuous stream from step 0, low nibble first
+  const out = new Uint8Array((samples.length + 1) >> 1);
+  const s = { pred: 0, idx: 0 };
+  for (let i = 0; i < samples.length; i++) {
+    let step = STEP[s.idx], diff = samples[i] - s.pred, nib = 0;
+    if (diff < 0) { nib = 8; diff = -diff; }
+    if (diff >= step) { nib |= 4; diff -= step; }
+    step >>= 1;
+    if (diff >= step) { nib |= 2; diff -= step; }
+    step >>= 1;
+    if (diff >= step) nib |= 1;
+    decode1(s, nib);
+    out[i >> 1] |= i & 1 ? nib << 4 : nib;
+  }
+  return out;
+}
+
+function decode(bytes, start, len) {   // samples start .. start+len of a slot's stream, as the FM-1 plays them
+  const s = { pred: 0, idx: 0 }, out = new Int16Array(len);
+  for (let i = 0; i < start + len && (i >> 1) < bytes.length; i++) {
+    const v = decode1(s, (bytes[i >> 1] >> ((i & 1) * 4)) & 15);
+    if (i >= start) out[i - start] = v;
+  }
+  return out;
+}
+
+// ---- a kit: sounds on keys, one after another in one stream ----
+function buildKit(sounds) {           // [{key, samples: Int16Array}] -> {bytes, keys: [{key, start, len}]}
+  let total = 0;
+  for (const s of sounds) total += s.samples.length;
+  const all = new Int16Array(total), keys = [];
+  let at = 0;
+  for (const s of sounds) {
+    all.set(s.samples, at);
+    keys.push({ key: s.key, start: at, len: s.samples.length });
+    at += s.samples.length;
+  }
+  return { bytes: encode(all), keys };
+}
+
+// ---- the FM-1 over Web MIDI (or any send/receive pair) ----
+class FM1 {
+  constructor(send) {                         // send(Uint8Array); call .receive(Uint8Array) with what comes in
+    this.send = send;
+    this.waiting = [];
+  }
+  receive(w) {
+    const f = unframe(w);
+    if (!f) return;
+    const i = this.waiting.findIndex((x) => x.cmd === f.cmd);
+    if (i >= 0) { const [x] = this.waiting.splice(i, 1); clearTimeout(x.timer); x.resolve(f.body); }
+  }
+  ask(cmd, body = [], ms = 2000) {
+    return new Promise((resolve, reject) => {
+      const x = { cmd, resolve };
+      x.timer = setTimeout(() => {
+        this.waiting.splice(this.waiting.indexOf(x), 1);
+        reject(new Error(`the FM-1 did not answer (0x${cmd.toString(16)})`));
+      }, ms);
+      this.waiting.push(x);
+      this.send(frame(cmd, body));
+    });
+  }
+  async info() {
+    const b = await this.ask(0x40);
+    const slots = [];
+    for (let s = 0; s < b[1]; s++) {
+      const o = 2 + 13 * s;
+      slots.push({ cap: rd32(b, o), used: rd32(b, o + 4), crc: rd32(b, o + 8), keys: b[o + 12] });
+    }
+    return { version: b[0], slots };
+  }
+  async keys(slot) {
+    const b = await this.ask(0x41, [slot]), keys = [];
+    for (let i = 0; i < b[1]; i++) {
+      const o = 2 + 9 * i;
+      keys.push({ key: b[o], start: rd32(b, o + 1), len: rd32(b, o + 5) });
+    }
+    return keys;
+  }
+  async read(slot, bytes, progress = () => {}) {
+    const out = new Uint8Array(bytes);
+    for (let off = 0; off < bytes; off += CHUNK) {
+      const n = Math.min(CHUNK, bytes - off);
+      const b = await this.ask(0x42, [slot, ...u32(off), n]);
+      out.set(b.subarray(5, 5 + n), off);
+      progress(off + n, bytes);
+    }
+    return out;
+  }
+  // a load: the FM-1 asks first (up to a minute), then the bytes, the CRC and the keys
+  async load(slot, kit, progress = () => {}) {
+    progress("ask", 0, kit.bytes.length);
+    const yes = await this.ask(0x43, [slot, ...u32(kit.bytes.length)], 65000);
+    if (!yes[0]) throw new Error("The FM-1 said no (or it is busy, or the kit does not fit).");
+    try {
+      for (let off = 0; off < kit.bytes.length; off += CHUNK) {
+        const r = await this.ask(0x45, [...u32(off), ...kit.bytes.subarray(off, off + CHUNK)]);
+        if (!r[0]) throw new Error("The FM-1 refused a block.");
+        progress("send", Math.min(off + CHUNK, kit.bytes.length), kit.bytes.length);
+      }
+      const end = await this.ask(0x46, u32(crc32(kit.bytes)), 5000);
+      if (!end[0]) throw new Error("What arrived differs from what was sent: MY KIT is empty. Try again.");
+      const body = [slot, kit.keys.length];
+      for (const k of kit.keys) body.push(k.key, ...u32(k.start), ...u32(k.len));
+      const set = await this.ask(0x48, body);
+      if (!set[0]) throw new Error("The FM-1 refused the keys.");
+      progress("done", kit.bytes.length, kit.bytes.length);
+    } catch (e) {
+      this.send(frame(0x47));                 // CANCEL: the FM-1 ends the load (the kit stays empty)
+      throw e;
+    }
+  }
+}
+
+return {RATE,SLOTS,KEYS,keyName,CHUNK,frame,unframe,crc32,encode,decode,buildKit,FM1};})();
+const kit=(()=>{
+// SPDX-License-Identifier: GPL-3.0-only
+// D-515. A kit draft lives entirely in the browser. Always budget the
+// continuous stream (two samples per byte), not rounded durations per key.
+
+const capacities=[19*4096,19*4096,27*4096];
+const roles=['Kick','Hat','Snare','Open hat','Clap','Shaker','Rim','Tom 1','Ghost','Tom 2','Perc','Tom 3'];
+const blank=()=>Array(smx.KEYS).fill(null);
+const limit=30*smx.RATE;
+function budget(pads,cap) {
+  const count=pads.filter(Boolean).length;
+  const samples=pads.reduce((n,p)=>n+(p?.samples.length||0),0);
+  const bytes=Math.ceil(samples/2);
+  return {count,samples,bytes,left:2*cap-samples,ok:count>0 && bytes<=cap};
+}
+function pack(pads,cap) {
+  if (!budget(pads,cap).ok) throw Error('Empty kit or too long for this slot.');
+  return smx.buildKit(pads.flatMap((p,key)=>p?[{key,samples:p.samples}]:[]));
+}
+function unpack({keys,bytes},slot) {
+  const pads=blank(), pcm=smx.decode(bytes,0,bytes.length*2);
+  if (slot===2 && pcm.length) return [{name:'Sample take',samples:pcm}];
+  for (const {key,start,len} of keys) {
+    if (key>=smx.KEYS || pads[key] || !len || start+len>pcm.length) throw Error('Invalid FM-1 pad map.');
+    pads[key]={name:smx.SLOTS[slot]+' · '+smx.keyName(key),samples:pcm.slice(start,start+len)};
+  }
+  return pads;
+}
+function checksum(payload) {
+  return smx.crc32(new TextEncoder().encode(JSON.stringify(payload)));
+}
+function saveDraft(pads) {
+  const data=pads.map(p=>{
+    if (!p) return null;
+    const raw=new Uint8Array(p.samples.buffer,p.samples.byteOffset,p.samples.byteLength);
+    let s='';
+    for(let i=0;i<raw.length;i+=8192) s+=String.fromCharCode(...raw.subarray(i,i+8192));
+    return [p.name,btoa(s)];
+  });
+  const payload={format:'Doinua kit 1',rate:smx.RATE,data};
+  return JSON.stringify({payload,crc:checksum(payload)});
+}
+function openDraft(text) {
+  const {payload:p,crc}=JSON.parse(text);
+  if(p?.format!=='Doinua kit 1'||p.rate!==smx.RATE||!Array.isArray(p.data)||
+     p.data.length!==smx.KEYS||crc!==checksum(p)) throw Error('Invalid or damaged kit file.');
+  return p.data.map(item=>{
+    if(item===null) return null;
+    if(!Array.isArray(item)||item.length!==2||typeof item[0]!=='string'||item[0].length>256||
+       typeof item[1]!=='string'||item[1].length>4*Math.ceil(limit*2/3)) throw Error('Invalid pad.');
+    const a=Uint8Array.from(atob(item[1]),c=>c.charCodeAt(0));
+    if(!a.length||a.length%2||a.length>2*limit) throw Error('Invalid pad audio.');
+    return {name:item[0],samples:new Int16Array(a.buffer)};
+  });
+}
+// Older SMX senders have space for 15 key records only. Check for the
+// bounded sender in the archive build before requesting a larger reply.
+const bounded=new WeakSet();
+async function fullMap(device) {
+  // Probe once per connection. The firmware rejects archive requests while
+  // its two-second completion card is visible after a successful transfer.
+  if(bounded.has(device)) return;
+  const b=await device.ask(0x49,[4,255,0,0]);
+  if(b.length!==7||b[0]!==8||b[1]!==255||b[2]!==1)
+    throw Error('More than 15 sounds needs the D-503 firmware. Stop playback and retry.');
+  bounded.add(device);
+}
+// Reject stale, incomplete and wrongly addressed replies before using them.
+class PlannerDevice extends smx.FM1 {
+  async ask(cmd,body=[],timeout) {
+    const b=await super.ask(cmd,body,timeout);
+    const valid=cmd===0x40 ? b.length===41 && b[1]===3 :
+      cmd===0x41 ? b[0]===body[0] && b[1]<=27 && b.length===2+9*b[1] :
+      cmd===0x42 ? b.length===5+body[5] && body.slice(0,5).every((v,i)=>v===b[i]) :
+      cmd===0x45 ? b.length===5 && b[0]===1 &&
+        new DataView(b.buffer,b.byteOffset).getUint32(1,true)===
+        new DataView(Uint8Array.from(body.slice(0,4)).buffer).getUint32(0,true)+body.length-4 :
+      cmd===0x49 || (b.length===1 && b[0]<=1);
+    if(!valid) throw Error('Unexpected FM-1 response.');
+    return b;
+  }
+}
+async function snapshot(device,progress=()=>{}) {
+  const {version,slots}=await device.info();
+  if(version!==1||slots.length!==3||slots.some((s,i)=>s.cap!==capacities[i]||s.used>s.cap||s.keys>smx.KEYS))
+    throw Error('Unrecognised sample layout. No transfer started.');
+  if(slots.some(s=>s.keys>15)) await fullMap(device);
+  const images=[];
+  for(const [i,s] of slots.entries()){
+    const keys=await device.keys(i);
+    if(keys.length!==s.keys) throw Error('The key map changed. Read again.');
+    const bytes=await device.read(i,s.used,(n,total)=>progress(i,n,total));
+    if(smx.crc32(bytes)!==s.crc) throw Error('Audio changed during the read. Read again.');
+    const pads=unpack({keys,bytes},i);
+    images.push({...s,keys,bytes,pads});
+  }
+  return images;
+}
+async function transfer(device,slot,pads,original,progress) {
+  if(slot!==0&&slot!==1) throw Error('SAMPLE is read only.');
+  const kit=pack(pads,original.cap);
+  if(kit.keys.length>15) await fullMap(device);
+  const before=await device.info();
+  const s=before.slots[slot];
+  if(s?.keys>15) await fullMap(device);
+  if(before.version!==1||s?.cap!==original.cap||s.used!==original.used||s.crc!==original.crc||
+     s.keys!==original.keys.length||JSON.stringify(await device.keys(slot))!==JSON.stringify(original.keys))
+    throw Error('The destination has changed. Read again before replacing it.');
+  await device.load(slot,kit,progress);
+  const data=await snapshot(device);
+  const actual=data[slot];
+  if(actual.used!==kit.bytes.length || actual.bytes.some((b,i)=>kit.bytes[i]!==b) ||
+     JSON.stringify(actual.keys)!==JSON.stringify(kit.keys))
+    throw Error('Verification failed. Read the FM-1 again before continuing.');
+  return data;
+}
+
+return {capacities,roles,blank,limit,budget,pack,unpack,saveDraft,openDraft,PlannerDevice,snapshot,transfer};})();
+// SPDX-License-Identifier: GPL-3.0-only
+
+
+const $=id=>document.getElementById(id);
+const say=(text,bad=false)=>{$('status').textContent=text;$('status').classList.toggle('error',bad);};
+const drafts=[kit.blank(),kit.blank()],undo=[[],[]],selected=[0,0],picked=[0,0,0];
+let target=0,source=0,images=null,device=null,input=null,output=null,locked=false,editing=false;
+let context,playing;
+const draft=()=>drafts[target], position=()=>selected[target], origin=()=>images?.[source];
+const cap=()=>images?.[target].cap??kit.capacities[target];
+const secs=n=>(n/smx.RATE).toFixed(2)+' s';
+const title=k=>smx.keyName(k)+' · '+(kit.roles[k]||'Free');
+const sum=()=>kit.budget(draft(),cap());
+const audio=()=>context??=new AudioContext();
+function stop(){if(playing) playing.stop(); playing=null;}
+function listen(samples){
+  stop();
+  const c=audio(),b=c.createBuffer(1,samples.length,smx.RATE),d=b.getChannelData(0);
+  for(let i=0;i<samples.length;i++) d[i]=samples[i]/32768;
+  c.resume();
+  playing=c.createBufferSource();
+  playing.buffer=b; playing.connect(c.destination); playing.start();
+}
+function text(tag,s){const e=document.createElement(tag);e.textContent=s;return e;}
+function meter(id,pads,capacity,used){
+  const el=$(id),b=kit.budget(pads,capacity),remaining=used===undefined?b.left:2*(capacity-used);
+  const bytes=used??b.bytes;
+  el.replaceChildren();
+  el.classList.toggle('over',remaining<0);
+  const row=text('div',''); row.className='row';
+  row.append(text('b',secs(used===undefined?b.samples:2*used)+' / '+secs(2*capacity)));
+  const count=text('span',id==='usage'&&source===2?'Read only':b.count+' / 27 keys');
+  count.className='push';row.append(count);
+  const track=text('div','');track.className='meter';
+  for(const p of pads) if(p){
+    const part=text('i','');part.style.width=(100*p.samples.length/(2*capacity))+'%';part.style.flexShrink=0;
+    part.title=p.name+' · '+secs(p.samples.length);track.append(part);
+  }
+  let label=remaining<0?'Over by '+(Math.ceil(-remaining*100/smx.RATE)/100).toFixed(2)+' s · trim or remove a sound':secs(remaining)+' free';
+  el.append(row,track,text('small',label+' · '+bytes.toLocaleString('en-US')+' / '+capacity.toLocaleString('en-US')+' bytes'));
+}
+function wave(id,pcm,a=0,b=pcm?.length){
+  const c=$(id),g=c.getContext('2d'),w=c.width,h=c.height;
+  g.clearRect(0,0,w,h);
+  g.fillStyle='#324765';g.fillRect(0,h/2,w,2);
+  if(!pcm) return;
+  for(let x=0;x<w;x+=5){
+    const i=Math.floor(x*pcm.length/w),j=Math.ceil((x+5)*pcm.length/w);
+    let peak=0;
+    for(let k=i;k<j;k++) peak=Math.max(peak,Math.abs(pcm[k]));
+    const amp=Math.max(1,peak*h/65536);
+    g.fillStyle=i<a||i>=b?'#405476':id==='wave'?'#63e1d5':'#ffbf69';
+    g.fillRect(x,h/2-amp,3,2*amp);
+  }
+}
+function grid(id,pads,k,local){
+  const box=$(id);box.replaceChildren();
+  const take=!local&&source===2;
+  for(let i=0;i<(take?1:smx.KEYS);i++){
+    const p=pads[i],el=text('button',take?'SAMPLE':smx.keyName(i));
+    if(take) el.style.gridColumn='1/-1';
+    el.append(text('small',take?'Take':kit.roles[i]||'Free'));
+    if(p&&!take)el.append(text('small',secs(p.samples.length)));
+    el.title=(take?'SAMPLE':title(i))+' · '+(p?p.name+' '+secs(p.samples.length):'Empty');
+    el.classList.toggle('has',!!p); el.classList.toggle('selected',k===i&&(local||!!p));
+    el.setAttribute('aria-pressed',el.classList.contains('selected'));
+    el.disabled=!local&&!p;
+    el.onclick=()=>{
+      if(local){selected[target]=i;editing=false;} else picked[source]=i;
+      if(p) listen(local?audition():p.samples);
+      draw();
+    };
+    if(local) dropOn(el,i);
+    box.append(el);
+  }
+}
+function selection(){
+  const p=draft()[position()];
+  return editing?p.samples.subarray(+$('start').value,+$('end').value):p?.samples;
+}
+// Hear the encoded draft in context: one IMA stream, including preceding keys.
+function audition(){
+  if(editing||!sum().ok)return selection();
+  const packed=kit.pack(draft(),cap());
+  const entry=packed.keys.find(p=>p.key===position());
+  return smx.decode(packed.bytes,entry.start,entry.len);
+}
+function drawTrim(){
+  const pcm=draft()[position()]?.samples;
+  const a=editing?+$('start').value:0,b=editing?+$('end').value:pcm?.length;
+  wave('wave',pcm,a,b);
+  $('duration').textContent=pcm?(editing?secs(a)+' – '+secs(b):secs(pcm.length)):'Empty';
+  if(!editing) return;
+  const room=sum().left+pcm.length;
+  $('fit').disabled=room<=0||pcm.length<=room;
+  const space=room-(b-a);
+  $('apply').textContent='Keep '+secs(b-a)+(space<0?' · still over':'');
+}
+function draw(){
+  const k=position(),p=draft()[k],o=origin(),i=picked[source],item=o?.pads[i];
+  for(const e of document.querySelectorAll('[data-draft]'))e.setAttribute('aria-pressed',+e.dataset.draft===target);
+  for(const e of document.querySelectorAll('[data-source]'))e.setAttribute('aria-pressed',+e.dataset.source===source);
+  meter('budget',draft(),cap());
+  grid('pads',draft(),k,true);
+  $('name').textContent=title(k)+(p?' / '+p.name:'');
+  $('pick').textContent=p?'Replace':'Add here';
+  for(const id of ['listen','remove','trim']) $(id).disabled=!p;
+  $('trimbox').hidden=!editing;drawTrim();
+  $('undo').disabled=!undo[target].length;
+  $('save').disabled=$('clear').disabled=!sum().count;
+  $('review').disabled=!images||!sum().ok||editing;
+  $('review').textContent=(images&&!device?'Review demo':'Review')+' · '+smx.SLOTS[target];
+  $('listen').textContent=!editing&&sum().ok?'Hear encoded':'Listen';
+  $('mode').textContent=device?'CONNECTED':images?'DEMO':'OFFLINE';
+  $('connect').textContent=device?'Read again':'Connect FM-1';
+  $('demo').disabled=!!device;
+  if(o) meter('usage',o.pads,o.cap,o.used);
+  else $('usage').replaceChildren(text('b',secs(2*kit.capacities[source])+' capacity'),text('small','Connect or try the demo to see stored audio.'));
+  grid('keys',o?.pads||kit.blank(),i,false);
+  $('original').textContent=item?(source===2?'SAMPLE · Take':title(i)):'No sound selected';
+  $('length').textContent=item?secs(item.samples.length):'';
+  wave('sourceWave',item?.samples);
+  $('copy').textContent=(p?'Replace ':'Copy to ')+smx.keyName(k)+' in draft';
+  $('hear').disabled=$('copy').disabled=$('wav').disabled=!item;
+  $('backup').disabled=$('clone').disabled=source===2||!o?.keys.length;
+  $('hint').textContent=source===2?'SAMPLE is read only. Copy the take to a draft key, then trim it to the part you want.':'Tap a lit key to listen. Copy just that sound, or start with the whole kit. Empty keys here have no mapped audio in this slot.';
+}
+function change(next){
+  const history=undo[target];
+  history.push(draft()); if(history.length>8) history.shift();
+  drafts[target]=next;editing=false;draw();
+  say('Draft updated. The FM-1 is unchanged.');
+}
+function put(k,p){const next=draft().slice();next[k]=p;selected[target]=k;change(next);}
+function replaceAll(next){
+  selected[target]=Math.max(0,next.findIndex(Boolean));change(next);
+}
+function download(name,data,type){
+  const a=document.createElement('a');a.download=name;
+  a.href=URL.createObjectURL(new Blob([data],{type}));a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function saveWav(pcm){
+  const v=new DataView(new ArrayBuffer(44+2*pcm.length)),le=true;
+  const tag=(i,s)=>[...s].forEach((c,j)=>v.setUint8(i+j,c.charCodeAt(0)));
+  tag(0,'RIFF');v.setUint32(4,v.byteLength-8,le);tag(8,'WAVEfmt ');
+  v.setUint32(16,16,le);v.setUint16(20,1,le);v.setUint16(22,1,le);
+  v.setUint32(24,smx.RATE,le);v.setUint32(28,smx.RATE*2,le);v.setUint16(32,2,le);v.setUint16(34,16,le);
+  tag(36,'data');v.setUint32(40,v.byteLength-44,le);
+  pcm.forEach((s,i)=>v.setInt16(44+2*i,s,le));
+  download(smx.SLOTS[source]+(source===2?'':' '+smx.keyName(picked[source]))+'.wav',v,'audio/wav');
+}
+function disconnect(){
+  if(input) input.onmidimessage=null;
+  if($('confirm').open)$('confirm').close();
+  input=output=device=images=null;
+}
+async function run(fn){
+  if(locked)return;
+  locked=true;stop();
+  const blocks=document.querySelectorAll('main,header');
+  for(const b of blocks)b.inert=true;
+  try {await fn();}
+  catch(e){say(e.message,true);}
+  finally{locked=false;for(const b of blocks)b.inert=false;draw();}
+}
+async function readFile(file){
+  if(file.size>32*1024*1024)throw Error('file larger than 32 MB');
+  const buf=await new OfflineAudioContext(1,1,smx.RATE).decodeAudioData(await file.arrayBuffer());
+  if(!buf.length||buf.length>kit.limit)throw Error('choose a clip up to 30 seconds');
+  const mono=new OfflineAudioContext(1,buf.length,smx.RATE),src=mono.createBufferSource();
+  src.buffer=buf;src.connect(mono.destination);src.start();
+  const samples=(await mono.startRendering()).getChannelData(0);
+  return {name:file.name.slice(0,256),samples:Int16Array.from(samples,v=>Math.max(-32768,Math.min(32767,Math.round(v*32768))))};
+}
+function add(files,key){
+  if(!files.length)return;
+  return run(async()=>{
+    if(key!==undefined&&files.length!==1)throw Error('Drop one file on a key, or several into the box below.');
+    const next=draft().slice(),skipped=[];let first,added=0;
+    say('Converting to 22,050 Hz mono…');
+    for(const f of files){
+      const k=key??next.indexOf(null);
+      if(k<0){skipped.push(f.name+' (no free key)');continue;}
+      try {next[k]=await readFile(f);first??=k;added++;}
+      catch(e){skipped.push(f.name+' ('+e.message+')');}
+    }
+    if(added){selected[target]=first;change(next);}
+    say(added+' added.'+(skipped.length?' Skipped '+skipped.length+': '+skipped.slice(0,3).join(', '):' The FM-1 is unchanged.'),!!skipped.length);
+  });
+}
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>e.preventDefault());
+function dropOn(el,k){
+  el.ondragover=e=>{e.preventDefault();el.classList.add('hot');};
+  el.ondragleave=()=>el.classList.remove('hot');
+  el.ondrop=e=>{e.preventDefault();el.classList.remove('hot');add([...e.dataTransfer.files],k);};
+}
+dropOn($('drop'));
+for(const [id,picker] of [['drop','files'],['pick','one'],['open','json']]) $(id).onclick=()=>$(picker).click();
+for(const id of ['files','one']) $(id).onchange=e=>{
+  const files=[...e.target.files];e.target.value='';add(files,id==='one'?position():undefined);
+};
+$('json').onchange=e=>run(async()=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  if(file.size>50*1024*1024)throw Error('Kit file too large.');
+  replaceAll(kit.openDraft(await file.text()));
+});
+$('undo').onclick=()=>{drafts[target]=undo[target].pop();editing=false;draw();say('Last draft change undone.');};
+$('clear').onclick=()=>replaceAll(kit.blank());
+$('remove').onclick=()=>put(position(),null);
+$('save').onclick=()=>download('Doinua-draft-'+(target+1)+'.json',kit.saveDraft(draft()),'application/json');
+$('backup').onclick=()=>download('Doinua-original-'+(source+1)+'.json',kit.saveDraft(origin().pads),'application/json');
+$('wav').onclick=()=>saveWav(origin().pads[picked[source]].samples);
+$('listen').onclick=()=>listen(audition());
+$('hear').onclick=()=>listen(origin().pads[picked[source]].samples);
+$('clone').onclick=()=>replaceAll(origin().pads.slice());
+$('copy').onclick=()=>put(position(),origin().pads[picked[source]]);
+$('trim').onclick=()=>{
+  const n=selectionFull().length;
+  editing=true;$('start').max=n-1;$('end').max=n;
+  $('start').value=0;$('end').value=n;draw();
+};
+const selectionFull=()=>draft()[position()].samples;
+$('start').oninput=()=>{if(+$('start').value>=+$('end').value)$('end').value=+$('start').value+1;drawTrim();};
+$('end').oninput=()=>{if(+$('end').value<=+$('start').value)$('start').value=+$('end').value-1;drawTrim();};
+$('fit').onclick=()=>{
+  const room=sum().left+selectionFull().length;
+  $('start').value=Math.min(+$('start').value,selectionFull().length-room);
+  $('end').value=+$('start').value+room;drawTrim();
+};
+$('apply').onclick=()=>put(position(),{name:draft()[position()].name,samples:selection().slice()});
+$('cancel').onclick=()=>{editing=false;draw();};
+for(const e of document.querySelectorAll('[data-draft]'))e.onclick=()=>{
+  target=+e.dataset.draft;source=target;editing=false;draw();say('Editing '+smx.SLOTS[target]+'. The other draft is preserved.');
+};
+for(const e of document.querySelectorAll('[data-source]'))e.onclick=()=>{source=+e.dataset.source;draw();};
+function setImages(next){
+  images=next;
+  images.forEach((s,i)=>picked[i]=Math.max(0,s.pads.findIndex(Boolean)));
+}
+function simulated(pads,slot){
+  const packed=kit.pack(pads,kit.capacities[slot]);
+  return {...packed,cap:kit.capacities[slot],used:packed.bytes.length,pads:kit.unpack(packed,slot)};
+}
+function example(slot){
+  const pads=kit.blank();
+  let seed=105;
+  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648-1);
+  const clip=(i,length,fn)=>pads[i]={name:kit.roles[i],samples:Int16Array.from({length:Math.round(smx.RATE*length)},(_,j)=>Math.round(21000*fn(j/smx.RATE)))};
+  const tone=(hz,t)=>Math.sin(Math.PI*2*hz*t);
+  if(slot===2)clip(0,2.4,t=>tone(131,t+.002*Math.sin(t*16))*Math.sin(Math.PI*t/2.4));
+  else{
+    clip(0,.52,t=>tone(slot?60:47,t+.06*(1-Math.exp(-35*t)))*Math.exp(-8*t));
+    clip(1,.12,t=>noise()*Math.exp(-42*t));
+    clip(2,.36,t=>(.65*noise()+.35*tone(184,t))*Math.exp(-13*t));
+    if(!slot){
+      clip(3,.58,t=>noise()*.6*Math.exp(-8*t));
+      clip(4,.3,t=>noise()*Math.exp(-16*(t<.06?t%.02:t-.06)));
+      clip(7,.45,t=>tone(104,t)*Math.exp(-9*t));
+      clip(12,1.8,t=>tone(82,t)*Math.exp(-2*t));
+    }
+  }
+  return simulated(pads,slot);
+}
+$('demo').onclick=()=>{
+  setImages([0,1,2].map(example));draw();
+  say('Demo instrument · Copy a kit, edit your draft, then try a simulated transfer.');
+};
+$('connect').onclick=()=>run(async()=>{
+  disconnect();
+  if(!navigator.requestMIDIAccess)throw Error('Use desktop Chrome or Edge with Web MIDI and SysEx.');
+  say('Allow MIDI and SysEx access. Reading audio…');
+  const midi=await navigator.requestMIDIAccess({sysex:true});
+  function pick(ports){
+    const matches=[...ports.values()].filter(p=>p.state==='connected'&&/felucca|fm-?1\b|doinua/i.test(p.name));
+    if(matches.length!==1)throw Error('Connect exactly one FM-1 with a USB data cable.');
+    return matches[0];
+  }
+  try{
+    input=pick(midi.inputs);output=pick(midi.outputs);
+    device=new kit.PlannerDevice(wire=>output.send(wire));
+    input.onmidimessage=e=>device.receive(e.data);
+    midi.onstatechange=()=>{
+      if(input?.state==='disconnected'||output?.state==='disconnected'){
+        disconnect();draw();say('Disconnected. Drafts are still here. Reconnect to check the FM-1.',true);
+      }
+    };
+    const next=await kit.snapshot(device,(i,n,t)=>say('Reading '+smx.SLOTS[i]+' · '+Math.floor(100*n/t)+'%'));
+    if(!device)throw Error('Disconnected. Reconnect and try again.');
+    setImages(next);say('FM-1 read. Your drafts are unchanged.');
+  }catch(e){disconnect();throw e;}
+});
+$('review').onclick=()=>{
+  if(locked||!images||editing||!sum().ok)return;
+  const old=images[target].pads,now=draft(),missing=[];
+  let added=0,replaced=0;
+  now.forEach((p,k)=>{
+    if(!p&&old[k])missing.push(smx.keyName(k));
+    if(p&&!old[k])added++;
+    if(p&&old[k]&&p!==old[k])replaced++;
+  });
+  $('question').textContent=(device?'Replace ':'Simulate replacing ')+smx.SLOTS[target]+'?';
+  $('changes').textContent=sum().count+' sounds · '+secs(sum().samples)+' · '+added+' added, '+replaced+' replaced. '+
+    (missing.length?'Keys losing their samples: '+missing.join(', ')+'.':'No keys lose their samples.');
+  $('warning').textContent=device?'Save the original first. This replaces all mapped audio, re-encodes the kit and resets sample tuning. After HOME, disconnecting can leave the kit empty. Keep the FM-1 idle and connected.':'This only changes the demo instrument. No data will be sent over USB.';
+  $('send').textContent=device?'Ask FM-1 to replace':'Apply to demo';
+  $('confirm').showModal();
+};
+$('back').onclick=()=>$('confirm').close();
+$('send').onclick=()=>run(async()=>{
+  $('confirm').close();
+  if(!images||!sum().ok)throw Error('Reconnect and review the destination.');
+  const label=smx.SLOTS[target];
+  if(!device){
+    images[target]=simulated(draft(),target);say('Demo updated · '+label+'. Nothing sent to hardware.');
+  }else{
+    try{
+      say('Checking '+label+' against the connected FM-1…');
+      const next=await kit.transfer(device,target,draft(),images[target],(step,n,total)=>{
+        if(step==='ask')say('Press HOME on the FM-1 to replace '+label+'. Any other button declines.');
+        if(step==='send')say('Sending '+label+' · '+Math.floor(100*n/total)+'% · Keep connected.');
+        if(step==='done')say('Reading back the audio and keys to verify…');
+      });
+      if(!device)throw Error('Disconnected before verification.');
+      setImages(next);say(label+' verified · '+sum().count+' sounds. Wait for saving to finish before unplugging.');
+    }catch(e){disconnect();throw Error(e.message+' Reconnect and check the kit. Your draft is safe.');}
+  }
+  source=target;picked[source]=draft().findIndex(Boolean);
+});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')stop();});
+draw();
+</script>
+</html>
