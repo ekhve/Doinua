@@ -1013,7 +1013,7 @@ static VB_SMALL void vb_open(int door, uint32_t now)
     vb_rot = 0;
     vb_ma = vb_mb = VM_SOFT;
     vb_fade = Q;
-    for (i = 0; i < 3; i++) { int k; for (k = 0; k < 3; k++) vb_pal[i][k] = VB_WARM[i][k]; vb_palq[i][k] = VB_WARM[i][k] * 256; }
+    for (i = 0; i < 3; i++) { int k; for (k = 0; k < 3; k++) { vb_pal[i][k] = VB_WARM[i][k]; vb_palq[i][k] = VB_WARM[i][k] * 256; } }
     for (i = 0; i < 10; i++) vb_bars[i] = Q / 10;
     for (i = 0; i < KS_NWIN; i++) { vb_ws[i].on = vhash(i, 1) < Q * 7 / 10; vb_ws[i].lv = Q * 8 / 10; vb_ws[i].e = 0; vb_ws[i].tv = 0; }
     vb_seed = 11;

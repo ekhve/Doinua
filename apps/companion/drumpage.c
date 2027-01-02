@@ -1068,7 +1068,7 @@ static void draw_drums(void)
     kit_text(8, 63, v, KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, col);
     q = cat_int(cat(s, kit_note_name(note, KIT_NAMES_LETTERS)), kit_octave(note));
     if (dr_is_sample(d)) {
-        q = cat_int(cat(q, "  "), (d->hi - d->lo) * 1000 / KIT_SMP_RATE);
+        q = cat_int(cat(q, "  "), d->slen * 1000 / KIT_SMP_RATE);   /* the part the key plays (R-1151) */
         q = cat(q, " ms");
     } else if (!take) {
         q = cat(cat(q, "  "), dr_name(track, p));

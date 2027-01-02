@@ -805,7 +805,7 @@ static void ph_draw_keys(int y)
             if (d >= 0) {                       /* the root, its quality under it, the degree at the bottom */
                 on = on || (k == chord_key);
                 hf = !on && play_prog[track] != PG_NONE && d == nx.deg;
-                nm = kit_note_name_in_key(tri[d].root, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS);
+                nm = note_here(tri[d].root);
                 q = tri[d].quality == KIT_Q_MINOR ? "m" : tri[d].quality == KIT_Q_DIM ? "o" : "";
                 num[0] = (char)('1' + d);
             } else {
@@ -943,8 +943,7 @@ static void play_knob(int id, int d)
         return;
     }
     if (id == KIT_ENC_KNOB1) {
-        chord_release();
-        kit_track_notes_off(track);
+        keys_let_go();                          /* the ARP's too (R-1158) */
         clampi(&play_helps[track], d, 0, PH_N - 1);
         play_cand[track] = 0;
         if (play_helps[track] != PH_PADS && pads[track].voicing == PH_SMOOTH) pads[track].voicing = KIT_VOICE_ROOT;
@@ -987,7 +986,7 @@ static void ph_row(int y, int lit, uint8_t half)
     for (d = 0; d < 7; d++) {
         char s[8], *e;
         int x = 4 + d * 33, on = d == lit, hf = !on && (half >> d & 1);
-        e = cat(s, kit_note_name_in_key(tri[d].root, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+        e = cat(s, note_here(tri[d].root));
         cat(e, tri[d].quality == KIT_Q_MINOR ? "m" : tri[d].quality == KIT_Q_DIM ? "o" : tri[d].quality == KIT_Q_AUG ? "+" : "");
         kit_round_rect(x, y, 31, 22, 4, on ? ACC : hf ? ACC_D : CARD);
         ctext(x + 15, y + 11, s, KIT_FONT_XSMALL, on ? BG : hf ? FG : MUTED);

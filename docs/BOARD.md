@@ -396,6 +396,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Done
 
+### Fixes from the videos: names, lengths, notes that hang (D-510 to D-512)
+- **Who:** Claude (build), owner (screens approved, 2027-01-02)
+- **Description:** The five faults seen while making the videos, and those a search found: notes that kept playing after you let go, a crash risk on BASS, the Vibe opening in the wrong red, long names cut off. The manual says where VOCODER and SCRATCH are now.
+- **Benefit:** What the screen says is what you hear, and a note stops when you let go.
+- **Acceptance:** Factory passes, with random players in it.
+
 ### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
 - **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.
 - **Benefit:** You can fill the FM-1 and never lose a song because it grew.

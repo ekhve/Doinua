@@ -69,13 +69,8 @@ second bar or in the turnaround. The pattern keeps playing when you leave the pa
 repeats, riser, tape stop, reverse, scratch, crush, sweeps and more; **K2 LATCH** keeps them on until tapped again.
 The first six black keys take tracks in and out; **K3 TRACKS** picks a set.
 
-In Studio, a sixth tap opens **VOCODER**: the track's own synth sings a sample. First put a slice of a take on a MY
-KIT key (Sampler, CHOP, PUT). **K1 VOICE** picks that key; play the keys and the synth sings the words on the notes you
-play, chords too. **K2 START** picks where the words begin, **K3 PLAY** sings them **ONCE** a note or in a **LOOP**
-while the track sounds (a long vocal over the song's chords), **K4 STYLE** sets the tone (CLASSIC, ROBOT, CHOIR,
-GIANT, CHIPMUNK, BREATHY, BLEND). **SELECT** shows **TONE**: **FORMANT** makes the voice bigger or smaller, **RELEASE**
-blurs the words, **AIR** keeps the sample's own s, t and breath, **DRY VOICE** mixes in the sample itself. One track
-sings at a time; for now the song does not keep it after a power cycle.
+**VOCODER** is a group of sounds in the Sound Browser (Studio), and **SCRATCH** a kind of track in TRACKS: see
+"Sing and scratch".
 
 On a DRUMS track, **FX → SPACE**, **K3** chooses the song's shared reverb type (room, plate, hall or spring).
 That choice also affects pitched tracks that send to reverb. The DRUMS **PUNCH** compressor applies to the kit.
@@ -151,8 +146,8 @@ Init Grain keeps the sample the track already has.
 drums: a drum hit turns into clicks. A sample in C (or A minor) plays in tune on every key. Put your own on Grain with the
 sampler (PUT, K4 on GRAIN) or pick a MY KIT slice on Grain's SAMPLE page.
 
-**The pages.** Press **EDIT** on a Grain sound. EDIT again (or SELECT) goes through its pages: GRAIN, MOTION, A.ENV,
-VOICE.
+**The pages.** Press **EDIT** on a Grain sound. EDIT again (or SELECT) goes through its pages: GRAIN, MOTION, SAMPLE,
+A.ENV, VOICE.
 
 | Page | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
@@ -166,38 +161,41 @@ The screen draws what you hear:
 - **While a note sounds**, each grain playing is a bright mark where it reads, as tall as it is loud. A ring marks a
   grain an octave up (SHIMMER). The marks go when the note has faded.
 
-A.ENV shapes each note as on every sound: Felt Clouds and Hymn start slowly and fade slowly. VOICE sets POLY, MONO or
+A.ENV shapes each note as on every sound: Piano Clouds and Choir Hymn start slowly and fade slowly. VOICE sets POLY, MONO or
 LEGATO, glide and bend. **SAVE → Save As** keeps your changes as a USER sound.
 
-**How many notes.** A Grain note costs more of the processor than most sounds. Felt Clouds plays up to four notes at
+**How many notes.** A Grain note costs more of the processor than most sounds. Piano Clouds plays up to four notes at
 once with its echo on, more when nothing else plays. A fifth note takes the place of the oldest.
 
 #### Try this: play the sounds that ship with Doinua
 
-1. On CHORDS, turn **PRESETS**. Press **K1** until the list shows **PAD**, then turn **PRESETS** to the last sound,
-   **Felt Clouds**.
+1. On CHORDS, turn **PRESETS**. Turn **K1** until the list shows **GRAIN**: **Piano Clouds** is the first.
 2. Hold a chord: C, E, G and B. The pad grows slowly and floats on after you let go.
 3. Press **EDIT**. On GRAIN, turn **K1 POSITION** slowly: each place in the piano chord has its own colour. Turn
    **K2 SIZE** down to about 30 ms for a grainy, buzzing sound, or up to 180 ms for a smooth one.
 4. Press **EDIT** again for **MOTION**. Turn **K1 SCAN** to +8 %/s and hold a chord: the sound changes slowly while you
    hold it. Turn **K4 SHIMMER** to 30 % for a bright octave on top.
-5. For a choir, turn **PRESETS**, **K1** to **STRINGS**, and **PRESETS** to the last sound, **Hymn**.
+5. For a choir, turn **PRESETS** one on, to **Choir Hymn**.
 6. Add some space: tap **FX** three times for **REVERB** and turn **K2 SEND** up.
 7. To keep it, press **SAVE**, choose **Save As**, name it and press **SAVE**.
 
 For hip hop:
-- **Dusty keys:** Felt Clouds with SIZE about 40 ms and SHAPE about 60 % gives short, dusty keys under a beat.
+- **Dusty keys:** Piano Clouds with SIZE about 40 ms and SHAPE about 60 % gives short, dusty keys under a beat.
 - **Stutter:** SIZE 16–30 ms with DENSITY 40–50 /s gives a stuttering texture.
-- **Dark bed:** Hymn played low gives a dark choir bed.
+- **Dark bed:** Choir Hymn played low gives a dark choir bed.
 
-#### Your own samples (coming next)
+#### Your own samples
 
-In this version, Grain plays the samples that ship with Doinua. Playing your own recordings is the next step, decided
-by the owner (#286): a Grain track will play the slice on the **rightmost key of MY KIT**.
-- **The idea:** record a sound with the sampler (LFO on DRUMS), cut the slice you like, and put it on that key.
-- **The sample is shared, not copied:** the slice still plays normally from its key, and it takes no extra room.
+A Grain track plays any slice you have on **MY KIT**.
+
+1. On DRUMS tap **LFO** and record a sound (**TAKE**), then tap **LFO** again and cut it (**CHOP**).
+2. Tap **REC** for **Put**, turn **K4 PUT** to **GRAIN** and press **G5** twice: the slice is on G5, and the tracks with a Grain
+   sound play it at once.
+3. To use another slice, go to the Grain track and press **EDIT**, then turn **SELECT** to **SAMPLE**: **K1** picks SOFT CHORDS or a
+   MY KIT, **K2** the key. Each Grain track has its own choice, and the song keeps it.
+
+- **The sample is shared, not copied:** the slice still plays from its key, and it takes no extra room.
 - **If you record over the slice,** Grain plays the new sound.
-- **If that key is empty,** Grain plays its preset's own sample.
 
 What makes a good sample for Grain: 1–2 seconds of a steady sound (a sung "aah", a held chord, a hum), dry, with no
 silence at the start. Root C helps: then C4 plays the sample's own note.

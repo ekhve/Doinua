@@ -62,7 +62,7 @@ static int mo_shown(void)
 }
 static int mo_drums(int t) { return (song.unpitched >> t) & 1; }
 #if FM1_FEAT_VOCODER                            /* WORD (D-376): the slot singing, 0..3 as 0..127 */
-static int mo_voc(int t) { return vp_track == t; }
+#define mo_voc vp_on
 static int mo_word(void) { return vp_word * 127 / 3; }
 static void mo_word_set(int v) { vp_word_set((v * 3 + 63) / 127); }
 static int mo_word_turn(int d) { return vp_word_step(vp_word, d) * 127 / 3; }

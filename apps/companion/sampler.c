@@ -24,7 +24,6 @@ static sm_t sm = { 0, 0, { 0 }, 0, 0, 0, 0, 1, 0, { -1, -1 } };
 static int sm_arm_shown, sm_from, sm_song;     /* FROM (D-336): 0 the USB input, 1 Doinua's own sound; sm_song: REC started the song for this take (R-940) */
 static const char *const SM_START[3] = { "on sound", "at once", "next bar" };
 #define SM_STI (sm.onsound == 2 ? 2 : !sm.onsound)   /* START's place on K2: on sound, at once, next bar */
-static int sm_arm_shown2;                        /* D-203: the frame saying it records is drawn (the screen's top keeps it) */
 static int sm_page = -1, sm_ask, sm_put, sm_put_each, sm_put_to = 1, sm_put_key = -1, sm_arming;
 static int sm_put_done = -1, sm_put_kit;           /* #98: the key just stored on (as the lab), the MY KIT HOME then plays */
 /* Grain from MY KIT (D-303, #286): each track chooses its Grain sample on Grain's SAMPLE page, its sound's own or any
@@ -43,7 +42,7 @@ static uint8_t gr_sel[18];                      /* each track's Grain sample (ke
 static int sm_heard;                            /* PUT played a MY KIT key (#114): the track's kit before it, + 1 */
 static uint8_t sm_rpk[220];                     /* #98: the take's wave as it comes in, a column's loudest, 0..255 */
 static int sm_rcol, sm_hold;                     /* the columns drawn; the input's peak held 1.5 s (too loud, too quiet) */
-static uint32_t sm_hold_at;
+static uint32_t sm_hold_at, sm_in_at, sm_ok_at;   /* R-1152: the input last heard (over -54 dBFS), last loud enough (over -12) */
 #if FM1_FEAT_ONESOUND
 static int os_event(const kit_event_t *e);
 static void os_start(void), os_frame(void), draw_one_sound(void);
@@ -57,9 +56,9 @@ static int sm_askclear;                         /* #129: MY KIT n is full; clear
 static int sm_fit, sm_askbeat, sm_beat_key, sm_beat_n;   /* FIT: off, speed, slices (R-446, R-447); the beat to write */
 static const char *const SM_FIT[3] = { "off", "speed", "slices" };
 static void undo_push(int t);                   /* reclayer.c */
+static const uint32_t S12[13] = { 65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072 };   /* a semitone up, Q16 (soundedit.c's too) */
 static int sm_cents(int num, int den)           /* 1200 log2(num / den) in cents, num and den 1..1000 (32-bit, no float) */
 {
-    static const uint32_t S12[13] = { 65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072 };
     uint32_t r = (uint32_t)num * 65536u / (uint32_t)den;
     int oct = 0, s = 0;
     while (r >= 131072u) { r >>= 1; oct++; }
@@ -223,6 +222,7 @@ static void sm_open(int page)
 {
     int t = track;
     if (sm_page < 0) { sm_was = dr_my[t] <= DR_NMY ? dr_my[t] : 0; sm_was_t = t; }   /* where closing goes back to (R-1056) */
+    keys_let_go();                              /* the keys are this page's now (R-1159) */
     sm_page = page;
 #if FM1_FEAT_ONESOUND
     os_on = 0;
@@ -565,6 +565,7 @@ static int sm_event(const kit_event_t *e)
         for (i = sm.n; i > k + 1; i--) sm.st[i] = sm.st[i - 1];
         sm.st[k + 1] = at;
         sm.n++;
+        sm.cur = (uint8_t)(k + 1);                                       /* the new cut's slice: OCT- joins it back (R-1155, the lab) */
         sm.used = 1;
         sm_refresh();
         return 1;
@@ -619,6 +620,8 @@ static void sm_frame(void)
     os_frame();
     {   int pk, now = (int)kit_ms();               /* the input's peak, held 1.5 s, as the lab's (#98) */
         kit_input_level(&pk);
+        if (pk >= 65) sm_in_at = (uint32_t)now;
+        if (pk >= 8192) sm_ok_at = (uint32_t)now;
         if (pk > sm_hold || now - (int)sm_hold_at > 1500) { sm_hold = pk; sm_hold_at = (uint32_t)now; }
     }
     if (s == KIT_TAKE_RECORDING) {             /* the take's wave as it comes in, a column at a time (#98) */
@@ -722,6 +725,12 @@ static void draw_take_strip(int top, int st, kit_color_t col)   /* #102: while a
         kit_rect(10, mid - 1, x < 2 ? 2 : x, 3, KIT_RGB(60, 207, 122));
     }
 }
+static int fx_dial_up;                          /* soundfx.c */
+static int sm_quiet(void)                       /* the input plays, and its last 3 s never reached -12 dBFS (an ending's fade is no fault) */
+{
+    uint32_t now = kit_ms();
+    return sm_in_at && now - sm_in_at < 1500u && (!sm_ok_at || now - sm_ok_at > 3000u);
+}
 static void draw_sampler(void)
 {
     static const char *const LB[2][4] = { { "IN LEVEL", "START", "FIT", "FROM" }, { "START", "END", "ZOOM", "SLICES" } };
@@ -735,7 +744,9 @@ static void draw_sampler(void)
     kit_text(6, 4, "SAMPLE", KIT_FONT_SMALL, KIT_ALIGN_LEFT, DE_INK);
     kit_text(234, 7, sm_page == SMP_TAKE ? "TAKE" : sm_put ? "CHOP: PUT" : "CHOP", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, col);
     for (i = 0; i < 2; i++) kit_rect(6 + 114 * i, 25, 110, 3, i == sm_page ? col : DE_GRID);
-    kit_rect_outline(4, 34, 232, 120, 1, DE_GRID);
+    /* A take keeps this picture and draws its wave in the rows at the bottom: the knobs sit above them (R-1153) */
+    fx_dial_up = sm_page == SMP_TAKE && (sm_arming || st == KIT_TAKE_ARMED || st == KIT_TAKE_RECORDING) ? 12 : 0;
+    kit_rect_outline(4, 34, 232, 120 - fx_dial_up, 1, DE_GRID);
     for (i = 0; i < 4; i++) val[i][0] = 0;
     if (sm_page == SMP_TAKE) {
         int lvl, pk, x;
@@ -777,10 +788,9 @@ static void draw_sampler(void)
             else cat(q, "no clear note or key");
             kit_text(10, 74, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, sm_key >= 0 || sm_bpm ? KIT_RGB(60, 207, 122) : DE_DIM);
         }
-        if (kit_usb_audio_connected() || sm_hold > 0)   /* as the lab: the level to aim for (#98) */
-            if (sm_hold > 29204 || sm_hold < 8192)
-                kit_text(230, 74, sm_hold > 29204 ? "too loud" : "too quiet", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT,
-                         sm_hold > 29204 ? col : KIT_RGB(240, 168, 60));
+        if (sm_hold > 29204 || sm_quiet())      /* as the lab: the level to aim for, while something plays (#98, R-1152) */
+            kit_text(230, 74, sm_hold > 29204 ? "too loud" : "too quiet", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT,
+                     sm_hold > 29204 ? col : KIT_RGB(240, 168, 60));
         if (st == KIT_TAKE_RECORDING) {         /* the wave as it comes in, as the lab (#98) */
             int x;
             for (x = 0; x <= sm_rcol && x < 220; x++) { int v = sm_rpk[x] * 33 / 255; if (v < 1) v = 1; kit_rect(10 + x, 82 + 33 - v, 1, 2 * v, col); }
@@ -881,6 +891,7 @@ static void draw_sampler(void)
         const char *lb = sm_put && sm_page == SMP_CHOP && PUTLB[i][0] ? PUTLB[i] : LB[sm_page][i];
         if (lb[0]) fx_dial(30 + i * 60, lb, val[i], pct[i], on[i] ? DE_KNOB_COL[i] : DE_DIM);
     }
+    fx_dial_up = 0;
     if (sm_askclear) {                          /* #129: as the beat's question */
         kit_round_rect(15, 39, 210, 98, 9, col);
         kit_round_rect(16, 40, 208, 96, 8, KIT_RGB(10, 13, 19));
