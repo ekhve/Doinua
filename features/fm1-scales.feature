@@ -2058,6 +2058,13 @@ Feature: Sounds start dry (D-497)
     When sounds of the Bass, Pad, Lead and Keys groups are chosen with PRESETS
     Then each starts with its list's reverb send and keeps its drive, chorus and delay
 
+  @D-506 @auto
+  Scenario: WHISTLE LEAD bends a whole octave, and the next sound two semitones
+    Given WHISTLE LEAD is chosen in the Sound Browser
+    When a held note is bent all the way up
+    Then it sounds an octave higher
+    And the same bend on the next sound chosen raises a note by two semitones
+
 Feature: FMini factory arpeggios (ST-77)
 
   @D-099 @ST-77 @auto @gate:unit

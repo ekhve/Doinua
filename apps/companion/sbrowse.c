@@ -90,12 +90,16 @@ static int snd_low(int t)                       /* D-394: a sound of the Bass gr
 static uint8_t sb_ready;                        /* sb_init has run: sb_snd holds the list */
 /* D-497: a list sound starts with its own reverb send (the owner, 2026-12-31: "I prefer to start from dry": basses
  * none, the others lower); pick_sound calls this before the song notes what the sound brings */
+static uint8_t sb_bent[KIT_NTRACKS];            /* the track's bend range is its sound's own (D-506) */
 static void sb_start_rev(int t)
 {
     int i, row = (int)sb_factory_row[t] - 1;
     if (!sb_ready) return;
     if (row < 0 || row >= SB_NALL || sb_snd[row] != snd[t])
         for (row = 0; row < SB_NALL && sb_snd[row] != snd[t]; row++) ;
+    i = row < SB_NALL ? SB_ALL[row].bend : 0;   /* D-506: its bend range too; the next sound goes back to 2 semitones */
+    if (i || sb_bent[t]) kit_track_bend_range(t, i ? i : 2);
+    sb_bent[t] = (uint8_t)i;
     if (row >= SB_NALL || SB_ALL[row].rev == 255) return;
     i = SB_ALL[row].rev;
     kit_track_sends(t, kit_track_send_of(t, KIT_SEND_DRIVE), kit_track_send_of(t, KIT_SEND_CHORUS),

@@ -203,9 +203,16 @@ static const patch_t chromeo_bass = { .wave1 = WAVE_SAW, .range1 = RANGE_8, .lvl
    .sub_wave = SUB_SINE, .sub_oct = 1, .lvl_sub = 90, .filter = FLT_LP24, .cutoff = 40, .reso = 28, .drive = 60, .dist = 15, .key_trk = 4,
    .menv_d = 55, .menv_r = 25, .menv_cut = 42, .amp_a = 1, .amp_d = 55, .amp_s = 70, .amp_r = 22, .glide = 20, .env_trig = AG, .vel_menv = 25 };
 
+/* The owner's recording of sounds to copy (2027-01-01; a reference only, never in the repo), made again by ear: a gliding
+ * sine lead the bender takes an octave up (its bend range is its list entry's, D-506) */
+static const patch_t whistle_lead = { .wave1 = WAVE_SINE, .range1 = RANGE_8, .lvl1 = 127, .filter = FLT_LP12, .cutoff = 127,
+   .amp_a = 24, .amp_d = 120, .amp_s = 104, .amp_r = 50, .sub_oct = 1,
+   .glide = 60, .env_trig = { ENVT_AUTOGLIDE, ENVT_AUTOGLIDE } };
+
 #define BS2_OWN_LIST(X) \
     X(clean_punch, "Clean Punch") X(sub_bass, "Sub Bass") X(bass_guitar, "Bass Guitar") X(moog_bass, "Moog Bass") \
     X(trap_808, "Trap 808") X(punch_plus, "Punch Plus") X(sub_bass_plus, "Sub Bass Plus") \
     X(bass_guitar_plus, "Bass Guitar Plus") \
     X(txistu, "TXISTU") X(bassline, "BASSLINE") X(round_bass, "ROUND BASS") X(hiphop_bass, "HIPHOP BASS") X(hiphop_sub, "HIPHOP SUB") X(c808_1, "808 A") X(c808_2, "808 B") X(c808_3, "808 C") X(c808_4, "808 D") X(c808_5, "808 E") X(gfunk_bass, "G-FUNK BASS") X(gfunk_rubber, "RUBBER FUNK") X(gfunk_whine, "G-FUNK WHINE") X(funk_slap, "FUNK SLAP") X(boom_sub, "BOOM SUB") X(earthquake, "EARTHQUAKE") X(glide_808, "808 GLIDE") X(reese, "REESE") X(dnb_wobble, "DNB WOBBLE") X(jungle_sub, "JUNGLE SUB") X(nasty_growl, "NASTY GROWL") X(boogie_bass, "BOOGIE BASS") X(bassline_2, "BASSLINE 2") X(neuro_2, "NEURO") X(chromeo_bass, "DISCO BASS") \
+    X(whistle_lead, "WHISTLE LEAD") \
     X(bs2_init, "Init BS2")

@@ -1,0 +1,12 @@
+{
+ "scenario": "WHISTLE LEAD bends a whole octave, and the next sound two semitones",
+ "name": "companion, D-506: WHISTLE LEAD from the Sound Browser bends A3 to A4 with BEND untouched; then CLAV SOFT bends it to B3",
+ "app": "companion",
+ "ms": 7000,
+ "keys": "1000:e6:+1,1400:e6:-1,2000:m903964,3000:me07f7f,4200:me00040,4300:m803940,4700:e6:+1,5200:me07f7f,5400:m903964,6300:m803940,6400:me00040",
+ "checks": [
+  {"type": "pitch", "from": 2500, "to": 2950, "note": "A3", "cents": 25},
+  {"type": "pitch", "from": 3600, "to": 4150, "note": "A4", "cents": 25},
+  {"type": "pitch", "from": 5450, "to": 6000, "note": "B3", "cents": 25}
+ ]
+}
