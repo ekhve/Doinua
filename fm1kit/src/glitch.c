@@ -230,7 +230,9 @@ KIT_HOT void kit__gl_block(const int32_t *x, int32_t *mix)
     }
     if (!pm && gl_on && gl_live((int)bar, (int)i16)) { move = gl_pat[i16].move; arg = gl_pat[i16].arg; }
     if (i16 != gl_step_was) { gl_step_was = (int)i16; if (!pm) gl_v = 0; }
-    if (!pm && !gl_tones && move == KIT_GL_NONE && u + KIT_BLOCK < s16) {   /* nothing on it now: as it is, kept */
+    /* D-513: seq.c already applied a note move. Keep recording the bus for
+     * later audio moves, just like NONE. A step boundary still needs the full loop. */
+    if (!pm && !gl_tones && (move == KIT_GL_NONE || gl_note_move(move)) && u + KIT_BLOCK < s16) {
         for (j = 0; j < KIT_BLOCK; j += 2) {
             if (gl_buf && !gl_frozen) {
                 gl_buf[gl_wi] = gl_mu((x[j] + x[j + 1]) >> 1);
