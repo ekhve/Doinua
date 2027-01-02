@@ -3757,3 +3757,37 @@ Feature: USER sounds in the preset workshop (#325)
   Scenario: The TEST firmware shows the cache it lent as RAM
     Given the firmware is Studio TEST, SETUP SYSTEM showing
     Then the Cores row says two, 8 KB cache RAM
+
+Feature: Names, lengths and notes let go (D-510 to D-512)
+
+  @R-1150 @D-510 @UC-22 @auto
+  Scenario: ENV CHORDS names the chord it plays
+    Given ENV CHORDS with the song in C major
+    When C#4, the 7 colour, is held and C4 is played
+    Then the chord is named Cmaj7
+    And G4 with it is named G7
+    And B4 alone is named Bdim, and with the colour Bm7b5
+
+  @R-1152 @D-510 @UC-21 @auto
+  Scenario: TAKE says too quiet only while something plays
+    Given TAKE with a loud tone coming in
+    When the take is stopped and the tone ends
+    Then the screen does not say too quiet
+
+  @R-1157 @R-1158 @R-1159 @D-511 @UC-07 @auto
+  Scenario: A note stops when its key is let go, whatever page opened meanwhile
+    Given a key is held
+    When OCT, another sound, SEQ, GLITCH or ENV is chosen and then the key is let go
+    Then the FM-1 falls silent
+
+  @R-1156 @D-511 @gate:unit @auto
+  Scenario: Random playing finds no memory error
+    Given the app built to stop at any memory error
+    When twelve random players press, turn and hold anything, through a power-off
+    Then no read or write is outside the app's memory
+
+  @R-1160 @D-512 @UC-07 @auto
+  Scenario: Long names stay on the screen and off each other
+    Given a G minor line recorded with KEY on Auto
+    Then SONG says G minor and, under it, heard in the notes
+    And five notes held on MELODY PLAY show Ebsus4(9)/Ab on the screen

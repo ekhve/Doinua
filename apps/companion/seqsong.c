@@ -618,8 +618,7 @@ static void sq_goto(int v)
     if (v == SQV_STEPS && sq_view != SQV_STEPS) st_open();
     if (v != SQV_STEPS) st_drop();
     sq_view = v;
-    chord_release();
-    kit_track_notes_off(track);
+    keys_let_go();                              /* the ARP's too: the keys are the page's now (R-1158) */
     dirty = 1;
 }
 static void sq_seq_frame(uint32_t now)

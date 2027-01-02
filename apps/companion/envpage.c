@@ -92,6 +92,7 @@ static void ev_open(void)
     ev_pad = dr_last[track];
     ev_find_root();
     ev_scale = pads[track].minor ? 1 : 0;
+    keys_let_go();                              /* the keys are this page's now (R-1159) */
     ev_page = 0;
     ev_last[0] = 0;
     ev_lastkey = -1;
@@ -122,6 +123,7 @@ static int ev_note(int k, int vel, int *out_vel)
     return KIT_KEY0_NOTE + k + 12 * ev_oct;     /* FREE, KEY: each key its own note (R-432) */
 }
 
+static void ch_chord_name(const ph_chord_t *c, char *out, int len);   /* chdraw.c: as the CHORDS track names it */
 static uint8_t ev_arp[KIT_NKEYS];               /* #190: key k's notes went to the ARP */
 static void ev_start(int k, int note, int vel)
 {
@@ -159,12 +161,15 @@ static void ev_play_chord(int k, const ph_chord_t *c, int base, int vel)
     ev_chord = *c; ev_chord_base = base; ev_chord_on = 1;
     q = cat(ev_last, kit_note_name_in_key(pmod(pcs[0], 12) + 60, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
     if (base == 2) q = cat(q, "5");
-    else {
-        int third = n >= 2 ? pmod(pcs[1] - pcs[0], 12) : 4;
-        if (cc.col == CC_DIM) q = cat(q, "dim");
-        else {
-            if (third == 3 && cc.col != CC_SUS2 && cc.col != CC_SUS4) q = cat(q, "m");
-            if (cc.col != CC_NONE) q = cat(q, CC_NAMES[cc.col]);
+    else {                                      /* named by the notes it plays: Cmaj7, Bm7b5 (R-1150) */
+        char nm[16];
+        ch_chord_name(&cc, nm, sizeof nm);
+        if (nm[0]) { q = cat(ev_last, nm); if (q[-1] == 1) q = cat(q - 1, "dim"); }   /* the degree sign: dim, as the chords' row */
+        else {                                  /* no name for all its notes (an 11th): its third, its seventh, its colour */
+            int c7 = ph_scale(cc.deg < 0 ? 0 : cc.deg, 6) - ph_scale(cc.deg < 0 ? 0 : cc.deg, 0);
+            if (pmod(pcs[1] - pcs[0], 12) == 3) q = cat(q, "m");
+            if (c7 == 11 && (cc.col == CC_9 || cc.col == CC_11 || cc.col == CC_13)) q = cat(q, "maj");
+            q = cat(q, CC_NAMES[cc.col]);
         }
     }
     if (c->deg >= 0) { q = cat(q, "  "); cat(q, EV_ROMAN[c->deg % 7]); }

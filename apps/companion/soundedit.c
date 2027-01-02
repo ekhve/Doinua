@@ -1313,7 +1313,7 @@ static void sound_edit_draw(void)
             int n = 0;
             if (!kit_track_native_of(track, sed_page * 4 + i, &c)) continue;
             int dial = fx_percent(c.value - c.min, c.max - c.min);
-            if (c.names) while (c.names[n]) n++;
+            if (c.names && c.format != KIT_NATIVE_ENUM) while (c.names[n]) n++;   /* an engine's own ENUM names have no end mark */
             if (c.format == KIT_NATIVE_ENUM) sb_fit(value, sed_eq(c.names[c.value], "NOT") ? "NOTCH" : c.names[c.value], 56, KIT_FONT_TINY);
             else if (n) sb_fit(value, c.names[(c.value - c.min) * n / (c.max - c.min + 1)], 56, KIT_FONT_TINY);   /* TABLE, DECAY, LENGTH */
             else if (c.format == KIT_NATIVE_PERCENT) cat(cat_int(value, (c.value - c.min) * 100 / (c.max - c.min)), "%");

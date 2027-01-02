@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### Fixes from the videos: names, lengths, notes that hang (D-510 to D-512)
+- **Who:** Owner (screens), Claude (build)
+- **What to do:** 1. Look at the before and after screens in the conversation. 2. Say "approve" or what to change.
+- **Description:** The five faults seen while making the videos, and those a search found: notes that kept playing after you let go, a crash risk on BASS, the Vibe opening in the wrong red, long names cut off. The manual says where VOCODER and SCRATCH are now.
+- **Benefit:** What the screen says is what you hear, and a note stops when you let go.
+- **Acceptance:** Factory passes, with random players in it; your OK on the screens.
+
 ### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
 - **Who:** Owner (screens, OK for the flash), Claude (build)
 - **What to do:** 1. Look at the screens in the conversation. 2. Say "approve" or what to change. 3. Say if the song may use 8 KB more of the flash that the original firmware leaves free (0xFC000), which leaves 12 KB for the drum kit. 4. After the merge, install, check that your song is there, change something, wait for Saved on TRACKS, switch off and on.

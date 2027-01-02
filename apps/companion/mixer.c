@@ -127,7 +127,7 @@ static void mix_release(void)                   /* the picked track's notes stop
     if (is_auto()) au_release();
     chord_release();
     kit_track_notes_off(track);
-    if (is_bass() || is_melody()) bass_release_all();
+    bass_release_all();                         /* (CHORDS PLAY's keys too) */
     if (is_melody()) mel_release_all();
 }
 

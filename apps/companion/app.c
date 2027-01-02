@@ -333,11 +333,16 @@ static void sound_mod_reset(int t);
 static void mo_sound_changed(int t);           /* motion.c (D-281) */
 static void sg_sound_picked(int t);            /* songsave.c (D-480) */
 
+static void keys_let_go(void);
+static int is_drums(void);
+static int ar_plays(int t);
 static void pick_sound(int t)
 {
     int e, p;
+    kit_preset_arp_t pa;
     char line[72];
     sound_of(snd[t], &e, &p);
+    if (t == track && !ar_plays(t) && kit_preset_arp(e, p, &pa)) keys_let_go();   /* it brings its ARP: the keys are its from now on (R-1158) */
     ar_load_preset(t, e, p);
     kit_track_sound(t, e, p);
     sound_mod_reset(t);
@@ -576,10 +581,24 @@ static void bass_release_all(void)
         else kit_track_note_off(bass_offs[i].trk, bass_offs[i].note);
     }
     bass_noffs = 0;
-    for (i = 0; i < KIT_NKEYS; i++)
+    for (i = 0; i < KIT_NKEYS; i++) {
         if (bass_key_note[i] >= 0) { live_off(bass_key_note[i]); bass_key_note[i] = -1; }
         if (bass_key_plus[i] >= 0) { live_off(bass_key_plus[i]); bass_key_plus[i] = -1; }
+    }
     bass_root_pad = -1;
+}
+
+static void mel_release_all(void);
+static void keys_let_go(void)                   /* what the keys play stops, here and over MIDI: ARP takes them next (R-1158) */
+{
+    chord_release();
+    bass_release_all();                         /* (CHORDS PLAY's keys too) */
+    if (is_melody()) mel_release_all();
+    if (is_drums()) {                           /* a pad held: its loop ends, and the computer hears it let go (R-1159) */
+        int k;
+        for (k = 0; k < KIT_NKEYS; k++)
+            if (kit_key_held(k)) { kit_seq_note_off(track, KIT_DRUM_LO + k); kit_midi_note_off(channel_of(track), KIT_DRUM_LO + k); }
+    } else kit_track_notes_off(track);
 }
 
 static void bass_key_down(int key, int vel)
@@ -1460,6 +1479,7 @@ void app_event(const kit_event_t *e)
             last_note = key_note(e->id) + play_shift();   /* TRANSPOSE whites on PLAY (R-251) */
             last_channel = 0;
             if (!(man_arps[track] && is_manual())) {        /* with ARP on, the arpeggiator plays the held notes */
+                bass_key_note[e->id] = (int8_t)last_note;   /* this is the note it lets go: OCT or another sound may move the keys (R-1157) */
                 live_on(last_note, e->vel);
             }
         }
@@ -1477,7 +1497,8 @@ void app_event(const kit_event_t *e)
         } else if (is_melody()) {
             mel_key_up(e->id);
         } else if (!(man_arps[track] && is_manual())) {
-            live_off(key_note(e->id) + play_shift());
+            if (bass_key_note[e->id] >= 0) live_off(bass_key_note[e->id]);
+            bass_key_note[e->id] = -1;
         }
         dirty = 1;
         break;
@@ -1488,7 +1509,7 @@ void app_event(const kit_event_t *e)
             st_release_keys();
             chord_release();
             kit_track_notes_off(track);
-            if (is_bass()) bass_release_all();
+            bass_release_all();
             track = t;
             if (armed) { kit_seq_record(track); rec_snap_begin(); }
         }
@@ -1602,7 +1623,7 @@ void app_event(const kit_event_t *e)
             if (is_auto()) au_release();
             chord_release();
             kit_track_notes_off(track);
-            if (is_bass() || is_melody()) bass_release_all();
+            bass_release_all();                     /* (CHORDS PLAY's keys too) */
             if (is_melody()) mel_release_all();
             wrap(&track, e->delta, KIT_NTRACKS);
             if (sq_view == SQV_STEPS && mode == MODE_PRODUCER) octave = pads[track].octave;   /* STEPS: each track its own octave (R-763) */
@@ -1786,7 +1807,7 @@ static void card(int i, const char *label, const char *value, int hi)
     exp_card(i, label, value, 0);
     kit_round_rect(x, 32, 56, 30, 6, CARD);
     ctext(x + 28, 40, label, KIT_FONT_TINY, MUTED);
-    ctext(x + 28, 53, value, KIT_FONT_XSMALL, hi ? ACC : FG);
+    ctext(x + 28, 53, value, kit_text_width(value, KIT_FONT_XSMALL) > 62 ? KIT_FONT_TINY : KIT_FONT_XSMALL, hi ? ACC : FG);   /* "Drum & bass" (R-1160) */
 }
 
 static void chord_name(const kit_vchord_t *c, char *out) { kit_chord_label(c, pads[track].tonic, pads[track].minor, out, 20); }
@@ -1797,7 +1818,7 @@ static void hero(const char *name, const char *what, const char *sub, kit_color_
     int w = kit_text(8, 80, name, KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
     if (what && 16 + w + kit_text_width(what, KIT_FONT_SMALL) <= 232)
         kit_text(232, 86, what, KIT_FONT_SMALL, KIT_ALIGN_RIGHT, ACC);
-    if (sub) kit_text(232, 107, sub, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, sub_col);
+    if (sub) kit_text(232, 12 + w + kit_text_width(sub, KIT_FONT_XSMALL) > 232 ? 126 : 107, sub, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, sub_col);   /* under a long name (R-1160) */
 }
 
 static void tick_mark(int x, int y, kit_color_t c)    /* a tick: the notes held are the chord */
@@ -2656,7 +2677,7 @@ static void draw_melody(void)
         } else {
             char nm[24];
             int named = nh >= 3 && kit_identify_chord(held, nh, pads[track].tonic, pads[track].minor, nm, sizeof nm, 0);
-            if (named) kit_text(8, 78, nm, KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
+            if (named) kit_text(8, 78, nm, kit_text_width(nm, KIT_FONT_LARGE) > 228 ? KIT_FONT_MEDIUM : KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);   /* (R-1160) */
             for (i = 0, x = 8; i < nh && i < 6; i++) {   /* the notes, coloured by what they do on HELP Chord */
                 int r = cm ? kit_melody_role(held[i], cm, smask) : -1;
                 kit_color_t col = r == KIT_MEL_STABLE ? OK : r == KIT_MEL_MOVES ? ACC : r == KIT_MEL_PULLS ? WARN : FG;

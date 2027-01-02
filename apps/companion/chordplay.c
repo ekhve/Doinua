@@ -943,8 +943,7 @@ static void play_knob(int id, int d)
         return;
     }
     if (id == KIT_ENC_KNOB1) {
-        chord_release();
-        kit_track_notes_off(track);
+        keys_let_go();                          /* the ARP's too (R-1158) */
         clampi(&play_helps[track], d, 0, PH_N - 1);
         play_cand[track] = 0;
         if (play_helps[track] != PH_PADS && pads[track].voicing == PH_SMOOTH) pads[track].voicing = KIT_VOICE_ROOT;

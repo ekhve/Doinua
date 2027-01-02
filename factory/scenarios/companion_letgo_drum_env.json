@@ -1,0 +1,19 @@
+{
+  "scenario": "A note stops when its key is let go, whatever page opened meanwhile",
+  "name": "companion (R-1159): DRUMS with ARP on (note repeat): G3 held, ENV pressed, G3 let go: the repeats stop",
+  "app": "companion",
+  "ms": 5000,
+  "keys": "900:e1:+3,1200:ARP,1260:ARP^,2000:G3@100,2300:ENV,2360:ENV^,2700:G3^",
+  "checks": [
+    {
+      "type": "sound",
+      "from": 2000,
+      "to": 2280
+    },
+    {
+      "type": "silence",
+      "from": 4200,
+      "to": 4900
+    }
+  ]
+}
