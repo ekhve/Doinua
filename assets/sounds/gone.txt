@@ -15,5 +15,4 @@ FMini: WHISTLE
 FMini: TRAP FLUTE
 BS2: S&H Computer
 BS2: Bass Guitar Plus
-BS2: TXISTU
 BS2: 808 E

@@ -6,6 +6,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#489](https://github.com/ekhve/Doinua/issues/489) Play test: new sounds in the games in Learn
+- **Who:** Owner, with your daughter (play test)
+- **What to do:** 1. Install the Learn file I send after the merge. 2. In Game, turn SELECT to Hiru Damatxo, Aldapeko Sagarra and the Night Train. 3. Press PLAY in each, then let her play it. 4. Turn K2 in Aldapeko Sagarra and the Night Train. 5. Listen for crackles and for anything too loud or too quiet.
+- **Description:** The sounds you picked by ear: a txistu and its drum for Damatxo, a village dance for Aldapeko, a marimba and a pluck for the train. Unicorn Jump and Ocarina keep theirs.
+- **Benefit:** Each game sounds like itself, and every part of its music can be heard.
+- **Acceptance:** The three games sound good to you both on the FM-1, with no crackles.
+
 ### [#480](https://github.com/ekhve/Doinua/issues/480) Play test: Ocarina, the new game in Learn
 - **Who:** Owner, with your daughter (play test)
 - **What to do:** 1. Install the Learn file I send. 2. Hold HOME, pick Game, turn SELECT back one: Ocarina. 3. Let her play it in Easy, then Key (K1). 4. Teach it a song: K3 to MY SONG 1, REC, play, REC. 5. Say if the notes slide smoothly, if she likes the hands, and if Argi's "Nuh-uh!" is funny or sad.
@@ -333,7 +340,7 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ### Sample toys, the rest: HUM and BEATBOX
 - **Who:** Claude, once Studio has room (about 7 to 8 KB; 0.1 KB is free)
-- **Description:** Your voice, recorded in TAKE, becomes notes on a melody, bass or chords track (HUM, the page after AUTO; a knob adds an octave, two, a 3rd or chords) or a beat on DRUMS (BEATBOX, between AUTO and SHUFFLE; a knob chooses how many sounds). [The concept](https://claude.ai/artifact/GnBQ6bMp4czRWjLfSqaq93), [the lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi).
+- **Description:** Your voice, recorded in TAKE, becomes notes on a melody, bass or chords track (HUM, the page after AUTO; a knob adds a 3rd, a 6th, an octave or chords, in the song's key) or a beat on DRUMS (BEATBOX, between AUTO and SHUFFLE; a knob chooses how many sounds). [The concept](https://claude.ai/artifact/GnBQ6bMp4czRWjLfSqaq93), [the lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi).
 - **Benefit:** A beat or a melody from your own voice.
 - **Acceptance:** You approve the screens and made a beat and a melody you like.
 
