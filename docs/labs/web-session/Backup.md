@@ -25,3 +25,10 @@ The file contains the saved song pieces, settings and USER record, MY KIT 1 and 
 D-503 extends D-413 with read-only requests to 0x49. The body is 4, record ID, then little-endian offset (two bytes). ID 255 at offset zero returns 8, 255, archive version 1, song piece count 120, API 113, song version 1 and Guided flag. IDs 0–119 read the bank, 252 settings, 253 USER. A response carries 8, ID, offset, total length (two bytes each for offset and length) and up to 62 bytes. Zero means unavailable. D-332 reads sample metadata and audio. The page checks offsets, lengths, keys, sample CRCs and the metadata and records a second time before offering a file. The firmware does not lock the project during transfer.
 
 Run the USB archive, mirror and preset scenarios with factory/run.py. Run `node factory/web/test_archive.mjs` after building Studio. To regenerate the test file append `build/companion/app-host docs/labs/web-session/example.json`. Run `python3 docs/labs/web-session/pack.py` and then `python3 docs/labs/web-session/test_backup.py` with Chromium and Playwright installed.
+
+### Recover a whole kit
+
+Open the example and tap **Listen** beside F3, then another key. Playback switches to
+the new sound. **Save all WAVs** downloads a ZIP containing one mono 22,050 Hz WAV per
+mapped key and the SAMPLE take if present. Unzip it before dragging sounds into Samples.
+The ZIP contains audio only. Keep the JSON for the project records and key assignments.

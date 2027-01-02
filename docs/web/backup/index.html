@@ -23,7 +23,9 @@ section{padding:24px;border:1px solid #334463;border-radius:16px;background:#101
 #cards p{flex:1}
 #message{font-size:15px;min-height:1.5em;color:#6ce4f9}
 #content div{display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid #314367;padding:12px 0}
-#content button{font-size:14px;padding:7px 10px}
+#bundle{margin-top:8px}
+.listen{margin-left:auto;color:#6ce4f9}
+#content button{white-space:nowrap;font-size:14px;padding:7px 10px}
 progress{width:100%;accent-color:#6ce4f9}
 @media(max-width:650px){header{height:56px}#cards{grid-template-columns:1fr}section{padding:16px}main{padding:18px 0}}
 </style>
@@ -48,6 +50,8 @@ progress{width:100%;accent-color:#6ce4f9}
 <h2>Inside the backup</h2>
 <p id="summary"></p>
 <button id="save">Download backup</button>
+<button id="bundle">Save all WAVs</button>
+<audio id="player"></audio>
 <h3>Recover audio</h3><div id="content"></div>
 </section>
 <p>Full project restore is still in development. Keep your original device data. Checking a file verifies its structure and checksums, not whether a future firmware can load it.</p>

@@ -265,3 +265,7 @@ The instrument remains in control. Recording a sample pauses the mirror.
 The player stops playback and waits for the song to save. The computer reads the stored
 song, USER catalogue, settings, mapped kit audio and the sample take. The player can
 verify the file offline. A partial or inconsistent transfer must not produce an archive.
+
+**Offline recovery exercise:** Open the example project, listen to two keys in turn,
+then save all audio in one ZIP. Each WAV in the ZIP must match its individual export.
+Opening another file stops playback. A failed check hides the old export controls.
