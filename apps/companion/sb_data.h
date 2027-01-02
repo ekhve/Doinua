@@ -225,7 +225,7 @@ static const sb_entry_t SB_ALL[SB_NALL] = {
     { 11, 12, 255, 0, "Init Noise" },
     { 11, 13, 255, 0, "Init Grain" },
     { 11, 14, 255, 0, "Init Tine" },
-    { 12, 3, 255, 0, "USER" },
+    { 12, 3, 255, 0, "Doinua" },
     { 12, 3, 255, 0, "TRAP" },
     { 12, 3, 255, 0, "Dusty" },
     { 12, 7, 255, 0, "HIHAT" },
