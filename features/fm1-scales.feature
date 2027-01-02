@@ -1059,7 +1059,7 @@ Feature: The game: Hiru Damatxo
     When D4 is played
     Then the first dancer jumps and the txistu sings D4
 
-  @D-506 @ST-113 @UC-18 @approved:owner @auto
+  @D-507 @ST-113 @UC-18 @approved:owner @auto
   Scenario: In Hiru Damatxo a soft drum marks every other note
     Given Hiru Damatxo, K1 Easy and the music on
     When D4 is played
@@ -1094,7 +1094,7 @@ Feature: The game: Aldapeko Sagarra
     When K2 is turned to the bird whistle and E4 is played
     Then the robin sings E5, an octave above the key
 
-  @D-506 @ST-113 @UC-18 @approved:owner @auto
+  @D-507 @ST-113 @UC-18 @approved:owner @auto
   Scenario: In Aldapeko Sagarra a village dance plays under the tune
     Given Aldapeko Sagarra, K1 Easy, K2 the bird whistle and the music on
     When D4 is played
@@ -1145,7 +1145,7 @@ Feature: The game: the Night Train
     When A4 is played
     Then the marimba plays A4, the first note of Funiculì, funiculà in D
 
-  @D-506 @ST-113 @UC-18 @approved:owner @auto
+  @D-507 @ST-113 @UC-18 @approved:owner @auto
   Scenario: K2 changes the train's voice between a marimba and a pluck
     Given the Night Train and the music off
     When K2 is turned to the pluck and G4 is played
@@ -1153,7 +1153,7 @@ Feature: The game: the Night Train
     When K2 is turned back
     Then the marimba plays the next notes
 
-  @D-506 @ST-113 @UC-18 @approved:owner @auto
+  @D-507 @ST-113 @UC-18 @approved:owner @auto
   Scenario: In the Night Train a strum answers each long note
     Given the Night Train and the music on
     When G4, the song's first note, is played

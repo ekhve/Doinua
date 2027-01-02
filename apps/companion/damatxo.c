@@ -87,11 +87,11 @@ static void d_enter(void)
     int t, i;
     for (t = 0; t < KIT_NTRACKS; t++) { D.saved_e[t] = kit_track_engine(t); D.saved_p[t] = kit_track_preset(t); }
     kit_seq_stop();
-    kit_track_sound(D_MEL, KIT_ENGINE_BS2, 19);  /* TXISTU (D-506: the owner's pick, its danbolin a soft tom) */
+    kit_track_sound(D_MEL, KIT_ENGINE_BS2, 19);  /* TXISTU (D-507: the owner's pick, its danbolin a soft tom) */
     kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, 0);
     kit_track_sound(KIT_TRACK_CHORDS, 1, 1);    /* Analog: SOFT PAD */
     kit_track_sound(KIT_TRACK_BASS, 1, 7);      /* Analog: SUB BASS */
-    kit_track_sends(KIT_TRACK_CHORDS, 0, 60, 0, 70);   /* without its delay (D-506) */
+    kit_track_sends(KIT_TRACK_CHORDS, 0, 60, 0, 70);   /* without its delay (D-507) */
     kit_track_volume(D_MEL, -2); kit_track_volume(KIT_TRACK_CHORDS, -12); kit_track_volume(KIT_TRACK_BASS, -10);
     D.saved_rv = kit_reverb_of(); kit_reverb(D.quiet ? 0 : 40);
     D.on = 1; D.q = kit_ms() / D_STEP; D.t = D.q * D_STEP; D.rnd = 12345;

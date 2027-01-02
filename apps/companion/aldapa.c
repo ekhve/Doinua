@@ -88,7 +88,7 @@ static int a_chord_for(int n, int c)            /* the chord holding note n: c k
     if (c) for (i = 0; i < 3; i++) if (A_CH[c - 1][i] % 12 == n % 12) return c;
     return A_CHORD_OF[n % 12];
 }
-/* D-506, the owner's "Village dance": under each note oom (the bass), and under one longer than an eighth pah (the
+/* D-507, the owner's "Village dance": under each note oom (the bass), and under one longer than an eighth pah (the
  * chord, plucked) an eighth later, again for each beat it lasts */
 static void a_oom(void) { kit_track_note_off(KIT_TRACK_BASS, A.chord_n[3]); kit_track_note_on(KIT_TRACK_BASS, A.chord_n[3], 90); A.om_bass = 200; }
 static void a_pad(int n, int len8)
@@ -123,7 +123,7 @@ static void a_enter(void)
     kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, 0);
     kit_track_sound(KIT_TRACK_CHORDS, KIT_ENGINE_FMINI, 29);   /* PIZZICATO, the pah */
     kit_track_sound(KIT_TRACK_BASS, KIT_ENGINE_BS2, 21);       /* ROUND BASS, the oom */
-    kit_track_sends(KIT_TRACK_CHORDS, 0, 0, 0, 50);           /* without its chorus and delay: they cost too much time (D-506) */
+    kit_track_sends(KIT_TRACK_CHORDS, 0, 0, 0, 50);           /* without its chorus and delay: they cost too much time (D-507) */
     kit_track_volume(KIT_TRACK_CHORDS, -6); kit_track_volume(KIT_TRACK_BASS, -6);
     A.saved_rv = kit_reverb_of(); kit_reverb(A.quiet ? 0 : 40);
     A.on = 1; A.q = kit_ms() / A_STEP; A.t = A.q * A_STEP; A.rnd = 4242;

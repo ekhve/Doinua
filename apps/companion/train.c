@@ -37,7 +37,7 @@ static const t_song_t T_SONGS[2] = {
     { T_RAILROAD, (int)(sizeof T_RAILROAD / sizeof T_RAILROAD[0]), 110, 61, "RAILROAD", T_CH_G, 5 },
     { T_FUNICULI, (int)(sizeof T_FUNICULI / sizeof T_FUNICULI[0]), 100, 19, "FUNICULI", T_CH_D, 4 },
 };
-/* the voices (K2): a marimba and a pluck, and how loud each (dB): the pluck is a quiet sound (D-506) */
+/* the voices (K2): a marimba and a pluck, and how loud each (dB): the pluck is a quiet sound (D-507) */
 #define T_NV 2
 static const int8_t T_VOICE[T_NV][3] = { { KIT_ENGINE_FMINI, 27, -5 }, { 1, 8, 6 } };   /* FMini MARIMBA, Analog PLUCK */
 #define T_REVERB 20
@@ -134,7 +134,7 @@ static void t_voice(void)
 {
     kit_track_sound(KIT_TRACK_MELODY, T_VOICE[T.voice][0], T_VOICE[T.voice][1]);
     kit_track_volume(KIT_TRACK_MELODY, T_VOICE[T.voice][2]);
-    kit_track_voice(KIT_TRACK_MELODY, KIT_VMODE_MONO, 0, 0);   /* a note ends the last one's ring: four rings at once took too much time (D-506) */
+    kit_track_voice(KIT_TRACK_MELODY, KIT_VMODE_MONO, 0, 0);   /* a note ends the last one's ring: four rings at once took too much time (D-507) */
 }
 static void t_enter(void)
 {
