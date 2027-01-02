@@ -25,7 +25,7 @@ static const uint8_t *decode(const uint8_t *b, patch_t *d)   /* one compact soun
 /* D-497: the owner's drops from the Sound Browser (2026-12-31); their slots stay (named "", no data: Init), songs' numbers stay */
 static int dropped(const char *n)
 {
-    return !strcmp(n, "Bass Guitar Plus") || !strcmp(n, "808 E") || !strcmp(n, "S&H Computer") || !strcmp(n, "TXISTU");
+    return !strcmp(n, "Bass Guitar Plus") || !strcmp(n, "808 E") || !strcmp(n, "S&H Computer");
 }
 
 static void sounds_decode(void)                 /* D-402: each compact sound is the patch it was, in order and named */
@@ -108,7 +108,8 @@ int main(void)
     assert(listed == UPSTREAM_PRESETS - 1 && clean_punch == 1 && trap == 1 && keeps == KEEPS - 2);   /* D-497: the owner's
                                                     drops, S&H Computer of the upstream ones, TXISTU and 808 E of the keeps */
     for (int i = 0; i < SB_NALL; ++i)
-        if (!strcmp(SB_ENGINE[SB_ALL[i].engine], kit__eng_name(engine))) assert(!dropped(SB_ALL[i].preset));
+        if (!strcmp(SB_ENGINE[SB_ALL[i].engine], kit__eng_name(engine))) assert(!dropped(SB_ALL[i].preset) && strcmp(SB_ALL[i].preset, "TXISTU"));   /* (not in the list: the games' alone) */
+    assert(!strcmp(kit__eng_preset_name(engine, 19), "TXISTU") && !strcmp(kit__eng_preset_name(engine, 21), "ROUND BASS"));   /* D-507: Hiru Damatxo and Aldapeko Sagarra play them by number */
     for (int p = 0; p < PRESETS; ++p) {
         int peak = 0;
         kit__eng_select(0, engine, p);

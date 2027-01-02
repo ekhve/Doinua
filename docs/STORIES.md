@@ -118,6 +118,7 @@ requirements (`REQUIREMENTS.md`). On the board, a story is raised as a Story iss
 | ST-109 | As the owner, I want to know what each part of the firmware costs on an FM-1, so that we can decide where and how to make it faster before more features go in. | A profile and a report; no change to sound or behaviour; the optimisations are decided from it | UC-25 | requirements drafted for the owner (R-619..R-622) (#104) |
 | ST-111 | As a producer, I want to save an edited pitched sound as a user preset, confirm any overwrite, and recall it from PRESETS after restart. | Preset Save, issue #9, D-119 and D-120 | UC-07 | implemented, screens approved; final factory checks pending |
 | ST-112 | As a child, I want to play the ocarina with a girl in a forest, so that my notes paint her forest (#480). | Game: Ocarina |
+| ST-113 | As a child playing the games in Learn, I want each game to have its own good sound, so that playing a tune is a pleasure to hear (#489). | The owner's picks by ear: Damatxo, Aldapeko Sagarra, the Night Train | UC-18 | implemented |
 
 **Cross-track hints (ST-12, the owner, 2026-11-08).** What one track has recorded helps the next: recorded chords light
 their root on the bass keys at their moment, and later the chord's notes on the melody keys and the bass's notes on the

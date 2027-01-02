@@ -354,6 +354,9 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
 34. **When a scenario's screen changes, read its title against the picture** before asking for approval: two vocoder
     scenarios showed a Grain sound for four days, approved. (Proposed, #473)
 
+35. **Before the owner listens, play it as the app will**: the same height, level and rhythm, and with the FM-1's time
+    measured. Three picks from an audition changed once they played in the games. (Proposed, #488)
+
 ### 9.6 The retrospective
 
 26. After each merge, the merging agent posts a short retrospective on the PR: what went well, what was hard, and
