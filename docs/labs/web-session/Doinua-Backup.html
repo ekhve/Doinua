@@ -24,6 +24,14 @@ section{padding:24px;border:1px solid #334463;border-radius:16px;background:#101
 #message{font-size:15px;min-height:1.5em;color:#6ce4f9}
 #content div{display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid #314367;padding:12px 0}
 #bundle{margin-top:8px}
+.duration{white-space:nowrap;color:#a8b8da}
+.duration::before{content:" · "}
+@media(max-width:650px){
+  .duration{display:block;font-size:14px}
+  .duration::before{content:none}
+  #content div{gap:6px}
+}
+@media(max-width:360px){#content div{flex-wrap:wrap}#content div>span{width:100%}#content .listen{margin-left:0}}
 .listen{margin-left:auto;color:#6ce4f9}
 #content button{white-space:nowrap;font-size:14px;padding:7px 10px}
 progress{width:100%;accent-color:#6ce4f9}
@@ -285,7 +293,8 @@ function validateMap(keys,index,used) {
   if (index!==2) check(Math.ceil(end/2)===used);
 }
 function version(v) {
-  check(Array.isArray(v) && v.length===7 && v.slice(0,6).join(',')==='8,255,1,120,113,1' &&
+  check(Array.isArray(v) && v.length===7 && v.slice(0,4).join(',')==='8,255,1,120' &&
+        [113,114].includes(v[4]) && v[5]===1 &&
         v.every(Number.isInteger) && [0,1].includes(v[6]),
         'Unsupported firmware or busy FM-1. Stop in Producer mode and wait for saves to finish.');
 }
@@ -469,7 +478,12 @@ function show(text) {
     for (const {key,start,len} of rows) {
       const row=document.createElement('div'),button=document.createElement('button');
       const name=SLOTS[i]+(i===2?'':' · '+keyName(key));
-      row.textContent=name+' · '+(len/RATE).toFixed(2)+' s';
+      const label=document.createElement('span'),duration=document.createElement('span');
+      label.textContent=name;
+      duration.className='duration';
+      duration.textContent=(len/RATE).toFixed(2)+' s';
+      label.append(duration);
+      row.append(label);
       const render=()=>wav(decode(bytes,start,len));
       const path=i===2?'SAMPLE.wav':SLOTS[i]+'/'+String(key+1).padStart(2,'0')+' '+keyName(key)+'.wav';
       files.push({path,render});

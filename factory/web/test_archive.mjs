@@ -11,7 +11,7 @@ import {capture,inspect} from '../../docs/web/backup/archive.js';
 const dir=mkdtempSync(join(tmpdir(),'archive-'));
 const host=process.argv[2] || 'build/companion/app-host';
 const key=(cmd,b)=>Buffer.from(frame(cmd,b)).toString('hex');
-const cache=new Map();
+const cache=new Map(),wireReplies={};
 // A short, damped test pulse per key (a pitch sweep like Samples' test kick).
 const span=2206;
 const pcm=encode(Int16Array.from({length:27*span},(_,i)=>{
@@ -35,7 +35,9 @@ function read(requests) {
   const replies=readFileSync(join(dir,'usb_sysex.txt'),'utf8').trim().split('\n').filter(line=>line.startsWith('16001 '));
   assert.equal(replies.length,sent.length);
   for(const [i,line] of replies.entries()){
-    const msg=unframe(Buffer.from(line.slice(line.indexOf(' ')+1).replaceAll(' ',''),'hex'));
+    const wire=Buffer.from(line.slice(line.indexOf(' ')+1).replaceAll(' ',''),'hex');
+    wireReplies[sent[i]]=[...wire];
+    const msg=unframe(wire);
     assert.equal(msg.cmd,requests[i][0]);
     cache.set(sent[i],msg.body);
   }
@@ -61,6 +63,7 @@ try {
   }
   if(more.length) read(more);
   const text=await capture(ask);
+  if (process.argv[4]) writeFileSync(process.argv[4],JSON.stringify(wireReplies));
   const {records,audio}=inspect(text);
   if (process.argv[3]) writeFileSync(process.argv[3],text);
   console.log('Host archive:',records.filter(r=>r.length).length,'nonempty records, audio bytes',audio.map(a=>a.bytes.length));

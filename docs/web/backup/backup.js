@@ -100,7 +100,12 @@ function show(text) {
     for (const {key,start,len} of rows) {
       const row=document.createElement('div'),button=document.createElement('button');
       const name=SLOTS[i]+(i===2?'':' · '+keyName(key));
-      row.textContent=name+' · '+(len/RATE).toFixed(2)+' s';
+      const label=document.createElement('span'),duration=document.createElement('span');
+      label.textContent=name;
+      duration.className='duration';
+      duration.textContent=(len/RATE).toFixed(2)+' s';
+      label.append(duration);
+      row.append(label);
       const render=()=>wav(decode(bytes,start,len));
       const path=i===2?'SAMPLE.wav':SLOTS[i]+'/'+String(key+1).padStart(2,'0')+' '+keyName(key)+'.wav';
       files.push({path,render});

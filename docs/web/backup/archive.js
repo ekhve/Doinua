@@ -33,7 +33,8 @@ function validateMap(keys,index,used) {
   if (index!==2) check(Math.ceil(end/2)===used);
 }
 function version(v) {
-  check(Array.isArray(v) && v.length===7 && v.slice(0,6).join(',')==='8,255,1,120,113,1' &&
+  check(Array.isArray(v) && v.length===7 && v.slice(0,4).join(',')==='8,255,1,120' &&
+        [113,114].includes(v[4]) && v[5]===1 &&
         v.every(Number.isInteger) && [0,1].includes(v[6]),
         'Unsupported firmware or busy FM-1. Stop in Producer mode and wait for saves to finish.');
 }
