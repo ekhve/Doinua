@@ -104,11 +104,18 @@ int main(void)
             kit__eng_select(0, E, p);
             CHECK(kit_track_grain_source(0) == 0, "%s plays SOFT CHORDS, factory sample 0 (%d)", names[k], kit_track_grain_source(0));
             for (j = 0; j < 3; j++) {
-                kit__eng_note_on(0, notes[j], 100);
-                render(200, 0, 0);
-                spectrum(600, sp[j]);
-                kit__eng_note_off(0, notes[j]);
-                render(1900, 0, 0);
+                int r, q;                   /* eight notes' energies summed: a grain reads a chance moment of a chord, so one
+                                             * note may hold other notes of it than the next (D-508) */
+                memset(sp[j], 0, sizeof sp[j]);
+                for (r = 0; r < 8; r++) {
+                    double one[48];
+                    kit__eng_note_on(0, notes[j], 100);
+                    render(200, 0, 0);
+                    spectrum(600, one);
+                    for (q = 0; q < 48; q++) sp[j][q] += one[q];
+                    kit__eng_note_off(0, notes[j]);
+                    render(1900, 0, 0);
+                }
             }
             CHECK(shift(sp[0], sp[1]) == 2, "%s: D4 is C4 two semitones up (%d)", names[k], shift(sp[0], sp[1]));
             CHECK(shift(sp[0], sp[2]) == 12, "%s: C5 is C4 an octave up (%d)", names[k], shift(sp[0], sp[2]));
@@ -137,7 +144,7 @@ int main(void)
         for (i = 0; i < n; i++) CHECK(h[i].pos <= 1000, "a grain reads inside the sample (%d)", h[i].pos);
         kit__eng_all_off(0);
         n = kit_track_grain_peaks(0, peaks, 64);
-        CHECK(n == 2320, "the outline, and the sample's length: 37120 at 16 kHz is 2320 ms (%d)", n);
+        CHECK(n == 2304, "the outline, and the sample's length: 23040 at 10 kHz is 2304 ms (%d)", n);
         for (i = 0; i < 64; i++) nz += peaks[i] > 8;
         CHECK(nz > 32, "SOFT CHORDS' outline is mostly sound (%d of 64 columns)", nz);
     }

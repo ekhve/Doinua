@@ -357,6 +357,10 @@ PRs it came from are in brackets. A new lesson joins this list only through a PR
 35. **Before the owner listens, play it as the app will**: the same height, level and rhythm, and with the FM-1's time
     measured. Three picks from an audition changed once they played in the games. (Proposed, #488)
 
+36. **When main moves, read what it changed in the engines your story uses**, not only the files that conflict, and check
+    by name every sound that code plays by number: TXISTU's data left main while two games began to play it, and no
+    scenario failed. (Proposed, #491)
+
 ### 9.6 The retrospective
 
 26. After each merge, the merging agent posts a short retrospective on the PR: what went well, what was hard, and
