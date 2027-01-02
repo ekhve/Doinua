@@ -216,6 +216,7 @@ extern volatile int kit__hush, kit__hushed;   /* D-203: smp.c asks the sound out
                                                  out and says so after two silent audio blocks (the fade has played) */
 int kit__smp_save(int off, const void *src, int n);   /* the backend: a take's page to the flash, the sound paused */
 int kit__ima_decode(kit_ima_t *s, int nib);
+int kit__ima_encode(kit_ima_t *s, int x);
 enum { KIT__LOOP_FORWARD = 1, KIT__LOOP_PING_PONG };
 typedef struct {
     int first, end, fade;       /* absolute decoded-sample positions and crossfade length */
