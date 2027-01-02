@@ -105,7 +105,7 @@ int main(void)
             CHECK(kit_track_grain_source(0) == 0, "%s plays SOFT CHORDS, factory sample 0 (%d)", names[k], kit_track_grain_source(0));
             for (j = 0; j < 3; j++) {
                 int r, q;                   /* eight notes' energies summed: a grain reads a chance moment of a chord, so one
-                                             * note may hold other notes of it than the next (D-508) */
+                                             * note may hold other notes of it than the next (D-516) */
                 memset(sp[j], 0, sizeof sp[j]);
                 for (r = 0; r < 8; r++) {
                     double one[48];

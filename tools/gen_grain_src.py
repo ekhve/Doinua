@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The Grain engine's factory sample (#142, D-300, D-424, D-508): fm1kit/src/grain/*.efs -> fm1kit/src/grain/grain_src.h.
+"""The Grain engine's factory sample (#142, D-300, D-424, D-516): fm1kit/src/grain/*.efs -> fm1kit/src/grain/grain_src.h.
 
 One sample for both Grain sounds (D-424): SOFT CHORDS, 2.30 s from 0.11 s (its first chord) of the owner's track Grain_Am_C (Suno, paid,
 CC BY 4.0 as "Sounds from Doinua", fm1kit/src/grain/LICENSE), made by tools/encode_efs.py. It is kept as EFB1: IMA ADPCM, a

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""A sound file -> a Grain factory sample (D-424, D-508): 23040 samples at 10 kHz (2.30 s), mono, peak at 89 % of full
+"""A sound file -> a Grain factory sample (D-424, D-516): 23040 samples at 10 kHz (2.30 s), mono, peak at 89 % of full
 scale, evened out by a soft limiter to an RMS of a quarter of full scale (the FELT PIANO's, so grains read anywhere
 are about as loud), 10 ms fades at both ends, written as EFB1 blocks (tools/gen_grain_src.py: IMA ADPCM, 256 samples in 132
 bytes, each block starting with the decoder's state, so a grain starts anywhere).
 
     python3 tools/encode_efs.py SOUND START_S OUT.efs
-    python3 tools/encode_efs.py OLD.efs OLD_RATE OUT.efs    the same sound at FS, its level kept (D-508 made the 10 kHz
+    python3 tools/encode_efs.py OLD.efs OLD_RATE OUT.efs    the same sound at FS, its level kept (D-516 made the 10 kHz
                                                             SOFT CHORDS so, from D-424's at 16 kHz: fm1kit/src/grain in git)
 
 needs ffmpeg and numpy (a tool, not the build)."""
