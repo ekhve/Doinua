@@ -269,3 +269,12 @@ verify the file offline. A partial or inconsistent transfer must not produce an 
 **Offline recovery exercise:** Open the example project, listen to two keys in turn,
 then save all audio in one ZIP. Each WAV in the ZIP must match its individual export.
 Opening another file stops playback. A failed check hides the old export controls.
+
+### UC-28 — Prepare a kit before a walk (web preview, #324)
+**Actor:** A player collecting sounds on a computer for a sketch away from home.
+
+The player copies a MY KIT into a local draft, compares two snares on G3 and keeps a
+shorter one. Dropping several files fills empty keys without moving the others.
+An over-budget draft stays editable and cannot be sent. The player trims a hit,
+checks the destination and confirms one complete kit with HOME. The other kit and
+SAMPLE remain unchanged. The [exercise](labs/kit-planner/README.md) also works offline.
