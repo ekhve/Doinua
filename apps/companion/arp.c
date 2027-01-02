@@ -232,6 +232,8 @@ static void ar_stop(void)                       /* nothing to play: what sounds 
 static void ar_clear(void) { ar_stop(); ar_nkeys = ar_nheld = 0; }
 
 /* a melodic track's notes with ARP on (D-141): what the page plays, as notes; latch keeps them after the keys let go */
+static int ar_any_key(void) { int k; for (k = 0; k < KIT_NKEYS; k++) if (kit_key_held(k)) return 1; return 0; }
+static int ar_plays(int t) { return arps[t].on; }
 static int ar_takes(void) { return mode == MODE_PRODUCER && arps[track].on && !is_drums(); }
 static void ar_note_down(int note, int vel)
 {
@@ -469,12 +471,13 @@ static void ar_frame(uint32_t now)
     if (ar_off_at && (int32_t)(now - ar_off_at) >= 0) { ar_off_at = 0; if (!arps[track].on) ar_clear(); }
     if (ar_btn_at && !ar_btn_held && now - ar_btn_at >= 500u && mode == MODE_PRODUCER) {   /* ARP held: its settings, ARP on */
         ar_btn_held = 1;
-        if (!arps[track].on) { arps[track].on = 1; ar_off_at = 0; chord_release(); kit_track_notes_off(track); }
+        if (!arps[track].on) { keys_let_go(); arps[track].on = 1; ar_off_at = 0; }
         ar_open[track] = 1;
         dirty = 1;
     }
     if (ar_close_at && (int32_t)(now - ar_close_at) >= 0) { ar_close_at = 0; ar_open[track] = 0; dirty = 1; }
     if (ar_track != track) { ar_clear(); ar_track = track; }
+    if (is_drums() && arps[track].on && ar_nkeys && !arps[track].latch && !ar_any_key()) ar_clear();   /* the key was let go while another page had the keys (ENV, LFO, SEQ): R-1159 */
     if (mode != MODE_PRODUCER || !arps[track].on || !ar_nkeys) { if (ar_running) ar_stop(); return; }
     if ((is_drums() || arps[track].rhythm >= 28) && arps[track].rhythm >= AR_NRHY && arps[track].rhythm < AR_DRUM_RHY) {
         ar_groove_frame(now, &arps[track]);
@@ -543,9 +546,10 @@ static int ar_event(const kit_event_t *e)
             ar_flash_until = now + 900u;
             if (!a->latch && !ar_nheld) ar_clear();
         } else {                                /* once: on or off (R-302); the page stays (D-141) */
+            if (!a->on) keys_let_go();
             a->on = !a->on;
             if (!a->on) { ar_open[track] = 0; ar_stop(); ar_off_at = now + 350u; }   /* off: what it holds goes 350 ms later, unless a second tap */
-            else { ar_off_at = 0; chord_release(); kit_track_notes_off(track); }
+            else ar_off_at = 0;
         }
         ar_tap_ms = now;
         dirty = 1;
@@ -597,9 +601,8 @@ static int ar_event(const kit_event_t *e)
 
 static const char *ar_name(int n, char *s)      /* C4, a drum's number on DRUMS */
 {
-    static const char *const NN[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
     if (is_drums()) { cat_int(cat(s, "#"), n - KIT_DRUM_LO + 1); return s; }
-    cat_int(cat(s, NN[n % 12]), n / 12 - 1);
+    cat_int(cat(s, kit_note_name(n, KIT_NAMES_LETTERS)), n / 12 - 1);
     return s;
 }
 

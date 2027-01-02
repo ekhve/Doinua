@@ -126,6 +126,26 @@ def key_of(name):              # piano key 0..26 (0 = F3)
     return k
 
 
+BUTTONS = {"HOME", "FX", "SCL", "ENV", "LFO", "EDIT", "GLO", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCTUP", "OCTDN"}
+ENCODERS = {"SELECT", "ALGO", "ALGORITHM", "PRESET", "PRESETS", "POT", "BATT"}
+
+
+def bad_keys(script):          # the events of a key script neither target knows: they would do nothing, in silence (D-512)
+    bad = []
+    for tok in filter(None, (t.strip() for t in script.split(","))):
+        part = tok.split(":")
+        name = part[1].upper() if len(part) > 1 else ""
+        if len(part) == 3:
+            ok = name in ENCODERS or re.fullmatch(r"K[1-4]|E[0-6]", name)
+        else:
+            name = name.rstrip("^").split("@")[0]
+            ok = (name in BUTTONS or re.fullmatch(r"M([0-9A-F]{2})+|N([0-9]|1[0-9]|2[0-6])", name) or
+                  (re.fullmatch(r"[A-G][#B]?[0-9]", name) and 53 <= midi_of(name[0] + name[1:].replace("B", "b")) <= 79))
+        if not ok or not part[0].isdigit():
+            bad.append(tok)
+    return bad
+
+
 # ---- running ----
 
 def make_input(spec, path):     # the input a scenario plays into the FM-1 (raw s16le mono 44.1 kHz)
@@ -639,6 +659,11 @@ def main():
             sc["app"], sc["on"] = a.app, a.app
             if a.app in sc.get("keys_on", {}):     # D-410: a variant's own keys, where its Sound Browser differs by design
                 sc["keys"] = sc["keys_on"][a.app]
+        rbs = sc.get("reboot", [])
+        for ph in [sc] + (rbs if isinstance(rbs, list) else [rbs]):
+            bad = bad_keys(ph.get("keys", ""))
+            if bad:
+                raise SystemExit(f"{f}: no such key: {', '.join(bad)}")
         scenarios.append(sc)
     if not a.no_build:
         apps = {sc["app"] for sc in scenarios}

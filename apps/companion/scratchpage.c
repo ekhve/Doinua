@@ -324,7 +324,7 @@ static void sp_draw_feel(void)                  /* EDIT: FEEL, the pattern as wr
             px = i; py = y;
         }
     }
-    kit_text(120, 152, "SWING: late moves  HUMAN: a wobble  HAND: how high", KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
+    kit_text(120, 152, "SWING: late  HUMAN: wobble  HAND: height", KIT_FONT_TINY, KIT_ALIGN_CENTER, FX_DIM);
     for (i = 0; i < 4; i++) v[i][0] = 0;
     cat(cat_int(v[0], sp_set.swing), "%");
     cat(cat_int(v[1], sp_set.human), "%");

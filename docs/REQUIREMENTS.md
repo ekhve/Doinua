@@ -1515,6 +1515,23 @@ Owner decision [#55](https://github.com/ekhve/Doinua/issues/55) supersedes R-148
 | R-1080 | When the FM-1 is switched on after an update, the companion app shall load the song kept by the firmware before the update. | An update never costs a song. | #465, D-481, HAZ-06, the owner 2026-12-31 | A | Draft | A song kept by the firmware before still loads |
 | R-1081 | The firmware shall keep the song in the flash from 0x97000 to 0x9F000 and from 0xFC000 to 0xFE000, writing over the data other custom firmwares left there. | The owner, 2026-12-31: "if we install doinua i dont expect to keep felucca or other firmware data in flash, only for doinua and to go back to stock firmware". Neither range is used by the stock firmware. | #465, D-481, HAZ-04, HAZ-05 | A | Approved (owner) | The song is kept over what another firmware left |
 
+**Names, lengths, levels and notes let go (D-510 to D-512)**
+
+Why: the owner, 2027-01-01: "Fix all 5 issues. You can also search for more bugs with normal use cases and corner cases, and add reqs and tests where we have this missing if needed".
+
+| ID | Requirement | Why | Source | Mode | Status | Verified by |
+|---|---|---|---|---|---|---|
+| R-1150 | While ENV's CHORDS page shows a chord played, the companion app shall name it by the notes that sound. | A C major 7th named C7 teaches the wrong chord. | D-510, UC-22, the owner 2027-01-01 | A | Approved (owner) | ENV CHORDS names the chord it plays |
+| R-1151 | While a drums track's PLAY page shows a slice, the companion app shall show the length of that slice. | Each slice showed the whole recording's length. | D-510, UC-21, the owner 2027-01-01 | A | Approved (owner) | DRUMS PLAY on the SAMPLE kit shows the take and its slices |
+| R-1152 | While TAKE shows and the input is silent, the companion app shall leave out the words too quiet. | A song that has ended on the phone is not a fault of the level. | D-510, UC-21, the owner 2027-01-01 | A | Approved (owner) | TAKE says too quiet only while something plays |
+| R-1153 | While a take records, the companion app shall show the four knobs' values. | The recording's wave covered them. | D-510, UC-21, the owner 2027-01-01 | A | Approved (owner) | The take goes into SAMPLE, and CHOP cuts it as you choose |
+| R-1155 | When OCT+ splits a slice on CHOP, the companion app shall choose the second of the two new slices. | OCT- then joins the same two back, as the sampler lab does. | D-510, D-084, UC-21 | A | Approved (owner) | CHOP cuts the take, splits and joins slices, and the keys play them |
+| R-1157 | When a key is let go on CHORDS PLAY, the companion app shall stop the note that key started. | OCT or another sound turned while a key was held left its note playing. | D-511, UC-07 | A | Approved (owner) | A note stops when its key is let go, whatever page opened meanwhile |
+| R-1158 | If ARP starts or another page takes the keys while a key is held, then the companion app shall sound no note of that key once the key is let go. | A note nobody holds cannot be stopped by the player. | D-511, UC-07 | A | Approved (owner) | A note stops when its key is let go, whatever page opened meanwhile |
+| R-1159 | While ARP is on without latch on a drums track, when the last key held is let go, the companion app shall stop the repeats. | The pad repeated on when ENV, LFO or SEQ was pressed meanwhile. | D-511, UC-07 | A | Approved (owner) | A note stops when its key is let go, whatever page opened meanwhile |
+| R-1160 | The companion app shall draw the song's key and a chord's name within the screen and apart from the words beside them. | Long names ran off the screen and over other words. | D-512, UC-07 | A | Approved (owner) | Long names stay on the screen and off each other |
+| R-1156 | The factory shall fail when the companion app reads or writes outside its memory while the fixed random players play it. | Three such faults were in the code and no test saw them. | D-511 | A | Approved (owner) | Random playing finds no memory error |
+
 **A new song (ST-105)**
 
 | ID | Requirement | Why | Source | Mode | Status | Verified by |
