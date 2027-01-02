@@ -425,7 +425,7 @@ static void ch_menu(void)
         }
         cat_int(s, i + 1);
         ch_text(i + 1 < 10 ? 16 : 12, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : SQ_MUTE);
-        cat(s, i < PG_FIRST || p->mode || i >= 52 ? p->name : p->style);
+        cat(s, i < PG_FIRST || p->mode || i >= 52 ? p->name : PH_STYLE_NAMES[p->style]);
         ch_fit(s, KIT_FONT_TINY, 82);
         ch_text(30, y, s, KIT_FONT_TINY, KIT_ALIGN_LEFT, on ? FG : FG);
         ph_numerals(i, s, sizeof s);
@@ -568,7 +568,7 @@ static void ch_draw_play(void)
         int pi = play_prog[track];
         if (pi >= PG_FIRST) {
             ph_layout();
-            d = cat(sub2,PH_PROGS[pi].mode ? PH_PROGS[pi].name : PH_PROGS[pi].style);
+            d = cat(sub2,PH_PROGS[pi].mode ? PH_PROGS[pi].name : PH_STYLE_NAMES[PH_PROGS[pi].style]);
             if (ph_source[track]) {
                 int k = ph_source[track]-1, pos = ph_position(k), role = ph_map.role[pos];
                 char *e = sub;
