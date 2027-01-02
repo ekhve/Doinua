@@ -16,9 +16,8 @@
 
 enum { CR_BAR = 0, CR_PUSH, CR_HALVES, CR_HIPHOP, CR_STABS };
 static const char *const CR_NAMES[] = { "bar", "push", "halves", "hip hop", "stabs" };
-static const char *const CI_STYLES[] = { "Pop", "Neo soul", "Hip hop", "West coast", "Funk", "Electronic", "Jazz", "Reggae",
-                                         "Afrobeats", "Shatta", "Reggaeton", "Drum & bass", "Rock" };
-#define CI_NSTYLES ((int)(sizeof CI_STYLES / sizeof CI_STYLES[0]))
+#define CI_STYLES PH_STYLE_NAMES
+#define CI_NSTYLES (PH_STYLE_ROCK + 1)
 static const uint8_t CI_RHY[CI_NSTYLES][2] = {
     { CR_BAR, CR_HALVES }, { CR_PUSH, CR_HIPHOP }, { CR_HIPHOP, CR_PUSH }, { CR_HIPHOP, CR_BAR }, { CR_STABS, CR_HALVES },
     { CR_BAR, CR_STABS }, { CR_HALVES, CR_PUSH }, { CR_HALVES, CR_STABS }, { CR_PUSH, CR_STABS }, { CR_STABS, CR_BAR },
@@ -35,15 +34,13 @@ static uint32_t ci_abs, ci_off_at;              /* ticks since PLAY; when the ch
 static uint8_t ci_now_notes[KIT_CHORD_MAX];
 static uint32_t ci_aud_until;                   /* SELECT stopped: the chord heard until then */
 
-static int ci_same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
-
 /* IDEAS uses the lab's OURS lessons before the first Sketchpad set.
  * Later Pads catalogue additions can share a style but exceed PLAN's four steps. */
 enum { CI_LESSONS_END = 38 };
 static int ci_nideas(int style)                 /* each progression of the style, in its two rhythms */
 {
     int p, n = 0;
-    for (p = PG_FIRST; p < CI_LESSONS_END; p++) if (ci_same(PH_PROGS[p].style, CI_STYLES[style])) n += 2;
+    for (p = PG_FIRST; p < CI_LESSONS_END; p++) if (PH_PROGS[p].style == style) n += 2;
     return n;
 }
 
@@ -51,7 +48,7 @@ static int ci_prog(int style, int idea)         /* the PH_PROGS index of an idea
 {
     int p, k = 0;
     for (p = PG_FIRST; p < CI_LESSONS_END; p++)
-        if (ci_same(PH_PROGS[p].style, CI_STYLES[style]) && k++ == idea / 2) return p;
+        if (PH_PROGS[p].style == style && k++ == idea / 2) return p;
     return -1;
 }
 

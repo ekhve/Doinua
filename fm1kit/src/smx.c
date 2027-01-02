@@ -56,8 +56,11 @@ uint32_t kit__crc32(const uint8_t *p, uint32_t n)   /* IEEE 802.3 (zlib's crc32)
 
 SMX_COLD static void smx_send(int cmd, const uint8_t *body, uint32_t n)   /* frame, pack 8-to-7, to the backend */
 {
-    uint8_t msg[7 + 10 + SMX_CHUNK], wire[2 + ((7 + 10 + SMX_CHUNK) * 8 + 6) / 7];
+    /* KEYS can exceed a READ response when more than 15 pads are mapped. */
+    enum { MAX_BODY = 2 + 9 * KIT_DRUM_PADS };
+    uint8_t msg[7 + MAX_BODY], wire[2 + ((7 + MAX_BODY) * 8 + 6) / 7];
     uint32_t i, s = 0, acc = 0, nb = 0, o = 0;
+    if (n > MAX_BODY) return;
     msg[0] = 0; msg[1] = 0x59; msg[2] = (uint8_t)cmd;
     msg[3] = (uint8_t)n; msg[4] = (uint8_t)(n >> 8); msg[5] = 0;
     for (i = 0; i < n; i++) { msg[6 + i] = body[i]; s += body[i]; }
@@ -124,6 +127,29 @@ SMX_COLD static void smx_send_keys(int slot)
 
 static int smx_busy(void) { return smx_state != KIT_SMX_IDLE; }
 
+/* D-501: a read-only window onto the display. Echo offset and request
+ * tag. Each run is [count, RGB565 low, high]. No persistent stream state. */
+SMX_COLD static void smx_screen(const uint8_t *b)
+{
+    uint32_t pos = b[0] | ((uint32_t)b[1] << 8), n = 3;
+    uint8_t out[3 + 44 * 3];
+    if (pos >= KIT_W * KIT_H) return;
+    out[0] = b[0]; out[1] = b[1]; out[2] = b[2];
+    if (!kit__fb || kit__fb_top || smx_busy()) {
+        out[n++] = 0;    /* TAKE borrows framebuffer rows for private audio */
+    } else {
+        while (pos < KIT_W * KIT_H && n + 3 <= sizeof out) {
+            uint32_t start = pos;
+            uint16_t color = kit__fb[pos++];
+            while (pos < KIT_W * KIT_H && pos - start < 255 && kit__fb[pos] == color) pos++;
+            out[n++] = (uint8_t)(pos - start);
+            out[n++] = (uint8_t)color;
+            out[n++] = (uint8_t)(color >> 8);
+        }
+    }
+    smx_send(0x4a, out, n);
+}
+
 SMX_COLD void kit__smx_frame(const uint8_t *msg, uint32_t d)   /* a decoded frame from the computer: [00 59 cmd len24 body chk] */
 {
     const uint8_t *b = msg + 6;
@@ -133,6 +159,10 @@ SMX_COLD void kit__smx_frame(const uint8_t *msg, uint32_t d)   /* a decoded fram
     if (n + 7u != d) return;
     for (i = 0; i < n; i++) s += b[i];
     if ((uint8_t)~s != msg[d - 1u]) return;
+    if (msg[2] == 0x4a) {
+        if (n == 3) smx_screen(b);
+        return;     /* never extend the timeout of a kit transfer */
+    }
     if (msg[2] == 0x49) {
         uint8_t reply[68];
         if (preset_usb && n <= 132) {

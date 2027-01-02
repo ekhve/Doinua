@@ -252,3 +252,20 @@ effect, the drums, the mixer, USB audio, the screen and the sequencer, each with
 misses and the functions that cost the most. With the factory lead the owner picks what to optimise first and records it as a
 decision; each optimisation then comes as its own story.
 
+### UC-26 — Show the FM-1 display while teaching (draft, #325)
+**Actor:** A player filming a lesson.
+
+The player connects the FM-1 by USB and opens the mirror on a larger screen. They turn
+the instrument's knobs, pause the view to explain a setting and save the LCD as a PNG.
+The instrument remains in control. Recording a sample pauses the mirror.
+
+### UC-27 — Take a copy of the saved project (draft, #325)
+**Actor:** A player preparing to change firmware.
+
+The player stops playback and waits for the song to save. The computer reads the stored
+song, USER catalogue, settings, mapped kit audio and the sample take. The player can
+verify the file offline. A partial or inconsistent transfer must not produce an archive.
+
+**Offline recovery exercise:** Open the example project, listen to two keys in turn,
+then save all audio in one ZIP. Each WAV in the ZIP must match its individual export.
+Opening another file stops playback. A failed check hides the old export controls.

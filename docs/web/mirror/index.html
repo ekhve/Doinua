@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doinua · Screen mirror</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f7f9ff;background:radial-gradient(ellipse at 70% 0,#192951,transparent 58%),#080e20;font:16px/1.5 system-ui;min-height:100svh}
+header,main{width:min(1060px,91vw);margin:auto}
+header{height:80px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #29334e;font-size:13px;letter-spacing:1px;color:#a8b8da}
+strong{font-size:23px;letter-spacing:-1px;color:#6ce4f9}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:6%;align-items:center;padding:5vh 0}
+h1{font-size:clamp(30px,4vw,47px);letter-spacing:-1.6px;line-height:1.05;margin:.45em 0}
+p{color:#c3cee4} small{color:#9eafce;display:block;margin:18px 0}
+button{color:inherit;background:#182545;border:1px solid #394d74;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;padding:11px 15px}
+button:disabled{opacity:.5;cursor:default}
+button:hover:enabled{border-color:#6ce4f9}
+#connect{background:#ffbf56;color:#161729;width:100%;margin:16px 0 10px}
+#display{width:100%;padding:12px;background:#060a12;box-shadow:0 20px 55px #0005;border-radius:18px}
+canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
+#state{color:#76e4f8;font-size:13px;letter-spacing:2px;font-weight:700}
+.row{display:flex;gap:9px}.row button{flex:1}
+#message{font-size:14px;min-height:3em}
+body.zoom #display{position:fixed;inset:0;width:100%;height:100%;background:#000;padding:0;display:grid;place-items:center;z-index:1;border:0;border-radius:0}
+body.zoom canvas{width:min(100vw,100dvh)}
+@media(max-width:720px){header{height:54px}main{display:flex;flex-direction:column;gap:22px;padding:22px 0}section{width:100%}#display{max-width:460px}body.zoom #display{max-width:none}h1{margin:.24em 0}p{margin:.5em 0}}
+</style>
+<header><strong>Doinua</strong> FM-1 &nbsp; / &nbsp; 240 × 240</header>
+<main>
+<button id="display" aria-label="Toggle enlarged display"><canvas width="240" height="240"></canvas></button>
+<section>
+<div id="state">DEMO</div>
+<h1>Screen mirror</h1>
+<p>Show the FM-1 while you play. Tap the display to enlarge it, then tap again to return.</p>
+<button id="connect">Connect FM-1</button>
+<div class="row"><button id="pause" disabled>Pause</button><button id="save" disabled>Save PNG</button></div>
+<p role="status" id="message">Example from Chord Pads. Connect to see your own instrument.</p>
+<small>Use one FM-1 with mirror firmware and a USB data cable. Allow MIDI and SysEx in Chrome or Edge. Phone browsers need Web MIDI with SysEx.</small>
+<small>Read only. Hold a page still for a clean capture. The view waits during sample recording or kit transfers.</small>
+</section>
+</main>
+<script type="module" src="mirror.js"></script>
+</html>

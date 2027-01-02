@@ -1,0 +1,44 @@
+{
+  "name": "USB screen mirror, last pixel, invalid offset and sample privacy",
+  "scenario": "The mirror reads display pixels and pauses during a sample take",
+  "app": "companion",
+  "ms": 3100,
+  "keys": "900:e1:+3,1650:LFO,1700:LFO^,1900:e3:+1,2000:REC,2050:REC^",
+  "usb_send": [
+    [
+      1100,
+      "f00032291a0000407f60037c00f7"
+    ],
+    [
+      1350,
+      "f00032291a0000000061057000f7"
+    ],
+    [
+      2400,
+      "f00032291a0000000000067007f7"
+    ]
+  ],
+  "checks": [
+    {
+      "type": "usb_reply",
+      "cmd": 74,
+      "from": 1100,
+      "to": 1330,
+      "body": "ffe00101"
+    },
+    {
+      "type": "usb_reply",
+      "cmd": 74,
+      "from": 1350,
+      "to": 1600,
+      "none": true
+    },
+    {
+      "type": "usb_reply",
+      "cmd": 74,
+      "from": 2400,
+      "to": 2800,
+      "body": "00000300"
+    }
+  ]
+}

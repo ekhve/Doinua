@@ -454,10 +454,12 @@ static VB_SMALL void vb_cells_draw(int32_t t)
 /* ---- the sketch (D-199): KS_Z decoded into the screen, LZ77 over KS_PAL, Huffman coded ---- */
 static int vb_lum(kit_color_t c) { return (((c >> 11) << 3) * 77 + (((c >> 5) & 63) << 2) * 141 + ((c & 31) << 3) * 38) >> 8; }
 #define VB_NEED(n) while (zn < (n)) { zb |= (uint32_t)*zp++ << zn; zn += 8; }
-#define VB_SYM(cnt, sym, out) do { int code_ = 0, first_ = 0, index_ = 0, len_ = 1; VB_NEED(16); \
-    for (;; len_++) { code_ |= (int)(zb & 1); zb >>= 1; zn--; \
-        if (code_ - first_ < cnt[len_]) { out = sym[index_ + code_ - first_]; break; } \
-        index_ += cnt[len_]; first_ = (first_ + cnt[len_]) << 1; code_ <<= 1; } } while (0)
+/* D-511: carry the prefix relative to the first code of its length.
+ * Subtract that length's symbol count before extending to the next bit. */
+#define VB_SYM(cnt, sym, out) do { int code_ = 0, index_ = 0, len_ = 1; VB_NEED(16); \
+    for (;; len_++) { int count_ = cnt[len_]; code_ |= (int)(zb & 1); zb >>= 1; zn--; \
+        if (code_ < count_) { out = sym[index_ + code_]; break; } \
+        index_ += count_; code_ = (code_ - count_) << 1; } } while (0)
 static const uint8_t *vb_zp;                    /* the decoder between rows: the next byte of KS_Z, */
 static uint32_t vb_zb;                          /* the bits read (LSB first) and how many, */
 static int vb_zn, vb_zl, vb_zd, vb_dy;          /* a copy's pixels left and its distance; the rows decoded */
@@ -570,12 +572,15 @@ static VB_HOT void vb_relight(int y, kit_color_t *row, int32_t t)
         return;
     }
     if (y > 130) return;                         /* the bridge: the sketch as it is */
-    for (x = 0; x < VW; x++) vb_rowbuf[x] = row[x];
+    /* The cube starts at y=40. gen_kursaal emits the windows in row order. */
+    if (y >= 40 || y >= KS_RUNS[0][0])
+        for (x = 0; x < VW; x++) vb_rowbuf[x] = row[x];
     if (y < 130)                                 /* above the bridge, a little darker (the lab: x .82) */
         for (x = 0; x < VW; x++) {
             kit_color_t c = row[x];
             row[x] = (kit_color_t)(vb_d5[c >> 11] << 11 | vb_d6[(c >> 5) & 63] << 5 | vb_d5[c & 31]);
         }
+    if (y < 40 && y < KS_RUNS[0][0]) return;
     for (x = vb_xl[y]; x < VW; x++) {            /* the Kursaal: the front and the side */
         int side = x >= VFX1, l;
         int32_t top, bot, su, sv;
@@ -602,6 +607,7 @@ static VB_HOT void vb_relight(int y, kit_color_t *row, int32_t t)
     }
     for (x = 0; x < KS_NRUNS; x++) {             /* the houses' windows (R-612, R-613) */
         int k2, w = KS_RUNS[x][2] & 15;
+        if (KS_RUNS[x][0] > y) break;
         if (KS_RUNS[x][0] != y) continue;
         for (k2 = KS_RUNS[x][1]; k2 <= KS_RUNS[x][1] + (KS_RUNS[x][2] >> 4); k2++) {
             kit_color_t c = vb_rowbuf[k2];
