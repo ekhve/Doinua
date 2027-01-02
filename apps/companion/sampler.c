@@ -45,9 +45,9 @@ static int sm_askclear;                         /* #129: MY KIT n is full; clear
 static int sm_fit, sm_askbeat, sm_beat_key, sm_beat_n;   /* FIT: off, speed, slices (R-446, R-447); the beat to write */
 static const char *const SM_FIT[3] = { "off", "speed", "slices" };
 static void undo_push(int t);                   /* reclayer.c */
+static const uint32_t S12[13] = { 65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072 };   /* a semitone up, Q16 (soundedit.c's too) */
 static int sm_cents(int num, int den)           /* 1200 log2(num / den) in cents, num and den 1..1000 (32-bit, no float) */
 {
-    static const uint32_t S12[13] = { 65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072 };
     uint32_t r = (uint32_t)num * 65536u / (uint32_t)den;
     int oct = 0, s = 0;
     while (r >= 131072u) { r >>= 1; oct++; }

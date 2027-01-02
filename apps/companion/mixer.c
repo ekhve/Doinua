@@ -125,10 +125,8 @@ static void mix_release(void)                   /* the picked track's notes stop
     st_release_keys();
     if (is_ideas()) ci_leave();
     if (is_auto()) au_release();
-    chord_release();
-    kit_track_notes_off(track);
-    bass_release_all();                         /* (CHORDS PLAY's keys too) */
-    if (is_melody()) mel_release_all();
+    keys_let_go();
+    if (is_drums()) kit_track_notes_off(track);  /* (the others' stop there) */
 }
 
 static void mix_show(int from_track)            /* GLO: MIX, over the track's page (R-464, R-466) */

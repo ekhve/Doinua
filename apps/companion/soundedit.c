@@ -687,7 +687,6 @@ static int sed_log2_q8(uint32_t x)              /* log2(x) x 256, x >= 1 */
 
 static uint32_t sed_exp2_q16(int oct_q8)        /* 2^(oct_q8 / 256) x 65536, for -16..14 octaves */
 {
-    static const uint32_t S12[13] = { 65536, 69433, 73562, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715, 131072 };
     int o = oct_q8 >> 8, f = (oct_q8 & 255) * 12, st = f >> 8;
     uint32_t r = S12[st] + ((S12[st + 1] - S12[st]) * (uint32_t)(f & 255) >> 8);
     return o >= 0 ? r << o : r >> -o;
@@ -1102,7 +1101,7 @@ static void sed_draw_mod(const sed_mod_t *mod, kit_color_t color)
 }
 
 static int sed_len(const char *a) { int n = 0; while (a[n]) n++; return n; }
-static int sed_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+#define sed_eq ci_same
 
 static const char *sed_native_label(const char *l)   /* the lab's knob names where they mean the same */
 {

@@ -59,7 +59,7 @@ static int sb_groups(void) { return SB_NGROUPS + 2; }   /* (VOCODER and USER: sk
 static int sb_total(void) { return SB_V0 + SB_NVOC; }
 static int sb_group_of(int i) { return i >= SB_V0 ? SB_VOC : i >= SB_U0 ? SB_USER : SB_ALL[i].group; }
 
-static int sb_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+#define sb_eq ci_same
 
 static int32_t snd_low_of[KIT_NTRACKS];         /* the sound and catalogue row snd_low last looked up, + 1 (0: none yet) */
 static int8_t snd_low_v[KIT_NTRACKS];

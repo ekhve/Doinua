@@ -159,7 +159,7 @@ static void ev_play_chord(int k, const ph_chord_t *c, int base, int vel)
     n = ph_voice(pcs, n, ev_voice, v);
     for (i = 0; i < n; i++) ev_start(k, v[i] + oct + 12 * ev_oct, vel);
     ev_chord = *c; ev_chord_base = base; ev_chord_on = 1;
-    q = cat(ev_last, kit_note_name_in_key(pmod(pcs[0], 12) + 60, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+    q = cat(ev_last, note_here(pmod(pcs[0], 12) + 60));
     if (base == 2) q = cat(q, "5");
     else {                                      /* named by the notes it plays: Cmaj7, Bm7b5 (R-1150) */
         char nm[16];
@@ -186,7 +186,7 @@ static void ev_key_down(int k, int vel)
         ev_start(k, n, v2);
         if (ev_mode == EV_LEVELS && !ev_tune) { q = cat_int(ev_last, 100 * (ev_white(k) + 1) / 16); cat(q, " %"); }
         else if (ev_mode == EV_LEVELS) { q = ev_last; if (ev_white(k) - 7 > 0) q = cat(q, "+"); cat(cat_int(q, ev_white(k) - 7), " st"); }
-        else cat_int(cat(ev_last, kit_note_name_in_key(n, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS)), kit_octave(n));
+        else cat_int(cat(ev_last, note_here(n)), kit_octave(n));
         dirty = 1;
         return;
     }
@@ -308,7 +308,7 @@ static void ev_chord_label(int d, char *out)    /* degree d's chord, short: "Fm"
     char *q;
     ph_deg_notes(d, CC_NONE, pcs);
     t3 = pmod(pcs[1] - pcs[0], 12); t5 = pmod(pcs[2] - pcs[0], 12);
-    q = cat(out, kit_note_name_in_key(pmod(pcs[0], 12) + 60, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+    q = cat(out, note_here(pmod(pcs[0], 12) + 60));
     if (ev_base == 2) cat(q, "5");
     else if (t3 == 3 && t5 == 6) cat(q, "dim");
     else if (t3 == 3) cat(q, "m");
@@ -373,7 +373,7 @@ static void draw_env(void)
             int v, n = ev_note(k, 100, &v);
             if (ev_mode == EV_LEVELS && !ev_tune) cat_int(lab, 100 * (w + 1) / 16);   /* the lab's: % of its level */
             else if (ev_mode == EV_LEVELS) { q = lab; if (w - 7 > 0) q = cat(q, "+"); cat_int(q, w - 7); }
-            else if (n >= 0) cat(lab, kit_note_name_in_key(n, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+            else if (n >= 0) cat(lab, note_here(n));
         } else if (ph_pad_deg(k) >= 0) cat(lab, EV_ROMAN[ph_pad_deg(k)]);
         else if (k == PK_NEXT) cat(lab, ">");
         else if (k == PK_AGAIN) cat(lab, "=");

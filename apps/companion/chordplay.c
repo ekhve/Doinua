@@ -805,7 +805,7 @@ static void ph_draw_keys(int y)
             if (d >= 0) {                       /* the root, its quality under it, the degree at the bottom */
                 on = on || (k == chord_key);
                 hf = !on && play_prog[track] != PG_NONE && d == nx.deg;
-                nm = kit_note_name_in_key(tri[d].root, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS);
+                nm = note_here(tri[d].root);
                 q = tri[d].quality == KIT_Q_MINOR ? "m" : tri[d].quality == KIT_Q_DIM ? "o" : "";
                 num[0] = (char)('1' + d);
             } else {
@@ -986,7 +986,7 @@ static void ph_row(int y, int lit, uint8_t half)
     for (d = 0; d < 7; d++) {
         char s[8], *e;
         int x = 4 + d * 33, on = d == lit, hf = !on && (half >> d & 1);
-        e = cat(s, kit_note_name_in_key(tri[d].root, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+        e = cat(s, note_here(tri[d].root));
         cat(e, tri[d].quality == KIT_Q_MINOR ? "m" : tri[d].quality == KIT_Q_DIM ? "o" : tri[d].quality == KIT_Q_AUG ? "+" : "");
         kit_round_rect(x, y, 31, 22, 4, on ? ACC : hf ? ACC_D : CARD);
         ctext(x + 15, y + 11, s, KIT_FONT_XSMALL, on ? BG : hf ? FG : MUTED);

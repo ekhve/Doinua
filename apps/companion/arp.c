@@ -601,9 +601,8 @@ static int ar_event(const kit_event_t *e)
 
 static const char *ar_name(int n, char *s)      /* C4, a drum's number on DRUMS */
 {
-    static const char *const NN[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
     if (is_drums()) { cat_int(cat(s, "#"), n - KIT_DRUM_LO + 1); return s; }
-    cat_int(cat(s, NN[n % 12]), n / 12 - 1);
+    cat_int(cat(s, kit_note_name(n, KIT_NAMES_LETTERS)), n / 12 - 1);
     return s;
 }
 
