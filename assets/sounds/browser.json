@@ -972,6 +972,15 @@
    "rev": 16
   },
   {
+   "group": "Lead",
+   "name": "WHISTLE LEAD",
+   "from": "Doinua, made by ear after the owner's recording (2027-01-01)",
+   "engine": "Bass Something 2: Bass Something 2",
+   "preset": "WHISTLE LEAD",
+   "rev": 0,
+   "bend": 12
+  },
+  {
    "group": "Keys",
    "name": "CLAV SOFT",
    "from": "fmini-1",
@@ -2204,10 +2213,10 @@
   },
   {
    "group": "Drums",
-   "name": "USER",
+   "name": "Doinua",
    "from": "Ours",
    "engine": "Drums",
-   "preset": "USER"
+   "preset": "Doinua"
   },
   {
    "group": "Drums",

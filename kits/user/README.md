@@ -1,6 +1,6 @@
 # Your own kit
 
-Put your sounds here and build the firmware: they become the fifth kit, **USER** (PRESETS on a DRUMS track).
+Put your sounds here and build the firmware: they become the fifth kit, **Doinua** (PRESETS on a DRUMS track; called USER before D-386).
 
 - Name each file `NN-name.wav`: `NN` is the key, `01` for F3 (the lowest) to `27` for G5; `name` is what the
   screen shows (up to 10 letters). `01-kick1.wav`, `03-snare1.wav`. The drum map (D-121): `01` kick, `02` hat, `03` snare,

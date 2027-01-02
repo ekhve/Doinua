@@ -6,6 +6,27 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Needs you
 
+### [#489](https://github.com/ekhve/Doinua/issues/489) Play test: new sounds in the games in Learn
+- **Who:** Owner, with your daughter (play test)
+- **What to do:** 1. Install the Learn file I send after the merge. 2. In Game, turn SELECT to Hiru Damatxo, Aldapeko Sagarra and the Night Train. 3. Press PLAY in each, then let her play it. 4. Turn K2 in Aldapeko Sagarra and the Night Train. 5. Listen for crackles and for anything too loud or too quiet.
+- **Description:** The sounds you picked by ear: a txistu and its drum for Damatxo, a village dance for Aldapeko, a marimba and a pluck for the train. Unicorn Jump and Ocarina keep theirs.
+- **Benefit:** Each game sounds like itself, and every part of its music can be heard.
+- **Acceptance:** The three games sound good to you both on the FM-1, with no crackles.
+
+### [#480](https://github.com/ekhve/Doinua/issues/480) Play test: Ocarina, the new game in Learn
+- **Who:** Owner, with your daughter (play test)
+- **What to do:** 1. Install the Learn file I send. 2. Hold HOME, pick Game, turn SELECT back one: Ocarina. 3. Let her play it in Easy, then Key (K1). 4. Teach it a song: K3 to MY SONG 1, REC, play, REC. 5. Say if the notes slide smoothly, if she likes the hands, and if Argi's "Nuh-uh!" is funny or sad.
+- **Description:** A forest girl plays the ocarina; each note paints more of her pencil forest. Screens and name approved by you, 2027-01-01. The lighter Aldapeko background made the room for it.
+- **Benefit:** A calm game in the mood your daughter asked for, with songs you can teach it.
+- **Acceptance:** She plays a song to its end and wants another.
+
+### [#475](https://github.com/ekhve/Doinua/issues/475) Play test: ONE SOUND, a whole kit from one sound
+- **Who:** Owner (play test)
+- **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sound and go to CHOP. 3. Press REC for PUT and turn K4 to kit. 4. Press a key twice: it makes 12 sounds. 5. Play them; PRESETS makes another kit, or another of the key you hold. 6. Say how many seconds a kit takes, and if the short silence while it is made bothers you.
+- **Description:** CHOP's PUT makes 12 sounds from one slice: drums, the sound itself, two notes and a bass in the song's key. Screens approved by you, 2027-01-01.
+- **Benefit:** A clap, a door or your voice becomes a kit in a few presses.
+- **Acceptance:** You made a kit on your FM-1 that you want to keep. Studio only for now.
+
 ### [#472](https://github.com/ekhve/Doinua/issues/472) Play test: SHUFFLE, a sample's slices in a new order
 - **Who:** Owner (play test)
 - **What to do:** 1. Install the new Studio file. 2. On DRUMS take a sample, go to CHOP and turn K4 to random. 3. Press SCL for SHUFFLE, then PLAY. 4. Turn PRESETS, hold a lit key to take it out. 5. Press REC and let it loop; press REC again. 6. Say if what plays back is what you liked, and if you hear clicks.
@@ -184,12 +205,6 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## In progress
 
-### [#475](https://github.com/ekhve/Doinua/issues/475) ONE SOUND: a whole kit from one sound
-- **Who:** Claude
-- **Description:** In CHOP's PUT, K4 on kit makes 12 sounds from the slice you chose: drums, the sound itself, two notes and a bass in the song's key. PRESETS makes another kit, or another of the key you hold. Built; the new screens wait for your approval.
-- **Benefit:** A clap, a door or your voice becomes a kit in a few presses.
-- **Acceptance:** You made a kit on your FM-1 that you want to keep. Studio only for now.
-
 ### [#386](https://github.com/ekhve/Doinua/pull/386) Stereo per sound
 - **Description:** A sound that spreads its voices plays them left and right, not summed to mono. First OberVave: its SPREAD (ANALOG page) is now stereo (D-408). Next: CoralFlower's SPREAD, then a WIDTH for the other engines (lab first), once flash room is found.
 - **Benefit:** Pads and unison leads sound wide in headphones, and the mono speaker plays as before.
@@ -322,13 +337,13 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Acceptance:** Every screen and help page in the chosen language, and the choice kept.
 
 ### [#481](https://github.com/ekhve/Doinua/issues/481) The first hit starts the take
-- **Description:** With REC on, the first key you play starts the song on beat one. Your yes, 2027-01-01.
+- **Description:** With REC on, the first key you play starts the song on beat one. A new value on COUNT-IN (your answer, 2027-01-02).
 - **Benefit:** No reaching for PLAY: you just start.
 - **Acceptance:** Screens and requirements approved by you; your first hit lands on step 1.
 - **Who:** Claude
 
-### [#482](https://github.com/ekhve/Doinua/issues/482) ARP rolls on drums: flam, ruff, rising, falling
-- **Description:** Four new ARP shapes, heard on a listening page first.
+### [#482](https://github.com/ekhve/Doinua/issues/482) ARP rolls: flam, ruff, rising, falling
+- **Description:** Four new ARP shapes on every track, heard on a listening page first (your answer, 2027-01-02).
 - **Benefit:** A real drum fill with one finger.
 - **Acceptance:** You like the shapes; they record as heard.
 - **Who:** Claude
@@ -365,11 +380,11 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 
 ## Later
 
-### Sample toys, the rest: beatbox, hum
-- **Who:** Owner (choose), Claude (lab)
-- **Description:** The other ideas of the [Sample toys lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi), tuned on your two recordings.
+### Sample toys, the rest: HUM and BEATBOX
+- **Who:** Claude, once Studio has room (about 7 to 8 KB; 0.1 KB is free)
+- **Description:** Your voice, recorded in TAKE, becomes notes on a melody, bass or chords track (HUM, the page after AUTO; a knob adds a 3rd, a 6th, an octave or chords, in the song's key) or a beat on DRUMS (BEATBOX, between AUTO and SHUFFLE; a knob chooses how many sounds). [The concept](https://claude.ai/artifact/GnBQ6bMp4czRWjLfSqaq93), [the lab](https://claude.ai/artifact/PrLvzzxCi82yjzdCDYfthi).
 - **Benefit:** A beat or a melody from your own voice.
-- **Acceptance:** You choose one to build, or none.
+- **Acceptance:** You approve the screens and made a beat and a melody you like.
 
 ### Doinua on the SMK37 with Bluetooth MIDI: a feasibility study
 - **Description:** After the beta, a short note only: what the SMK37's hardware is, what of Doinua carries over, a new hardware layer, build, checks and update safety, and the risks. Then you decide.
@@ -440,6 +455,12 @@ is redrawn on every merge to main. Order inside a column is priority, top first.
 - **Description:** 222 sounds heard, 15 kept, 6 skipped; 5 of 12 ideas a yes, 3 a maybe ([notes](audition/streets/README.md)). The yeses are #481 to #487.
 - **Benefit:** More hip hop sounds you like, and ideas in your order.
 - **Acceptance:** Done: the picks are written down and each yes is a story.
+
+### Fixes from the videos: names, lengths, notes that hang (D-510 to D-512)
+- **Who:** Claude (build), owner (screens approved, 2027-01-02)
+- **Description:** The five faults seen while making the videos, and those a search found: notes that kept playing after you let go, a crash risk on BASS, the Vibe opening in the wrong red, long names cut off. The manual says where VOCODER and SCRATCH are now.
+- **Benefit:** What the screen says is what you hear, and a note stops when you let go.
+- **Acceptance:** Factory passes, with random players in it.
 
 ### [#465](https://github.com/ekhve/Doinua/issues/465) Every song you can make is kept (D-481)
 - **Description:** All 16 sequences full of notes, 7,680, fit. Only what changed is saved, and a power cut never breaks a sequence. Your sample space stays as it is.

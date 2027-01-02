@@ -1,0 +1,28 @@
+{
+  "scenario": "TAKE says too quiet only while something plays",
+  "name": "companion, TAKE (R-1152): a loud tone in, recorded, ends at 2.6 s; nothing says too quiet once it has stopped",
+  "app": "companion",
+  "ms": 5200,
+  "input": {
+    "kind": "tone",
+    "note": "A4",
+    "ms": 1400,
+    "gain": 0.9,
+    "at": 1200
+  },
+  "keys": "900:e1:+3,1000:LFO,1050:LFO^,1400:REC,1450:REC^,2500:REC,2550:REC^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2400
+    },
+    {
+      "type": "screen",
+      "at": 3000
+    },
+    {
+      "type": "screen",
+      "at": 4900
+    }
+  ]
+}

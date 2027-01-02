@@ -1,0 +1,83 @@
+{
+  "scenario": "In Key mode the next note's key lights; a wrong key makes Argi cross, and two in a row something silly",
+  "name": "companion, GAME, Ocarina: K4 music off, K1 Key: only C4 lit; F3, wrong: Argi red; F3 again: a sneeze; then a bubble; then an acorn; C4, right: E4 is next",
+  "app": "companion-learn",
+  "ms": 17000,
+  "keys": "900:HOME,1600:HOME^,1700:e0:+1,1750:e0:+1,1800:HOME,1850:HOME^,1950:HOME,2000:HOME^,2100:e0:-1,2200:e5:-1,2300:e2:+1,5000:F3@100,5080:F3^,7000:F3@100,7080:F3^,9000:F3@100,9080:F3^,9500:F3@100,9580:F3^,12000:F3@100,12080:F3^,12500:F3@100,12580:F3^,15000:C4@100,15080:C4^",
+  "checks": [
+    {
+      "type": "lights",
+      "from": 3500,
+      "to": 4900,
+      "keys": {
+        "C4": "on",
+        "F3": "off",
+        "E4": "off"
+      }
+    },
+    {
+      "type": "screen",
+      "at": 4525
+    },
+    {
+      "type": "screen",
+      "at": 5625
+    },
+    {
+      "type": "region",
+      "at": 8550,
+      "rect": [
+        20,
+        34,
+        60,
+        20
+      ],
+      "stat": "mean",
+      "max": 215
+    },
+    {
+      "type": "region",
+      "at": 13400,
+      "rect": [
+        97,
+        118,
+        50,
+        18
+      ],
+      "stat": "warm",
+      "min": 60
+    },
+    {
+      "type": "region",
+      "at": 10325,
+      "rect": [
+        165,
+        90,
+        40,
+        50
+      ],
+      "stat": "warm",
+      "max": 15
+    },
+    {
+      "type": "screen",
+      "at": 14825
+    },
+    {
+      "type": "pitch",
+      "from": 15050,
+      "to": 15180,
+      "note": "C4",
+      "cents": 25
+    },
+    {
+      "type": "lights",
+      "from": 15400,
+      "to": 16800,
+      "keys": {
+        "C4": "off",
+        "E4": "on"
+      }
+    }
+  ]
+}

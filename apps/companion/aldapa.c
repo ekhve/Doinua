@@ -7,7 +7,7 @@
  * cross the sky, dust glints. "Nork dantzatuko ote du soinutxo hori?" (who will dance to that little tune?): the sheep
  * do, a hop a note; the song's end: TXIRULIRULI!, both hop, the windows light. A wrong key in Key: an apple drops on a
  * sheep's head (baa!); two in a row: that sheep poops and the robin hides its eyes. PLAY: listen first. K1 the mode,
- * K2 the voice (flute, music box, bird whistle), K4 the music. The picture: tools/aldapa/ (our own pixel art). */
+ * K2 the voice (organ, txistu, bird whistle), K4 the music. The picture: tools/aldapa/ (our own pixel art). */
 
 #define A_STEP 50
 #define A_NN 10
@@ -50,7 +50,8 @@ static struct {
     int ln;                                     /* PLAY: the key lit for the note sounding */
     int32_t fin_at; int fin_n;
     uint8_t off_n[4]; uint32_t off_at[4];
-    int chord, chord_n[4];
+    int chord, chord_n[4], om_at, om_held, om_bass;
+    uint8_t om_n;
     int saved_e[KIT_NTRACKS], saved_p[KIT_NTRACKS], saved_rv;
     uint8_t pq_n[8]; uint32_t pq_q[8]; int npq;
     uint32_t rnd;
@@ -59,13 +60,15 @@ static int a_rand(int n) { A.rnd = A.rnd * 1664525u + 1013904223u; return (int)(
 
 /* ---- sound ---- */
 #define A_MEL KIT_TRACK_MELODY
-static const uint8_t A_VOICE[3][2] = { { 5, 3 }, { KIT_ENGINE_BASIC, KIT_INST_MUSICBOX }, { KIT_ENGINE_BASIC, KIT_INST_SINE } };   /* flute, music box, bird whistle */
-static void a_sing(int n, int ms)               /* the robin's note: an octave above the key */
+/* K2's voices: organ, txistu, bird whistle; how loud (dB), and how far above the key it sings (the whistle an octave) */
+static const int8_t A_VOICE[3][4] = { { 5, 1, -1, 0 }, { KIT_ENGINE_BS2, 19, -1, 0 }, { KIT_ENGINE_BASIC, KIT_INST_SINE, -6, 12 } };
+static void a_voice(void) { kit_track_sound(A_MEL, A_VOICE[A.voice][0], A_VOICE[A.voice][1]); kit_track_volume(A_MEL, A_VOICE[A.voice][2]); }
+static void a_sing(int n, int ms)               /* the robin's note, at its voice's height */
 {
     int i, k = 0;
-    n += 12;
+    n += A_VOICE[A.voice][3];
     for (i = 0; i < 4; i++) if (A.off_at[i] && A.off_n[i] == n) { kit_track_note_off(A_MEL, n); A.off_at[i] = 0; }
-    kit_track_note_on(A_MEL, n, 100);
+    kit_track_note_on(A_MEL, n, 112);
     for (i = 0; i < 4; i++) if (!A.off_at[i]) { k = i; break; } else if (A.off_at[i] < A.off_at[k]) k = i;
     if (A.off_at[k]) kit_track_note_off(A_MEL, A.off_n[k]);
     A.off_n[k] = (uint8_t)n; A.off_at[k] = A.t + (uint32_t)ms; if (!A.off_at[k]) A.off_at[k] = 1;
@@ -73,23 +76,41 @@ static void a_sing(int n, int ms)               /* the robin's note: an octave a
 /* D minor: Dm, Gm, A, F; the one holding the note (kept while the note is in it) */
 static const uint8_t A_CH[4][4] = { { 57, 62, 65, 38 }, { 55, 58, 62, 43 }, { 57, 61, 64, 45 }, { 57, 60, 65, 41 } };
 static const int8_t A_CHORD_OF[12] = { 4, 3, 1, 2, 3, 1, 1, 2, 3, 1, 2, 2 };
-static void a_pad_off(void)
+static void a_pad_off(void)                     /* the village dance under the tune: quiet */
 {
     int i;
     if (A.chord) { for (i = 0; i < 3; i++) kit_track_note_off(KIT_TRACK_CHORDS, A.chord_n[i]); kit_track_note_off(KIT_TRACK_BASS, A.chord_n[3]); }
-    A.chord = 0;
+    A.chord = 0; A.om_n = 0; A.om_held = A.om_bass = 0;
 }
-static void a_pad(int n)
+static int a_chord_for(int n, int c)            /* the chord holding note n: c kept while the note is in it (0: none yet) */
 {
-    int c = A_CHORD_OF[n % 12], i;
+    int i;
+    if (c) for (i = 0; i < 3; i++) if (A_CH[c - 1][i] % 12 == n % 12) return c;
+    return A_CHORD_OF[n % 12];
+}
+/* D-507, the owner's "Village dance": under each note oom (the bass), and under one longer than an eighth pah (the
+ * chord, plucked) an eighth later, again for each beat it lasts */
+static void a_oom(void) { kit_track_note_off(KIT_TRACK_BASS, A.chord_n[3]); kit_track_note_on(KIT_TRACK_BASS, A.chord_n[3], 90); A.om_bass = 200; }
+static void a_pad(int n, int len8)
+{
+    int c = a_chord_for(n, A.chord), i;
     if (A.quiet) return;
-    if (A.chord) for (i = 0; i < 3; i++) if (A_CH[A.chord - 1][i] % 12 == n % 12) c = A.chord;
-    if (c == A.chord) return;
     a_pad_off();
     A.chord = c;
     for (i = 0; i < 4; i++) A.chord_n[i] = A_CH[c - 1][i];
-    for (i = 0; i < 3; i++) kit_track_note_on(KIT_TRACK_CHORDS, A.chord_n[i], 22);
-    kit_track_note_on(KIT_TRACK_BASS, A.chord_n[3], 12);
+    a_oom();
+    A.om_n = (uint8_t)(len8 >= 2 ? len8 / 2 * 2 - 1 : 0); A.om_at = 250;   /* the pahs and ooms still to come: an odd count is a pah next */
+}
+static void a_pah_off(void) { int i; for (i = 0; i < 3; i++) kit_track_note_off(KIT_TRACK_CHORDS, A.chord_n[i]); A.om_held = 0; }
+static void a_pad_step(int dt)
+{
+    int i;
+    if (A.om_held && (A.om_held -= dt) <= 0) a_pah_off();
+    if (A.om_bass && (A.om_bass -= dt) <= 0) { kit_track_note_off(KIT_TRACK_BASS, A.chord_n[3]); A.om_bass = 0; }
+    if (!A.om_n || (A.om_at -= dt) > 0) return;
+    if (A.om_n & 1) { for (i = 0; i < 3; i++) kit_track_note_on(KIT_TRACK_CHORDS, A.chord_n[i], 80); A.om_held = 150; }
+    else a_oom();
+    A.om_n--; A.om_at += 250;
 }
 
 static void a_listen(int on);
@@ -98,10 +119,12 @@ static void a_enter(void)
     int t, i;
     for (t = 0; t < KIT_NTRACKS; t++) { A.saved_e[t] = kit_track_engine(t); A.saved_p[t] = kit_track_preset(t); }
     kit_seq_stop();
-    kit_track_sound(A_MEL, A_VOICE[A.voice][0], A_VOICE[A.voice][1]);
+    a_voice();
     kit_track_sound(KIT_TRACK_DRUMS, KIT_ENGINE_DRUMS, 0);
-    kit_track_sound(KIT_TRACK_CHORDS, 1, 1);    /* Analog: SOFT PAD */
-    kit_track_sound(KIT_TRACK_BASS, 1, 7);      /* Analog: SUB BASS */
+    kit_track_sound(KIT_TRACK_CHORDS, KIT_ENGINE_FMINI, 29);   /* PIZZICATO, the pah */
+    kit_track_sound(KIT_TRACK_BASS, KIT_ENGINE_BS2, 21);       /* ROUND BASS, the oom */
+    kit_track_sends(KIT_TRACK_CHORDS, 0, 0, 0, 50);           /* without its chorus and delay: they cost too much time (D-507) */
+    kit_track_volume(KIT_TRACK_CHORDS, -6); kit_track_volume(KIT_TRACK_BASS, -6);
     A.saved_rv = kit_reverb_of(); kit_reverb(A.quiet ? 0 : 40);
     A.on = 1; A.q = kit_ms() / A_STEP; A.t = A.q * A_STEP; A.rnd = 4242;
     A.idx = 0; A.misses = 0; A.chord = 0; A.listen = 0; A.cheer = 0; A.npq = 0; A.npel = 0; A.pel_n = 0; A.fin_n = 0;
@@ -118,6 +141,7 @@ static void a_leave(void)
     int t;
     if (A.listen) a_listen(0);
     for (t = 0; t < KIT_NTRACKS; t++) kit_track_sound(t, A.saved_e[t], A.saved_p[t]);
+    mix_apply();
     kit_reverb(A.saved_rv);
     A.chord = 0;
     kit_lights_off();
@@ -147,7 +171,7 @@ static void a_sing_note(int k, int ms)
 {
     int n = a_note(k);
     a_sing(n, ms);
-    a_pad(n);
+    a_pad(n, a_len8(k));
     a_show_note(k);
 }
 
@@ -167,29 +191,31 @@ static void a_song_add(int track, int from8, int to8, int ticks_short, int note,
         from8 = end8;
     }
 }
-static void a_song_pad(void)                    /* the pad as a_pad plays it: the chord holding the note */
+static void a_song_pad(void)                    /* the village dance as a_pad plays it */
 {
-    int k, i, pos = 0, c = 0, from = 0;
-    for (k = 0; k <= A_LEN; k++) {
-        int d = c;
-        if (k < A_LEN) {
-            int n = a_note(k);
-            d = A_CHORD_OF[n % 12];
-            if (c) for (i = 0; i < 3; i++) if (A_CH[c - 1][i] % 12 == n % 12) d = c;
+    int k, i, b, pos = 0, c = 0;
+    for (k = 0; k < A_LEN; k++) {
+        int l = a_len8(k);
+        c = a_chord_for(a_note(k), c);
+        for (b = 0; b < l; b++) {
+            if (!(b & 1)) a_song_add(KIT_TRACK_BASS, pos + b, pos + b + 1, 1, A_CH[c - 1][3], 90);
+            else for (i = 0; i < 3; i++) a_song_add(KIT_TRACK_CHORDS, pos + b, pos + b + 1, 2, A_CH[c - 1][i], 80);
         }
-        if (d != c || k == A_LEN) {
-            if (c) {
-                for (i = 0; i < 3; i++) a_song_add(KIT_TRACK_CHORDS, from, pos, 0, A_CH[c - 1][i], 22);
-                a_song_add(KIT_TRACK_BASS, from, pos, 0, A_CH[c - 1][3], 12);
-            }
-            c = d; from = pos;
-        }
-        if (k < A_LEN) pos += a_len8(k);
+        pos += l;
+    }
+}
+static void a_song_tune(void)                   /* the tune, at the voice's height (again when K2 turns on PLAY) */
+{
+    int k, pos = 0;
+    for (k = 0; k < A_LEN; k++) {
+        int l = a_len8(k);
+        a_song_add(A_MEL, pos, pos + l, k + 1 < A_LEN && a_note(k + 1) == a_note(k), a_note(k) + A_VOICE[A.voice][3], 112);
+        pos += l;
     }
 }
 static void a_listen(int on)
 {
-    int t, k, pos = 0;
+    int t, k;
     if (!on) {
         kit_seq_stop();
         for (t = 0; t < KIT_NTRACKS; t++) { rl_apply(t); if (sq_q[t] || sq_sw[t]) sq_apply(t); }   /* the tracks' GRID, FEEL back */
@@ -200,11 +226,7 @@ static void a_listen(int on)
     for (k = 0; k < 4; k++) if (A.off_at[k]) { kit_track_note_off(A_MEL, A.off_n[k]); A.off_at[k] = 0; }
     kit_song_init(&a_song[0], 40, 3);
     kit_song_init(&a_song[1], 40, 4);           /* (and a bar of quiet: the end is seen before it loops) */
-    for (k = 0; k < A_LEN; k++) {
-        int l = a_len8(k);
-        a_song_add(A_MEL, pos, pos + l, k + 1 < A_LEN && a_note(k + 1) == a_note(k), a_note(k) + 12, 100);
-        pos += l;
-    }
+    a_song_tune();
     if (!A.quiet) a_song_pad();
     for (t = 0; t < KIT_NTRACKS; t++) { kit_seq_quantize(t, 0, 100); kit_seq_feel(t, 0); }   /* as written */
     kit_seq_follow(0);
@@ -259,6 +281,7 @@ static void a_step(void)
     int i;
     A.t += (uint32_t)dt;
     for (i = 0; i < 4; i++) if (A.off_at[i] && (int32_t)(A.t - A.off_at[i]) >= 0) { kit_track_note_off(A_MEL, A.off_n[i]); A.off_at[i] = 0; }
+    a_pad_step(A_STEP);
     if (A.fin_n > 0 && (A.fin_at -= dt) <= 0) { /* the finale: the sheep hop, the robin trills, four times */
         static const uint8_t TRILL[3] = { 62, 65, 69 };
         A.fin_n--; A.fin_at = 500;
@@ -449,9 +472,12 @@ static int a_event(const kit_event_t *e)
     if (e->type == KIT_EV_BTN_DOWN && e->id == KIT_BTN_PLAY) { a_listen(!A.listen); A.idx = 0; A.npq = 0; return 1; }
     if (e->type == KIT_EV_ENC) {
         if (e->id == KIT_ENC_KNOB1) A.mode = e->delta > 0 ? 1 : 0;
-        if (e->id == KIT_ENC_KNOB2) {           /* the robin's voice: flute, music box, bird whistle */
+        if (e->id == KIT_ENC_KNOB2) {           /* the robin's voice: organ, txistu, bird whistle */
             A.voice = (A.voice + (e->delta > 0 ? 1 : 2)) % 3;
-            kit_track_sound(A_MEL, A_VOICE[A.voice][0], A_VOICE[A.voice][1]);
+            kit_track_notes_off(A_MEL);
+            { int j; for (j = 0; j < 4; j++) A.off_at[j] = 0; }
+            a_voice();
+            if (A.listen) { kit_song_clear(&a_song[0], A_MEL); kit_song_clear(&a_song[1], A_MEL); a_song_tune(); }
         }
         if (e->id == KIT_ENC_KNOB4) {
             int b = e->delta > 0;

@@ -33,11 +33,11 @@ int main(void)
         const sb_entry_t *entry = &SB_ALL[i];
         if (strcmp(SB_ENGINE[entry->engine], kit__eng_name(engine))) continue;
         if (entry->group == SB_INIT) {
-            assert(!strcmp(entry->preset, kit__eng_preset_name(engine, KIT__INIT_PRESET)));
+            assert(!strcmp(sb_preset(i), kit__eng_preset_name(engine, KIT__INIT_PRESET)));
             ++init_displayed;
             continue;
         }
-        assert(!strcmp(entry->preset, kit__eng_preset_name(engine, displayed)));
+        assert(!strcmp(sb_preset(i), kit__eng_preset_name(engine, displayed)));
         ++displayed;
     }
     assert(displayed == sizeof sends / sizeof sends[0]);

@@ -347,11 +347,21 @@ static void mo_sound_changed(int t);           /* motion.c (D-281) */
 static void sg_sound_picked(int t);            /* songsave.c (D-480) */
 static void sb_start_rev(int t);               /* sbrowse.c (D-497) */
 
+static __attribute__((noinline)) const char *note_here(int n)   /* a note's name in the track's key */
+{
+    return kit_note_name_in_key(n, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS);
+}
+static void keys_let_go(void);
+static void mix_release(void);                 /* mixer.c */
+static int is_drums(void);
+static int ar_plays(int t);
 static void pick_sound(int t)
 {
     int e, p;
+    kit_preset_arp_t pa;
     char line[72];
     sound_of(snd[t], &e, &p);
+    if (t == track && !ar_plays(t) && kit_preset_arp(e, p, &pa)) keys_let_go();   /* it brings its ARP: the keys are its from now on (R-1158) */
     ar_load_preset(t, e, p);
     kit_track_sound(t, e, p);
     sb_start_rev(t);                            /* a list sound starts with its own reverb (D-497) */
@@ -591,10 +601,24 @@ static void bass_release_all(void)
         else kit_track_note_off(bass_offs[i].trk, bass_offs[i].note);
     }
     bass_noffs = 0;
-    for (i = 0; i < KIT_NKEYS; i++)
+    for (i = 0; i < KIT_NKEYS; i++) {
         if (bass_key_note[i] >= 0) { live_off(bass_key_note[i]); bass_key_note[i] = -1; }
         if (bass_key_plus[i] >= 0) { live_off(bass_key_plus[i]); bass_key_plus[i] = -1; }
+    }
     bass_root_pad = -1;
+}
+
+static void mel_release_all(void);
+static void keys_let_go(void)                   /* what the keys play stops, here and over MIDI: ARP takes them next (R-1158) */
+{
+    chord_release();
+    bass_release_all();                         /* (CHORDS PLAY's keys too) */
+    if (is_melody()) mel_release_all();
+    if (is_drums()) {                           /* a pad held: its loop ends, and the computer hears it let go (R-1159) */
+        int k;
+        for (k = 0; k < KIT_NKEYS; k++)
+            if (kit_key_held(k)) { kit_seq_note_off(track, KIT_DRUM_LO + k); kit_midi_note_off(channel_of(track), KIT_DRUM_LO + k); }
+    } else kit_track_notes_off(track);
 }
 
 static void bass_key_down(int key, int vel)
@@ -1405,10 +1429,11 @@ static int panel_event(const kit_event_t *e)
         || e->type == KIT_EV_ENC;
 }
 
+static int ar_any_key(void);
 static int panel_held(void)
 {
     int i;
-    for (i = 0; i < KIT_NKEYS; i++) if (kit_key_held(i)) return 1;
+    if (ar_any_key()) return 1;
     for (i = 0; i < KIT_NBTNS; i++) if (kit_btn_held(i)) return 1;
     return 0;
 }
@@ -1481,6 +1506,7 @@ void app_event(const kit_event_t *e)
             last_note = key_note(e->id) + play_shift();   /* TRANSPOSE whites on PLAY (R-251) */
             last_channel = 0;
             if (!(man_arps[track] && is_manual())) {        /* with ARP on, the arpeggiator plays the held notes */
+                bass_key_note[e->id] = (int8_t)last_note;   /* this is the note it lets go: OCT or another sound may move the keys (R-1157) */
                 live_on(last_note, e->vel);
             }
         }
@@ -1498,7 +1524,8 @@ void app_event(const kit_event_t *e)
         } else if (is_melody()) {
             mel_key_up(e->id);
         } else if (!(man_arps[track] && is_manual())) {
-            live_off(key_note(e->id) + play_shift());
+            if (bass_key_note[e->id] >= 0) live_off(bass_key_note[e->id]);
+            bass_key_note[e->id] = -1;
         }
         dirty = 1;
         break;
@@ -1506,10 +1533,7 @@ void app_event(const kit_event_t *e)
         int t = midi_track(e->delta);
         if (t < 0) break;                       /* a channel no track listens to */
         if (set.midi_in == 2 && t != track) {   /* the screen follows the track played */
-            st_release_keys();
-            chord_release();
-            kit_track_notes_off(track);
-            if (is_bass()) bass_release_all();
+            mix_release();
             track = t;
             if (armed) { kit_seq_record(track); rec_snap_begin(); }
         }
@@ -1618,13 +1642,7 @@ void app_event(const kit_event_t *e)
         break;
     case KIT_EV_ENC:
         if (e->id == KIT_ENC_ALGORITHM) {
-            st_release_keys();
-            if (is_ideas()) ci_leave();           /* the IDEAS page closes (R-264) */
-            if (is_auto()) au_release();
-            chord_release();
-            kit_track_notes_off(track);
-            if (is_bass() || is_melody()) bass_release_all();
-            if (is_melody()) mel_release_all();
+            mix_release();                        /* the IDEAS page closes too (R-264) */
             wrap(&track, e->delta, KIT_NTRACKS);
             if (sq_view == SQV_STEPS && mode == MODE_PRODUCER) octave = pads[track].octave;   /* STEPS: each track its own octave (R-763) */
             if (armed) { kit_seq_record(track); rec_snap_begin(); }
@@ -1677,7 +1695,7 @@ static int ctext(int x, int cy, const char *s, int font, kit_color_t c)
 
 static void key_name(char *d)       /* "C maj", "A min" */
 {
-    d = cat(d, kit_note_name_in_key(pads[track].tonic, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+    d = cat(d, note_here(pads[track].tonic));
     cat(d, pads[track].minor ? " min" : " maj");
 }
 
@@ -1808,7 +1826,7 @@ static void card(int i, const char *label, const char *value, int hi)
     exp_card(i, label, value, 0);
     kit_round_rect(x, 32, 56, 30, 6, CARD);
     ctext(x + 28, 40, label, KIT_FONT_TINY, MUTED);
-    ctext(x + 28, 53, value, KIT_FONT_XSMALL, hi ? ACC : FG);
+    ctext(x + 28, 53, value, kit_text_width(value, KIT_FONT_XSMALL) > 62 ? KIT_FONT_TINY : KIT_FONT_XSMALL, hi ? ACC : FG);   /* "Drum & bass" (R-1160) */
 }
 
 static void chord_name(const kit_vchord_t *c, char *out) { kit_chord_label(c, pads[track].tonic, pads[track].minor, out, 20); }
@@ -1819,7 +1837,7 @@ static void hero(const char *name, const char *what, const char *sub, kit_color_
     int w = kit_text(8, 80, name, KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
     if (what && 16 + w + kit_text_width(what, KIT_FONT_SMALL) <= 232)
         kit_text(232, 86, what, KIT_FONT_SMALL, KIT_ALIGN_RIGHT, ACC);
-    if (sub) kit_text(232, 107, sub, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, sub_col);
+    if (sub) kit_text(232, 12 + w + kit_text_width(sub, KIT_FONT_XSMALL) > 232 ? 126 : 107, sub, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, sub_col);   /* under a long name (R-1160) */
 }
 
 static void tick_mark(int x, int y, kit_color_t c)    /* a tick: the notes held are the chord */
@@ -1854,7 +1872,7 @@ static void draw_pads(int y)
                 int d = PAD_DEG[k], now = d == pads[track].now_degree || d == rec_degree, nx = !now && d == nd;
                 char num[2] = { (char)('1' + d), 0 };
                 kit_round_rect(x, yy, 13, 52, 3, now ? ACC : nx ? ACC_D : CARD);
-                ctext(x + 7, yy + 12, kit_note_name_in_key(tri[d].root, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS),
+                ctext(x + 7, yy + 12, note_here(tri[d].root),
                       KIT_FONT_TINY, now ? BG : FG);
                 ctext(x + 7, yy + 30, num, KIT_FONT_TINY, now ? BG : nx ? ACC : MUTED);
                 if (d == 0) kit_rect(x + 3, yy + 45, 7, 2, now ? BG : MUTED);   /* I: home */
@@ -1885,7 +1903,7 @@ static void piano(int y, int h, const kit_vchord_t *c, const uint8_t *rec, int n
         col = on ? ACC : has_key(rec, nr, k) ? ACC_M : kit_key_held(k) ? KIT_RGB(150, 190, 255) : KEY_W;
         kit_rect(wi * 15, y, 14, h, col);
         kit_text(wi * 15 + 7, y + h - kit_font_height(KIT_FONT_TINY) - 2,
-                 kit_note_name_in_key(n, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), KIT_FONT_TINY, KIT_ALIGN_CENTER,
+                 note_here(n), KIT_FONT_TINY, KIT_ALIGN_CENTER,
                  on ? BG : has_key(rec, nr, k) ? FG : KIT_RGB(96, 102, 118));
         wi++;
     }
@@ -1899,7 +1917,7 @@ static void piano(int y, int h, const kit_vchord_t *c, const uint8_t *rec, int n
         col = on ? ACC : has_key(rec, nr, k) ? ACC_M : kit_key_held(k) ? KIT_RGB(150, 190, 255) : KEY_B;
         kit_rect(x, y, 9, bh, col);
         if (on) {
-            char l[2] = { kit_note_name_in_key(n, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS)[0], 0 };
+            char l[2] = { note_here(n)[0], 0 };
             kit_text(x + 5, y + bh - kit_font_height(KIT_FONT_TINY) - 1, l, KIT_FONT_TINY, KIT_ALIGN_CENTER, BG);
         }
     }
@@ -1968,7 +1986,7 @@ static void draw_manual(void)
     kit_triads(pads[track].tonic, pads[track].minor ? 1 : 0, tri);
     kit_clear(BG);
     top("IDEAS");
-    card(0, "ROOT", kit_note_name_in_key(pc, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), 0);
+    card(0, "ROOT", note_here(pc), 0);
     card(1, "TYPE", MAN_TYPE_NAMES[mans[track].type], 0);
     card(2, "COLOR", mans[track].colour ? kit_colour_name(MAN_COLS[mans[track].colour]) : "-", 0);
     card(3, "VOICE", VOICING_NAMES[mans[track].voicing], 0);
@@ -1985,7 +2003,7 @@ static void draw_manual(void)
         d = cat_int(cat(s, "MIDI channel "), last_channel);
         d = cat(cat(d, "  "), (last_mtrack >= 0 ? track_name(last_mtrack) : "-"));
         d = cat(d, "  ");
-        cat_int(cat(d, kit_note_name_in_key(last_note, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS)), kit_octave(last_note));
+        cat_int(cat(d, note_here(last_note)), kit_octave(last_note));
         kit_round_rect(4, 128, 232, 22, 6, ACC_D);
         ctext(120, 139, s, KIT_FONT_XSMALL, FG);
     } else if (nh) {                            /* what you hold, named; a tick when it is the chord */
@@ -1993,7 +2011,7 @@ static void draw_manual(void)
         int i;
         d = cat(s, "you  ");
         if (!kit_identify_chord(held, nh, pads[track].tonic, pads[track].minor, d, 24, 0))
-            cat(d, kit_note_name_in_key(held[0], pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+            cat(d, note_here(held[0]));
         w = kit_text(8, 132, s, KIT_FONT_SMALL, KIT_ALIGN_LEFT, FG);
         for (i = 0; i < nh; i++) a |= (uint16_t)(1u << (held[i] % 12));
         for (i = 0; i < c.n; i++) b |= (uint16_t)(1u << (c.notes[i] % 12));
@@ -2019,7 +2037,7 @@ static void draw_keyboard(void)
     kit_clear(BG);
     top(0);
     if (last_note >= 0) {
-        kit_text(8, 40, kit_note_name_in_key(last_note, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), KIT_FONT_HUGE,
+        kit_text(8, 40, note_here(last_note), KIT_FONT_HUGE,
                  KIT_ALIGN_LEFT, FG);
         cat_int(cat(s, "Oct "), kit_octave(last_note));
         kit_text(232, 46, s, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
@@ -2403,7 +2421,7 @@ static void bass_piano(int y, int h)              /* the keys as the lights show
         col = lv == KIT_LIGHT_ON ? ACC : lv == KIT_LIGHT_BREATH ? ACC_M : lv == KIT_LIGHT_DIM ? KIT_RGB(168, 186, 216) : KEY_W;
         kit_rect(wi * 15, y, 14, h, col);
         nn = basses[track].page == BASS_PLAY && basses[track].help == HELP_WHITES ? bass_white_at(k) : n;
-        kit_text(wi * 15 + 7, y + h - kit_font_height(KIT_FONT_TINY) - 2, kit_note_name_in_key(nn, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS),
+        kit_text(wi * 15 + 7, y + h - kit_font_height(KIT_FONT_TINY) - 2, note_here(nn),
                  KIT_FONT_TINY, KIT_ALIGN_CENTER, lv == KIT_LIGHT_ON ? BG : KIT_RGB(80, 88, 106));
         wi++;
     }
@@ -2417,7 +2435,7 @@ static void bass_piano(int y, int h)              /* the keys as the lights show
 
 static void scale_label(char *out)               /* "A minor pentatonic" */
 {
-    char *d = cat(out, kit_note_name_in_key(pads[track].tonic, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+    char *d = cat(out, note_here(pads[track].tonic));
     d = cat(d, " ");
     cat(d, bass_scale(&basses[track], pads[track].minor)->name);
     for (d = out; *d; d++) if (d >= out + 2 && *d >= 'A' && *d <= 'Z' && d[-1] == ' ') *d = (char)(*d - 'A' + 'a');
@@ -2451,15 +2469,15 @@ static void draw_bass(void)
             const kit_scale_t *sc = bass_scale(&basses[track], pads[track].minor);
             int deg = kit_scale_degree(sc, pads[track].tonic, last_note);
             d = cat(v, "sounds ");
-            cat_int(cat(d, kit_note_name_in_key(last_note, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS)), kit_octave(last_note));
-            hero(kit_note_name_in_key(last_note, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), deg ? 0 : "outside", v, MUTED);
+            cat_int(cat(d, note_here(last_note)), kit_octave(last_note));
+            hero(note_here(last_note), deg ? 0 : "outside", v, MUTED);
             if (deg) { char dg[4] = { (char)('0' + deg), 0 }; kit_text(232, 86, dg, KIT_FONT_SMALL, KIT_ALIGN_RIGHT, ACC); }
         } else {
             kit_text(8, 86, "Play the bass", KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, MUTED);
         }
         if (basses[track].help == HELP_ROOT && root >= 0) {
             d = cat(s, "chord now root ");
-            cat(d, kit_note_name_in_key(root, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+            cat(d, note_here(root));
             kit_text(8, 134, s, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
         } else if (basses[track].help == HELP_WHITES) {
             kit_text(8, 134, "white keys: the scale   black keys rest", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, FG);
@@ -2477,7 +2495,7 @@ static void draw_bass(void)
                 int k2 = at + r, y = 84 + (r + 2) * 17;
                 char row[40], *e;
                 if (k2 < 0 || k2 >= n) continue;
-                e = cat(row, kit_note_name_in_key(pads[track].tonic, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+                e = cat(row, note_here(pads[track].tonic));
                 e = cat(e, " ");
                 cat(e, KIT_SCALES[ids[k2]].name);
                 for (e = row + 2; *e; e++) if (*e >= 'A' && *e <= 'Z') *e = (char)(*e - 'A' + 'a');
@@ -2487,7 +2505,7 @@ static void draw_bass(void)
                     uint16_t lack = mel_scale_lacks(&song, ids[k2], pads[track].tonic);
                     char lk[24];
                     if (!lack) cat(lk, "fits");
-                    else { int p, c2 = 0; e = cat(lk, "lacks"); for (p = 0; p < 12 && c2 < 2; p++) if (lack >> p & 1u) { e = cat(cat(e, " "), kit_note_name_in_key(p, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS)); c2++; } }
+                    else { int p, c2 = 0; e = cat(lk, "lacks"); for (p = 0; p < 12 && c2 < 2; p++) if (lack >> p & 1u) { e = cat(cat(e, " "), note_here(p)); c2++; } }
                     kit_text(224, y, lk, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, lack ? MUTED : ACC);
                 }
             }
@@ -2546,7 +2564,7 @@ static void draw_bass(void)
             scale_label(d);
             kit_text(8, 66, m, KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         }
-        if (r2 >= 0) kit_text(8, 80, kit_note_name_in_key(r2, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
+        if (r2 >= 0) kit_text(8, 80, note_here(r2), KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
         else kit_text(8, 86, "Hold a pad", KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, MUTED);
         {                                       /* the bar of sixteenths: notes, ghosts dim, a pop "8", a slide "/"; the kicks under it */
             bass_gr_t g[BASS_GR_MAX];
@@ -2569,7 +2587,7 @@ static void draw_bass(void)
                 int dg = PAD_DEG[k], now = tri[dg].root == r2;
                 char num[2] = { (char)('1' + dg), 0 };
                 kit_round_rect(x, 158, 13, 80, 3, now ? ACC : CARD);
-                ctext(x + 7, 180, kit_note_name_in_key(tri[dg].root, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), KIT_FONT_TINY, now ? BG : FG);
+                ctext(x + 7, 180, note_here(tri[dg].root), KIT_FONT_TINY, now ? BG : FG);
                 ctext(x + 7, 202, num, KIT_FONT_TINY, now ? BG : MUTED);
             } else {
                 kit_round_rect(x, 158, 13, 80, 3, CARD2);
@@ -2633,7 +2651,7 @@ static void mel_piano(int y, int h)
         if (!kit_is_white(n)) continue;
         kit_rect(wi * 15, y, 14, h, lv == KIT_LIGHT_ON ? ACC : lv == KIT_LIGHT_BREATH ? ACC_M : lv == KIT_LIGHT_DIM ? KIT_RGB(168, 186, 216) : KEY_W);
         nn = mels[track].page == MEL_PLAY && mels[track].help == MHELP_WHITES ? mel_white_note(k) : key_note(k);
-        kit_text(wi * 15 + 7, y + h - kit_font_height(KIT_FONT_TINY) - 2, kit_note_name_in_key(nn, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS),
+        kit_text(wi * 15 + 7, y + h - kit_font_height(KIT_FONT_TINY) - 2, note_here(nn),
                  KIT_FONT_TINY, KIT_ALIGN_CENTER, lv == KIT_LIGHT_ON ? BG : KIT_RGB(80, 88, 106));
         wi++;
     }
@@ -2678,16 +2696,16 @@ static void draw_melody(void)
         } else {
             char nm[24];
             int named = nh >= 3 && kit_identify_chord(held, nh, pads[track].tonic, pads[track].minor, nm, sizeof nm, 0);
-            if (named) kit_text(8, 78, nm, KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
+            if (named) kit_text(8, 78, nm, kit_text_width(nm, KIT_FONT_LARGE) > 228 ? KIT_FONT_MEDIUM : KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);   /* (R-1160) */
             for (i = 0, x = 8; i < nh && i < 6; i++) {   /* the notes, coloured by what they do on HELP Chord */
                 int r = cm ? kit_melody_role(held[i], cm, smask) : -1;
                 kit_color_t col = r == KIT_MEL_STABLE ? OK : r == KIT_MEL_MOVES ? ACC : r == KIT_MEL_PULLS ? WARN : FG;
-                x += kit_text(x, named ? 120 : 80, kit_note_name_in_key(held[i], pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS),
+                x += kit_text(x, named ? 120 : 80, note_here(held[i]),
                               named ? KIT_FONT_SMALL : nh > 1 ? KIT_FONT_MEDIUM : KIT_FONT_LARGE, KIT_ALIGN_LEFT, col) + 8;
             }
             k = -1;
             for (i = 0; i < KIT_NKEYS; i++) if (mel_key_plus[i] >= 0) k = mel_key_plus[i];
-            if (k >= 0) { d = cat(v, "+"); cat(d, kit_note_name_in_key(k, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS)); kit_text(232, 84, v, KIT_FONT_SMALL, KIT_ALIGN_RIGHT, ACC); }
+            if (k >= 0) { d = cat(v, "+"); cat(d, note_here(k)); kit_text(232, 84, v, KIT_FONT_SMALL, KIT_ALIGN_RIGHT, ACC); }
         }
         mel_piano(158, 82);
         if (kit_ms() < free_note_until) free_note();
@@ -2701,7 +2719,7 @@ static void draw_melody(void)
                 int k2 = at + r, y = 84 + (r + 2) * 17;
                 char row[40], *e;
                 if (k2 < 0 || k2 >= n) continue;
-                e = cat(row, kit_note_name_in_key(pads[track].tonic, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+                e = cat(row, note_here(pads[track].tonic));
                 cat(cat(e, " "), KIT_SCALES[ids[k2]].name);
                 for (e = row + 2; *e; e++) if (*e >= 'A' && *e <= 'Z') *e = (char)(*e - 'A' + 'a');
                 if (r == 0) kit_round_rect(10, y - 1, 220, 17, 4, ACC_D);
@@ -2710,7 +2728,7 @@ static void draw_melody(void)
                     uint16_t lack = mel_scale_lacks(&song, ids[k2], pads[track].tonic);
                     char lk[24];
                     if (!lack) cat(lk, "fits");
-                    else { int p, c2 = 0; e = cat(lk, "lacks"); for (p = 0; p < 12 && c2 < 2; p++) if (lack >> p & 1u) { e = cat(cat(e, " "), kit_note_name_in_key(p, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS)); c2++; } }
+                    else { int p, c2 = 0; e = cat(lk, "lacks"); for (p = 0; p < 12 && c2 < 2; p++) if (lack >> p & 1u) { e = cat(cat(e, " "), note_here(p)); c2++; } }
                     kit_text(224, y, lk, KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, lack ? MUTED : ACC);
                 }
             }
@@ -2761,7 +2779,7 @@ static void draw_melody(void)
         card(3, "FOLLOW", m->follow ? "chords" : "off", m->follow);
         kit_text(8, 66, m->follow ? "following the chords" : "hold a pad", KIT_FONT_XSMALL, KIT_ALIGN_LEFT, MUTED);
         if (r2 >= 0) {
-            kit_text(8, 80, kit_note_name_in_key(r2, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
+            kit_text(8, 80, note_here(r2), KIT_FONT_LARGE, KIT_ALIGN_LEFT, FG);
             kit_text(232, 106, b ? "answer" : "call", KIT_FONT_XSMALL, KIT_ALIGN_RIGHT, MUTED);
         } else kit_text(8, 86, "Hold a pad", KIT_FONT_MEDIUM, KIT_ALIGN_LEFT, MUTED);
         for (i = 0; i < 16; i++) {                /* the phrase's bar of sixteenths */
@@ -2777,7 +2795,7 @@ static void draw_melody(void)
                 int dg = PAD_DEG[k], now = tri[dg].root == r2;
                 char num[2] = { (char)('1' + dg), 0 };
                 kit_round_rect(x, 158, 13, 80, 3, now ? ACC : CARD);
-                ctext(x + 7, 180, kit_note_name_in_key(tri[dg].root, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS), KIT_FONT_TINY, now ? BG : FG);
+                ctext(x + 7, 180, note_here(tri[dg].root), KIT_FONT_TINY, now ? BG : FG);
                 ctext(x + 7, 202, num, KIT_FONT_TINY, now ? BG : MUTED);
             } else {
                 kit_round_rect(x, 158, 13, 80, 3, CARD2);
@@ -2852,6 +2870,7 @@ static void keyboard_lights(void)
 #include "damatxo.c"
 #include "aldapa.c"
 #include "train.c"
+#include "ocarina.c"
 #include "games.c"
 #else
 static int game_on(void) { return 0; }

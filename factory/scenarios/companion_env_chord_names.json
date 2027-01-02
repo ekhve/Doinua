@@ -1,0 +1,25 @@
+{
+  "scenario": "ENV CHORDS names the chord it plays",
+  "name": "companion, ENV CHORDS names (R-1150): C major; C#4 (7) held with C4: Cmaj7; with G4: G7; B4 alone: Bdim, as its key says; C#4 with B4: Bm7b5",
+  "app": "companion",
+  "ms": 6200,
+  "keys": "900:e1:+3,1200:F4@100,1300:F4^,1500:ENV,1550:ENV^,1700:ENV,1750:ENV^,2000:C#4@100,2100:C4@100,2300:C4^,2900:G4@100,3100:G4^,3600:C#4^,3800:B4@100,4000:B4^,4600:C#4@100,4700:B4@100,4900:B4^,5600:C#4^",
+  "checks": [
+    {
+      "type": "screen",
+      "at": 2250
+    },
+    {
+      "type": "screen",
+      "at": 3050
+    },
+    {
+      "type": "screen",
+      "at": 3950
+    },
+    {
+      "type": "screen",
+      "at": 4850
+    }
+  ]
+}

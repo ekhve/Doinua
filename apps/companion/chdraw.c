@@ -85,7 +85,7 @@ static void ch_deg_label(int d, char *out)
     kit_chord_t tri[7];
     char *e;
     kit_triads(pads[track].tonic, pads[track].minor ? 1 : 0, tri);
-    e = cat(out, kit_note_name_in_key(tri[d].root, pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+    e = cat(out, note_here(tri[d].root));
     if (tri[d].quality == KIT_Q_MINOR) cat(e, "m");
     else if (tri[d].quality == KIT_Q_DIM) { e[0] = 1; e[1] = 0; }
     else if (tri[d].quality == KIT_Q_AUG) cat(e, "+");
@@ -96,6 +96,12 @@ static void ch_roman(const char *roman, char *out)   /* "viio" -> "vii" + a degr
     if (e > out && e[-1] == 'o') e[-1] = 1;
 }
 
+static void dim_sign(char *s)                   /* a name's "dim" at its end as the degree sign */
+{
+    char *e = s;
+    while (*e) e++;
+    if (e - s >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; }
+}
 /* a chord of the progression, named as on the screen */
 static void ch_chord_name(const ph_chord_t *c, char *out, int len)
 {
@@ -107,12 +113,12 @@ static void ch_chord_name(const ph_chord_t *c, char *out, int len)
      * keyboard. A folded ninth must not change the inferred bass. */
     if (c->deg == 4 && c->col == CC_13 && pads[track].minor && len >= 10) {
         /* Natural minor v with both the flat ninth and flat thirteenth. */
-        cat(cat(out,kit_note_name_in_key(pcs[0],pads[track].tonic,pads[track].minor,KIT_NAMES_LETTERS)),"m7b9b13");
+        cat(cat(out,note_here(pcs[0])),"m7b9b13");
         return;
     }
     n = ph_voice_from(pcs,n,KIT_VOICE_ROOT,48+pmod(pcs[0],12),0,v);
     kit_identify_chord(v, n, pads[track].tonic, pads[track].minor, out, len, &r);
-    if (out[0]) { char *e = out; while (*e) e++; if (e - out >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; } }
+    if (out[0]) dim_sign(out);
 }
 
 /* the top line, the lab's: CHORDS, the mode, the key and tempo (a play triangle while playing; a red dot while REC is on) */
@@ -363,7 +369,7 @@ static void ch_keys(int y, int h, const uint8_t *lv, int labels)
             }
         } else {
             char t[4];
-            cat(t, kit_note_name_in_key(n + play_shift(), pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+            cat(t, note_here(n + play_shift()));
             ch_text(x + (xe - x) / 2, y + h - 6, t, KIT_FONT_TINY, KIT_ALIGN_CENTER, tc);
         }
         wi++;
@@ -471,7 +477,7 @@ static void ch_draw_play(void)
     for (i = 0; i < nh; i++) if (!kit_scale_has(sc, pads[track].tonic, held[i])) inkey = 0;
     if (h != PH_PADS && nh) {                   /* what is held: a note, a chord, or notes */
         if (nh == 1) {
-            d = cat(big, kit_note_name_in_key(held[0], pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS));
+            d = cat(big, note_here(held[0]));
             cat_int(d, kit_octave(held[0]));
             if (!inkey) cat(sub, "outside");
         } else if (kit_identify_chord(held, nh, pads[track].tonic, pads[track].minor, big, sizeof big, &root)) {
@@ -480,7 +486,7 @@ static void ch_draw_play(void)
         } else {
             int miss;
             char cl[20];
-            for (i = 0, d = big; i < nh && i < 6; i++) { if (i) d = cat(d, " "); d = cat(d, kit_note_name_in_key(held[i], pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS)); }
+            for (i = 0, d = big; i < nh && i < 6; i++) { if (i) d = cat(d, " "); d = cat(d, note_here(held[i])); }
             miss = kit_closest_chord(held, nh, pads[track].tonic, pads[track].minor, cl, sizeof cl);
             if (miss > 0) {                     /* the closest chord, smaller under the notes (the approved scenario) */
                 d = cat(cat(sub, "closest "), cl);
@@ -492,9 +498,9 @@ static void ch_draw_play(void)
             }
         }
         if (nh >= 2 && sub2[0] == 0 && h != PH_SHAPES && sub[0] && sub[0] != 'n' && sub[0] != 'c') {   /* the notes held, low to high (the approved chord play scenario) */
-            for (i = 0, d = sub2; i < nh && i < 8; i++) { if (i) d = cat(d, " "); d = cat(d, kit_note_name_in_key(held[i], pads[track].tonic, pads[track].minor, KIT_NAMES_LETTERS)); }
+            for (i = 0, d = sub2; i < nh && i < 8; i++) { if (i) d = cat(d, " "); d = cat(d, note_here(held[i])); }
         }
-        { char *e = big; while (*e) e++; if (e - big >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; } }
+        dim_sign(big);
     }
     if (play_shift() && (h == PH_FREE || h == PH_KEY)) {   /* TRANSPOSE: which key the white keys play */
         d = cat(sub2, pads[track].minor ? "keys: A minor " : "keys: C major ");
@@ -589,7 +595,7 @@ static void ch_draw_play(void)
         if (ph_lock[track] != CC_NONE) cat(cat(d, "   lock "), CC_NAMES[ph_lock[track]]);
         cur = pmod(play_step[track], ph_prog_len() > 0 ? ph_prog_len() : 1);
     }
-    { char *e = big; while (*e) e++; if (e - big >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; } }
+    dim_sign(big);
     if (sub[0] && sub[0] == 'o') sub_col = CH_WARN;
     if (h == PH_PADS) {
         if (ph_prog_len()>4) sub2[0] = 0;
@@ -654,7 +660,7 @@ static void ch_draw_ideas(void)
         } else {
             cat(cat(sub2, ci_hear[track] == 0 && ci_abs < (uint32_t)len ? "listen   next " : "your turn   next "), nx);
         }
-        { char *e = big; while (*e) e++; if (e - big >= 3 && e[-3] == 'd' && e[-2] == 'i' && e[-1] == 'm') { e[-3] = 1; e[-2] = 0; } }
+        dim_sign(big);
         ch_hero(big, sub, SQ_MUTE, sub2, sub2_col);
         ch_row(deg, 0);
         {                                       /* the idea's chords, the one now marked (the lab's quiet line) */

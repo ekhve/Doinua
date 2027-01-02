@@ -236,7 +236,7 @@ static int gp_event(const kit_event_t *e)
     if (e->type == KIT_EV_KEY_DOWN || e->type == KIT_EV_KEY_UP) {
         gp_key(e->id, e->type == KIT_EV_KEY_DOWN);
         dirty = 1;
-        return 1;                               /* the keys are the glitch's while it shows */
+        return e->type == KIT_EV_KEY_DOWN;      /* the keys are the glitch's while it shows; a note held before still lets go (R-1158) */
     }
     if (e->type != KIT_EV_ENC) return 0;
     if (e->id == KIT_ENC_SELECT) { gp_select(e->delta); dirty = 1; return 1; }

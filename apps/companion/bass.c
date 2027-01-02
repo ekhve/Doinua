@@ -92,7 +92,7 @@ static const kit_scale_t *bass_scale(const bass_t *b, int minor)
     return &KIT_SCALES[minor ? BASS_MINOR_SCALES[i] : BASS_MAJOR_SCALES[i]];
 }
 
-static int pc12(int n) { return ((n % 12) + 12) % 12; }
+#define pc12 kit_pc
 
 /* a note's place on the bass track at this moment: 2 the chord now's root (Key+root), 1 in the scale (3 its tonic),
  * 0 outside it */

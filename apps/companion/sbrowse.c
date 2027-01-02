@@ -59,7 +59,7 @@ static int sb_groups(void) { return SB_NGROUPS + 2; }   /* (VOCODER and USER: sk
 static int sb_total(void) { return SB_V0 + SB_NVOC; }
 static int sb_group_of(int i) { return i >= SB_V0 ? SB_VOC : i >= SB_U0 ? SB_USER : SB_ALL[i].group; }
 
-static int sb_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+#define sb_eq ci_same
 
 static int32_t snd_low_of[KIT_NTRACKS];         /* the sound and catalogue row snd_low last looked up, + 1 (0: none yet) */
 static int8_t snd_low_v[KIT_NTRACKS];
@@ -90,12 +90,16 @@ static int snd_low(int t)                       /* D-394: a sound of the Bass gr
 static uint8_t sb_ready;                        /* sb_init has run: sb_snd holds the list */
 /* D-497: a list sound starts with its own reverb send (the owner, 2026-12-31: "I prefer to start from dry": basses
  * none, the others lower); pick_sound calls this before the song notes what the sound brings */
+static uint8_t sb_bent[KIT_NTRACKS];            /* the track's bend range is its sound's own (D-506) */
 static void sb_start_rev(int t)
 {
     int i, row = (int)sb_factory_row[t] - 1;
     if (!sb_ready) return;
     if (row < 0 || row >= SB_NALL || sb_snd[row] != snd[t])
         for (row = 0; row < SB_NALL && sb_snd[row] != snd[t]; row++) ;
+    i = row < SB_NALL ? SB_ALL[row].bend : 0;   /* D-506: its bend range too; the next sound goes back to 2 semitones */
+    if (i || sb_bent[t]) kit_track_bend_range(t, i ? i : 2);
+    sb_bent[t] = (uint8_t)i;
     if (row >= SB_NALL || SB_ALL[row].rev == 255) return;
     i = SB_ALL[row].rev;
     kit_track_sends(t, kit_track_send_of(t, KIT_SEND_DRIVE), kit_track_send_of(t, KIT_SEND_CHORUS),
@@ -115,10 +119,10 @@ static void sb_init(void)                       /* each picked sound's engine an
             if (!engine_on(e)) break;           /* not in this build (D-251): not listed */
             if (SB_ALL[i].group == SB_INIT) {
                 p = kit_init_preset(e);
-                if (p >= 0 && sb_eq(kit_preset_name(e, p), SB_ALL[i].preset)) sb_snd[i] = (int16_t)sound_index(e, p);
+                if (p >= 0 && sb_eq(kit_preset_name(e, p), sb_preset(i))) sb_snd[i] = (int16_t)sound_index(e, p);
             } else {
                 for (p = 0; p < kit_preset_count(e); p++)
-                    if (sb_eq(kit_preset_name(e, p), SB_ALL[i].preset)) { sb_snd[i] = (int16_t)sound_index(e, p); break; }
+                    if (sb_eq(kit_preset_name(e, p), sb_preset(i))) { sb_snd[i] = (int16_t)sound_index(e, p); break; }
             }
             break;
         }
